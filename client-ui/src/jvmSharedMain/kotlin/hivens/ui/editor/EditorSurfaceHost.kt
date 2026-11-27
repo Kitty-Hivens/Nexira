@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.config.Branding
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.editor.decoration.EditableWidgetChrome
 import hivens.ui.editor.decoration.EmptySlotPlaceholder
@@ -94,16 +93,11 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.layout.DocumentStore
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifAction
-import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
 import hivens.ui.nx.NxAlertDialog
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
 import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
-import hivens.ui.screens.custom.ScreenIcons
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
@@ -176,8 +170,6 @@ fun EditorSurfaceHost(
     screen: ScreenId,
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
-    /** Opens a screen, the way the rail does. The editor uses it to show a screen it just made. */
-    onOpen: (ScreenId) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val editor: DocumentEditor = koinInject()
@@ -185,7 +177,6 @@ fun EditorSurfaceHost(
     val store: DocumentStore = koinInject()
     val standard: Document = koinInject()
     val widgetModules: WidgetModules = koinInject()
-    val notifications: NotificationCenter = koinInject()
     val document by store.document.collectAsState()
     val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty()
     val s = nexiraStrings()
@@ -277,42 +268,14 @@ fun EditorSurfaceHost(
     val shortWindow by remember { derivedStateOf { with(hostDensity) { hostRect.value.height.toDp() } in 1.dp..SHORT_WINDOW } }
     LaunchedEffect(editing) { if (editing && shortWindow) paletteOpen = false }
 
-    // A screen just made: opened once the edit lands, with its settings, so the next thing done is to name it.
-    var pendingScreen by remember { mutableStateOf<ScreenId?>(null) }
-    LaunchedEffect(pendingScreen, screens) {
-        val made = pendingScreen ?: return@LaunchedEffect
-        if (screens.none { it.id == made }) return@LaunchedEffect
-        pendingScreen = null
-        if (screen != made) onOpen(made)
-        dock = Dock.Screen
-    }
     val screenTarget: ScreenTarget? = screens.firstOrNull { it.id == screen }?.let { view ->
         ScreenTarget(
             composition = composition,
             id          = view.id,
             title       = if (view.owner == null) view.title else "",
-            label       = if (view.made) "" else placeLabel(view.id.value, emptyList(), s),
+            label       = placeLabel(view.id.value, emptyList(), s),
             icon        = view.icon.orEmpty(),
-            made        = view.made,
         )
-    }
-    val deleteScreen: (ScreenTarget) -> Unit = { doomed ->
-        editor.deleteScreen(doomed.composition, doomed.id) { gone ->
-            notifications.push(
-                sourceKey = "screen-deleted-${doomed.id.value}",
-                sender    = Branding.TITLE,
-                iconUrl   = null,
-                severity  = Severity.Info,
-                kind      = Kind.ActionRequired,
-                title     = s.text("screenDeletedTitle", doomed.title.ifBlank { s.text("screenUntitled") }),
-                actions   = listOf(
-                    NotifAction(id = "screen-restore-${doomed.id.value}", label = s.text("screenRestore")) {
-                        editor.restoreScreen(doomed.composition, gone)
-                        pendingScreen = doomed.id
-                    },
-                ),
-            )
-        }
     }
 
     // The one drop target for the drag under way, worked out once per frame for every widget.
@@ -523,7 +486,6 @@ fun EditorSurfaceHost(
                     visible   = arranging && dock == Dock.Screen && screenTarget != null,
                     spec      = screenTarget,
                     editor    = editor,
-                    onDelete  = deleteScreen,
                     onDismiss = { dock = Dock.Palette },
                     modifier  = Modifier.align(Alignment.TopEnd),
                 )
@@ -602,11 +564,6 @@ fun EditorSurfaceHost(
                 onOpenScreen       = { dock = if (dock == Dock.Screen) Dock.Palette else Dock.Screen },
                 onOpenModules      = { modulesPanelOpen = !modulesPanelOpen },
                 onOpenPresets      = { presetsOpen = true },
-                onNewScreen        = {
-                    // Numbered among the screens somebody made, so the first one is the first and not the fifteenth.
-                    val made = screens.count { it.made } + 1
-                    pendingScreen = editor.createScreen(composition, s.text("screenDefaultTitle", made), ScreenIcons.DEFAULT)
-                },
                 resetMenuOpen      = resetMenuOpen,
                 onResetMenu        = { resetMenuOpen = it },
                 onResetScreen      = { resetScreenConfirm = true },
@@ -691,7 +648,6 @@ private fun EditModePill(
     onOpenScreen: () -> Unit,
     onOpenModules: () -> Unit,
     onOpenPresets: () -> Unit,
-    onNewScreen: () -> Unit,
     resetMenuOpen: Boolean,
     onResetMenu: (Boolean) -> Unit,
     onResetScreen: () -> Unit,
@@ -749,8 +705,6 @@ private fun EditModePill(
                     ToolChip(NxIcon.Undo, s.text("editorUndo"), selected = false, onClick = onUndo, enabled = canUndo, compact = compact)
                     Spacer(Modifier.width(4.dp))
                     ToolChip(NxIcon.Redo, s.text("editorRedo"), selected = false, onClick = onRedo, enabled = canRedo, compact = compact)
-                    Spacer(Modifier.width(4.dp))
-                    ToolChip(NxIcon.Add, s.text("editorNewScreen"), selected = false, onClick = onNewScreen, compact = compact)
                     Spacer(Modifier.width(4.dp))
                     ToolChip(NxIcon.Folder, s.text("modulesChip"), selected = false, onClick = onOpenModules, compact = compact)
                     Spacer(Modifier.width(4.dp))

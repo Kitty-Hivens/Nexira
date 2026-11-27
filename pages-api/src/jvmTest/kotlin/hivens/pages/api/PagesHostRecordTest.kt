@@ -20,15 +20,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * What a person made of the pages, read from and written to the host's own record: the screens made with what they
- * hold, the names given to the brought ones, and what the record says nothing of left out of it.
+ * What a person changed of the pages, read from and written to the host's own record: the names given to the screens,
+ * what each holds, and what the record says nothing of left out of it.
  */
 class PagesHostRecordTest {
 
     private val launcher = CompositionName("launcher")
     private val main = ConfigId("main")
     private val home = ScreenId("home")
-    private val notes = ScreenId("notes")
 
     private val host = WidgetInstance(PagesHost.KIND, "host", children = mapOf(SlotId("home") to SlotContent(listOf(WidgetInstance(WidgetKind("screen.home"), "screen.home")))))
 
@@ -58,19 +57,7 @@ class PagesHostRecordTest {
     }
 
     @Test
-    fun `a screen is made with what it holds, and made again under its id in place of the first`() {
-        val made = document().withMadeScreen(launcher, MadeScreen("notes", "Notes"), SlotContent(listOf(WidgetInstance(WidgetKind("note"), "n1"))))
-        assertEquals(listOf(MadeScreen("notes", "Notes")), made.host().pagesHostProps().made)
-        assertEquals(listOf("n1"), made.host().screenContent(notes)?.widgets?.map { it.instanceId })
-        val again = made.withMadeScreen(launcher, MadeScreen("notes", "Other"))
-        assertEquals(listOf(MadeScreen("notes", "Other")), again.host().pagesHostProps().made)
-        assertEquals(SlotContent(), again.host().screenContent(notes))
-    }
-
-    @Test
-    fun `a made screen is renamed in its own entry, a brought one among the named, which a blank name leaves`() {
-        val made = document().withMadeScreen(launcher, MadeScreen("notes", "Notes", "star"))
-        assertEquals(MadeScreen("notes", "Diary", "star"), made.withScreenNamed(launcher, notes, title = "Diary").host().pagesHostProps().made.single())
+    fun `a screen is renamed among the named, which a blank name leaves`() {
         val named = document().withScreenNamed(launcher, home, title = "Start")
         assertEquals(listOf(MadeScreen("home", "Start")), named.host().pagesHostProps().named)
         assertEquals(listOf(MadeScreen("home", "Start", "home")), named.withScreenNamed(launcher, home, icon = "home").host().pagesHostProps().named)
@@ -78,11 +65,7 @@ class PagesHostRecordTest {
     }
 
     @Test
-    fun `a made screen goes with what it held, and a brought one's content is put back or dropped`() {
-        val made = document().withMadeScreen(launcher, MadeScreen("notes"), SlotContent(listOf(WidgetInstance(WidgetKind("note"), "n1"))))
-        val gone = made.withoutMadeScreen(launcher, notes)
-        assertEquals(emptyList(), gone.host().pagesHostProps().made)
-        assertNull(gone.host().screenContent(notes))
+    fun `a screen's content is put back or dropped`() {
         assertNull(document().withScreenContent(launcher, home, null).host().screenContent(home), "drawn by its module again")
         assertEquals(SlotContent(), document().withScreenContent(launcher, home, SlotContent()).host().screenContent(home))
     }
@@ -104,7 +87,7 @@ class PagesHostRecordTest {
     @Test
     fun `a composition without a host is left as it is`() {
         val none = Document(start = launcher, compositions = mapOf(launcher to Composition(start = main)))
-        assertSame(none, none.withMadeScreen(launcher, MadeScreen("notes")))
+        assertSame(none, none.withScreenContent(launcher, home, SlotContent()))
         assertSame(none, none.withScreenNamed(CompositionName("gone"), home, title = "x"))
     }
 }

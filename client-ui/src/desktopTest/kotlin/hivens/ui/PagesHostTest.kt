@@ -94,7 +94,6 @@ class PagesHostTest {
     private val bottom = SlotId("bottom")
 
     private val brought = ScreenId("brought")
-    private val notes = ScreenId("notes")
     private val main = ConfigId("main")
     private val composition = CompositionName("test")
 
@@ -108,7 +107,6 @@ class PagesHostTest {
             SlotId(LauncherScreens.Library.value) to leaf("on-library"),
             SlotId(LauncherScreens.Pack.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
             SlotId(LauncherScreens.PackVersions.value) to leaf("on-versions"),
-            SlotId(notes.value) to SlotContent(),
         ),
     )
 
@@ -145,8 +143,7 @@ class PagesHostTest {
 
     private val screens = listOf(LauncherScreens.Home, LauncherScreens.Library, LauncherScreens.Pack, LauncherScreens.PackVersions)
         .map { ScreenView(it, it.value, owner = "test") } +
-        ScreenView(brought, "brought", owner = "test", kind = leaf) +
-        ScreenView(notes, "Notes", owner = null, made = true)
+        ScreenView(brought, "brought", owner = "test", kind = leaf)
 
     private inner class Counted(override val kind: WidgetKind) : WidgetDescriptor {
         override val displayName = kind.value
@@ -292,14 +289,6 @@ class PagesHostTest {
     fun `a screen the host holds nothing for draws what its module brought`() {
         visit({ show(Show(brought)) })
         assertEquals(1, made["host.brought"], "$made")
-    }
-
-    @Test
-    fun `a screen a person made draws its slot, empty as it is`() {
-        val before = visit()
-        val after = visit({ show(Show(notes)) })
-        assertEquals(emptyList(), before + after)
-        assertEquals(null, made.keys.firstOrNull { it.startsWith("host.") }, "nothing is drawn in its place: $made")
     }
 
     // Pages of one screen

@@ -89,12 +89,11 @@ private fun LevelContext.record(): StateFlow<Composition?> =
 
 /**
  * The screens the modules brought, each once, the first to bring an id keeping it, under what the person called them
- * in [host] where they did, and then the ones the person made there, each under its own id where no module brought it.
+ * in [host] where they did.
  */
 internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>, host: WidgetInstance?): List<ScreenView> {
-    val props = host?.pagesHostProps() ?: PagesHostProps()
-    val named = props.named.associateBy(MadeScreen::id)
-    val brought = contributed.distinctBy { it.item.id }.map { taken ->
+    val named = (host?.pagesHostProps() ?: PagesHostProps()).named.associateBy(MadeScreen::id)
+    return contributed.distinctBy { it.item.id }.map { taken ->
         val own = named[taken.item.id]
         ScreenView(
             id    = ScreenId(taken.item.id),
@@ -104,9 +103,6 @@ internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>,
             kind  = taken.item.kind,
         )
     }
-    val taken = brought.mapTo(HashSet()) { it.id.value }
-    val made = props.made.filter { it.id.isNotBlank() && it.id !in taken }.distinctBy(MadeScreen::id)
-    return brought + made.map { ScreenView(ScreenId(it.id), it.title, owner = null, icon = it.icon.ifBlank { null }, made = true) }
 }
 
 /** The screen [host] starts on where it names one there is, or the first of [screens]. */

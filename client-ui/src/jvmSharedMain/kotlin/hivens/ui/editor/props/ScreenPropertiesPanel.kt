@@ -27,13 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hivens.ui.editor.DocumentEditor
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.nx.NxAlertDialog
-import hivens.ui.nx.NxButton
-import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxField
-import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
@@ -41,13 +36,12 @@ import hivens.ui.screens.custom.ScreenIcons
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
-import hivens.ui.theme.Status
 import hivens.pages.api.ScreenId
 import hivens.widget.model.CompositionName
 
 /**
- * A screen of the document, as its settings panel sees it: where it is, the name and icon the person gave it, blank
- * for none, what it is called without them ([label]), the icon it wears, and whether somebody made it.
+ * A screen of the document, as its settings panel sees it: where it is, the name the person gave it, blank for none,
+ * what it is called without them ([label]), and the icon it wears.
  */
 internal data class ScreenTarget(
     val composition: CompositionName,
@@ -55,11 +49,10 @@ internal data class ScreenTarget(
     val title: String,
     val label: String,
     val icon: String,
-    val made: Boolean,
 )
 
 /**
- * What a screen is called, what it wears on the rail, and, for one somebody made, the way to delete it.
+ * What a screen is called and what it wears on the rail.
  *
  * Every edit writes at once and goes through the editor's history, so a rename is undone the way a moved widget is.
  */
@@ -69,12 +62,10 @@ internal fun ScreenPropertiesPanel(
     visible: Boolean,
     spec: ScreenTarget?,
     editor: DocumentEditor,
-    onDelete: (ScreenTarget) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val s = nexiraStrings()
-    var confirmDelete by remember(spec?.id) { mutableStateOf(false) }
     EditorSidePanel(
         visible   = visible && spec != null,
         title     = s.text("screenSettingsTitle"),
@@ -139,52 +130,6 @@ internal fun ScreenPropertiesPanel(
                 }
                 PuppetClick("screen.icon.$name") { editor.updateScreen(current.composition, current.id, icon = name) }
             }
-        }
-
-        // Only a screen somebody made: the launcher's own come back with a reset, not a delete.
-        if (current.made) {
-            Spacer(Modifier.height(12.dp))
-            NxButton(
-                label    = s.text("screenDelete"),
-                onClick  = { confirmDelete = true },
-                style    = NxButtonStyle.Destructive,
-                icon     = NxIcon.Delete,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            PuppetClick("screen.delete") { confirmDelete = true }
-        }
-    }
-
-    val doomed = spec
-    if (confirmDelete && doomed != null) {
-        val delete = {
-            confirmDelete = false
-            onDelete(doomed)
-            onDismiss()
-        }
-        PuppetClick("screen.delete.confirm") { delete() }
-        val container = NxColor.depth(NxColor.floating)
-        OnFill(container) {
-            NxAlertDialog(
-                onDismissRequest  = { confirmDelete = false },
-                paneTitle         = s.text("screenDelete"),
-                containerColor    = container,
-                titleContentColor = NxInk.main,
-                textContentColor  = NxInk.quiet,
-                title             = { Text(s.text("screenDelete")) },
-                text              = {
-                    Text(
-                        text  = s.text("screenDeleteBody", doomed.title.ifBlank { doomed.label.ifBlank { s.text("screenUntitled") } }),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = delete) { Text(s.text("editorDelete"), color = NxColor.status(Status.Error)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmDelete = false }) { Text(s.text("editorCancel")) }
-                },
-            )
         }
     }
 }
