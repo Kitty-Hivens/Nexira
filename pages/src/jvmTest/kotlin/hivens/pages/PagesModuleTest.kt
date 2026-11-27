@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 
 /**
  * The screens a composition can show and the one it starts on: what the modules brought, each id once, under what the
- * person called them in the host's record, then what the person made there.
+ * person called them in the host's record.
  */
 class PagesModuleTest {
 
@@ -48,17 +48,8 @@ class PagesModuleTest {
     }
 
     @Test
-    fun `the screens a person made come after the ones brought, each once, and none under a brought one's id`() {
-        val made = listOf(MadeScreen("notes", "Notes"), MadeScreen("home", "Mine"), MadeScreen("notes", "Again"), MadeScreen(""))
-        val screens = screensOf(contributed, host(PagesHostProps(made = made)))
-        assertEquals(listOf("home", "library", "notes"), screens.map { it.id.value })
-        assertEquals(ScreenView(ScreenId("notes"), "Notes", owner = null, made = true), screens.last())
-        assertEquals("home.label", screens.first().title, "a made one cannot take a brought one's place")
-    }
-
-    @Test
     fun `a record that cannot be read is no record`() {
-        val broken = WidgetInstance(PagesHost.KIND, "host", props = JsonObject(mapOf("made" to JsonPrimitive("not a list"))))
+        val broken = WidgetInstance(PagesHost.KIND, "host", props = JsonObject(mapOf("named" to JsonPrimitive("not a list"))))
         assertEquals(screensOf(contributed, host = null), screensOf(contributed, broken))
     }
 

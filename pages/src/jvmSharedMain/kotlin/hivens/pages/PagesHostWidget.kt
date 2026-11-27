@@ -61,8 +61,7 @@ fun PagesHostWidget(instance: WidgetInstance) {
 
 /**
  * What [entry]'s screen shows: the host's own slot for it where that holds something, or the widget of the module
- * that brought it otherwise. A screen a person made always draws its slot, empty or not, so the editor has somewhere
- * to put what is dropped on it.
+ * that brought it otherwise. A screen no module brings draws the slot, empty or not.
  */
 @Composable
 private fun ScreenContent(host: WidgetInstance, entry: HistoryEntry, screen: ScreenView?) {

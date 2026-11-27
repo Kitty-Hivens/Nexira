@@ -106,7 +106,6 @@ fun AppLayout(
         screen                 = now.current.screen,
         customization          = customization,
         onCustomizationChanged = onCustomizationChanged,
-        onOpen                 = { show(LauncherScreens.section(it)) },
     ) {
         // Links that point at a project the launcher can draw stop going out to a
         // browser from here down, and a project's tags open the catalogue. Provided

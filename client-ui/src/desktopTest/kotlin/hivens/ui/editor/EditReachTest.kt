@@ -64,11 +64,9 @@ class EditReachTest {
     @Test
     fun `a screen is called what a person named it, or what the launcher calls it`() {
         val screens = listOf(
-            ScreenView(ScreenId("screen-1"), "Notes", owner = null, made = true),
             ScreenView(LauncherScreens.Library, "Shelf", owner = null),
             ScreenView(LauncherScreens.Home, "screen.home", owner = "nexira.launcher.screens"),
         )
-        assertEquals("Notes", placeLabel("screen-1", screens, strings))
         assertEquals("Shelf", placeLabel(LauncherScreens.Library.value, screens, strings), "renamed")
         assertEquals("Home", placeLabel(LauncherScreens.Home.value, screens, strings))
         assertEquals("Project", placeLabel(LauncherScreens.Project.value, screens, strings))

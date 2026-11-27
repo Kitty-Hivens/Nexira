@@ -1,10 +1,5 @@
 package hivens.ui.editor
 
-import hivens.pages.api.MadeScreen
-import hivens.pages.api.PagesHost
-import hivens.pages.api.PagesHostProps
-import hivens.pages.api.ScreenId
-import hivens.pages.api.withPagesHostProps
 import hivens.test.stopThenDelete
 import hivens.ui.layout.DocumentStore
 import hivens.widget.model.Composition
@@ -55,10 +50,6 @@ class DocumentEditorStateTest {
     private val root = NodePath(launcher, NodeRoot.Layout(home, LayoutId("main")))
     private val railTop = root.child("rail", top)
 
-    /** The pages host, holding a screen somebody made. */
-    private val host = WidgetInstance(PagesHost.KIND, "host", children = mapOf(SlotId("made") to SlotContent(listOf(WidgetInstance(WidgetKind("notes"), "made-notes")))))
-        .withPagesHostProps(PagesHostProps(made = listOf(MadeScreen("made", "Made"))))
-
     private val document = Document(
         start = launcher,
         compositions = mapOf(
@@ -82,7 +73,7 @@ class DocumentEditorStateTest {
                         layouts = listOf(
                             ConfigLayout(
                                 LayoutId("main"),
-                                SlotContent(listOf(WidgetInstance(rail, "rail"), WidgetInstance(WidgetKind("clock"), "clock-1"), host)),
+                                SlotContent(listOf(WidgetInstance(rail, "rail"), WidgetInstance(WidgetKind("clock"), "clock-1"))),
                             ),
                         ),
                     ),
@@ -113,15 +104,6 @@ class DocumentEditorStateTest {
         editor.reportEditing(false)
         editor.settle()
         assertFalse("clock-1" in runBlocking { editor.heldIds() }, "nothing can bring it back once the session is over")
-    }
-
-    @Test
-    fun `a deleted screen's widgets are held while the screen can be put back`() {
-        val (editor, _) = editor()
-        editor.deleteScreen(launcher, ScreenId("made"))
-        editor.reportEditing(false)
-        editor.settle()
-        assertTrue("made-notes" in runBlocking { editor.heldIds() })
     }
 
     @Test

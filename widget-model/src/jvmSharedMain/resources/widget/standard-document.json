@@ -653,10 +653,6 @@
                                     "props": {
                                         "target": "About"
                                     }
-                                },
-                                {
-                                    "kind": "nav.screens",
-                                    "instance_id": "nav-screens-default"
                                 }
                             ]
                         },
