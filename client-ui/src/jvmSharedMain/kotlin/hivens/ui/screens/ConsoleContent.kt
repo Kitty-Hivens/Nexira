@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -28,7 +29,6 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -915,7 +915,7 @@ private fun Toolbar(
             // presets.
             Box(
                 modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(NxShapes.control)
                     .clickable {
                         val idx = FONT_SIZES.indexOf(fontSize).takeIf { it >= 0 } ?: 0
                         onFontSize(FONT_SIZES[(idx + 1) % FONT_SIZES.size])
@@ -1011,7 +1011,7 @@ private fun SeverityToggle(
     // even top / bottom margin around the actual ink.
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(NxShapes.control)
             .background(bg)
             .clickable { onToggle(!active) }
             .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1167,7 +1167,7 @@ private fun PromptButton(
 ) {
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(NxShapes.control)
             .focusProperties { canFocus = false }
             .clickable { onClick() }
             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -1334,7 +1334,7 @@ internal fun StatusFooter(
         val followColor = if (following) NxColor.status(Status.Success) else CONSOLE_PAUSE_ACCENT
         Box(
             modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .clickable(onClick = onResumeFollow)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,

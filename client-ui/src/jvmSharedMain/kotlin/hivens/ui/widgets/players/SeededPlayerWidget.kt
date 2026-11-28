@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -171,7 +171,7 @@ internal fun SeededPlayerCard(
     NxSurface(
         kind      = SurfaceKind.Card,
         modifier  = modifier.fillMaxWidth(),
-        shape     = MaterialTheme.shapes.medium,
+        shape     = NxShapes.card,
         fillColor = fill,
     ) {
         // Measured before it is composed, for the same reason the cover player is:
@@ -356,7 +356,7 @@ private fun CoverSquare(artwork: ImageBitmap?, onPick: () -> Unit, side: Dp = 88
         Box(
             modifier = Modifier
                 .size(side)
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .background(well)
                 .clickable(onClick = onPick),
             contentAlignment = Alignment.Center,

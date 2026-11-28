@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -102,7 +102,7 @@ internal fun LinkButton(label: String, url: String, icon: IconKey) {
         onClick        = { openUrl?.invoke(url) },
         modifier       = Modifier.fillMaxWidth().cursor(CursorRole.Link),
         enabled        = openUrl != null,
-        shape          = MaterialTheme.shapes.small,
+        shape          = NxShapes.control,
         border         = BorderStroke(1.dp, NxInk.line.copy(alpha = 0.2f)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {

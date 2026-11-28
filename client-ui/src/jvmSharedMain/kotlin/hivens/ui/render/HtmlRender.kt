@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -496,7 +496,7 @@ private fun ColumnScope.block(
         // Scrolls sideways rather than wrapping. Wrapped code is code with its
         // structure taken out, and a line long enough to wrap is usually the one
         // being copied.
-        "pre" -> NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+        "pre" -> NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
             Box(
                 Modifier.fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
@@ -563,7 +563,7 @@ private fun TableBlock(el: Element, ctx: InlineCtx, onLink: (String) -> Unit, de
     // declared once, on the header or the first row, and every row below is meant
     // to line up under it.
     val columns = remember(el) { tableColumns(cellsByRow) }
-    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+    NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
         val line = NxInk.line
         val banded = NxColor.wash(NxInk.main, BANDED_ROW_WASH)
         val headerBg = NxColor.wash(NxInk.main, HEADER_ROW_WASH)
@@ -845,7 +845,7 @@ private fun DetailsBlock(el: Element, ctx: InlineCtx, onLink: (String) -> Unit, 
         }
     }
     var open by remember(el) { mutableStateOf(el.hasAttr("open")) }
-    val shape = MaterialTheme.shapes.small
+    val shape = NxShapes.control
     val line = NxInk.line
     Column(
         Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape),
@@ -940,7 +940,7 @@ private fun SizedImage(
             .then(if (maxWidth != null) Modifier.widthIn(max = maxWidth) else Modifier)
             .then(ratio?.let { Modifier.aspectRatio(it) } ?: Modifier)
             .then(if (maxHeight != null) Modifier.heightIn(max = maxHeight) else Modifier)
-            .clip(MaterialTheme.shapes.small),
+            .clip(NxShapes.control),
     )
 }
 
@@ -972,7 +972,7 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
             // writing width="560" height="315" is describing 16:9, and the column
             // decides how much of it there is room for.
             .aspectRatio(16f / 9f)
-            .clip(MaterialTheme.shapes.small)
+            .clip(NxShapes.control)
             .background(Color.Black)
             .layerTrigger()
             .clickable { onLink(watch) },
@@ -1000,7 +1000,7 @@ private fun EmbedBlock(el: Element, onLink: (String) -> Unit) {
         // BE their player rather than to link to it.
         Box(
             Modifier.size(width = 64.dp, height = 46.dp)
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .background(NxMedia.scrim.copy(alpha = 0.62f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -1147,7 +1147,7 @@ private fun ImageRunBlock(items: List<ImgItem>, onLink: (String) -> Unit, center
     val lone = items.singleOrNull()
     if (lone != null) {
         val href = lone.href
-        val shape = MaterialTheme.shapes.small
+        val shape = NxShapes.control
         // Hover belongs to the picture, not to the line it sits on. Centred, the
         // clickable was stretched across the full width, so the cursor lit the
         // link up while nowhere near the image and the image itself never

@@ -1,5 +1,6 @@
 package hivens.ui.editor.presets
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,7 +98,7 @@ fun PresetManagerPanel(
     NxDialog(onDismissRequest = onDismiss, defaultWidth = false, paneTitle = s.text("editorPresetsTitle")) {
         NxSurface(
             kind     = SurfaceKind.Dialog,
-            shape    = MaterialTheme.shapes.large,
+            shape    = NxShapes.sheet,
             shadowDp = 18f,
             modifier = Modifier
                 .width(520.dp)

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -162,7 +162,7 @@ private fun SortPicker(current: BrowseSort, wordless: Boolean) {
     Box {
         Row(
             modifier = Modifier
-                .clip(MaterialTheme.shapes.medium)
+                .clip(NxShapes.card)
                 .background(fill)
                 .hoverable(interaction)
                 .layerTrigger()
@@ -260,7 +260,7 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
     AnimatedVisibility(visible = target != null, enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
         val t = target ?: return@AnimatedVisibility
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            NxSurface(SurfaceKind.Panel, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+            NxSurface(SurfaceKind.Panel, shape = NxShapes.sheet, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth().padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -382,7 +382,7 @@ private fun FilterChip(
         animationSpec = Motion.tap.of(),
         label = "chipFill",
     )
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = NxShapes.dialog
     Row(
         Modifier.clip(shape).background(fill)
             .then(if (onClick != null) Modifier.hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier)
@@ -512,7 +512,7 @@ internal fun KindTile(
     // "this one" without a second colour.
     val lift by animateFloatAsState(if (selected) 1f else 0f, animationSpec = Motion.emphasis, label = "tileLift")
     val solid by animateFloatAsState(if (selected && glyphFill) 1f else 0f, animationSpec = Motion.emphasis, label = "tileGlyphFill")
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     Column(
         Modifier
             .fillMaxWidth()
@@ -553,7 +553,7 @@ private val TILE_HEIGHT = 64.dp
  */
 @Composable
 private fun SourceSwitch(sources: List<SourceView>, selected: String, onSelect: (String) -> Unit) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(SWITCH_HEIGHT).clip(shape).background(NxColor.wash(NxInk.quiet, 0.08f)).padding(3.dp),
     ) {
@@ -562,7 +562,7 @@ private fun SourceSwitch(sources: List<SourceView>, selected: String, onSelect: 
         val at by animateDpAsState(cell * index, animationSpec = Motion.track.of(), label = "sourceThumb")
         Box(
             Modifier.offset { IntOffset(at.roundToPx(), 0) }.width(cell).fillMaxSize()
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .background(NxColor.wash(NxColor.lead(), 0.22f)),
         )
         Row(Modifier.fillMaxSize()) {
@@ -574,7 +574,7 @@ private fun SourceSwitch(sources: List<SourceView>, selected: String, onSelect: 
                     label = "sourceInk",
                 )
                 Row(
-                    Modifier.weight(1f).fillMaxSize().clip(MaterialTheme.shapes.small).clickable { onSelect(source.id) },
+                    Modifier.weight(1f).fillMaxSize().clip(NxShapes.control).clickable { onSelect(source.id) },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

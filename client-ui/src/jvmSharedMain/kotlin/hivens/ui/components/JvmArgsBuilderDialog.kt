@@ -1,4 +1,5 @@
 package hivens.ui.components
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.runtime.mutableIntStateOf
 import hivens.ui.i18n.nexiraStrings
@@ -78,7 +79,7 @@ fun JvmArgsBuilderDialog(
         NxSurface(
             kind = SurfaceKind.Dialog,
             modifier = Modifier.width(820.dp).heightIn(min = 540.dp, max = 720.dp),
-            shape = MaterialTheme.shapes.large,
+            shape = NxShapes.sheet,
         ) {
             Column(Modifier.fillMaxSize()) {
                 // ── Header ───────────────────────────────────────────

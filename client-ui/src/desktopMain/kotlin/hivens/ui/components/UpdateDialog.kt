@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ReleaseNotes
 import androidx.compose.animation.*
@@ -208,7 +209,7 @@ fun UpdateDialog(
             NxSurface(
                 kind      = SurfaceKind.Dialog,
                 modifier  = Modifier.width(700.dp).wrapContentHeight(),
-                shape     = MaterialTheme.shapes.large,
+                shape     = NxShapes.sheet,
             ) {
                 Column(Modifier.padding(24.dp)) {
 
@@ -246,7 +247,7 @@ fun UpdateDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(bannerFill, MaterialTheme.shapes.medium)
+                                    .background(bannerFill, NxShapes.card)
                                     .padding(12.dp)
                             ) {
                                 val bannerText = when {
@@ -327,7 +328,7 @@ fun UpdateDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(errorFill, MaterialTheme.shapes.medium)
+                                    .background(errorFill, NxShapes.card)
                                     .padding(12.dp)
                             ) {
                                 Column {
@@ -391,7 +392,7 @@ fun UpdateDialog(
                                     onClick = { launchDownload() },
                                     modifier = Modifier.focusRequester(primaryFocus),
                                     colors = ButtonDefaults.buttonColors(containerColor = fill),
-                                    shape  = MaterialTheme.shapes.small
+                                    shape  = NxShapes.control
                                 ) {
                                     Text(
                                         if (isBlocking) s.text("updateDownloadNow") else s.text("updateDownload"),
@@ -407,7 +408,7 @@ fun UpdateDialog(
                                     onClick  = {},
                                     enabled  = false,
                                     colors   = ButtonDefaults.buttonColors(disabledContainerColor = fill),
-                                    shape = MaterialTheme.shapes.small
+                                    shape = NxShapes.control
                                 ) {
                                     CircularProgressIndicator(
                                         modifier    = Modifier.size(16.dp),
@@ -426,7 +427,7 @@ fun UpdateDialog(
                                     onClick = { installUpdate(path) },
                                     modifier = Modifier.focusRequester(primaryFocus),
                                     colors = ButtonDefaults.buttonColors(containerColor = fill),
-                                    shape  = MaterialTheme.shapes.small
+                                    shape  = NxShapes.control
                                 ) {
                                     Text(s.text("updateInstall"), color = NxColor.on(fill), fontWeight = FontWeight.Bold)
                                 }
@@ -438,7 +439,7 @@ fun UpdateDialog(
                                     onClick  = {},
                                     enabled  = false,
                                     colors   = ButtonDefaults.buttonColors(disabledContainerColor = fill),
-                                    shape    = MaterialTheme.shapes.small
+                                    shape    = NxShapes.control
                                 ) {
                                     Text(s.text("updateInstall"), color = NxColor.on(fill))
                                 }
@@ -450,7 +451,7 @@ fun UpdateDialog(
                                     onClick = { errorMessage = null; downloadState = DownloadState.Idle },
                                     modifier = Modifier.focusRequester(primaryFocus),
                                     colors  = ButtonDefaults.buttonColors(containerColor = fill),
-                                    shape   = MaterialTheme.shapes.small
+                                    shape   = NxShapes.control
                                 ) {
                                     Text(s.text("updateRetry"), color = NxColor.on(fill))
                                 }

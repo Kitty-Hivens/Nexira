@@ -1,5 +1,6 @@
 package hivens.ui.i18n
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,7 +50,7 @@ class JapaneseUiRenderProbe {
 
     @Composable
     private fun Panel(title: String, rows: List<Pair<String, String>>) {
-        NxSurface(SurfaceKind.Panel, Modifier.width(360.dp()), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Panel, Modifier.width(360.dp()), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(
                     title, style = NxType.titleMedium,

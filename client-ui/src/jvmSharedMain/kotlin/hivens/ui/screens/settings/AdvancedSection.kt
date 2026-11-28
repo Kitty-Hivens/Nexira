@@ -1,12 +1,12 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -323,7 +323,7 @@ internal fun AdvancedSection(
                     })
                 },
                 dismissButton = {
-                    OutlinedButton(onClick = { pendingTarget = null }, shape = MaterialTheme.shapes.small) {
+                    OutlinedButton(onClick = { pendingTarget = null }, shape = NxShapes.control) {
                         Text(s.text("sslWarningCancel"))
                     }
                 },

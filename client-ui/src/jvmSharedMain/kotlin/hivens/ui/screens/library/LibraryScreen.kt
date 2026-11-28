@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -311,7 +311,7 @@ private fun NewLocalPackDialog(
     ) {
         NxSurface(
             kind = SurfaceKind.Dialog,
-            shape = MaterialTheme.shapes.large,
+            shape = NxShapes.sheet,
             modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(0.9f),
         ) {
             // A low window, a phone on its side, has less height than the form with a loader version in it

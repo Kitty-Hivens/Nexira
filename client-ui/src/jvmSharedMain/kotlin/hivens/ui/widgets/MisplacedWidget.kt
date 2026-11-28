@@ -1,12 +1,12 @@
 package hivens.ui.widgets
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -80,7 +80,7 @@ fun SampledWidget(descriptor: WidgetDescriptor, instance: WidgetInstance) {
 /** The mark over a dimmed widget, saying in [text] why it is not drawn as it would be in use. */
 @Composable
 internal fun DimMark(text: String, modifier: Modifier) {
-    NxSurface(SurfaceKind.Card, modifier, shape = MaterialTheme.shapes.small) {
+    NxSurface(SurfaceKind.Card, modifier, shape = NxShapes.control) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -105,7 +105,7 @@ internal const val SAMPLE_ALPHA = 0.45f
  */
 @Composable
 fun MisplacedWidgetPlaceholder(descriptor: WidgetDescriptor, missing: List<String>) {
-    NxSurface(SurfaceKind.Card, shape = MaterialTheme.shapes.medium) {
+    NxSurface(SurfaceKind.Card, shape = NxShapes.card) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -79,7 +79,7 @@ internal fun LaunchTile(control: LaunchControl, packName: String) {
         modifier      = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
-        shape         = MaterialTheme.shapes.small,
+        shape         = NxShapes.control,
         borderWidthDp = 0f,
     ) {
         val lead = NxColor.lead()
@@ -123,7 +123,7 @@ private fun TileContent(control: LaunchControl, packName: String, ink: Color, li
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(MaterialTheme.shapes.extraSmall)
+                .clip(NxShapes.tooltip)
                 .background(well),
             contentAlignment = Alignment.Center,
         ) {

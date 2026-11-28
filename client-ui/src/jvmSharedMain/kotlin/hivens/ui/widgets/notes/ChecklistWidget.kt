@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notes
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import hivens.ui.nx.NxBasicTextField
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -218,7 +218,7 @@ private fun AddRow(scale: Float, onAdd: (String) -> Unit) {
             contentAlignment = Alignment.Center,
             modifier         = Modifier
                 .size(24.dp * scale)
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .clickable(onClick = { commit() }),
         ) {
             Symbol(icon = NxIcon.Add,

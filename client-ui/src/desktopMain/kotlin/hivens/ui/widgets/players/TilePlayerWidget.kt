@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -206,7 +206,7 @@ internal fun TilePlayerCard(
         modifier
             .playerObject(maxSide)
             .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(NxShapes.card)
             .openWhenEmpty(idle, s.text("audioPickTrack"), onPick),
     ) {
         val side = minOf(maxWidth, maxHeight)

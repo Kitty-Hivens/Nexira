@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -157,7 +157,7 @@ internal fun WavePlayerCard(
     NxSurface(
         kind     = SurfaceKind.Card,
         modifier = modifier.fillMaxWidth(),
-        shape    = MaterialTheme.shapes.medium,
+        shape    = NxShapes.card,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // One threshold per element, and they do not consult each other, which

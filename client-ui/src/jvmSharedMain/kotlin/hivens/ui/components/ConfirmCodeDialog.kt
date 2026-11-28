@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.byValue
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -219,7 +219,7 @@ internal fun ConfirmCodeCellsForTest(code: String, hasError: Boolean = false, di
  * field above.
  */
 private fun CodeCells(code: String, hasError: Boolean, dimmed: Boolean) {
-    val shape = MaterialTheme.shapes.small
+    val shape = NxShapes.control
     val accent = if (hasError) NxColor.status(Status.Error) else NxColor.lead()
     Row(
         Modifier.fillMaxWidth().alpha(if (dimmed) 0.6f else 1f),

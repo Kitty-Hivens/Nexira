@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.animation.AnimatedVisibility
@@ -25,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -309,7 +309,7 @@ internal fun SearchField(
     NxSurface(
         SurfaceKind.Field,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = NxShapes.sheet,
         borderWidthDp = if (focused) 1.5f else 1f,
         borderColor = edge,
     ) {

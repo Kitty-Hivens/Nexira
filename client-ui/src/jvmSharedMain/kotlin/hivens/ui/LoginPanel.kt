@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -161,7 +162,7 @@ fun LoginPanel(
                 OutlinedButton(
                     onClick  = { cancel(provider) },
                     modifier = Modifier.align(Alignment.End),
-                    shape    = MaterialTheme.shapes.small,
+                    shape    = NxShapes.control,
                 ) {
                     Text(s.text("auth2faUnsupportedDismiss"), color = NxInk.quiet)
                 }
@@ -178,7 +179,7 @@ fun LoginPanel(
                     .fillMaxWidth()
                     .background(
                         color = NxColor.status(Status.Error).copy(alpha = 0.08f),
-                        shape = MaterialTheme.shapes.medium
+                        shape = NxShapes.card
                     )
                     .padding(8.dp)
             )
@@ -193,7 +194,7 @@ fun LoginPanel(
             singleLine    = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-            shape          = MaterialTheme.shapes.small,
+            shape          = NxShapes.control,
             colors         = fieldColors
         )
         PuppetField("login.username", login) {
@@ -216,7 +217,7 @@ fun LoginPanel(
                 imeAction    = ImeAction.Done
             ),
             onKeyboardAction    = KeyboardActionHandler { doLogin() },
-            shape               = MaterialTheme.shapes.small,
+            shape               = NxShapes.control,
             colors              = fieldColors
         )
         PuppetField("login.password", password) {
@@ -250,7 +251,7 @@ fun LoginPanel(
                 onClick   = {},
                 enabled   = false,
                 modifier  = Modifier.fillMaxWidth().height(42.dp),
-                shape     = MaterialTheme.shapes.small,
+                shape     = NxShapes.control,
                 colors    = ButtonDefaults.buttonColors(
                     disabledContainerColor = NxColor.lead().copy(alpha = 0.5f)
                 ),

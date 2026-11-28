@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -23,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -451,7 +451,7 @@ private fun BuildRow(
     onClick: () -> Unit,
 ) {
     val s = nexiraStrings()
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     val interaction = remember { MutableInteractionSource() }
     val fill = if (isSelected) NxColor.wash(NxColor.lead(), 0.14f) else Color.Transparent
     OnFill(fill) {

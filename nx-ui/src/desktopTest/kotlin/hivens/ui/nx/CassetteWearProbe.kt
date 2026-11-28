@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -283,7 +283,7 @@ class CassetteWearProbe {
     @Composable
     private fun Sprawled() {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = NxShapes.card) {
             Box(
                 Modifier.fillMaxWidth().height(248.dp),
                 contentAlignment = Alignment.Center,

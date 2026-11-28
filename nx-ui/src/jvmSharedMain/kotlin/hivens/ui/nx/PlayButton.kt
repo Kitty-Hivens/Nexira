@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -176,7 +176,7 @@ private fun Plate(
     figures: Boolean,
     compact: Boolean,
 ) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     val edgeRole = Stroke.edge
     val interaction = remember { MutableInteractionSource() }
     val interactive = tone == PlayTone.Ready

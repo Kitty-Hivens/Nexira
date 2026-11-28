@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,7 +58,7 @@ fun DeviceCodeDialog(
         NxSurface(
             kind = SurfaceKind.Dialog,
             modifier = Modifier.width(420.dp),
-            shape = MaterialTheme.shapes.large,
+            shape = NxShapes.sheet,
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(24.dp),

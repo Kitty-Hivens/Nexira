@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -236,7 +236,7 @@ fun ImageGallery(media: List<GalleryMedia>, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     // The surface draws the hover state itself, inside its own clip. Left to the
     // clickable it was painted on the node above, which is not clipped to the
     // shape, so a rounded cell lit up as a square with its corners filled in.
@@ -407,7 +407,7 @@ private fun GalleryLightbox(
                         .fillMaxSize()
                         .padding(horizontal = 80.dp, vertical = 56.dp)
                         .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                        .clip(MaterialTheme.shapes.medium),
+                        .clip(NxShapes.card),
                 )
             }
 

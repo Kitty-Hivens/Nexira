@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.i18n.api.LocalTranslator
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -203,7 +203,7 @@ class PlayButtonStatesProbe {
     @Composable
     private fun ProgressPlate(cell: Cell, s: Strings, onSurface: Boolean) {
         val k = inks(onSurface)
-        val shape = MaterialTheme.shapes.medium
+        val shape = NxShapes.card
         val filled = cell.kind == Kind.Ready || cell.kind == Kind.Waiting
         val content = when (cell.kind) {
             Kind.Ready -> k.onPlate
@@ -249,7 +249,7 @@ class PlayButtonStatesProbe {
     @Composable
     private fun CaptionPlate(cell: Cell, s: Strings, onSurface: Boolean) {
         val k = inks(onSurface)
-        val shape = MaterialTheme.shapes.medium
+        val shape = NxShapes.card
         val ready = cell.kind == Kind.Ready
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!ready) {

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -434,7 +434,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
         movableContentOf { RightPanel(instance, Modifier.fillMaxSize()) }
     }
 
-    val panelShape = MaterialTheme.shapes.large
+    val panelShape = NxShapes.sheet
 
     // Edit mode: static, no swipe/animation.
     if (editing) {

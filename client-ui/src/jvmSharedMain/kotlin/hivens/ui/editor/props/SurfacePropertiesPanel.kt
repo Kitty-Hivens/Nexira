@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -123,7 +123,7 @@ internal fun EditorSidePanel(
             // A popup: solid and above everything, so a settings panel stays
             // readable and does not composite with the layers it floats over.
             kind     = SurfaceKind.Popup,
-            shape    = MaterialTheme.shapes.large,
+            shape    = NxShapes.sheet,
             shadowDp = PANEL_SHADOW_DP,
             modifier = Modifier
                 .graphicsLayer { translationX = offset.value.x; translationY = offset.value.y }
@@ -215,7 +215,7 @@ private fun NavSelectionControl(
     val s = nexiraStrings()
 
     // A group of choices set into the panel, so a field: one step back from it.
-    NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+    NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = NxShapes.card) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -240,12 +240,12 @@ private fun NavSelectionControl(
                 val fill = if (selected) NxColor.wash(NxColor.lead(), 0.18f) else NxColor.wash(NxInk.quiet, 0.08f)
                 Box(
                     modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(NxShapes.control)
                         .background(fill)
                         .border(
                             width = 1.dp,
                             color = if (selected) NxColor.lead() else NxInk.line,
-                            shape = MaterialTheme.shapes.small,
+                            shape = NxShapes.control,
                         )
                         .clickable { onChange(customization.withNavSelectionStyle(variant)) }
                         .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -307,7 +307,7 @@ private fun NavSelectionControl(
                 if (customization.navSelectionAccent != null) {
                     OutlinedButton(
                         onClick        = { onChange(customization.copy(navSelectionAccent = null)) },
-                        shape          = MaterialTheme.shapes.small,
+                        shape          = NxShapes.control,
                         contentPadding = PaddingValues(8.dp),
                     ) {
                         Symbol(icon = NxIcon.Close,
