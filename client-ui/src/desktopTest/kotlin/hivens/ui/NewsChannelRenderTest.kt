@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -23,6 +24,10 @@ import hivens.themes.Themes
 import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxThemed
+import hivens.widget.api.LocalWidgetCommandRegistry
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.WidgetCommandRegistry
+import hivens.widget.api.command
 import org.jetbrains.skia.EncodedImageFormat
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -46,6 +51,9 @@ class NewsChannelRenderTest {
     private val koin = koinApplication { modules(module { single { ServerProtocolConfig() } }) }
 
     @AfterTest fun tearDown() = koin.close()
+
+    // A host that opens links, so a row that opens at its source draws as one.
+    private val commands = WidgetCommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
 
     private val entries = listOf(
         NewsItem(id = 1, title = "Обновление сервера до 1.21.1", dateEpochSeconds = 1787227200L),
@@ -71,6 +79,7 @@ class NewsChannelRenderTest {
         val d = 2f
         val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
             HostKoin(koin) {
+              CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
                         Box(
@@ -81,6 +90,7 @@ class NewsChannelRenderTest {
                         }
                     }
                 }
+              }
             }
         }
         // The feed is fetched in an effect, so the first frame is the skeleton.

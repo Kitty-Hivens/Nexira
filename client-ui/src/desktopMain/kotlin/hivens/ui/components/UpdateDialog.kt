@@ -20,12 +20,13 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.Button
 import hivens.ui.press.TextButton
 import hivens.update.UpdateService
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxDialog
 import hivens.ui.nx.NxProgressBar
-import hivens.ui.platform.SystemActions
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
@@ -65,6 +66,7 @@ fun UpdateDialog(
     val scope          = rememberCoroutineScope()
     val updateApplicator: IUpdateApplicator = koinInject()
     val hideWindow     = LocalWindowHide.current
+    val openUrl        = rememberScopedCommand(SystemKeys.OpenUrl)
 
     var downloadState by remember { mutableStateOf<DownloadState>(DownloadState.Idle) }
     var errorMessage  by remember { mutableStateOf<String?>(null) }
@@ -159,8 +161,8 @@ fun UpdateDialog(
     // Puppet: dialog action set. Marker screen helps drivers detect the
     // dialog is open; ids map to the buttons rendered below.
     PuppetScreen("UpdateDialog")
-    PuppetClick("update.viewOnGithub", enabled = !busy) {
-        SystemActions.openUrl(update.releasePageUrl)
+    PuppetClick("update.viewOnGithub", enabled = !busy && openUrl != null) {
+        openUrl?.invoke(update.releasePageUrl)
     }
     PuppetClick("update.dismiss", enabled = !isBlocking && !busy) {
         onDismiss()
@@ -350,7 +352,7 @@ fun UpdateDialog(
                         // primary install button on the right. Hidden during download so the
                         // user can't accidentally yank focus mid-progress.
                         if (!busy) {
-                            TextButton(onClick = { SystemActions.openUrl(update.releasePageUrl) }) {
+                            TextButton(onClick = { openUrl?.invoke(update.releasePageUrl) }, enabled = openUrl != null) {
                                 Symbol(icon = NxIcon.OpenInNew,
                                     contentDescription = null,
                                     tint               = NxInk.quiet,

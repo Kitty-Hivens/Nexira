@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hivens.catalogue.api.CatalogueKeys
@@ -58,6 +57,7 @@ import hivens.ui.nx.RetryStateBlock
 import hivens.ui.components.ImageGallery
 import hivens.ui.components.galleryMedia
 import hivens.ui.render.MarkdownHtml
+import hivens.ui.render.rememberBrowserOpener
 import hivens.ui.screens.console.copyPlainText
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -282,7 +282,7 @@ private fun Unknown(text: String) = Text(
 internal fun Header(state: ProjectPageView) {
     val scope = rememberCoroutineScope()
     val s = nexiraStrings()
-    val uriHandler = LocalUriHandler.current
+    val browse = rememberBrowserOpener()
     val clipboard = LocalClipboard.current
     val project = state.project
     val installed = state.file
@@ -347,9 +347,11 @@ internal fun Header(state: ProjectPageView) {
             if (pageUrl != null || homepage != null) {
                 NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
                     if (pageUrl != null) {
-                        NxMenuItem(label = s.text("modPageOpenInCatalogue"), icon = NxIcon.OpenInNew) {
-                            uriHandler.openUri(pageUrl)
-                            dismiss()
+                        browse?.let { open ->
+                            NxMenuItem(label = s.text("modPageOpenInCatalogue"), icon = NxIcon.OpenInNew) {
+                                open(pageUrl)
+                                dismiss()
+                            }
                         }
                         NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
                             // The write suspends now, so it rides the composition's
@@ -360,9 +362,10 @@ internal fun Header(state: ProjectPageView) {
                             dismiss()
                         }
                     }
-                    if (homepage != null) {
+                    // The address comes from the mod's own file, so it goes through the same gate as any third party's link.
+                    if (homepage != null && browse != null) {
                         NxMenuItem(label = s.text("modPageHomepage"), icon = NxIcon.Language) {
-                            uriHandler.openUri(homepage)
+                            browse(homepage)
                             dismiss()
                         }
                     }

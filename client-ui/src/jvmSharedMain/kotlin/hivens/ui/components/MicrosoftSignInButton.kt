@@ -23,11 +23,11 @@ import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
-import hivens.ui.platform.SystemActions
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
@@ -59,6 +59,7 @@ fun MicrosoftSignInButton(
     val flows = rememberScopedSource(AccountKeys.SignIns).valueOrNull() ?: return
     val signIn = rememberScopedCommand(AccountKeys.SignInMicrosoft) ?: return
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn) ?: return
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val s = nexiraStrings()
     val flow = flows[AccountKeys.MICROSOFT]
 
@@ -69,7 +70,7 @@ fun MicrosoftSignInButton(
         DeviceCodeDialog(
             userCode = shown.userCode,
             verificationUri = shown.verificationUri,
-            onOpenBrowser = { SystemActions.openUrl(shown.verificationUri) },
+            onOpenBrowser = { openUrl?.invoke(shown.verificationUri) },
             onCancel = { cancel(AccountKeys.MICROSOFT) },
             errorMessage = shown.error?.let { it.message ?: s.text("loginErrorGeneric") },
         )

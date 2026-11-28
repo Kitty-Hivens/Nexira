@@ -48,7 +48,8 @@ import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.LocalMonoFamily
-import hivens.ui.platform.SystemActions
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Collectors
@@ -77,7 +78,7 @@ import hivens.ui.theme.Status
  *  - Images (png/jpg/gif/webp/bmp): rendered through Coil's
  *    [AsyncImage] which caches the bitmap.
  *  - Everything else: file info card with size + an "open externally"
- *    button that hands off to the OS via `Desktop.open`.
+ *    button that hands the file to the host to open.
  */
 @Composable
 fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
@@ -412,6 +413,7 @@ private fun ImagePreview(file: Path) {
 @Composable
 private fun BinaryPreview(file: Path) {
     val s = nexiraStrings()
+    val openFile = rememberScopedCommand(SystemKeys.OpenFile)
     Column(
         modifier            = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -429,8 +431,9 @@ private fun BinaryPreview(file: Path) {
         }
         NxButton(
             label   = s.text("fileBrowserOpenExternally"),
-            onClick = { SystemActions.openFile(file.toFile()) },
+            onClick = { openFile?.invoke(file.toString()) },
             icon    = NxIcon.OpenInNew,
+            enabled = openFile != null,
         )
     }
 }

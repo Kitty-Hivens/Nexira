@@ -30,6 +30,7 @@ data class AboutLinksProps(
     id = "about.links.card",
     displayName = "widget.about.links.card",
     propsClass = AboutLinksProps::class,
+    needs = ["system.open.url"],
     surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable

@@ -22,10 +22,11 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.identity.SkinManager
-import hivens.ui.platform.SystemActions
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.widget.api.SlotRenderer
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
@@ -75,13 +76,14 @@ fun ProfileSurface(
     // The page's own, shared with the nav that picks it. Drawn outside any page,
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
 
     // Puppet handlers stay at surface scope so automation drivers can invoke
     // them regardless of the active tab. Skin refresh / top-up are signed-in
     // only, so they no-op without a session.
     PuppetScreen("Profile")
     PuppetClick("profile.refreshSkin") { session?.let { skinManager.invalidate(it.name) } }
-    PuppetClick("profile.topUp")       { SystemActions.openUrl("https://smartycraft.ru/cabinet") }
+    PuppetClick("profile.topUp", enabled = openUrl != null) { openUrl?.invoke("https://smartycraft.ru/cabinet") }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.

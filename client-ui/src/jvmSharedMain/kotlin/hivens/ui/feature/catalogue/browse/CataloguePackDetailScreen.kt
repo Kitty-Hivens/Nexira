@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.GameVersionTag
@@ -64,6 +63,7 @@ import hivens.ui.nx.RetryStateBlock
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.render.MarkdownHtml
+import hivens.ui.render.rememberBrowserOpener
 import hivens.ui.screens.console.copyPlainText
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -339,7 +339,7 @@ private fun PackHeader(
 ) {
     val s = nexiraStrings()
     val scope = rememberCoroutineScope()
-    val uriHandler = LocalUriHandler.current
+    val browse = rememberBrowserOpener()
     val clipboard = LocalClipboard.current
     ProjectHeader(
         title = details?.title ?: packId,
@@ -380,9 +380,11 @@ private fun PackHeader(
                 )
                 details.pageUrl?.let { url ->
                     NxKebabButton(contentDescription = s.text("contentActionDetails")) { dismiss ->
-                        NxMenuItem(label = s.text("modPageOpenInCatalogue"), icon = NxIcon.OpenInNew) {
-                            uriHandler.openUri(url)
-                            dismiss()
+                        browse?.let { open ->
+                            NxMenuItem(label = s.text("modPageOpenInCatalogue"), icon = NxIcon.OpenInNew) {
+                                open(url)
+                                dismiss()
+                            }
                         }
                         NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
                             scope.launch { clipboard.copyPlainText(url) }

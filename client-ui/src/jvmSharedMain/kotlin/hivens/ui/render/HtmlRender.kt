@@ -99,11 +99,12 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Entities
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
-import hivens.ui.platform.SystemActions
 import java.net.URI
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 
 /**
  * In-launcher HTML renderer, the velocipede before the standalone lib extraction.
@@ -168,13 +169,23 @@ fun isBrowsableUrl(url: String): Boolean {
 fun isFetchableUrl(url: String): Boolean =
     isBrowsableUrl(url) || url.startsWith("data:", ignoreCase = true)
 
-/** Open a link in the system browser; best-effort, never throws into the UI. */
-fun openInBrowser(url: String) {
+/** Hands a link to [open] when it is http(s) and refuses it otherwise. Best effort, never throws into the UI. */
+fun openInBrowser(url: String, open: (String) -> Unit) {
     if (!isBrowsableUrl(url)) {
         LoggerFactory.getLogger("HtmlRender").warn("Refusing to open a link that is not http(s): {}", url.take(120))
         return
     }
-    SystemActions.openUrl(url)
+    open(url)
+}
+
+/**
+ * Opens a link in the person's browser through the host's [SystemKeys.OpenUrl], behind the gate of [openInBrowser],
+ * or null where the host does not answer the key.
+ */
+@Composable
+fun rememberBrowserOpener(): ((String) -> Unit)? {
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl) ?: return null
+    return remember(openUrl) { { url: String -> openInBrowser(url, openUrl) } }
 }
 
 /**
@@ -190,7 +201,7 @@ fun openInBrowser(url: String) {
 fun MarkdownHtml(
     markdown: String,
     modifier: Modifier = Modifier,
-    onLink: (String) -> Unit = ::openInBrowser,
+    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
 ) {
     // Carried with the source it was parsed from. produceState keeps its last
     // value across a key change, so switching packs left the previous pack's
@@ -206,7 +217,7 @@ fun HtmlBody(
     html: String,
     modifier: Modifier = Modifier,
     baseColor: Color = NxInk.main,
-    onLink: (String) -> Unit = ::openInBrowser,
+    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
 ) {
     val parsed by produceState<Pair<String, Element>?>(null, html) {
         value = html to withContext(Dispatchers.Default) { Jsoup.parse(html).body() }

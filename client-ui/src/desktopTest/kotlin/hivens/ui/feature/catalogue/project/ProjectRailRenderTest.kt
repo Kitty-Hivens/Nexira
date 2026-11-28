@@ -42,9 +42,11 @@ import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurface
 import hivens.widget.api.LocalScope
+import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
 import hivens.widget.api.LocalWidgetRegistry
 import hivens.widget.api.LocalWidgetSurfaceRenderer
+import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
@@ -136,9 +138,14 @@ class ProjectRailRenderTest {
     @Composable
     private fun Rail(project: OpenProject) {
         val (app, registry) = remember(project) { app(project) }
-        // The registry the host provides at its root, which a block reading an app key, the
-        // sign-in providers, reads through.
-        CompositionLocalProvider(LocalScope provides app, LocalWidgetDataRegistry provides registry) {
+        val commands = remember { WidgetCommandRegistry() }
+        // The registries the host provides at its root, which a block reading an app key, the
+        // sign-in providers or the link opener, reads through.
+        CompositionLocalProvider(
+            LocalScope provides app,
+            LocalWidgetDataRegistry provides registry,
+            LocalWidgetCommandRegistry provides commands,
+        ) {
             // The rail reads the project off the window it is drawn in.
             ChildLevel(ScopeLevel.Window) { RailInWindow() }
         }

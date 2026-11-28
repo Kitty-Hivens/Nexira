@@ -28,6 +28,8 @@ import hivens.ui.feature.catalogue.toDetails
 import hivens.ui.feature.catalogue.toTags
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxThemed
+import hivens.widget.api.LocalWidgetCommandRegistry
+import hivens.widget.api.WidgetCommandRegistry
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
@@ -146,11 +148,15 @@ class ModVersionPageRenderTest {
     private fun sheet(name: String, project: ProjectPageView, build: BuildPageView) {
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
+        val commands = WidgetCommandRegistry()
         var png: Data? = null
         SwingUtilities.invokeAndWait {
             val scene = ImageComposeScene(1160, 900, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
-                    CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator("ru")) {
+                    CompositionLocalProvider(
+                        LocalTranslator provides NexiraStrings.translator("ru"),
+                        LocalWidgetCommandRegistry provides commands,
+                    ) {
                         Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                             ModVersionBody(
                                 project = project,

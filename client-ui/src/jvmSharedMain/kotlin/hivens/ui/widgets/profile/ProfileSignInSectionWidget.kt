@@ -26,13 +26,14 @@ import hivens.ui.components.MicrosoftSignInButton
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.platform.SystemActions
 import hivens.ui.press.IconButton
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.theme.LocalMonoFamily
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
@@ -118,6 +119,7 @@ private fun MicrosoftAccount(session: AccountView, othersLeft: Boolean) {
 
 @Composable
 private fun UuidCard(uuid: String) {
+    val copyText = rememberScopedCommand(SystemKeys.CopyText)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,10 +139,10 @@ private fun UuidCard(uuid: String) {
                 color = NxInk.main,
             )
         }
-        IconButton(onClick = { SystemActions.copyToClipboard(uuid) }) {
+        IconButton(onClick = { copyText?.invoke(uuid) }, enabled = copyText != null) {
             Symbol(NxIcon.ContentCopy, "UUID", tint = NxInk.quiet)
         }
-        PuppetClick("account.microsoft.copyUuid") { SystemActions.copyToClipboard(uuid) }
+        PuppetClick("account.microsoft.copyUuid", enabled = copyText != null) { copyText?.invoke(uuid) }
     }
 }
 

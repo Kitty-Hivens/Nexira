@@ -4,7 +4,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
-import hivens.ui.platform.SystemActions
 import hivens.ui.editor.presets.PresetRepository
 import hivens.ui.editor.presets.PresetManagerPanel
 import androidx.compose.animation.AnimatedVisibility
@@ -126,6 +125,8 @@ import hivens.widget.api.WidgetDecorator
 import hivens.widget.api.WidgetDescriptor
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenId
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.CompositionName
@@ -193,6 +194,7 @@ fun EditorSurfaceHost(
     var presetsOpen by remember { mutableStateOf(false) }
     val presetRepo: PresetRepository = koinInject()
     val presetScope = rememberCoroutineScope()
+    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     var resetScreenConfirm by remember { mutableStateOf(false) }
     var resetAllConfirm by remember { mutableStateOf(false) }
     var standardConfirm by remember { mutableStateOf(false) }
@@ -542,7 +544,7 @@ fun EditorSurfaceHost(
                     },
                     onDelete      = { meta -> withContext(Dispatchers.IO) { presetRepo.delete(meta) } },
                     // The folder it is in, in the file manager, to copy from: there is no save dialog to hand it to.
-                    onExport      = { meta -> SystemActions.openFolder(meta.sourcePath.parent.toString()) },
+                    onExport      = { meta -> openFolder?.invoke(meta.sourcePath.parent.toString()) },
                     listProvider  = { presetRepo.list() },
                 )
                 editor.consent.value?.let {
