@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +63,6 @@ import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.WindowControlsMode
 import hivens.ui.chrome.resolved
 import hivens.ui.components.rememberSignOutRequest
-import hivens.ui.editor.ShellSignals
 import hivens.ui.editor.EditModeState
 import hivens.ui.editor.LocalEditMode
 import hivens.ui.editor.LocalShellChromeBounds
@@ -75,6 +73,7 @@ import hivens.ui.layers.DismissOnBack
 import hivens.ui.surface.NxSurface
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalSlotPath
+import hivens.widget.api.PublishCommand
 import hivens.widget.api.WindowCapabilities
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.rememberWidgetState
@@ -92,7 +91,6 @@ import hivens.widget.model.widgets
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.surface.SurfaceKind
@@ -402,7 +400,6 @@ fun ShellRightRegion(instance: WidgetInstance) {
     // and with none. Its opacity and blur are
     // the editable pair.
     val editing = LocalEditMode.current is EditModeState.On
-    val signals: ShellSignals = koinInject()
     // Whether the rail is folded is the rail's own state, kept for it between runs, and
     // not its arrangement: folding it is no edit of the interface. Until it is folded or
     // opened the arrangement's word stands.
@@ -410,9 +407,6 @@ fun ShellRightRegion(instance: WidgetInstance) {
     val folded = fold.collapsed ?: props.collapsed
     val currentlyFolded by rememberUpdatedState(folded)
     val toggleCollapse: () -> Unit = { fold = RailFold(!currentlyFolded) }
-    // Ctrl+N (window-level, see AppShell) toggles the rail. rememberUpdatedState
-    // keeps the flip reading the latest collapsed value across recompositions.
-    val currentToggle by rememberUpdatedState(toggleCollapse)
     // Where a swipe left the rail, written as that value rather than as a flip. The
     // gesture outlives recomposition, and a flip decided against the state it was
     // created with skipped the write after Ctrl+N had changed it: the rail shut on
@@ -429,17 +423,9 @@ fun ShellRightRegion(instance: WidgetInstance) {
     val autoCollapsed = windowWidthDp < AUTO_COLLAPSE_BELOW
     val overlayHost = autoCollapsed && LocalRightRailSheet.current
     var overlayOpen by remember { mutableStateOf(false) }
-    val currentOverlayHost by rememberUpdatedState(overlayHost)
-    LaunchedEffect(Unit) {
-        var seen = signals.railToggle.value
-        snapshotFlow { signals.railToggle.value }.collect { tick ->
-            if (tick == seen) return@collect
-            seen = tick
-            // Over the content the signal opens and shuts the overlay and leaves the saved
-            // state alone: the stored fold is the wide window's.
-            if (currentOverlayHost) overlayOpen = !overlayOpen else currentToggle()
-        }
-    }
+    // Asked of the rail by whatever in the composition asks, the input widget or the top bar's toggle. Over the content
+    // it opens and shuts the overlay and leaves the saved state alone: the stored fold is the wide window's.
+    PublishCommand(ShellKeys.ToggleRightRail) { if (overlayHost) overlayOpen = !overlayOpen else toggleCollapse() }
 
     // RightPanel as a movableContentOf so the editing <-> non-editing branch swap below
     // (driven by the static LocalEditMode) MOVES the panel, and its news SlotRenderer's
@@ -626,18 +612,18 @@ fun ShellTopRegion(instance: WidgetInstance) {
     }
 
     // Fixed chrome, like the glyph: where the right rail lies over the content instead of beside
-    // it, this brings it up through the same signal Ctrl+N fires.
-    val railSignals: ShellSignals = koinInject()
+    // it, this brings it up through the rail's own command.
+    val toggleRail = rememberScopedCommand(ShellKeys.ToggleRightRail)
     val railWidthDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val railOverlay = LocalRightRailSheet.current && railWidthDp < AUTO_COLLAPSE_BELOW
 
     @Composable
     fun RailToggle() {
-        if (railOverlay) {
+        if (railOverlay && toggleRail != null) {
             NxIconButton(
                 icon = NxIcon.ViewSidebar,
                 contentDescription = null,
-                onClick = railSignals::requestRailToggle,
+                onClick = { toggleRail(Unit) },
                 tooltip = false,
             )
         }

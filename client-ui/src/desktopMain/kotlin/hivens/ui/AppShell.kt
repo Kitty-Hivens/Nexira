@@ -1,3 +1,6 @@
+// The shell feeds the window's input, which is the host's to do.
+@file:OptIn(HostApi::class)
+
 package hivens.ui
 
 import androidx.compose.foundation.background
@@ -46,11 +49,10 @@ import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
 import hivens.ui.chrome.LocalWindowState
 import hivens.ui.chrome.ProvideDesktopWindowFrame
-import hivens.ui.chrome.ShellChord
 import hivens.ui.chrome.WindowResizeHandles
+import hivens.ui.chrome.inputEventOf
 import hivens.ui.chrome.allows
 import hivens.ui.chrome.minimum
-import hivens.ui.chrome.resolveShellChord
 import hivens.ui.chrome.size
 import hivens.ui.components.QuitGate
 import hivens.ui.components.QuitWithGameHost
@@ -66,8 +68,6 @@ import hivens.ui.diag.RenderBackend
 import hivens.ui.diag.SkinemaGate
 import hivens.ui.diag.UiRecoverySignal
 import hivens.ui.diag.probe
-import hivens.ui.editor.DocumentEditor
-import hivens.ui.editor.ShellSignals
 import hivens.ui.generated.resources.Res
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.DesktopWindowBackend
@@ -100,10 +100,12 @@ import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.modules.WidgetModules
+import hivens.widget.api.HostApi
 import hivens.widget.api.LocalSlotChromeModifier
 import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetScope
+import hivens.widget.api.WindowInputs
 import hivens.widget.model.Frame
 import hivens.window.OpeningFrame
 import hivens.window.WindowHost
@@ -208,8 +210,6 @@ private fun FrameWindowScope.ShellContent(
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.
     remember(appLevel) { appLevel.retryFailed() }
-    val documentEditor: DocumentEditor  = koinInject()
-    val shellSignals: ShellSignals      = koinInject()
     val sessions: hivens.ui.notifications.SessionRegistry = koinInject()
     // Shared process-lifetime scope (createdAtStart in appModule; canceled
     // by AppCoroutineScopeHook on JVM shutdown). Same instance backs
@@ -728,6 +728,8 @@ private fun FrameWindowScope.ShellContent(
         // its config allows, every window command, its own close path, and a raise that
         // also brings it back from the tray, the same two steps a second launch takes.
         val closeMain by rememberUpdatedState(onCloseChrome)
+        // What the person does in the window that nothing focused took, for whatever in the document takes it.
+        val mainInput = remember { WindowInputs() }
         val backendScope = rememberCoroutineScope()
         val mainBackend = remember(windowHost) {
             DesktopWindowBackend(
@@ -741,40 +743,24 @@ private fun FrameWindowScope.ShellContent(
                     revealWindow()
                     raiseTick++
                 },
+                input    = mainInput,
             )
         }
         // The window's layers and its dismiss stack, mounted at the root of the
         // window's level below. Escape that nothing focused used becomes back, which
-        // a Compose popup or dialog opened later takes before the stack does. The two
-        // hooks only keep a held Escape from closing one thing per repeat.
+        // a Compose popup or dialog opened later takes before the stack does. The
+        // preview hook only keeps a held Escape from closing one thing per repeat. A
+        // key nothing focused took and the stack did not close anything with is the
+        // window's input: what it means is the document's, through whatever takes it,
+        // so a focused field keeps its own keys.
         val windowLayers = rememberWindowLayers()
         chrome.onPreviewKey = { ev ->
             windowLayers.dismiss.onPreviewKeyEvent(ev)
-            // Window-scoped chords (preview = before focus dispatch) so they fire
-            // no matter which composable holds focus -- the side rails own focus,
-            // so a host Box-level handler misses them. resolveShellChord decides
-            // what was pressed and whether to swallow it; the observers of these
-            // signals gate on their own state (EditorSurfaceHost on the surface
-            // being editable, ShellRightRegion on the rail). A modal and a focused
-            // text field keep the keys that would act behind them.
-            val resolved = resolveShellChord(
-                event                 = ev,
-                debugOverlayAvailable = debugOverlay.available,
-                editing               = documentEditor.isEditing,
-                fieldFocused          = windowLayers.dismiss.fieldFocused,
-                modalOpen             = windowLayers.modalOpen,
-            )
-            when (resolved.chord) {
-                ShellChord.ToggleEditMode     -> shellSignals.requestEditToggle()
-                ShellChord.ToggleRightRail    -> shellSignals.requestRailToggle()
-                ShellChord.ToggleDebugOverlay -> debugOverlay.toggle()
-                ShellChord.UndoEdit           -> documentEditor.undo()
-                ShellChord.RedoEdit           -> documentEditor.redo()
-                null                          -> Unit
-            }
-            resolved.consume
+            false
         }
-        chrome.onKey = windowLayers.dismiss::onKeyEvent
+        chrome.onKey = { ev ->
+            windowLayers.dismiss.onKeyEvent(ev) || inputEventOf(ev, windowLayers.modalOpen)?.let(mainInput::deliver) == true
+        }
         run {
             // Pulled-forward: triggered by the .show watcher above when a
             // second instance fires its signal. Skip on raiseTick == 0 so
@@ -817,6 +803,8 @@ private fun FrameWindowScope.ShellContent(
             ProvideDesktopWindowFrame(window, windowHost, onCloseChrome) {
             // A notification action opens here, in the main window, and raises it.
             MainWindowNavigation(raise = mainBackend::raise)
+            // The pointer's thumb buttons, told to the window's input.
+            ThumbButtons(window, windowLayers, mainInput)
             LayerHost(windowLayers, Modifier.fillMaxSize()) {
             val themeReveal = rememberThemeReveal()
             // The bridge from the look the manager answers above to Compose and Material.

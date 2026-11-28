@@ -36,6 +36,9 @@ object Commands {
      * there rather than drawn with a button that does nothing.
      */
     val CheckUpdate = CommandKey<Unit>("update.check")
+
+    /** Shows or hides the developer overlay. Answered only on a build that has one. */
+    val ToggleDebugOverlay = CommandKey<Unit>("debug.overlay.toggle")
     // Sets the "do not disturb" popup mute; paired with [Sources.DoNotDisturb].
     val SetDoNotDisturb = CommandKey<Boolean>("notifications.dnd.set")
 

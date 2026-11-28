@@ -2,6 +2,7 @@ package hivens.ui.host
 
 import hivens.widget.api.FrameEdge
 import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowInputs
 import hivens.widget.api.WindowState
 import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
@@ -98,6 +99,9 @@ interface WindowBackend {
 
     /** The commands this window takes. The window level offers widgets these and no others. */
     val commands: Set<WindowCommand>
+
+    /** What the person does in the window that nothing in it took, as the host feeds it, or null where it feeds none. */
+    val input: WindowInputs? get() = null
 
     /** Runs [command], which is one of [commands]. One the platform does not allow right now does nothing. */
     fun run(command: WindowCommand)

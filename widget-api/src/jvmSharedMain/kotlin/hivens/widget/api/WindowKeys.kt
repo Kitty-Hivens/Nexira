@@ -17,6 +17,12 @@ object WindowKeys {
     /** The window as the host reads it. Changed through the commands here, never directly. */
     val State = SourceKey<WindowState>("window.state", ScopeLevel.Window)
 
+    /**
+     * What the person does in the window that nothing focused took, for a widget to make something of: keys, the
+     * pointer's thumb buttons, the system's back. Missing in a window whose host feeds it nothing.
+     */
+    val Input = SourceKey<WindowInput>("window.input", ScopeLevel.Window)
+
     val Maximize = CommandKey<Unit>("window.maximize", ScopeLevel.Window)
     val Minimize = CommandKey<Unit>("window.minimize", ScopeLevel.Window)
 
