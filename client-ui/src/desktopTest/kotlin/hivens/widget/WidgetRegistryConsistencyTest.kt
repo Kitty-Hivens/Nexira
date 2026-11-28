@@ -116,6 +116,9 @@ class WidgetRegistryConsistencyTest {
             "nav.screen",
             // what the person's keys, buttons and the system's back fire, a resident drawing nothing
             "input.bindings",
+            // the wallpaper on the composition's first plane, and the layout the rest stands in over it
+            "backdrop.wallpaper",
+            "container.fill",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "notifications.stack",
             "account.signout.prompt",

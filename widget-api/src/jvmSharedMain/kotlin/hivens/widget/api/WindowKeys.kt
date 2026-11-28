@@ -1,5 +1,6 @@
 package hivens.widget.api
 
+import androidx.compose.ui.geometry.Offset
 import hivens.widget.model.CommandKey
 import hivens.widget.model.CompositionName
 import hivens.widget.model.ScopeLevel
@@ -22,6 +23,13 @@ object WindowKeys {
      * pointer's thumb buttons, the system's back. Missing in a window whose host feeds it nothing.
      */
     val Input = SourceKey<WindowInput>("window.input", ScopeLevel.Window)
+
+    /**
+     * Where the pointer is over the window's content, in dp from its top left, wherever it is over: what is drawn under
+     * everything hears it too, a backdrop moving with it say. Null while it is outside the window, and once a finger is
+     * lifted, since a finger has no resting place on the glass.
+     */
+    val Pointer = SourceKey<Offset?>("window.pointer", ScopeLevel.Window)
 
     val Maximize = CommandKey<Unit>("window.maximize", ScopeLevel.Window)
     val Minimize = CommandKey<Unit>("window.minimize", ScopeLevel.Window)

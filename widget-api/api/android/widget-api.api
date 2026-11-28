@@ -689,6 +689,10 @@ public final class hivens/widget/api/PublishCommandKt {
 	public static final fun PublishCommand (Lhivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class hivens/widget/api/PublishSourceKt {
+	public static final fun PublishSource (Lhivens/widget/model/SourceKey;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
+}
+
 public abstract interface class hivens/widget/api/ScopedSource {
 }
 
@@ -1100,6 +1104,7 @@ public final class hivens/widget/api/WindowKeys {
 	public final fun getMinimize ()Lhivens/widget/model/CommandKey;
 	public final fun getMove ()Lhivens/widget/model/CommandKey;
 	public final fun getPickFiles ()Lhivens/widget/model/CommandKey;
+	public final fun getPointer ()Lhivens/widget/model/SourceKey;
 	public final fun getResize ()Lhivens/widget/model/CommandKey;
 	public final fun getRestore ()Lhivens/widget/model/CommandKey;
 	public final fun getState ()Lhivens/widget/model/SourceKey;
