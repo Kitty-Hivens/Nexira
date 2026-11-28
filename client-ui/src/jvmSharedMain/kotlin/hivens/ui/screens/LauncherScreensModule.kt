@@ -23,5 +23,8 @@ object LauncherScreensModule : CompiledModule {
     override val version: ApiVersion = ApiVersion(1, 0)
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
     override val contributions: List<ModuleContribution> =
-        LauncherScreens.all.map { screen -> ScreenContribution(screen.value, screen.value, screenKind(screen.value)) }
+        LauncherScreens.all.map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) }
+
+    /** The key into this module's words that names the screen [id]. */
+    internal fun screenLabel(id: String): String = "screen.$id"
 }

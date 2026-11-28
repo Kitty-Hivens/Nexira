@@ -59,7 +59,7 @@ private val log = LoggerFactory.getLogger("AdvancedSection")
  * and where the data lives.
  *
  * These knobs used to sit behind a master switch labelled "experimental", which
- * defaulted on and therefore said nothing about any of them -- while gating, among
+ * defaulted on and therefore said nothing about any of them, while gating, among
  * others, the heap every instance launches with. Each one now stands on its own
  * default. What is genuinely experimental is the SmartyCraft client auto-sync, and
  * it lives beside the rest of the SmartyCraft controls.
@@ -135,7 +135,7 @@ internal fun AdvancedSection(
 
         // Carry-over from the removed update-manager window: install a .desktop menu
         // entry (Linux/AppImage). A plain relocated action, NOT a designed OS-
-        // integration feature -- that redesign is a separate task.
+        // integration feature: that redesign is a separate task.
         if (host.menuEntrySupported) {
             NxButton(
                 label   = if (desktopDone) s.text("updateManagerDesktopDone") else s.text("updateManagerInstallDesktop"),
@@ -255,8 +255,8 @@ internal fun AdvancedSection(
                     // The window's dialog is filekit's, which uses xdg-desktop-portal on
                     // Linux (native Hyprland / KDE / GNOME picker), IFileDialog on Windows,
                     // NSOpenPanel on macOS. The ProGuard keep on io.github.vinceglb.filekit.**
-                    // is what makes the directory-hint overload survive shrinking (the 2.3.1
-                    // dead-button bug).
+                    // is what makes the directory-hint overload survive shrinking. Without it
+                    // the button of a shrunk build does nothing at all.
                     val request = FileRequest(
                         title     = s.text("settingsDataDirMove"),
                         directory = true,
@@ -312,7 +312,7 @@ internal fun AdvancedSection(
                         val ok = host.scheduleDataDirMove(paths.dataDir, target)
                         if (ok) {
                             ActionRing.record("Data-dir move scheduled: ${paths.dataDir} -> $target -- quitting for restart")
-                            // Hard exit -- user explicitly clicked "Quit now". The pending move
+                            // Hard exit: the user explicitly clicked "Quit now". The pending move
                             // applies only after restart, so a clean process termination is right.
                             exitProcess(0)
                         } else {

@@ -25,7 +25,7 @@ object LauncherConfigs {
     val Console = ConfigId("console")
 }
 
-/** The screens of the launcher's own composition, and how each is opened. */
+/** The launcher's own screens, which [hivens.ui.screens.LauncherScreensModule] brings, and how each is opened. */
 object LauncherScreens {
     val Home = ScreenId("home")
     val Library = ScreenId("library")

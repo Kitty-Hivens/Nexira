@@ -23,7 +23,8 @@ import hivens.pages.api.PagesKeys
 
 /**
  * The label of a crumb nothing has to be looked up for, or null where it has: a pack and a project are called
- * what they are called, and a made screen what its maker named it. Pure, so the mapping is checked whole.
+ * what they are called, and a screen a module brought what that module's words call it. Pure, so the mapping is
+ * checked whole.
  */
 fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.screen) {
     LauncherScreens.Home         -> s.text("crumbHome")

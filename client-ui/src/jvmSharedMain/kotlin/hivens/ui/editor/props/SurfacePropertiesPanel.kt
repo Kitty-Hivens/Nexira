@@ -70,14 +70,13 @@ import hivens.ui.theme.NxColor
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.OnFill
 
-// Right-edge settings panel for a whole SURFACE (region), distinct from the
-// per-widget WidgetPropPanel. Opened from the editor pill's settings affordance
-// when the selected surface exposes surface-level settings -- currently only the
-// left nav rail. Mirrors WidgetPropPanel's chrome (320dp, solid surface, slide
-// in from the right) and writes through CustomizationSettings -- the same store
-// the rail reads at runtime -- so changes are live and persist beyond edit mode.
-// Tied to the region: it lives next to "Подложка", not in the global Appearance
-// settings, so it cannot orphan when the rail's widgets are removed.
+// Right-edge settings panel for a whole region, distinct from the per-widget
+// WidgetPropPanel. Opened from the left rail's own panel, the only region with
+// settings of its own. Mirrors WidgetPropPanel's chrome (320dp, solid surface,
+// slide in from the right) and writes through CustomizationSettings, the same
+// store the rail reads at runtime, so changes are live and persist beyond edit
+// mode. Tied to the region and not to the global Appearance settings, so it
+// cannot orphan when the rail's widgets are removed.
 @Composable
 fun SurfacePropertiesPanel(
     visible: Boolean,
@@ -97,8 +96,8 @@ fun SurfacePropertiesPanel(
  * edge, with a header that drags it off the edge and closes it.
  *
  * One frame for every panel about a whole thing rather than one widget, so a
- * region's settings and a made screen's settings sit in the same place and move
- * the same way.
+ * region's settings and the widget modules sit in the same place
+ * and move the same way.
  */
 @Composable
 internal fun EditorSidePanel(

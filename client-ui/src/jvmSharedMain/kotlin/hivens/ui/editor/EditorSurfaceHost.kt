@@ -161,7 +161,7 @@ private val LEFT_RAIL = WidgetKind("appshell.region.left")
 @Composable
 fun EditorSurfaceHost(
     composition: CompositionName,
-    /** The screen the pages host shows, the one the screen settings and a reset of the screen are about. */
+    /** The screen the pages host shows, the one a reset of the screen is about. */
     screen: ScreenId,
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
@@ -806,7 +806,7 @@ private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
     // Box's natural untranslated position, NOT window (0, 0). When the
     // EditorSurfaceHost mounts inside AppLayout after the left rail
     // (~64dp wide), the host's local origin is at window (railWidth,
-    // topbarHeight) -- applying pointer-in-window coords directly as
+    // topbarHeight), so applying pointer-in-window coords directly as
     // translation drags the ghost away from the cursor by exactly that
     // offset. Track the overlay's own window origin and subtract it so
     // the ghost lands at the real pointer position.
@@ -871,7 +871,7 @@ internal data class PaneInsets(val start: Dp, val end: Dp)
  * Coerced at zero on both sides: a pane wider than the frame it is measured
  * against is a half-laid-out frame rather than a negative gap, and a negative
  * padding is not a thing [androidx.compose.foundation.layout.padding] takes.
- * Nothing reported yet means no inset, which is the full frame -- the same place
+ * Nothing reported yet means no inset, which is the full frame, the same place
  * the overlays sit on a build with no rails.
  *
  * The gaps are then given back, continuously, until what is left between them is

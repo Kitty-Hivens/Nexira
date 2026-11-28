@@ -116,10 +116,10 @@ import hivens.widget.model.viewportMode
 
 // Renders every widget at the addressed slot of the document (LocalDocument). Two entry forms:
 //
-//   * Top-level: SlotRenderer(path) -- a root of a document: a config's
+//   * Top-level: SlotRenderer(path), a root of a document: a config's
 //     layout or a composition's residents.
 //
-//   * Nested: SlotRenderer(parent, slot) -- used by container widgets
+//   * Nested: SlotRenderer(parent, slot), used by container widgets
 //     inside their @Composable body. Extends LocalSlotPath with the
 //     container's instanceId so the editor's drop-target registry
 //     distinguishes "slot 'body' on container X" from "slot 'body' on
@@ -138,7 +138,7 @@ import hivens.widget.model.viewportMode
 // kernel is what knows how a widget has to be measured once an axis is unbounded.
 //
 // Each widget renders through LocalWidgetDecorator. Default decorator is
-// identity -- zero cost when no editor is mounted. A widget whose kind is
+// identity, at zero cost when no editor is mounted. A widget whose kind is
 // absent from the registry renders through LocalUnknownWidgetDecorator
 // instead (default nothing in production, the editor paints an "unsupported
 // widget" placeholder so the orphan is visible, movable and removable), and keeps
@@ -254,8 +254,9 @@ private fun storedAt(path: NodePath): SlotContent? = LocalDocument.current?.cont
 
 /**
  * [content] less the widgets whose show condition does not hold here ([WidgetDescriptor.shownWhen]), or that are not
- * shown on the config the composition shows ([WidgetInstance.shownOn]), unless somebody is arranging, who sees them dimmed in
- * their places through [LocalHiddenWidget] instead.
+ * shown where the composition stands, its config and the screen its pages show ([WidgetInstance.shownOn],
+ * [WidgetInstance.hiddenOn]), unless somebody is arranging, who sees them dimmed in their places through
+ * [LocalHiddenWidget] instead.
  *
  * Taken out before the slot lays anything out, so a hidden widget is no item at all: no
  * gap, no cell of a grid, no share of a line, no reach of a page. A widget that only
@@ -384,7 +385,7 @@ private data class ScrollAxis(val horizontal: Boolean, val extent: Dp)
  * does the scrolling.
  *
  * The position is saved, so a page left and come back to opens where it was left.
- * The router keeps saved state per destination, which is what this rides on.
+ * The pages host keeps saved state per page, which is what this rides on.
  */
 @Composable
 private fun ScrollViewport(
@@ -719,7 +720,7 @@ private fun totalWeight(line: List<WidgetInstance>): Float =
 
 // One body for what used to be three branches. Row and Column differ only in
 // which axis a weighted child takes its share of, and could not share a body
-// only because Modifier.weight is scope-typed -- so the layout passes its own
+// only because Modifier.weight is scope-typed, so the layout passes its own
 // weight in and everything else is written once. Wrapping is the same flow with
 // a line length, which is what the grid always was.
 @Composable
@@ -922,7 +923,7 @@ private fun WrappedLine(
 // Per-widget resize for a flow slot, applied as a MAXIMUM bound. Content that
 // fills (a list, an image) grows to the bound; content that does not (a card, a
 // label, a spacer at its prop height) wraps at its natural size instead of
-// leaving empty space below or beside it -- so dragging the handle past the
+// leaving empty space below or beside it, so dragging the handle past the
 // content no longer inflates the box with phantom padding. A fixed extent only
 // suits a placement slot, which sets Modifier.size directly.
 private fun boundedModifier(placement: FlowPlacement.Bounded, sizing: WidgetSizing): Modifier {
@@ -1208,7 +1209,7 @@ private fun roomFromAnchor(slot: Float, offset: Float, bias: Float, pad: Float):
 }
 
 // Positions one child against its anchor. Compose's own alignment does the bias
-// arithmetic, so the offset is only the nudge away from that corner -- and it
+// arithmetic, so the offset is only the nudge away from that corner, and it
 // runs inward from an end anchor, because "16 from the right" is what somebody
 // parking a widget in a corner means, not "16 further right than the edge".
 //
@@ -1414,7 +1415,7 @@ private fun alignmentFor(anchor: String): Alignment = when (anchor) {
 
 // Compose forbids try/catch around a @Composable invocation (compiler error),
 // and there is no public per-subtree error boundary, so a single widget's
-// failure can't be isolated here -- crash recovery is the shell remount
+// failure can't be isolated here: crash recovery is the shell remount
 // (UiRecoverySignal) at the composition root, not a per-widget catch.
 // Edit-mode reflow: animate the slot container's footprint as widgets are
 // added / removed / resized so the change reads as motion, not a jump. motionMs
@@ -1424,7 +1425,7 @@ private fun Modifier.animatedReflow(motionMs: Int): Modifier =
 
 // Wraps a widget's content in a per-instance movableContentOf so the editor's
 // identity<->chrome decorator swap (a static-local change that relocates content()
-// deeper in the slot tree) MOVES the widget subtree instead of disposing it -- the
+// deeper in the slot tree) MOVES the widget subtree instead of disposing it, so the
 // widget keeps its loaded state (remember / LaunchedEffect) across an edit-mode
 // toggle. rememberUpdatedState feeds the latest descriptor/instance so a prop edit
 // does not force the movable to be recreated. Call inside a key(instanceId) so the
@@ -1439,7 +1440,7 @@ private fun rememberWidgetMovable(descriptor: WidgetDescriptor, instance: Widget
 
 // Renders a widget, wrapped in the plane it resolves to. The wrap is inside the
 // editor decorator (the drag handle and remove button surround the plane) but is
-// PRODUCTION styling -- it paints whether the editor is mounted or not.
+// PRODUCTION styling: it paints whether the editor is mounted or not.
 //
 // Which plane it draws is [resolveSurface]'s answer, so the renderer and the
 // editor's panel read the same one.

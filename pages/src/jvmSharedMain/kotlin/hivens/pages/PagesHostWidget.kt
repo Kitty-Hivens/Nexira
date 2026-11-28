@@ -6,7 +6,10 @@ package hivens.pages
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -53,7 +56,15 @@ fun PagesHostWidget(instance: WidgetInstance) {
     val kept = rememberScopedSource(PagesKeys.Kept).valueOrNull()
     val retention = rememberSaveableStateHolder()
     val pages = LocalScope.current?.nearest(ScopeLevel.Composition)?.pages
-    LaunchedEffect(pages, kept, entry.page) { pages?.keep((kept ?: emptySet()) + entry.page) }
+    val keep = (kept ?: emptySet()) + entry.page
+    var keptBefore by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(pages, keep) {
+        pages?.keep(keep)
+        // The holder keeps what a page saved for as long as it lives, so a page nothing can bring back would find its
+        // old state on its next visit while its level starts over.
+        (keptBefore - keep).forEach(retention::removeState)
+        keptBefore = keep
+    }
     NxSwap(target = entry, modifier = Modifier.fillMaxSize(), label = "page", contentKey = { it.page }) { page ->
         Page(retention, pages, page) { ScreenContent(instance, page, screens.firstOrNull { it.id == page.screen }) }
     }

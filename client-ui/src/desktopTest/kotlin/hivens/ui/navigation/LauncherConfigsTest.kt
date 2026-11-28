@@ -7,11 +7,14 @@ import hivens.catalogue.api.ProjectTarget
 import hivens.packs.api.PackPages
 import hivens.ui.chrome.staticCrumbLabel
 import hivens.ui.i18n.NexiraStrings
+import hivens.ui.screens.LauncherScreensModule
 import hivens.ui.screens.screenKind
 import hivens.ui.widgets.themepicker.launcherAndControls
 import hivens.history.api.History
 import hivens.pages.api.HistoryEntry
+import hivens.pages.api.ScreenContribution
 import hivens.pages.api.Show
+import hivens.widget.api.ModuleStrings
 import hivens.widget.model.StandardDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,6 +63,30 @@ class LauncherConfigsTest {
         assertEquals("1.2", staticCrumbLabel(LauncherScreens.build(ProjectTarget.Catalogue("sodium"), "v1", "1.2").entry(), strings))
         assertNull(staticCrumbLabel(LauncherScreens.pack("a").entry(), strings))
         assertNull(staticCrumbLabel(HistoryEntry(ScreenId("made")), strings))
+    }
+
+    @Test
+    fun `every screen the launcher brings is named in every language it ships`() {
+        val contributed = LauncherScreensModule.contributions.filterIsInstance<ScreenContribution>()
+        assertEquals(LauncherScreens.all.map { it.value }.toSet(), contributed.map { it.id }.toSet())
+        ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
+            val words = assertNotNull(LauncherScreensModule.strings.tables[tag], tag)
+            contributed.forEach { screen ->
+                assertNotEquals("", words[screen.label].orEmpty(), "${screen.id} in $tag")
+            }
+        }
+    }
+
+    @Test
+    fun `a screen the trail names is called the same by the launcher's screens module`() {
+        val named = LauncherScreens.all - setOf(LauncherScreens.Pack, LauncherScreens.CataloguePack, LauncherScreens.Project, LauncherScreens.Build)
+        ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
+            val words = LauncherScreensModule.strings.tables.getValue(tag)
+            val trail = NexiraStrings.shipped(tag)
+            named.forEach { screen ->
+                assertEquals(staticCrumbLabel(HistoryEntry(screen), trail), words[LauncherScreensModule.screenLabel(screen.value)], "${screen.value} in $tag")
+            }
+        }
     }
 
     @Test

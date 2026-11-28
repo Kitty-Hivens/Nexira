@@ -407,8 +407,8 @@ class DocumentEditor(
     fun resetAll(standard: Document) = edit { standard }
 
     /**
-     * Gives up the person's own document: the standard one is drawn again and each update replaces it again. The screens
-     * they made go with it. Not a step: nothing of theirs is left to step back into.
+     * Gives up the person's own document: the standard one is drawn again and each update replaces it again. What they
+     * arranged on the screens goes with it. Not a step: nothing of theirs is left to step back into.
      */
     fun backToStandard() {
         scope.launch(writes) {

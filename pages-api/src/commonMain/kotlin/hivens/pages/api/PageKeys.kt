@@ -24,7 +24,7 @@ object PagesKeys {
      */
     val Kept = SourceKey<Set<String>>("pages.kept", ScopeLevel.Composition)
 
-    /** The screens the composition can show: those modules bring and those a person made, in that order. */
+    /** The screens the composition can show, those the modules brought, each once. */
     val Screens = SourceKey<List<ScreenView>>("pages.screens", ScopeLevel.Composition)
 
     /** The screen the composition starts on, null where it has none. */

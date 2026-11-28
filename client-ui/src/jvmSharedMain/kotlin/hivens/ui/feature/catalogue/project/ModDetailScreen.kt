@@ -83,10 +83,11 @@ import hivens.ui.theme.Status
  * page starts and pushed the mark off the margin every other page keeps.
  *
  * Nothing else, on purpose. The compatibility, links and details blocks live in
- * the right rail, which every config has beside its page and this config holds as
- * its own -- a page carrying its own right-hand column would stand a third column
- * next to it. The page publishes what it knows and the rail's blocks read it, so
- * neither reaches into the other.
+ * the right rail, one record beside every page whose widgets each show on the
+ * screens their [WidgetInstance.shownOn] and [WidgetInstance.hiddenOn] name. A page
+ * carrying its own right-hand column would stand a third column next to it. The
+ * page publishes what it knows and the rail's blocks read it, so neither reaches
+ * into the other.
  */
 @Composable
 fun ModDetailScreen(
@@ -104,7 +105,7 @@ fun ModDetailScreen(
     val view = rememberProjectPage(target, visit)
 
     // Saveable, not remembered. The only way to a build's page is the Versions
-    // tab, and the shell keeps a screen's saveable state across a visit -- so
+    // tab, and the shell keeps a screen's saveable state across a visit, so
     // without this, Back from a build always landed on Description, which is not
     // the tab anybody left from.
     val tabState = rememberSaveable(

@@ -50,7 +50,7 @@ import hivens.pages.api.PagesKeys
 // a value of the page, and the rest is a source or a command like any widget's. Not removable, which keeps them out of
 // the palette, and with no arrival of their own, since the page that holds one arrives.
 
-/** The kind of the widget that draws the screen or the config [id] whole. */
+/** The kind of the widget that draws the launcher's screen [id] whole. */
 internal fun screenKind(id: String): WidgetKind = WidgetKind("screen.$id")
 
 @Composable
