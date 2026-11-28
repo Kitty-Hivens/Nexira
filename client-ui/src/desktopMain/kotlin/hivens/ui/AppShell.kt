@@ -15,20 +15,17 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowState
 import coil3.disk.directory
-import hivens.auth.AccountStore
 import hivens.config.Branding
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.api.interfaces.IUpdateApplicator
 import hivens.core.data.ModuleId
 import hivens.core.data.NewerBuildData
-import hivens.core.data.PackAuthRequirement
 import hivens.core.data.PackOrigin
 import hivens.core.data.ReadOnlyReason
 import hivens.core.data.ReadOnlyStore
 import hivens.core.data.SessionData
 import hivens.core.diag.ActionRing
 import hivens.core.io.AtomicFiles
-import hivens.core.launch.LaunchLogEvent
 import hivens.core.launch.LaunchState
 import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Strings
@@ -37,8 +34,6 @@ import hivens.launcher.launch.LauncherController
 import hivens.launcher.legacy.RetiredClientScanner
 import hivens.launcher.network.ServerProtocolConfig
 import hivens.launcher.platform.AppRelauncher
-import hivens.launcher.update.ApplyRecovery
-import hivens.launcher.update.PackAutoUpdateService
 import hivens.tray.TrayController
 import hivens.tray.TrayStrings
 import hivens.ui.bootstrap.ShellStartup
@@ -341,35 +336,6 @@ private fun FrameWindowScope.ShellContent(
         controller.state.distinctUntilChanged { old, new -> old.isPreparing() && new.isPreparing() }
     }.collectAsState(initial = controller.state.value)
 
-    // Drains the controller's event channel into the console pane with
-    // localized text. Lives at this level (not Dashboard) so events fire
-    // regardless of which screen the user is currently viewing; the
-    // collector is the seam that lets LauncherController stay free of
-    // `client-ui` types (i18n, console). See `LaunchLogCollector` for the
-    // event-to-string mapping.
-    hivens.ui.logic.LaunchLogCollector(events = controller.events, gameConsole = gameConsole)
-
-
-    // Persist "this account answers to a second factor" the first time a launch runs
-    // into the gate. The flag is what stops later launches from logging in again, and
-    // a login invalidates the session the user unlocked with a code -- so a session
-    // restored from disk (written before the flag existed) would otherwise keep the
-    // launcher re-authenticating and breaking itself.
-    val accountStore: AccountStore = koinInject()
-    LaunchedEffect(controller) {
-        controller.events.collect { event ->
-            if (event !is LaunchLogEvent.TwoFactorDetected) return@collect
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    accountStore.markTwoFactor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY)
-                }
-            }.onSuccess {
-                ActionRing.record("Launch met the second factor: the SmartyCraft account is marked")
-            }
-        }
-    }
-
-
     LaunchedEffect(Unit) {
         val showFile = boot.paths.dataDir.resolve(".show").toFile()
         while (true) {
@@ -583,8 +549,6 @@ private fun FrameWindowScope.ShellContent(
                 ),
             )
         }
-        val packAutoUpdateService: PackAutoUpdateService = koinInject()
-        val applyRecovery: ApplyRecovery = koinInject()
         // Customization extension: persisted choices for whether surfaces blur
         // and how the nav rail draws its selection. Provided via
         // [LocalCustomization] so NxTheme and the surfaces can read them
@@ -613,7 +577,7 @@ private fun FrameWindowScope.ShellContent(
             exit          = s.text("trayExit"),
         )
 
-        // ── Bring-up: tray, notifier, background services (run once) ──
+        // ── Bring-up: tray and notifier (run once) ──
         // The sequence itself lives in ShellStartup, outside composition and
         // over functions rather than the singletons, so its order -- which is
         // load-bearing -- can be verified. This site only wires the real ones in.
@@ -622,7 +586,6 @@ private fun FrameWindowScope.ShellContent(
                 policy = StartupPolicy(
                     trayEnabled         = ModuleId.Tray.id   !in settings.disabledModules,
                     notifierEnabled     = ModuleId.Notify.id !in settings.disabledModules,
-                    autoUpdatePacks     = settings.autoUpdatePacks,
                 ),
                 bringUpTray     = { icon ->
                     withContext(Dispatchers.IO) {
@@ -639,9 +602,6 @@ private fun FrameWindowScope.ShellContent(
                 readIcon        = { path -> withContext(Dispatchers.IO) { Res.readBytes(path) } },
                 trayIsSupported = { tray.isSupported },
                 showWindow      = revealWindow,
-                recoverInterrupted  = { applyRecovery.recoverInterrupted() },
-                autoUpdatePacks     = { packAutoUpdateService.runOnce() },
-                appScope            = applicationScope,
             ).run(windowVisible = { isWindowVisible })
         }
 

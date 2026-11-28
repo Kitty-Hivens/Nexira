@@ -32,19 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import hivens.auth.AccountStore
 import hivens.core.api.interfaces.ISettingsService
-import hivens.core.data.PackAuthRequirement
-import hivens.core.diag.ActionRing
 import hivens.core.io.AtomicFiles
-import hivens.core.launch.LaunchLogEvent
 import hivens.core.launch.LaunchState
 import hivens.i18n.api.LocalTranslator
 import hivens.launcher.launch.LauncherController
-import hivens.launcher.update.ApplyRecovery
-import hivens.launcher.update.PackAutoUpdateService
-import hivens.ui.bootstrap.ShellStartup
-import hivens.ui.bootstrap.StartupPolicy
 import hivens.ui.chrome.EscapeAsBack
 import hivens.ui.chrome.inputEventOf
 import hivens.widget.api.HostApi
@@ -72,7 +64,6 @@ import hivens.ui.layers.Layer
 import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
 import hivens.ui.layout.DocumentStore
-import hivens.ui.logic.LaunchLogCollector
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
@@ -88,8 +79,6 @@ import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.koin.compose.koinInject
 import org.koin.core.KoinApplication
@@ -127,10 +116,7 @@ private fun AndroidShellContent() {
     remember(appLevel) { appLevel.retryFailed() }
     val applicationScope: CoroutineScope = koinInject()
     val preferences: PreferenceWriter = koinInject()
-    val accountStore: AccountStore = koinInject()
     val dataDirectory: Path = koinInject()
-    val updateRecovery: ApplyRecovery = koinInject()
-    val packAutoUpdates: PackAutoUpdateService = koinInject()
     val windows: CompositionWindows = koinInject()
     val openWindows by windows.open.collectAsState()
     // The document drawn, the person's own where they have one: what the Activity's window and the compositions shown
@@ -168,33 +154,6 @@ private fun AndroidShellContent() {
             appLevel.awaitLook()
             lookReady = true
         }
-    }
-
-    LaunchLogCollector(events = controller.events, gameConsole = gameConsole)
-
-    // The flag is what stops later launches from logging in again, and a login invalidates the
-    // session the user unlocked with a code.
-    LaunchedEffect(controller) {
-        controller.events.collect { event ->
-            if (event !is LaunchLogEvent.TwoFactorDetected) return@collect
-            runCatching {
-                withContext(Dispatchers.IO) { accountStore.markTwoFactor(PackAuthRequirement.SmartyCraft.PROVIDER_KEY) }
-            }.onSuccess { ActionRing.record("Launch met the second factor: the SmartyCraft account is marked") }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        ShellStartup(
-            policy = StartupPolicy(trayEnabled = false, notifierEnabled = false, autoUpdatePacks = settings.autoUpdatePacks),
-            bringUpTray = {},
-            bringUpNotifier = {},
-            readIcon = { ByteArray(0) },
-            trayIsSupported = { true },
-            showWindow = {},
-            recoverInterrupted = { updateRecovery.recoverInterrupted() },
-            autoUpdatePacks = { packAutoUpdates.runOnce() },
-            appScope = applicationScope,
-        ).run(windowVisible = { true })
     }
 
     if (!lookReady) return
