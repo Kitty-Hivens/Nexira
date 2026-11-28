@@ -36,10 +36,7 @@ import hivens.themes.api.WallpaperTone
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.host.launcherServices
 import hivens.widget.api.LocalScope
-import hivens.widget.api.rememberScopedCommand
-import hivens.history.api.HistoryKeys
 import hivens.widget.model.Document
-import hivens.history.api.History
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,15 +52,6 @@ import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
-
-/**
- * Whatever the host feeds into the history besides the screens: thumb buttons on a
- * desktop, the system back gesture on a phone, as [back] and [forward]. A back with
- * nowhere to go stays in the history as [History.backsAtRoot] and never reaches the
- * host as a way out, and where no history answers, a back goes nowhere.
- */
-@Composable
-internal expect fun NavigationInputs(back: () -> Unit, forward: () -> Unit)
 
 /** The wallpaper behind the layout, which reports its tone upward. A host with no wallpaper draws nothing and reports none. */
 @Composable
@@ -85,8 +73,8 @@ internal expect fun OwnedWindows(document: Document, windows: CompositionWindows
 internal expect fun ComponentRegistry.Builder.addPlatformDecoders()
 
 /**
- * The launcher's interface inside one window: its composition level, the back and
- * forward inputs, the wallpaper and the layout.
+ * The launcher's interface inside one window: its composition level, the wallpaper
+ * and the layout.
  *
  * The composition's level is made here, around everything it draws. How it looks is
  * read through the sources like any widget reads it, and what the wallpaper shows is
@@ -191,9 +179,6 @@ fun AppRoot(
     // the history module keeps its history by for the run.
     ProvideCompositionFacts(name, document)
     val show = rememberShow()
-    val back = rememberScopedCommand(HistoryKeys.Back)
-    val forward = rememberScopedCommand(HistoryKeys.Forward)
-    NavigationInputs(back = { back?.invoke(Unit) }, forward = { forward?.invoke(Unit) })
     // Out-of-composition navigation requests (notification actions, drivers) show their
     // pages the way the buttons of the interface do.
     LaunchedEffect(navRequests) {

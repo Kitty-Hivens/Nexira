@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowInputs
 import hivens.widget.model.Frame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,7 @@ import kotlin.math.roundToInt
  * allows is cut down to nothing, and the frame is never the app's to draw.
  */
 @Composable
-fun rememberActivityWindow(frame: Frame): WindowBackend {
+fun rememberActivityWindow(frame: Frame): ActivityWindow {
     val info = LocalWindowInfo.current
     val density = LocalDensity.current
     // Read once here as well as followed below, so the first frame already has the
@@ -49,12 +50,14 @@ private fun stateOf(info: WindowInfo, density: Float, frame: Frame) = WindowStat
     ownFrameAllowed = false,
 )
 
-private class ActivityWindow(initial: WindowState) : WindowBackend {
+/** The Activity's window, see [rememberActivityWindow], with the input the shell feeds it. */
+class ActivityWindow internal constructor(initial: WindowState) : WindowBackend {
     private val _state = MutableStateFlow(initial)
     override val state: StateFlow<WindowState> = _state.asStateFlow()
     override val commands: Set<WindowCommand> = emptySet()
+    override val input: WindowInputs = WindowInputs()
 
-    fun update(next: WindowState) {
+    internal fun update(next: WindowState) {
         _state.value = next
     }
 

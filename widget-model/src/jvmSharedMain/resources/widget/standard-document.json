@@ -986,6 +986,52 @@
                         }
                     }
                 }
+            },
+            "residents": {
+                "widgets": [
+                    {
+                        "kind": "input.bindings",
+                        "instance_id": "input-bindings-default",
+                        "props": {
+                            "bindings": [
+                                {
+                                    "input": "ctrl+e",
+                                    "command": "editor.toggle"
+                                },
+                                {
+                                    "input": "ctrl+z",
+                                    "command": "editor.undo"
+                                },
+                                {
+                                    "input": "ctrl+shift+z",
+                                    "command": "editor.redo"
+                                },
+                                {
+                                    "input": "ctrl+n",
+                                    "command": "appshell.rail.right.toggle"
+                                },
+                                {
+                                    "input": "f9",
+                                    "command": "debug.overlay.toggle",
+                                    "over_modal": true
+                                },
+                                {
+                                    "input": "mouse.back",
+                                    "command": "nav.back"
+                                },
+                                {
+                                    "input": "mouse.forward",
+                                    "command": "nav.forward"
+                                },
+                                {
+                                    "input": "back",
+                                    "command": "nav.back"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "flow": null
             }
         },
         "console": {

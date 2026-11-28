@@ -28,9 +28,10 @@ import hivens.ui.background.BackgroundSettings
 import hivens.ui.components.LauncherUpdateState
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
+import hivens.ui.editor.EditorKeys
+import hivens.ui.widgets.shell.ShellKeys
 import hivens.ui.editor.DocumentAdmission
 import hivens.ui.editor.DocumentEditor
-import hivens.ui.editor.ShellSignals
 import hivens.ui.editor.presets.PresetRepository
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
 import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
@@ -123,6 +124,7 @@ import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.WidgetServiceRegistry
 import hivens.widget.api.SystemKeys
+import hivens.widget.api.WindowInputs
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
@@ -433,6 +435,7 @@ fun uiCoreModule(
                 clearNotifications = { archive.clear() },
                 setDoNotDisturb    = { center.setDoNotDisturb(it) },
                 updateBackground   = { change -> backgrounds.update(change) },
+                toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
             ).apply { koin.platformCommands(this) },
             services = ContributedServices(),
         )
@@ -526,7 +529,6 @@ fun uiCoreModule(
             copyState = state::copy,
         )
     }
-    single { ShellSignals() }
 
 
     // Preset storage. One file per preset under <dataDir>/presets/.
@@ -700,6 +702,7 @@ internal fun uiDataRegistry(
     register(Sources.DoNotDisturb, flowSource(doNotDisturb))
     // What the window's owner provides when it opens the window: its state as the host reads it.
     declare(WindowKeys.State) { WindowState.Sample }
+    declare(WindowKeys.Input) { WindowInputs() }
     register(Sources.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
@@ -747,6 +750,8 @@ internal fun uiCommandRegistry(
     updateBackground: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
     /** Where a link that passed the gate goes, the system's browser. */
     browse: (String) -> Unit = SystemActions::openUrl,
+    /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
+    toggleDebugOverlay: (() -> Unit)? = null,
 ): WidgetCommandRegistry = WidgetCommandRegistry().apply {
     register(Commands.ClearNotifications, command { clearNotifications() })
     register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
@@ -766,6 +771,12 @@ internal fun uiCommandRegistry(
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     // What the About page provides for its update panel.
     declare(OpenUpdateDialog)
+    toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
+    // What the editor and the shell's regions publish while they are drawn.
+    declare(EditorKeys.Toggle)
+    declare(EditorKeys.Undo)
+    declare(EditorKeys.Redo)
+    declare(ShellKeys.ToggleRightRail)
     // What each window provides of the commands it takes.
     declare(WindowKeys.Maximize)
     declare(WindowKeys.Minimize)

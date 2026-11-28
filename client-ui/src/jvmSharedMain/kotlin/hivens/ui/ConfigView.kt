@@ -18,7 +18,8 @@ import hivens.widget.model.NodeRoot
  * Nothing where the composition or the config is not in the document.
  *
  * A widget the composition has once stands as the same node wherever the config holds it. Which page shows is the
- * pages host's, a widget of the config like any other.
+ * pages host's, a widget of the config like any other. The composition's residents stand over the config, whichever is
+ * shown.
  */
 @Composable
 internal fun ConfigView(name: CompositionName, document: Document, config: ConfigId, modifier: Modifier = Modifier) {
@@ -27,6 +28,9 @@ internal fun ConfigView(name: CompositionName, document: Document, config: Confi
         val layout = composition.configs[config]?.layoutFor(maxWidth.value, maxHeight.value)?.id ?: return@BoxWithConstraints
         CompositionLocalProvider(LocalDocument provides document) {
             SlotRenderer(NodePath(name, NodeRoot.Layout(config, layout)), Modifier.fillMaxSize())
+            // Only where there are any: an empty slot over the whole window would be an empty place to drop into while
+            // the editor arranges.
+            if (composition.residents.widgets.isNotEmpty()) SlotRenderer(NodePath(name, NodeRoot.Residents), Modifier.fillMaxSize())
         }
     }
 }

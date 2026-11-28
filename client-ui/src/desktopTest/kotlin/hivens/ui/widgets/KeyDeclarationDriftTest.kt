@@ -126,7 +126,9 @@ class KeyDeclarationDriftTest {
 
     // The launcher update check is the desktop's own, added by its host. A phone adds
     // nothing, so there the key is absent, and a widget that needs it is kept off
-    // rather than drawn with a button that does nothing.
+    // rather than drawn with a button that does nothing. The developer overlay's toggle
+    // is answered only by a build that has the overlay, so a key bound to it is left to
+    // whoever else wants it on one that has not.
     @Test
     fun `every app command in the catalog is answered by the shared registry, except the host's own`() {
         val catalog = Commands::class.java.declaredMethods
@@ -134,7 +136,7 @@ class KeyDeclarationDriftTest {
             .map { it.invoke(Commands) as CommandKey<*> }
         assertTrue(catalog.isNotEmpty())
         val unanswered = catalog.filter { it.level == ScopeLevel.App && it.id !in commands.keys() }.map { it.id }
-        assertEquals(listOf(Commands.CheckUpdate.id), unanswered)
+        assertEquals(setOf(Commands.CheckUpdate.id, Commands.ToggleDebugOverlay.id), unanswered.toSet())
         assertEquals(null, commands.declarationOf(Commands.CheckUpdate.id), "absent, not answered by something that does nothing")
         val needy = GeneratedWidgetRegistry.all().keys.first()
         val admission = DocumentAdmission(::declarationOf, { kind -> if (kind == needy) Needs(listOf(Commands.CheckUpdate.id)) else GeneratedWidgetRegistry[kind] })

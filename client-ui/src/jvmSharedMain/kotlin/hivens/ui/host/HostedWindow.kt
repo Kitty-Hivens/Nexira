@@ -102,12 +102,13 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
 }
 
 /**
- * Puts the window's state and its commands on its level, where they live until the level is closed: what [backend]
- * takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
+ * Puts the window's state, its input and its commands on its level, where they live until the level is closed: what
+ * [backend] takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
  * window goes or the caller stops waiting.
  */
 private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope) {
     val _ = provideSource(WindowKeys.State, flowSource(backend.state))
+    backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }
     backend.commands.forEach { which ->
         val _ = when (which) {
             WindowCommand.Resize -> provideCommand(WindowKeys.Resize, command { edge -> backend.resize(edge) })

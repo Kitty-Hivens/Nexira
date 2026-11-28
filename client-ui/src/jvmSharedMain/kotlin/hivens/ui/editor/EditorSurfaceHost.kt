@@ -44,7 +44,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -118,6 +117,7 @@ import hivens.widget.api.LocalSlotChromeModifier
 import hivens.widget.api.LocalSlotMotionMs
 import hivens.widget.api.LocalUnknownWidgetDecorator
 import hivens.widget.api.LocalWidgetDecorator
+import hivens.widget.api.PublishCommand
 import hivens.widget.api.SlotBoundsReporter
 import hivens.widget.api.SlotChromeModifier
 import hivens.widget.api.UnknownWidgetDecorator
@@ -148,7 +148,7 @@ import org.slf4j.LoggerFactory
 // decorators, the slot chrome, the bounds reports) only while somebody is arranging and not previewing, and the
 // kernel's defaults otherwise. It paints the pill, the docked panels, the drag ghost and the vignette, asks for the
 // person's word before the first edit of the standard document, and backs out one step at a time on Escape and back
-// (see EditorBackOut). Ctrl+E is claimed at window level and handed over through [ShellSignals].
+// (see EditorBackOut). It answers [EditorKeys] for whatever in the composition asks, the input widget among them.
 
 /** What the panel at the right edge shows: one thing at a time, so two panels never fight for the corner. */
 private sealed interface Dock {
@@ -174,7 +174,6 @@ fun EditorSurfaceHost(
     content: @Composable () -> Unit,
 ) {
     val editor: DocumentEditor = koinInject()
-    val signals: ShellSignals = koinInject()
     val store: DocumentStore = koinInject()
     val standard: Document = koinInject()
     val widgetModules: WidgetModules = koinInject()
@@ -250,14 +249,11 @@ fun EditorSurfaceHost(
         editor.reportEditing(editing)
         onDispose { editor.reportEditing(false) }
     }
-    LaunchedEffect(Unit) {
-        var seen = signals.editToggle.value
-        snapshotFlow { signals.editToggle.value }.collect { tick ->
-            if (tick != seen) {
-                seen = tick
-                editing = !editing
-            }
-        }
+    // What the composition's input, or anything else in it, asks of the editor.
+    PublishCommand(EditorKeys.Toggle) { editing = !editing }
+    if (editing) {
+        PublishCommand(EditorKeys.Undo) { editor.undo() }
+        PublishCommand(EditorKeys.Redo) { editor.redo() }
     }
 
     // What the panels and the selection point at can go under them: an undo, a removal of the container around it,

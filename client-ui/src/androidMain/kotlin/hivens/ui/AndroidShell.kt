@@ -1,3 +1,6 @@
+// The shell feeds the window's input, which is the host's to do.
+@file:OptIn(HostApi::class)
+
 package hivens.ui
 
 import androidx.activity.compose.BackHandler
@@ -43,10 +46,11 @@ import hivens.launcher.update.PackAutoUpdateService
 import hivens.ui.bootstrap.ShellStartup
 import hivens.ui.bootstrap.StartupPolicy
 import hivens.ui.chrome.EscapeAsBack
+import hivens.ui.chrome.inputEventOf
+import hivens.widget.api.HostApi
+import hivens.widget.api.InputEvent
 import hivens.ui.chrome.LocalRightRailSheet
-import hivens.ui.chrome.ShellChord
 import hivens.ui.chrome.keepsFocus
-import hivens.ui.chrome.resolveShellChord
 import hivens.ui.components.CertificatePromptHost
 import hivens.ui.components.TwoFactorPromptHost
 import hivens.ui.console.ConsoleCommands
@@ -55,7 +59,6 @@ import hivens.ui.customization.LocalCustomization
 import hivens.ui.debug.IdentitySlotChromeModifier
 import hivens.ui.debug.IdentityWidgetDecorator
 import hivens.ui.editor.DocumentEditor
-import hivens.ui.editor.ShellSignals
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.HostKoin
 import hivens.ui.host.HostedWindow
@@ -128,8 +131,6 @@ private fun AndroidShellContent() {
     val dataDirectory: Path = koinInject()
     val updateRecovery: ApplyRecovery = koinInject()
     val packAutoUpdates: PackAutoUpdateService = koinInject()
-    val documentEditor: DocumentEditor = koinInject()
-    val shellSignals: ShellSignals = koinInject()
     val windows: CompositionWindows = koinInject()
     val openWindows by windows.open.collectAsState()
     // The document drawn, the person's own where they have one: what the Activity's window and the compositions shown
@@ -218,7 +219,8 @@ private fun AndroidShellContent() {
           appLevel.read(ShellLookValues.Look).Provide {
           // The one window a phone has, the Activity, registered with the host and
           // given its level for as long as this shell draws it.
-          HostedWindow(WindowId.Main, WindowOwner.Launcher, rememberActivityWindow(document.startComposition?.frame ?: Frame())) {
+          val activity = rememberActivityWindow(document.startComposition?.frame ?: Frame())
+          HostedWindow(WindowId.Main, WindowOwner.Launcher, activity) {
             // A notification action opens here. The Activity is in front whenever
             // one can be tapped, so there is nothing to raise.
             MainWindowNavigation(raise = {})
@@ -242,27 +244,16 @@ private fun AndroidShellContent() {
                     .keepsFocus()
                     .onPreviewKeyEvent { ev ->
                         layers.dismiss.onPreviewKeyEvent(ev)
-                        val resolved = resolveShellChord(
-                            event = ev,
-                            debugOverlayAvailable = false,
-                            editing = documentEditor.isEditing,
-                            fieldFocused = layers.dismiss.fieldFocused,
-                            modalOpen = layers.modalOpen,
-                        )
-                        when (resolved.chord) {
-                            ShellChord.ToggleEditMode -> shellSignals.requestEditToggle()
-                            ShellChord.ToggleRightRail -> shellSignals.requestRailToggle()
-                            ShellChord.UndoEdit -> documentEditor.undo()
-                            ShellChord.RedoEdit -> documentEditor.redo()
-                            ShellChord.ToggleDebugOverlay, null -> Unit
-                        }
-                        resolved.consume
+                        false
                     }
                     // A hardware Escape, after whatever holds the focus has had it and
                     // before the root of the window takes it for a focus step: made back
                     // here, as the system never does once the root has taken it. A held
-                    // key's repeats stop here.
-                    .onKeyEvent(escape::onKeyEvent),
+                    // key's repeats stop here. Any other key nothing took is the window's
+                    // input, for whatever in the document takes it.
+                    .onKeyEvent { ev ->
+                        escape.onKeyEvent(ev) || inputEventOf(ev, layers.modalOpen)?.let(activity.input::deliver) == true
+                    },
             ) {
             LayerHost(layers, Modifier.fillMaxSize()) {
             val themeReveal = rememberThemeReveal()
@@ -273,6 +264,11 @@ private fun AndroidShellContent() {
                     // Drawn edge to edge: each region paints under the system bars and pads its own
                     // content by them (see the shell regions), so nothing is padded out here.
                     Box(Modifier.fillMaxSize().background(NxColor.page)) {
+                        // The system's back that nothing open took is the window's input, for whatever in
+                        // the document takes it. Always on and registered first, so it is asked last, and a
+                        // back nothing took never falls through to the system, which would take the person
+                        // out of the launcher.
+                        BackHandler(enabled = true) { activity.input.deliver(InputEvent.Back(modal = layers.modalOpen)) }
                         AppRoot(
                             customization = customization,
                             onCustomizationChanged = { updated ->
@@ -282,8 +278,7 @@ private fun AndroidShellContent() {
                         )
 
                         // The one Back the window's dismiss stack has, closing what Escape would.
-                        // After AppRoot, so it is asked before the navigation's own Back, which
-                        // gets the gesture only when nothing is open.
+                        // Registered after the window's input, so it is asked first.
                         BackHandler(enabled = layers.dismiss.handlesBack) { layers.dismiss.dismissTop() }
 
                         // A phone has one window, so a composition opened in a window of its own,

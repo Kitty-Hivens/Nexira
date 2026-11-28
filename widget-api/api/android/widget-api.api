@@ -207,6 +207,64 @@ public abstract interface class hivens/widget/api/HostLevelContext : hivens/widg
 	public abstract fun getHostServices ()Lhivens/widget/api/LevelServices;
 }
 
+public abstract interface class hivens/widget/api/InputEvent {
+	public abstract fun getModal ()Z
+}
+
+public final class hivens/widget/api/InputEvent$Back : hivens/widget/api/InputEvent {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lhivens/widget/api/InputEvent$Back;
+	public static synthetic fun copy$default (Lhivens/widget/api/InputEvent$Back;ZILjava/lang/Object;)Lhivens/widget/api/InputEvent$Back;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModal ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/InputEvent$Button : hivens/widget/api/InputEvent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lhivens/widget/api/InputEvent$Button;
+	public static synthetic fun copy$default (Lhivens/widget/api/InputEvent$Button;Ljava/lang/String;ZILjava/lang/Object;)Lhivens/widget/api/InputEvent$Button;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModal ()Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/InputEvent$Key : hivens/widget/api/InputEvent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;ZZZZZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (Ljava/lang/String;ZZZZZZ)Lhivens/widget/api/InputEvent$Key;
+	public static synthetic fun copy$default (Lhivens/widget/api/InputEvent$Key;Ljava/lang/String;ZZZZZZILjava/lang/Object;)Lhivens/widget/api/InputEvent$Key;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Z
+	public final fun getCtrl ()Z
+	public final fun getDown ()Z
+	public final fun getMeta ()Z
+	public fun getModal ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getShift ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class hivens/widget/api/InterfaceKeys {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/widget/api/InterfaceKeys;
@@ -627,6 +685,10 @@ public final class hivens/widget/api/PlacementBounds$Companion {
 	public final fun getBOUNDED ()Lhivens/widget/api/PlacementBounds;
 }
 
+public final class hivens/widget/api/PublishCommandKt {
+	public static final fun PublishCommand (Lhivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
 public abstract interface class hivens/widget/api/ScopedSource {
 }
 
@@ -1018,10 +1080,22 @@ public final class hivens/widget/api/WindowCapabilities$Companion {
 	public final fun getNothing ()Lhivens/widget/api/WindowCapabilities;
 }
 
+public abstract interface class hivens/widget/api/WindowInput {
+	public abstract fun take (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+
+public final class hivens/widget/api/WindowInputs : hivens/widget/api/WindowInput {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun deliver (Lhivens/widget/api/InputEvent;)Z
+	public fun take (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+
 public final class hivens/widget/api/WindowKeys {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/widget/api/WindowKeys;
 	public final fun getClose ()Lhivens/widget/model/CommandKey;
+	public final fun getInput ()Lhivens/widget/model/SourceKey;
 	public final fun getMaximize ()Lhivens/widget/model/CommandKey;
 	public final fun getMinimize ()Lhivens/widget/model/CommandKey;
 	public final fun getMove ()Lhivens/widget/model/CommandKey;

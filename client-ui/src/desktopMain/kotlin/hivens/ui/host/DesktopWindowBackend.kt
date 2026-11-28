@@ -2,6 +2,7 @@ package hivens.ui.host
 
 import hivens.widget.api.FrameEdge
 import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowInputs
 import hivens.widget.api.WindowState
 import hivens.ui.chrome.toCapabilities
 import hivens.widget.model.Frame
@@ -49,6 +50,7 @@ class DesktopWindowBackend(
     private val ownFrame: Boolean,
     private val onClose: () -> Unit,
     private val onRaise: () -> Unit = { host.value?.raise() },
+    override val input: WindowInputs? = null,
 ) : WindowBackend {
 
     private val ownFrameAllowed = WindowManagerProbe.allowsCustomFrame
