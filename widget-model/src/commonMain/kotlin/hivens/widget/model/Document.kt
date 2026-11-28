@@ -80,7 +80,11 @@ data class Composition(
 }
 
 /**
- * What a composition asks of the window it is shown in. A zero size says nothing, and the window takes its own.
+ * The window's config: what a composition asks of the window it is shown in, the size, the state it opens in, whose
+ * frame it wears, its title, and what the person may do with it. A zero size says nothing, and the window takes its own.
+ *
+ * [resizable], [maximizable] and [minimizable] are what the config allows. The window allows no more than that, and
+ * less where the window manager lets less through, and publishes the result as the window's state.
  *
  * [chrome] and [state] are strings for the reason [FlowSpec.direction] is one: a value a build does not know is read
  * as the plain answer instead of failing the file.
@@ -94,6 +98,8 @@ data class Frame(
     val state: String = NORMAL,
     val chrome: String = SYSTEM,
     val resizable: Boolean = true,
+    val maximizable: Boolean = true,
+    val minimizable: Boolean = true,
     val title: String = "",
 ) {
     /** Whether the system draws the window's frame, or widgets do. */

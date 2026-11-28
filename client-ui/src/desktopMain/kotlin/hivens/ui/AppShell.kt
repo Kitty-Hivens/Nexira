@@ -40,22 +40,18 @@ import hivens.tray.TrayController
 import hivens.tray.TrayStrings
 import hivens.ui.bootstrap.ShellStartup
 import hivens.ui.bootstrap.StartupPolicy
-import hivens.ui.chrome.DesktopWindowFrame
 import hivens.ui.chrome.LocalChromeClose
 import hivens.ui.chrome.LocalComposeWindow
-import hivens.ui.chrome.LocalCustomChromeAvailable
 import hivens.ui.chrome.LocalUseCustomChrome
-import hivens.ui.chrome.LocalWindowCapabilities
-import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
 import hivens.ui.chrome.LocalWindowState
+import hivens.ui.chrome.ProvideDesktopWindowFrame
 import hivens.ui.chrome.ShellChord
 import hivens.ui.chrome.WindowResizeHandles
 import hivens.ui.chrome.minimum
 import hivens.ui.chrome.resolveShellChord
 import hivens.ui.chrome.size
-import hivens.ui.chrome.toCapabilities
 import hivens.ui.components.QuitGate
 import hivens.ui.components.QuitWithGameHost
 import hivens.ui.components.UpdateManager
@@ -163,11 +159,12 @@ fun FrameWindowScope.AppShellContent(
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
+    ownFrame: Boolean,
     look: ShellLook,
     exitApp: () -> Unit,
 ) {
     HostKoin(boot.koin) {
-        ShellContent(boot, windowState, visibleState, chrome, opening, frame, look, exitApp)
+        ShellContent(boot, windowState, visibleState, chrome, opening, frame, ownFrame, look, exitApp)
     }
 }
 
@@ -180,6 +177,7 @@ private fun FrameWindowScope.ShellContent(
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
+    ownFrame: Boolean,
     look: ShellLook,
     exitApp: () -> Unit,
 ) {
@@ -221,9 +219,11 @@ private fun FrameWindowScope.ShellContent(
 
     val settings = remember { settingsService.getSettings() }
 
-    // Whether the window draws its own frame: the composition asks for one, and the person
-    // did not choose the system's. Where the window manager has no say is asked apart.
-    val ownFrame = !frame.systemChrome && settings.useCustomChrome
+    // Whether the composition and the person want the launcher's own chrome on the bar. The
+    // window wears its own frame ([ownFrame], decided where it was created) only where the window
+    // manager leaves the frame to it as well. The bar asks this apart, so a close button the person
+    // forced on still shows where the window manager draws no frame at all.
+    val wantsOwnFrame = !frame.systemChrome && settings.useCustomChrome
 
     // The console's own commands, declared in ConsoleCommands. Registered once;
     // the console service is a process singleton. The UI-debug toggle is among
@@ -258,7 +258,7 @@ private fun FrameWindowScope.ShellContent(
         WindowHost.attach(
             window       = window,
             handle       = window.windowHandle,
-            customFrame  = ownFrame && WindowManagerProbe.allowsCustomFrame,
+            customFrame  = ownFrame,
             firstRestore = opening.normal,
             restoreSize  = frame.size,
         ).also { host -> frame.minimum?.let(host::keepMinimumSize) }
@@ -267,8 +267,6 @@ private fun FrameWindowScope.ShellContent(
     val windowRegistry: WindowRegistry = koinInject()
     val windows: CompositionWindows = koinInject()
     val windowStatus by windowHost.status.collectAsState()
-    val windowActions = windowHost.actions.collectAsState()
-    val windowCapabilities = remember(windowActions) { derivedStateOf { windowActions.value.toCapabilities() } }
 
     // Remembers how the window is left, for the next start to open it that way.
     // Only where the window manager lets the window place itself: elsewhere the
@@ -731,9 +729,9 @@ private fun FrameWindowScope.ShellContent(
         // shell mounts. Plain assignments -- the window reads the hooks at
         // event time, and recomposition keeps them pointing at fresh captures.
         chrome.onCloseRequest = onCloseChrome
-        // The main window as the host has it: what its WindowHost reads, every window
-        // command, its own close path, and a raise that also brings it back from the
-        // tray, the same two steps a second launch takes.
+        // The main window as the host has it: what its WindowHost reads cut down to what
+        // its config allows, every window command, its own close path, and a raise that
+        // also brings it back from the tray, the same two steps a second launch takes.
         val closeMain by rememberUpdatedState(onCloseChrome)
         val backendScope = rememberCoroutineScope()
         val mainBackend = remember(windowHost) {
@@ -741,6 +739,8 @@ private fun FrameWindowScope.ShellContent(
                 host     = MutableStateFlow(windowHost),
                 scope    = backendScope,
                 commands = WindowCommand.entries.toSet(),
+                frame    = frame,
+                ownFrame = ownFrame,
                 onClose  = { closeMain() },
                 onRaise  = {
                     revealWindow()
@@ -790,9 +790,6 @@ private fun FrameWindowScope.ShellContent(
                 SwingUtilities.invokeLater { windowHost.raise() }
             }
 
-            val windowFrame = remember(window, windowHost, onCloseChrome) {
-                DesktopWindowFrame(window, windowHost, windowCapabilities, onCloseChrome)
-            }
             KernelLocals {
             CompositionLocalProvider(
                 LocalCustomization                       provides customization,
@@ -812,10 +809,7 @@ private fun FrameWindowScope.ShellContent(
                 LocalComposeWindow                       provides window,
                 LocalChromeClose                         provides onCloseChrome,
                 LocalWindowHide                          provides { isWindowVisible = false },
-                LocalUseCustomChrome                     provides ownFrame,
-                LocalWindowFrame                         provides windowFrame,
-                LocalWindowCapabilities                  provides windowCapabilities.value,
-                LocalCustomChromeAvailable               provides (WindowManagerProbe.allowsCustomFrame && !frame.systemChrome),
+                LocalUseCustomChrome                     provides wantsOwnFrame,
             ) {
             // Every axis of the look the manager answers, around all the window draws.
             // The shell knows none of them: it wraps what it draws in the one value.
@@ -824,6 +818,9 @@ private fun FrameWindowScope.ShellContent(
             // The main window in the host's registry, and its level, for as long as
             // this shell draws it. The console is a window of its own beside it.
             HostedWindow(WindowId.Main, WindowOwner.Launcher, mainBackend, windowRegistry) {
+            // The caption buttons and the drag lane offer what the window allows, read off
+            // the window's level, so they stand inside it.
+            ProvideDesktopWindowFrame(window, windowHost, onCloseChrome) {
             // A notification action opens here, in the main window, and raises it.
             MainWindowNavigation(raise = mainBackend::raise)
             LayerHost(windowLayers, Modifier.fillMaxSize()) {
@@ -902,19 +899,13 @@ private fun FrameWindowScope.ShellContent(
                     },
                 )
             }
-            // Synthetic resize grips -- undecorated drops the native border. Only
-            // with custom chrome (else the OS frame resizes); self-gates to
-            // Floating, to a window manager that allows resizing, and is
-            // transparent, so it's otherwise harmless.
-            if (ownFrame) {
-                WindowResizeHandles(
-                    window    = window,
-                    host      = windowHost,
-                    maximized = windowStatus.maximized,
-                    canResize = frame.resizable && windowCapabilities.value.resize && !windowHost.nativeFrame,
-                )
-            }
+            // Synthetic resize grips, since undecorated drops the native border. They
+            // gate themselves on what the window publishes: its own frame (else the
+            // OS frame resizes), Floating, a resize the window allows, and no native
+            // frame that resizes it already. Transparent, so otherwise harmless.
+            WindowResizeHandles(window = window, host = windowHost)
             } // end LayerHost
+            } // end ProvideDesktopWindowFrame
             } // end HostedWindow(Main)
             } // end Look.Provide
             } // end CompositionLocalProvider(LocalCustomization)

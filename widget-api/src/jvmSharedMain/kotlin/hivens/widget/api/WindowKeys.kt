@@ -52,8 +52,14 @@ object AppWindowKeys {
 }
 
 /**
- * A window as the host reads it: its size in dp, whether it is maximised, minimised and focused, and what the window
- * manager lets the person do with it. It changes when the system says the window changed, never because a widget asked.
+ * A window as it is: its size in dp, whether it is maximised, minimised and focused, what the person may do with it, and
+ * whether it wears a frame its widgets draw ([ownFrame]) rather than the system's. [allowed] is what the window's config
+ * allows cut down to what the window manager lets through. It changes when the system says the window changed, never
+ * because a widget asked.
+ *
+ * [ownFrameAllowed] is whether the window may wear a frame of its own at all: its config asks for no system frame and
+ * the window manager leaves the frame to the window. [ownFrame] is whether it does, which the person's own choice of
+ * the system's frame can turn down. Both are fixed when the window is created.
  */
 data class WindowState(
     val width: Int,
@@ -62,10 +68,12 @@ data class WindowState(
     val minimized: Boolean,
     val focused: Boolean,
     val allowed: WindowCapabilities,
+    val ownFrame: Boolean = false,
+    val ownFrameAllowed: Boolean = false,
 ) {
     companion object {
         /** What the palette and the editor draw a widget reading the window on. */
-        val Sample = WindowState(width = 1280, height = 800, maximized = false, minimized = false, focused = true, allowed = WindowCapabilities.Everything)
+        val Sample = WindowState(width = 1280, height = 800, maximized = false, minimized = false, focused = true, allowed = WindowCapabilities.Everything, ownFrame = true, ownFrameAllowed = true)
 
         /** A window the platform has not described yet. */
         val Unknown = WindowState(width = 0, height = 0, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Nothing)

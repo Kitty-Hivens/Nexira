@@ -6,7 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -23,9 +22,7 @@ import hivens.ui.ShellLook
 import hivens.ui.ShellLookValues
 import hivens.ui.chrome.LocalChromeClose
 import hivens.ui.chrome.LocalComposeWindow
-import hivens.ui.chrome.LocalCustomChromeAvailable
 import hivens.ui.chrome.LocalUseCustomChrome
-import hivens.ui.chrome.LocalWindowCapabilities
 import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
@@ -122,7 +119,7 @@ private fun CompositionWindow(
     )
     val layers = rememberWindowLayers()
     val close = remember(windows, name) { { windows.close(name) } }
-    val ownFrame = !frame.systemChrome && WindowManagerProbe.allowsCustomFrame
+    val ownFrame = ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame)
 
     Apart(look) {
         Window(
@@ -163,14 +160,12 @@ private fun CompositionWindow(
             val host by hosts.collectAsState()
             val scope = rememberCoroutineScope()
             val backend = remember(hosts) {
-                DesktopWindowBackend(hosts, scope, WindowCommand.entries.toSet(), onClose = close)
+                DesktopWindowBackend(hosts, scope, WindowCommand.entries.toSet(), frame, ownFrame, onClose = close)
             }
             // Asked for again while it is open: it comes to the front.
             LaunchedEffect(windows, name, backend) {
                 windows.raises.collect { raised -> if (raised == name) backend.raise() }
             }
-            val hostState = backend.state.collectAsState()
-            val capabilities by remember(hostState) { derivedStateOf { hostState.value.allowed } }
 
             // Apart from any composition, the kernel's locals around the window's level: the
             // app level among them is what the window's own level is made under. One a
@@ -183,9 +178,7 @@ private fun CompositionWindow(
                 LocalChromeClose           provides close,
                 LocalWindowHide            provides close,
                 LocalUseCustomChrome       provides false,
-                LocalCustomChromeAvailable provides false,
                 LocalWindowFrame           provides null,
-                LocalWindowCapabilities    provides capabilities,
             ) {
                 appLevel.read(ShellLookValues.Look).Provide {
                     HostedWindow(id, owner, backend) {

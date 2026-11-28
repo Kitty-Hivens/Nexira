@@ -29,6 +29,7 @@ import hivens.ui.chrome.titleIn
 import hivens.ui.generated.resources.Res
 import hivens.ui.generated.resources.icon
 import hivens.ui.host.OpenedWindows
+import hivens.ui.host.ownFrameAllowedBy
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxTheme
 import hivens.ui.threshold.BootOutcome
@@ -98,7 +99,7 @@ fun ApplicationScope.ShellHost(
     // What the composition asks of its window. The person's own choice of the system's
     // frame is stronger than a composition that would draw one.
     val frame = remember { pre.document.startComposition?.frame ?: Frame() }
-    val undecorated = !frame.systemChrome && pre.peek.useCustomChrome && WindowManagerProbe.allowsCustomFrame
+    val undecorated = ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame) && pre.peek.useCustomChrome
     // Opens the way it was left: maximised, or as a window with the frame it had.
     // A first run opens the way the frame asks, and under a window manager that places
     // windows itself it is born at the size that will be (see [openingFrame]).
@@ -205,6 +206,7 @@ fun ApplicationScope.ShellHost(
                         chrome          = chrome,
                         opening         = opening,
                         frame           = frame,
+                        ownFrame        = undecorated,
                         look            = look,
                         exitApp         = { exitApplication() },
                     )

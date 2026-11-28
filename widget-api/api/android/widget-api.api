@@ -1021,21 +1021,26 @@ public final class hivens/widget/api/WindowKeysKt {
 public final class hivens/widget/api/WindowState {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/WindowState$Companion;
-	public fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;)V
+	public fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZ)V
+	public synthetic fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()Z
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Lhivens/widget/api/WindowCapabilities;
-	public final fun copy (IIZZZLhivens/widget/api/WindowCapabilities;)Lhivens/widget/api/WindowState;
-	public static synthetic fun copy$default (Lhivens/widget/api/WindowState;IIZZZLhivens/widget/api/WindowCapabilities;ILjava/lang/Object;)Lhivens/widget/api/WindowState;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun copy (IIZZZLhivens/widget/api/WindowCapabilities;ZZ)Lhivens/widget/api/WindowState;
+	public static synthetic fun copy$default (Lhivens/widget/api/WindowState;IIZZZLhivens/widget/api/WindowCapabilities;ZZILjava/lang/Object;)Lhivens/widget/api/WindowState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAllowed ()Lhivens/widget/api/WindowCapabilities;
 	public final fun getFocused ()Z
 	public final fun getHeight ()I
 	public final fun getMaximized ()Z
 	public final fun getMinimized ()Z
+	public final fun getOwnFrame ()Z
+	public final fun getOwnFrameAllowed ()Z
 	public final fun getWidth ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -61,7 +61,6 @@ import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxIconButton
 import hivens.ui.chrome.LocalRightRailSheet
 import hivens.ui.chrome.LocalUseCustomChrome
-import hivens.ui.chrome.LocalWindowCapabilities
 import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.WindowControlsMode
 import hivens.ui.chrome.resolved
@@ -77,6 +76,8 @@ import hivens.ui.layers.DismissOnBack
 import hivens.ui.surface.NxSurface
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalSlotPath
+import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowKeys
 import hivens.widget.api.rememberWidgetState
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.rememberProps
@@ -579,8 +580,8 @@ data class ShellTopRegionProps(
  * breadcrumb / status widgets (the appshell.topbar sub-surface), a draggable
  * center lane, and the caption buttons. Caption buttons are chrome (not a
  * widget): placed left on macOS, right elsewhere, and shown per
- * [WindowControlsMode] (hidden by default where the window manager leaves the
- * window no actions of its own, see [hivens.ui.chrome.WindowCapabilities]). removable=false --
+ * [WindowControlsMode] (hidden by default where the window allows none of its
+ * actions, see [hivens.widget.api.WindowState.allowed]). removable=false --
  * losing the bar would strand window controls on a floating DE.
  */
 @Widget(
@@ -600,7 +601,9 @@ fun ShellTopRegion(instance: WidgetInstance) {
     // buttons + drag + resize, so the bar's chrome stands down; the breadcrumb
     // still renders (it is content, not window chrome).
     val useCustomChrome = LocalUseCustomChrome.current
-    val showControls = useCustomChrome && props.controls.resolved(LocalWindowCapabilities.current) && frame != null
+    // What the window allows, as its level publishes it. Everything with no window level above, a preview say.
+    val allowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.allowed ?: WindowCapabilities.Everything
+    val showControls = useCustomChrome && props.controls.resolved(allowed) && frame != null
     // In edit mode the center is a widget drop-lane, not a window-drag zone --
     // otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalEditMode.current is EditModeState.On
