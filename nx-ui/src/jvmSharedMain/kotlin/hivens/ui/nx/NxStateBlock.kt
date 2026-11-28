@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,7 +47,7 @@ fun NxStateBlock(
     modifier: Modifier = Modifier,
     icon: IconKey? = null,
     titleColor: Color = NxInk.main,
-    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    titleStyle: TextStyle = NxType.titleLarge,
     spacing: Dp = 12.dp,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -68,7 +68,7 @@ fun NxStateBlock(
             )
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 480.dp),

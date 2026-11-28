@@ -1,10 +1,10 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,7 +107,7 @@ internal fun PackRuntimeSection(
             NxSettingBlock {
                 Text(
                     s.text("packSettingsMemoryFromArgs", typedHeap.joinToString(" ")),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
             }
@@ -172,7 +172,7 @@ internal fun PackRuntimeSection(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("packSettingsWidth"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                        Text(s.text("packSettingsWidth"), style = NxType.bodySmall, color = NxInk.quiet)
                         NxField(
                             value = widthText,
                             onValueChange = { raw ->
@@ -184,7 +184,7 @@ internal fun PackRuntimeSection(
                         )
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("packSettingsHeight"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                        Text(s.text("packSettingsHeight"), style = NxType.bodySmall, color = NxInk.quiet)
                         NxField(
                             value = heightText,
                             onValueChange = { raw ->

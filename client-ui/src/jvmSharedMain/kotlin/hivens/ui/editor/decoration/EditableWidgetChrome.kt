@@ -1,5 +1,6 @@
 package hivens.ui.editor.decoration
 
+import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.cursor.CursorEdge
 import hivens.ui.cursor.cursor
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -926,7 +926,7 @@ fun EditableWidgetChrome(
                 text              = {
                     Text(
                         text = s.text("editorForceRemoveBody", widgetLabel(descriptor.kind, descriptor.displayName)),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = NxType.bodyMedium,
                     )
                 },
                 confirmButton = {
@@ -981,7 +981,7 @@ private fun WidgetContextMenuContent(
         if (!anchorsIgnored) {
             Text(
                 text     = s.text("editorAnchorTitle"),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 2.dp),
             )

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -67,7 +67,7 @@ fun NxField(
         modifier = modifier,
     ) {
         // Inside the surface, so the ink is the one that reads on the field itself.
-        val ts = textStyle ?: MaterialTheme.typography.bodySmall.copy(color = NxInk.main)
+        val ts = textStyle ?: NxType.bodySmall.copy(color = NxInk.main)
         NxBasicTextField(
             value         = value,
             onValueChange = onValueChange,

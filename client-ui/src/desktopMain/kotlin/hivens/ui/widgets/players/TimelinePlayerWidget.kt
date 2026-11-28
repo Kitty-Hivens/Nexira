@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -196,7 +197,7 @@ internal fun TimelinePlayerCard(
                     val name = playerTitle(state, track, s)
                     Text(
                         text       = name,
-                        style      = MaterialTheme.typography.bodyLarge,
+                        style      = NxType.bodyLarge,
                         color      = NxInk.main,
                         fontWeight = FontWeight.Medium,
                         maxLines   = 1,
@@ -224,7 +225,7 @@ internal fun TimelinePlayerCard(
                         .joinToString("  ·  ")
                     Text(
                         text       = line,
-                        style      = MaterialTheme.typography.bodySmall,
+                        style      = NxType.bodySmall,
                         color      = NxInk.quiet,
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
@@ -314,7 +315,7 @@ internal fun TimelinePlayerCard(
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text  = repeatAnswer(repeat, s),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = NxType.bodySmall,
                                     color = NxInk.main,
                                 )
                             }

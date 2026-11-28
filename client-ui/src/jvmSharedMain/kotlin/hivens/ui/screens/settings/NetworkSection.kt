@@ -1,11 +1,11 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -47,7 +47,7 @@ internal fun NetworkSection() {
     NxSection(s.text("settingsSectionNetwork")) {
         Text(s.text("sslBypassListTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
         if (bypasses.isEmpty()) {
-            Text(s.text("sslBypassNoEntries"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("sslBypassNoEntries"), style = NxType.bodySmall, color = NxInk.quiet)
         } else {
             bypasses.forEach { entry ->
                 Row(
@@ -67,7 +67,7 @@ internal fun NetworkSection() {
                             .getOrDefault(entry.expiresAt)
                         Text(
                             text  = s.text("sslBypassExpiresAt", expires),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                     }

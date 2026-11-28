@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -215,7 +216,7 @@ internal fun AdvancedSection(
         Text(s.text("settingsAltNewsFeed"), color = NxInk.main, fontWeight = FontWeight.Medium)
         Text(
             text  = s.text("settingsAltNewsFeedDesc"),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
         )
         NxField(
@@ -236,12 +237,12 @@ internal fun AdvancedSection(
     Spacer(Modifier.height(16.dp))
 
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
-        Text(s.text("settingsDataDirCurrent"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+        Text(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
         Text(
             text       = paths.dataDir.toAbsolutePath().toString(),
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
-            style      = MaterialTheme.typography.bodyMedium,
+            style      = NxType.bodyMedium,
         )
         NxButton(
             label   = s.text("settingsDataDirMove"),
@@ -289,7 +290,7 @@ internal fun AdvancedSection(
             },
         )
         if (showError != null) {
-            Text(showError!!, style = MaterialTheme.typography.bodySmall, color = NxColor.status(Status.Error))
+            Text(showError!!, style = NxType.bodySmall, color = NxColor.status(Status.Error))
         }
     }
 

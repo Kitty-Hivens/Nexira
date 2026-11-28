@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.ui.diag.SkinemaGate
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -309,7 +309,7 @@ private fun VideoUnavailable(modifier: Modifier) {
         Text(
             text  = nexiraStrings().text("videoError"),
             color = NxMedia.ink.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = NxType.bodyMedium,
         )
     }
 }
@@ -412,7 +412,7 @@ private fun VideoControls(
             Text(
                 text  = "${formatTime(positionNanos)} / ${formatTime(durationNanos)}",
                 color = NxMedia.ink.copy(alpha = 0.9f),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
             )
             Spacer(Modifier.weight(1f))
             if (showVolume) {

@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -214,7 +215,7 @@ fun LibraryScreen(
         (importError ?: createError)?.let { err ->
             Text(
                 text = err,
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
                 modifier = Modifier.align(Alignment.BottomStart)
                     .padding(start = 24.dp, end = 96.dp, bottom = 34.dp)
@@ -317,7 +318,7 @@ private fun NewLocalPackDialog(
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxColor.lead(), size = 22.dp)
-                    Text(s.text("libraryNewLocalPack"), style = MaterialTheme.typography.titleMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
+                    Text(s.text("libraryNewLocalPack"), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
                 }
 
                 FieldLabel(s.text("createPackName"))
@@ -395,5 +396,5 @@ private fun NewLocalPackDialog(
 
 @Composable
 private fun FieldLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
+    Text(text, style = NxType.labelMedium, color = NxInk.quiet)
 }

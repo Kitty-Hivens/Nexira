@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -234,16 +235,16 @@ class CassetteWidgetProbe {
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                             Text(
-                                title, style = MaterialTheme.typography.titleMedium, color = ink,
+                                title, style = NxType.titleMedium, color = ink,
                                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                artist, style = MaterialTheme.typography.labelMedium, color = inkSoft,
+                                artist, style = NxType.labelMedium, color = inkSoft,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "$elapsed / $total", style = MaterialTheme.typography.labelSmall,
+                                "$elapsed / $total", style = NxType.labelSmall,
                                 color = inkSoft, maxLines = 1,
                             )
                         }

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -153,16 +154,16 @@ class RealTrackConceptsProbe {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        title, style = MaterialTheme.typography.bodyLarge, color = c.main,
+                        title, style = NxType.bodyLarge, color = c.main,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(6.dp))
                     Envelope(c.lead, c.quiet.copy(alpha = 0.28f), Modifier.fillMaxWidth().height(34.dp))
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        Text(elapsed, style = MaterialTheme.typography.labelSmall, color = c.quiet)
+                        Text(elapsed, style = NxType.labelSmall, color = c.quiet)
                         Spacer(Modifier.weight(1f))
-                        Text(total, style = MaterialTheme.typography.labelSmall, color = c.quiet)
+                        Text(total, style = NxType.labelSmall, color = c.quiet)
                     }
                 }
             }
@@ -200,15 +201,15 @@ class RealTrackConceptsProbe {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        title, style = MaterialTheme.typography.titleMedium, color = c.main,
+                        title, style = NxType.titleMedium, color = c.main,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        artist, style = MaterialTheme.typography.bodySmall, color = c.quiet,
+                        artist, style = NxType.bodySmall, color = c.quiet,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        album, style = MaterialTheme.typography.labelSmall,
+                        album, style = NxType.labelSmall,
                         color = c.quiet.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))

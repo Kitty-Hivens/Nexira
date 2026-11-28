@@ -1,5 +1,6 @@
 package hivens.ui.screens.versions
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -187,7 +188,7 @@ class VersionListConceptProbe {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(channelColor(channel(v))))
                 Text(
                     label(v),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = NxType.bodyMedium,
                     color = NxInk.main,
                     fontWeight = if (installed || selected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
@@ -216,7 +217,7 @@ class VersionListConceptProbe {
                     Text(
                         listOfNotNull(formatBuildTimestamp(v.datePublished)?.substringBefore(' '), humanSize(size(v), s))
                             .joinToString("  ·  "),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = NxType.labelSmall,
                         color = NxInk.quiet,
                         maxLines = 1,
                     )
@@ -225,7 +226,7 @@ class VersionListConceptProbe {
             if (note != null) {
                 Text(
                     note,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -255,11 +256,11 @@ class VersionListConceptProbe {
                             Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF2E7BE8)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("I", style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("I", style = NxType.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("Iris Shaders", style = MaterialTheme.typography.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
-                            Text("${builds("neoforge").size} сборок для 1.21.1", style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+                            Text("Iris Shaders", style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
+                            Text("${builds("neoforge").size} сборок для 1.21.1", style = NxType.labelSmall, color = NxInk.quiet)
                         }
                         NxIconButton(icon = NxIcon.Close, contentDescription = "Закрыть", onClick = {})
                     }

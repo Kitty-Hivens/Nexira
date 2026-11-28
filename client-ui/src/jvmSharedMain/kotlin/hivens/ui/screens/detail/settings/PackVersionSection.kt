@@ -1,9 +1,9 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -165,7 +165,7 @@ internal fun PackVersionSection(
             detail = latestLine,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(current, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = NxInk.main)
+                Text(current, style = NxType.bodyMedium, fontWeight = FontWeight.SemiBold, color = NxInk.main)
                 installedChannel?.let { ChannelChip(it) }
             }
         }
@@ -221,7 +221,7 @@ internal fun PackVersionSection(
                 c.plan?.takeIf { !it.isEmpty }?.let { plan ->
                     Text(
                         s.text("packVersionsPlanCounts", plan.toAdd.size, plan.toUpdate.size, plan.toDelete.size),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = NxType.labelSmall,
                         color = NxInk.quiet,
                     )
                 }

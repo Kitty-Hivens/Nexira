@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -240,17 +241,17 @@ class CassetteWearProbe {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                     Text(
-                        title, style = MaterialTheme.typography.titleMedium, color = ink,
+                        title, style = NxType.titleMedium, color = ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        artist, style = MaterialTheme.typography.labelMedium, color = inkSoft,
+                        artist, style = NxType.labelMedium, color = inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
                         if (chewed) "лента зажёвана" else time,
-                        style = MaterialTheme.typography.labelSmall, color = inkSoft, maxLines = 1,
+                        style = NxType.labelSmall, color = inkSoft, maxLines = 1,
                     )
                 }
             }
@@ -325,7 +326,7 @@ class CassetteWearProbe {
     @Composable
     private fun ChewedHint(modifier: Modifier) {
         val c = probeInks()
-        val style = MaterialTheme.typography.labelMedium
+        val style = NxType.labelMedium
         Row(modifier, verticalAlignment = Alignment.Bottom) {
             Text("пере-пер", style = style, color = c.quiet)
             "еееее".forEachIndexed { i, ch ->

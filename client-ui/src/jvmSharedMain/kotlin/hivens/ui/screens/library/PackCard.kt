@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -130,7 +131,7 @@ fun PackCard(
                         Text(
                             text       = instance.name,
                             fontFamily = familyForText(instance.name),
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             color      = NxMedia.ink,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 1,

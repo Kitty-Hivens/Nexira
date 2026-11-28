@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +85,7 @@ internal fun ChangelogPane(
             retryLabel = s.text("contentTabRetry"),
             onRetry = onReload,
             modifier = modifier.padding(20.dp),
-            titleStyle = MaterialTheme.typography.titleMedium,
+            titleStyle = NxType.titleMedium,
         )
         return
     }
@@ -96,7 +96,7 @@ internal fun ChangelogPane(
             retryLabel = s.text("contentTabRetry"),
             onRetry = { retryVersions?.invoke() },
             modifier = modifier.padding(20.dp),
-            titleStyle = MaterialTheme.typography.titleMedium,
+            titleStyle = NxType.titleMedium,
         )
         return
     }
@@ -115,7 +115,7 @@ internal fun ChangelogPane(
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 s.text("modPageVersionsNoEntry"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -140,7 +140,7 @@ internal fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modi
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 s.text("versionPickerNoChangelog"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -225,7 +225,7 @@ private fun ChangelogRow(entry: ChangelogEntry) {
             ) {
                 Text(
                     v.name.ifBlank { v.versionNumber },
-                    style = MaterialTheme.typography.titleSmall,
+                    style = NxType.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = NxInk.main,
                     maxLines = 1,
@@ -239,7 +239,7 @@ private fun ChangelogRow(entry: ChangelogEntry) {
                     // instead of giving way.
                     Text(
                         it,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = NxType.labelMedium,
                         color = NxInk.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

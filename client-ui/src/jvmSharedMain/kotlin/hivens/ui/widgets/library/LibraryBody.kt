@@ -1,5 +1,6 @@
 package hivens.ui.widgets.library
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -152,13 +153,13 @@ private fun LibraryEmpty(title: String, body: String, onBrowse: () -> Unit) {
             ) {
                 Text(
                     text       = title,
-                    style      = MaterialTheme.typography.titleLarge,
+                    style      = NxType.titleLarge,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text      = body,
-                    style     = MaterialTheme.typography.bodyMedium,
+                    style     = NxType.bodyMedium,
                     color     = NxInk.quiet,
                     textAlign = TextAlign.Center,
                     modifier  = Modifier.widthIn(max = 360.dp),

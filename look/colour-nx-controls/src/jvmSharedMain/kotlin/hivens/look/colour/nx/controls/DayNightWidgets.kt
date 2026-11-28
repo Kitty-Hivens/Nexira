@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,7 +84,7 @@ fun DarkOnlyWidget() {
     if (active.hasLight) return
     Text(
         text  = strings(ColourNxControls.ID).text("themePickerDarkOnly"),
-        style = MaterialTheme.typography.bodySmall,
+        style = NxType.bodySmall,
         color = NxInk.quiet,
     )
 }
@@ -122,7 +122,7 @@ fun ThemeModeWidget() {
         if (!systemAvailable) {
             Text(
                 text  = s.text("settingsThemeModeSystemUnavailable"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -186,7 +186,7 @@ internal fun DayNightRow(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(title, color = NxInk.main, fontWeight = FontWeight.Medium)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                Text(description, style = NxType.bodySmall, color = NxInk.quiet)
             }
         }
         Spacer(Modifier.width(12.dp))

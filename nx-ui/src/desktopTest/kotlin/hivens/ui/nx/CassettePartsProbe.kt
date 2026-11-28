@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -151,11 +151,11 @@ class CassettePartsProbe {
                     )
                     Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp)) {
                         Text(
-                            title, style = MaterialTheme.typography.titleMedium, color = Color.White,
+                            title, style = NxType.titleMedium, color = Color.White,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "$artist  ·  $time", style = MaterialTheme.typography.labelMedium,
+                            "$artist  ·  $time", style = NxType.labelMedium,
                             color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -173,23 +173,23 @@ class CassettePartsProbe {
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
-                                title, style = MaterialTheme.typography.titleSmall, color = c.onLead,
+                                title, style = NxType.titleSmall, color = c.onLead,
                                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            artist, style = MaterialTheme.typography.labelMedium, color = ink,
+                            artist, style = NxType.labelMedium, color = ink,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.weight(1f))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                album, style = MaterialTheme.typography.labelSmall, color = inkSoft,
+                                album, style = NxType.labelSmall, color = inkSoft,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(time, style = MaterialTheme.typography.labelSmall, color = inkSoft, maxLines = 1)
+                            Text(time, style = NxType.labelSmall, color = inkSoft, maxLines = 1)
                         }
                     }
                 }
@@ -201,11 +201,11 @@ class CassettePartsProbe {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                         Text(
-                            title, style = MaterialTheme.typography.titleMedium, color = ink,
+                            title, style = NxType.titleMedium, color = ink,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            artist, style = MaterialTheme.typography.labelMedium, color = inkSoft,
+                            artist, style = NxType.labelMedium, color = inkSoft,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(6.dp))
@@ -213,11 +213,11 @@ class CassettePartsProbe {
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                album, style = MaterialTheme.typography.labelSmall, color = inkSoft,
+                                album, style = NxType.labelSmall, color = inkSoft,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(time, style = MaterialTheme.typography.labelSmall, color = inkSoft, maxLines = 1)
+                            Text(time, style = NxType.labelSmall, color = inkSoft, maxLines = 1)
                         }
                     }
                 }
@@ -406,7 +406,7 @@ class CassettePartsProbe {
                             Cassette(look)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                caption, style = MaterialTheme.typography.labelMedium,
+                                caption, style = NxType.labelMedium,
                                 color = c.quiet,
                             )
                         }

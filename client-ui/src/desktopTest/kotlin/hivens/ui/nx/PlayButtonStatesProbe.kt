@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Strings
@@ -119,7 +120,7 @@ class PlayButtonStatesProbe {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     cells.forEach { cell ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(cell.name, Modifier.width(110.dp), style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
+                            Text(cell.name, Modifier.width(110.dp), style = NxType.labelMedium, color = NxInk.quiet)
                             listOf(NexiraStrings.shipped("ru"), NexiraStrings.shipped("de")).forEach { strings ->
                                 CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator(strings.language)) {
                                     if (onSurface) SurfaceStrip(stripH) { button(cell, strings) }
@@ -227,12 +228,12 @@ class PlayButtonStatesProbe {
                 size = 18.dp,
                 fill = if (cell.icon == NxIcon.PlayArrow || cell.icon == NxIcon.Stop) 1f else 0f,
             )
-            Text(cell.label(s), color = content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             cell.progress?.let {
                 Text(
                     "${(it * 100).toInt()}%",
                     color = content.copy(alpha = 0.62f),
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    style = NxType.labelLarge.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -255,7 +256,7 @@ class PlayButtonStatesProbe {
                 Text(
                     cell.label(s),
                     color = if (cell.kind == Kind.Problem) k.warn else k.caption,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = NxType.labelLarge,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                 )
@@ -277,12 +278,12 @@ class PlayButtonStatesProbe {
                     when {
                         ready -> {
                             Symbol(cell.icon, tint = content, size = 18.dp, fill = if (cell.icon == NxIcon.PlayArrow || cell.icon == NxIcon.Stop) 1f else 0f)
-                            Text(cell.label(s), color = content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                         cell.progress != null -> Text(
                             "${(cell.progress * 100).toInt()}%",
                             color = content,
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            style = NxType.labelLarge.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
                         )
                         else -> Symbol(

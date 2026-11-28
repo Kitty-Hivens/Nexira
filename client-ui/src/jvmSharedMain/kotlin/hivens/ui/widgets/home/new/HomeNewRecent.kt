@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -131,7 +132,7 @@ fun HomeNewRecent(instance: WidgetInstance) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
             text       = p.title.ifBlank { s.text("homeRecentTitle") },
-            style      = MaterialTheme.typography.titleSmall,
+            style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
             modifier   = Modifier.padding(bottom = 10.dp),
@@ -256,7 +257,7 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
             Text(
                 text       = pack.name,
                 fontFamily = familyForText(pack.name),
-                style      = if (roomy) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                style      = if (roomy) NxType.titleLarge else NxType.titleSmall,
                 color      = NxMedia.ink,
                 fontWeight = FontWeight.SemiBold,
                 maxLines   = 1,
@@ -264,7 +265,7 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
             )
             Text(
                 text     = caption,
-                style    = if (roomy) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,
+                style    = if (roomy) NxType.bodySmall else NxType.labelSmall,
                 color    = NxMedia.quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -295,13 +296,13 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
     ) {
         Text(
             text       = s.text("homeNoPacksTitle"),
-            style      = MaterialTheme.typography.titleSmall,
+            style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
             text  = s.text("homeNoPacksBody"),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
         )
         Spacer(Modifier.height(2.dp))

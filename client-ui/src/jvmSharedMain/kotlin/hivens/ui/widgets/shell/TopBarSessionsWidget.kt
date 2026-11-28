@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ fun TopBarSessionsWidget() {
         if (LocalEditMode.current is EditModeState.On) {
             Text(
                 text = s.text("sessionsActiveTitle"),
-                style = MaterialTheme.typography.labelMedium,
+                style = NxType.labelMedium,
                 color = NxInk.quiet,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
@@ -85,7 +86,7 @@ private fun SessionEntry(session: ActiveSession) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = session.packDisplayName,
-            style = MaterialTheme.typography.labelMedium,
+            style = NxType.labelMedium,
             fontWeight = FontWeight.Medium,
             color = NxInk.main,
             maxLines = 1,
@@ -95,7 +96,7 @@ private fun SessionEntry(session: ActiveSession) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = formatUptime(uptime),
-            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            style = NxType.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = NxInk.quiet,
         )
         Spacer(Modifier.width(2.dp))

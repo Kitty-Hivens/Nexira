@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.ui.theme.NxType
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.theme.LocalMonoFamily
 import androidx.compose.foundation.background
@@ -114,13 +115,13 @@ private fun ReadyContent(
     val s = nexiraStrings()
     Text(
         text = s.text("migrationWelcome"),
-        style = MaterialTheme.typography.headlineSmall,
+        style = NxType.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = NxInk.main,
     )
     Text(
         text = s.text("migrationDescription"),
-        style = MaterialTheme.typography.bodyMedium,
+        style = NxType.bodyMedium,
         color = NxInk.quiet,
         textAlign = TextAlign.Center,
     )
@@ -136,7 +137,7 @@ private fun ReadyContent(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = s.text("migrationSize", (source.totalBytes / 1_048_576L).toInt(), source.fileCount),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -160,14 +161,14 @@ private fun ProgressContent(source: DataDirMigration.Source, state: UiState.InPr
 
     Text(
         text = s.text("migrationInProgress"),
-        style = MaterialTheme.typography.headlineSmall,
+        style = NxType.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = NxInk.main,
     )
     if (state.currentFile != null) {
         Text(
             text = s.text("migrationCurrentFile", state.currentFile),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
             fontFamily = LocalMonoFamily.current,
             textAlign = TextAlign.Center,
@@ -176,7 +177,7 @@ private fun ProgressContent(source: DataDirMigration.Source, state: UiState.InPr
     NxProgressBar(fraction, height = 8.dp)
     Text(
         text = s.text("migrationProgressBytes", doneMb, totalMb),
-        style = MaterialTheme.typography.bodySmall,
+        style = NxType.bodySmall,
         color = NxInk.quiet,
         fontWeight = FontWeight.Bold,
     )
@@ -187,13 +188,13 @@ private fun CompletedContent(onQuit: () -> Unit) {
     val s = nexiraStrings()
     Text(
         text = s.text("migrationCompletedTitle"),
-        style = MaterialTheme.typography.headlineSmall,
+        style = NxType.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = NxColor.status(Status.Success),
     )
     Text(
         text = s.text("migrationCompletedBody"),
-        style = MaterialTheme.typography.bodyMedium,
+        style = NxType.bodyMedium,
         color = NxInk.quiet,
         textAlign = TextAlign.Center,
     )
@@ -210,13 +211,13 @@ private fun FailedContent(error: String, onRetry: () -> Unit, onQuit: () -> Unit
     val s = nexiraStrings()
     Text(
         text = s.text("migrationFailedTitle"),
-        style = MaterialTheme.typography.headlineSmall,
+        style = NxType.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = NxColor.status(Status.Error),
     )
     Text(
         text = s.text("migrationFailedBody", error),
-        style = MaterialTheme.typography.bodyMedium,
+        style = NxType.bodyMedium,
         color = NxInk.quiet,
         textAlign = TextAlign.Center,
     )
@@ -244,14 +245,14 @@ private fun PathRow(label: String, path: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "$label:",
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             fontWeight = FontWeight.Bold,
             color = NxInk.quiet,
             modifier = Modifier.width(64.dp),
         )
         Text(
             text = path,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.main,
             fontFamily = LocalMonoFamily.current,
         )

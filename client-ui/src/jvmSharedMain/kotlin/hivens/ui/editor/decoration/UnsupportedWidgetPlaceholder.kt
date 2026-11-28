@@ -1,5 +1,6 @@
 package hivens.ui.editor.decoration
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,13 +54,13 @@ fun UnsupportedWidgetPlaceholder(instance: WidgetInstance) {
             Text(
                 s.text("editorUnsupportedWidget"),
                 color = NxColor.status(Status.Error),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 instance.kind.value,
                 color = NxInk.quiet,
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 fontFamily = LocalMonoFamily.current,
             )
         }

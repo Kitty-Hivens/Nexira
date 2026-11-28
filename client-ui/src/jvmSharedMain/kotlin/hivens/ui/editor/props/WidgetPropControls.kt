@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -156,7 +157,7 @@ private fun PanelField(
             value         = text,
             onValueChange = onValueChange,
             singleLine    = true,
-            textStyle     = MaterialTheme.typography.bodySmall.copy(color = NxInk.main),
+            textStyle     = NxType.bodySmall.copy(color = NxInk.main),
             cursorBrush   = SolidColor(NxColor.lead()),
             inputTransformation = inputTransformation,
             modifier      = Modifier
@@ -330,7 +331,7 @@ internal fun DisclosureRow(label: String, expanded: Boolean, onToggle: () -> Uni
         Spacer(Modifier.width(6.dp))
         Text(
             text  = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = NxType.labelMedium,
             color = NxInk.quiet,
         )
     }

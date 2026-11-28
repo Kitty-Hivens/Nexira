@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,7 +122,7 @@ fun NxTabRow(
                     NxSteadyText(
                         text = label,
                         weight = if (i == selected) FontWeight.Bold else FontWeight.Normal,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = NxType.titleSmall,
                         color = if (i == selected) NxInk.main else NxInk.quiet,
                         // No indication. A tab already says where you are with its weight
                         // and its mark, and a hover plate behind the word is a second

@@ -1,10 +1,10 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,12 +92,12 @@ fun RamSelector(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     s.text("ramAllocated"),
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     color      = NxInk.main,
                     fontWeight = FontWeight.Medium,
                     modifier   = Modifier.weight(1f),
                 )
-                Text(formatRam(currentMb, s), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                Text(formatRam(currentMb, s), style = NxType.bodyMedium, color = NxInk.quiet)
             }
             NxSliderTrack(
                 value         = sliderValue,
@@ -125,7 +125,7 @@ fun RamSelector(
                     placeholder   = gbText(currentMb),
                     modifier      = Modifier.width(88.dp),
                 )
-                Text(s.text("ramUnitGb"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                Text(s.text("ramUnitGb"), style = NxType.bodyMedium, color = NxInk.quiet)
             }
 
             val hint = when {
@@ -135,7 +135,7 @@ fun RamSelector(
             }
             Text(
                 text  = hint,
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = when {
                     outOfRange -> NxColor.status(Status.Error)
                     currentMb > recommendedMb -> NxColor.status(Status.Warning)

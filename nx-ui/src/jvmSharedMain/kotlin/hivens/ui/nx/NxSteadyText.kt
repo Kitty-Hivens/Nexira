@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -104,8 +104,8 @@ private fun SteadyTexts(dark: Boolean) {
         ) {
             val boxed = Modifier.border(1.dp, NxInk.line).padding(horizontal = 6.dp, vertical = 2.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSteadyText("Overview", FontWeight.Normal, boxed, MaterialTheme.typography.titleSmall, NxInk.quiet)
-                NxSteadyText("Overview", FontWeight.Bold, boxed, MaterialTheme.typography.titleSmall, NxInk.main)
+                NxSteadyText("Overview", FontWeight.Normal, boxed, NxType.titleSmall, NxInk.quiet)
+                NxSteadyText("Overview", FontWeight.Bold, boxed, NxType.titleSmall, NxInk.main)
             }
             NxSteadyText("Left aligned in a list", FontWeight.Normal, boxed, color = NxInk.main, align = Alignment.CenterStart)
         }

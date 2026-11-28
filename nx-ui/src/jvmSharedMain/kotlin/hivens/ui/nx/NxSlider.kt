@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,7 +78,7 @@ fun NxSlider(
         ) {
             Text(
                 label,
-                style      = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyLarge,
+                style      = if (compact) NxType.labelSmall else NxType.bodyLarge,
                 color      = if (enabled) NxInk.main else NxInk.quiet,
                 fontWeight = FontWeight.Medium,
                 maxLines   = 1,
@@ -87,7 +87,7 @@ fun NxSlider(
             )
             Text(
                 valueText,
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -86,7 +86,7 @@ private fun BasicTextFields(dark: Boolean) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for ((value, enabled) in listOf("Typed text" to true, "" to true, "Read only" to false)) {
-                val style = MaterialTheme.typography.bodyMedium.copy(color = if (enabled) NxInk.main else NxInk.off)
+                val style = NxType.bodyMedium.copy(color = if (enabled) NxInk.main else NxInk.off)
                 NxBasicTextField(
                     value         = value,
                     onValueChange = {},

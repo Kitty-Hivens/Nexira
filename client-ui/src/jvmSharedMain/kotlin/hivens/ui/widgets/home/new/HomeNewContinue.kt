@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -110,7 +110,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text       = if (pack.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart"),
-                    style      = MaterialTheme.typography.labelLarge,
+                    style      = NxType.labelLarge,
                     color      = NxInk.quiet,
                     modifier   = Modifier.weight(1f),
                 )
@@ -176,7 +176,7 @@ internal fun Numeral(value: String, label: String) {
         )
         Text(
             text  = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = NxType.labelMedium,
             color = NxInk.quiet,
             maxLines = 1,
         )

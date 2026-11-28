@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -206,7 +207,7 @@ internal fun SeededPlayerCard(
                         val title = playerTitle(state, track, s)
                         Text(
                             text       = title,
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             color      = NxInk.main,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 1,
@@ -218,7 +219,7 @@ internal fun SeededPlayerCard(
                         val artist = track?.artist ?: playerStatus(state, s)
                         Text(
                             text       = artist,
-                            style      = MaterialTheme.typography.bodySmall,
+                            style      = NxType.bodySmall,
                             color      = NxInk.quiet,
                             maxLines   = 1,
                             overflow   = TextOverflow.Ellipsis,
@@ -227,7 +228,7 @@ internal fun SeededPlayerCard(
                         track?.album?.takeIf { album }?.let { name ->
                             Text(
                                 text       = name,
-                                style      = MaterialTheme.typography.labelSmall,
+                                style      = NxType.labelSmall,
                                 color      = NxInk.quiet,
                                 maxLines   = 1,
                                 overflow   = TextOverflow.Ellipsis,
@@ -311,7 +312,7 @@ internal fun SeededPlayerCard(
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text  = repeatAnswer(repeat, s),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = NxType.bodySmall,
                                     color = NxInk.main,
                                 )
                             }

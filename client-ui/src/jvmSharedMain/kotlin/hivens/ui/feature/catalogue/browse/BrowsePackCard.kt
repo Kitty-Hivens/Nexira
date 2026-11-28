@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,7 +106,7 @@ fun BrowsePackCard(
                 ) {
                     Text(
                         text       = pack.title,
-                        style      = MaterialTheme.typography.titleMedium,
+                        style      = NxType.titleMedium,
                         color      = NxMedia.ink,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
@@ -117,7 +118,7 @@ fun BrowsePackCard(
                         pack.author?.let { author ->
                             Text(
                                 text     = s.text("browseByAuthor", author),
-                                style    = MaterialTheme.typography.bodySmall,
+                                style    = NxType.bodySmall,
                                 color    = NxMedia.quiet,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -130,7 +131,7 @@ fun BrowsePackCard(
                     pack.author?.let { author ->
                         Text(
                             text     = s.text("browseByAuthor", author),
-                            style    = MaterialTheme.typography.bodySmall,
+                            style    = NxType.bodySmall,
                             color    = NxMedia.quiet,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -141,7 +142,7 @@ fun BrowsePackCard(
                 if (pack.tagline.isNotBlank() && !pack.tagline.equals(pack.title, ignoreCase = true)) {
                     Text(
                         text     = pack.tagline,
-                        style    = MaterialTheme.typography.bodySmall,
+                        style    = NxType.bodySmall,
                         color    = NxMedia.ink.copy(alpha = 0.80f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

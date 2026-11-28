@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,7 +62,7 @@ fun NxSettingGroup(
         if (title != null) {
             Text(
                 text       = title,
-                style      = MaterialTheme.typography.titleSmall,
+                style      = NxType.titleSmall,
                 color      = if (danger) NxColor.status(Status.Error) else NxInk.main,
                 fontWeight = FontWeight.SemiBold,
                 maxLines   = 1,
@@ -103,7 +103,7 @@ fun NxSettingRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text       = title,
-                style      = MaterialTheme.typography.bodyMedium,
+                style      = NxType.bodyMedium,
                 color      = NxInk.main.copy(alpha = alpha),
                 fontWeight = FontWeight.Medium,
                 maxLines   = 1,
@@ -112,7 +112,7 @@ fun NxSettingRow(
             if (detail != null) {
                 Text(
                     text     = detail,
-                    style    = MaterialTheme.typography.bodySmall,
+                    style    = NxType.bodySmall,
                     color    = NxInk.quiet.copy(alpha = alpha),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,

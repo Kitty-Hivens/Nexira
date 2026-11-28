@@ -1,6 +1,5 @@
 package hivens.ui.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,9 +20,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
 /**
- * The bridge fills Material's type scale from the type axis: each group in its role's face, its size,
- * line height and tracking untouched, so no look moves a layout by its metrics. An interface in a script
- * the faces lack is drawn in the face the look has for it, in a bridge inside the bridge as well.
+ * The kit's text roles from the type axis: each in its role's face, its size, line height and tracking
+ * the kit's own, so no look moves a layout by its metrics, and read where the text is drawn with nothing
+ * set around it. An interface in a script the faces lack is drawn in the face the look has for it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class NxTypeTest {
@@ -53,14 +52,24 @@ class NxTypeTest {
         TextRole.Label to t.labelLarge, TextRole.Label to t.labelMedium, TextRole.Label to t.labelSmall,
     )
 
+    @Composable
+    private fun kit(): List<Pair<TextRole, TextStyle>> = listOf(
+        TextRole.Display to NxType.displayLarge, TextRole.Display to NxType.displayMedium, TextRole.Display to NxType.displaySmall,
+        TextRole.Heading to NxType.headlineLarge, TextRole.Heading to NxType.headlineMedium, TextRole.Heading to NxType.headlineSmall,
+        TextRole.Title to NxType.titleLarge, TextRole.Title to NxType.titleMedium, TextRole.Title to NxType.titleSmall,
+        TextRole.Body to NxType.bodyLarge, TextRole.Body to NxType.bodyMedium, TextRole.Body to NxType.bodySmall,
+        TextRole.Label to NxType.labelLarge, TextRole.Label to NxType.labelMedium, TextRole.Label to NxType.labelSmall,
+    )
+
+
     @Test
     fun `each group is drawn in its role's face, and no size, line height or tracking moves`() {
-        var drawn: Typography? = null
+        var drawn: List<Pair<TextRole, TextStyle>>? = null
         compose {
-            CompositionLocalProvider(Type.local provides look) { NxTheme { drawn = MaterialTheme.typography } }
+            CompositionLocalProvider(Type.local provides look) { drawn = kit() }
         }
         val material = styles(Typography())
-        styles(assertNotNull(drawn)).forEachIndexed { i, (role, style) ->
+        assertNotNull(drawn).forEachIndexed { i, (role, style) ->
             val was = material[i].second
             assertEquals(was.fontSize, style.fontSize, "$role")
             assertEquals(was.lineHeight, style.lineHeight, "$role")
@@ -77,22 +86,18 @@ class NxTypeTest {
     }
 
     @Test
-    fun `an interface in a script the faces lack is drawn in the look's face for it, in a bridge inside the bridge too`() {
+    fun `an interface in a script the faces lack is drawn in the look's face for it`() {
         val seen = HashMap<String, FontFamily?>()
         compose {
             CompositionLocalProvider(Type.local provides look) {
-                NxTheme(interfaceText = "\u65e5\u672c\u8a9e") {
-                    seen["outer"] = MaterialTheme.typography.headlineSmall.fontFamily
-                    NxTheme { seen["inner"] = MaterialTheme.typography.headlineSmall.fontFamily }
-                }
-                NxTheme(interfaceText = "Latin") {
-                    NxTheme { seen["latin"] = MaterialTheme.typography.headlineSmall.fontFamily }
-                }
+                ProvideInterfaceText("\u65e5\u672c\u8a9e") { seen["cjk"] = NxType.headlineSmall.fontFamily }
+                ProvideInterfaceText("Latin") { seen["latin"] = NxType.headlineSmall.fontFamily }
+                seen["none"] = NxType.headlineSmall.fontFamily
             }
         }
-        assertSame(script, seen["outer"])
-        assertSame(script, seen["inner"], "a preview of a theme keeps the interface's script")
+        assertSame(script, seen["cjk"])
         assertSame(heading, seen["latin"], "and keeps each role's own face where the script needs none")
+        assertSame(heading, seen["none"], "and with no sample at all")
     }
 
     private fun compose(content: @Composable () -> Unit) {

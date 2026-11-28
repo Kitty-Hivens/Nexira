@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -61,7 +61,7 @@ fun HomeNewQuickLaunch(instance: WidgetInstance) {
     ) {
         Text(
             text       = label,
-            style      = MaterialTheme.typography.labelLarge,
+            style      = NxType.labelLarge,
             color      = NxInk.quiet,
             fontWeight = FontWeight.Medium,
         )
@@ -73,13 +73,13 @@ fun HomeNewQuickLaunch(instance: WidgetInstance) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text       = target.name,
-                    style      = MaterialTheme.typography.titleMedium,
+                    style      = NxType.titleMedium,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text  = target.source.id,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
             }

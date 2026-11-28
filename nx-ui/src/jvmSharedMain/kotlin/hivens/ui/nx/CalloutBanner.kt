@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -82,10 +82,10 @@ fun CalloutBanner(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (title != null) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = NxColor.status(status), fontWeight = FontWeight.Bold)
+                    Text(title, style = NxType.titleSmall, color = NxColor.status(status), fontWeight = FontWeight.Bold)
                 }
                 if (body != null) {
-                    Text(body, style = MaterialTheme.typography.bodySmall, color = NxInk.main)
+                    Text(body, style = NxType.bodySmall, color = NxInk.main)
                 }
                 content?.invoke(this)
             }

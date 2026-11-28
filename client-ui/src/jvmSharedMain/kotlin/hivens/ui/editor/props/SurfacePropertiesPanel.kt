@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -172,7 +173,7 @@ internal fun EditorSidePanel(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text       = title,
-                        style      = MaterialTheme.typography.titleSmall,
+                        style      = NxType.titleSmall,
                         color      = NxInk.main,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -225,7 +226,7 @@ private fun NavSelectionControl(
             Text(s.text("navSelectionTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
             Text(
                 s.text("navSelectionSub"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -252,7 +253,7 @@ private fun NavSelectionControl(
                     OnFill(fill) {
                         Text(
                             text       = navSelectionStyleLabel(variant, s),
-                            style      = MaterialTheme.typography.bodySmall,
+                            style      = NxType.bodySmall,
                             color      = if (selected) NxColor.lead() else NxInk.quiet,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         )
@@ -288,7 +289,7 @@ private fun NavSelectionControl(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text  = s.text("navSelectionAccent"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
             Row(

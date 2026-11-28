@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -96,7 +96,7 @@ internal fun ConsoleSection() {
             ConsoleColorRow(s.text("consoleSecColorError"), settings.errorColor, s.text("consoleSecColorAuto")) { update(settings.copy(errorColor = it)) }
             Text(
                 text  = s.text("consoleSecApplyNote"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -227,7 +227,7 @@ private fun FilterRuleCard(rule: FilterRule, onChange: (FilterRule) -> Unit, onD
 private fun EmptyRulesHint(text: String) {
     Text(
         text,
-        style    = MaterialTheme.typography.bodySmall,
+        style    = NxType.bodySmall,
         color    = NxInk.quiet,
         modifier = Modifier.padding(vertical = 4.dp),
     )

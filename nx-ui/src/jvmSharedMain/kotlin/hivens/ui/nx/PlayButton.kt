@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -141,9 +142,9 @@ fun PlayButton(
                 // alone loses to a bright patch of art. A soft shadow keeps it apart
                 // from whatever is under it; a surface needs none.
                 style      = if (ground == PlayGround.Media) {
-                    MaterialTheme.typography.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 6f))
+                    NxType.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 6f))
                 } else {
-                    MaterialTheme.typography.labelLarge
+                    NxType.labelLarge
                 },
                 fontWeight = FontWeight.Medium,
                 maxLines   = 1,
@@ -272,7 +273,7 @@ private fun Plate(
             Text(
                 text       = label,
                 color      = content,
-                style      = MaterialTheme.typography.labelLarge,
+                style      = NxType.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
@@ -284,7 +285,7 @@ private fun Plate(
                 // Beside the words it is the lesser half; alone in the plate it is the
                 // whole message and takes the verb's weight.
                 color      = if (words) content.copy(alpha = 0.62f) else inks.onPlate,
-                style      = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                style      = NxType.labelLarge.copy(fontFeatureSettings = "tnum"),
                 fontWeight = if (words) FontWeight.SemiBold else FontWeight.Bold,
                 maxLines   = 1,
             )

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -72,7 +72,7 @@ class GlyphCompareProbe {
 
     @Composable
     private fun Label(t: String) {
-        Text(t, style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+        Text(t, style = NxType.labelSmall, color = NxInk.quiet)
     }
 
     @OptIn(ExperimentalComposeUiApi::class)

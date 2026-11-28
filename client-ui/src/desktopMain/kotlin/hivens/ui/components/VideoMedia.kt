@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -166,7 +166,7 @@ fun VideoMedia(
             PlaceholderBox(modifier, thumbUrl) {
                 if (showControls) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("videoCancelled"), color = NxMedia.ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                        Text(s.text("videoCancelled"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
                         LinkText(s.text("videoRetry"), resolution.retry)
                     }
                 }
@@ -175,7 +175,7 @@ fun VideoMedia(
         VideoLoad.Failed -> PlaceholderBox(modifier, thumbUrl) {
             if (showControls) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                    Text(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
                     LinkText(s.text("videoRetry"), resolution.retry)
                     if (browse != null) LinkText(s.text("videoOpenInBrowser")) { browse(url) }
                 }
@@ -199,7 +199,7 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
         Text(
             text  = fetchLabel(fetch, s),
             color = NxMedia.ink.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
         )
         NxProgressBar(
             progress   = fetch.fraction,
@@ -210,7 +210,7 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
             Text(
                 text  = it,
                 color = NxMedia.ink.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
             )
         }
         LinkText(s.text("videoCancelDownload"), onCancel)
@@ -222,7 +222,7 @@ private fun LinkText(label: String, onClick: () -> Unit) {
     Text(
         text     = label,
         color    = NxMedia.ink,
-        style    = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
+        style    = NxType.labelMedium.copy(textDecoration = TextDecoration.Underline),
         modifier = Modifier.clickable(onClick = onClick).padding(4.dp),
     )
 }

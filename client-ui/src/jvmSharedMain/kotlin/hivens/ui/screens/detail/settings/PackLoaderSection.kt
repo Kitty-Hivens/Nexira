@@ -1,9 +1,9 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +72,7 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
         // it is, and a pack of Fabric mods put on Forge starts with none of them.
         if (loaderId != storedId) {
             NxSettingBlock {
-                Text(s.text("packLoaderModsStay"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                Text(s.text("packLoaderModsStay"), style = NxType.bodySmall, color = NxInk.quiet)
             }
         }
         NxSettingBlock {

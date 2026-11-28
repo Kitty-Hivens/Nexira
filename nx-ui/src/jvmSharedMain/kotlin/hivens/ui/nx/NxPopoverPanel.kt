@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -131,7 +131,7 @@ fun NxPopoverPanel(
                     ) {
                         Text(
                             text       = title,
-                            style      = MaterialTheme.typography.labelLarge,
+                            style      = NxType.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color      = NxInk.main,
                             modifier   = Modifier.weight(1f),
@@ -215,7 +215,7 @@ fun NxPanelGroup(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text  = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxInk.quiet,
         )
         content()
@@ -225,7 +225,7 @@ fun NxPanelGroup(
         hint?.let {
             Text(
                 text  = it,
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxInk.quiet,
             )
         }

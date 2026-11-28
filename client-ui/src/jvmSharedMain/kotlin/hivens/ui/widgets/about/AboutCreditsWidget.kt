@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -85,7 +85,7 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
                 )
                 Text(
                     text  = "Architect & Developer",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxColor.lead(),
                 )
             }
@@ -112,13 +112,13 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
                     text       = name,
                     fontWeight = FontWeight.Medium,
                     color      = NxInk.main,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text     = "— $desc",
                     color    = NxInk.quiet,
-                    style    = MaterialTheme.typography.bodyMedium,
+                    style    = NxType.bodyMedium,
                 )
             }
         }
@@ -129,7 +129,7 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
 
         Text(
             text  = s.text("aboutLicenseText"),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
         )
     }

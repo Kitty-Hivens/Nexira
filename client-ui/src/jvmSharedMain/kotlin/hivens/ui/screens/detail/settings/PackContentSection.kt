@@ -1,8 +1,8 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -145,7 +145,7 @@ internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
 @Composable
 private fun Muted(text: String) {
     NxSettingBlock {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+        Text(text, style = NxType.bodySmall, color = NxInk.quiet)
     }
 }
 

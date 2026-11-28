@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -153,7 +154,7 @@ private fun EmptyState(hint: String) {
         Symbol(NxIcon.PlayArrow, contentDescription = null, tint = NxInk.quiet.copy(alpha = 0.6f), modifier = Modifier.size(32.dp))
         Text(
             text     = hint,
-            style    = MaterialTheme.typography.bodySmall,
+            style    = NxType.bodySmall,
             color    = NxInk.quiet,
             modifier = Modifier.padding(horizontal = 12.dp),
         )

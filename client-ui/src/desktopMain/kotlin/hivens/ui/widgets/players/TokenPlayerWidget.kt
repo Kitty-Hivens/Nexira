@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -331,7 +331,7 @@ internal fun TokenPlayerCard(
                                     Spacer(Modifier.width(10.dp))
                                     Text(
                                         text  = repeatAnswer(repeat, s),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = NxType.bodySmall,
                                         color = NxInk.main,
                                     )
                                 }

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -148,11 +149,11 @@ class MoreConceptsProbe {
                     // The label sits across the shell, the way a cassette's does.
                     Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                         Text(
-                            title, style = MaterialTheme.typography.bodyMedium, color = c.main,
+                            title, style = NxType.bodyMedium, color = c.main,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "$elapsed / $total", style = MaterialTheme.typography.labelSmall,
+                            "$elapsed / $total", style = NxType.labelSmall,
                             color = c.quiet, maxLines = 1,
                         )
                     }
@@ -160,7 +161,7 @@ class MoreConceptsProbe {
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        artist, style = MaterialTheme.typography.bodySmall, color = c.quiet,
+                        artist, style = NxType.bodySmall, color = c.quiet,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
                     Glyph(NxIcon.SkipPrevious, 18, c.quiet)
@@ -205,15 +206,15 @@ class MoreConceptsProbe {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Text(
-                            title, style = MaterialTheme.typography.bodyMedium, color = c.main,
+                            title, style = NxType.bodyMedium, color = c.main,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            artist, style = MaterialTheme.typography.labelSmall, color = c.quiet,
+                            artist, style = NxType.labelSmall, color = c.quiet,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.weight(1f))
-                        Text("$elapsed / $total", style = MaterialTheme.typography.labelSmall, color = c.quiet)
+                        Text("$elapsed / $total", style = NxType.labelSmall, color = c.quiet)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -253,11 +254,11 @@ class MoreConceptsProbe {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            title, style = MaterialTheme.typography.titleMedium, color = Color.White,
+                            title, style = NxType.titleMedium, color = Color.White,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            artist, style = MaterialTheme.typography.bodySmall,
+                            artist, style = NxType.bodySmall,
                             color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }

@@ -1,5 +1,6 @@
 package hivens.ui.effects
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -185,6 +185,6 @@ private fun GlowEffects(dark: Boolean) {
 @Composable
 private fun GlowSample(label: String, effect: Modifier) {
     NxSurface(SurfaceKind.Card, effect.size(120.dp, 72.dp).clip(Shape.card)) {
-        Box(Modifier.align(Alignment.Center)) { Text(label, style = MaterialTheme.typography.labelMedium, color = NxInk.main) }
+        Box(Modifier.align(Alignment.Center)) { Text(label, style = NxType.labelMedium, color = NxInk.main) }
     }
 }

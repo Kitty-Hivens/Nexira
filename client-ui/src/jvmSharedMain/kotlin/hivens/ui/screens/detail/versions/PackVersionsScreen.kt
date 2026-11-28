@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -469,7 +470,7 @@ private fun BuildRow(
                 // tags beside it jumped right on every click down the list.
                 NxSteadyText(
                     text     = build.versionNumber,
-                    style    = MaterialTheme.typography.bodyMedium,
+                    style    = NxType.bodyMedium,
                     // Left edge, not centre: this is a column of build numbers, and a
                     // centred label inside a bold-wide box indents every unselected row.
                     align    = Alignment.CenterStart,
@@ -499,14 +500,14 @@ private fun BuildRow(
                             .takeIf { it.isNotEmpty() }
                             ?.joinToString(" "),
                     ).joinToString("   "),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                 )
             }
             if (rebuildTail > 0) {
                 Text(
                     text     = s.text("packVersionsRebuilds", rebuildTail),
-                    style    = MaterialTheme.typography.labelSmall,
+                    style    = NxType.labelSmall,
                     color    = if (tailShown) NxColor.lead() else NxInk.quiet,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
@@ -555,7 +556,7 @@ private fun BuildDetailPane(
         ) {
             Text(
                 text       = build.versionNumber,
-                style      = MaterialTheme.typography.headlineSmall,
+                style      = NxType.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color      = NxInk.main,
                 maxLines   = 1,
@@ -566,7 +567,7 @@ private fun BuildDetailPane(
             if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
         }
         formatBuildTimestamp(build.datePublished)?.let {
-            Text(it, style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
+            Text(it, style = NxType.labelMedium, color = NxInk.quiet)
         }
 
         // The curator's "why" next to the structural diff's "what".
@@ -613,7 +614,7 @@ private fun BuildDetailPane(
         if (describesContents) {
             DiffSection(pack, builds, build, installedKey, installedVersion, mirror, icons)
         } else {
-            Text(s.text("packVersionsNoDiffSource"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("packVersionsNoDiffSource"), style = NxType.bodySmall, color = NxInk.quiet)
         }
     }
 }
@@ -658,11 +659,11 @@ private fun DiffSection(
 
     when {
         base == DiffBase.Previous && previous == null ->
-            Text(s.text("packVersionsFirstBuild"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
         baseVersion == null ->
-            Text(s.text("packVersionsFirstBuild"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
         baseVersion == build.versionNumber ->
-            Text(s.text("packVersionsIdentical"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         else -> {
             val diff by produceState<Result<Pair<PackVersionDiff, SmrtBuildDiff?>>?>(null, build.versionNumber, baseVersion) {
                 value = null
@@ -708,7 +709,7 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
     val labels = remember(enriched) { DiffLabels.from(enriched) }
 
     if (diff.identicalContent && diff.minecraft == null && diff.loader == null && diff.java == null) {
-        Text(s.text("packVersionsIdentical"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+        Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         return
     }
 
@@ -720,13 +721,13 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
     if (packChanges.isNotEmpty()) {
         NxSection(s.text("packVersionsSectionPack")) {
             packChanges.forEach { line ->
-                Text(line, style = MaterialTheme.typography.bodySmall, color = NxInk.main)
+                Text(line, style = NxType.bodySmall, color = NxInk.main)
             }
         }
     }
 
     if (diff.identicalContent) {
-        Text(s.text("packVersionsIdentical"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+        Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         return
     }
 
@@ -758,7 +759,7 @@ private fun DiffGroup(entries: List<DiffEntry<SmrtModEntry>>, labels: DiffLabels
 
     @Composable
     fun header(text: String) =
-        Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
+        Text(text, style = NxType.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
 
     if (added.isNotEmpty()) {
         header(s.text("packVersionsAdded", added.size))
@@ -847,7 +848,7 @@ private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
         Box(box.background(plate), contentAlignment = Alignment.Center) {
             Text(
                 text       = (entry.display?.name ?: entry.filename).firstOrNull()?.uppercase() ?: "?",
-                style      = MaterialTheme.typography.labelSmall,
+                style      = NxType.labelSmall,
                 color      = NxColor.on(plate),
                 fontWeight = FontWeight.Bold,
             )
@@ -879,7 +880,7 @@ private fun SnapshotsSection(
                 )
             }
         }
-        Text(s.text("packVersionSnapshotsHint"), style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+        Text(s.text("packVersionSnapshotsHint"), style = NxType.labelSmall, color = NxInk.quiet)
     }
 }
 
@@ -904,7 +905,7 @@ private fun StatusRow(operation: PackOperation?) {
                 if (measured) {
                     Text(
                         text  = s.text("packVersionsApplying", phase.current, phase.total, phase.path),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = NxType.labelSmall,
                         color = NxInk.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -914,7 +915,7 @@ private fun StatusRow(operation: PackOperation?) {
             is PackOperationPhase.Updated -> Text(
                 // Said the way the settings sheet says it, so one outcome reads the same on both.
                 text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxColor.status(Status.Success),
             )
             // Green is for a repair that resolved everything it looked at. One that
@@ -931,35 +932,35 @@ private fun StatusRow(operation: PackOperation?) {
                         shortNameList(phase.failed),
                     )
                 },
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = if (phase.failed.isEmpty()) NxColor.status(Status.Success) else NxColor.status(Status.Warning),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             is PackOperationPhase.Failed -> Text(
                 text     = s.text("packVersionsFailed", phase.message),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             is PackOperationPhase.Refused -> Text(
                 text     = s.text("packOperationRefused", phase.work.label(s)),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             PackOperationPhase.PreviewStale -> Text(
                 text     = s.text("packSettingsReattachStale"),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             is PackOperationPhase.SourceRefused -> Text(
                 text     = phase.text(s),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

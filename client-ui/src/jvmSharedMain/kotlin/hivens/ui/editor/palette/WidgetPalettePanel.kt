@@ -1,5 +1,6 @@
 package hivens.ui.editor.palette
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -209,14 +210,14 @@ fun WidgetPalettePanel(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text       = s.text("editorWidgets"),
-                        style      = MaterialTheme.typography.titleSmall,
+                        style      = NxType.titleSmall,
                         color      = NxInk.main,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text  = "${filtered.size}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = NxType.labelMedium,
                         color = NxInk.quiet,
                     )
                 }
@@ -230,7 +231,7 @@ fun WidgetPalettePanel(
             }
             Text(
                 text     = s.text("editorPaletteHint"),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 0.dp),
             )
@@ -243,7 +244,7 @@ fun WidgetPalettePanel(
                 ) {
                     Text(
                         text  = s.text("editorPaletteEmpty"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }
@@ -257,7 +258,7 @@ fun WidgetPalettePanel(
                     ) {
                         Text(
                             text  = s.text("editorPaletteNoMatch"),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                     }
@@ -311,14 +312,14 @@ private fun PaletteGroupHeading(namespace: String, count: Int) {
     ) {
         Text(
             text       = namespace,
-            style      = MaterialTheme.typography.labelMedium,
+            style      = NxType.labelMedium,
             color      = NxInk.quiet,
             fontFamily = LocalMonoFamily.current,
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text  = "$count",
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxInk.quiet,
         )
     }
@@ -363,14 +364,14 @@ private fun PaletteSearchField(query: String, onQueryChange: (String) -> Unit) {
                     value         = query,
                     onValueChange = onQueryChange,
                     singleLine    = true,
-                    textStyle     = MaterialTheme.typography.bodySmall.copy(color = NxInk.main),
+                    textStyle     = NxType.bodySmall.copy(color = NxInk.main),
                     cursorBrush   = SolidColor(NxColor.lead()),
                     modifier      = Modifier.fillMaxWidth(),
                 )
                 if (query.isEmpty()) {
                     Text(
                         text  = s.text("editorPaletteSearch"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }

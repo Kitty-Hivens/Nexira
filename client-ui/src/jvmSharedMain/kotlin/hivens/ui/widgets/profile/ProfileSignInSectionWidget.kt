@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +101,7 @@ private fun MicrosoftAccount(session: AccountView, othersLeft: Boolean) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = session.name,
-            style = MaterialTheme.typography.headlineSmall,
+            style = NxType.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = NxInk.main,
         )
@@ -130,11 +131,11 @@ private fun UuidCard(uuid: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
-            Text("UUID", style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+            Text("UUID", style = NxType.labelSmall, color = NxInk.quiet)
             Spacer(Modifier.height(2.dp))
             Text(
                 text = dashedUuid(uuid),
-                style = MaterialTheme.typography.bodyMedium,
+                style = NxType.bodyMedium,
                 fontFamily = LocalMonoFamily.current,
                 color = NxInk.main,
             )

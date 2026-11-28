@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -63,14 +63,14 @@ fun NxDiffRow(
             contentAlignment = Alignment.Center,
         ) {
             OnFill(badge) {
-                Text(glyph, style = MaterialTheme.typography.labelMedium, color = NxColor.status(status), fontWeight = FontWeight.Bold)
+                Text(glyph, style = NxType.labelMedium, color = NxColor.status(status), fontWeight = FontWeight.Bold)
             }
         }
         leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(
                 text       = title,
-                style      = MaterialTheme.typography.bodyMedium,
+                style      = NxType.bodyMedium,
                 color      = NxInk.main.copy(alpha = dim),
                 fontWeight = FontWeight.Medium,
                 maxLines   = 1,
@@ -79,7 +79,7 @@ fun NxDiffRow(
             if (subtitle != null) {
                 Text(
                     text     = subtitle,
-                    style    = MaterialTheme.typography.labelSmall,
+                    style    = NxType.labelSmall,
                     color    = NxInk.quiet.copy(alpha = dim),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -87,7 +87,7 @@ fun NxDiffRow(
             }
         }
         if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+            Text(trailing, style = NxType.labelSmall, color = NxInk.quiet)
         }
     }
 }

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import hivens.look.feedback.api.Feedback
 import hivens.look.feedback.api.FeedbackTarget
 import androidx.compose.foundation.background
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -48,7 +48,7 @@ fun NxChoiceChip(
         val fg = (if (selected) NxColor.lead() else NxInk.quiet).copy(alpha = alpha)
         NxSteadyText(
             text       = label,
-            style      = MaterialTheme.typography.labelSmall,
+            style      = NxType.labelSmall,
             color      = fg,
             // Bold says "picked", and the chip used to widen as it said so: the row
             // of chips shifted under the cursor that had just picked one.

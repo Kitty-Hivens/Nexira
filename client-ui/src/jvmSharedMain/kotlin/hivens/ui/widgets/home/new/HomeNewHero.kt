@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,14 +150,14 @@ fun HomeNewHero(instance: WidgetInstance) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text       = eyebrow,
-                        style      = MaterialTheme.typography.labelSmall,
+                        style      = NxType.labelSmall,
                         color      = NxMedia.quiet,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
                         text       = target.name,
                         fontFamily = familyForText(target.name),
-                        style      = if (tall) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                        style      = if (tall) NxType.headlineMedium else NxType.titleLarge,
                         color      = NxMedia.ink,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
@@ -172,7 +173,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                         if (meta.isNotEmpty()) {
                             Text(
                                 text     = meta.joinToString(" · "),
-                                style    = MaterialTheme.typography.bodySmall,
+                                style    = NxType.bodySmall,
                                 color    = NxMedia.ink.copy(alpha = 0.8f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

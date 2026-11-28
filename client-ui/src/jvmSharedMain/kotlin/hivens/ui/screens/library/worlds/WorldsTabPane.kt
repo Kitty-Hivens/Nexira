@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.worlds
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -165,7 +165,7 @@ private fun EmptyHint(text: String) {
         ) {
             Text(
                 text  = text,
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -192,7 +192,7 @@ private fun WorldCard(world: WorldEntry) {
                 Text(
                     text       = world.displayName,
                     fontFamily = familyForText(world.displayName),
-                    style      = MaterialTheme.typography.bodyLarge,
+                    style      = NxType.bodyLarge,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                     maxLines   = 1,
@@ -200,7 +200,7 @@ private fun WorldCard(world: WorldEntry) {
                 )
                 Text(
                     text     = worldSubtitle(world),
-                    style    = MaterialTheme.typography.labelSmall,
+                    style    = NxType.labelSmall,
                     color    = NxInk.quiet,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -209,7 +209,7 @@ private fun WorldCard(world: WorldEntry) {
                 if (info.isNotBlank()) {
                     Text(
                         text     = info,
-                        style    = MaterialTheme.typography.labelSmall,
+                        style    = NxType.labelSmall,
                         color    = NxInk.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -264,7 +264,7 @@ private fun ServerCard(entry: MultiplayerServerEntry) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text       = entry.name,
-                        style      = MaterialTheme.typography.bodyLarge,
+                        style      = NxType.bodyLarge,
                         color      = NxInk.main,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
@@ -280,7 +280,7 @@ private fun ServerCard(entry: MultiplayerServerEntry) {
                 }
                 Text(
                     text  = entry.ip,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                 )
             }

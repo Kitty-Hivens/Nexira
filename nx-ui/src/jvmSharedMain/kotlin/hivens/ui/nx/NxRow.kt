@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -126,7 +126,7 @@ fun NxRow(
                     // LocalTextStyle rather than a named role on the wide form: that is
                     // what this row has always drawn, and naming a role here would move
                     // every existing call site to prove a point about the narrow one.
-                    style      = if (compact) MaterialTheme.typography.bodySmall else LocalTextStyle.current,
+                    style      = if (compact) NxType.bodySmall else LocalTextStyle.current,
                     color      = if (compact) NxInk.quiet else NxInk.main,
                     fontWeight = FontWeight.Medium,
                     // Two for the wide form: a phone held upright cut "Custom background" short.
@@ -134,7 +134,7 @@ fun NxRow(
                     overflow   = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

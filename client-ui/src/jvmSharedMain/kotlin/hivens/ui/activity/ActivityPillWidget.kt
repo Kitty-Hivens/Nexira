@@ -1,5 +1,6 @@
 package hivens.ui.activity
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -302,7 +302,7 @@ internal fun Pill(
             ) {
                 Text(
                     text = activity.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = NxType.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = NxInk.main,
                     maxLines = 1,
@@ -314,7 +314,7 @@ internal fun Pill(
                 activity.measure(s)?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = NxType.labelSmall,
                         color = NxInk.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

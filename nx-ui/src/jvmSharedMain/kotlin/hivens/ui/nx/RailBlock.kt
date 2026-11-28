@@ -1,10 +1,10 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,7 +30,7 @@ fun RailBlock(title: String, content: @Composable () -> Unit) {
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = NxType.titleMedium,
             fontSize = RAIL_BLOCK_TITLE,
             // The brightest ink there is. Both this and the group label under it
             // were on textPrimary, which put an 18 semibold and a 16 normal within
@@ -55,7 +55,7 @@ fun RailGroup(content: @Composable () -> Unit) {
 @Composable
 fun RailLabel(text: String) = Text(
     text,
-    style = MaterialTheme.typography.bodyMedium,
+    style = NxType.bodyMedium,
     fontSize = RAIL_GROUP_LABEL,
     color = NxInk.main,
     fontWeight = FontWeight.Normal,

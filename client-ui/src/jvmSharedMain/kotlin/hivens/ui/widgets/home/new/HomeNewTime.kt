@@ -1,8 +1,8 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +70,7 @@ fun HomeNewTime(instance: WidgetInstance) {
     Column(Modifier.padding(horizontal = 28.dp, vertical = 20.dp)) {
         Text(time, fontSize = 88.sp, lineHeight = 90.sp, fontWeight = FontWeight.Light, color = NxInk.main)
         if (p.showDate) {
-            Text(date, style = MaterialTheme.typography.titleLarge, color = NxInk.quiet)
+            Text(date, style = NxType.titleLarge, color = NxInk.quiet)
         }
     }
 }
