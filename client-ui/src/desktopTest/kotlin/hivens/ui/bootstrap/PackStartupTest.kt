@@ -19,23 +19,13 @@ import kotlin.test.assertTrue
  * update that had just landed.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ShellStartupTest {
+class PackStartupTest {
 
     private fun TestScope.startup(
         autoUpdate: Boolean,
         recover: suspend () -> Unit,
         update: suspend () -> Unit,
-    ) = ShellStartup(
-        policy = StartupPolicy(trayEnabled = false, notifierEnabled = false, autoUpdatePacks = autoUpdate),
-        bringUpTray = {},
-        bringUpNotifier = {},
-        readIcon = { ByteArray(0) },
-        trayIsSupported = { true },
-        showWindow = {},
-        recoverInterrupted = recover,
-        autoUpdatePacks = update,
-        appScope = this,
-    )
+    ) = PackStartup(autoUpdate = autoUpdate, recoverInterrupted = recover, autoUpdatePacks = update).start(this)
 
     @Test
     fun `the auto-update pass waits for recovery to finish`() = runTest {
@@ -46,7 +36,7 @@ class ShellStartupTest {
             autoUpdate = true,
             recover = { events += "recovery started"; recoveryMayFinish.await(); events += "recovery finished" },
             update = { events += "update started" },
-        ).run(windowVisible = { true })
+        )
         advanceUntilIdle()
 
         assertEquals(listOf("recovery started"), events, "nothing may update while recovery is still at work")
@@ -65,7 +55,7 @@ class ShellStartupTest {
             autoUpdate = true,
             recover = { throw IllegalStateException("snapshot store unreadable") },
             update = { updated = true },
-        ).run(windowVisible = { true })
+        )
         advanceUntilIdle()
 
         assertTrue(!updated, "an update on top of an instance recovery could not vouch for is a state nobody can undo")
@@ -80,7 +70,7 @@ class ShellStartupTest {
             autoUpdate = false,
             recover = { recovered = true },
             update = { updated = true },
-        ).run(windowVisible = { true })
+        )
         advanceUntilIdle()
 
         assertTrue(recovered)

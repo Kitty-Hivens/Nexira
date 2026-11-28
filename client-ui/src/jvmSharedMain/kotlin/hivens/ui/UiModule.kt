@@ -158,6 +158,12 @@ import kotlin.time.Duration.Companion.seconds
 import hivens.history.api.HistoryKeys
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.read
+import hivens.ui.logic.LaunchLogCollector
+import hivens.ui.logic.TwoFactorMarks
+import hivens.ui.bootstrap.PackStartup
+import hivens.launcher.launch.LauncherController
+import hivens.launcher.update.ApplyRecovery
+import hivens.launcher.update.PackAutoUpdateService
 
 /**
  * What each level of the scope tree makes for itself: one per level, closed with it,
@@ -235,6 +241,23 @@ fun uiCoreModule(
 
 
     single { GameConsoleService(get()) }
+    // What the process does with the launches and the packs whatever the interface draws, started with it: the
+    // console's lines, the account a second factor guards, and the packs' repair and update on the way up.
+    single(createdAtStart = true) {
+        val words = {
+            val translator = get<WidgetScope>().find(ShellLookValues.Words.key)?.state?.value ?: ShellLookValues.Words.fallback
+            translator.strings(NexiraStrings.NAMESPACE)
+        }
+        LaunchLogCollector(get<LauncherController>().events, get(), words).also { it.start(get()) }
+    }
+    single(createdAtStart = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
+    single(createdAtStart = true) {
+        PackStartup(
+            autoUpdate         = get<ISettingsService>().getSettings().autoUpdatePacks,
+            recoverInterrupted = { get<ApplyRecovery>().recoverInterrupted() },
+            autoUpdatePacks    = { get<PackAutoUpdateService>().runOnce() },
+        ).also { it.start(get()) }
+    }
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
     single(createdAtStart = true) {
