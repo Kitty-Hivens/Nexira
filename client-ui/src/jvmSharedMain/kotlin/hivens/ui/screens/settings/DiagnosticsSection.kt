@@ -1,8 +1,8 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -161,14 +161,14 @@ internal fun DiagnosticsSection(
                 PuppetClick("settings.reportOnGithub", enabled = lastBundlePath != null && openUrl != null) { reportOnGithub() }
             }
             Spacer(Modifier.height(4.dp))
-            Text(
+            NxText(
                 text     = s.text("settingsDiagnosticBundleHint"),
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.padding(start = 8.dp),
             )
             bundleError?.let { reason ->
-                Text(
+                NxText(
                     text     = reason,
                     style    = NxType.bodySmall,
                     color    = NxColor.status(Status.Error),

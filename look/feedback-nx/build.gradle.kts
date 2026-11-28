@@ -10,9 +10,10 @@ kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":widget-api"))
         implementation(project(":look:feedback-api"))
+        // The ink of the plane a press is drawn on, which the state layer takes where it is given no colour.
+        implementation(project(":look:colour-api"))
         implementation(libs.compose.runtime)
         // The content colour a state layer takes where the widget names none.
-        implementation(libs.compose.material3)
         implementation(libs.kotlinx.coroutines.core)
     }
 }

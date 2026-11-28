@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -124,7 +124,7 @@ fun BgImagePickerWidget() {
             }
         }
         if (settings.imagePath != null) {
-            Text(
+            NxText(
                 text  = settings.imagePath.substringAfterLast("/").substringAfterLast("\\"),
                 style = NxType.labelSmall,
                 color = NxInk.quiet.copy(alpha = 0.5f),

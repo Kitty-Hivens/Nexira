@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,14 +153,14 @@ fun <T> NxSelect(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 prefix?.let {
-                    Text(it, style = NxType.bodyMedium, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    NxText(it, style = NxType.bodyMedium, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Spacer(Modifier.width(6.dp))
                 }
                 selected?.let(icon)?.let {
                     Symbol(it, contentDescription = null, tint = ink, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(
+                NxText(
                     text       = selected?.let(label) ?: placeholder,
                     style      = NxType.bodyMedium,
                     color      = if (selected == null) NxInk.quiet else ink,

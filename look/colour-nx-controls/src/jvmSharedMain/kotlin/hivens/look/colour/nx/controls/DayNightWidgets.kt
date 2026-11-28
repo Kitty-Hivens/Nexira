@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +82,7 @@ fun DayNightWidget() {
 fun DarkOnlyWidget() {
     val active = rememberScopedSource(ThemesKeys.Active).valueOrNull() ?: return
     if (active.hasLight) return
-    Text(
+    NxText(
         text  = strings(ColourNxControls.ID).text("themePickerDarkOnly"),
         style = NxType.bodySmall,
         color = NxInk.quiet,
@@ -120,7 +120,7 @@ fun ThemeModeWidget() {
             }
         }
         if (!systemAvailable) {
-            Text(
+            NxText(
                 text  = s.text("settingsThemeModeSystemUnavailable"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -185,8 +185,8 @@ internal fun DayNightRow(
             Symbol(if (checked) NxIcon.DarkMode else NxIcon.LightMode, null, tint = tint, size = 22.dp)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(title, color = NxInk.main, fontWeight = FontWeight.Medium)
-                Text(description, style = NxType.bodySmall, color = NxInk.quiet)
+                NxText(title, color = NxInk.main, fontWeight = FontWeight.Medium)
+                NxText(description, style = NxType.bodySmall, color = NxInk.quiet)
             }
         }
         Spacer(Modifier.width(12.dp))

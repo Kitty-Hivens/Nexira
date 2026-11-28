@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -205,7 +205,7 @@ internal fun SeededPlayerCard(
                     }
                     Column(Modifier.weight(1f)) {
                         val title = playerTitle(state, track, s)
-                        Text(
+                        NxText(
                             text       = title,
                             style      = NxType.titleMedium,
                             color      = NxInk.main,
@@ -217,7 +217,7 @@ internal fun SeededPlayerCard(
                             modifier   = Modifier.padding(end = 28.dp),
                         )
                         val artist = track?.artist ?: playerStatus(state, s)
-                        Text(
+                        NxText(
                             text       = artist,
                             style      = NxType.bodySmall,
                             color      = NxInk.quiet,
@@ -226,7 +226,7 @@ internal fun SeededPlayerCard(
                             fontFamily = familyForText(artist),
                         )
                         track?.album?.takeIf { album }?.let { name ->
-                            Text(
+                            NxText(
                                 text       = name,
                                 style      = NxType.labelSmall,
                                 color      = NxInk.quiet,
@@ -310,7 +310,7 @@ internal fun SeededPlayerCard(
                                     onCycle = { onRepeat(REPEAT_ORDER[it]) },
                                 )
                                 Spacer(Modifier.width(10.dp))
-                                Text(
+                                NxText(
                                     text  = repeatAnswer(repeat, s),
                                     style = NxType.bodySmall,
                                     color = NxInk.main,

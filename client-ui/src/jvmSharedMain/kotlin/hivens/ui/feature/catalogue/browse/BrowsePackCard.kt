@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +104,7 @@ fun BrowsePackCard(
                     verticalAlignment     = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
+                    NxText(
                         text       = pack.title,
                         style      = NxType.titleMedium,
                         color      = NxMedia.ink,
@@ -116,7 +116,7 @@ fun BrowsePackCard(
                     // A community pack says whose it is, the way a project card does.
                     if (!narrow) {
                         pack.author?.let { author ->
-                            Text(
+                            NxText(
                                 text     = s.text("browseByAuthor", author),
                                 style    = NxType.bodySmall,
                                 color    = NxMedia.quiet,
@@ -129,7 +129,7 @@ fun BrowsePackCard(
                 }
                 if (narrow) {
                     pack.author?.let { author ->
-                        Text(
+                        NxText(
                             text     = s.text("browseByAuthor", author),
                             style    = NxType.bodySmall,
                             color    = NxMedia.quiet,
@@ -140,7 +140,7 @@ fun BrowsePackCard(
                 }
                 // Mirror summaries sometimes ship tagline == name; don't echo the title.
                 if (pack.tagline.isNotBlank() && !pack.tagline.equals(pack.title, ignoreCase = true)) {
-                    Text(
+                    NxText(
                         text     = pack.tagline,
                         style    = NxType.bodySmall,
                         color    = NxMedia.ink.copy(alpha = 0.80f),

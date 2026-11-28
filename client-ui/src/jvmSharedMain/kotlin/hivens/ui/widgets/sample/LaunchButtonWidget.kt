@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,7 +138,7 @@ private fun TileContent(control: LaunchControl, packName: String, ink: Color, li
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            NxText(
                 text       = control.label,
                 style      = NxType.titleLarge,
                 color      = if (control.tone == PlayTone.Unavailable) NxInk.quiet else ink,
@@ -150,7 +150,7 @@ private fun TileContent(control: LaunchControl, packName: String, ink: Color, li
             // title it cut the longer states short ("updating mods" lost its noun).
             val share = control.progress?.takeIf { control.tone == PlayTone.Waiting }
                 ?.let { " \u00b7 ${(it * 100).toInt()}%" }.orEmpty()
-            Text(
+            NxText(
                 text  = packName + share,
                 fontFamily = familyForText(packName),
                 style = NxType.bodyMedium,

@@ -1,11 +1,13 @@
 package hivens.look.feedback.nx
 
+import androidx.compose.ui.graphics.takeOrElse
+import hivens.look.colour.api.Colour
+import hivens.look.colour.api.LocalInk
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -51,7 +53,7 @@ internal data class StateLayerAlphas(val hover: Float, val focus: Float, val pre
  * nx's answer to an interaction: a state layer drawn under what the widget holds, in [color]
  * at [alphas], over the widget's own [shape] so it can never mismatch the container the way
  * M3 1.11-alpha07's default ripple did. A null [shape] fills the bounds, which the widget's
- * own clip shapes. A null [color] takes the ambient [LocalContentColor] at draw time.
+ * own clip shapes. A null [color] takes the ink of the plane it is drawn on at draw time ([LocalInk]).
  */
 internal class StateLayer(
     private val shape: Shape?,
@@ -69,8 +71,9 @@ internal class StateLayer(
 }
 
 /**
- * The draw node behind [StateLayer]. A null [color] resolves the ambient [LocalContentColor]
- * at draw time (the composition-local read invalidates draw when it changes).
+ * The draw node behind [StateLayer]. A null [color] resolves the ink of the plane it is drawn on
+ * at draw time, or the colour axis's main ink outside any (the composition-local read invalidates
+ * draw when it changes).
  */
 private class StateLayerNode(
     private val interactionSource: InteractionSource,
@@ -101,7 +104,7 @@ private class StateLayerNode(
     override fun ContentDrawScope.draw() {
         val alpha = alphas.of(pressed, hovered, focused)
         if (alpha > 0f) {
-            val tint = (color ?: currentValueOf(LocalContentColor)).copy(alpha = alpha)
+            val tint = (color ?: currentValueOf(LocalInk).takeOrElse { currentValueOf(Colour.local).inkMain }).copy(alpha = alpha)
             val hostShape = shape
             if (hostShape != null) {
                 drawOutline(hostShape.createOutline(size, layoutDirection, this), color = tint)

@@ -1,5 +1,6 @@
 package hivens.ui.screens.versions
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -186,7 +186,7 @@ class VersionListConceptProbe {
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(channelColor(channel(v))))
-                Text(
+                NxText(
                     label(v),
                     style = NxType.bodyMedium,
                     color = NxInk.main,
@@ -214,7 +214,7 @@ class VersionListConceptProbe {
                     // Date and size ride together rather than splitting into two
                     // ragged columns with the label. They are one fact about the
                     // build, read at a glance or not at all.
-                    Text(
+                    NxText(
                         listOfNotNull(formatBuildTimestamp(v.datePublished)?.substringBefore(' '), humanSize(size(v), s))
                             .joinToString("  ·  "),
                         style = NxType.labelSmall,
@@ -224,7 +224,7 @@ class VersionListConceptProbe {
                 }
             }
             if (note != null) {
-                Text(
+                NxText(
                     note,
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -256,11 +256,11 @@ class VersionListConceptProbe {
                             Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF2E7BE8)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("I", style = NxType.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                            NxText("I", style = NxType.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("Iris Shaders", style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
-                            Text("${builds("neoforge").size} сборок для 1.21.1", style = NxType.labelSmall, color = NxInk.quiet)
+                            NxText("Iris Shaders", style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.Bold)
+                            NxText("${builds("neoforge").size} сборок для 1.21.1", style = NxType.labelSmall, color = NxInk.quiet)
                         }
                         NxIconButton(icon = NxIcon.Close, contentDescription = "Закрыть", onClick = {})
                     }

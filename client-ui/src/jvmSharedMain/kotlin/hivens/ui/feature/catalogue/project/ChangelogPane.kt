@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,7 +113,7 @@ internal fun ChangelogPane(
     }
     if (!state.knownToCatalogue) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 s.text("modPageVersionsNoEntry"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -138,7 +138,7 @@ internal fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modi
     val entries = remember(builds) { changelogEntries(builds) }
     if (entries.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 s.text("versionPickerNoChangelog"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -223,7 +223,7 @@ private fun ChangelogRow(entry: ChangelogEntry) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
+                NxText(
                     v.name.ifBlank { v.versionNumber },
                     style = NxType.titleSmall,
                     fontWeight = FontWeight.Bold,
@@ -237,7 +237,7 @@ private fun ChangelogRow(entry: ChangelogEntry) {
                     // measured against whatever the name and the channel chip left,
                     // and a Text that is allowed to wrap grows the row a line
                     // instead of giving way.
-                    Text(
+                    NxText(
                         it,
                         style = NxType.labelMedium,
                         color = NxInk.quiet,

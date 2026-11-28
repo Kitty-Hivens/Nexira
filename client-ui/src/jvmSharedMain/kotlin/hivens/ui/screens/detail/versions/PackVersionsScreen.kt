@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -297,7 +297,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
                             )
                         }
                     } else if (builds != null && builds!!.isEmpty() && !loadFailed) {
-                        Text(s.text("packVersionsLoadError"), color = NxInk.quiet)
+                        NxText(s.text("packVersionsLoadError"), color = NxInk.quiet)
                     }
                 }
             }
@@ -485,7 +485,7 @@ private fun BuildRow(
                 else if (isLatest) NxMetaChip(s.text("packVersionsLatestTag"), tone = NxMetaChipTone.Surface)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+                NxText(
                     // Counts are omitted rather than zeroed when the source does not
                     // publish them: a pack that says "0 mods" reads as broken, and
                     // Modrinth cannot answer without handing over the whole archive.
@@ -505,7 +505,7 @@ private fun BuildRow(
                 )
             }
             if (rebuildTail > 0) {
-                Text(
+                NxText(
                     text     = s.text("packVersionsRebuilds", rebuildTail),
                     style    = NxType.labelSmall,
                     color    = if (tailShown) NxColor.lead() else NxInk.quiet,
@@ -554,7 +554,7 @@ private fun BuildDetailPane(
             verticalAlignment     = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
+            NxText(
                 text       = build.versionNumber,
                 style      = NxType.headlineSmall,
                 fontWeight = FontWeight.Bold,
@@ -567,7 +567,7 @@ private fun BuildDetailPane(
             if (isInstalled) NxMetaChip(s.text("packVersionCurrentTag"), tone = NxMetaChipTone.Success)
         }
         formatBuildTimestamp(build.datePublished)?.let {
-            Text(it, style = NxType.labelMedium, color = NxInk.quiet)
+            NxText(it, style = NxType.labelMedium, color = NxInk.quiet)
         }
 
         // The curator's "why" next to the structural diff's "what".
@@ -614,7 +614,7 @@ private fun BuildDetailPane(
         if (describesContents) {
             DiffSection(pack, builds, build, installedKey, installedVersion, mirror, icons)
         } else {
-            Text(s.text("packVersionsNoDiffSource"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("packVersionsNoDiffSource"), style = NxType.bodySmall, color = NxInk.quiet)
         }
     }
 }
@@ -659,11 +659,11 @@ private fun DiffSection(
 
     when {
         base == DiffBase.Previous && previous == null ->
-            Text(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
         baseVersion == null ->
-            Text(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("packVersionsFirstBuild"), style = NxType.bodySmall, color = NxInk.quiet)
         baseVersion == build.versionNumber ->
-            Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         else -> {
             val diff by produceState<Result<Pair<PackVersionDiff, SmrtBuildDiff?>>?>(null, build.versionNumber, baseVersion) {
                 value = null
@@ -709,7 +709,7 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
     val labels = remember(enriched) { DiffLabels.from(enriched) }
 
     if (diff.identicalContent && diff.minecraft == null && diff.loader == null && diff.java == null) {
-        Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
+        NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         return
     }
 
@@ -721,13 +721,13 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
     if (packChanges.isNotEmpty()) {
         NxSection(s.text("packVersionsSectionPack")) {
             packChanges.forEach { line ->
-                Text(line, style = NxType.bodySmall, color = NxInk.main)
+                NxText(line, style = NxType.bodySmall, color = NxInk.main)
             }
         }
     }
 
     if (diff.identicalContent) {
-        Text(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
+        NxText(s.text("packVersionsIdentical"), style = NxType.bodySmall, color = NxInk.quiet)
         return
     }
 
@@ -759,7 +759,7 @@ private fun DiffGroup(entries: List<DiffEntry<SmrtModEntry>>, labels: DiffLabels
 
     @Composable
     fun header(text: String) =
-        Text(text, style = NxType.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
+        NxText(text, style = NxType.labelMedium, fontWeight = FontWeight.Bold, color = NxInk.quiet)
 
     if (added.isNotEmpty()) {
         header(s.text("packVersionsAdded", added.size))
@@ -846,7 +846,7 @@ private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
     } else {
         val plate = decorativeColor(entry.filename)
         Box(box.background(plate), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 text       = (entry.display?.name ?: entry.filename).firstOrNull()?.uppercase() ?: "?",
                 style      = NxType.labelSmall,
                 color      = NxColor.on(plate),
@@ -880,7 +880,7 @@ private fun SnapshotsSection(
                 )
             }
         }
-        Text(s.text("packVersionSnapshotsHint"), style = NxType.labelSmall, color = NxInk.quiet)
+        NxText(s.text("packVersionSnapshotsHint"), style = NxType.labelSmall, color = NxInk.quiet)
     }
 }
 
@@ -903,7 +903,7 @@ private fun StatusRow(operation: PackOperation?) {
                 val measured = phase.total > 0
                 NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(160.dp))
                 if (measured) {
-                    Text(
+                    NxText(
                         text  = s.text("packVersionsApplying", phase.current, phase.total, phase.path),
                         style = NxType.labelSmall,
                         color = NxInk.quiet,
@@ -912,7 +912,7 @@ private fun StatusRow(operation: PackOperation?) {
                     )
                 }
             }
-            is PackOperationPhase.Updated -> Text(
+            is PackOperationPhase.Updated -> NxText(
                 // Said the way the settings sheet says it, so one outcome reads the same on both.
                 text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
                 style = NxType.labelSmall,
@@ -921,7 +921,7 @@ private fun StatusRow(operation: PackOperation?) {
             // Green is for a repair that resolved everything it looked at. One that
             // could not is reported as such here too, or the same run reads as a
             // success on this screen and as a shortfall on the settings one.
-            is PackOperationPhase.Repaired -> Text(
+            is PackOperationPhase.Repaired -> NxText(
                 text     = if (phase.failed.isEmpty()) {
                     s.text("packSettingsRepairDone", phase.checked, phase.repaired)
                 } else {
@@ -937,28 +937,28 @@ private fun StatusRow(operation: PackOperation?) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            is PackOperationPhase.Failed -> Text(
+            is PackOperationPhase.Failed -> NxText(
                 text     = s.text("packVersionsFailed", phase.message),
                 style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            is PackOperationPhase.Refused -> Text(
+            is PackOperationPhase.Refused -> NxText(
                 text     = s.text("packOperationRefused", phase.work.label(s)),
                 style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            PackOperationPhase.PreviewStale -> Text(
+            PackOperationPhase.PreviewStale -> NxText(
                 text     = s.text("packSettingsReattachStale"),
                 style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            is PackOperationPhase.SourceRefused -> Text(
+            is PackOperationPhase.SourceRefused -> NxText(
                 text     = phase.text(s),
                 style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Error),

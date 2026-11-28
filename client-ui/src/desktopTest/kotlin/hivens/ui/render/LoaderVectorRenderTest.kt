@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -153,7 +153,7 @@ class LoaderVectorRenderTest {
     }
 
     @Composable
-    private fun Caption(text: String) = Text(
+    private fun Caption(text: String) = NxText(
         text  = text,
         style = NxType.labelSmall,
         color = NxInk.quiet,

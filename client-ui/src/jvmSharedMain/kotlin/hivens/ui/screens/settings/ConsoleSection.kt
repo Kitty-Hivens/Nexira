@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -94,7 +94,7 @@ internal fun ConsoleSection() {
             ConsoleColorRow(s.text("consoleSecColorInfo"), settings.infoColor, s.text("consoleSecColorAuto")) { update(settings.copy(infoColor = it)) }
             ConsoleColorRow(s.text("consoleSecColorWarn"), settings.warnColor, s.text("consoleSecColorAuto")) { update(settings.copy(warnColor = it)) }
             ConsoleColorRow(s.text("consoleSecColorError"), settings.errorColor, s.text("consoleSecColorAuto")) { update(settings.copy(errorColor = it)) }
-            Text(
+            NxText(
                 text  = s.text("consoleSecApplyNote"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -166,7 +166,7 @@ internal fun ConsoleSection() {
 @Composable
 private fun ConsoleColorRow(label: String, hex: String?, autoLabel: String, onChange: (String?) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
+        NxText(
             text       = label,
             color      = NxInk.main,
             fontWeight = FontWeight.Medium,
@@ -225,7 +225,7 @@ private fun FilterRuleCard(rule: FilterRule, onChange: (FilterRule) -> Unit, onD
 
 @Composable
 private fun EmptyRulesHint(text: String) {
-    Text(
+    NxText(
         text,
         style    = NxType.bodySmall,
         color    = NxInk.quiet,
@@ -243,7 +243,7 @@ private fun ArtCard(art: String, onDelete: () -> Unit) {
         ) {
             // Rendered in the Braille font (DejaVu Sans) so Braille previews aren't tofu;
             // no wrap + horizontal scroll keeps wide pictures intact, ellipsis caps height.
-            Text(
+            NxText(
                 text     = art,
                 style    = TextStyle(fontFamily = nexiraBrailleFamily(), fontSize = 11.sp, lineHeight = 12.sp),
                 color    = NxInk.quiet,

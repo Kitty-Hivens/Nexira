@@ -236,6 +236,11 @@ public final class hivens/look/colour/api/Ink {
 	public final fun on-swEIR5s (JLandroidx/compose/runtime/Composer;I)J
 }
 
+public final class hivens/look/colour/api/InkKt {
+	public static final fun currentInk (Landroidx/compose/runtime/Composer;I)J
+	public static final fun getLocalInk ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class hivens/look/colour/api/Line {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/look/colour/api/Line;

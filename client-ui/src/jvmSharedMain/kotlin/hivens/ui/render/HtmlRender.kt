@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -352,7 +352,7 @@ private fun ColumnScope.blocks(
     // does not merely render badly -- it does not return.
     if (depth >= MAX_BLOCK_DEPTH) {
         val text = parent.wholeText().trim()
-        if (text.isNotEmpty()) Text(text, style = TextStyle(color = ctx.baseColor, lineHeight = PROSE_LINE_HEIGHT))
+        if (text.isNotEmpty()) NxText(text, style = TextStyle(color = ctx.baseColor, lineHeight = PROSE_LINE_HEIGHT))
         return
     }
     for (frag in remember(parent) { group(parent) }) {
@@ -502,7 +502,7 @@ private fun ColumnScope.block(
                     .horizontalScroll(rememberScrollState())
                     .padding(12.dp),
             ) {
-                Text(
+                NxText(
                     el.wholeText().trimEnd(),
                     style = TextStyle(color = ctx.baseColor, fontFamily = FontFamily.Monospace),
                 )
@@ -536,7 +536,7 @@ private fun ListBlock(el: Element, ctx: InlineCtx, onLink: (String) -> Unit, ord
         }
         items.forEachIndexed { i, li ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (ordered) "${i + 1}." else "•", style = TextStyle(color = ctx.baseColor))
+                NxText(if (ordered) "${i + 1}." else "•", style = TextStyle(color = ctx.baseColor))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     blocks(li, ctx, onLink, center, depth + 1)
                 }
@@ -915,7 +915,7 @@ private fun SizedImage(
     // third party, and an image source is a fetch the page performs on its own.
     // A `file:` source would make remote text drive a local read.
     if (!isFetchableUrl(url) || failed) {
-        if (!alt.isNullOrBlank()) Text(alt, style = TextStyle(color = NxInk.quiet), modifier = modifier)
+        if (!alt.isNullOrBlank()) NxText(alt, style = TextStyle(color = NxInk.quiet), modifier = modifier)
         return
     }
     // The picture's own proportions, once it has arrived. A width the column sets
@@ -1265,7 +1265,7 @@ private fun buildInline(nodes: List<Node>, ctx: InlineCtx, onLink: (String) -> U
 
 @Composable
 private fun HtmlText(content: InlineText, style: TextStyle, modifier: Modifier = Modifier) {
-    Text(content.text, modifier = modifier, style = style, inlineContent = content.icons)
+    NxText(content.text, modifier = modifier, style = style, inlineContent = content.icons)
 }
 
 /**

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -157,7 +157,7 @@ internal fun PlaybackMiniControl(
                     // Off the file's tags, so the face is picked per string; see
                     // familyForText.
                     val name = playerTitle(state, track, s)
-                    Text(
+                    NxText(
                         text       = name,
                         style      = NxType.bodyMedium,
                         color      = NxInk.main,

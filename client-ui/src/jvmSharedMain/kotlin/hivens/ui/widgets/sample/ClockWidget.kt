@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -124,7 +124,7 @@ fun ClockWidget(instance: WidgetInstance) {
             verticalArrangement = Arrangement.Center,
         ) {
             if (p.title.isNotBlank()) {
-                Text(
+                NxText(
                     text       = p.title,
                     style      = NxType.labelLarge.scaled(scale),
                     color      = NxInk.quiet,
@@ -145,13 +145,13 @@ fun ClockWidget(instance: WidgetInstance) {
             }
 
             if (p.mode != ClockMode.Analog) {
-                Text(
+                NxText(
                     text       = timeFormatter.format(now),
                     style      = NxType.titleLarge.scaled(scale),
                     color      = NxInk.main,
                     fontWeight = FontWeight.Light,
                 )
-                Text(
+                NxText(
                     text  = dateFormatter.format(now),
                     style = NxType.bodySmall.scaled(scale),
                     color = NxInk.quiet,

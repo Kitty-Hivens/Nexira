@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -202,7 +202,7 @@ internal fun WavePlayerCard(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         val name = playerTitle(state, track, s)
-                        Text(
+                        NxText(
                             text       = name,
                             style      = NxType.bodyLarge,
                             color      = NxInk.main,
@@ -230,7 +230,7 @@ internal fun WavePlayerCard(
                             Spacer(Modifier.height(4.dp))
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (times) {
-                                    Text(
+                                    NxText(
                                         text       = elapsedLabel(state).ifEmpty { EMPTY_CLOCK },
                                         style      = NxType.labelSmall,
                                         color      = NxInk.quiet,
@@ -264,7 +264,7 @@ internal fun WavePlayerCard(
                                     if (times) Spacer(Modifier.weight(1f))
                                 }
                                 if (times) {
-                                    Text(
+                                    NxText(
                                         text       = totalLabel(state).ifEmpty { EMPTY_CLOCK },
                                         style      = NxType.labelSmall,
                                         color      = NxInk.quiet,
@@ -322,7 +322,7 @@ internal fun WavePlayerCard(
                                     onCycle = { onRepeat(REPEAT_ORDER[it]) },
                                 )
                                 Spacer(Modifier.width(10.dp))
-                                Text(
+                                NxText(
                                     text  = repeatAnswer(repeat, s),
                                     style = NxType.bodySmall,
                                     color = NxInk.main,

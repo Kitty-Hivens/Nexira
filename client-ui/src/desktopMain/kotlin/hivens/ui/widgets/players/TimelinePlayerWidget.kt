@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -195,7 +195,7 @@ internal fun TimelinePlayerCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     val name = playerTitle(state, track, s)
-                    Text(
+                    NxText(
                         text       = name,
                         style      = NxType.bodyLarge,
                         color      = NxInk.main,
@@ -223,7 +223,7 @@ internal fun TimelinePlayerCard(
                     val line = listOf(credit, clock)
                         .filter { it.isNotBlank() }
                         .joinToString("  ·  ")
-                    Text(
+                    NxText(
                         text       = line,
                         style      = NxType.bodySmall,
                         color      = NxInk.quiet,
@@ -313,7 +313,7 @@ internal fun TimelinePlayerCard(
                                     onCycle = { onRepeat(REPEAT_ORDER[it]) },
                                 )
                                 Spacer(Modifier.width(10.dp))
-                                Text(
+                                NxText(
                                     text  = repeatAnswer(repeat, s),
                                     style = NxType.bodySmall,
                                     color = NxInk.main,

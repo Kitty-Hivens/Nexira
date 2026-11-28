@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notes
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import hivens.ui.nx.NxBasicTextField
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,7 +111,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
                 .padding(14.dp * scale),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
+                NxText(
                     text       = p.title.ifBlank { strings.text("widget.checklist") },
                     style      = NxType.labelLarge.scaled(scale),
                     color      = NxInk.quiet,
@@ -121,7 +121,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
                 Spacer(Modifier.width(8.dp * scale))
                 // As in the notes widget: past what the store keeps, the tally gives
                 // way to the reason.
-                Text(
+                NxText(
                     text  = if (tooLong) strings.text("widgetStateTooLong") else "$doneCount/${state.items.size}",
                     style = NxType.labelSmall.scaled(scale),
                     color = if (tooLong) NxColor.status(Status.Error) else NxInk.quiet,
@@ -135,7 +135,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
                 verticalArrangement = Arrangement.spacedBy(2.dp * scale),
             ) {
                 if (shown.isEmpty()) {
-                    Text(
+                    NxText(
                         text     = strings.text("widget.checklist.empty"),
                         style    = NxType.bodySmall.scaled(scale),
                         color    = NxInk.quiet,
@@ -166,7 +166,7 @@ private fun ChecklistRow(item: ChecklistItem, scale: Float, onToggle: () -> Unit
             modifier           = Modifier.size(20.dp * scale).clip(RoundedCornerShape(4.dp)).clickable(onClick = onToggle),
         )
         Spacer(Modifier.width(10.dp * scale))
-        Text(
+        NxText(
             text       = item.text,
             style      = NxType.bodyMedium.scaled(scale),
             color      = if (item.done) NxInk.quiet else NxInk.main,
@@ -204,7 +204,7 @@ private fun AddRow(scale: Float, onAdd: (String) -> Unit) {
             modifier        = Modifier.weight(1f),
             decorationBox   = { inner ->
                 if (draft.isEmpty()) {
-                    Text(
+                    NxText(
                         text  = strings.text("widget.checklist.add"),
                         style = NxType.bodyMedium.scaled(scale),
                         color = NxInk.quiet,

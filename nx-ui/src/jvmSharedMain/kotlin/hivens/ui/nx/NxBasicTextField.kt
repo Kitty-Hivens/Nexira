@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -97,7 +96,7 @@ private fun BasicTextFields(dark: Boolean) {
                     modifier      = Modifier.fillMaxWidth(),
                     decorationBox = { inner ->
                         Box(Modifier.stroke(Stroke.edge, NxInk.line, Shape.control, StrokeState(enabled = enabled)).padding(10.dp)) {
-                            if (value.isEmpty()) Text("Own frame, empty", style = style.copy(color = NxInk.quiet))
+                            if (value.isEmpty()) NxText("Own frame, empty", style = style.copy(color = NxInk.quiet))
                             inner()
                         }
                     },

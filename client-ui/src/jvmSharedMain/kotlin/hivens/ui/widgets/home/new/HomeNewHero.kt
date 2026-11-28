@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,13 +148,13 @@ fun HomeNewHero(instance: WidgetInstance) {
                     error              = { InitialsAvatar(target.name, hueA) },
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
+                    NxText(
                         text       = eyebrow,
                         style      = NxType.labelSmall,
                         color      = NxMedia.quiet,
                         fontWeight = FontWeight.Medium,
                     )
-                    Text(
+                    NxText(
                         text       = target.name,
                         fontFamily = familyForText(target.name),
                         style      = if (tall) NxType.headlineMedium else NxType.titleLarge,
@@ -171,7 +171,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                             if (target.lastPlayedEpochSecond > 0L) add(lastPlayedLabel(target.lastPlayedEpochSecond))
                         }
                         if (meta.isNotEmpty()) {
-                            Text(
+                            NxText(
                                 text     = meta.joinToString(" · "),
                                 style    = NxType.bodySmall,
                                 color    = NxMedia.ink.copy(alpha = 0.8f),

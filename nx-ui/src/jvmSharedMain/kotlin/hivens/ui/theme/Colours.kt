@@ -1,5 +1,6 @@
 package hivens.ui.theme
 
+import hivens.look.colour.api.LocalInk
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -152,6 +153,7 @@ fun OnFill(fill: Color, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalPlane provides Plane(parent?.step ?: 0, under, Backdrop.Plane),
         LocalContentColor provides answers.inkOn(under),
+        LocalInk provides answers.inkOn(under),
     ) {
         content()
     }

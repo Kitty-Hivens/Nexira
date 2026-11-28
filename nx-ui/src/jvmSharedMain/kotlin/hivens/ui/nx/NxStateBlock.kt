@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,14 +58,14 @@ fun NxStateBlock(
             if (icon != null) {
                 Symbol(icon, contentDescription = null, tint = titleColor, size = 32.dp)
             }
-            Text(
+            NxText(
                 text = title,
                 style = titleStyle,
                 color = titleColor,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
-            Text(
+            NxText(
                 text = message,
                 style = NxType.bodySmall,
                 color = NxInk.quiet,

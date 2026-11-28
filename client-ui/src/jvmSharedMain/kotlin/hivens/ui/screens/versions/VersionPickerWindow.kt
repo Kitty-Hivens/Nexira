@@ -1,5 +1,6 @@
 package hivens.ui.screens.versions
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -32,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -334,7 +334,7 @@ private fun Header(title: String, packName: String, icon: Any?, onDismiss: () ->
     ) {
         PackAvatar(icon, packName)
         Column(Modifier.weight(1f)) {
-            Text(
+            NxText(
                 text = title,
                 style = NxType.titleSmall,
                 fontWeight = FontWeight.Bold,
@@ -342,7 +342,7 @@ private fun Header(title: String, packName: String, icon: Any?, onDismiss: () ->
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            NxText(
                 text = packName,
                 style = NxType.labelSmall,
                 color = NxInk.quiet,
@@ -477,7 +477,7 @@ private fun VersionRow(v: PickerVersion, selected: Boolean, onClick: () -> Unit)
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(channelColor(v.channel)))
-            Text(
+            NxText(
                 text = v.label,
                 style = NxType.bodySmall,
                 fontWeight = if (selected || v.installed) FontWeight.SemiBold else FontWeight.Normal,
@@ -512,7 +512,7 @@ private fun DetailPane(
     val s = nexiraStrings()
     if (v == null) {
         Box(modifier, contentAlignment = Alignment.Center) {
-            Text(s.text("versionPickerEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("versionPickerEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         return
     }
@@ -522,7 +522,7 @@ private fun DetailPane(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
+                NxText(
                     text = v.label,
                     style = NxType.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -535,14 +535,14 @@ private fun DetailPane(
                 // Not dimmed. The date is one of the two facts a reader came for,
                 // and a fact set in the caption colour reads as an aside.
                 formatBuildTimestamp(v.publishedAt)?.let {
-                    Text(it, style = NxType.labelMedium, color = NxInk.main)
+                    NxText(it, style = NxType.labelMedium, color = NxInk.main)
                 }
             }
             // Runtime and size on one line, separated by a dot rather than by a
             // gap: two facts of the same kind, read together or not at all.
             val facts = listOfNotNull(v.runtimeLine, v.sizeLabel)
             if (facts.isNotEmpty()) {
-                Text(
+                NxText(
                     facts.joinToString("  ·  "),
                     style = NxType.labelMedium,
                     color = NxInk.quiet,
@@ -551,7 +551,7 @@ private fun DetailPane(
             if (!v.compatible) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-                    Text(
+                    NxText(
                         s.text("versionPickerIncompatible"),
                         style = NxType.labelMedium,
                         color = NxColor.status(Status.Warning),
@@ -577,7 +577,7 @@ private fun DetailPane(
                 // Most mirror builds ship no notes, so this is the pane's ordinary
                 // state rather than an exception.
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(s.text("versionPickerNoChangelog"), style = NxType.bodySmall, color = NxInk.quiet)
+                    NxText(s.text("versionPickerNoChangelog"), style = NxType.bodySmall, color = NxInk.quiet)
                 }
             }
         }
@@ -609,7 +609,7 @@ private fun Footer(
     ) {
         if (warning != null) {
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-            Text(
+            NxText(
                 text = warning,
                 style = NxType.labelSmall,
                 color = NxInk.quiet,
@@ -667,7 +667,7 @@ private fun PackAvatar(icon: Any?, name: String) {
         loading = { Box(Modifier.fillMaxSize().background(tint)) },
         error = {
             Box(Modifier.fillMaxSize().background(tint), contentAlignment = Alignment.Center) {
-                Text(
+                NxText(
                     text = name.firstOrNull()?.uppercase() ?: "?",
                     style = NxType.labelMedium,
                     color = NxColor.on(tint),

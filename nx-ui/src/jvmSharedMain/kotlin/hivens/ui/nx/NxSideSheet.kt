@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -157,14 +156,14 @@ private fun OpenSideSheet(dark: Boolean) {
         LayerHost(rememberWindowLayers(), Modifier.size(640.dp, 400.dp).background(NxColor.page)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxSectionHeader("Page behind")
-                repeat(6) { Text("A line of the page beside the sheet", color = NxInk.main) }
+                repeat(6) { NxText("A line of the page beside the sheet", color = NxInk.main) }
             }
             NxSideSheet(onDismissRequest = {}, width = 320.dp) { close ->
                 Row(
                     modifier          = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
+                    NxText(
                         "Pack settings",
                         style      = NxType.titleMedium,
                         fontWeight = FontWeight.SemiBold,

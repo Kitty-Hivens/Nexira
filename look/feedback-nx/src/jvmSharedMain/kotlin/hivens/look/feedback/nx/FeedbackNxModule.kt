@@ -4,6 +4,7 @@ import hivens.look.manager.api.LookAnswers
 import hivens.look.manager.api.LookApi
 import hivens.look.manager.api.LookContext
 import hivens.look.manager.api.LookProvider
+import hivens.look.colour.api.ColourApi
 import hivens.look.feedback.api.Feedback
 import hivens.look.feedback.api.FeedbackAnswers
 import hivens.look.feedback.api.FeedbackApi
@@ -28,6 +29,9 @@ object FeedbackNxModule : CompiledModule {
     override val name: String = "feedback.nx.name"
     override val strings: ModuleStrings = ModuleStrings.resources(FeedbackNxModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION, FeedbackApi.ID to FeedbackApi.VERSION)
+
+    // A press with no colour of its own leaves the ink of the plane it is drawn on, or the colour axis's main ink.
+    override val uses: Map<String, ApiVersion> = mapOf(ColourApi.ID to ColourApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(NxFeedbackProvider)
 }
 

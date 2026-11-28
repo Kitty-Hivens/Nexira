@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -396,7 +396,7 @@ private fun PackHeader(
         },
         notes = {
             installError?.let {
-                Text(
+                NxText(
                     it,
                     style = NxType.labelSmall,
                     color = NxColor.status(Status.Error),
@@ -438,7 +438,7 @@ private fun PackBody(
                 // A source that says nothing about its pack is not a page that
                 // failed to load, and must not read like one.
                 Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-                    Text(s.text("browseDetailNoDescription"), style = NxType.bodyMedium, color = NxInk.quiet)
+                    NxText(s.text("browseDetailNoDescription"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             }
         }

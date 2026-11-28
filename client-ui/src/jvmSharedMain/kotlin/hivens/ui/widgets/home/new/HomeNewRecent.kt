@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -41,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -130,7 +130,7 @@ fun HomeNewRecent(instance: WidgetInstance) {
     }
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text(
+        NxText(
             text       = p.title.ifBlank { s.text("homeRecentTitle") },
             style      = NxType.titleSmall,
             color      = NxInk.main,
@@ -254,7 +254,7 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
         Column(
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(if (roomy) 16.dp else 12.dp),
         ) {
-            Text(
+            NxText(
                 text       = pack.name,
                 fontFamily = familyForText(pack.name),
                 style      = if (roomy) NxType.titleLarge else NxType.titleSmall,
@@ -263,7 +263,7 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
             )
-            Text(
+            NxText(
                 text     = caption,
                 style    = if (roomy) NxType.bodySmall else NxType.labelSmall,
                 color    = NxMedia.quiet,
@@ -294,13 +294,13 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        NxText(
             text       = s.text("homeNoPacksTitle"),
             style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(
+        NxText(
             text  = s.text("homeNoPacksBody"),
             style = NxType.bodySmall,
             color = NxInk.quiet,
@@ -315,7 +315,7 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
         ) {
             Symbol(NxIcon.Search, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(s.text("browseOpen"), fontWeight = FontWeight.Medium)
+            NxText(s.text("browseOpen"), fontWeight = FontWeight.Medium)
         }
     }
 }

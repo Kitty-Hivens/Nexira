@@ -1,5 +1,6 @@
 package hivens.ui.notifications.render
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -209,7 +209,7 @@ private fun HeaderRow(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         NotificationAvatar(group.iconUrl, group.glyph)
         Spacer(Modifier.width(10.dp))
-        Text(
+        NxText(
             text       = group.sender,
             style      = NxType.labelLarge,
             color      = NxInk.quiet,
@@ -220,7 +220,7 @@ private fun HeaderRow(
         // ("Now" / "5s" / "1d") so the card reads quickly. A 1d label loses
         // the exact "yesterday at HH:mm" detail; the tooltip recovers it.
         NxTooltip(text = strings.notificationAbsoluteTime(group.latest.createdAt)) {
-            Text(
+            NxText(
                 text  = relativeTime(group.latest.createdAt, now, strings),
                 style = NxType.labelSmall,
                 color = NxColor.wash(NxInk.quiet, 0.6f),
@@ -237,7 +237,7 @@ private fun HeaderRow(
             // expanded label flips so screen-reader output reflects state.
             IconButton(onClick = onToggle, modifier = Modifier.size(28.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    NxText(
                         text  = group.count.toString(),
                         style = NxType.labelSmall,
                         color = NxInk.quiet,
@@ -264,7 +264,7 @@ private fun HeaderRow(
 
 @Composable
 private fun EventBody(event: NotificationEvent, accentColor: Color) {
-    Text(
+    NxText(
         text       = event.title,
         style      = NxType.bodyMedium,
         color      = NxInk.main,
@@ -273,7 +273,7 @@ private fun EventBody(event: NotificationEvent, accentColor: Color) {
     val body = event.body
     if (!body.isNullOrBlank()) {
         Spacer(Modifier.height(2.dp))
-        Text(
+        NxText(
             text  = body,
             style = NxType.bodySmall,
             color = NxInk.quiet,
@@ -298,7 +298,7 @@ private fun ActionsRow(actions: List<NotifAction>, onDismiss: () -> Unit) {
                 },
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
             ) {
-                Text(
+                NxText(
                     text  = action.label,
                     style = NxType.labelMedium,
                     color = NxColor.lead(),
@@ -315,14 +315,14 @@ private fun HistoryRow(event: NotificationEvent, now: Instant) {
         modifier          = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        NxText(
             text     = event.title,
             style    = NxType.labelMedium,
             color    = NxInk.quiet,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(6.dp))
-        Text(
+        NxText(
             text  = relativeTime(event.createdAt, now, strings),
             style = NxType.labelSmall,
             color = NxColor.wash(NxInk.quiet, 0.55f),

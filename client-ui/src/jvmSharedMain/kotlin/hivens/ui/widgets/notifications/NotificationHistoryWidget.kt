@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notifications
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -272,7 +272,7 @@ private fun CountPill(text: String, outline: Color, modifier: Modifier = Modifie
             .padding(horizontal = 12.dp, vertical = 5.dp),
     ) {
         OnFill(fill) {
-            Text(
+            NxText(
                 text       = text,
                 style      = NxType.labelMedium,
                 color      = NxInk.quiet,
@@ -306,7 +306,7 @@ private fun NotificationDrawer(
                 modifier         = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                NxText(
                     text  = strings.text("notifHistoryEmpty"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -434,7 +434,7 @@ private fun HistoryRow(entry: PersistedNotification, count: Int, ampm: Boolean, 
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                NxText(
                     text       = entry.title,
                     style      = NxType.bodyMedium,
                     color      = severityColor(entry.severity),
@@ -445,7 +445,7 @@ private fun HistoryRow(entry: PersistedNotification, count: Int, ampm: Boolean, 
                 )
                 if (count > 1) {
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    NxText(
                         text       = strings.text("notifGroupCount", count),
                         style      = NxType.labelSmall,
                         color      = NxColor.lead(),
@@ -455,7 +455,7 @@ private fun HistoryRow(entry: PersistedNotification, count: Int, ampm: Boolean, 
             }
             val body = entry.body
             if (!body.isNullOrBlank()) {
-                Text(
+                NxText(
                     text     = body,
                     style    = NxType.bodySmall,
                     color    = NxInk.quiet,
@@ -491,12 +491,12 @@ private fun TimeStamp(epoch: Long, ampm: Boolean, vertical: Boolean, color: Colo
     val style = NxType.labelSmall
     if (vertical) {
         Column(horizontalAlignment = Alignment.End) {
-            Text(hh, style = style, color = color)
-            Text(mm, style = style, color = color)
-            Text(if (ampm) meridiem else ss, style = style, color = color)
+            NxText(hh, style = style, color = color)
+            NxText(mm, style = style, color = color)
+            NxText(if (ampm) meridiem else ss, style = style, color = color)
         }
     } else {
-        Text(
+        NxText(
             text     = if (ampm) "$hh:$mm:$ss $meridiem" else "$hh:$mm:$ss",
             style    = style,
             color    = color,

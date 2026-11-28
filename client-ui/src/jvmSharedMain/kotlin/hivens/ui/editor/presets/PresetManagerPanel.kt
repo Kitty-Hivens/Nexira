@@ -1,5 +1,6 @@
 package hivens.ui.editor.presets
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,7 +118,7 @@ fun PresetManagerPanel(
                             modifier           = Modifier.size(22.dp),
                         )
                         Spacer(Modifier.width(10.dp))
-                        Text(
+                        NxText(
                             text       = s.text("editorPresetsTitle"),
                             style      = NxType.titleMedium,
                             color      = NxInk.main,
@@ -131,7 +131,7 @@ fun PresetManagerPanel(
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(
+                NxText(
                     text  = s.text("editorPresetsIntro"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -162,7 +162,7 @@ fun PresetManagerPanel(
                             modifier      = Modifier.weight(1f),
                             decorationBox = { inner ->
                                 if (newName.isEmpty()) {
-                                    Text(
+                                    NxText(
                                         text  = s.text("editorPresetNamePlaceholder"),
                                         color = NxInk.quiet,
                                         style = NxType.bodyMedium,
@@ -197,7 +197,7 @@ fun PresetManagerPanel(
 
                 if (writeFailed) {
                     Spacer(Modifier.height(8.dp))
-                    Text(
+                    NxText(
                         text  = s.text("editorPresetWriteFailed"),
                         style = NxType.bodySmall,
                         color = NxColor.status(Status.Error),
@@ -219,7 +219,7 @@ fun PresetManagerPanel(
                                 modifier = Modifier.fillMaxWidth().height(96.dp),
                             ) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(
+                                    NxText(
                                         text  = s.text("editorPresetsEmpty"),
                                         style = NxType.bodySmall,
                                         color = NxInk.quiet,
@@ -251,7 +251,7 @@ fun PresetManagerPanel(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(
+    NxText(
         text       = text,
         style      = NxType.labelMedium,
         color      = NxInk.quiet,
@@ -276,7 +276,7 @@ private fun PresetRow(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(
+                NxText(
                     text       = meta.name,
                     style      = NxType.bodyLarge,
                     color      = NxInk.main,
@@ -284,7 +284,7 @@ private fun PresetRow(
                     maxLines   = 1,
                     overflow   = TextOverflow.Ellipsis,
                 )
-                Text(
+                NxText(
                     text       = formatTime(meta.createdAt),
                     style      = NxType.labelSmall,
                     color      = NxInk.quiet,
@@ -292,7 +292,7 @@ private fun PresetRow(
                 )
                 // Its arrangement is in a form nothing reads now, so it can be kept, sent on or deleted, not applied.
                 if (meta.older) {
-                    Text(
+                    NxText(
                         text  = s.text("editorPresetOlder"),
                         style = NxType.bodySmall,
                         color = NxInk.quiet,

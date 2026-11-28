@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -316,16 +315,16 @@ class CassetteFaceProbe {
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    Text(
+                    NxText(
                         title, style = NxType.titleMedium, color = ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    NxText(
                         artist, style = NxType.labelMedium, color = inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(5.dp))
-                    Text(time, style = NxType.labelSmall, color = inkSoft, maxLines = 1)
+                    NxText(time, style = NxType.labelSmall, color = inkSoft, maxLines = 1)
                 }
             }
         }
@@ -342,7 +341,7 @@ class CassetteFaceProbe {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Cassette(face)
                                 Spacer(Modifier.height(8.dp))
-                                Text(
+                                NxText(
                                     face.caption, style = NxType.labelMedium,
                                     color = c.quiet,
                                 )

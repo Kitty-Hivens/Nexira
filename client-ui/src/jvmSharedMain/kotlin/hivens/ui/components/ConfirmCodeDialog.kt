@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.byValue
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,13 +120,13 @@ fun ConfirmCodeDialog(
                 Modifier.fillMaxWidth().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
+                NxText(
                     s.text("auth2faTitle"),
                     style = NxType.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = NxInk.main,
                 )
-                Text(
+                NxText(
                     s.text("auth2faPrompt"),
                     style = NxType.bodyMedium,
                     color = NxInk.quiet,
@@ -165,7 +165,7 @@ fun ConfirmCodeDialog(
                 }
 
                 if (errorMessage != null) {
-                    Text(
+                    NxText(
                         errorMessage,
                         color = NxColor.status(Status.Error),
                         style = NxType.bodySmall,
@@ -240,7 +240,7 @@ private fun CodeCells(code: String, hasError: Boolean, dimmed: Boolean) {
                         .then(if (isNext) Modifier.background(NxColor.wash(accent, 0.10f), shape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    NxText(
                         text = if (filled) code[index].toString() else "",
                         style = NxType.headlineSmall.copy(
                             fontFamily = LocalMonoFamily.current,

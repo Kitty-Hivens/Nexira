@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -370,11 +369,11 @@ class CassetteProbe {
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-                    Text(
+                    NxText(
                         title, style = NxType.titleMedium, color = ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    NxText(
                         artist, style = NxType.labelMedium, color = inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -382,12 +381,12 @@ class CassetteProbe {
                     Box(Modifier.width(28.dp).height(2.dp).background(c.lead))
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        NxText(
                             album, style = NxType.labelSmall, color = inkSoft,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        NxText(
                             "$elapsed / $total", style = NxType.labelSmall,
                             color = inkSoft, maxLines = 1,
                         )
@@ -460,7 +459,7 @@ class CassetteProbe {
                                 Window(107f / 295f, false, spool, Modifier.width(196.dp).height(60.dp))
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text(
+                            NxText(
                                 spool.label, style = NxType.labelMedium,
                                 color = c.quiet,
                             )

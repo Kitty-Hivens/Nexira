@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -165,7 +165,7 @@ private fun AccountPanel(account: AccountView) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Name with the status pill on its right.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            NxText(
                 text = account.name,
                 style = NxType.headlineSmall,
                 fontWeight = FontWeight.Bold,
@@ -221,7 +221,7 @@ private fun StatusPill(online: Boolean) {
     ) {
         Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(accent))
         Spacer(Modifier.width(7.dp))
-        Text(
+        NxText(
             text = if (online) s.text("profileStatusOnline") else s.text("profileStatusOffline"),
             style = NxType.bodySmall,
             color = accent,
@@ -243,11 +243,11 @@ private fun BalanceCard(balance: Int, modifier: Modifier = Modifier) {
         Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
             Symbol(NxIcon.Star, s.text("profileBalance"), tint = Color(0xFFFFD700), fill = 1f, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(s.text("profileBalance"), color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NxText(s.text("profileBalance"), color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         // One line, never wrapped: the figure and its coin broke apart when the card was narrow.
-        Text(
+        NxText(
             text = "$balance ⛃",
             style = NxType.titleMedium,
             fontWeight = FontWeight.Bold,

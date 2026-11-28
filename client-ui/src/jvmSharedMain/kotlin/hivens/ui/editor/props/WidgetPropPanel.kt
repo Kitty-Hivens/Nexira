@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -204,7 +204,7 @@ private fun PropPanelBody(
                     modifier           = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(
+                NxText(
                     text       = widgetLabel(descriptor.kind, descriptor.displayName),
                     style      = NxType.titleSmall,
                     color      = NxInk.main,
@@ -242,7 +242,7 @@ private fun PropPanelBody(
                 TextButton(onClick = open) {
                     Symbol(NxIcon.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(label, style = NxType.labelMedium)
+                    NxText(label, style = NxType.labelMedium)
                 }
             }
             if (sd != null) {
@@ -253,7 +253,7 @@ private fun PropPanelBody(
                     val cur = effective[name] ?: continue
                     val label = widgetLabel(descriptor.kind, anns.filterIsInstance<PropLabel>().firstOrNull()?.value ?: name)
                     if (name in instance.props && name !in readable) {
-                        Text(
+                        NxText(
                             text  = s.text("editorPropUnreadable"),
                             style = NxType.bodySmall,
                             color = NxColor.status(Status.Warning),
@@ -308,7 +308,7 @@ private fun PropPanelBody(
             // The widget's own surface, as the seven values it is. Available on
             // every widget, propless included. Each row writes one field and leaves
             // the rest alone, so nothing here can move something the eye is not on.
-            Text(
+            NxText(
                 text       = s.text("editorBackingTitle"),
                 style      = NxType.labelMedium,
                 color      = NxInk.quiet,
@@ -323,13 +323,13 @@ private fun PropPanelBody(
             fun write(key: String, change: (SurfaceSpec) -> SurfaceSpec) =
                 editor.surface(path, instanceId, key, descriptor.defaultSurface, change)
             if (descriptor.drawsOwnSurface) {
-                Text(
+                NxText(
                     text  = s.text("editorSurfaceOwn"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet.copy(alpha = 0.7f),
                 )
             } else if (resolved == null) {
-                Text(
+                NxText(
                     text  = s.text("editorSurfaceNone"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet.copy(alpha = 0.7f),
@@ -337,7 +337,7 @@ private fun PropPanelBody(
                 TextButton(onClick = { write("add") { SurfaceSpec(fill = "panel", opacity = 0.5f) } }) {
                     Symbol(NxIcon.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(s.text("editorSurfaceAdd"), style = NxType.labelMedium)
+                    NxText(s.text("editorSurfaceAdd"), style = NxType.labelMedium)
                 }
             } else {
                 SurfaceRows(surface = resolved, write = ::write)
@@ -350,7 +350,7 @@ private fun PropPanelBody(
         ) {
             Symbol(NxIcon.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(s.text("editorResetToDefault"), style = NxType.labelMedium)
+            NxText(s.text("editorResetToDefault"), style = NxType.labelMedium)
         }
     }
     }
@@ -358,7 +358,7 @@ private fun PropPanelBody(
 
 @Composable
 private fun ScopeLine(text: String) {
-    Text(text = text, style = NxType.bodySmall, color = NxInk.quiet)
+    NxText(text = text, style = NxType.bodySmall, color = NxInk.quiet)
 }
 
 /**
@@ -397,7 +397,7 @@ private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (Surf
     // falls back to the theme rather than to black, so a mistake never looks
     // deliberate.
     StringRow(s.text("editorSurfaceFill"), surface.fill) { write("fill") { cur -> cur.copy(fill = it) } }
-    Text(
+    NxText(
         text  = s.text("editorSurfaceFillHint"),
         style = NxType.bodySmall,
         color = NxInk.quiet.copy(alpha = 0.7f),
@@ -463,7 +463,7 @@ private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (Surf
           StringRow(s.text("editorSurfaceShapeKind"), surface.shape.kind) {
               write("shape.kind") { cur -> cur.copy(shape = cur.shape.copy(kind = it)) }
           }
-          Text(
+          NxText(
               text  = s.text("editorSurfaceShapeKindHint"),
               style = NxType.bodySmall,
               color = NxInk.quiet.copy(alpha = 0.7f),
@@ -582,7 +582,7 @@ private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (Surf
 @Composable
 private fun MotionSection(entrance: Entrance, delayMs: Int, write: (key: String, change: (WidgetMotion) -> WidgetMotion) -> Unit) {
     val s = nexiraStrings()
-    Text(
+    NxText(
         text       = s.text("editorMotionTitle"),
         style      = NxType.labelMedium,
         color      = NxInk.quiet,
@@ -626,7 +626,7 @@ private fun Entrance.label(s: Strings): String = when (this) {
 @Composable
 private fun PaddingSection(padding: SurfaceInsets, write: (key: String, change: (SurfaceInsets) -> SurfaceInsets) -> Unit) {
     val s = nexiraStrings()
-    Text(
+    NxText(
         text       = s.text("editorPaddingTitle"),
         style      = NxType.labelMedium,
         color      = NxInk.quiet,

@@ -1,12 +1,12 @@
 package hivens.ui.widgets.library
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -35,14 +35,14 @@ fun LibraryHeader(instance: WidgetInstance) {
     if (!p.show) return
     val s = nexiraStrings()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        Text(
+        NxText(
             text       = p.title.ifBlank { s.text("libraryHeaderTitle") },
             style      = NxType.headlineSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
+        NxText(
             text  = p.subtitle.ifBlank { s.text("libraryHeaderSubtitle") },
             style = NxType.bodyMedium,
             color = NxInk.quiet,

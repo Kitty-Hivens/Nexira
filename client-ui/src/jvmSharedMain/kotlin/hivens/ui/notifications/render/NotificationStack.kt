@@ -1,5 +1,6 @@
 package hivens.ui.notifications.render
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -126,7 +126,7 @@ fun NotificationStack(center: NotificationCenter = koinInject()) {
                     val label =
                         if (overflowExpanded) strings.text("notificationCollapseHistory")
                         else strings.text("notificationShowMore", overflow)
-                    Text(
+                    NxText(
                         text       = label,
                         style      = NxType.labelSmall,
                         color      = NxInk.quiet,

@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -476,7 +476,7 @@ private fun LogSessionPicker(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            NxText(
                 text     = s.text("consoleSessionPickerLabel", currentLabel),
                 color    = NxInk.quiet,
                 style    = NxType.labelSmall,
@@ -605,7 +605,7 @@ private fun Hero(
             ) {
                 HeroAvatar(iconUrl = art.iconUrl, displayName = pack.displayName, hue = hueA, size = if (compact) 56.dp else 72.dp)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
-                    Text(
+                    NxText(
                         text       = pack.displayName,
                         fontFamily = familyForText(pack.displayName),
                         style      = when {
@@ -730,7 +730,7 @@ private fun SourceChip(origin: PackOrigin) {
             .background(fill)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(label, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
+        NxText(label, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -742,7 +742,7 @@ private fun HeroChip(text: String) {
             .background(NxMedia.scrim.copy(alpha = 0.4f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(text, style = NxType.labelSmall, color = NxMedia.ink.copy(alpha = 0.9f), maxLines = 1)
+        NxText(text, style = NxType.labelSmall, color = NxMedia.ink.copy(alpha = 0.9f), maxLines = 1)
     }
 }
 
@@ -756,7 +756,7 @@ private fun HeroUpdateBadge(text: String, rollback: Boolean, onClick: () -> Unit
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(text, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
+        NxText(text, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -801,7 +801,7 @@ private fun HeroAvatar(iconUrl: String?, displayName: String, hue: Color, size: 
         loading            = { Box(Modifier.fillMaxSize().background(hue)) },
         error              = {
             Box(Modifier.fillMaxSize().background(hue), contentAlignment = Alignment.Center) {
-                Text(initials, color = Color.White, style = NxType.titleLarge, fontWeight = FontWeight.Bold)
+                NxText(initials, color = Color.White, style = NxType.titleLarge, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -812,8 +812,8 @@ private fun NotFound(onBack: () -> Unit) {
     val s = nexiraStrings()
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(s.text("packDetailNotFoundTitle"), style = NxType.titleLarge, color = NxInk.main)
-            Text(s.text("packDetailNotFoundHint"), style = NxType.bodyMedium, color = NxInk.quiet)
+            NxText(s.text("packDetailNotFoundTitle"), style = NxType.titleLarge, color = NxInk.main)
+            NxText(s.text("packDetailNotFoundHint"), style = NxType.bodyMedium, color = NxInk.quiet)
             NxButton(label = s.text("packDetailNotFoundBack"), onClick = onBack)
         }
     }

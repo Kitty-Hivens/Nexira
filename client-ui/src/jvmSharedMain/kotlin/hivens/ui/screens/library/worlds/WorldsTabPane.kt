@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.worlds
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -163,7 +163,7 @@ private fun EmptyHint(text: String) {
             modifier         = Modifier.fillMaxWidth().padding(20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            NxText(
                 text  = text,
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -189,7 +189,7 @@ private fun WorldCard(world: WorldEntry) {
             // (folder + last-played date, game mode + version) instead of a row of
             // accent chips -- "Overworld" sat on nearly every world and read as noise.
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
+                NxText(
                     text       = world.displayName,
                     fontFamily = familyForText(world.displayName),
                     style      = NxType.bodyLarge,
@@ -198,7 +198,7 @@ private fun WorldCard(world: WorldEntry) {
                     maxLines   = 1,
                     overflow   = TextOverflow.Ellipsis,
                 )
-                Text(
+                NxText(
                     text     = worldSubtitle(world),
                     style    = NxType.labelSmall,
                     color    = NxInk.quiet,
@@ -207,7 +207,7 @@ private fun WorldCard(world: WorldEntry) {
                 )
                 val info = worldInfoLine(world, s)
                 if (info.isNotBlank()) {
-                    Text(
+                    NxText(
                         text     = info,
                         style    = NxType.labelSmall,
                         color    = NxInk.quiet,
@@ -262,7 +262,7 @@ private fun ServerCard(entry: MultiplayerServerEntry) {
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
+                    NxText(
                         text       = entry.name,
                         style      = NxType.bodyLarge,
                         color      = NxInk.main,
@@ -278,7 +278,7 @@ private fun ServerCard(entry: MultiplayerServerEntry) {
                         )
                     }
                 }
-                Text(
+                NxText(
                     text  = entry.ip,
                     style = NxType.labelSmall,
                     color = NxInk.quiet,

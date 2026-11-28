@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -316,7 +316,7 @@ fun ProjectLinksWidget(instance: WidgetInstance) {
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 Symbol(linkIcon(link.kind), contentDescription = null, tint = NxInk.quiet, size = 16.dp)
-                Text(
+                NxText(
                     linkLabel(link, s),
                     style = NxType.bodySmall,
                     color = NxInk.main,
@@ -380,7 +380,7 @@ fun ProjectCreatorsWidget(instance: WidgetInstance) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(
+                            NxText(
                                 creator.name,
                                 style = NxType.bodySmall,
                                 color = NxInk.main,
@@ -398,7 +398,7 @@ fun ProjectCreatorsWidget(instance: WidgetInstance) {
                                 )
                             }
                         }
-                        Text(
+                        NxText(
                             creator.role,
                             style = NxType.labelSmall,
                             color = NxInk.quiet,
@@ -425,7 +425,7 @@ private fun CreatorAvatar(creator: ProjectCreator) {
             Modifier.size(28.dp).clip(shape).background(decorativeColor(creator.name)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            NxText(
                 creator.name.firstOrNull()?.uppercase() ?: "?",
                 style = NxType.labelSmall,
                 color = Color.White,
@@ -471,13 +471,13 @@ fun ProjectDetailsWidget(instance: WidgetInstance) {
                     size = 16.dp,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
+                    NxText(
                         headline,
                         style = NxType.bodySmall,
                         color = if (warning) NxColor.status(Status.Error) else NxInk.main,
                     )
                     notes.forEach {
-                        Text(it, style = NxType.labelSmall, color = NxInk.quiet)
+                        NxText(it, style = NxType.labelSmall, color = NxInk.quiet)
                     }
                 }
             }
@@ -528,7 +528,7 @@ fun ProjectDetailsWidget(instance: WidgetInstance) {
         if (p.usedBy.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Fact(NxIcon.Inventory2, s.text("packRailUsedBy"))
-                Text(
+                NxText(
                     p.usedBy.joinToString(", "),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -538,7 +538,7 @@ fun ProjectDetailsWidget(instance: WidgetInstance) {
         if (p.dependencies.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Fact(NxIcon.Lan, s.text("contentTabModDependencies", p.dependencies.size))
-                Text(
+                NxText(
                     p.dependencies.joinToString(", "),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -597,5 +597,5 @@ private fun Fact(icon: IconKey, text: String) = Row(
     horizontalArrangement = Arrangement.spacedBy(9.dp),
 ) {
     Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 16.dp)
-    Text(text, style = NxType.bodySmall, color = NxInk.main)
+    NxText(text, style = NxType.bodySmall, color = NxInk.main)
 }

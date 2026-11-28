@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -96,19 +95,19 @@ class CursedPlayerProbe {
                     )
                     Spacer(Modifier.width(3.dp))
                     Column(Modifier.padding(top = 13.dp)) {
-                        Text(
+                        NxText(
                             "Sacrifice", color = Color(0xFF00FF2A), fontSize = 19.sp,
                             fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Clip,
                             softWrap = false,
                             modifier = Modifier.graphicsLayer(scaleX = 1.7f, scaleY = 0.62f)
                                 .offset(x = 21.dp),
                         )
-                        Text(
+                        NxText(
                             "Taka feat. めらみぽっぷ", color = Color(0xFFFF0000), fontSize = 13.sp,
                             maxLines = 1, overflow = TextOverflow.Clip, softWrap = false,
                             modifier = Modifier.width(88.dp),
                         )
-                        Text(
+                        NxText(
                             "1:47", color = Color(0xFFFFFFFF), fontSize = 9.sp,
                             modifier = Modifier.offset(x = (-6).dp, y = 4.dp),
                         )
@@ -155,7 +154,7 @@ class CursedPlayerProbe {
                         modifier = Modifier.size(22.dp).offset(y = (-7).dp),
                     )
                     Spacer(Modifier.weight(1f))
-                    Text(
+                    NxText(
                         "4:55", color = Color(0xFF6A00FF), fontSize = 15.sp,
                         modifier = Modifier.graphicsLayer(scaleY = 1.8f),
                     )

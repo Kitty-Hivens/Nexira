@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.look.colour.api.LocalInk
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -190,7 +191,7 @@ fun NxAlertDialog(
         ) {
             Column(Modifier.padding(ALERT_PADDING)) {
                 icon?.let {
-                    CompositionLocalProvider(LocalContentColor provides iconContentColor) {
+                    CompositionLocalProvider(LocalContentColor provides iconContentColor, LocalInk provides iconContentColor) {
                         Box(Modifier.padding(bottom = 16.dp).align(Alignment.CenterHorizontally)) { it() }
                     }
                 }
@@ -228,7 +229,9 @@ fun NxAlertDialog(
 private fun ContentStyle(colour: Color, style: TextStyle, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalContentColor provides colour,
+        LocalInk provides colour,
         LocalTextStyle provides LocalTextStyle.current.merge(style),
+        LocalNxTextStyle provides currentTextStyle.merge(style),
         content = content,
     )
 }

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -273,7 +273,7 @@ internal fun Body(state: ProjectPageView, onRetry: () -> Unit) {
 
 /** A fact the page has no answer for, said plainly instead of left blank. */
 @Composable
-private fun Unknown(text: String) = Text(
+private fun Unknown(text: String) = NxText(
     text,
     style = NxType.bodySmall,
     color = NxInk.quiet,
@@ -375,7 +375,7 @@ internal fun Header(state: ProjectPageView) {
         },
         notes = {
             installed?.version?.let {
-                Text(
+                NxText(
                     s.text("modPageInstalledVersion", it),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -404,7 +404,7 @@ internal fun InstallNotes(state: ProjectPageView) {
         val target = listOf(state.packMcVersion, state.packLoader.takeIf { it.isNotBlank() }?.let(::loaderLabel).orEmpty())
             .filter { it.isNotBlank() }
             .joinToString(" / ")
-        Text(
+        NxText(
             if (target.isBlank()) s.text("modPageNoBuildAny") else s.text("modPageNoBuildFor", target),
             style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),
@@ -414,7 +414,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     // something it requires is installed and will not run, and this is the
     // only place on the page that would ever mention it.
     if (state.installMissing.isNotEmpty()) {
-        Text(
+        NxText(
             s.text("modPageInstallMissing", state.installMissing.size),
             style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),
@@ -424,7 +424,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     // looking for what it means. A long list stops at a few; the rest is a
     // count, since a column of twenty reasons under a button is not read.
     state.installLeftOut.take(MAX_LEFT_OUT_LINES).forEach { left ->
-        Text(
+        NxText(
             s.text("installSkipLine", left.title, left.reason.reason(s)),
             style = NxType.labelSmall,
             color = NxInk.quiet,
@@ -436,7 +436,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     // Why nothing ran, said where the click was. A refused install and a
     // broken one are different things to do something about.
     state.installRefusal?.let { refusal ->
-        Text(
+        NxText(
             InstallProblem.Refused(refusal).label(s),
             style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
@@ -29,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -175,7 +175,7 @@ internal fun ProjectResults(
             modifier   = modifier.fillMaxSize(),
         )
         SearchStatus.Empty -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
+            NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
         }
         SearchStatus.NoSource -> BrowseEmpty(notice = checkNotNull(browseNotice(SearchStatus.NoSource, "", s)), onRetry = null)
         SearchStatus.Loaded -> BoxWithConstraints(modifier.fillMaxSize()) {
@@ -343,7 +343,7 @@ private fun OutlinedAction(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         leading()
-        Text(label, style = NxType.labelLarge, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        NxText(label, style = NxType.labelLarge, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -389,7 +389,7 @@ internal fun ProjectCard(
         val text = @Composable { width: Modifier ->
             Column(width, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
+                    NxText(
                         hit.title,
                         style      = NxType.titleLarge,
                         fontSize   = TITLE,
@@ -400,7 +400,7 @@ internal fun ProjectCard(
                         modifier   = Modifier.weight(1f, fill = false),
                     )
                     if (hit.author.isNotBlank()) {
-                        Text(
+                        NxText(
                             s.text("browseByAuthor", hit.author),
                             style    = NxType.bodyMedium,
                             color    = NxInk.quiet,
@@ -411,7 +411,7 @@ internal fun ProjectCard(
                     }
                 }
                 if (hit.description.isNotBlank()) {
-                    Text(
+                    NxText(
                         hit.description,
                         style    = NxType.bodyMedium,
                         color    = NxInk.main,
@@ -420,7 +420,7 @@ internal fun ProjectCard(
                     )
                 }
                 note?.let {
-                    Text(it, style = NxType.labelMedium, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    NxText(it, style = NxType.labelMedium, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 ProjectTags(hit.displayCategories.ifEmpty { hit.categories }, max = if (action != null) TAGS_WITH_ACTION else TAGS)
             }
@@ -458,7 +458,7 @@ internal fun ProjectCard(
                     if (hit.dateModified.isNotBlank()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Symbol(NxIcon.History, contentDescription = null, tint = NxInk.quiet, size = 16.dp)
-                            Text(
+                            NxText(
                                 s.text("modUpdatedOn", relativeAge(hit.dateModified, s)),
                                 style    = NxType.labelMedium,
                                 color    = NxInk.quiet,
@@ -479,7 +479,7 @@ private fun Stat(icon: IconKey, n: Long, unit: String) {
     NxTooltip(text = "%,d %s".format(n, unit)) {
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = STAT_ICON)
-            Text(compactCount(n, s), style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            NxText(compactCount(n, s), style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -519,7 +519,7 @@ private fun ProjectIcon(hit: ProjectHit, size: Dp) {
     val shape = NxShapes.card
     Picture(hit.iconUrl, Modifier.size(size).clip(shape)) {
         Box(Modifier.matchParentSize().background(decorativeColor(hit.title)), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 hit.title.firstOrNull()?.uppercase() ?: "?",
                 style      = if (size >= ICON_WIDE) NxType.headlineMedium else NxType.titleLarge,
                 color      = Color.White,

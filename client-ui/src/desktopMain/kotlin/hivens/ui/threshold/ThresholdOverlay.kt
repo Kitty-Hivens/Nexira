@@ -1,5 +1,6 @@
 package hivens.ui.threshold
 
+import hivens.ui.nx.NxText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -270,13 +270,13 @@ fun ThresholdOverlay(
                     modifier = Modifier.width(barWidth),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
+                    NxText(
                         text       = stageLabel(strings, stage).lowercase(),
                         fontFamily = pixelFont,
                         fontSize   = 16.sp,
                         color      = pal.frame.copy(alpha = textAlpha),
                     )
-                    Text(
+                    NxText(
                         text       = "$percent%",
                         fontFamily = pixelFont,
                         fontSize   = 16.sp,
@@ -290,13 +290,13 @@ fun ThresholdOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
             ) {
-                Text(
+                NxText(
                     text       = strings.text("thresholdErrorTitle").lowercase(),
                     fontFamily = pixelFont,
                     fontSize   = 18.sp,
                     color      = pal.frame,
                 )
-                Text(
+                NxText(
                     text       = failed.error.let { e ->
                         (e::class.simpleName ?: "error") + (e.message?.let { ": ${it.take(120)}" } ?: "")
                     },
@@ -320,7 +320,7 @@ fun ThresholdOverlay(
                     }
                     ThresholdButton(strings.text("thresholdQuit").lowercase(), pixelFont, pal, onClick = onQuit)
                 }
-                Text(
+                NxText(
                     text       = if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecoveryHint"),
                     fontFamily = FontFamily.Monospace,
                     fontSize   = 11.sp,
@@ -342,7 +342,7 @@ private fun ThresholdButton(label: String, font: FontFamily, pal: ThresholdPalet
             .clickable(onClick = onClick)
             .padding(horizontal = UNIT * 3, vertical = UNIT * 2),
     ) {
-        Text(
+        NxText(
             text       = label,
             fontFamily = font,
             fontSize   = 12.sp,

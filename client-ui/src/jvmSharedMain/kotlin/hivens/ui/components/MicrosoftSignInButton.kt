@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,11 +92,11 @@ fun MicrosoftSignInButton(
                     color = NxColor.lead(),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(s.text("msaWaiting"), style = NxType.bodySmall, color = NxInk.quiet)
+                NxText(s.text("msaWaiting"), style = NxType.bodySmall, color = NxInk.quiet)
             }
             // Errors from the request itself (before any dialog) show here. The
             // dialog owns errors from the wait once it is open.
-            is SignInFlow.Failed -> Text(
+            is SignInFlow.Failed -> NxText(
                 text = flow.error.words(s),
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),

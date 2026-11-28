@@ -1,9 +1,9 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,7 +47,7 @@ internal fun ModuleEffectRows(modifier: Modifier = Modifier) {
             EffectBlock(entry, stored[entry.scope].orEmpty()) { key, value -> modules.setEffectSetting(entry.scope, key, value) }
         }
         if (effects.any { stored[it.scope]?.get(WidgetModules.EFFECT_ENABLED) == "true" }) {
-            Text(
+            NxText(
                 text  = s.text("screenEffectWarning"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -114,7 +114,7 @@ private fun SettingRow(
             }
         }
         setting.hint?.let {
-            Text(text = text(it), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(text = text(it), style = NxType.bodySmall, color = NxInk.quiet)
         }
     }
 }

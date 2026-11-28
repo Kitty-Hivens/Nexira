@@ -1,5 +1,6 @@
 package hivens.ui.i18n
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -52,7 +52,7 @@ class JapaneseUiRenderProbe {
     private fun Panel(title: String, rows: List<Pair<String, String>>) {
         NxSurface(SurfaceKind.Panel, Modifier.width(360.dp()), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(
+                NxText(
                     title, style = NxType.titleMedium,
                     color = NxInk.main, fontWeight = FontWeight.SemiBold,
                 )
@@ -60,8 +60,8 @@ class JapaneseUiRenderProbe {
                 rows.forEach { (label, sub) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Column(Modifier.width(320.dp())) {
-                            Text(label, style = NxType.bodyMedium, color = NxInk.main)
-                            Text(sub, style = NxType.labelSmall, color = NxInk.quiet)
+                            NxText(label, style = NxType.bodyMedium, color = NxInk.main)
+                            NxText(sub, style = NxType.labelSmall, color = NxInk.quiet)
                         }
                     }
                 }

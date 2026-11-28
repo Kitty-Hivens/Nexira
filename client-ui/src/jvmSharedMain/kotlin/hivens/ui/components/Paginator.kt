@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,7 +72,7 @@ fun <T> PagedContent(
                     tint = if (clamped > 0) NxInk.main else NxInk.quiet.copy(alpha = 0.4f),
                 )
             }
-            Text(
+            NxText(
                 text     = "${clamped + 1} / $pageCount",
                 style    = NxType.labelMedium,
                 color    = NxInk.quiet,

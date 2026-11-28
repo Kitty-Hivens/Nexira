@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -245,7 +244,7 @@ class DropdownProbe {
         for (dark in listOf(true, false)) {
             sheet("select-closed-${if (dark) "dark" else "light"}", 320, 120, dark = dark) {
                 Column {
-                    Text("Home view", color = NxInk.quiet)
+                    NxText("Home view", color = NxInk.quiet)
                     Spacer(Modifier.height(6.dp))
                     NxSelect(
                         options = listOf("New", "Classic"),
@@ -268,7 +267,7 @@ class DropdownProbe {
                 click = Offset(126f, 64f),
             ) {
                 Column {
-                    Text("Language", color = NxInk.quiet)
+                    NxText("Language", color = NxInk.quiet)
                     Spacer(Modifier.height(6.dp))
                     NxSelect(
                         options  = listOf("English", "Русский", "Deutsch", "日本語 (alpha)"),
@@ -296,7 +295,7 @@ class DropdownProbe {
         // Versions with the snapshots switch under the list, out of its scroll.
         sheet("select-footer", 320, 380, click = Offset(126f, 64f)) {
             Column {
-                Text("Minecraft", color = NxInk.quiet)
+                NxText("Minecraft", color = NxInk.quiet)
                 Spacer(Modifier.height(6.dp))
                 NxSelect(
                     options   = (0 until 40).map { "1.$it.1" },
@@ -314,7 +313,7 @@ class DropdownProbe {
         // answer rather than to the top of the list.
         sheet("select-long", 320, 340, click = Offset(126f, 64f)) {
             Column {
-                Text("Minecraft", color = NxInk.quiet)
+                NxText("Minecraft", color = NxInk.quiet)
                 Spacer(Modifier.height(6.dp))
                 NxSelect(
                     options   = (0 until 40).map { "1.$it.1" },

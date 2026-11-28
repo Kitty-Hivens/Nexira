@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.PopupPositionProvider
@@ -129,7 +128,7 @@ fun NxPopoverPanel(
                         modifier          = Modifier.fillMaxWidth().padding(start = 14.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        NxText(
                             text       = title,
                             style      = NxType.labelLarge,
                             fontWeight = FontWeight.SemiBold,
@@ -213,7 +212,7 @@ fun NxPanelGroup(
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
+        NxText(
             text  = label,
             style = NxType.labelSmall,
             color = NxInk.quiet,
@@ -223,7 +222,7 @@ fun NxPanelGroup(
         // hint explains what the answer means, and it is read after the choice is
         // seen rather than before.
         hint?.let {
-            Text(
+            NxText(
                 text  = it,
                 style = NxType.labelSmall,
                 color = NxInk.quiet,

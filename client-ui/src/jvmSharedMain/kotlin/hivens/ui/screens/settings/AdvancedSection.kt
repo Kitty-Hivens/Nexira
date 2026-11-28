@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -213,8 +213,8 @@ internal fun AdvancedSection(
     // fetched for it. Debounced like the mimic field, so the file is not written
     // once per keystroke.
     NxSection(s.text("settingsSectionNews")) {
-        Text(s.text("settingsAltNewsFeed"), color = NxInk.main, fontWeight = FontWeight.Medium)
-        Text(
+        NxText(s.text("settingsAltNewsFeed"), color = NxInk.main, fontWeight = FontWeight.Medium)
+        NxText(
             text  = s.text("settingsAltNewsFeedDesc"),
             style = NxType.bodySmall,
             color = NxInk.quiet,
@@ -237,8 +237,8 @@ internal fun AdvancedSection(
     Spacer(Modifier.height(16.dp))
 
     if (host.dataDirMoveSupported) NxSection(s.text("settingsSectionDataDir")) {
-        Text(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
-        Text(
+        NxText(s.text("settingsDataDirCurrent"), style = NxType.bodySmall, color = NxInk.quiet)
+        NxText(
             text       = paths.dataDir.toAbsolutePath().toString(),
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
@@ -290,7 +290,7 @@ internal fun AdvancedSection(
             },
         )
         if (showError != null) {
-            Text(showError!!, style = NxType.bodySmall, color = NxColor.status(Status.Error))
+            NxText(showError!!, style = NxType.bodySmall, color = NxColor.status(Status.Error))
         }
     }
 
@@ -301,9 +301,9 @@ internal fun AdvancedSection(
             NxAlertDialog(
                 onDismissRequest = { pendingTarget = null },
                 paneTitle        = s.text("settingsDataDirConfirmTitle"),
-                title = { Text(s.text("settingsDataDirConfirmTitle")) },
+                title = { NxText(s.text("settingsDataDirConfirmTitle")) },
                 text  = {
-                    Text(s.text("settingsDataDirConfirmBody", 
+                    NxText(s.text("settingsDataDirConfirmBody", 
                         paths.dataDir.toAbsolutePath().toString(),
                         target.toAbsolutePath().toString(),
                     ))
@@ -324,7 +324,7 @@ internal fun AdvancedSection(
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { pendingTarget = null }, shape = NxShapes.control) {
-                        Text(s.text("sslWarningCancel"))
+                        NxText(s.text("sslWarningCancel"))
                     }
                 },
                 containerColor    = container,

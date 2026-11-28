@@ -1,5 +1,6 @@
 package hivens.ui.effects
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -255,7 +255,7 @@ private fun ParticleFields(dark: Boolean) {
                 NxSurface(SurfaceKind.Card, Modifier.size(150.dp, 120.dp).clip(Shape.card)) {
                     NxParticleField(field, Modifier.fillMaxSize(), density = density)
                     Box(Modifier.padding(8.dp)) {
-                        Text("${field.name}, ${density.name}", style = NxType.labelSmall, color = NxInk.quiet)
+                        NxText("${field.name}, ${density.name}", style = NxType.labelSmall, color = NxInk.quiet)
                     }
                 }
             }

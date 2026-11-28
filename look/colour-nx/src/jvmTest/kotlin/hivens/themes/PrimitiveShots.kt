@@ -1,5 +1,6 @@
 package hivens.themes
 
+import hivens.ui.nx.NxText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -85,8 +85,8 @@ class PrimitiveShots {
                             for (kind in listOf(SurfaceKind.Panel, SurfaceKind.Card, SurfaceKind.Field, SurfaceKind.Popup)) {
                                 NxSurface(kind, Modifier.width(130.dp), shadowDp = 0f) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(kind.name, color = NxInk.main)
-                                        Text("quiet text", color = NxInk.quiet)
+                                        NxText(kind.name, color = NxInk.main)
+                                        NxText("quiet text", color = NxInk.quiet)
                                     }
                                 }
                             }
@@ -94,10 +94,10 @@ class PrimitiveShots {
                         // Nested: each plane is one step above what holds it, and a field steps back.
                         NxSurface(SurfaceKind.Panel, Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Panel", color = NxInk.main)
+                                NxText("Panel", color = NxInk.main)
                                 NxSurface(SurfaceKind.Card, Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("Card inside the panel", color = NxInk.main)
+                                        NxText("Card inside the panel", color = NxInk.main)
                                         NxField(value = "", onValueChange = {}, placeholder = "A field inside the card")
                                     }
                                 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,7 +95,7 @@ fun NxColorField(
             modifier      = Modifier.weight(1f).onFocusChanged { focused = it.hasFocus },
         )
         if (onClear != null && clearLabel != null) {
-            Text(
+            NxText(
                 text     = clearLabel,
                 style    = NxType.labelSmall,
                 color    = NxColor.lead(),

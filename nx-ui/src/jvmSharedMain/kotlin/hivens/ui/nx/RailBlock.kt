@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +27,7 @@ fun RailBlock(title: String, content: @Composable () -> Unit) {
         Modifier.fillMaxWidth().padding(RAIL_CARD_PADDING),
         verticalArrangement = Arrangement.spacedBy(RAIL_SECTION_GAP),
     ) {
-        Text(
+        NxText(
             title,
             style = NxType.titleMedium,
             fontSize = RAIL_BLOCK_TITLE,
@@ -53,7 +52,7 @@ fun RailGroup(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun RailLabel(text: String) = Text(
+fun RailLabel(text: String) = NxText(
     text,
     style = NxType.bodyMedium,
     fontSize = RAIL_GROUP_LABEL,

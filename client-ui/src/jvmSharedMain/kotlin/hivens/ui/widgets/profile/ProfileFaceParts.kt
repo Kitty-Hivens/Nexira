@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,7 +72,7 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
+        NxText(
             text     = s.text("accountFaceLabel"),
             style    = NxType.labelSmall,
             color    = NxInk.quiet,
@@ -87,7 +87,7 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
 
 @Composable
 private fun FaceOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
+    NxText(
         text       = label,
         style      = NxType.bodySmall,
         color      = if (selected) NxColor.lead() else NxInk.quiet,

@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -166,7 +166,7 @@ fun VideoMedia(
             PlaceholderBox(modifier, thumbUrl) {
                 if (showControls) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("videoCancelled"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
+                        NxText(s.text("videoCancelled"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
                         LinkText(s.text("videoRetry"), resolution.retry)
                     }
                 }
@@ -175,7 +175,7 @@ fun VideoMedia(
         VideoLoad.Failed -> PlaceholderBox(modifier, thumbUrl) {
             if (showControls) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
+                    NxText(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = NxType.bodySmall)
                     LinkText(s.text("videoRetry"), resolution.retry)
                     if (browse != null) LinkText(s.text("videoOpenInBrowser")) { browse(url) }
                 }
@@ -196,7 +196,7 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        NxText(
             text  = fetchLabel(fetch, s),
             color = NxMedia.ink.copy(alpha = 0.85f),
             style = NxType.bodySmall,
@@ -207,7 +207,7 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
             trackColor = NxMedia.ink.copy(alpha = 0.25f),
         )
         byteLabel(fetch, s)?.let {
-            Text(
+            NxText(
                 text  = it,
                 color = NxMedia.ink.copy(alpha = 0.6f),
                 style = NxType.labelSmall,
@@ -219,7 +219,7 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
 
 @Composable
 private fun LinkText(label: String, onClick: () -> Unit) {
-    Text(
+    NxText(
         text     = label,
         color    = NxMedia.ink,
         style    = NxType.labelMedium.copy(textDecoration = TextDecoration.Underline),

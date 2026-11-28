@@ -1,11 +1,11 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +69,7 @@ fun ThemePickerHeaderWidget() {
         ) {
             // No back arrow of its own. The window frame already carries one,
             // enabled by the same history this screen would pop.
-            Text(
+            NxText(
                 text       = s.text("themePickerTitle"),
                 style      = NxType.headlineSmall,
                 fontWeight = FontWeight.Black,

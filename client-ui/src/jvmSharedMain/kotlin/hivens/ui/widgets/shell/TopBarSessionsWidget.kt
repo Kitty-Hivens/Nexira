@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,7 +57,7 @@ fun TopBarSessionsWidget() {
     val s = nexiraStrings()
     if (active.isEmpty()) {
         if (LocalEditMode.current is EditModeState.On) {
-            Text(
+            NxText(
                 text = s.text("sessionsActiveTitle"),
                 style = NxType.labelMedium,
                 color = NxInk.quiet,
@@ -84,7 +84,7 @@ private fun SessionEntry(session: ActiveSession) {
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(NxColor.status(Status.Success)))
         Spacer(Modifier.width(6.dp))
-        Text(
+        NxText(
             text = session.packDisplayName,
             style = NxType.labelMedium,
             fontWeight = FontWeight.Medium,
@@ -94,7 +94,7 @@ private fun SessionEntry(session: ActiveSession) {
             modifier = Modifier.widthIn(max = NAME_MAX),
         )
         Spacer(Modifier.width(6.dp))
-        Text(
+        NxText(
             text = formatUptime(uptime),
             style = NxType.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = NxInk.quiet,

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -27,7 +28,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -162,7 +162,7 @@ internal fun VersionsPane(
         // build list and never will, which is an answer rather than a wait.
         !view.knownToCatalogue -> {
             Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
+                NxText(
                     s.text("modPageVersionsNoEntry"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -183,7 +183,7 @@ internal fun VersionsPane(
     }
     if (rows.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 s.text("contentVersionsUnknown"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -290,7 +290,7 @@ internal fun BuildsTable(
             // Filtered to nothing, which is not the same as a project with no
             // builds and must not read like one.
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
+                NxText(
                     s.text("versionsFilterNoMatch"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -409,7 +409,7 @@ private fun VersionFilterBar(
         }
         // The count and the way out, at the end of the same row. Both belong to the
         // whole bar rather than to any one axis.
-        Text(
+        NxText(
             s.text("versionsFilterShown", shownCount, totalCount),
             style = NxType.labelSmall,
             color = NxInk.quiet,
@@ -454,7 +454,7 @@ private fun FilterDropdown(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
+                NxText(
                     if (narrowed) "$label: $summary" else label,
                     style = NxType.labelMedium,
                     color = if (narrowed) NxColor.lead() else NxInk.quiet,
@@ -549,7 +549,7 @@ private fun HeaderRow(columns: ScrollState, nameWidth: Dp, count: CountColumn?) 
 }
 
 @Composable
-private fun HeaderCell(label: String, width: Dp) = Text(
+private fun HeaderCell(label: String, width: Dp) = NxText(
     label,
     style = NxType.labelMedium,
     color = NxInk.quiet,
@@ -612,7 +612,7 @@ private fun VersionTableRow(
         // files, so the two reaches do not compete for the same pixel.
         val nameHover = remember { MutableInteractionSource() }
         val nameHovered by nameHover.collectIsHoveredAsState()
-        Text(
+        NxText(
             b.label,
             style = NxType.bodyMedium,
             fontWeight = FontWeight.Medium,
@@ -679,7 +679,7 @@ private fun VersionTableRow(
         // a column nobody reads: what a reader wants from this is how long ago,
         // and the date itself only when they are checking something specific.
         NxTooltip(text = formatBuildTimestamp(b.datePublished).orEmpty()) {
-            Text(
+            NxText(
                 relativeAge(b.datePublished, s),
                 style = NxType.labelMedium,
                 color = NxInk.quiet,
@@ -697,7 +697,7 @@ private fun VersionTableRow(
         }
         if (count != null) {
             NxTooltip(text = counted?.toString().orEmpty()) {
-                Text(
+                NxText(
                     counted?.let { compactCount(it, s) }.orEmpty(),
                     style = NxType.labelMedium,
                     color = NxInk.quiet,

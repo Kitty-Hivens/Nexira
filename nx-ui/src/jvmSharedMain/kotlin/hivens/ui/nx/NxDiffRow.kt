@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,12 +62,12 @@ fun NxDiffRow(
             contentAlignment = Alignment.Center,
         ) {
             OnFill(badge) {
-                Text(glyph, style = NxType.labelMedium, color = NxColor.status(status), fontWeight = FontWeight.Bold)
+                NxText(glyph, style = NxType.labelMedium, color = NxColor.status(status), fontWeight = FontWeight.Bold)
             }
         }
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(
+            NxText(
                 text       = title,
                 style      = NxType.bodyMedium,
                 color      = NxInk.main.copy(alpha = dim),
@@ -77,7 +76,7 @@ fun NxDiffRow(
                 overflow   = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
-                Text(
+                NxText(
                     text     = subtitle,
                     style    = NxType.labelSmall,
                     color    = NxInk.quiet.copy(alpha = dim),
@@ -87,7 +86,7 @@ fun NxDiffRow(
             }
         }
         if (trailing != null) {
-            Text(trailing, style = NxType.labelSmall, color = NxInk.quiet)
+            NxText(trailing, style = NxType.labelSmall, color = NxInk.quiet)
         }
     }
 }

@@ -1,5 +1,6 @@
 package hivens.ui.legacy
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -137,8 +137,8 @@ private fun Loading() {
 @Composable
 private fun Done(rows: List<RetiredRow>, reclaimedBytes: Long, onClose: () -> Unit) {
     val s = nexiraStrings()
-    Text(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
-    Text(
+    NxText(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
+    NxText(
         text = if (reclaimedBytes > 0) s.text("retiredDone", byteSizeLabel(reclaimedBytes)) else s.text("retiredDoneNothing"),
         style = NxType.bodyMedium,
         color = NxInk.quiet,
@@ -175,7 +175,7 @@ private fun OutcomeLine(row: RetiredRow) {
         null -> "\u2014" to NxInk.quiet.copy(alpha = 0.6f)
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
+        NxText(
             text = row.client.name,
             style = NxType.bodyMedium,
             fontWeight = FontWeight.Medium,
@@ -184,7 +184,7 @@ private fun OutcomeLine(row: RetiredRow) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(text, style = NxType.bodySmall, color = tint)
+        NxText(text, style = NxType.bodySmall, color = tint)
     }
 }
 
@@ -199,9 +199,9 @@ private fun Chooser(
     val s = nexiraStrings()
     val totalBytes = rows.sumOf { it.client.sizeBytes }
     val anyChosen = rows.any { it.choice != RetiredChoice.Keep }
-    Text(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
-    Text(s.text("retiredIntro"), style = NxType.bodyMedium, color = NxInk.quiet)
-    Text(
+    NxText(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
+    NxText(s.text("retiredIntro"), style = NxType.bodyMedium, color = NxInk.quiet)
+    NxText(
         text = s.text("retiredFound", rows.size, byteSizeLabel(totalBytes)),
         style = NxType.labelLarge,
         color = NxColor.lead(),
@@ -234,7 +234,7 @@ private fun Chooser(
     if (rows.any { it.choice == RetiredChoice.Delete }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-            Text(s.text("retiredWarning"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
+            NxText(s.text("retiredWarning"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
         }
     }
 
@@ -246,7 +246,7 @@ private fun Chooser(
     if (blocking.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-            Text(
+            NxText(
                 text = s.text("retiredBlockedBy", blocking.joinToString(", ") { it.client.name }),
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Warning),
@@ -267,7 +267,7 @@ private fun Chooser(
                 strokeWidth = 2.dp,
                 modifier = Modifier.width(16.dp).height(16.dp),
             )
-            Text(s.text("retiredBusy"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("retiredBusy"), style = NxType.bodySmall, color = NxInk.quiet)
             Spacer(Modifier.width(8.dp))
         }
         NxButton(label = s.text("retiredClose"), onClick = onClose, style = NxButtonStyle.Tertiary, enabled = !running)
@@ -290,7 +290,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
     NxCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
+                NxText(
                     text = row.client.name,
                     style = NxType.titleSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -302,7 +302,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
                 // What the folder IS, in one line and read-only. The editable
                 // version of the same two values appears only where it can change
                 // something, which is when this folder is being adopted.
-                Text(
+                NxText(
                     text = factsOf(row, s),
                     style = NxType.bodySmall,
                     color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),
@@ -352,7 +352,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
                     // act on: an empty version is the one thing holding the pass
                     // back, and it is said here rather than left to a button that
                     // does nothing when pressed.
-                    Text(
+                    NxText(
                         text = if (row.adoptable) s.text("retiredDetected") else s.text("retiredNeedsVersion"),
                         style = NxType.bodySmall,
                         color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),

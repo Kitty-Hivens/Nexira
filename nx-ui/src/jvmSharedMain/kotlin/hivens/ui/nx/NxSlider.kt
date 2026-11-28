@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -76,7 +75,7 @@ fun NxSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment     = Alignment.CenterVertically,
         ) {
-            Text(
+            NxText(
                 label,
                 style      = if (compact) NxType.labelSmall else NxType.bodyLarge,
                 color      = if (enabled) NxInk.main else NxInk.quiet,
@@ -85,7 +84,7 @@ fun NxSlider(
                 overflow   = TextOverflow.Ellipsis,
                 modifier   = Modifier.weight(1f, fill = false).padding(end = 8.dp),
             )
-            Text(
+            NxText(
                 valueText,
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,

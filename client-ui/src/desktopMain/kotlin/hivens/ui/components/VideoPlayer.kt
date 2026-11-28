@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.ui.diag.SkinemaGate
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -306,7 +306,7 @@ private class InlineVideo(
 @Composable
 private fun VideoUnavailable(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(
+        NxText(
             text  = nexiraStrings().text("videoError"),
             color = NxMedia.ink.copy(alpha = 0.85f),
             style = NxType.bodyMedium,
@@ -409,7 +409,7 @@ private fun VideoControls(
                 onClick = onPlayPause,
             )
             VideoIconButton(icon = NxIcon.Forward10, desc = s.text("videoSkipForward"), onClick = onSkipForward, size = 30.dp)
-            Text(
+            NxText(
                 text  = "${formatTime(positionNanos)} / ${formatTime(durationNanos)}",
                 color = NxMedia.ink.copy(alpha = 0.9f),
                 style = NxType.labelSmall,

@@ -1,11 +1,11 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -92,7 +92,7 @@ fun BgImagePickerWidget() {
             }
         }
         settings.imagePath?.let {
-            Text(
+            NxText(
                 text  = it.substringAfterLast("/"),
                 style = NxType.labelSmall,
                 color = NxInk.quiet.copy(alpha = 0.5f),
