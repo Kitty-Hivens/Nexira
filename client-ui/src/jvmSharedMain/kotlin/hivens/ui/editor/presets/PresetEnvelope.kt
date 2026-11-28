@@ -39,6 +39,6 @@ data class PresetMeta(
     val name: String,
     val createdAt: Long,
     val sourcePath: java.nio.file.Path,
-    /** Made before the interface was a document: listed, never applied. */
+    /** Made before the interface was a document, or in an older shape of it: listed, never applied. */
     val older: Boolean = false,
 )

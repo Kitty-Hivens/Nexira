@@ -14,6 +14,7 @@ import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.serialization.json.Json
+import hivens.widget.model.DOCUMENT_SCHEMA
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
@@ -252,6 +253,19 @@ class PresetRepositoryTest {
         assertNull(repo.load("Ancient"))
         assertEquals(listOf(true), repo.list().map { it.older }, "the file is left where it is, and says why it cannot be applied")
         assertEquals(setOf("note-old"), repo.referencedInstanceIds(), "and the state of what it names is kept")
+    }
+
+    @Test
+    fun `a preset of an older shape of the document is listed as older, and never applied`() {
+        val repo = newRepo()
+        Files.createDirectories(tmp.resolve("presets"))
+        val current = envelope("Shaped").document as JsonObject
+        val older = envelope("Shaped").copy(document = JsonObject(current + ("schema" to JsonPrimitive(DOCUMENT_SCHEMA - 1))))
+        Files.writeString(tmp.resolve("presets/Shaped.json"), json.encodeToString(PresetEnvelope.serializer(), older))
+        assertNull(repo.load("Shaped"))
+        assertEquals(listOf(true), repo.list().map { it.older })
+        repo.save("Current")
+        assertEquals(false, repo.list().first { it.name == "Current" }.older, "one of this build's shape is applied as ever")
     }
 
     @Test

@@ -56,6 +56,7 @@ import hivens.ui.navigation.MainWindowRequests
 import hivens.ui.navigation.NavRequests
 import hivens.ui.navigation.PackSettingsPage
 import hivens.ui.platform.SystemActions
+import hivens.ui.render.openInBrowser
 import hivens.ui.diag.RenderBackend
 import hivens.ui.notifications.CorePart
 import hivens.ui.notifications.CoreProblem
@@ -721,9 +722,11 @@ internal fun uiDataRegistry(
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above.
     declare(CompositionKeys.Name) { LauncherConfigs.Composition }
-    declare(CompositionKeys.Start) { LauncherScreens.Home }
-    declare(CompositionKeys.Configs) { emptySet() }
-    declare(CompositionKeys.Config) { LauncherScreens.Home }
+    declare(CompositionKeys.Start) { LauncherConfigs.Main }
+    declare(CompositionKeys.Configs) { setOf(LauncherConfigs.Main) }
+    declare(CompositionKeys.Config) { LauncherConfigs.Main }
+    declare(CompositionKeys.Record) { StandardDocument.load().compositions.getValue(LauncherConfigs.Composition) }
+    declare(CompositionKeys.Where) { setOf(LauncherConfigs.Main.value, LauncherScreens.Home.value) }
     // What the router provides for the entry each page is drawn for, and the launcher's own value of one.
     declare(PageKeys.Entry) { HistoryEntry(LauncherScreens.Home) }
     registerFactory(PackSettingsPage.key) { page -> page.read(PackSettingsPage) }
@@ -741,12 +744,15 @@ internal fun uiCommandRegistry(
     clearNotifications: () -> Unit,
     setDoNotDisturb: (Boolean) -> Unit,
     updateBackground: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
+    /** Where a link that passed the gate goes, the system's browser. */
+    browse: (String) -> Unit = SystemActions::openUrl,
 ): WidgetCommandRegistry = WidgetCommandRegistry().apply {
     register(Commands.ClearNotifications, command { clearNotifications() })
     register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
     register(Commands.UpdateBackground, command(updateBackground))
     // What the system the launcher runs on does for any widget.
-    register(SystemKeys.OpenUrl, command(SystemActions::openUrl))
+    // Gated here, where every opener passes, since a link can come from a third party's description or the network.
+    register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
     register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
     register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
     register(SystemKeys.CopyText, command(SystemActions::copyToClipboard))

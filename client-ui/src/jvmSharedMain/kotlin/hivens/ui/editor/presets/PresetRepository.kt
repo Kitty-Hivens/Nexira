@@ -8,7 +8,11 @@ import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.DocumentRead
 import kotlinx.serialization.json.Json
+import hivens.widget.model.DOCUMENT_SCHEMA
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,7 +52,7 @@ class PresetRepository(
                     // Fall back to the file stem only when the envelope will not
                     // parse: a name is better than an empty row.
                     val name = stored?.name?.takeIf { it.isNotBlank() } ?: path.name.removeSuffix(".json")
-                    PresetMeta(name = name, createdAt = mtime, sourcePath = path, older = stored != null && stored.document == null)
+                    PresetMeta(name = name, createdAt = mtime, sourcePath = path, older = stored != null && stored.isOlder())
                 }
                 .sorted(compareByDescending { it.createdAt })
                 .collect(Collectors.toList())
@@ -206,4 +210,10 @@ class PresetRepository(
         )
         return if (Files.exists(legacy)) legacy else current
     }
+}
+
+/** Whether this preset's arrangement is in a form this build does not apply: none at all, or an older schema of the document. */
+internal fun PresetEnvelope.isOlder(): Boolean {
+    val schema = ((document ?: return true) as? JsonObject)?.get("schema")?.jsonPrimitive?.intOrNull ?: return false
+    return schema < DOCUMENT_SCHEMA
 }
