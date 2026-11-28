@@ -12,7 +12,8 @@
         "nexira.source.mirror",
         "nexira.source.modrinth",
         "nexira.pages",
-        "nexira.history"
+        "nexira.history",
+        "nexira.launcher.screens"
     ],
     "start": "launcher",
     "compositions": {

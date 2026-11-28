@@ -23,7 +23,6 @@ import kotlin.io.path.readBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import hivens.pages.api.PagesApi
 import hivens.ui.screens.LauncherScreensModule
 
 /**
@@ -83,15 +82,16 @@ class ModuleRequirementsTest {
         assertEquals(setOf(I18nApi.ID, AccountsApi.ID), brought)
     }
 
-    // A document of a person's own keeps the modules it was written with, so one written before the pages were a module
-    // names none, and would show none of the launcher's screens. The history is not forced: without it the pages are
-    // shown with no way back.
+    // A document that names no module gets none: the widgets compiled into the launcher force nothing on it, so an
+    // interface made of other modules draws none of the launcher's pages.
     @Test
-    fun `what the built-in widgets require is brought in whatever the document names`() {
-        assertEquals(
-            setOf(PagesApi.ID, LauncherScreensModule.ID),
-            broughtIn(emptySet(), CompiledModules, builtInRequire = BuiltInWidgetsRequire),
-        )
+    fun `a document that names no module brings none in`() {
+        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules))
+    }
+
+    @Test
+    fun `the standard document names the launcher's screens`() {
+        assertTrue(LauncherScreensModule.ID in StandardDocument.load().modules)
     }
 
     @Test
