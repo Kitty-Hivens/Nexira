@@ -1,7 +1,6 @@
 package hivens.ui.editor
 
 import hivens.pages.api.ScreenId
-import hivens.pages.api.ScreenView
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
@@ -62,15 +61,10 @@ class EditReachTest {
     }
 
     @Test
-    fun `a screen is called what a person named it, or what the launcher calls it`() {
-        val screens = listOf(
-            ScreenView(LauncherScreens.Library, "Shelf", owner = null),
-            ScreenView(LauncherScreens.Home, "screen.home", owner = "nexira.launcher.screens"),
-        )
-        assertEquals("Shelf", placeLabel(LauncherScreens.Library.value, screens, strings), "renamed")
-        assertEquals("Home", placeLabel(LauncherScreens.Home.value, screens, strings))
-        assertEquals("Project", placeLabel(LauncherScreens.Project.value, screens, strings))
-        assertEquals("Build", placeLabel(LauncherScreens.Build.value, screens, strings))
-        assertEquals("unknown", placeLabel("unknown", screens, strings), "an id with no name is shown as itself")
+    fun `a screen is called what the launcher calls it, a page that opens one thing by its kind`() {
+        assertEquals("Home", placeLabel(LauncherScreens.Home.value, strings))
+        assertEquals("Project", placeLabel(LauncherScreens.Project.value, strings))
+        assertEquals("Build", placeLabel(LauncherScreens.Build.value, strings))
+        assertEquals("unknown", placeLabel("unknown", strings), "an id with no name is shown as itself")
     }
 }

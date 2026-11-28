@@ -20,8 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * What a person changed of the pages, read from and written to the host's own record: the names given to the screens,
- * what each holds, and what the record says nothing of left out of it.
+ * What a person changed of the pages, read from and written to the host's own record: what each screen holds, the
+ * screen it starts on, and what the record says nothing of left out of it.
  */
 class PagesHostRecordTest {
 
@@ -57,14 +57,6 @@ class PagesHostRecordTest {
     }
 
     @Test
-    fun `a screen is renamed among the named, which a blank name leaves`() {
-        val named = document().withScreenNamed(launcher, home, title = "Start")
-        assertEquals(listOf(MadeScreen("home", "Start")), named.host().pagesHostProps().named)
-        assertEquals(listOf(MadeScreen("home", "Start", "home")), named.withScreenNamed(launcher, home, icon = "home").host().pagesHostProps().named)
-        assertEquals(emptyList(), named.withScreenNamed(launcher, home, title = "").host().pagesHostProps().named)
-    }
-
-    @Test
     fun `a screen's content is put back or dropped`() {
         assertNull(document().withScreenContent(launcher, home, null).host().screenContent(home), "drawn by its module again")
         assertEquals(SlotContent(), document().withScreenContent(launcher, home, SlotContent()).host().screenContent(home))
@@ -72,15 +64,15 @@ class PagesHostRecordTest {
 
     @Test
     fun `a host kept once is changed in its record`() {
-        val kept = document(kept = true).withScreenNamed(launcher, home, title = "Start")
-        assertEquals(listOf(MadeScreen("home", "Start")), kept.compositions.getValue(launcher).singles.getValue(PagesHost.KIND).pagesHostProps().named)
+        val kept = document(kept = true).withScreenContent(launcher, home, SlotContent())
+        assertEquals(SlotContent(), kept.compositions.getValue(launcher).singles.getValue(PagesHost.KIND).screenContent(home))
     }
 
     @Test
     fun `what equals a default is left out of the record, and a record that cannot be read reads as none`() {
         assertEquals(JsonObject(mapOf("start" to JsonPrimitive("home"))), host.withPagesHostProps(PagesHostProps(start = "home")).props)
         assertSame(host, host.withPagesHostProps(PagesHostProps()))
-        val broken = host.copy(props = JsonObject(mapOf("named" to JsonPrimitive(3))))
+        val broken = host.copy(props = JsonObject(mapOf("start" to JsonObject(emptyMap()))))
         assertEquals(PagesHostProps(), broken.pagesHostProps())
     }
 
@@ -88,6 +80,6 @@ class PagesHostRecordTest {
     fun `a composition without a host is left as it is`() {
         val none = Document(start = launcher, compositions = mapOf(launcher to Composition(start = main)))
         assertSame(none, none.withScreenContent(launcher, home, SlotContent()))
-        assertSame(none, none.withScreenNamed(CompositionName("gone"), home, title = "x"))
+        assertSame(none, none.withScreenContent(CompositionName("gone"), home, null))
     }
 }

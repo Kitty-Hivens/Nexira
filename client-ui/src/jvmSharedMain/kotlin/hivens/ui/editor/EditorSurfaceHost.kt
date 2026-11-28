@@ -83,8 +83,6 @@ import hivens.ui.editor.dnd.LocalDropTargetRegistry
 import hivens.ui.editor.dnd.LocalEditFocus
 import hivens.ui.editor.dnd.WidgetKey
 import hivens.ui.editor.palette.WidgetPalettePanel
-import hivens.ui.editor.props.ScreenPropertiesPanel
-import hivens.ui.editor.props.ScreenTarget
 import hivens.ui.editor.props.SurfacePropertiesPanel
 import hivens.ui.editor.props.WidgetModulesPanel
 import hivens.ui.editor.props.WidgetPropPanel
@@ -123,12 +121,9 @@ import hivens.widget.api.SlotChromeModifier
 import hivens.widget.api.UnknownWidgetDecorator
 import hivens.widget.api.WidgetDecorator
 import hivens.widget.api.WidgetDescriptor
-import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenId
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
-import hivens.widget.api.rememberScopedSource
-import hivens.widget.api.valueOrNull
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
@@ -153,7 +148,6 @@ import org.slf4j.LoggerFactory
 private sealed interface Dock {
     data object Palette : Dock
     data class Props(val key: WidgetKey) : Dock
-    data object Screen : Dock
     /** The left rail's selection style, a setting of the person's, opened from the rail's own panel and going back to it. */
     data class RailStyle(val back: Dock) : Dock
     data object Nothing : Dock
@@ -179,7 +173,6 @@ fun EditorSurfaceHost(
     val standard: Document = koinInject()
     val widgetModules: WidgetModules = koinInject()
     val document by store.document.collectAsState()
-    val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty()
     val s = nexiraStrings()
 
     val chromeBounds = remember { ShellChromeBounds() }
@@ -269,16 +262,6 @@ fun EditorSurfaceHost(
     val hostDensity = LocalDensity.current
     val shortWindow by remember { derivedStateOf { with(hostDensity) { hostRect.value.height.toDp() } in 1.dp..SHORT_WINDOW } }
     LaunchedEffect(editing) { if (editing && shortWindow) paletteOpen = false }
-
-    val screenTarget: ScreenTarget? = screens.firstOrNull { it.id == screen }?.let { view ->
-        ScreenTarget(
-            composition = composition,
-            id          = view.id,
-            title       = if (view.owner == null) view.title else "",
-            label       = placeLabel(view.id.value, emptyList(), s),
-            icon        = view.icon.orEmpty(),
-        )
-    }
 
     // The one drop target for the drag under way, worked out once per frame for every widget.
     val liveDocument by rememberUpdatedState(document)
@@ -484,13 +467,6 @@ fun EditorSurfaceHost(
                     action     = if (propsKind == LEFT_RAIL) s.text("navSelectionTitle") to { dock = Dock.RailStyle(back = dock) } else null,
                     modifier   = Modifier.align(Alignment.TopEnd),
                 )
-                ScreenPropertiesPanel(
-                    visible   = arranging && dock == Dock.Screen && screenTarget != null,
-                    spec      = screenTarget,
-                    editor    = editor,
-                    onDismiss = { dock = Dock.Palette },
-                    modifier  = Modifier.align(Alignment.TopEnd),
-                )
                 SurfacePropertiesPanel(
                     visible                = arranging && dock is Dock.RailStyle,
                     title                  = s.text("editorSurfShortLeftRail"),
@@ -500,10 +476,10 @@ fun EditorSurfaceHost(
                     modifier               = Modifier.align(Alignment.TopEnd),
                 )
 
-                if (editing && resetScreenConfirm && screenTarget != null) {
+                if (editing && resetScreenConfirm) {
                     DestructiveConfirmDialog(
                         title        = s.text("editorResetSurfaceTitle"),
-                        body         = s.text("editorResetSurfaceBody", screenTarget.title.ifBlank { screenTarget.label.ifBlank { s.text("screenUntitled") } }),
+                        body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
                         confirmLabel = s.text("editorReset"),
                         dismissLabel = s.text("editorCancel"),
                         onConfirm    = { editor.resetScreen(composition, screen, standard) },
@@ -565,8 +541,6 @@ fun EditorSurfaceHost(
                 onTogglePalette    = { if (dock == Dock.Palette) paletteOpen = !paletteOpen else { dock = Dock.Palette; paletteOpen = true } },
                 previewing         = previewing,
                 onTogglePreview    = { previewing = !previewing },
-                screenOpen         = dock == Dock.Screen,
-                onOpenScreen       = { dock = if (dock == Dock.Screen) Dock.Palette else Dock.Screen },
                 onOpenModules      = { modulesPanelOpen = !modulesPanelOpen },
                 onOpenPresets      = { presetsOpen = true },
                 resetMenuOpen      = resetMenuOpen,
@@ -631,8 +605,6 @@ private fun EditModePill(
     onTogglePalette: () -> Unit,
     previewing: Boolean,
     onTogglePreview: () -> Unit,
-    screenOpen: Boolean,
-    onOpenScreen: () -> Unit,
     onOpenModules: () -> Unit,
     onOpenPresets: () -> Unit,
     resetMenuOpen: Boolean,
@@ -669,8 +641,6 @@ private fun EditModePill(
                 ) {
                     Symbol(icon = NxIcon.Tune, contentDescription = null, tint = NxColor.lead(), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    ToolChip(NxIcon.Settings, s.text("editorScreenSettings"), selected = screenOpen, onClick = onOpenScreen, compact = compact)
-                    Spacer(Modifier.width(4.dp))
                     ToolChip(
                         icon     = if (previewing) NxIcon.VisibilityOff else NxIcon.Visibility,
                         label    = if (previewing) s.text("editorPreviewHidden") else s.text("editorPreview"),
