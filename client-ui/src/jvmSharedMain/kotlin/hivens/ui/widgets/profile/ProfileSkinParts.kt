@@ -37,7 +37,8 @@ import hivens.ui.skin3d.SkinFraming
 import hivens.ui.skin3d.SkinView3D
 import hivens.ui.skin3d.SkinViewState
 import hivens.ui.skin3d.rememberSkinViewState
-import java.io.File
+import hivens.ui.utils.PickedCopies
+import java.nio.file.Path
 import java.util.UUID
 import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
@@ -147,6 +148,8 @@ fun rememberSkinUploader(
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
     val files = rememberScopedCommand(WindowKeys.PickFiles)
+    val dataDir: Path = koinInject()
+    val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
 
     val pick: () -> Unit = pick@{
         // One upload at a time, as the diagnostic bundle's button holds one write:
@@ -157,21 +160,33 @@ fun rememberSkinUploader(
         scope.launch {
             val request = FileRequest(title = s.text("profileUploadSkin"), extensions = listOf("png"))
             val picked = pickFiles(files, request).getOrNull()?.firstOrNull()
-            val file = picked?.path?.let { File(it) }
             val uploads = level?.find(AccountKeys.SkinUploads)?.state
-            if (file != null && status != UploadStatus.Loading && upload != null && uploads != null) {
+            if (picked != null && status != UploadStatus.Loading && upload != null && uploads != null) {
                 status = UploadStatus.Loading
+                // The upload reads the file by its path, so a file with no path is
+                // copied first, and the copy goes once the upload has ended.
+                val local = copies.onDisk(listOf(picked))
+                val path = local.paths.firstOrNull()
+                if (path == null) {
+                    local.discard()
+                    status = UploadStatus.Error(s.text("profileUploadError", s.text("loginErrorGeneric")))
+                    return@launch
+                }
                 val ticket = UUID.randomUUID().toString()
-                upload(SkinUpload(providerKey, file.path, cape = false, ticket = ticket, asSignedIn = asSignedIn))
+                upload(SkinUpload(providerKey, path.toString(), cape = false, ticket = ticket, asSignedIn = asSignedIn))
                 uploadScope.launch {
-                    status = when (val outcome = uploads.outcomeOf(providerKey, ticket)) {
-                        SkinUploadStatus.Done -> {
-                            skinManager.invalidate(playerName)
-                            onSkinChanged()
-                            UploadStatus.Success(s.text("profileUploadSuccess"))
+                    try {
+                        status = when (val outcome = uploads.outcomeOf(providerKey, ticket)) {
+                            SkinUploadStatus.Done -> {
+                                skinManager.invalidate(playerName)
+                                onSkinChanged()
+                                UploadStatus.Success(s.text("profileUploadSuccess"))
+                            }
+                            is SkinUploadStatus.Failed -> UploadStatus.Error(s.text("profileUploadError", outcome.message ?: s.text("loginErrorGeneric")))
+                            SkinUploadStatus.Uploading -> UploadStatus.Loading
                         }
-                        is SkinUploadStatus.Failed -> UploadStatus.Error(s.text("profileUploadError", outcome.message ?: s.text("loginErrorGeneric")))
-                        SkinUploadStatus.Uploading -> UploadStatus.Loading
+                    } finally {
+                        local.discard()
                     }
                 }
             }

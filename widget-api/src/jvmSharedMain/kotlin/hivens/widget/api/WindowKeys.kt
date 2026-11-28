@@ -129,12 +129,47 @@ interface PickedFile {
     fun openStream(): InputStream
 }
 
-/** A [FileRequest] on its way to the window, and where the answer goes: what was picked, empty for a cancel, or why the dialog did not open. */
-class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) -> Unit)
+/**
+ * A [FileRequest] on its way to the window, and where the answer goes: what was picked, empty for a cancel, or why the
+ * dialog did not open. The window learns through [onCancel] that the caller stopped waiting.
+ */
+class FilePick(val request: FileRequest, val answer: (Result<List<PickedFile>>) -> Unit) {
+    private val lock = Any()
+    private var cancelled = false
+    private val onCancelled = ArrayList<() -> Unit>(1)
+
+    /**
+     * Runs [action] once the caller stops waiting for the answer, the page that asked having gone, or at once where it
+     * already has. A window takes its dialog back then, as it does when the window itself goes. A caller that got its
+     * answer is done waiting, and [action] never runs for it.
+     */
+    fun onCancel(action: () -> Unit) {
+        val now = synchronized(lock) {
+            if (!cancelled) onCancelled += action
+            cancelled
+        }
+        if (now) action()
+    }
+
+    /** What [pickFiles] calls when its caller is cancelled. */
+    internal fun cancel() {
+        val actions = synchronized(lock) {
+            if (cancelled) return
+            cancelled = true
+            onCancelled.toList().also { onCancelled.clear() }
+        }
+        actions.forEach { it() }
+    }
+}
 
 /**
  * Asks the person through [pick], the window's [WindowKeys.PickFiles], and answers what they picked: empty where they
- * cancelled or the window that opened the dialog went, a failure where the dialog could not open.
+ * cancelled or the window that opened the dialog went, a failure where the dialog could not open. Cancelling the caller
+ * cancels the dialog's wait through [FilePick.onCancel].
  */
 suspend fun pickFiles(pick: (FilePick) -> Unit, request: FileRequest): Result<List<PickedFile>> =
-    suspendCancellableCoroutine { continuation -> pick(FilePick(request) { if (continuation.isActive) continuation.resume(it) }) }
+    suspendCancellableCoroutine { continuation ->
+        val filePick = FilePick(request) { if (continuation.isActive) continuation.resume(it) }
+        continuation.invokeOnCancellation { filePick.cancel() }
+        pick(filePick)
+    }

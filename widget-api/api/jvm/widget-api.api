@@ -126,6 +126,7 @@ public final class hivens/widget/api/FilePick {
 	public fun <init> (Lhivens/widget/api/FileRequest;Lkotlin/jvm/functions/Function1;)V
 	public final fun getAnswer ()Lkotlin/jvm/functions/Function1;
 	public final fun getRequest ()Lhivens/widget/api/FileRequest;
+	public final fun onCancel (Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class hivens/widget/api/FileRequest {

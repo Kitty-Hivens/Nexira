@@ -40,6 +40,7 @@ import hivens.launcher.launch.LauncherController
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.sources.EngineSources
+import hivens.ui.utils.PickedCopies
 import hivens.widget.api.FilePick
 import hivens.widget.api.FileRequest
 import hivens.widget.api.pickFiles
@@ -56,7 +57,6 @@ import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.security.MessageDigest
 
 internal enum class ContentFilter(val kind: ContentKind?) {
@@ -136,6 +136,8 @@ internal class ContentTabState(
      * when the tab goes; what it has already told the disk to do may not.
      */
     private val writeScope: CoroutineScope,
+    /** Where a picked file with no path is copied before it is added. */
+    private val copies: PickedCopies,
 ) {
     /**
      * The record this tab is looking at. It is rewritten under the tab -- an
@@ -696,7 +698,7 @@ internal class ContentTabState(
      * offers none, and then nothing happens. The answer is awaited on the screen's
      * scope, so files picked after the tab has gone are not added. Once files are
      * chosen, the copy is the disk's business and runs to the end wherever the reader
-     * goes.
+     * goes, and so does the copy [copies] first makes of a file handed over without a path.
      */
     fun addFiles(pick: ((FilePick) -> Unit)?, title: String) {
         pick ?: return
@@ -704,10 +706,15 @@ internal class ContentTabState(
             val kind = filter.kind ?: ContentKind.Mod
             val extensions = if (kind == ContentKind.Mod) listOf("jar") else listOf("zip")
             val picked = pickFiles(pick, FileRequest(title = title, extensions = extensions, multiple = true)).getOrNull()
-            val sources = picked.orEmpty().mapNotNull { it.path?.let(Paths::get) }
-            if (sources.isEmpty()) return@launch
+            if (picked.isNullOrEmpty()) return@launch
             writeScope.launch {
-                manager.addFiles(instanceDir, kind, sources)
+                val sources = copies.onDisk(picked)
+                try {
+                    if (sources.paths.isEmpty()) return@launch
+                    manager.addFiles(instanceDir, kind, sources.paths)
+                } finally {
+                    sources.discard()
+                }
                 rescan()
             }
         }
@@ -1009,6 +1016,7 @@ internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
             icons        = icons,
             scope        = scope,
             writeScope   = writeScope,
+            copies       = PickedCopies.scratch(paths.dataDir),
         )
     }
     // Keyed on the record, not on its id: the tab keeps its scan, its icons and
