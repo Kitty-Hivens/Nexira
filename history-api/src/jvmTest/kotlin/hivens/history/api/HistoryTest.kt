@@ -169,8 +169,11 @@ class HistoryTest {
         assertEquals(setOf(home, browse), history.section(browse).reachable.map { it.screen }.toSet())
     }
 
+    // The history takes in what the page shown rewrote, so back finds it when it returns to the page.
+    private fun History.rewrite(values: Map<String, JsonElement?>) = adopt(current.rewritten(values))
+
     @Test
-    fun `a page rewrites its values and stays the page it was`() {
+    fun `a page that rewrote its values is taken in and stays the page it was`() {
         val opened = History(home).show(pack, id("a"))
         val noted = opened.rewrite(mapOf("pack.settings" to JsonPrimitive("Version")))
         assertEquals(opened.current.page, noted.current.page)
@@ -184,7 +187,14 @@ class HistoryTest {
     }
 
     @Test
-    fun `rewriting keeps the way forward`() {
+    fun `another page than the one shown is not taken in`() {
+        val history = History(home).show(pack, id("a"))
+        assertSame(history, history.adopt(HistoryEntry(pack, id("b"))))
+        assertSame(history, history.adopt(HistoryEntry(library)))
+    }
+
+    @Test
+    fun `taking in keeps the way forward`() {
         val history = History(home).show(library).back().rewrite(mapOf("x" to JsonPrimitive(1)))
         assertTrue(history.canGoForward)
     }

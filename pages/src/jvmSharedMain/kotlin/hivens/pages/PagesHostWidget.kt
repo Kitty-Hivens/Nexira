@@ -36,9 +36,8 @@ import hivens.widget.model.WidgetInstance
  * The page shown, drawn with the swap between pages. Each screen's content stands in this widget's slot named by the
  * screen's id, and a screen a module brought that the slot holds nothing for is drawn with the module's widget. Each
  * page is drawn on a level of its own and with its own saved state, kept while the page can still be brought back
- * ([PagesKeys.Kept]), so a scroll or an open tab is where it was left.
- *
- * Nothing is shown before a page is: where nothing says what is shown it draws the screen the composition starts on.
+ * ([PagesKeys.Kept]), so a scroll or an open tab is where it was left. Where nothing says which pages can, only the
+ * page shown is kept.
  */
 @Widget(
     id          = "pages.host",
@@ -49,9 +48,7 @@ import hivens.widget.model.WidgetInstance
 )
 @Composable
 fun PagesHostWidget(instance: WidgetInstance) {
-    val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()
-    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
-    val entry = shown ?: start?.let { HistoryEntry(it) } ?: return
+    val entry = rememberScopedSource(PagesKeys.Shown).valueOrNull() ?: return
     val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty()
     val kept = rememberScopedSource(PagesKeys.Kept).valueOrNull()
     val retention = rememberSaveableStateHolder()

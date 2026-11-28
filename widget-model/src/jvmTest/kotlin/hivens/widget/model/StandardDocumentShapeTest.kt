@@ -60,7 +60,8 @@ class StandardDocumentShapeTest {
     }
 
     @Test
-    fun `the history module is among the modules, so the pages are shown and remembered`() {
+    fun `the pages and history modules are among the modules, so the pages are shown and back leads somewhere`() {
+        assertTrue("nexira.pages" in document.modules)
         assertTrue("nexira.history" in document.modules)
     }
 

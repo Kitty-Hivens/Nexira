@@ -14,5 +14,5 @@ object PagesApi {
     const val ID: String = "nexira.pages"
 
     /** The version of this API. A minor step only adds, a major step removes or changes a key or a value type. */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

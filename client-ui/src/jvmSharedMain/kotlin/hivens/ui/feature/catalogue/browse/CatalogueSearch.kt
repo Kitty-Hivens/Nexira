@@ -69,7 +69,7 @@ val LocalCatalogueSearch: ProvidableCompositionLocal<CatalogueSearch?> = composi
  * showed chosen in the wrong group.
  */
 @Composable
-fun rememberShellCatalogueSearch(current: HistoryEntry, show: (Show) -> Unit): CatalogueSearch? {
+fun rememberShellCatalogueSearch(current: HistoryEntry?, show: (Show) -> Unit): CatalogueSearch? {
     val searchFor = rememberScopedCommand(CatalogueKeys.SearchFor) ?: return null
     val loadTags = rememberScopedCommand(CatalogueKeys.LoadTags)
     val tags = LocalScope.current?.find(CatalogueKeys.Tags)?.state
@@ -109,7 +109,7 @@ internal suspend fun searchFromTag(
     tag: ProjectTag,
     packId: String?,
     known: suspend (ProjectTag) -> CatalogueTags?,
-    current: () -> HistoryEntry,
+    current: () -> HistoryEntry?,
     show: (Show) -> Unit,
     search: (TagSearch) -> Unit,
 ) {

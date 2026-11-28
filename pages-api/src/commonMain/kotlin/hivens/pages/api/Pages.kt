@@ -28,6 +28,17 @@ data class HistoryEntry(
      * order the values were given in does not matter, at any depth.
      */
     val page: String get() = if (opened.isEmpty()) screen.value else "${screen.value}${ordered(opened)}"
+
+    /**
+     * This entry with values rewritten, for a page noting what it wants to find when it is brought back: each id in
+     * [values] gets its value, and one with null is taken out. The page stays the one it was, and an entry nothing
+     * changed in is this one.
+     */
+    fun rewritten(values: Map<String, JsonElement?>): HistoryEntry {
+        val next = LinkedHashMap(this.values)
+        values.forEach { (id, value) -> if (value == null) next.remove(id) else next[id] = value }
+        return if (next == this.values) this else copy(values = next)
+    }
 }
 
 /** [values] with every object's keys sorted, at any depth, so equal values read the same. */
@@ -54,4 +65,14 @@ data class Show(
     val screen: ScreenId,
     val values: Map<String, JsonElement> = emptyMap(),
     val over: ScreenId? = null,
+)
+
+/**
+ * A page [PagesKeys.Show] opened, as [PagesKeys.Opened] hears of it: what was asked for, and the page shown before as it
+ * stood when it was left, the values it rewrote included, or null where nothing was.
+ */
+@Serializable
+data class Opening(
+    val show: Show,
+    val left: HistoryEntry?,
 )

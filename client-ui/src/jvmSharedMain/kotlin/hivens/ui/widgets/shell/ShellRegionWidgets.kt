@@ -225,6 +225,7 @@ fun ShellLeftRegion(instance: WidgetInstance) {
     }
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
+    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
     // Asks first, through the window's sign-out question.
     val signOut = rememberSignOutRequest()
     Row(Modifier.fillMaxHeight()) {
@@ -250,7 +251,7 @@ fun ShellLeftRegion(instance: WidgetInstance) {
             AppSidebar(
                 instance        = instance,
                 isAuthenticated = appState is SessionState.SignedIn && signOut != null,
-                onSection       = { show(LauncherScreens.section(it)) },
+                onSection       = { show(LauncherScreens.section(it, start)) },
                 onLogout        = signOut ?: {},
                 modifier        = Modifier.fillMaxSize().padding(start = edge.start, bottom = edge.bottom),
             )

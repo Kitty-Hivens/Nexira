@@ -13,6 +13,7 @@ public final class hivens/pages/api/HistoryEntry {
 	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
 	public final fun getValues ()Ljava/util/Map;
 	public fun hashCode ()I
+	public final fun rewritten (Ljava/util/Map;)Lhivens/pages/api/HistoryEntry;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -28,6 +29,35 @@ public final synthetic class hivens/pages/api/HistoryEntry$$serializer : kotlinx
 }
 
 public final class hivens/pages/api/HistoryEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/pages/api/Opening {
+	public static final field Companion Lhivens/pages/api/Opening$Companion;
+	public fun <init> (Lhivens/pages/api/Show;Lhivens/pages/api/HistoryEntry;)V
+	public final fun component1 ()Lhivens/pages/api/Show;
+	public final fun component2 ()Lhivens/pages/api/HistoryEntry;
+	public final fun copy (Lhivens/pages/api/Show;Lhivens/pages/api/HistoryEntry;)Lhivens/pages/api/Opening;
+	public static synthetic fun copy$default (Lhivens/pages/api/Opening;Lhivens/pages/api/Show;Lhivens/pages/api/HistoryEntry;ILjava/lang/Object;)Lhivens/pages/api/Opening;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeft ()Lhivens/pages/api/HistoryEntry;
+	public final fun getShow ()Lhivens/pages/api/Show;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class hivens/pages/api/Opening$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lhivens/pages/api/Opening$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/pages/api/Opening;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/pages/api/Opening;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/pages/api/Opening$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -110,6 +140,10 @@ public final class hivens/pages/api/PagesHostRecordKt {
 public final class hivens/pages/api/PagesKeys {
 	public static final field INSTANCE Lhivens/pages/api/PagesKeys;
 	public final fun getKept ()Lhivens/widget/model/SourceKey;
+	public final fun getOpened ()Lhivens/widget/model/CommandKey;
+	public final fun getPresent ()Lhivens/widget/model/CommandKey;
+	public final fun getResume ()Lhivens/widget/model/SourceKey;
+	public final fun getRewrite ()Lhivens/widget/model/CommandKey;
 	public final fun getScreens ()Lhivens/widget/model/SourceKey;
 	public final fun getShow ()Lhivens/widget/model/CommandKey;
 	public final fun getShown ()Lhivens/widget/model/SourceKey;

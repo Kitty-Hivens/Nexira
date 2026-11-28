@@ -67,7 +67,7 @@ class ThumbButtonsTest {
         assertEquals(listOf(HistoryEntry(LauncherScreens.Home)), nav.now.entries)
         assertEquals(1, nav.now.backsAtRoot)
 
-        nav.show(LauncherScreens.section(LauncherScreens.Library))
+        nav.show(LauncherScreens.section(LauncherScreens.Library, LauncherScreens.Home))
         thumbBack(layers, nav.back)
         assertEquals(HistoryEntry(LauncherScreens.Home), nav.now.current, "back from a rail section comes home")
         assertEquals(1, nav.now.backsAtRoot)

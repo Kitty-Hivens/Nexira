@@ -136,7 +136,7 @@ fun PackScreenWidget() {
     val pack = pageValue(PackPages.Pack) ?: return
     val settings = pageValue(PackSettingsPage)
     val show = rememberShow()
-    val rewrite = rememberScopedCommand(HistoryKeys.Rewrite)
+    val rewrite = rememberScopedCommand(PagesKeys.Rewrite)
     // Aims the window's browse at the pack, where a catalogue module answers it.
     val aim = rememberScopedCommand(CatalogueKeys.Aim)
     PackDetailScreen(

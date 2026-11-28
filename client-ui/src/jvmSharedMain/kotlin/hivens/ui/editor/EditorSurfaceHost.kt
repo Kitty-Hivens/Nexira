@@ -167,8 +167,8 @@ private val LEFT_RAIL = WidgetKind("appshell.region.left")
 @Composable
 fun EditorSurfaceHost(
     composition: CompositionName,
-    /** The screen the pages host shows, the one a reset of the screen is about. */
-    screen: ScreenId,
+    /** The screen the pages host shows, the one a reset of the screen is about, or null where no pages are shown. */
+    screen: ScreenId?,
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
     content: @Composable () -> Unit,
@@ -486,7 +486,7 @@ fun EditorSurfaceHost(
                     modifier               = Modifier.align(Alignment.TopEnd),
                 )
 
-                if (editing && resetScreenConfirm) {
+                if (editing && resetScreenConfirm && screen != null) {
                     DestructiveConfirmDialog(
                         title        = s.text("editorResetSurfaceTitle"),
                         body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
@@ -555,7 +555,7 @@ fun EditorSurfaceHost(
                 onOpenPresets      = { presetsOpen = true },
                 resetMenuOpen      = resetMenuOpen,
                 onResetMenu        = { resetMenuOpen = it },
-                onResetScreen      = { resetScreenConfirm = true },
+                onResetScreen      = if (screen == null) null else { { resetScreenConfirm = true } },
                 onResetAll         = { resetAllConfirm = true },
                 ownDocument        = store.own.collectAsState().value,
                 onBackToStandard   = { standardConfirm = true },
@@ -627,7 +627,8 @@ private fun EditModePill(
     onOpenPresets: () -> Unit,
     resetMenuOpen: Boolean,
     onResetMenu: (Boolean) -> Unit,
-    onResetScreen: () -> Unit,
+    /** Asks to reset the screen shown, or null where no screen is. */
+    onResetScreen: (() -> Unit)?,
     onResetAll: () -> Unit,
     /** Whether the person keeps a document of their own, the only case going back to the standard one means anything. */
     ownDocument: Boolean,
@@ -706,7 +707,7 @@ private fun EditModePill(
                             compact     = compact,
                         )
                         NxContextMenu(expanded = resetMenuOpen, onDismissRequest = { onResetMenu(false) }) {
-                            NxMenuItem(s.text("editorScreenSettings")) { onResetMenu(false); onResetScreen() }
+                            if (onResetScreen != null) NxMenuItem(s.text("editorScreenSettings")) { onResetMenu(false); onResetScreen() }
                             NxMenuItem(s.text("editorResetAll")) { onResetMenu(false); onResetAll() }
                             if (ownDocument) NxMenuItem(s.text("editorBackToStandard")) { onResetMenu(false); onBackToStandard() }
                         }

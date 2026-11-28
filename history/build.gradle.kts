@@ -7,10 +7,10 @@ plugins {
 }
 
 // The history module: keeps where the pages each composition showed have been, answers the
-// keys :history-api names and the pages API's show, and steps back off what the interface
-// may have crashed on. It brings its keys through the widget kernel's key contribution, the
-// way a module jar does, so a document that does not name it has no history: its
-// compositions stay on the configs they start on. Compiled into the application for now and
+// keys :history-api names, hears of every page the pages module opens and brings older ones
+// back, and steps back off what the interface may have crashed on. It brings its keys through
+// the widget kernel's key contribution, the way a module jar does, so a document that does
+// not name it has no history: its pages are shown with no way back. Compiled into the application for now and
 // handed to the host as a CompiledModule. It knows the kernel and the two APIs and nothing
 // of the launcher.
 kotlin {
@@ -45,6 +45,8 @@ kotlin {
 
         getByName("jvmTest") {
             dependencies {
+                // The pages module the history works on top of, as a composition has it.
+                implementation(project(":pages"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
             }

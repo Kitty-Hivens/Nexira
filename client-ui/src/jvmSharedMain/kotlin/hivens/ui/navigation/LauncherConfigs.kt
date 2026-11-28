@@ -60,8 +60,11 @@ object LauncherScreens {
         Pack, PackVersions, CataloguePack, Project, Build,
     )
 
-    /** [screen] the way an entry of a rail opens it: over home, so back from it comes home. */
-    fun section(screen: ScreenId): Show = Show(screen, over = Home)
+    /**
+     * [screen] the way an entry of a rail opens it: over [start], the screen the composition starts on, so back from
+     * it comes there and sections do not pile up. On top of what is shown where nothing says which screen that is.
+     */
+    fun section(screen: ScreenId, start: ScreenId?): Show = Show(screen, over = start)
 
     fun pack(id: String): Show = Show(Pack, mapOf(PackPages.Pack.of(id)))
 

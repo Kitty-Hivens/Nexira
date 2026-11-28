@@ -10,21 +10,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.serialization.json.JsonElement
 
 /**
- * A composition's history as it is [now]. What each move does is [History]'s. [root] is what it starts with, and what
- * it starts over with when nothing in it exists any more. Moved from any thread.
+ * A composition's history as it is [now]. What each move does is [History]'s. Its root is what it starts with, and
+ * what it starts over with when nothing in it exists any more, and follows the screen the composition starts on. Moved
+ * from any thread.
  */
-class CompositionHistory internal constructor(private val root: ScreenId) {
+class CompositionHistory internal constructor(root: ScreenId) {
+    @Volatile
+    private var root: ScreenId = root
+
     private val state = MutableStateFlow(History(root))
 
     val now: StateFlow<History> = state.asStateFlow()
 
-    /** Shows what [show] asks for, where [has] says the composition has its screen. */
-    fun show(show: Show, has: (ScreenId) -> Boolean = { true }) {
-        if (has(show.screen)) state.update { it.show(show) }
-    }
+    fun show(show: Show) = state.update { it.show(show) }
 
     fun back() = state.update { it.back() }
 
@@ -32,10 +32,19 @@ class CompositionHistory internal constructor(private val root: ScreenId) {
 
     fun backTo(entry: HistoryEntry) = state.update { it.backTo(entry) }
 
-    fun rewrite(values: Map<String, JsonElement?>) = state.update { it.rewrite(values) }
+    /** The entry shown as [entry] has it, see [History.adopt]. */
+    fun adopt(entry: HistoryEntry) = state.update { it.adopt(entry) }
 
     /** Drops every entry [keep] refuses, see [History.retain]. */
     fun retain(keep: (HistoryEntry) -> Boolean) = state.update { it.retain(root, keep) }
+
+    /**
+     * Follows the screen the composition starts on: [start] becomes what the history starts over with. Where it
+     * stands it stays, as the page shown does where nothing keeps a history.
+     */
+    fun follow(start: ScreenId) {
+        root = start
+    }
 }
 
 /**

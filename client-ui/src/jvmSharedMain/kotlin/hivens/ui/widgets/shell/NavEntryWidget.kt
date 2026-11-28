@@ -44,8 +44,8 @@ import kotlinx.serialization.Serializable
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
-import hivens.history.api.HistoryKeys
 import hivens.pages.api.PagesKeys
+import hivens.pages.api.ScreenId
 
 // One configurable nav-rail item. `target` selects what the item does --
 // a screen navigation, the console-window toggle, or logout. The whole
@@ -76,21 +76,23 @@ private val SETTINGS_CONFIGS = setOf(LauncherScreens.Settings, LauncherScreens.T
     id = "nav.entry",
     displayName = "widget.nav.entry",
     propsClass = NavEntryProps::class,
-    needs = ["nav.state", "nav.show", "console.visible", "console.visible.set"],
+    needs = ["pages.shown", "nav.show", "console.visible", "console.visible.set"],
 )
 @Composable
 fun NavEntry(instance: WidgetInstance) {
     val p = instance.rememberProps<NavEntryProps>()
-    val entry = rememberScopedSource(HistoryKeys.History).valueOrNull()?.current ?: return
+    val entry = rememberScopedSource(PagesKeys.Shown).valueOrNull() ?: return
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
+    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
     val config = entry.screen
+    fun section(screen: ScreenId) = show(LauncherScreens.section(screen, start))
 
     when (p.target) {
         NavTarget.Home -> NavSlot(
             icon         = NxIcon.Home,
             outlineSwap  = true,
             active       = config == LauncherScreens.Home,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Home)) },
+            onClick      = { section(LauncherScreens.Home) },
         )
         NavTarget.Library -> NavSlot(
             icon         = NxIcon.Star,
@@ -99,7 +101,7 @@ fun NavEntry(instance: WidgetInstance) {
             // from a pack's content tab, so the rail went dark the moment a reader
             // followed a mod out of the pack they were standing in.
             active       = config in LIBRARY_CONFIGS,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Library)) },
+            onClick      = { section(LauncherScreens.Library) },
         )
         NavTarget.Browse -> NavSlot(
             icon         = NxIcon.Search,
@@ -107,31 +109,31 @@ fun NavEntry(instance: WidgetInstance) {
             // Not from inside a pack: that browse is the pack's, and the catalogue's own is another page.
             active       = config == LauncherScreens.CataloguePack ||
                 (config == LauncherScreens.Browse && CataloguePages.Into.id !in entry.opened),
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Browse)) },
+            onClick      = { section(LauncherScreens.Browse) },
         )
         NavTarget.Profile -> NavSlot(
             icon         = NxIcon.Person,
             outlineSwap  = true,
             active       = config == LauncherScreens.Profile,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Profile)) },
+            onClick      = { section(LauncherScreens.Profile) },
         )
         NavTarget.Wardrobe -> NavSlot(
             icon         = NxIcon.Palette,
             outlineSwap  = true,
             active       = config == LauncherScreens.Wardrobe,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Wardrobe)) },
+            onClick      = { section(LauncherScreens.Wardrobe) },
         )
         NavTarget.Settings -> NavSlot(
             icon         = NxIcon.Settings,
             outlineSwap  = true,
             active       = config in SETTINGS_CONFIGS,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.Settings)) },
+            onClick      = { section(LauncherScreens.Settings) },
         )
         NavTarget.About -> NavSlot(
             icon         = NxIcon.Info,
             outlineSwap  = true,
             active       = config == LauncherScreens.About,
-            onClick      = { show(LauncherScreens.section(LauncherScreens.About)) },
+            onClick      = { section(LauncherScreens.About) },
         )
         NavTarget.Console -> {
             val visible = rememberScopedSource(Sources.ConsoleVisible).valueOrNull() ?: return

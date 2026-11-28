@@ -22,7 +22,6 @@ import hivens.ui.customization.CustomizationSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.layout.DocumentStore
 import hivens.ui.navigation.LauncherConfigs
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.NavRequests
 import hivens.config.Branding
 import hivens.ui.i18n.nexiraStrings
@@ -87,8 +86,8 @@ internal expect fun OwnedWindows(document: Document, windows: CompositionWindows
 internal expect fun ComponentRegistry.Builder.addPlatformDecoders()
 
 /**
- * The launcher's interface inside one window: its composition level, the history,
- * the wallpaper and the layout.
+ * The launcher's interface inside one window: its composition level, the back and
+ * forward inputs, the wallpaper and the layout.
  *
  * The composition's level is made here, around everything it draws. How it looks is
  * read through the sources like any widget reads it, and what the wallpaper shows is
@@ -184,18 +183,17 @@ fun AppRoot(
     val widgetLabels = remember(widgetModules) { WidgetLabels { widgetModules[it] } }
     // The composition's level, around everything it draws, the editor included.
     ChildLevel(ScopeLevel.Composition) {
-    // Where the composition has been, from where the document starts it, as the history
-    // module keeps it for the run: an interface that starts over goes on from where it was.
+    // What the document says of the composition, which the pages module starts it from and
+    // the history module keeps its history by for the run.
     ProvideCompositionFacts(LauncherConfigs.Composition, document)
-    val (history, show) = rememberCompositionHistory(LauncherScreens.Home)
+    val show = rememberShow()
     val back = rememberScopedCommand(HistoryKeys.Back)
     val forward = rememberScopedCommand(HistoryKeys.Forward)
     NavigationInputs(back = { back?.invoke(Unit) }, forward = { forward?.invoke(Unit) })
-    // Out-of-composition navigation requests (notification actions, drivers) land in the
-    // same history the buttons above drive.
-    val latestShow by rememberUpdatedState(show)
+    // Out-of-composition navigation requests (notification actions, drivers) show their
+    // pages the way the buttons of the interface do.
     LaunchedEffect(navRequests) {
-        navRequests.requests.collect { latestShow(it) }
+        navRequests.requests.collect { show(it) }
     }
     CompositionLocalProvider(LocalWidgetLabels provides widgetLabels) {
     ScreenEffectHost(
@@ -244,8 +242,6 @@ fun AppRoot(
           )
 
           AppLayout(
-              history                = history,
-              show                   = show,
               backgroundSettings     = backgroundSettings,
               customization          = customization,
               onCustomizationChanged = onCustomizationChanged,

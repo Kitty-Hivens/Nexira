@@ -23,7 +23,6 @@ import kotlin.io.path.readBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import hivens.history.api.HistoryApi
 import hivens.pages.api.PagesApi
 import hivens.ui.screens.LauncherScreensModule
 
@@ -84,12 +83,13 @@ class ModuleRequirementsTest {
         assertEquals(setOf(I18nApi.ID, AccountsApi.ID), brought)
     }
 
-    // A document of a person's own keeps the modules it was written with, so one written before the history was a
-    // module names none, and the rail, the breadcrumb and the home page would draw nothing in it.
+    // A document of a person's own keeps the modules it was written with, so one written before the pages were a module
+    // names none, and would show none of the launcher's screens. The history is not forced: without it the pages are
+    // shown with no way back.
     @Test
     fun `what the built-in widgets require is brought in whatever the document names`() {
         assertEquals(
-            setOf(HistoryApi.ID, PagesApi.ID, LauncherScreensModule.ID),
+            setOf(PagesApi.ID, LauncherScreensModule.ID),
             broughtIn(emptySet(), CompiledModules, builtInRequire = BuiltInWidgetsRequire),
         )
     }
