@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -325,14 +325,14 @@ private fun SheetHeader(
     ) {
         HeaderAvatar(pack)
         Column(Modifier.weight(1f)) {
-            Text(
+            NxText(
                 s.text("packSettingsTitle"),
                 style = NxType.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = NxInk.main,
                 maxLines = 1,
             )
-            Text(
+            NxText(
                 listOfNotNull(pack.displayName, pack.cachedManifest?.let { runtimeLine(it, s) }).joinToString(" · "),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -391,7 +391,7 @@ private fun HeaderAvatar(pack: PackInstance) {
         loading            = { Box(Modifier.fillMaxSize().background(fallbackTint)) },
         error              = {
             Box(Modifier.fillMaxSize().background(fallbackTint), contentAlignment = Alignment.Center) {
-                Text(initials, color = Color.White, style = NxType.labelLarge, fontWeight = FontWeight.Bold)
+                NxText(initials, color = Color.White, style = NxType.labelLarge, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -414,7 +414,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
                 val measured = phase.total > 0
                 NxProgressBar(if (measured) phase.current.toFloat() / phase.total else null, Modifier.width(140.dp))
                 if (measured) {
-                    Text(
+                    NxText(
                         text     = when (operation.kind) {
                             PackOperationKind.Update -> s.text("packVersionsApplying", phase.current, phase.total, phase.path)
                             PackOperationKind.Repair -> s.text("packSettingsRepairProgress", phase.current, phase.total, phase.path)
@@ -427,7 +427,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
                     )
                 }
             }
-            phase is PackOperationPhase.Updated -> Text(
+            phase is PackOperationPhase.Updated -> NxText(
                 text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
                 style = NxType.labelSmall,
                 color = NxColor.status(Status.Success),
@@ -436,7 +436,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
             // instance is short of a file the pack names either way, and saying so
             // in the same green as "all intact" is what let a half-finished repair
             // read as a finished one.
-            phase is PackOperationPhase.Repaired && phase.failed.isNotEmpty() -> Text(
+            phase is PackOperationPhase.Repaired && phase.failed.isNotEmpty() -> NxText(
                 text  = s.text("packSettingsRepairIncomplete", 
                     phase.checked,
                     phase.repaired,
@@ -448,7 +448,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            phase is PackOperationPhase.Repaired -> Text(
+            phase is PackOperationPhase.Repaired -> NxText(
                 text  = s.text("packSettingsRepairDone", phase.checked, phase.repaired),
                 style = NxType.labelSmall,
                 color = NxColor.status(Status.Success),
@@ -464,7 +464,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
 
 @Composable
 private fun FooterError(text: String) {
-    Text(
+    NxText(
         text     = text,
         style    = NxType.labelSmall,
         color    = NxColor.status(Status.Error),

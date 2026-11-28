@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -216,7 +216,7 @@ fun SkinControls(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SkinUploadStatusLine(uploader.status)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = uploader.pick) { Text(s.text("profileUploadSkin")) }
+            OutlinedButton(onClick = uploader.pick) { NxText(s.text("profileUploadSkin")) }
             IconButton(onClick = uploader.refresh) {
                 Symbol(NxIcon.Refresh, s.text("profileRefresh"), tint = NxInk.quiet)
             }
@@ -237,7 +237,7 @@ fun SkinUploadStatusLine(status: UploadStatus) {
 
 @Composable
 private fun StatusLine(text: String, color: Color) {
-    Text(
+    NxText(
         text = text,
         color = color,
         style = NxType.bodySmall,

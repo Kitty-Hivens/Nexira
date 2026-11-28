@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
@@ -28,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -132,7 +132,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
+                    NxText(
                         s.text("installDialogTitle"),
                         style = NxType.titleLarge,
                         color = NxInk.main,
@@ -172,7 +172,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                 ) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(
+                    NxText(
                         model.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
                         style = NxType.bodyMedium,
                         color = NxInk.quiet,
@@ -211,13 +211,13 @@ private fun SubjectBlock(subject: InstallSubject) {
             AsyncImage(model = subject.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(shape))
         } else {
             Box(Modifier.size(56.dp).clip(shape).background(decorativeColor(subject.title)), contentAlignment = Alignment.Center) {
-                Text(subject.title.firstOrNull()?.uppercase() ?: "?", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                NxText(subject.title.firstOrNull()?.uppercase() ?: "?", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NxText(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subject.author.isNotBlank()) {
-                Text(s.text("browseByAuthor", subject.author), style = NxType.bodySmall, color = NxInk.quiet, maxLines = 1)
+                NxText(s.text("browseByAuthor", subject.author), style = NxType.bodySmall, color = NxInk.quiet, maxLines = 1)
             }
         }
     }
@@ -404,7 +404,7 @@ private fun CandidateRow(
         ) {
             PackMark(candidate.packId, candidate.name, 32.dp, dimmed = dim)
             Column(Modifier.weight(1f)) {
-                Text(
+                NxText(
                     candidate.name,
                     style = NxType.bodyMedium,
                     color = if (dim) NxInk.quiet else NxInk.main,
@@ -416,7 +416,7 @@ private fun CandidateRow(
                 val note = (state as? CandidateState.Failed)?.problem?.label(s)
                     ?: missing?.let { s.text("modPageInstallMissing", it) }
                     ?: unfitReason(verdict, s)
-                Text(
+                NxText(
                     note ?: runtimeLabel(candidate.mcVersion, candidate.loader),
                     style = NxType.labelMedium,
                     color = when {
@@ -460,7 +460,7 @@ private fun Note(text: String, retry: (() -> Unit)? = null) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Text(text, style = NxType.bodyMedium, color = NxInk.quiet)
+        NxText(text, style = NxType.bodyMedium, color = NxInk.quiet)
         retry?.let { NxButton(label = s.text("browseRetry"), onClick = it, style = NxButtonStyle.Secondary, icon = NxIcon.Refresh, compact = true) }
     }
 }
@@ -511,7 +511,7 @@ private fun NewPack(model: InstallDialogModel) {
                 )
                 Spacer(Modifier.weight(1f))
                 if (state is NewPackState.Failed) {
-                    Text(
+                    NxText(
                         state.message.ifBlank { s.text("contentInstallFailed") },
                         style = NxType.labelMedium,
                         color = NxColor.status(Status.Error),
@@ -538,9 +538,9 @@ private fun NewPack(model: InstallDialogModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 Symbol(NxIcon.CheckCircle, contentDescription = null, tint = NxColor.lead(), size = 40.dp)
-                Text(s.text("installDialogDone", state.packName), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                NxText(s.text("installDialogDone", state.packName), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                 if (state.missing > 0) {
-                    Text(s.text("modPageInstallMissing", state.missing), style = NxType.labelMedium, color = NxColor.status(Status.Error))
+                    NxText(s.text("modPageInstallMissing", state.missing), style = NxType.labelMedium, color = NxColor.status(Status.Error))
                 }
                 NxButton(label = s.text("installDialogOpenPack"), onClick = { model.openPack(state.packId) }, style = NxButtonStyle.Secondary, compact = true)
             }
@@ -558,20 +558,20 @@ private fun CreatingNote(state: NewPackState) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
-        Text(
+        NxText(
             if (state is NewPackState.Creating) s.text("installDialogCreating") else s.text("modPageInstalling"),
             style = NxType.titleSmall,
             color = NxInk.main,
         )
         creating?.takeIf { it.total > 0 }?.let {
-            Text("${it.done} / ${it.total}", style = NxType.labelMedium, color = NxInk.quiet)
+            NxText("${it.done} / ${it.total}", style = NxType.labelMedium, color = NxInk.quiet)
         }
     }
 }
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+    NxText(text, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
 }
 
 /**

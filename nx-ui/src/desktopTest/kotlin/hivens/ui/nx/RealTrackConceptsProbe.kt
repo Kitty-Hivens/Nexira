@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -153,7 +152,7 @@ class RealTrackConceptsProbe {
                 ) { Glyph(NxIcon.Pause, 22, c.main) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    NxText(
                         title, style = NxType.bodyLarge, color = c.main,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -161,9 +160,9 @@ class RealTrackConceptsProbe {
                     Envelope(c.lead, c.quiet.copy(alpha = 0.28f), Modifier.fillMaxWidth().height(34.dp))
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        Text(elapsed, style = NxType.labelSmall, color = c.quiet)
+                        NxText(elapsed, style = NxType.labelSmall, color = c.quiet)
                         Spacer(Modifier.weight(1f))
-                        Text(total, style = NxType.labelSmall, color = c.quiet)
+                        NxText(total, style = NxType.labelSmall, color = c.quiet)
                     }
                 }
             }
@@ -200,15 +199,15 @@ class RealTrackConceptsProbe {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    NxText(
                         title, style = NxType.titleMedium, color = c.main,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    NxText(
                         artist, style = NxType.bodySmall, color = c.quiet,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    NxText(
                         album, style = NxType.labelSmall,
                         color = c.quiet.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

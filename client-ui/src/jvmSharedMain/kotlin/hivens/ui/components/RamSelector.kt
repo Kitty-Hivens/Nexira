@@ -1,11 +1,11 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,14 +90,14 @@ fun RamSelector(
             val sliderValue = (currentMb / MB_PER_GB).coerceIn(MIN_SLIDER_GB, sliderTopGb)
             val onSlide: (Float) -> Unit = { gb -> onValueChanged((snapGb(gb) * MB_PER_GB).roundToInt()) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                NxText(
                     s.text("ramAllocated"),
                     style      = NxType.bodyMedium,
                     color      = NxInk.main,
                     fontWeight = FontWeight.Medium,
                     modifier   = Modifier.weight(1f),
                 )
-                Text(formatRam(currentMb, s), style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText(formatRam(currentMb, s), style = NxType.bodyMedium, color = NxInk.quiet)
             }
             NxSliderTrack(
                 value         = sliderValue,
@@ -125,7 +125,7 @@ fun RamSelector(
                     placeholder   = gbText(currentMb),
                     modifier      = Modifier.width(88.dp),
                 )
-                Text(s.text("ramUnitGb"), style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText(s.text("ramUnitGb"), style = NxType.bodyMedium, color = NxInk.quiet)
             }
 
             val hint = when {
@@ -133,7 +133,7 @@ fun RamSelector(
                 currentMb > recommendedMb -> s.text("ramAboveRecommended", formatRam(recommendedMb, s))
                 else -> s.text("ramSystemHint", formatRam(systemRamMb, s), formatRam(recommendedMb, s))
             }
-            Text(
+            NxText(
                 text  = hint,
                 style = NxType.bodySmall,
                 color = when {

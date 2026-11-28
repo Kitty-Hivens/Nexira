@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -148,11 +147,11 @@ class MoreConceptsProbe {
                     }
                     // The label sits across the shell, the way a cassette's does.
                     Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-                        Text(
+                        NxText(
                             title, style = NxType.bodyMedium, color = c.main,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
+                        NxText(
                             "$elapsed / $total", style = NxType.labelSmall,
                             color = c.quiet, maxLines = 1,
                         )
@@ -160,7 +159,7 @@ class MoreConceptsProbe {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    NxText(
                         artist, style = NxType.bodySmall, color = c.quiet,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
@@ -205,16 +204,16 @@ class MoreConceptsProbe {
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Text(
+                        NxText(
                             title, style = NxType.bodyMedium, color = c.main,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
+                        NxText(
                             artist, style = NxType.labelSmall, color = c.quiet,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.weight(1f))
-                        Text("$elapsed / $total", style = NxType.labelSmall, color = c.quiet)
+                        NxText("$elapsed / $total", style = NxType.labelSmall, color = c.quiet)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -253,11 +252,11 @@ class MoreConceptsProbe {
             Column(Modifier.fillMaxSize().padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(
+                        NxText(
                             title, style = NxType.titleMedium, color = Color.White,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
+                        NxText(
                             artist, style = NxType.bodySmall,
                             color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )

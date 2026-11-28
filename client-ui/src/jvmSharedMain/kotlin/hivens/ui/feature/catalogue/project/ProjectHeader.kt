@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,7 +128,7 @@ internal fun ProjectHeader(
 @Composable
 private fun TitleBlock(title: String, description: String?, titleLines: Int, descriptionLines: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
+        NxText(
             title,
             style = NxType.headlineSmall,
             color = NxInk.main,
@@ -141,7 +141,7 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
             overflow = TextOverflow.Ellipsis,
         )
         description?.let {
-            Text(
+            NxText(
                 it,
                 style = NxType.bodyMedium,
                 color = NxInk.quiet,
@@ -161,8 +161,8 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
 internal fun HeaderStat(icon: IconKey, value: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 15.dp)
-        Text(value, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
-        Text(label, style = NxType.labelSmall, color = NxInk.quiet)
+        NxText(value, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+        NxText(label, style = NxType.labelSmall, color = NxInk.quiet)
     }
 }
 
@@ -193,7 +193,7 @@ private fun ProjectIcon(url: String?, title: String, size: Dp) {
 private fun Initial(title: String) {
     val tile = decorativeColor(title)
     Box(Modifier.fillMaxSize().background(tile), contentAlignment = Alignment.Center) {
-        Text(
+        NxText(
             title.firstOrNull()?.uppercase() ?: "?",
             style = NxType.headlineMedium,
             color = NxColor.on(tile),

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -120,7 +119,7 @@ class PlayButtonStatesProbe {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     cells.forEach { cell ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(cell.name, Modifier.width(110.dp), style = NxType.labelMedium, color = NxInk.quiet)
+                            NxText(cell.name, Modifier.width(110.dp), style = NxType.labelMedium, color = NxInk.quiet)
                             listOf(NexiraStrings.shipped("ru"), NexiraStrings.shipped("de")).forEach { strings ->
                                 CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator(strings.language)) {
                                     if (onSurface) SurfaceStrip(stripH) { button(cell, strings) }
@@ -228,9 +227,9 @@ class PlayButtonStatesProbe {
                 size = 18.dp,
                 fill = if (cell.icon == NxIcon.PlayArrow || cell.icon == NxIcon.Stop) 1f else 0f,
             )
-            Text(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            NxText(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             cell.progress?.let {
-                Text(
+                NxText(
                     "${(it * 100).toInt()}%",
                     color = content.copy(alpha = 0.62f),
                     style = NxType.labelLarge.copy(fontFeatureSettings = "tnum"),
@@ -253,7 +252,7 @@ class PlayButtonStatesProbe {
         val ready = cell.kind == Kind.Ready
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!ready) {
-                Text(
+                NxText(
                     cell.label(s),
                     color = if (cell.kind == Kind.Problem) k.warn else k.caption,
                     style = NxType.labelLarge,
@@ -278,9 +277,9 @@ class PlayButtonStatesProbe {
                     when {
                         ready -> {
                             Symbol(cell.icon, tint = content, size = 18.dp, fill = if (cell.icon == NxIcon.PlayArrow || cell.icon == NxIcon.Stop) 1f else 0f)
-                            Text(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                            NxText(cell.label(s), color = content, style = NxType.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
-                        cell.progress != null -> Text(
+                        cell.progress != null -> NxText(
                             "${(cell.progress * 100).toInt()}%",
                             color = content,
                             style = NxType.labelLarge.copy(fontFeatureSettings = "tnum"),

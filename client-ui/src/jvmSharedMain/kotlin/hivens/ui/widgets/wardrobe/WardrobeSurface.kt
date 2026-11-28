@@ -1,5 +1,6 @@
 package hivens.ui.widgets.wardrobe
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,7 +123,7 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
         NxSurface(SurfaceKind.Panel, modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (session == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(s.text("wardrobeSignedOut"), style = NxType.bodyMedium, color = NxInk.quiet)
+                    NxText(s.text("wardrobeSignedOut"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             } else {
                 Wardrobe(session)
@@ -446,7 +446,7 @@ private fun Wardrobe(session: SessionView) {
                         )
                     }
                     error?.let {
-                        Text(
+                        NxText(
                             text = it,
                             style = NxType.bodySmall,
                             color = NxColor.status(Status.Error),
@@ -488,7 +488,7 @@ private fun Wardrobe(session: SessionView) {
                         NxSectionHeader(s.text("wardrobeCapes"), muted = true, modifier = Modifier.padding(top = 4.dp))
                     }
                     item(key = "capes-hint", span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
+                        NxText(
                             s.text("wardrobeCapeClanHint"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
@@ -605,7 +605,7 @@ private fun SkinCard(
 private fun CardCaption(name: String, modifier: Modifier = Modifier) {
     var truncated by remember { mutableStateOf(false) }
     NxTooltip(text = name, enabled = truncated, modifier = modifier) {
-        Text(
+        NxText(
             text = name,
             style = NxType.labelSmall,
             color = NxInk.main,
@@ -633,7 +633,7 @@ private fun AddTile(onClick: () -> Unit) {
                 Symbol(NxIcon.Add, s.text("wardrobeUpload"), tint = NxColor.lead(), size = 32.dp)
             }
             Box(Modifier.height(CardCaptionHeight), contentAlignment = Alignment.Center) {
-                Text(s.text("wardrobeUpload"), style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
+                NxText(s.text("wardrobeUpload"), style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
             }
         }
     }

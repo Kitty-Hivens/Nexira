@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,7 +66,7 @@ internal fun WidgetModulesPanel(
     }
     EditorSidePanel(visible = visible, title = s.text("modulesTitle"), icon = NxIcon.Folder, onDismiss = onDismiss, modifier = modifier) {
         if (state.entries.isEmpty()) {
-            Text(s.text("modulesEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("modulesEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         state.entries.forEach { entry ->
             NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = NxShapes.card) {
@@ -84,7 +84,7 @@ internal fun WidgetModulesPanel(
                             ModuleHeader(entry.name, on = true) { inBackground { modules.setEnabled(entry.id, false) } }
                             PuppetToggle("modules.${entry.id}", true) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             entry.reasons.forEach { reason ->
-                                Text(
+                                NxText(
                                     words(s, reason, state::nameOf),
                                     style = NxType.bodySmall,
                                     color = NxColor.status(Status.Warning),
@@ -104,7 +104,7 @@ internal fun WidgetModulesPanel(
                             ModuleHeader(entry.name, on = false) { inBackground { modules.setEnabled(entry.id, true) } }
                             PuppetToggle("modules.${entry.id}", false) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             if (entry.crash != null) {
-                                Text(
+                                NxText(
                                     s.text("moduleOffAfterCrash", entry.crash),
                                     style = NxType.bodySmall,
                                     color = NxColor.status(Status.Warning),
@@ -114,15 +114,15 @@ internal fun WidgetModulesPanel(
                             }
                         }
                         is WidgetModules.Entry.Refused -> {
-                            Text(entry.file.fileName.toString(), color = NxInk.main, fontWeight = FontWeight.SemiBold)
-                            Text(
+                            NxText(entry.file.fileName.toString(), color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                            NxText(
                                 s.text("moduleRefused", entry.reason),
                                 style = NxType.bodySmall,
                                 color = NxColor.status(Status.Error),
                             )
                         }
                         is WidgetModules.Entry.Gone -> {
-                            Text(entry.id, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                            NxText(entry.id, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             Detail(s.text("moduleGone"))
                             NxButton(
                                 label   = s.text("moduleForget"),
@@ -169,12 +169,12 @@ internal fun words(s: Strings, reason: ModuleWait, nameOf: (id: String) -> Strin
 @Composable
 private fun ModuleHeader(name: String, on: Boolean, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, color = NxInk.main, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        NxText(name, color = NxInk.main, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         NxSwitch(checked = on, onCheckedChange = { onToggle() })
     }
 }
 
 @Composable
 private fun Detail(text: String) {
-    Text(text, style = NxType.bodySmall, color = NxInk.quiet)
+    NxText(text, style = NxType.bodySmall, color = NxInk.quiet)
 }

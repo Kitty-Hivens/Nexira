@@ -1,8 +1,8 @@
 package hivens.ui.press
 
+import hivens.ui.nx.NxText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
@@ -101,7 +101,7 @@ class PressCursorTest {
         assertOver(CursorRole.Pressable) { NxThemed(NeutralTheme) { Button({}, square) { } } }
         assertOver(CursorRole.Disabled) { NxThemed(NeutralTheme) { OutlinedButton({}, square, enabled = false) { } } }
         assertOver(CursorRole.Pressable) { NxThemed(NeutralTheme) { TextButton({}, square) { } } }
-        assertOver(CursorRole.Pressable) { NxThemed(NeutralTheme) { IconButton({}, square) { Text("x") } } }
+        assertOver(CursorRole.Pressable) { NxThemed(NeutralTheme) { IconButton({}, square) { NxText("x") } } }
         assertOver(CursorRole.Pressable) { NxThemed(NeutralTheme) { NxButton("x", {}, square) } }
         assertOver(CursorRole.Disabled) { NxThemed(NeutralTheme) { NxButton("x", {}, square, enabled = false) } }
     }

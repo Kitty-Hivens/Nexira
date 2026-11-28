@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,14 +169,14 @@ private fun Spine(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
+                    NxText(
                         text  = if (pack.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart"),
                         style = NxType.labelLarge,
                         color = NxMedia.ink.copy(alpha = 0.7f),
                     )
                     PendingUpdateBadge(pack.id)
                 }
-                Text(
+                NxText(
                     text       = pack.name,
                     fontFamily = familyForText(pack.name),
                     fontSize   = 48.sp,
@@ -210,7 +210,7 @@ private fun Spine(
 private fun ClosedFace(pack: PackView, modifier: Modifier) {
     val s = nexiraStrings()
     Column(modifier.padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
+        NxText(
             text       = pack.name,
             fontFamily = familyForText(pack.name),
             style      = NxType.titleLarge,
@@ -223,7 +223,7 @@ private fun ClosedFace(pack: PackView, modifier: Modifier) {
         val hours = pack.playtimeSeconds / 3600
         if (hours > 0) {
             Spacer(Modifier.height(12.dp))
-            Text(s.text("homeFactHours", hours), style = NxType.labelMedium, color = NxMedia.quiet)
+            NxText(s.text("homeFactHours", hours), style = NxType.labelMedium, color = NxMedia.quiet)
         }
         PendingDot(pack.id)
     }
@@ -241,8 +241,8 @@ private fun PendingDot(packId: String) {
 @Composable
 private fun OnArtNumeral(value: String, label: String) {
     Column {
-        Text(value, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 1)
-        Text(label, style = NxType.labelMedium, color = NxMedia.ink.copy(alpha = 0.7f), maxLines = 1)
+        NxText(value, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 1)
+        NxText(label, style = NxType.labelMedium, color = NxMedia.ink.copy(alpha = 0.7f), maxLines = 1)
     }
 }
 

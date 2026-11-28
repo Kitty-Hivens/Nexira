@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
@@ -424,7 +423,7 @@ fun NxMenuItem(
         // spacer beside a weighted label asks for two labels' worth of menu. The
         // label fills the slack itself, which right-aligns what follows it without
         // a second weight, and ellipsizes once the menu hits its width cap.
-        Text(
+        NxText(
             text     = label,
             style    = NxType.bodyMedium,
             color    = color,
@@ -437,7 +436,7 @@ fun NxMenuItem(
         // shortcut beside it is part of how wide the menu has to be.
         if (hint != null || trailingCheck) Spacer(Modifier.width(16.dp))
         if (hint != null) {
-            Text(
+            NxText(
                 text  = hint,
                 style = NxType.labelSmall,
                 color = quiet,
@@ -462,7 +461,7 @@ fun NxMenuDivider() {
 /** A muted caption over a group of rows, for a menu that carries more than one kind of thing. */
 @Composable
 fun NxMenuSection(label: String) {
-    Text(
+    NxText(
         text     = label,
         style    = NxType.labelSmall,
         color    = NxInk.quiet,

@@ -1,5 +1,6 @@
 package hivens.ui.editor
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -278,7 +278,7 @@ internal fun SlotLayoutMenuContent(
             onClose()
         }
     }
-    Text(
+    NxText(
         text     = s.text("editorSlotLayoutMenuTitle"),
         style    = NxType.labelSmall,
         color    = NxInk.quiet,
@@ -356,7 +356,7 @@ internal fun SlotLayoutMenuContent(
 
 @Composable
 private fun MenuSectionTitle(text: String) {
-    Text(
+    NxText(
         text     = text,
         style    = NxType.labelSmall,
         color    = NxInk.quiet,
@@ -379,14 +379,14 @@ private fun SlotNumberRow(
         modifier          = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        NxText(
             text     = label,
             style    = NxType.bodyMedium,
             color    = NxInk.main,
             modifier = Modifier.weight(1f),
         )
         NxIconButton(NxIcon.ChevronLeft, s.text("editorSlotGridColumnsDecrease"), onClick = onDecrease, iconSize = 16.dp)
-        Text(
+        NxText(
             text     = "$value",
             style    = NxType.bodyMedium,
             color    = NxInk.main,

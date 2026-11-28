@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -132,7 +132,7 @@ private fun ThemeCard(
             ) {
                 Row {
                     Column(Modifier.weight(1f)) {
-                        Text(
+                        NxText(
                             text       = theme.label(),
                             style      = NxType.titleMedium,
                             fontWeight = FontWeight.Bold,
@@ -141,7 +141,7 @@ private fun ThemeCard(
                             overflow   = TextOverflow.Ellipsis,
                         )
                         if (darkOnly) {
-                            Text(s.text("themePickerDarkOnly"), style = NxType.labelSmall, color = NxInk.quiet)
+                            NxText(s.text("themePickerDarkOnly"), style = NxType.labelSmall, color = NxInk.quiet)
                         }
                     }
                     if (isSelected) {

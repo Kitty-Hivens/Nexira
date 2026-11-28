@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.ui.i18n.nexiraStrings
@@ -22,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -136,7 +136,7 @@ internal fun ModVersionBody(
                 titleStyle = NxType.titleMedium,
             )
             BuildPageState.NoEntry -> Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                Text(s.text("modPageVersionsNoEntry"), style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText(s.text("modPageVersionsNoEntry"), style = NxType.bodyMedium, color = NxInk.quiet)
             }
             BuildPageState.Loading -> CenteredProgress(Modifier.fillMaxSize())
             BuildPageState.Ready -> build?.build?.let { v ->
@@ -190,7 +190,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+                NxText(
                     v.versionNumber.ifBlank { v.name },
                     style = NxType.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -244,7 +244,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
                     enabled = !project.installing,
                 )
                 if (!fits) {
-                    Text(s.text("versionsIncompatibleHint"), style = NxType.labelSmall, color = NxColor.status(Status.Warning))
+                    NxText(s.text("versionsIncompatibleHint"), style = NxType.labelSmall, color = NxColor.status(Status.Warning))
                 }
                 InstallNotes(project)
             }
@@ -338,7 +338,7 @@ private fun Dependencies(dependencies: List<VersionDependency>, packId: String?)
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         DependencyMark(dep, kind)
-                        Text(
+                        NxText(
                             dep.title.ifBlank { s.text("modRailUnknownValue") },
                             style = NxType.bodyMedium,
                             fontSize = ROW_TEXT,
@@ -386,7 +386,7 @@ private fun Changes(v: ProjectBuild) {
     Section(s.text("modPageTabChangelog")) {
         val notes = v.changelog?.takeIf { it.isNotBlank() }
         if (notes == null) {
-            Text(
+            NxText(
                 s.text("versionPickerNoChangelog"),
                 style = NxType.bodySmall,
                 fontSize = ROW_SUBTLE,
@@ -427,7 +427,7 @@ private fun Files(v: ProjectBuild) {
                             size = 16.dp,
                         )
                     }
-                    Text(
+                    NxText(
                         file.filename,
                         style = NxType.bodyMedium,
                         fontSize = ROW_TEXT,
@@ -465,7 +465,7 @@ private val GROUP_GAP = 8.dp
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
-        Text(
+        NxText(
             title,
             style = NxType.titleMedium,
             fontSize = BLOCK_TITLE,
@@ -479,7 +479,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun Group(label: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
-        Text(
+        NxText(
             label,
             style = NxType.bodyMedium,
             fontSize = GROUP_LABEL,
@@ -497,7 +497,7 @@ private fun Chips(content: @Composable () -> Unit) = FlowRow(
 ) { content() }
 
 @Composable
-private fun Subtle(text: String) = Text(
+private fun Subtle(text: String) = NxText(
     text,
     style = NxType.bodySmall,
     fontSize = ROW_SUBTLE,

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notes
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -77,7 +77,7 @@ fun NotesWidget(instance: WidgetInstance) {
                 .padding(14.dp * scale),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
+                NxText(
                     text       = p.title.ifBlank { strings.text("widget.notes.scratch") },
                     style      = NxType.labelLarge.scaled(scale),
                     color      = NxInk.quiet,
@@ -87,7 +87,7 @@ fun NotesWidget(instance: WidgetInstance) {
                 Spacer(Modifier.width(8.dp * scale))
                 // The count turns into the reason while the note is past what the
                 // store keeps, since what is on screen is then not what comes back.
-                Text(
+                NxText(
                     text  = if (tooLong) strings.text("widgetStateTooLong") else notes.body.length.toString(),
                     style = NxType.labelSmall.scaled(scale),
                     color = if (tooLong) NxColor.status(Status.Error) else NxInk.quiet,
@@ -107,7 +107,7 @@ fun NotesWidget(instance: WidgetInstance) {
                     .verticalScroll(rememberScrollState()),
                 decorationBox = { inner ->
                     if (notes.body.isEmpty()) {
-                        Text(
+                        NxText(
                             text  = strings.text("widget.notes.scratch.placeholder"),
                             style = NxType.bodyMedium.scaled(scale),
                             color = NxInk.quiet,

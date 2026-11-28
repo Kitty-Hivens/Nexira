@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,10 +81,10 @@ fun CalloutBanner(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (title != null) {
-                    Text(title, style = NxType.titleSmall, color = NxColor.status(status), fontWeight = FontWeight.Bold)
+                    NxText(title, style = NxType.titleSmall, color = NxColor.status(status), fontWeight = FontWeight.Bold)
                 }
                 if (body != null) {
-                    Text(body, style = NxType.bodySmall, color = NxInk.main)
+                    NxText(body, style = NxType.bodySmall, color = NxInk.main)
                 }
                 content?.invoke(this)
             }

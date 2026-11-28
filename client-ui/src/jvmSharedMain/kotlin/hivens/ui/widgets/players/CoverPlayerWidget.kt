@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -191,7 +191,7 @@ internal fun CoverPlayerCard(
                 }
                 Column(Modifier.weight(1f)) {
                     val title = playerTitle(state, track, s)
-                    Text(
+                    NxText(
                         text       = title,
                         style      = NxType.titleMedium,
                         color      = NxInk.main,
@@ -203,7 +203,7 @@ internal fun CoverPlayerCard(
                         modifier   = Modifier.padding(end = 28.dp),
                     )
                     val artist = track?.artist ?: playerStatus(state, s)
-                    Text(
+                    NxText(
                         text       = artist,
                         style      = NxType.bodyMedium,
                         color      = NxInk.quiet,
@@ -213,7 +213,7 @@ internal fun CoverPlayerCard(
                     )
                     val album = track?.album
                     if (showAlbum && album != null) {
-                        Text(
+                        NxText(
                             text       = album,
                             style      = NxType.bodySmall,
                             color      = NxInk.quiet,
@@ -326,7 +326,7 @@ internal fun CoverPlayerCard(
                             // The answer in words beside the glyph rather than under
                             // it: the panel has the width, and a ring the reader has
                             // to hover to identify is a ring they stop trusting.
-                            Text(
+                            NxText(
                                 text  = repeatAnswer(repeat, s),
                                 style = NxType.bodySmall,
                                 color = NxInk.main,
@@ -348,7 +348,7 @@ internal fun CoverPlayerCard(
 @Composable
 private fun Timecode(text: String) {
     if (text.isEmpty()) return
-    Text(
+    NxText(
         text     = text,
         style    = NxType.labelSmall,
         color    = NxInk.quiet,

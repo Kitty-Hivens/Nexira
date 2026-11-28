@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +87,7 @@ internal fun DimMark(text: String, modifier: Modifier) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Symbol(NxIcon.VisibilityOff, contentDescription = null, tint = NxInk.quiet, size = 12.dp)
-            Text(text, style = NxType.labelSmall, color = NxInk.quiet)
+            NxText(text, style = NxType.labelSmall, color = NxInk.quiet)
         }
     }
 }
@@ -113,7 +113,7 @@ fun MisplacedWidgetPlaceholder(descriptor: WidgetDescriptor, missing: List<Strin
         ) {
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
             Column {
-                Text(
+                NxText(
                     text = widgetLabel(descriptor.kind, descriptor.displayName),
                     style = NxType.labelMedium,
                     color = NxInk.main,
@@ -121,7 +121,7 @@ fun MisplacedWidgetPlaceholder(descriptor: WidgetDescriptor, missing: List<Strin
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                NxText(
                     text = missing.joinToString(", "),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,

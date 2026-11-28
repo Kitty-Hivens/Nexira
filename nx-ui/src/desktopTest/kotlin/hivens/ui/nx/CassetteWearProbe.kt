@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -240,16 +239,16 @@ class CassetteWearProbe {
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    Text(
+                    NxText(
                         title, style = NxType.titleMedium, color = ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    NxText(
                         artist, style = NxType.labelMedium, color = inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(5.dp))
-                    Text(
+                    NxText(
                         if (chewed) "лента зажёвана" else time,
                         style = NxType.labelSmall, color = inkSoft, maxLines = 1,
                     )
@@ -328,9 +327,9 @@ class CassetteWearProbe {
         val c = probeInks()
         val style = NxType.labelMedium
         Row(modifier, verticalAlignment = Alignment.Bottom) {
-            Text("пере-пер", style = style, color = c.quiet)
+            NxText("пере-пер", style = style, color = c.quiet)
             "еееее".forEachIndexed { i, ch ->
-                Text(
+                NxText(
                     ch.toString(), style = style, color = c.quiet,
                     modifier = Modifier.graphicsLayer(
                         scaleX = 1f + i * 0.30f,
@@ -343,7 +342,7 @@ class CassetteWearProbe {
                 Spacer(Modifier.width((i * 1.9f).dp))
             }
             Spacer(Modifier.width(6.dp))
-            Text(
+            NxText(
                 "*жямк*", style = style, color = Color(0xFF6B4A38),
                 fontWeight = FontWeight.SemiBold,
             )

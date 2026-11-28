@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -192,7 +192,7 @@ internal fun GroundPlayerCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 24.dp)) {
                         val name = playerTitle(state, track, s)
-                        Text(
+                        NxText(
                             text       = name,
                             style      = NxType.titleMedium,
                             color      = NxMedia.ink,
@@ -202,7 +202,7 @@ internal fun GroundPlayerCard(
                             fontFamily = familyForText(name),
                         )
                         val under = track?.artist ?: playerStatus(state, s)
-                        Text(
+                        NxText(
                             text       = under,
                             style      = NxType.bodySmall,
                             color      = NxMedia.quiet,
@@ -309,7 +309,7 @@ internal fun GroundPlayerCard(
                                 onCycle = { onRepeat(REPEAT_ORDER[it]) },
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text(
+                            NxText(
                                 text  = repeatAnswer(repeat, s),
                                 style = NxType.bodySmall,
                                 color = NxInk.main,

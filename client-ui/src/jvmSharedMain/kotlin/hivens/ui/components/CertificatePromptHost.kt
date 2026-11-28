@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,13 +67,13 @@ fun CertificatePromptHost() {
     NxAlertDialog(
         onDismissRequest = { gate.dismiss() },
         paneTitle        = s.text("sslWarningTitle"),
-        title = { OnFill(body) { Text(s.text("sslWarningTitle"), color = NxInk.main, fontWeight = FontWeight.Bold) } },
+        title = { OnFill(body) { NxText(s.text("sslWarningTitle"), color = NxInk.main, fontWeight = FontWeight.Bold) } },
         text = {
             OnFill(body) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(s.text("sslWarningBody"), style = NxType.bodyMedium, color = NxInk.quiet)
-                    Text(request.host, style = NxType.labelMedium, color = NxInk.main)
-                    Text(s.text("sslWarningTrustPrompt"), style = NxType.bodySmall, color = NxInk.quiet)
+                    NxText(s.text("sslWarningBody"), style = NxType.bodyMedium, color = NxInk.quiet)
+                    NxText(request.host, style = NxType.labelMedium, color = NxInk.main)
+                    NxText(s.text("sslWarningTrustPrompt"), style = NxType.bodySmall, color = NxInk.quiet)
                 }
             }
         },
@@ -94,26 +94,26 @@ fun CertificatePromptHost() {
                         modifier = Modifier.weight(1f),
                         shape = NxShapes.control,
                         colors = colors,
-                    ) { Text(s.text("sslWarningTrustHour"), color = onWarn) }
+                    ) { NxText(s.text("sslWarningTrustHour"), color = onWarn) }
                     Button(
                         onClick = { accept(ChronoUnit.DAYS, 30, "30 days") },
                         modifier = Modifier.weight(1f),
                         shape = NxShapes.control,
                         colors = colors,
-                    ) { Text(s.text("sslWarningTrust30Days"), color = onWarn) }
+                    ) { NxText(s.text("sslWarningTrust30Days"), color = onWarn) }
                     Button(
                         onClick = { accept(ChronoUnit.DAYS, ALWAYS_DAYS, "always (100y)") },
                         modifier = Modifier.weight(1f),
                         shape = NxShapes.control,
                         colors = colors,
-                    ) { Text(s.text("sslWarningTrustAlways"), color = onWarn) }
+                    ) { NxText(s.text("sslWarningTrustAlways"), color = onWarn) }
                 }
             }
         },
         dismissButton = {
             OnFill(body) {
                 TextButton(onClick = { gate.dismiss() }) {
-                    Text(s.text("sslWarningCancel"), color = NxInk.quiet)
+                    NxText(s.text("sslWarningCancel"), color = NxInk.quiet)
                 }
             }
         },

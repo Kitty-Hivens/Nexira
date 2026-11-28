@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -174,13 +174,13 @@ private fun SortPicker(current: BrowseSort, wordless: Boolean) {
             if (wordless) {
                 Symbol(NxIcon.Tune, contentDescription = s.text("browseSortLabel"), tint = NxInk.main, size = 18.dp)
             } else {
-                Text(s.text("browseSortLabel"), style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)
+                NxText(s.text("browseSortLabel"), style = NxType.labelLarge, color = NxInk.quiet, maxLines = 1)
                 AnimatedContent(
                     targetState    = current,
                     transitionSpec = { fade.enter togetherWith fade.exit using SizeTransform(clip = false) { _, _ -> tap.of() } },
                     label          = "sortValue",
                 ) { sort ->
-                    Text(sort.label(s), style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    NxText(sort.label(s), style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             Symbol(NxIcon.ExpandMore, contentDescription = null, tint = NxInk.quiet, size = 18.dp, modifier = Modifier.rotate(turn))
@@ -271,8 +271,8 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
                     }
                     PackMark(t.packId, t.name, 48.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(s.text("browseInstallingInto"), style = NxType.labelMedium, color = NxInk.quiet)
-                        Text(
+                        NxText(s.text("browseInstallingInto"), style = NxType.labelMedium, color = NxInk.quiet)
+                        NxText(
                             t.name,
                             style = NxType.titleLarge,
                             color = NxInk.main,
@@ -285,7 +285,7 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
                             if (t.loader.isNotBlank()) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (hasLoaderGlyph(t.loader)) LoaderGlyph(t.loader, tint = NxInk.quiet, size = 16.dp)
-                                    Text(loaderLabel(t.loader), style = NxType.bodySmall, color = NxInk.quiet)
+                                    NxText(loaderLabel(t.loader), style = NxType.bodySmall, color = NxInk.quiet)
                                 }
                             }
                         }
@@ -300,7 +300,7 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
             AnimatedVisibility(visible = browse.kind != null && !t.takes(browse.kind), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
                 Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Symbol(NxIcon.Info, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-                    Text(s.text("installTargetNotTaken"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
+                    NxText(s.text("installTargetNotTaken"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
                 }
             }
         }
@@ -311,7 +311,7 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
 private fun Fact(icon: IconKey, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 16.dp)
-        Text(text, style = NxType.bodySmall, color = NxInk.quiet)
+        NxText(text, style = NxType.bodySmall, color = NxInk.quiet)
     }
 }
 
@@ -393,7 +393,7 @@ private fun FilterChip(
         Symbol(leading, contentDescription = null, tint = NxInk.quiet, size = 14.dp)
         // Ruled out, it says so beside the cross that takes it off.
         if (excluded) Symbol(NxIcon.Block, contentDescription = null, tint = NxColor.status(Status.Error), size = 14.dp)
-        Text(text, style = NxType.labelLarge, color = if (emphasis) NxColor.lead() else NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        NxText(text, style = NxType.labelLarge, color = if (emphasis) NxColor.lead() else NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -533,7 +533,7 @@ internal fun KindTile(
         } else {
             Symbol(icon, contentDescription = null, tint = ink, fill = solid, size = 22.dp, modifier = Modifier.offset { IntOffset(0, ((-2).dp * lift).roundToPx()) })
         }
-        Text(
+        NxText(
             label,
             style = NxType.labelLarge,
             color = ink,
@@ -579,7 +579,7 @@ private fun SourceSwitch(sources: List<SourceView>, selected: String, onSelect: 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SourceMark(source.icon, tint = ink, size = 16.dp)
-                    Text(sourceLabel(source), style = NxType.labelLarge, color = ink, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+                    NxText(sourceLabel(source), style = NxType.labelLarge, color = ink, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
                 }
             }
         }

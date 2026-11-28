@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +63,7 @@ private fun Scrollbars(dark: Boolean) {
             NxSurface(SurfaceKind.Panel, Modifier.fillMaxWidth().height(160.dp)) {
                 val vertical = rememberScrollState()
                 Column(Modifier.verticalScroll(vertical).padding(12.dp)) {
-                    repeat(20) { Text("Row ${it + 1}", color = NxInk.main) }
+                    repeat(20) { NxText("Row ${it + 1}", color = NxInk.main) }
                 }
                 NxVerticalScrollbar(vertical, revealed = true, modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
             }
@@ -72,7 +71,7 @@ private fun Scrollbars(dark: Boolean) {
                 val horizontal = rememberScrollState()
                 Box(Modifier.padding(bottom = 10.dp)) {
                     Row(Modifier.horizontalScroll(horizontal).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        repeat(20) { Text("Column ${it + 1}", color = NxInk.main) }
+                        repeat(20) { NxText("Column ${it + 1}", color = NxInk.main) }
                     }
                 }
                 NxHorizontalScrollbar(horizontal, revealed = true, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 6.dp))

@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -287,7 +287,7 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     title?.let {
-                        Text(
+                        NxText(
                             it,
                             style      = NxType.titleSmall,
                             color      = NxInk.main,
@@ -297,7 +297,7 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
                         )
                     }
                     description?.let {
-                        Text(
+                        NxText(
                             it,
                             style    = NxType.bodySmall,
                             color    = NxInk.quiet,
@@ -432,7 +432,7 @@ private fun GalleryLightbox(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 shot.title?.let {
-                    Text(
+                    NxText(
                         text       = it,
                         style      = NxType.titleMedium,
                         color      = NxMedia.ink,
@@ -441,7 +441,7 @@ private fun GalleryLightbox(
                     )
                 }
                 shot.description?.let {
-                    Text(
+                    NxText(
                         text      = it,
                         style     = NxType.bodyMedium,
                         color     = NxMedia.ink.copy(alpha = 0.8f),
@@ -449,7 +449,7 @@ private fun GalleryLightbox(
                     )
                 }
                 if (images.size > 1) {
-                    Text(
+                    NxText(
                         text  = "${index + 1} / ${images.size}",
                         style = NxType.labelMedium,
                         color = NxMedia.ink.copy(alpha = 0.85f),

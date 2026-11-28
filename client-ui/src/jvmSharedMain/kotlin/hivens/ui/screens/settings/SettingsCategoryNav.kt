@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -7,7 +8,6 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxInk
 import hivens.ui.icons.Symbol
-import androidx.compose.material3.Text
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +114,7 @@ internal fun SettingsCategoryChips(
                     tint = if (isSelected) NxColor.lead() else NxInk.quiet,
                     size = 18.dp,
                 )
-                Text(
+                NxText(
                     category.label(s),
                     style = NxType.labelLarge,
                     color = if (isSelected) NxColor.lead() else NxInk.main,

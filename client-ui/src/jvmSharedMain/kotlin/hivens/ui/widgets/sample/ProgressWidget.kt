@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,7 +65,7 @@ fun ProgressWidget(instance: WidgetInstance) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Text(
+        NxText(
             text       = p.title.ifBlank { s.text("widgetProgressTitle") },
             style      = NxType.labelLarge,
             color      = NxInk.quiet,
@@ -95,14 +95,14 @@ private fun InProgressBody(activity: Activity) {
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier              = Modifier.fillMaxWidth(),
     ) {
-        Text(
+        NxText(
             text       = activity.title,
             style      = NxType.bodyMedium,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
         if (measured) {
-            Text(
+            NxText(
                 text  = "${phase.done}/${phase.total}",
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -111,7 +111,7 @@ private fun InProgressBody(activity: Activity) {
     }
     phase.detail?.takeIf { it.isNotBlank() }?.let { detail ->
         Spacer(Modifier.height(4.dp))
-        Text(
+        NxText(
             text     = detail,
             style    = NxType.bodySmall,
             color    = NxInk.quiet.copy(alpha = 0.75f),
@@ -130,7 +130,7 @@ private fun IdleBody(text: String) {
             .fillMaxWidth()
             .padding(vertical = 6.dp),
     ) {
-        Text(
+        NxText(
             text  = text,
             style = NxType.bodyMedium,
             color = NxInk.quiet,

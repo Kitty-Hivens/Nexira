@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +110,7 @@ private fun NavArrow(
 
 @Composable
 private fun CrumbSegment(label: String, isLast: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
+    NxText(
         text = label,
         style = NxType.labelLarge,
         color = if (isLast) NxInk.main else NxInk.quiet,

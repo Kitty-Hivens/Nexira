@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -124,7 +124,7 @@ fun HomeNewPackList(instance: WidgetInstance) {
     if (rows.isEmpty()) return
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
-        Text(
+        NxText(
             text       = p.title.ifBlank { s.text("homeRecentTitle") },
             style      = NxType.titleSmall,
             color      = NxInk.main,
@@ -215,7 +215,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         PackMark(pack, Modifier.size(MARK))
-        Text(
+        NxText(
             text       = pack.name,
             fontFamily = familyForText(pack.name),
             color      = NxInk.main,
@@ -225,7 +225,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             modifier   = Modifier.weight(2f),
         )
         if (columns.runsOn) {
-            Text(
+            NxText(
                 text     = pack.runsOn(),
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
@@ -234,7 +234,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             )
         }
         if (columns.played) {
-            Text(
+            NxText(
                 text     = lastPlayedLabel(pack.lastPlayedEpochSecond),
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,
@@ -247,7 +247,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
                 PendingUpdateBadge(pack.id, tone = NxMetaChipTone.Surface)
             }
             val hours = pack.playtimeSeconds / 3600
-            Text(
+            NxText(
                 text     = if (hours > 0) s.text("homeFactHours", hours) else "",
                 style    = NxType.bodyMedium,
                 color    = NxInk.quiet,

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +44,7 @@ fun NxSteadyText(
     text: String,
     weight: FontWeight,
     modifier: Modifier = Modifier,
-    style: TextStyle = LocalTextStyle.current,
+    style: TextStyle = currentTextStyle,
     color: Color = Color.Unspecified,
     widest: FontWeight = FontWeight.Bold,
     /**
@@ -66,7 +64,7 @@ fun NxSteadyText(
     Box(modifier = modifier, contentAlignment = align) {
         // Measures and never paints. Cleared out of the semantics tree as well,
         // or a reader would meet every label twice.
-        Text(
+        NxText(
             text       = text,
             style      = style,
             fontWeight = widest,
@@ -74,7 +72,7 @@ fun NxSteadyText(
             overflow   = overflow,
             modifier   = Modifier.alpha(0f).clearAndSetSemantics {},
         )
-        Text(
+        NxText(
             text       = text,
             style      = style,
             color      = color,

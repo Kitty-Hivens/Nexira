@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,7 +171,7 @@ internal fun EditorSidePanel(
                         modifier           = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(
+                    NxText(
                         text       = title,
                         style      = NxType.titleSmall,
                         color      = NxInk.main,
@@ -223,8 +223,8 @@ private fun NavSelectionControl(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column {
-            Text(s.text("navSelectionTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
-            Text(
+            NxText(s.text("navSelectionTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
+            NxText(
                 s.text("navSelectionSub"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,
@@ -251,7 +251,7 @@ private fun NavSelectionControl(
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
                     OnFill(fill) {
-                        Text(
+                        NxText(
                             text       = navSelectionStyleLabel(variant, s),
                             style      = NxType.bodySmall,
                             color      = if (selected) NxColor.lead() else NxInk.quiet,
@@ -287,7 +287,7 @@ private fun NavSelectionControl(
         // label + hex field + worded button on one line (the button wrapped and
         // squeezed the field). The clear collapses to a compact icon.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
+            NxText(
                 text  = s.text("navSelectionAccent"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,

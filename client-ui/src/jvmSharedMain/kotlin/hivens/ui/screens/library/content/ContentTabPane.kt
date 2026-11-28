@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
@@ -37,7 +38,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -263,7 +263,7 @@ internal fun ContentTabPane(
                 CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
             }
             visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
             }
             else -> {
                 val listState = rememberLazyListState()
@@ -570,7 +570,7 @@ private fun UpdateControls(
             modifier              = Modifier.padding(horizontal = 6.dp),
         ) {
             CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-            Text(
+            NxText(
                 text     = s.text("contentUpdateRunning", active.done, active.total),
                 style    = NxType.labelLarge,
                 color    = NxInk.quiet,
@@ -637,7 +637,7 @@ private fun ContentFilterButton(
                         .background(NxColor.lead()),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    NxText(
                         text       = filters.activeCount.toString(),
                         style      = NxType.labelSmall,
                         color      = NxColor.on(NxColor.lead()),
@@ -651,7 +651,7 @@ private fun ContentFilterButton(
             onDismissRequest = { open = false },
             title            = s.text("contentFiltersTitle"),
             footer           = {
-                Text(
+                NxText(
                     text  = s.text("contentFiltersShown", shownCount, scannedCount),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -725,7 +725,7 @@ private fun ContentSearch(query: String, onQuery: (String) -> Unit, placeholder:
                 Symbol(NxIcon.Search, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(placeholder, style = NxType.bodyMedium, color = NxInk.quiet)
+                    if (query.isEmpty()) NxText(placeholder, style = NxType.bodyMedium, color = NxInk.quiet)
                     inner()
                 }
             }
@@ -863,7 +863,7 @@ internal fun ContentRow(
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    NxText(
                         text       = content.displayName,
                         fontFamily = familyForText(content.displayName),
                         style      = NxType.bodyMedium,
@@ -873,12 +873,12 @@ internal fun ContentRow(
                         overflow   = TextOverflow.Ellipsis,
                     )
                     content.version?.let { v ->
-                        Text(v, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        NxText(v, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Said on the row and left to the player: the switch still does what
                     // they ask, and an update on offer is the chip beside it.
                     warning?.let {
-                        Text(it, style = NxType.labelSmall, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        NxText(it, style = NxType.labelSmall, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 // The chip both reports the newer build and is the way to take it: the
@@ -1034,7 +1034,7 @@ private fun ContentIcon(state: ContentIconState?, seed: String, displayName: Str
     fun Plate(letter: Boolean) {
         Box(Modifier.fillMaxSize().background(plate), contentAlignment = Alignment.Center) {
             if (letter) {
-                Text(
+                NxText(
                     text       = displayName.firstOrNull()?.uppercase() ?: "?",
                     style      = NxType.labelMedium,
                     color      = Color.White,

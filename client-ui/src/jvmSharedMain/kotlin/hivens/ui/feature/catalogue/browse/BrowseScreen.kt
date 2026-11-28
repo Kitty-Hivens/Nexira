@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -199,7 +199,7 @@ internal fun PackBrowse(
             val visible = results.packs.filter(shown)
             if (visible.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
+                    NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             } else {
                 // One list per question: it starts where the reader left that question's
@@ -344,7 +344,7 @@ internal fun SearchField(
                     Spacer(Modifier.width(12.dp))
                     Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
                         if (value.isEmpty()) {
-                            Text(
+                            NxText(
                                 text  = placeholder,
                                 style = NxType.bodyLarge,
                                 color = NxInk.quiet,
@@ -408,13 +408,13 @@ internal fun BrowseEmpty(notice: BrowseNotice, onRetry: (() -> Unit)?) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
+            NxText(
                 text       = notice.title,
                 style      = NxType.titleLarge,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            NxText(
                 text      = notice.message,
                 style     = NxType.bodyMedium,
                 color     = NxInk.quiet,

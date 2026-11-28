@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -45,7 +44,7 @@ class NxCycleToggleRenderTest {
     @Composable
     private fun Strip(label: String) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, style = NxType.labelSmall, color = NxInk.quiet)
+            NxText(label, style = NxType.labelSmall, color = NxInk.quiet)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment     = Alignment.CenterVertically,

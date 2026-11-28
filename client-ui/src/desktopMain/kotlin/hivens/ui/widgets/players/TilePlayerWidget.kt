@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -278,7 +278,7 @@ internal fun TilePlayerCard(
         if (caption) {
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp).padding(bottom = 4.dp)) {
                 val name = playerTitle(state, track, s)
-                Text(
+                NxText(
                     text       = name,
                     style      = NxType.bodyMedium,
                     color      = NxMedia.ink,
@@ -289,7 +289,7 @@ internal fun TilePlayerCard(
                 )
                 val under = track?.artist
                 if (!under.isNullOrBlank()) {
-                    Text(
+                    NxText(
                         text       = under,
                         style      = NxType.labelSmall,
                         color      = NxMedia.quiet,
@@ -379,7 +379,7 @@ internal fun TilePlayerCard(
                             onCycle = { onRepeat(REPEAT_ORDER[it]) },
                         )
                         Spacer(Modifier.width(10.dp))
-                        Text(
+                        NxText(
                             text  = repeatAnswer(repeat, s),
                             style = NxType.bodySmall,
                             color = NxInk.main,

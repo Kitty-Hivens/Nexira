@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.BorderStroke
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +38,7 @@ import hivens.widget.api.rememberScopedCommand
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(
+    NxText(
         text          = text,
         style         = NxType.labelSmall,
         fontWeight    = FontWeight.Bold,
@@ -58,9 +58,9 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Symbol(icon, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(label, color = NxInk.quiet, style = NxType.bodyMedium)
+                    NxText(label, color = NxInk.quiet, style = NxType.bodyMedium)
                 }
-                Text(
+                NxText(
                     text       = value,
                     color      = NxInk.main,
                     style      = NxType.bodyMedium,
@@ -76,9 +76,9 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
             ) {
                 Symbol(icon, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(label, color = NxInk.quiet, style = NxType.bodyMedium)
+                NxText(label, color = NxInk.quiet, style = NxType.bodyMedium)
                 Spacer(Modifier.width(12.dp))
-                Text(
+                NxText(
                     text       = value,
                     color      = NxInk.main,
                     style      = NxType.bodyMedium,
@@ -108,7 +108,7 @@ internal fun LinkButton(label: String, url: String, icon: IconKey) {
     ) {
         Symbol(icon, null, modifier = Modifier.size(16.dp), tint = NxColor.lead())
         Spacer(Modifier.width(8.dp))
-        Text(label, color = NxInk.main)
+        NxText(label, color = NxInk.main)
         Spacer(Modifier.weight(1f))
         Symbol(NxIcon.OpenInNew, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(14.dp))
     }

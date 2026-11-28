@@ -1,5 +1,6 @@
 package hivens.ui.icons
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -92,7 +92,7 @@ private fun SymbolCatalogue(dark: Boolean) {
                     for ((name, icon) in row) {
                         Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Symbol(icon, null, tint = NxInk.main)
-                            Text(name, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            NxText(name, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

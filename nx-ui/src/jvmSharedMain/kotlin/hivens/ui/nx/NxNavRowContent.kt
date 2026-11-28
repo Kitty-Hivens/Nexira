@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +39,7 @@ fun NxNavRowContent(icon: IconKey, label: String, isSelected: Boolean) {
         modifier = Modifier.size(20.dp),
     )
     Spacer(Modifier.width(12.dp))
-    Text(
+    NxText(
         text  = label,
         style = NxType.bodyMedium,
         color = if (isSelected) NxColor.lead() else NxInk.main,

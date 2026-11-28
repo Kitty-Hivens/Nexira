@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
@@ -118,9 +118,9 @@ class PackContentConceptsProbe {
                     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Symbol(NxIcon.DarkMode, null, tint = NxColor.lead(), size = 20.dp)
                         Spacer(Modifier.width(16.dp))
-                        Text("Главная", style = NxType.bodyMedium, color = NxInk.quiet)
+                        NxText("Главная", style = NxType.bodyMedium, color = NxInk.quiet)
                         Symbol(NxIcon.ChevronRight, null, tint = NxInk.quiet, size = 16.dp)
-                        Text("TechnoMagic", style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                        NxText("TechnoMagic", style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -147,13 +147,13 @@ class PackContentConceptsProbe {
                         NxShapes.sheet,
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text("Новости проекта", style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                            NxText("Новости проекта", style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             repeat(4) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(NxColor.wash(NxInk.quiet, 0.2f)))
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("Итоги конкурса голосований", style = NxType.bodySmall, color = NxInk.main, maxLines = 1)
-                                        Text("30 сен 2026", style = NxType.labelSmall, color = NxColor.lead())
+                                        NxText("Итоги конкурса голосований", style = NxType.bodySmall, color = NxInk.main, maxLines = 1)
+                                        NxText("30 сен 2026", style = NxType.labelSmall, color = NxColor.lead())
                                     }
                                 }
                             }
@@ -189,10 +189,10 @@ class PackContentConceptsProbe {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Box(Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)).background(decorativeColor("TechnoMagic")), contentAlignment = Alignment.Center) {
-                    Text("T", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                    NxText("T", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("TechnoMagic", style = NxType.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    NxText("TechnoMagic", style = NxType.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Mirror", "Cleanroom 1.12.2", "v0.1.30", "2h").forEach { NxMetaChip(it, tone = NxMetaChipTone.OnMedia) }
                     }
@@ -203,7 +203,7 @@ class PackContentConceptsProbe {
             listOf("Содержимое", "Файлы", "Миры", "Логи").forEachIndexed { i, t ->
                 val fill = if (i == 0) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.12f)
                 Box(Modifier.clip(NxShapes.control).background(fill).padding(horizontal = 12.dp, vertical = 7.dp)) {
-                    Text(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
+                    NxText(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
                 }
             }
         }
@@ -217,7 +217,7 @@ class PackContentConceptsProbe {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Symbol(NxIcon.Search, null, tint = NxInk.quiet, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("Поиск в содержимом...", style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText("Поиск в содержимом...", style = NxType.bodyMedium, color = NxInk.quiet)
             }
         }
     }
@@ -228,7 +228,7 @@ class PackContentConceptsProbe {
             listOf("Всё", "Моды", "Ресурсы", "Шейдеры").forEachIndexed { i, t ->
                 val fill = if (i == 0) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.10f)
                 Box(Modifier.clip(NxShapes.control).background(fill).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Text(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
+                    NxText(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -241,7 +241,7 @@ class PackContentConceptsProbe {
     private fun Mark(mod: Mod, size: Int = 30) {
         val tile = decorativeColor(mod.name)
         Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)).background(tile), contentAlignment = Alignment.Center) {
-            Text(mod.name.trimStart('+').take(1).uppercase(), style = NxType.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
+            NxText(mod.name.trimStart('+').take(1).uppercase(), style = NxType.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 
@@ -254,8 +254,8 @@ class PackContentConceptsProbe {
         ) {
             Mark(mod)
             Column(Modifier.weight(1f)) {
-                Text(mod.name, style = NxType.bodyMedium, color = if (mod.on) NxInk.main else NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(mod.version, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
+                NxText(mod.name, style = NxType.bodyMedium, color = if (mod.on) NxInk.main else NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                NxText(mod.version, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
             }
             if (!mod.locked) NxSwitch(mod.on, {})
             Symbol(NxIcon.MoreVert, null, tint = NxInk.quiet, size = 20.dp)
@@ -321,8 +321,8 @@ class PackContentConceptsProbe {
                                             Spacer(Modifier.weight(1f))
                                             if (!m.locked) NxSwitch(m.on, {}) else Symbol(NxIcon.Lock, null, tint = NxInk.quiet, size = 16.dp)
                                         }
-                                        Text(m.name, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(m.version, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
+                                        NxText(m.name, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        NxText(m.version, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1)
                                     }
                                 }
                             }

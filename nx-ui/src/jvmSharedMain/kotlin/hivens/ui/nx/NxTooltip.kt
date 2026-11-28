@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -301,7 +300,7 @@ fun NxTooltip(
 /** One line. What the current tooltip has always drawn. */
 @Composable
 fun NxTooltipLabel(text: String) {
-    Text(
+    NxText(
         text = text,
         style = NxType.labelSmall,
         color = NxInk.main,
@@ -329,14 +328,14 @@ fun NxTooltipGlyphLabel(icon: IconKey, text: String) {
 fun NxTooltipTitled(title: String, description: String, shortcut: String? = null) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            NxText(
                 text = title,
                 style = NxType.bodyLarge,
                 color = NxInk.main,
             )
             if (shortcut != null) {
                 Spacer(Modifier.width(12.dp))
-                Text(
+                NxText(
                     text = shortcut,
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
@@ -344,7 +343,7 @@ fun NxTooltipTitled(title: String, description: String, shortcut: String? = null
             }
         }
         Spacer(Modifier.height(2.dp))
-        Text(
+        NxText(
             text = description,
             style = NxType.bodySmall,
             color = NxInk.quiet,
@@ -362,7 +361,7 @@ fun NxTooltipPreview(caption: String? = null, picture: @Composable () -> Unit) {
         picture()
         if (caption != null) {
             Spacer(Modifier.height(6.dp))
-            Text(
+            NxText(
                 text = caption,
                 style = NxType.labelSmall,
                 color = NxInk.quiet,

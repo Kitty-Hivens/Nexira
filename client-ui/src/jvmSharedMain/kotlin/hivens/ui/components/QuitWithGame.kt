@@ -1,9 +1,9 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,27 +68,27 @@ fun QuitWithGameHost(
     NxAlertDialog(
         onDismissRequest = gate::dismiss,
         paneTitle        = s.text("quitGameTitle"),
-        title = { OnFill(body) { Text(s.text("quitGameTitle"), color = NxInk.main) } },
+        title = { OnFill(body) { NxText(s.text("quitGameTitle"), color = NxInk.main) } },
         text  = {
             OnFill(body) {
-                Text(s.text("quitGameBody", packName.orEmpty()), style = NxType.bodyMedium, color = NxInk.quiet)
+                NxText(s.text("quitGameBody", packName.orEmpty()), style = NxType.bodyMedium, color = NxInk.quiet)
             }
         },
         confirmButton = {
             OnFill(body) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { gate.dismiss(); onLeaveRunning() }) {
-                        Text(s.text("quitLeaveGame"), color = NxColor.lead())
+                        NxText(s.text("quitLeaveGame"), color = NxColor.lead())
                     }
                     TextButton(onClick = { gate.dismiss(); onStopGame() }) {
-                        Text(s.text("quitStopGame"), color = NxColor.status(Status.Error))
+                        NxText(s.text("quitStopGame"), color = NxColor.status(Status.Error))
                     }
                 }
             }
         },
         dismissButton = {
             OnFill(body) {
-                TextButton(onClick = gate::dismiss) { Text(s.text("editorCancel"), color = NxColor.lead()) }
+                TextButton(onClick = gate::dismiss) { NxText(s.text("editorCancel"), color = NxColor.lead()) }
             }
         },
         containerColor = body,

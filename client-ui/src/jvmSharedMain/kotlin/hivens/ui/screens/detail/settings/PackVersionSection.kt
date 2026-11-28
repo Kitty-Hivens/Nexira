@@ -1,10 +1,10 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,7 +165,7 @@ internal fun PackVersionSection(
             detail = latestLine,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(current, style = NxType.bodyMedium, fontWeight = FontWeight.SemiBold, color = NxInk.main)
+                NxText(current, style = NxType.bodyMedium, fontWeight = FontWeight.SemiBold, color = NxInk.main)
                 installedChannel?.let { ChannelChip(it) }
             }
         }
@@ -219,7 +219,7 @@ internal fun PackVersionSection(
                 // what would change without handing over the whole pack, and a
                 // count of zero would read as "nothing changes".
                 c.plan?.takeIf { !it.isEmpty }?.let { plan ->
-                    Text(
+                    NxText(
                         s.text("packVersionsPlanCounts", plan.toAdd.size, plan.toUpdate.size, plan.toDelete.size),
                         style = NxType.labelSmall,
                         color = NxInk.quiet,

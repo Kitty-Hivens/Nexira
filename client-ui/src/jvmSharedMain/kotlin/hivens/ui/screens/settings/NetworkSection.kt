@@ -1,12 +1,12 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,9 +45,9 @@ internal fun NetworkSection() {
         .withZone(java.time.ZoneId.systemDefault())
 
     NxSection(s.text("settingsSectionNetwork")) {
-        Text(s.text("sslBypassListTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
+        NxText(s.text("sslBypassListTitle"), color = NxInk.main, fontWeight = FontWeight.Bold)
         if (bypasses.isEmpty()) {
-            Text(s.text("sslBypassNoEntries"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(s.text("sslBypassNoEntries"), style = NxType.bodySmall, color = NxInk.quiet)
         } else {
             bypasses.forEach { entry ->
                 Row(
@@ -56,7 +56,7 @@ internal fun NetworkSection() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.host, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                        NxText(entry.host, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                         // Parsing a stored string during composition: a damaged
                         // timestamp threw out of the render pass and took the
                         // settings screen with it, over one unreadable field of
@@ -65,7 +65,7 @@ internal fun NetworkSection() {
                         // it.
                         val expires = runCatching { dateFormatter.format(java.time.Instant.parse(entry.expiresAt)) }
                             .getOrDefault(entry.expiresAt)
-                        Text(
+                        NxText(
                             text  = s.text("sslBypassExpiresAt", expires),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,

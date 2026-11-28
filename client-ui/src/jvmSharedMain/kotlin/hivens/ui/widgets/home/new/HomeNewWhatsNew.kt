@@ -1,10 +1,10 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,7 +63,7 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
     if (launcher == null && packNews.isEmpty()) return
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(
+        NxText(
             text       = s.text("homeWhatsNewTitle"),
             style      = NxType.titleSmall,
             color      = NxInk.main,

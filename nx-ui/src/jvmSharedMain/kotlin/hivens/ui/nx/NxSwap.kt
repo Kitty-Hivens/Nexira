@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -98,10 +97,10 @@ private fun SwapAndReveal(dark: Boolean) {
             modifier            = Modifier.width(320.dp).background(NxColor.page).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            NxSwap(target = 2) { page -> Text("Page $page of 5", color = NxInk.main) }
-            NxSwap(target = "Slide", role = Motion.panelSlide) { Text("$it role", color = NxInk.main) }
-            NxReveal(visible = true) { Text("Revealed content", color = NxInk.quiet) }
-            NxReveal(visible = false) { Text("Hidden content", color = NxInk.quiet) }
+            NxSwap(target = 2) { page -> NxText("Page $page of 5", color = NxInk.main) }
+            NxSwap(target = "Slide", role = Motion.panelSlide) { NxText("$it role", color = NxInk.main) }
+            NxReveal(visible = true) { NxText("Revealed content", color = NxInk.quiet) }
+            NxReveal(visible = false) { NxText("Hidden content", color = NxInk.quiet) }
         }
     }
 }

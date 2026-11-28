@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,7 +152,7 @@ private fun PlayPoster(onClick: () -> Unit) {
 private fun EmptyState(hint: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Symbol(NxIcon.PlayArrow, contentDescription = null, tint = NxInk.quiet.copy(alpha = 0.6f), modifier = Modifier.size(32.dp))
-        Text(
+        NxText(
             text     = hint,
             style    = NxType.bodySmall,
             color    = NxInk.quiet,

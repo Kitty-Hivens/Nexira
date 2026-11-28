@@ -1,11 +1,11 @@
 package hivens.ui.theme
 
+import hivens.ui.nx.NxText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -116,9 +116,9 @@ private fun TypeScale(dark: Boolean) {
                 "Label medium" to type.labelMedium,
                 "Label small" to type.labelSmall,
             )) {
-                Text("$role, the quick brown fox", style = style, color = NxInk.main)
+                NxText("$role, the quick brown fox", style = style, color = NxInk.main)
             }
-            Text("Mono 0123456789 #3B6EA8", style = type.bodyMedium.copy(fontFamily = LocalMonoFamily.current), color = NxInk.main)
+            NxText("Mono 0123456789 #3B6EA8", style = type.bodyMedium.copy(fontFamily = LocalMonoFamily.current), color = NxInk.main)
         }
     }
 }

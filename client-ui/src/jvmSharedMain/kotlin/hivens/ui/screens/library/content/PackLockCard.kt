@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,7 +90,7 @@ internal fun PackLockCard(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         mark()
         Column(Modifier.weight(1f)) {
-            Text(
+            NxText(
                 text       = content.displayName,
                 fontFamily = familyForText(content.displayName),
                 style      = NxType.bodyMedium,
@@ -100,7 +100,7 @@ internal fun PackLockCard(
                 overflow   = TextOverflow.Ellipsis,
             )
             content.version?.let {
-                Text(it, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                NxText(it, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         page?.let { url ->
@@ -118,13 +118,13 @@ internal fun PackLockCard(
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
         LockMark()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
+            NxText(
                 text       = s.text("contentLockedTitle"),
                 style      = NxType.titleSmall,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            NxText(
                 text  = if (lock == RowLock.PackOptional) s.text("contentLockedOptionalBody") else s.text("contentLockedBody"),
                 style = NxType.bodySmall,
                 color = NxInk.quiet,

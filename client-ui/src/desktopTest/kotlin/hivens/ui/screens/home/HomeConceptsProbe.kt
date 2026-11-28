@@ -1,5 +1,6 @@
 package hivens.ui.screens.home
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
@@ -123,7 +123,7 @@ class HomeConceptsProbe {
     @Composable
     private fun Caption(pack: Pack, big: Boolean = false) {
         Column {
-            Text(
+            NxText(
                 pack.name,
                 style = if (big) NxType.headlineMedium else NxType.titleSmall,
                 color = Color.White,
@@ -131,7 +131,7 @@ class HomeConceptsProbe {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            NxText(
                 "${pack.mc} · ${pack.loader} · ${pack.played}",
                 style = if (big) NxType.bodyMedium else NxType.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
@@ -144,14 +144,14 @@ class HomeConceptsProbe {
     @Composable
     private fun Numeral(value: String, label: String, onMedia: Boolean = false) {
         Column {
-            Text(
+            NxText(
                 value,
                 fontSize = 34.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (onMedia) Color.White else NxInk.main,
             )
-            Text(
+            NxText(
                 label,
                 style = NxType.labelMedium,
                 color = if (onMedia) Color.White.copy(alpha = 0.7f) else NxInk.quiet,
@@ -181,8 +181,8 @@ class HomeConceptsProbe {
             Column(Modifier.width(440.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Fill(current, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)), scrim = 0.85f) {
                     Column(Modifier.align(Alignment.BottomStart).padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Text("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
-                        Text(current.name, fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        NxText("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
+                        NxText(current.name, fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                             Numeral("${current.hours} ч", "в игре", onMedia = true)
                             Numeral("2 дн", "назад", onMedia = true)
@@ -195,15 +195,15 @@ class HomeConceptsProbe {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Symbol(NxIcon.Update, null, tint = NxColor.lead())
                         Column(Modifier.weight(1f)) {
-                            Text("Create", color = NxInk.main, fontWeight = FontWeight.Medium)
-                            Text("Ждёт сборка 26.3-2.0", style = NxType.bodySmall, color = NxInk.quiet)
+                            NxText("Create", color = NxInk.main, fontWeight = FontWeight.Medium)
+                            NxText("Ждёт сборка 26.3-2.0", style = NxType.bodySmall, color = NxInk.quiet)
                         }
                         Symbol(NxIcon.ChevronRight, null, tint = NxInk.quiet)
                     }
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Твои сборки", style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                NxText("Твои сборки", style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                 rest.chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { p ->
@@ -224,10 +224,10 @@ class HomeConceptsProbe {
     @Composable
     private fun ConceptType() {
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 40.dp)) {
-            Text("Продолжить", style = NxType.labelLarge, color = NxInk.quiet)
+            NxText("Продолжить", style = NxType.labelLarge, color = NxInk.quiet)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Fill(current, Modifier.size(width = 10.dp, height = 72.dp).clip(RoundedCornerShape(5.dp)), scrim = 0f)
-                Text(current.name, fontSize = 72.sp, lineHeight = 76.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
+                NxText(current.name, fontSize = 72.sp, lineHeight = 76.sp, fontWeight = FontWeight.Bold, color = NxInk.main)
             }
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
@@ -238,7 +238,7 @@ class HomeConceptsProbe {
                 NxButton("Играть", onClick = {}, icon = NxIcon.PlayArrow, minHeight = 52.dp)
             }
             Spacer(Modifier.height(48.dp))
-            Text("Твои сборки", style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+            NxText("Твои сборки", style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             rest.forEach { p ->
                 Row(
@@ -247,13 +247,13 @@ class HomeConceptsProbe {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Fill(p, Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)), scrim = 0f)
-                    Text(p.name, Modifier.width(260.dp), color = NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1)
-                    Text("${p.mc} · ${p.loader}", Modifier.width(200.dp), color = NxInk.quiet, style = NxType.bodySmall)
-                    Text(p.played, Modifier.width(140.dp), color = NxInk.quiet, style = NxType.bodySmall)
+                    NxText(p.name, Modifier.width(260.dp), color = NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1)
+                    NxText("${p.mc} · ${p.loader}", Modifier.width(200.dp), color = NxInk.quiet, style = NxType.bodySmall)
+                    NxText(p.played, Modifier.width(140.dp), color = NxInk.quiet, style = NxType.bodySmall)
                     Box(Modifier.weight(1f)) {
                         p.update?.let { NxMetaChip("Ждёт сборка $it", tone = NxMetaChipTone.Surface, dot = NxColor.lead()) }
                     }
-                    Text("${p.hours} ч", color = NxInk.quiet, style = NxType.bodyMedium)
+                    NxText("${p.hours} ч", color = NxInk.quiet, style = NxType.bodyMedium)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
             }
@@ -267,8 +267,8 @@ class HomeConceptsProbe {
         Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Fill(current, Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)), scrim = 0.85f) {
                 Column(Modifier.align(Alignment.BottomStart).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
-                    Text(current.name, fontSize = 48.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    NxText("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
+                    NxText(current.name, fontSize = 48.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                         Numeral("${current.hours} ч", "в игре", onMedia = true)
                         Numeral("2 дн", "назад", onMedia = true)
@@ -284,7 +284,7 @@ class HomeConceptsProbe {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
+                        NxText(
                             p.name,
                             Modifier.verticalText(),
                             fontSize = 22.sp,
@@ -292,7 +292,7 @@ class HomeConceptsProbe {
                             color = Color.White,
                             maxLines = 1,
                         )
-                        Text("${p.hours} ч", style = NxType.labelMedium, color = Color.White.copy(alpha = 0.75f))
+                        NxText("${p.hours} ч", style = NxType.labelMedium, color = Color.White.copy(alpha = 0.75f))
                     }
                     p.update?.let {
                         Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).size(10.dp).clip(RoundedCornerShape(5.dp)).background(NxColor.lead()))
@@ -308,8 +308,8 @@ class HomeConceptsProbe {
     private fun ConceptDock() {
         Box(Modifier.fillMaxSize().padding(32.dp)) {
             Column(Modifier.align(Alignment.TopStart)) {
-                Text("22:49", fontSize = 96.sp, lineHeight = 96.sp, fontWeight = FontWeight.Light, color = NxInk.main)
-                Text("четверг, 2 октября", style = NxType.titleLarge, color = NxInk.quiet)
+                NxText("22:49", fontSize = 96.sp, lineHeight = 96.sp, fontWeight = FontWeight.Light, color = NxInk.main)
+                NxText("четверг, 2 октября", style = NxType.titleLarge, color = NxInk.quiet)
                 Spacer(Modifier.height(16.dp))
                 NxMetaChip("Create: ждёт сборка 26.3-2.0", tone = NxMetaChipTone.Surface, dot = NxColor.lead())
             }
@@ -320,7 +320,7 @@ class HomeConceptsProbe {
                 Fill(current, Modifier.weight(2f).fillMaxHeight().clip(RoundedCornerShape(16.dp)), scrim = 0.85f) {
                     Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.Bottom) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
+                            NxText("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
                             Caption(current, big = true)
                         }
                         Play()
@@ -344,8 +344,8 @@ class HomeConceptsProbe {
             Row(Modifier.fillMaxWidth().weight(2f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Fill(current, Modifier.weight(2f).fillMaxHeight().clip(RoundedCornerShape(18.dp)), scrim = 0.85f) {
                     Column(Modifier.align(Alignment.BottomStart).padding(26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
-                        Text(current.name, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        NxText("Продолжить", style = NxType.labelLarge, color = Color.White.copy(alpha = 0.7f))
+                        NxText(current.name, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
                             Numeral("${current.hours} ч", "в игре", onMedia = true)
                             Numeral("2 дн", "назад", onMedia = true)
@@ -358,24 +358,24 @@ class HomeConceptsProbe {
                     val most = rest.maxBy { it.hours }
                     Fill(most, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))) {
                         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-                            Text("Больше всего часов", style = NxType.labelMedium, color = Color.White.copy(alpha = 0.7f))
+                            NxText("Больше всего часов", style = NxType.labelMedium, color = Color.White.copy(alpha = 0.7f))
                             Caption(most)
                         }
-                        Text("${most.hours} ч", Modifier.align(Alignment.TopEnd).padding(16.dp), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        NxText("${most.hours} ч", Modifier.align(Alignment.TopEnd).padding(16.dp), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                     }
                     NxSurface(SurfaceKind.Panel, Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(18.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Что нового", style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                            NxText("Что нового", style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Symbol(NxIcon.Update, null, tint = NxColor.lead())
                                 Column {
-                                    Text("Create", color = NxInk.main, fontWeight = FontWeight.Medium)
-                                    Text("Ждёт сборка 26.3-2.0", style = NxType.bodySmall, color = NxInk.quiet)
+                                    NxText("Create", color = NxInk.main, fontWeight = FontWeight.Medium)
+                                    NxText("Ждёт сборка 26.3-2.0", style = NxType.bodySmall, color = NxInk.quiet)
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Symbol(NxIcon.FiberNew, null, tint = NxColor.lead())
-                                Text("Nexira 2.5.0", color = NxInk.main, fontWeight = FontWeight.Medium)
+                                NxText("Nexira 2.5.0", color = NxInk.main, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

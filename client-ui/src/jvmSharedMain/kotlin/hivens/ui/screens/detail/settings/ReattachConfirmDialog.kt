@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -96,7 +96,7 @@ internal fun ReattachConfirmDialog(
         NxAlertDialog(
             onDismissRequest = onDismiss,
             paneTitle        = title,
-            title = { Text(title) },
+            title = { NxText(title) },
             text = {
                 val current = shownState.value
                 val canAsk = shownAvailable.value
@@ -105,7 +105,7 @@ internal fun ReattachConfirmDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when {
-                        !canAsk -> Text(
+                        !canAsk -> NxText(
                             s.text("packSettingsReattachUnavailable"),
                             style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
@@ -115,9 +115,9 @@ internal fun ReattachConfirmDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NxColor.lead())
-                            Text(s.text("packSettingsReattachComparing"), style = NxType.bodyMedium)
+                            NxText(s.text("packSettingsReattachComparing"), style = NxType.bodyMedium)
                         }
-                        current is ReattachPreviewView.Failed -> Text(
+                        current is ReattachPreviewView.Failed -> NxText(
                             s.text("packSettingsReattachCompareFailed", current.message),
                             style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
@@ -139,14 +139,14 @@ internal fun ReattachConfirmDialog(
                     },
                     enabled = ready != null,
                 ) {
-                    Text(
+                    NxText(
                         s.text("packSettingsReattachAction"),
                         color = if (ready != null) NxColor.status(Status.Error) else NxInk.quiet,
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { Text(s.text("editorCancel")) }
+                TextButton(onClick = onDismiss) { NxText(s.text("editorCancel")) }
             },
             containerColor    = container,
             titleContentColor = NxInk.main,
@@ -164,14 +164,14 @@ private fun PreviewBody(preview: ReattachPreview) {
     }
     when (preview.basis) {
         "no-baseline" -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
-        "names-only" -> Text(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
+        "names-only" -> NxText(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
         else -> Unit
     }
     if (preview.isEmpty) {
-        Text(s.text("packSettingsReattachNothing"), style = NxType.bodyMedium)
+        NxText(s.text("packSettingsReattachNothing"), style = NxType.bodyMedium)
         return
     }
-    Text(s.text("packSettingsReattachBody", preview.toVersion), style = NxType.bodyMedium)
+    NxText(s.text("packSettingsReattachBody", preview.toVersion), style = NxType.bodyMedium)
     if (preview.removed.isNotEmpty()) PathList(s.text("packSettingsReattachRemoved", preview.removed.size), preview.removed)
     val returned = (preview.restored + preview.replaced).sorted()
     if (returned.isNotEmpty()) PathList(s.text("packSettingsReattachReturned", returned.size), returned)
@@ -190,13 +190,13 @@ private fun PathList(header: String, paths: List<String>) {
     var unfolded by remember(paths) { mutableStateOf(false) }
     val shown = if (unfolded) paths else paths.take(FOLDED_ROWS)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(header, style = NxType.labelLarge, fontWeight = FontWeight.SemiBold, color = NxInk.main)
+        NxText(header, style = NxType.labelLarge, fontWeight = FontWeight.SemiBold, color = NxInk.main)
         shown.forEach { path ->
-            Text(path, style = NxType.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NxText(path, style = NxType.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (paths.size > FOLDED_ROWS) {
             TextButton(onClick = { unfolded = !unfolded }) {
-                Text(
+                NxText(
                     if (unfolded) s.text("packSettingsReattachLess") else s.text("packSettingsReattachMore", paths.size - FOLDED_ROWS),
                     style = NxType.labelMedium,
                     color = NxColor.lead(),

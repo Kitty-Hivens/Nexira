@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -199,7 +199,7 @@ class ContentUpdateSurfacesRenderTest {
 
     @Composable
     private fun Caption(text: String) {
-        Text(
+        NxText(
             text     = text,
             style    = NxType.labelSmall,
             color    = NxInk.quiet,

@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +98,7 @@ internal fun AppearanceSection(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // The picker lists every language under its own name, so a row can carry a
                         // script the UI face has no glyphs for even while the interface is Latin.
-                        Text(
+                        NxText(
                             currentLanguage.nativeName,
                             color = NxColor.lead(),
                             fontWeight = FontWeight.Bold,
@@ -156,7 +156,7 @@ internal fun AppearanceSection(
             form.closeAfterStart = it; save()
         }
         if (!host.hideAfterLaunchSupported) {
-            Text(text = s.text("settingsUnsupportedHere"), style = NxType.bodySmall, color = NxInk.quiet)
+            NxText(text = s.text("settingsUnsupportedHere"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         PuppetToggle("settings.closeAfterStart", shownChecked(form.closeAfterStart, host.hideAfterLaunchSupported), enabled = host.hideAfterLaunchSupported) { form.closeAfterStart = it; save() }
 
@@ -189,8 +189,8 @@ internal fun PickerBlock(
     chips: @Composable FlowRowScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(title, color = NxInk.main, fontWeight = FontWeight.Medium)
-        Text(sub, style = NxType.bodySmall, color = NxInk.quiet)
+        NxText(title, color = NxInk.main, fontWeight = FontWeight.Medium)
+        NxText(sub, style = NxType.bodySmall, color = NxInk.quiet)
         Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

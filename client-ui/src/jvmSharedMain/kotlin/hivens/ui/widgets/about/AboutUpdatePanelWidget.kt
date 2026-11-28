@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -72,9 +72,9 @@ fun AboutUpdatePanelWidget(instance: WidgetInstance) {
 
         // Current version.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.text("aboutCurrentVersion"), color = NxInk.quiet, style = NxType.bodyMedium)
+            NxText(s.text("aboutCurrentVersion"), color = NxInk.quiet, style = NxType.bodyMedium)
             Spacer(Modifier.width(12.dp))
-            Text(
+            NxText(
                 text       = versionText,
                 color      = accent,
                 style      = NxType.bodyMedium,
@@ -96,7 +96,7 @@ fun AboutUpdatePanelWidget(instance: WidgetInstance) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Symbol(NxIcon.FiberNew, null, tint = availAccent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(
+                NxText(
                     text       = current.update.version,
                     color      = availAccent,
                     fontWeight = FontWeight.Bold,

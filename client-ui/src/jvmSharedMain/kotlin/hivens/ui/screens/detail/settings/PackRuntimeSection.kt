@@ -1,11 +1,11 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +105,7 @@ internal fun PackRuntimeSection(
         val typedHeap = remember(runtime.jvmArgs) { JvmHeapArgs.maxIn(runtime.jvmArgs) }
         if (typedHeap.isNotEmpty()) {
             NxSettingBlock {
-                Text(
+                NxText(
                     s.text("packSettingsMemoryFromArgs", typedHeap.joinToString(" ")),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -172,7 +172,7 @@ internal fun PackRuntimeSection(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("packSettingsWidth"), style = NxType.bodySmall, color = NxInk.quiet)
+                        NxText(s.text("packSettingsWidth"), style = NxType.bodySmall, color = NxInk.quiet)
                         NxField(
                             value = widthText,
                             onValueChange = { raw ->
@@ -184,7 +184,7 @@ internal fun PackRuntimeSection(
                         )
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.text("packSettingsHeight"), style = NxType.bodySmall, color = NxInk.quiet)
+                        NxText(s.text("packSettingsHeight"), style = NxType.bodySmall, color = NxInk.quiet)
                         NxField(
                             value = heightText,
                             onValueChange = { raw ->

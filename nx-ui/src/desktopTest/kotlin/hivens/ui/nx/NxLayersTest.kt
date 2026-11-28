@@ -40,7 +40,6 @@ import hivens.ui.icons.NxIcon
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import hivens.ui.layers.DismissOnBack
 import hivens.ui.layers.Layer
 import hivens.ui.layers.LayerHost
@@ -516,7 +515,7 @@ private fun Asking(answer: () -> String, drawn: (String) -> Unit) {
     NxAlertDialog(
         onDismissRequest = {},
         confirmButton    = { NxButton("Confirm", onClick = {}) },
-        title            = { Text("Reattach") },
+        title            = { NxText("Reattach") },
         text             = { drawn(now) },
     )
 }
@@ -530,7 +529,7 @@ private fun AskingOnFill(answers: StateFlow<String>, drawn: (String) -> Unit) {
         NxAlertDialog(
             onDismissRequest = {},
             confirmButton    = { NxButton("Confirm", onClick = {}) },
-            title            = { Text("Reattach") },
+            title            = { NxText("Reattach") },
             text             = { drawn(now) },
             containerColor   = container,
         )
@@ -553,7 +552,7 @@ private fun AskingUnstable(answers: StateFlow<Answer>, drawn: (Answer) -> Unit) 
         NxAlertDialog(
             onDismissRequest = {},
             confirmButton    = { NxButton("Confirm", onClick = {}) },
-            title            = { Text("Reattach") },
+            title            = { NxText("Reattach") },
             text             = { drawn(answer) },
             containerColor   = container,
         )

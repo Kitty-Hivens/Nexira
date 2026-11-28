@@ -1,5 +1,6 @@
 package hivens.ui.debug
 
+import hivens.ui.nx.NxText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -156,8 +156,8 @@ private fun DebugControlPanel(state: DebugOverlayState, modifier: Modifier = Mod
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text("UI DEBUG", color = NxColor.lead(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text(Branding.VERSION, color = PANEL_DIM, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        NxText("UI DEBUG", color = NxColor.lead(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        NxText(Branding.VERSION, color = PANEL_DIM, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         Spacer(Modifier.height(6.dp))
         FacetRow("Slot bounds", state.slotBounds) { state.slotBounds = it }
         FacetRow("Widget bounds", state.widgetBounds) { state.widgetBounds = it }
@@ -165,7 +165,7 @@ private fun DebugControlPanel(state: DebugOverlayState, modifier: Modifier = Mod
         FacetRow("Recomposition", state.recomposition) { state.recomposition = it }
         FacetRow("Perf HUD", state.perfHud) { state.perfHud = it }
         Spacer(Modifier.height(6.dp))
-        Text("F9 / \"uidebug\" toggles", color = PANEL_DIM, fontSize = 9.sp)
+        NxText("F9 / \"uidebug\" toggles", color = PANEL_DIM, fontSize = 9.sp)
     }
 }
 
@@ -179,13 +179,13 @@ private fun FacetRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        NxText(
             text = if (on) "[x]" else "[ ]",
             color = if (on) NxColor.lead() else PANEL_DIM,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
         )
-        Text(label, color = PANEL_FG, fontSize = 11.sp)
+        NxText(label, color = PANEL_FG, fontSize = 11.sp)
     }
 }
 
@@ -243,7 +243,7 @@ private fun PerfHud(modifier: Modifier) {
 
 @Composable
 private fun HudLine(text: String) {
-    Text(text, color = PANEL_FG, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    NxText(text, color = PANEL_FG, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
 }
 
 // Linux resident set size (MB) from /proc; -1 elsewhere or on any read failure.

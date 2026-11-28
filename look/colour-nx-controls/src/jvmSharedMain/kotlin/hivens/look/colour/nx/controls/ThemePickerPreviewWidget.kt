@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +66,7 @@ fun ThemePickerPreviewWidget() {
                 modifier            = Modifier.fillMaxSize().background(NxColor.page).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
+                NxText(
                     text       = s.text("themePickerPreview"),
                     style      = NxType.bodySmall,
                     color      = NxColor.lead(),
@@ -86,8 +86,8 @@ fun ThemePickerPreviewWidget() {
                     }
                     NxCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(theme.label(), color = NxInk.main, fontWeight = FontWeight.Medium)
-                            Text(s.text("settingsDarkThemeDesc"), style = NxType.bodySmall, color = NxInk.quiet)
+                            NxText(theme.label(), color = NxInk.main, fontWeight = FontWeight.Medium)
+                            NxText(s.text("settingsDarkThemeDesc"), style = NxType.bodySmall, color = NxInk.quiet)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

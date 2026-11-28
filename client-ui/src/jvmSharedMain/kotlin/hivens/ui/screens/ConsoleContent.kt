@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.ui.nx.currentTextStyle
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.Crossfade
@@ -28,7 +29,6 @@ import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -1023,7 +1023,7 @@ private fun SeverityToggle(
         NxSteadyText(
             text   = text,
             color  = if (active) accent else NxColor.wash(accent, 0.45f),
-            style  = LocalTextStyle.current.copy(
+            style  = currentTextStyle.copy(
                 fontSize   = 11.sp,
                 lineHeight = 13.sp,
                 fontFamily = LocalMonoFamily.current,

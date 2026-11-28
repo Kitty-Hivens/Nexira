@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import hivens.ui.standardSlot
 import hivens.ui.standardRail
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -356,7 +356,7 @@ class BrowseRenderTest {
 
     @Composable
     private fun Caption(text: String) {
-        Text(text, style = NxType.labelSmall, color = NxInk.quiet, modifier = Modifier.padding(top = 4.dp))
+        NxText(text, style = NxType.labelSmall, color = NxInk.quiet, modifier = Modifier.padding(top = 4.dp))
     }
 
     @OptIn(ExperimentalComposeUiApi::class)

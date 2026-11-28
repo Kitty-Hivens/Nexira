@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,7 +74,7 @@ private fun AdaptiveWidths(dark: Boolean) {
         ) {
             for (room in listOf(320.dp, 560.dp, 760.dp)) {
                 AdaptiveWidth(Modifier.width(room).border(1.dp, NxInk.line).padding(8.dp)) { widthClass, available ->
-                    Text("$widthClass at ${available.value.toInt()} dp", style = NxType.bodySmall, color = NxInk.main)
+                    NxText("$widthClass at ${available.value.toInt()} dp", style = NxType.bodySmall, color = NxInk.main)
                 }
             }
         }

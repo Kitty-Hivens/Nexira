@@ -1,5 +1,6 @@
 package hivens.ui.widgets.customization
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.press.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +88,7 @@ internal fun LabeledSlider(
                 compact       = true,
                 modifier      = Modifier.weight(1f).sliderKeyboardAdjust(value, range, keyStep, onValueChange),
             )
-            Text(
+            NxText(
                 text      = format.format(value * displayMultiplier),
                 style     = NxType.labelSmall,
                 color     = NxInk.quiet,
@@ -181,7 +181,7 @@ internal fun HexField(
             }
         }
         if (!valid) {
-            Text(invalidLabel, color = NxColor.status(Status.Error), style = NxType.labelSmall)
+            NxText(invalidLabel, color = NxColor.status(Status.Error), style = NxType.labelSmall)
         }
     }
 }

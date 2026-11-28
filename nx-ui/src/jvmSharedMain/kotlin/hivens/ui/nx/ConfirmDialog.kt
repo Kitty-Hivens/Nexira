@@ -1,7 +1,6 @@
 package hivens.ui.nx
 
 import hivens.ui.theme.NxType
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import hivens.ui.press.TextButton
@@ -33,12 +32,12 @@ fun ConfirmDialog(
         NxAlertDialog(
             onDismissRequest  = onDismiss,
             paneTitle         = title,
-            title             = { Text(title) },
-            text              = { Text(body, style = NxType.bodyMedium) },
+            title             = { NxText(title) },
+            text              = { NxText(body, style = NxType.bodyMedium) },
             confirmButton     = {
-                TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = confirmColor) }
+                TextButton(onClick = { onConfirm(); onDismiss() }) { NxText(confirmLabel, color = confirmColor) }
             },
-            dismissButton     = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+            dismissButton     = { TextButton(onClick = onDismiss) { NxText(dismissLabel) } },
             containerColor    = container,
             titleContentColor = NxInk.main,
             textContentColor  = NxInk.quiet,

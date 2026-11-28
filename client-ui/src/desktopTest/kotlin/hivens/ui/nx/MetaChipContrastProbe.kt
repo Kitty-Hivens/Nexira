@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -80,7 +79,7 @@ class MetaChipContrastProbe {
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment     = Alignment.CenterVertically,
                                         ) {
-                                            Text(
+                                            NxText(
                                                 "$name ${(scrim * 100).toInt()}%",
                                                 style = NxType.titleMedium,
                                                 color = Color.White,

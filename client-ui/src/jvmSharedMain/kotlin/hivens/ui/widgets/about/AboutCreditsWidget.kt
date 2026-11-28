@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,12 +78,12 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
             )
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(
+                NxText(
                     text       = "Haru (Hivens)",
                     fontWeight = FontWeight.Bold,
                     color      = NxInk.main,
                 )
-                Text(
+                NxText(
                     text  = "Architect & Developer",
                     style = NxType.bodySmall,
                     color = NxColor.lead(),
@@ -106,16 +106,16 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
 
         techs.forEach { (name, desc) ->
             Row(Modifier.padding(vertical = 3.dp)) {
-                Text("•", color = NxColor.lead(), fontWeight = FontWeight.Bold)
+                NxText("•", color = NxColor.lead(), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                Text(
+                NxText(
                     text       = name,
                     fontWeight = FontWeight.Medium,
                     color      = NxInk.main,
                     style      = NxType.bodyMedium,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(
+                NxText(
                     text     = "— $desc",
                     color    = NxInk.quiet,
                     style    = NxType.bodyMedium,
@@ -127,7 +127,7 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
         SectionLabel(s.text("aboutSectionLicense"))
         Spacer(Modifier.height(8.dp))
 
-        Text(
+        NxText(
             text  = s.text("aboutLicenseText"),
             style = NxType.bodySmall,
             color = NxInk.quiet,

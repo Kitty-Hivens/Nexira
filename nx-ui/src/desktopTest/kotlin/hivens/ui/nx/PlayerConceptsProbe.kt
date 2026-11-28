@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -129,12 +128,12 @@ class PlayerConceptsProbe {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(
+                        NxText(
                             name, style = NxType.bodyLarge, color = c.main,
                             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(2.dp))
-                        Text(
+                        NxText(
                             "$artist  ·  $elapsed / $total",
                             style = NxType.bodySmall, color = c.quiet, maxLines = 1,
                         )
@@ -194,11 +193,11 @@ class PlayerConceptsProbe {
                 ),
             )
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                Text(
+                NxText(
                     title, style = NxType.bodyMedium, color = Color.White,
                     fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Text(artist, style = NxType.labelSmall, color = Color.White.copy(alpha = 0.75f))
+                NxText(artist, style = NxType.labelSmall, color = Color.White.copy(alpha = 0.75f))
             }
             // Inset by the shape's own corner so neither end is eaten by the curve.
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -216,15 +215,15 @@ class PlayerConceptsProbe {
         val c = probeInks()
         NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text(
+                NxText(
                     title, style = NxType.bodyMedium, color = c.quiet,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(elapsed, style = NxType.headlineMedium, color = c.main, fontWeight = FontWeight.Medium)
+                    NxText(elapsed, style = NxType.headlineMedium, color = c.main, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    NxText(
                         "/ $total", style = NxType.bodyMedium, color = c.quiet,
                         modifier = Modifier.padding(bottom = 3.dp),
                     )

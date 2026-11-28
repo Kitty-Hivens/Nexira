@@ -1,5 +1,6 @@
 package hivens.ui.editor
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -710,7 +710,7 @@ private fun EditModePill(
                     }
                     if (!compact) {
                         Spacer(Modifier.width(10.dp))
-                        Text(
+                        NxText(
                             text     = s.text("editorEscHint"),
                             style    = NxType.labelSmall,
                             color    = NxInk.quiet,
@@ -780,7 +780,7 @@ private fun ToolChip(
             )
             if (!compact) {
                 Spacer(Modifier.width(5.dp))
-                Text(
+                NxText(
                     text       = label,
                     style      = NxType.labelSmall,
                     color      = fg,
@@ -822,7 +822,7 @@ private fun WindowFrameMenu(choice: WindowFrameChoice) {
             choice.onChoose(!choice.ownTitleBar)
         }
     }
-    Text(
+    NxText(
         text     = s.text(ownTitleBarNote(allowed)),
         style    = NxType.labelSmall,
         color    = NxInk.quiet,
@@ -922,7 +922,7 @@ private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 OnFill(refusal) {
-                    Text(nexiraStrings().text("editorDropRefused"), style = NxType.labelMedium, color = NxColor.on(refusal))
+                    NxText(nexiraStrings().text("editorDropRefused"), style = NxType.labelMedium, color = NxColor.on(refusal))
                 }
             }
         }

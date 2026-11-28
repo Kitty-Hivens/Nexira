@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +59,7 @@ fun NxSettingGroup(
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (title != null) {
-            Text(
+            NxText(
                 text       = title,
                 style      = NxType.titleSmall,
                 color      = if (danger) NxColor.status(Status.Error) else NxInk.main,
@@ -101,7 +100,7 @@ fun NxSettingRow(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
+            NxText(
                 text       = title,
                 style      = NxType.bodyMedium,
                 color      = NxInk.main.copy(alpha = alpha),
@@ -110,7 +109,7 @@ fun NxSettingRow(
                 overflow   = TextOverflow.Ellipsis,
             )
             if (detail != null) {
-                Text(
+                NxText(
                     text     = detail,
                     style    = NxType.bodySmall,
                     color    = NxInk.quiet.copy(alpha = alpha),

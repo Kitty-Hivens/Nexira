@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -87,7 +87,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
 
     if (!rootDir.isDirectory()) {
         Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(
+            NxText(
                 text  = s.text("fileBrowserNoRoot"),
                 style = NxType.bodyMedium,
                 color = NxInk.quiet,
@@ -178,7 +178,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
                 val picked = selected
                 if (picked == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
+                        NxText(
                             text  = s.text("fileBrowserPickAFile"),
                             style = NxType.bodyMedium,
                             color = NxInk.quiet,
@@ -287,14 +287,14 @@ private fun FileTreeRow(
             }
             Spacer(Modifier.width(8.dp))
             if (node.isEmpty) {
-                Text(
+                NxText(
                     text       = s.text("fileBrowserEmptyFolder"),
                     style      = NxType.bodySmall,
                     color      = NxInk.quiet,
                     fontStyle  = FontStyle.Italic,
                 )
             } else {
-                Text(
+                NxText(
                     text       = node.path.name,
                     style      = NxType.bodySmall,
                     color      = NxInk.main,
@@ -374,7 +374,7 @@ private fun TextPreview(file: Path) {
         PreviewHeader(file = file, sizeLabel = file.fileSizeLabel())
         Spacer(Modifier.height(8.dp))
         if (state.truncated) {
-            Text(
+            NxText(
                 text  = s.text("fileBrowserTextTruncated", TEXT_PREVIEW_MAX_BYTES / 1024),
                 style = NxType.labelSmall,
                 color = NxColor.status(Status.Error),
@@ -387,7 +387,7 @@ private fun TextPreview(file: Path) {
         val mono = LocalMonoFamily.current
         LazyColumn(Modifier.fillMaxSize()) {
             items(state.lines) { line ->
-                Text(
+                NxText(
                     text       = line,
                     style      = NxType.bodySmall,
                     color      = NxInk.main,
@@ -423,7 +423,7 @@ private fun BinaryPreview(file: Path) {
         Spacer(Modifier.height(8.dp))
         NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxWidth().height(140.dp)) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
+                NxText(
                     text  = s.text("fileBrowserBinaryHint"),
                     style = NxType.bodySmall,
                     color = NxInk.quiet,
@@ -443,14 +443,14 @@ private fun BinaryPreview(file: Path) {
 private fun PreviewHeader(file: Path, sizeLabel: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Symbol(fileIconFor(file), contentDescription = null, tint = NxColor.lead(), modifier = Modifier.size(18.dp))
-        Text(
+        NxText(
             text       = file.name,
             style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.width(8.dp))
-        Text(
+        NxText(
             text  = sizeLabel,
             style = NxType.labelSmall,
             color = NxInk.quiet,

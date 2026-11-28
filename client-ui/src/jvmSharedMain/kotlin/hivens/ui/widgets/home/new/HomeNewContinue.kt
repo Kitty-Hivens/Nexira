@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,7 +108,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
             ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                NxText(
                     text       = if (pack.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart"),
                     style      = NxType.labelLarge,
                     color      = NxInk.quiet,
@@ -129,7 +129,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
                             .pixelArtBackground(pack.id, hueA, hueB),
                     )
                 }
-                Text(
+                NxText(
                     text       = pack.name,
                     fontFamily = familyForText(pack.name),
                     fontSize   = nameSize.sp,
@@ -166,7 +166,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
 @Composable
 internal fun Numeral(value: String, label: String) {
     Column {
-        Text(
+        NxText(
             text       = value,
             fontSize   = 30.sp,
             lineHeight = 32.sp,
@@ -174,7 +174,7 @@ internal fun Numeral(value: String, label: String) {
             color      = NxInk.main,
             maxLines   = 1,
         )
-        Text(
+        NxText(
             text  = label,
             style = NxType.labelMedium,
             color = NxInk.quiet,

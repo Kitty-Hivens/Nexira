@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -216,7 +215,7 @@ fun NxChoiceItem(
         }
         // The only weighted child, for the reason the menu row gives: two of them
         // double the intrinsic width the popup measures itself by.
-        Text(
+        NxText(
             text       = label,
             style      = NxType.bodyMedium,
             color      = ink,
@@ -227,7 +226,7 @@ fun NxChoiceItem(
         )
         if (hint != null) {
             Spacer(Modifier.width(12.dp))
-            Text(hint, style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1)
+            NxText(hint, style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1)
         }
         Spacer(Modifier.width(10.dp))
         // Always laid out, faded in on the answer in force, so choosing does not
@@ -264,7 +263,7 @@ fun NxChoiceFooterItem(label: String, icon: IconKey, onClick: () -> Unit) {
     ) {
         Symbol(icon, contentDescription = null, tint = ink, size = 18.dp)
         Spacer(Modifier.width(10.dp))
-        Text(label, style = NxType.bodyMedium, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        NxText(label, style = NxType.bodyMedium, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

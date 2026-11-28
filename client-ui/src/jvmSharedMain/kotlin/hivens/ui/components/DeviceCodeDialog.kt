@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,17 +64,17 @@ fun DeviceCodeDialog(
                 Modifier.fillMaxWidth().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
+                NxText(
                     s.text("msaTitle"),
                     style = NxType.titleMedium,
                     color = NxInk.main,
                 )
-                Text(
+                NxText(
                     s.text("msaInstruction"),
                     style = NxType.bodyMedium,
                     color = NxInk.quiet,
                 )
-                Text(
+                NxText(
                     verificationUri,
                     style = NxType.bodyMedium,
                     color = NxColor.lead(),
@@ -84,7 +84,7 @@ fun DeviceCodeDialog(
                 // Selectable so the code can be highlighted + copied by hand, not
                 // only via the copy button.
                 SelectionContainer {
-                    Text(
+                    NxText(
                         userCode,
                         fontFamily = LocalMonoFamily.current,
                         fontSize = 26.sp,
@@ -97,7 +97,7 @@ fun DeviceCodeDialog(
                 PuppetField("login.msa.userCode", userCode, enabled = false) {}
 
                 if (errorMessage != null) {
-                    Text(
+                    NxText(
                         errorMessage,
                         color = NxColor.status(Status.Error),
                         style = NxType.bodySmall,
@@ -110,7 +110,7 @@ fun DeviceCodeDialog(
                             color = NxColor.lead(),
                         )
                         Spacer(Modifier.width(10.dp))
-                        Text(
+                        NxText(
                             s.text("msaWaiting"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
@@ -126,7 +126,7 @@ fun DeviceCodeDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onCancel) {
-                        Text(s.text("auth2faCancel"), color = NxInk.quiet)
+                        NxText(s.text("auth2faCancel"), color = NxInk.quiet)
                     }
                     PuppetClick("login.msa.cancel") { onCancel() }
                     Spacer(Modifier.width(8.dp))

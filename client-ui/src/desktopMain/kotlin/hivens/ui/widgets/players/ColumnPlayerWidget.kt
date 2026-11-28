@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -226,7 +226,7 @@ internal fun ColumnPlayerCard(
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         val name = playerTitle(state, track, s)
-                        Text(
+                        NxText(
                             text       = name,
                             style      = NxType.bodyMedium,
                             color      = NxInk.main,
@@ -238,7 +238,7 @@ internal fun ColumnPlayerCard(
                             modifier   = Modifier.padding(end = 22.dp),
                         )
                         val under = track?.artist ?: playerStatus(state, s)
-                        Text(
+                        NxText(
                             text       = under,
                             style      = NxType.labelSmall,
                             color      = NxInk.quiet,
@@ -247,7 +247,7 @@ internal fun ColumnPlayerCard(
                             fontFamily = familyForText(under),
                         )
                         Spacer(Modifier.weight(1f))
-                        Text(
+                        NxText(
                             text       = if (showTotal) {
                                 "${elapsedLabel(state).ifEmpty { EMPTY_CLOCK }} / " +
                                     totalLabel(state).ifEmpty { EMPTY_CLOCK }
@@ -378,7 +378,7 @@ internal fun ColumnPlayerCard(
                                 onCycle = { onRepeat(REPEAT_ORDER[it]) },
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text(
+                            NxText(
                                 text  = repeatAnswer(repeat, s),
                                 style = NxType.bodySmall,
                                 color = NxInk.main,

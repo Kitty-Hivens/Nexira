@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -135,7 +134,7 @@ fun PlayButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
+            NxText(
                 text       = label,
                 color      = if (tone == PlayTone.Problem) inks.warn else inks.caption,
                 // Over a picture the caption has no plate of its own, and the scrim
@@ -270,7 +269,7 @@ private fun Plate(
             )
         }
         if (words) {
-            Text(
+            NxText(
                 text       = label,
                 color      = content,
                 style      = NxType.labelLarge,
@@ -280,7 +279,7 @@ private fun Plate(
             )
         }
         if (showFigures) {
-            Text(
+            NxText(
                 text       = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
                 // Beside the words it is the lesser half; alone in the plate it is the
                 // whole message and takes the verb's weight.

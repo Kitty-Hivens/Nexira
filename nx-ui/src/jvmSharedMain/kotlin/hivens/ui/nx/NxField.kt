@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -81,7 +80,7 @@ fun NxField(
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                     if (value.isEmpty()) {
-                        Text(placeholder, style = ts.copy(color = NxInk.quiet))
+                        NxText(placeholder, style = ts.copy(color = NxInk.quiet))
                     }
                     inner()
                 }

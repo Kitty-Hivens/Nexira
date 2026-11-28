@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +27,7 @@ fun NxSectionHeader(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
 ) {
-    Text(
+    NxText(
         text       = text,
         style      = NxType.titleSmall,
         color      = if (muted) NxInk.quiet else NxColor.lead(),

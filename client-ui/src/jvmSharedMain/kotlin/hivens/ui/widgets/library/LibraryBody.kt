@@ -1,5 +1,6 @@
 package hivens.ui.widgets.library
 
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,13 +151,13 @@ private fun LibraryEmpty(title: String, body: String, onBrowse: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
+                NxText(
                     text       = title,
                     style      = NxType.titleLarge,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(
+                NxText(
                     text      = body,
                     style     = NxType.bodyMedium,
                     color     = NxInk.quiet,
