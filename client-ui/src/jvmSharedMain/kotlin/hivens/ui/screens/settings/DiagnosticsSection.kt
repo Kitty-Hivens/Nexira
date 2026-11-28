@@ -20,8 +20,9 @@ import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxNavRow
 import hivens.ui.nx.NxSection
 import hivens.ui.icons.NxIcon
-import hivens.ui.platform.SystemActions
 import hivens.ui.puppet.PuppetClick
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,10 @@ internal fun DiagnosticsSection(
 ) {
     val s = nexiraStrings()
     val host = rememberHostActions()
+    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
+    val openFile = rememberScopedCommand(SystemKeys.OpenFile)
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    val copyText = rememberScopedCommand(SystemKeys.CopyText)
     // Read at bundle time rather than composition time: recovery can switch a
     // module off mid-session, and the bundle should say what is off now.
     val settingsService: ISettingsService = koinInject()
@@ -86,11 +91,22 @@ internal fun DiagnosticsSection(
                     runCatching { DiagnosticBundle.create(paths, disabledModules(), RenderBackend.current) }
                 }.onSuccess { zip ->
                     lastBundlePath = zip
-                    if (reveal) SystemActions.openFile(zip.parent.toFile())
+                    if (reveal) openFile?.invoke(zip.parent.toString())
                 }.onFailure { bundleError = it.message ?: it::class.simpleName }
             } finally {
                 bundleBusy = false
             }
+        }
+    }
+
+    fun reportOnGithub() {
+        val zip = lastBundlePath ?: return
+        val open = openUrl ?: return
+        val _ = runCatching {
+            // Copy the path so the user can drag-attach from the
+            // file manager OR paste it into a comment.
+            copyText?.invoke(zip.toString())
+            open(IssueReporter.bundleIssueUrl(zip, s.reportPrompts()))
         }
     }
 
@@ -99,21 +115,23 @@ internal fun DiagnosticsSection(
             Box(Modifier.weight(1f)) {
                 NxButton(
                     label    = s.text("settingsOpenLogs"),
-                    onClick  = { SystemActions.openFolder(paths.logsDir.toString()) },
+                    onClick  = { openFolder?.invoke(paths.logsDir.toString()) },
                     modifier = Modifier.fillMaxWidth(),
                     style    = NxButtonStyle.Secondary,
+                    enabled  = openFolder != null,
                 )
             }
             Box(Modifier.weight(1f)) {
                 NxButton(
                     label    = s.text("settingsOpenCrashReports"),
-                    onClick  = { SystemActions.openFolder(paths.crashDir.toString()) },
+                    onClick  = { openFolder?.invoke(paths.crashDir.toString()) },
                     modifier = Modifier.fillMaxWidth(),
                     style    = NxButtonStyle.Secondary,
+                    enabled  = openFolder != null,
                 )
             }
-            PuppetClick("settings.openLogsDir")      { SystemActions.openFolder(paths.logsDir.toString()) }
-            PuppetClick("settings.openCrashReports") { SystemActions.openFolder(paths.crashDir.toString()) }
+            PuppetClick("settings.openLogsDir", enabled = openFolder != null)      { openFolder?.invoke(paths.logsDir.toString()) }
+            PuppetClick("settings.openCrashReports", enabled = openFolder != null) { openFolder?.invoke(paths.crashDir.toString()) }
         }
 
         // Bundle + GitHub button row, with the hint kept tight to it.
@@ -131,30 +149,16 @@ internal fun DiagnosticsSection(
                 Box(Modifier.weight(1f)) {
                     NxButton(
                         label    = s.text("settingsReportOnGithub"),
-                        onClick  = {
-                            val zip = lastBundlePath ?: return@NxButton
-                            val _ = runCatching {
-                                // Copy the path so the user can drag-attach from the
-                                // file manager OR paste it into a comment.
-                                SystemActions.copyToClipboard(zip.toString())
-                                SystemActions.openUrl(IssueReporter.bundleIssueUrl(zip, s.reportPrompts()))
-                            }
-                        },
+                        onClick  = { reportOnGithub() },
                         modifier = Modifier.fillMaxWidth(),
                         style    = NxButtonStyle.Secondary,
-                        enabled  = lastBundlePath != null,
+                        enabled  = lastBundlePath != null && openUrl != null,
                     )
                 }
                 // No reveal under automation: a file manager opening on top of the
                 // window is not something a scripted run can dismiss.
                 PuppetClick("settings.createDiagBundle", enabled = !bundleBusy) { createBundle(reveal = false) }
-                PuppetClick("settings.reportOnGithub", enabled = lastBundlePath != null) {
-                    val zip = lastBundlePath ?: return@PuppetClick
-                    val _ = runCatching {
-                        SystemActions.copyToClipboard(zip.toString())
-                        SystemActions.openUrl(IssueReporter.bundleIssueUrl(zip, s.reportPrompts()))
-                    }
-                }
+                PuppetClick("settings.reportOnGithub", enabled = lastBundlePath != null && openUrl != null) { reportOnGithub() }
             }
             Spacer(Modifier.height(4.dp))
             Text(

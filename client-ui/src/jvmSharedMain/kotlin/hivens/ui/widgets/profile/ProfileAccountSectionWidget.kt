@@ -42,11 +42,12 @@ import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.platform.SystemActions
 import hivens.ui.press.IconButton
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.skin3d.Cycles
 import hivens.ui.skin3d.rememberSkinViewState
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
@@ -158,6 +159,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
 @Composable
 private fun AccountPanel(account: AccountView) {
     val s = nexiraStrings()
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Name with the status pill on its right.
@@ -180,9 +182,10 @@ private fun AccountPanel(account: AccountView) {
             val topUp: @Composable (Modifier) -> Unit = { modifier ->
                 NxButton(
                     label = s.text("profileTopUp"),
-                    onClick = { SystemActions.openUrl("https://smartycraft.ru/cabinet") },
+                    onClick = { openUrl?.invoke("https://smartycraft.ru/cabinet") },
                     modifier = modifier,
                     style = NxButtonStyle.Secondary,
+                    enabled = openUrl != null,
                 )
             }
             if (maxWidth < SIDE_BY_SIDE_FROM) {

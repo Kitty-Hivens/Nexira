@@ -1,5 +1,6 @@
 package hivens.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -12,6 +13,8 @@ import hivens.launcher.network.ServerProtocolConfig
 import hivens.themes.Themes
 import hivens.ui.host.HostKoin
 import hivens.ui.theme.NxThemed
+import hivens.widget.api.LocalWidgetCommandRegistry
+import hivens.widget.api.WidgetCommandRegistry
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.util.concurrent.atomic.AtomicInteger
@@ -27,6 +30,7 @@ import kotlin.test.assertTrue
 class CompactNewsFeedChannelTest {
 
     private val koin = koinApplication { modules(module { single { ServerProtocolConfig() } }) }
+    private val commands = WidgetCommandRegistry()
 
     @AfterTest fun tearDown() = koin.close()
 
@@ -48,7 +52,11 @@ class CompactNewsFeedChannelTest {
         // Built and drawn on the event thread: the rail subscribes a snapshotFlow.
         val scene = onEventThread {
             ImageComposeScene(320, 300, density = Density(1f)) {
-                HostKoin(koin) { NxThemed(Themes.default, dark = true) { CompactNewsFeed(maxItems = 4, feed = feed.value) } }
+                HostKoin(koin) {
+                    CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
+                        NxThemed(Themes.default, dark = true) { CompactNewsFeed(maxItems = 4, feed = feed.value) }
+                    }
+                }
             }
         }
         var t = 0L

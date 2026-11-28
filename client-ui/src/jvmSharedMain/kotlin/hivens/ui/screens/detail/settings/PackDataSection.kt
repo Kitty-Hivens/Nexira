@@ -32,8 +32,8 @@ import hivens.ui.nx.NxSettingGroup
 import hivens.ui.nx.NxSettingRow
 import hivens.packs.api.PackKeys
 import hivens.packs.api.ReattachRequest
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
-import hivens.ui.platform.SystemActions
 import hivens.ui.puppet.PuppetClick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +74,7 @@ internal fun PackDataSection(
     val operations: PackOperationService = koinInject()
     // Through the packs module's command, the same reattach any widget fires.
     val reattach = rememberScopedCommand(PackKeys.ReattachPack)
+    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     val sizes: InstanceSizeService = koinInject()
     // Both actions here rewrite the instance and outlive this sheet: deleting it
     // makes the screen behind resolve to a dead end, which disposes the sheet --
@@ -156,8 +157,9 @@ internal fun PackDataSection(
         NxSettingRow(s.text("packSettingsFolder"), detail = sizeText ?: s.text("packSettingsSizeComputing")) {
             NxButton(
                 s.text("packSettingsOpenFolder"),
-                onClick = { SystemActions.openFolder(instanceDir.toString()) },
+                onClick = { openFolder?.invoke(instanceDir.toString()) },
                 style = NxButtonStyle.Secondary,
+                enabled = openFolder != null,
                 compact = true,
             )
         }

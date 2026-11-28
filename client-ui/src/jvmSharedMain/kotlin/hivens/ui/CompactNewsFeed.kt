@@ -35,7 +35,6 @@ import hivens.launcher.network.ServerProtocolConfig
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxVerticalScrollbar
-import hivens.ui.platform.SystemActions
 import hivens.ui.press.IconButton
 import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
@@ -43,6 +42,8 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.widgets.shell.NewsImageSource
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import java.time.Instant
@@ -95,6 +96,7 @@ private fun CompactNewsFeedOf(
     val protocolConfig: ServerProtocolConfig = koinInject()
     val s       = nexiraStrings()
     val policy  = feed.policy
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
 
     var news    by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -310,6 +312,7 @@ private fun CompactNewsFeedOf(
                                     imageSource = imageSource,
                                     dateFormat  = dateFormat,
                                     opensSource = policy.opensSource,
+                                    openUrl     = openUrl,
                                 )
                                 HorizontalDivider(
                                     color    = NxInk.line,
@@ -531,6 +534,7 @@ private fun CompactNewsItem(
     imageSource: NewsImageSource,
     dateFormat: DateTimeFormatter,
     opensSource: Boolean = true,
+    openUrl: ((String) -> Unit)? = null,
 ) {
     // The entry's page is addressed by its id, so every row opens -- which the
     // arrow hint says. It used to be gated on the row having an image, from when
@@ -550,16 +554,17 @@ private fun CompactNewsItem(
         NewsImageSource.Thumbnail -> item.imageUrl
         NewsImageSource.Full      -> item.thumbnailUrl
     }?.takeIf { it != wanted }
+    val opens = opensSource && openUrl != null
 
     Row(
-        // Not clickable when the channel says its rows do not open: the row is text
-        // then, and the arrow below is withheld with it rather than pointing at
-        // something that does nothing.
+        // Not clickable when the channel says its rows do not open, or when the host
+        // cannot open a link: the row is text then, and the arrow below is withheld
+        // with it rather than pointing at something that does nothing.
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (opensSource) {
-                    Modifier.clickable { SystemActions.openUrl("$baseUrl/news${item.id}") }
+                if (opensSource && openUrl != null) {
+                    Modifier.clickable { openUrl("$baseUrl/news${item.id}") }
                 } else {
                     Modifier
                 },
@@ -622,7 +627,7 @@ private fun CompactNewsItem(
         }
 
         // Subtle arrow hint that item is clickable
-        if (opensSource) {
+        if (opens) {
             Text(
                 text  = "›",
                 style = MaterialTheme.typography.bodyMedium,

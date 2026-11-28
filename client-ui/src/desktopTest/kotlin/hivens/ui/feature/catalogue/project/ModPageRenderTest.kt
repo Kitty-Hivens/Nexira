@@ -56,9 +56,11 @@ import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurface
 import hivens.widget.api.LocalScope
+import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
 import hivens.widget.api.LocalWidgetRegistry
 import hivens.widget.api.LocalWidgetSurfaceRenderer
+import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
@@ -200,6 +202,7 @@ class ModPageRenderTest {
         CompositionLocalProvider(
             LocalWidgetRegistry provides GeneratedWidgetRegistry,
             LocalWidgetDataRegistry provides registry,
+            LocalWidgetCommandRegistry provides remember { WidgetCommandRegistry() },
             LocalWidgetSurfaceRenderer provides { spec, content -> WidgetSurface(spec, content) },
             LocalScope provides window,
         ) {

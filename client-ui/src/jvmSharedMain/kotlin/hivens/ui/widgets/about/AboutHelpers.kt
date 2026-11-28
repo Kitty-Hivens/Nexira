@@ -24,11 +24,12 @@ import hivens.ui.cursor.cursor
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.platform.SystemActions
 import hivens.ui.press.OutlinedButton
 import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 
 // Shared composables reused across the about widgets. SectionLabel
 // titles a group, InfoRow renders one label/value pair (5 system
@@ -95,9 +96,11 @@ private val STACK_BELOW = 420.dp
 
 @Composable
 internal fun LinkButton(label: String, url: String, icon: IconKey) {
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     OutlinedButton(
-        onClick        = { SystemActions.openUrl(url) },
+        onClick        = { openUrl?.invoke(url) },
         modifier       = Modifier.fillMaxWidth().cursor(CursorRole.Link),
+        enabled        = openUrl != null,
         shape          = MaterialTheme.shapes.small,
         border         = BorderStroke(1.dp, NxInk.line.copy(alpha = 0.2f)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),

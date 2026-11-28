@@ -34,7 +34,7 @@ import hivens.media.YtDlpService
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxProgressBar
 import hivens.ui.press.clickable
-import hivens.ui.render.openInBrowser
+import hivens.ui.render.rememberBrowserOpener
 import hivens.ui.theme.NxMedia
 import hivens.ui.utils.humanSize
 import kotlinx.coroutines.CancellationException
@@ -139,6 +139,7 @@ fun VideoMedia(
     onCancelled: (() -> Unit)? = null,
 ) {
     val s = nexiraStrings()
+    val browse = rememberBrowserOpener()
     val resolution = rememberVideoResolution(url)
     when (val load = resolution.load) {
         is VideoLoad.Ready -> VideoPlayer(
@@ -176,7 +177,7 @@ fun VideoMedia(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(s.text("videoError"), color = NxMedia.ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                     LinkText(s.text("videoRetry"), resolution.retry)
-                    LinkText(s.text("videoOpenInBrowser")) { openInBrowser(url) }
+                    if (browse != null) LinkText(s.text("videoOpenInBrowser")) { browse(url) }
                 }
             }
         }

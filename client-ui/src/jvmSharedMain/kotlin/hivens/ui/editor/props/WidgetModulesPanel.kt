@@ -31,11 +31,12 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
 import hivens.ui.widgets.modules.WidgetModules
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.ModuleWait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hivens.ui.platform.SystemActions
 
 /**
  * The widget modules, and the switches that change them while the launcher runs.
@@ -57,6 +58,7 @@ internal fun WidgetModulesPanel(
     val s = nexiraStrings()
     val state by modules.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     // Off the UI thread: a scan opens and copies jars.
     fun inBackground(work: () -> Unit) {
         scope.launch { withContext(Dispatchers.IO) { work() } }
@@ -144,10 +146,9 @@ internal fun WidgetModulesPanel(
         NxButton(
             label    = s.text("modulesOpenFolder"),
             onClick  = {
-                inBackground {
-                    SystemActions.openFolder(modules.folder.toString())
-                }
+                if (openFolder != null) inBackground { openFolder(modules.folder.toString()) }
             },
+            enabled  = openFolder != null,
             style    = NxButtonStyle.Secondary,
             icon     = NxIcon.FolderOpen,
             modifier = Modifier.fillMaxWidth(),

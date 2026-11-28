@@ -27,11 +27,11 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.DestructiveConfirmDialog
-import hivens.ui.platform.SystemActions
 import hivens.ui.screens.library.PackCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import androidx.compose.foundation.layout.padding
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -76,6 +76,7 @@ fun LibraryBody(instance: WidgetInstance) {
     // Runs on the app's level, not this composition: leaving the Library mid-delete
     // cancelled it halfway through the tree.
     val deletePack = rememberScopedCommand(PackKeys.DeletePack) ?: return
+    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     val s = nexiraStrings()
     val paths: PlatformPaths = koinInject()
     var pendingDelete by remember { mutableStateOf<PackView?>(null) }
@@ -90,7 +91,7 @@ fun LibraryBody(instance: WidgetInstance) {
         LibraryList(
             instances    = instances,
             onOpenDetail = { show(LauncherScreens.pack(it.id)) },
-            onOpenFolder = { SystemActions.openFolder(instanceDirOf(paths, it).toString()) },
+            onOpenFolder = { openFolder?.invoke(instanceDirOf(paths, it).toString()) },
             onDelete     = { pendingDelete = it },
         )
     }

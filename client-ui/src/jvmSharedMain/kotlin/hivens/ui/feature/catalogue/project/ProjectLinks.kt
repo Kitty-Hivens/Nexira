@@ -4,13 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import hivens.catalogue.api.ProjectTarget
 import hivens.launcher.sources.EngineSources
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.NavRequests
-import hivens.ui.render.openInBrowser
+import hivens.ui.render.rememberBrowserOpener
 import hivens.pages.api.Show
 import org.koin.compose.koinInject
 
@@ -74,11 +72,12 @@ fun projectUrl(projectId: String): String = "https://modrinth.com/mod/$projectId
  * DRAW without an application around it -- a render sheet stands one up from
  * fixtures and has no navigation to offer it.
  *
- * The default is the browser, which is what a link does when nothing claims it.
- * The shell provides the version that keeps a reader inside the app.
+ * Nothing by default, which [rememberLinkFollower] reads as the browser, which is
+ * what a link does when nothing claims it. The shell provides the version that
+ * keeps a reader inside the app.
  */
-val LocalLinkFollower: ProvidableCompositionLocal<(url: String, intoInstanceId: String?) -> Unit> =
-    compositionLocalOf { { url: String, _: String? -> openInBrowser(url) } }
+val LocalLinkFollower: ProvidableCompositionLocal<((url: String, intoInstanceId: String?) -> Unit)?> =
+    compositionLocalOf { null }
 
 /**
  * Follows a link the way a reader expects: a mod opens as a page HERE, everything
@@ -94,7 +93,10 @@ val LocalLinkFollower: ProvidableCompositionLocal<(url: String, intoInstanceId: 
 @Composable
 fun rememberLinkFollower(intoInstanceId: String? = null): (String) -> Unit {
     val follow = LocalLinkFollower.current
-    return remember(follow, intoInstanceId) { { url: String -> follow(url, intoInstanceId) } }
+    val browse = rememberBrowserOpener()
+    return remember(follow, browse, intoInstanceId) {
+        { url: String -> if (follow != null) follow(url, intoInstanceId) else browse?.invoke(url) }
+    }
 }
 
 /**
@@ -114,15 +116,16 @@ fun linkTarget(url: String, intoInstanceId: String?): Show? {
 
 /**
  * The shell's own follower: a catalogue project becomes a navigation, a modpack to
- * its pack page, and anything else goes out to the browser.
+ * its pack page, and anything else goes out to the browser through the same gate as
+ * any link, since the address comes from a third party's description.
  */
 @Composable
 fun rememberNavigatingLinkFollower(): (url: String, intoInstanceId: String?) -> Unit {
-    val uriHandler: UriHandler = LocalUriHandler.current
+    val browse = rememberBrowserOpener()
     val nav: NavRequests = koinInject()
-    return remember(uriHandler, nav) {
+    return remember(browse, nav) {
         { url: String, intoInstanceId: String? ->
-            linkTarget(url, intoInstanceId)?.let(nav::open) ?: uriHandler.openUri(url)
+            linkTarget(url, intoInstanceId)?.let(nav::open) ?: browse?.invoke(url)
         }
     }
 }

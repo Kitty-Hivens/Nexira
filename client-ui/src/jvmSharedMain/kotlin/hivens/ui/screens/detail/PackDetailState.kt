@@ -5,12 +5,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.launcher.launch.LauncherController
 import hivens.launcher.platform.PlatformPaths
-import hivens.ui.platform.SystemActions
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -117,13 +119,14 @@ internal fun rememberPackDetailState(instanceId: String): PackDetailState {
     val paths: PlatformPaths = koinInject()
     val controller: LauncherController = koinInject()
     val writeScope: CoroutineScope = koinInject()
+    val openFolder by rememberUpdatedState(rememberScopedCommand(SystemKeys.OpenFolder))
     return remember(instanceId, repo, paths, controller, writeScope) {
         PackDetailState(
             instanceId = instanceId,
             repo       = repo,
             dataDir    = paths.dataDir,
             abort      = { controller.abort(instanceId) },
-            openInFileManager = { dir -> SystemActions.openFolder(dir.toString()) },
+            openInFileManager = { dir -> openFolder?.invoke(dir.toString()) },
             writeScope = writeScope,
         )
     }

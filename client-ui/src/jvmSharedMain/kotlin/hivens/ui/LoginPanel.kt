@@ -31,7 +31,6 @@ import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.CalloutBanner
 import hivens.ui.nx.CalloutTone
 import hivens.ui.nx.rememberFieldState
-import hivens.ui.platform.SystemActions
 import hivens.ui.press.Button
 import hivens.ui.press.OutlinedButton
 import hivens.ui.press.pressCursor
@@ -42,6 +41,7 @@ import hivens.ui.puppet.PuppetToggle
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
@@ -69,6 +69,7 @@ fun LoginPanel(
     val answerCode = rememberScopedCommand(AccountKeys.SignInCode) ?: return
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn) ?: return
     val setRemember = rememberScopedCommand(AccountKeys.SetRemember) ?: return
+    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val s            = nexiraStrings()
     val focusManager = LocalFocusManager.current
 
@@ -272,16 +273,16 @@ fun LoginPanel(
         PuppetClick("login.submit", enabled = !isLoading) { doLogin() }
 
         // REGISTER
-        if (registerUrl != null) {
+        if (registerUrl != null && openUrl != null) {
             NxButton(
                 label     = s.text("loginRegister"),
-                onClick   = { SystemActions.openUrl(registerUrl) },
+                onClick   = { openUrl(registerUrl) },
                 modifier  = Modifier.fillMaxWidth(),
                 style     = NxButtonStyle.Tertiary,
                 minHeight = 42.dp,
             )
             PuppetClick("login.register") {
-                SystemActions.openUrl(registerUrl)
+                openUrl(registerUrl)
             }
         }
 
