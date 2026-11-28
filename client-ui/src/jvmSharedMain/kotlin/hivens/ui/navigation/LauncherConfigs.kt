@@ -17,12 +17,15 @@ object LauncherConfigs {
     /** The composition the launcher's window draws. */
     val Composition = CompositionName("launcher")
 
+    /** Its one config, the frame around the pages host. */
+    val Main = ConfigId("main")
+
     /** The console's composition, in a window of its own, and its one config. */
     val ConsoleComposition = CompositionName("console")
     val Console = ConfigId("console")
 }
 
-/** The screens of the launcher's own composition, and how each is opened. A screen somebody made is one too, by its id. */
+/** The screens of the launcher's own composition, and how each is opened. */
 object LauncherScreens {
     val Home = ScreenId("home")
     val Library = ScreenId("library")

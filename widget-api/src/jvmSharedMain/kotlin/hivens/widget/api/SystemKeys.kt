@@ -9,7 +9,7 @@ import hivens.widget.model.SourceKey
  * forget: a resource that does not open has nowhere better to say so than the system not opening it.
  */
 object SystemKeys {
-    /** Opens a link in the person's browser. */
+    /** Opens an http(s) link in the person's browser. Any other address is refused, since a link may come from anywhere. */
     val OpenUrl = CommandKey<String>("system.open.url")
 
     /** Opens a folder in the system's file manager, made first where it is missing. */

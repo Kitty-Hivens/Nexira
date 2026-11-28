@@ -181,8 +181,8 @@ fun EditableWidgetChrome(
     // cells or in dp is the lattice geometry's answer, published by the renderer
     // and null when the slot is free.
     val isPlaced = flow == null
-    // A widget that holds slots: what is inside it gets the press before its own body does.
-    val container = descriptor.slots.isNotEmpty()
+    // A widget that holds slots, declared or named by its content: what is inside it gets the press before its own body does.
+    val container = descriptor.container
     // Live placement read from inside the long-lived drag gesture: the
     // pointerInput is keyed only on instanceId so it does not restart
     // mid-drag, and without this the gesture would capture a stale start
