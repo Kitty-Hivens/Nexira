@@ -84,6 +84,7 @@ import hivens.widget.api.LocalSlotChromeModifier
 import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.Document
+import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -132,6 +133,7 @@ private fun AndroidShellContent() {
     val shellSignals: ShellSignals = koinInject()
     val windows: CompositionWindows = koinInject()
     val openWindows by windows.open.collectAsState()
+    val document: Document = koinInject()
 
     val settings = remember { settingsService.getSettings() }
 
@@ -215,7 +217,7 @@ private fun AndroidShellContent() {
           appLevel.read(ShellLookValues.Look).Provide {
           // The one window a phone has, the Activity, registered with the host and
           // given its level for as long as this shell draws it.
-          HostedWindow(WindowId.Main, WindowOwner.Launcher, rememberActivityWindow()) {
+          HostedWindow(WindowId.Main, WindowOwner.Launcher, rememberActivityWindow(document.startComposition?.frame ?: Frame())) {
             // A notification action opens here. The Activity is in front whenever
             // one can be tapped, so there is nothing to raise.
             MainWindowNavigation(raise = {})
@@ -287,7 +289,6 @@ private fun AndroidShellContent() {
                         // the console say, is shown over the whole window as a modal layer: Escape and
                         // back close it through the window's stack, and the keyboard goes back to the
                         // rail entry that opened it. Drawn in place it had nowhere to give the keyboard back to.
-                        val document: Document = koinInject()
                         document.compositions.forEach { (name, composition) ->
                             key(name) {
                                 Layer(

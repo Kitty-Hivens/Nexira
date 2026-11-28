@@ -1,6 +1,8 @@
 package hivens.ui.host
 
+import hivens.widget.api.WindowCapabilities
 import hivens.widget.api.WindowState
+import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +67,24 @@ sealed interface WindowOwner {
 
 /** What a widget may ask of the window it is drawn in. */
 enum class WindowCommand { Maximize, Minimize, Restore, Close }
+
+/**
+ * What a window of [frame] lets the person do: what its config allows, cut down to what the window manager lets
+ * through ([wm]). Moving is the window manager's alone, since a config says nothing of it. Every backend publishes
+ * this as [WindowState.allowed], so no reader puts the two together again.
+ */
+fun allowedBy(frame: Frame, wm: WindowCapabilities): WindowCapabilities = WindowCapabilities(
+    move = wm.move,
+    resize = frame.resizable && wm.resize,
+    maximize = frame.maximizable && wm.maximize,
+    minimize = frame.minimizable && wm.minimize,
+)
+
+/**
+ * Whether a window of [frame] may wear a frame its widgets draw: its config asks for no system frame, and the window
+ * manager leaves the frame to the window ([wmLeavesFrame]). Published as [WindowState.ownFrameAllowed].
+ */
+fun ownFrameAllowedBy(frame: Frame, wmLeavesFrame: Boolean): Boolean = !frame.systemChrome && wmLeavesFrame
 
 /**
  * One window as the platform has it: an AWT frame under its WindowHost on the

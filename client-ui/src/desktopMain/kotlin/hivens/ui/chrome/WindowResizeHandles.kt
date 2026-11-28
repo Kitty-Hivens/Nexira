@@ -1,6 +1,10 @@
 package hivens.ui.chrome
 
 import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.WindowState
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
@@ -26,11 +30,15 @@ import hivens.window.resizedBounds
 import java.awt.MouseInfo
 
 /**
- * Edge/corner resize grips for the undecorated window -- undecorated drops the
- * native resize border, so we synthesize 8 thin hit-zones. Stand down when
- * [maximized] (a maximized window is not resizable) and when [canResize] says the
- * window manager does not allow it (see [WindowCapabilities]): there it owns the
- * size, and grips would let the user drag against it.
+ * Edge/corner resize grips for the undecorated window: undecorated drops the
+ * native resize border, so we synthesize 8 thin hit-zones. What they need of the
+ * window is read off its level ([WindowKeys.State]). They are there only while the
+ * window wears its own frame ([WindowState.ownFrame]), and stand down while it is
+ * maximized (a maximized window is not resizable), where the window does not allow
+ * a resize ([WindowState.allowed]), since its config or the window manager owns the
+ * size then and grips would let the user drag against it, and where the system's own
+ * frame resizes the window ([WindowHost.nativeFrame]). With no window level above, a
+ * preview say, the window is taken to wear its own frame and allow everything.
  *
  * A grip resizes the frame from where the pointer is on the screen relative to
  * where it was pressed. Not from the drag
@@ -56,13 +64,13 @@ import java.awt.MouseInfo
 internal fun WindowResizeHandles(
     window: ComposeWindow?,
     host: WindowHost,
-    maximized: Boolean,
-    canResize: Boolean,
     modifier: Modifier = Modifier,
     thickness: Dp = 6.dp,
 ) {
-    if (!canResize || window == null) return
-    if (maximized) return
+    val state = rememberScopedSource(WindowKeys.State).valueOrNull()
+    if (state?.ownFrame == false) return
+    if (!(state?.allowed ?: WindowCapabilities.Everything).resize || host.nativeFrame || window == null) return
+    if (state?.maximized == true) return
     Box(modifier.fillMaxSize()) {
         // Edges first, then corners -- corners win where they overlap an edge.
         Grip(WindowEdge.N, Alignment.TopCenter, window, host, thickness)

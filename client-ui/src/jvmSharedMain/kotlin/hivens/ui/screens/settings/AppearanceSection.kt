@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.ui.chrome.LocalCustomChromeAvailable
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.platform.rememberHostActions
 import hivens.i18n.api.LanguageInfo
@@ -43,7 +42,10 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
 import hivens.widget.api.SlotRenderer
+import hivens.widget.api.WindowKeys
 import hivens.widget.api.childGap
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 
@@ -143,33 +145,7 @@ internal fun AppearanceSection(
 
         SlotRenderer(instance, SlotId("theme.daynight"), gap)
 
-        // Window chrome. `undecorated` is fixed when the window is created, so the flip
-        // lands at the next launch and the row says so rather than looking inert. Where
-        // the window manager keeps the frame to itself nothing downstream of the flag is
-        // active -- the frame stays OS-decorated, the caption buttons and drag area stand
-        // down regardless -- so the row is disabled there instead of offering a switch
-        // that changes nothing.
-        val host = rememberHostActions()
-        val customChromeAvailable = LocalCustomChromeAvailable.current && host.customChromeSupported
-        NxToggle(
-            label       = s.text("settingsCustomChrome"),
-            checked     = shownChecked(form.useCustomChrome, customChromeAvailable),
-            modifier    = gap,
-            description = s.text("settingsCustomChromeDesc"),
-            icon        = NxIcon.Computer,
-            enabled     = customChromeAvailable,
-        ) { form.useCustomChrome = it; save() }
-        if (!customChromeAvailable) {
-            Text(
-                modifier = gap,
-                text  = if (host.customChromeSupported) s.text("settingsCustomChromeTiling") else s.text("settingsUnsupportedHere"),
-                style = MaterialTheme.typography.bodySmall,
-                color = NxInk.quiet,
-            )
-        }
-        PuppetToggle("settings.useCustomChrome", shownChecked(form.useCustomChrome, customChromeAvailable), enabled = customChromeAvailable) {
-            form.useCustomChrome = it; save()
-        }
+        CustomChromeRow(form, save, gap)
     }
 
     Spacer(Modifier.height(16.dp))
@@ -192,6 +168,43 @@ internal fun AppearanceSection(
             form.isOfflineMode = it; save()
         }
         PuppetToggle("settings.offlineMode", form.isOfflineMode) { form.isOfflineMode = it; save() }
+    }
+}
+
+/**
+ * The window chrome switch. `undecorated` is fixed when the window is created, so the flip
+ * lands at the next launch and the row says so rather than looking inert. Where the window
+ * may not wear a frame of its own ([hivens.widget.api.WindowState.ownFrameAllowed]), its config
+ * asking for the system's or the window manager keeping the frame to itself, nothing
+ * downstream of the flag is active, so the row is disabled there instead of offering a switch
+ * that changes nothing. A composable of its own because the window's state changes with every
+ * step of a resize, and only this row reads it.
+ */
+@Composable
+private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modifier) {
+    val s = nexiraStrings()
+    val host = rememberHostActions()
+    // No window level above, a preview say: a frame of its own is taken to be allowed.
+    val ownFrameAllowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.ownFrameAllowed ?: true
+    val customChromeAvailable = ownFrameAllowed && host.customChromeSupported
+    NxToggle(
+        label       = s.text("settingsCustomChrome"),
+        checked     = shownChecked(form.useCustomChrome, customChromeAvailable),
+        modifier    = gap,
+        description = s.text("settingsCustomChromeDesc"),
+        icon        = NxIcon.Computer,
+        enabled     = customChromeAvailable,
+    ) { form.useCustomChrome = it; save() }
+    if (!customChromeAvailable) {
+        Text(
+            modifier = gap,
+            text  = if (host.customChromeSupported) s.text("settingsCustomChromeTiling") else s.text("settingsUnsupportedHere"),
+            style = MaterialTheme.typography.bodySmall,
+            color = NxInk.quiet,
+        )
+    }
+    PuppetToggle("settings.useCustomChrome", shownChecked(form.useCustomChrome, customChromeAvailable), enabled = customChromeAvailable) {
+        form.useCustomChrome = it; save()
     }
 }
 

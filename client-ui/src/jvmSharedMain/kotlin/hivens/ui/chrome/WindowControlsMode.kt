@@ -5,11 +5,12 @@ import kotlinx.serialization.Serializable
 
 /**
  * Whether the caption buttons (minimize / maximize / close) should show. By
- * default they show wherever the window manager leaves anything to the window's
- * own frame (see [WindowCapabilities]), and stay hidden where it keeps all of it
- * to itself, since an in-app copy there is clutter. [WindowControlsMode] lets the
- * user force either way. Forced on, each button still needs the window manager to
- * allow its action, except close, which is always the app's own.
+ * default they show wherever the window allows any of its actions to its own
+ * frame (see [hivens.widget.api.WindowState.allowed], what its config allows cut
+ * down to the window manager), and stay hidden where it allows none, since an
+ * in-app copy there is clutter. [WindowControlsMode] lets the user force either
+ * way. Forced on, each button still needs the window to allow its action, except
+ * close, which is always the app's own.
  */
 @Serializable
 enum class WindowControlsMode { Auto, Show, Hide }
