@@ -84,6 +84,13 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.androidx.graphics.shapes)
+                // Release notes and other short Markdown the kit draws at the size of the panel it sits in.
+                implementation(libs.multiplatform.markdown.m3)
+                // A picture at an address, which the kit draws over its placeholder. Coil's own Skiko is
+                // excluded so Compose stays the one source of it, see client-ui for the same exclusion.
+                val coilCoord = "io.coil-kt.coil3"
+                val coilV     = libs.versions.coil.get()
+                implementation("$coilCoord:coil-compose:$coilV") { exclude(group = "org.jetbrains.skiko") }
             }
         }
 

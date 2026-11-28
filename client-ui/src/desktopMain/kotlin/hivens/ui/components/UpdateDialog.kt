@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.ReleaseNotes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

@@ -1,5 +1,6 @@
 package hivens.ui.chrome
 
+import hivens.widget.api.WindowCapabilities
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource

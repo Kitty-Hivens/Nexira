@@ -39,7 +39,7 @@ import hivens.core.update.VersionChannel
 import hivens.ui.i18n.nexiraStrings
 import hivens.widget.api.rememberScopedAction
 import hivens.ui.components.ChannelChip
-import hivens.ui.components.ReleaseNotes
+import hivens.ui.nx.ReleaseNotes
 import hivens.ui.components.formatBuildTimestamp
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxVerticalScrollbar

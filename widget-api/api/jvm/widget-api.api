@@ -1,3 +1,11 @@
+public final class hivens/widget/api/AppWindowKeys {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/widget/api/AppWindowKeys;
+	public final fun getClose ()Lhivens/widget/model/CommandKey;
+	public final fun getOpen ()Lhivens/widget/model/SourceKey;
+	public final fun getShow ()Lhivens/widget/model/CommandKey;
+}
+
 public abstract interface class hivens/widget/api/BootAnswers {
 	public abstract fun answer (Lhivens/widget/api/BootContext;)Lhivens/widget/api/BootValues;
 }
@@ -111,6 +119,37 @@ public abstract interface class hivens/widget/api/FactoryFailures {
 
 public final class hivens/widget/api/FactoryFailures$Companion {
 	public final fun getNone ()Lhivens/widget/api/FactoryFailures;
+}
+
+public final class hivens/widget/api/FilePick {
+	public static final field $stable I
+	public fun <init> (Lhivens/widget/api/FileRequest;Lkotlin/jvm/functions/Function1;)V
+	public final fun getAnswer ()Lkotlin/jvm/functions/Function1;
+	public final fun getRequest ()Lhivens/widget/api/FileRequest;
+}
+
+public final class hivens/widget/api/FileRequest {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;)Lhivens/widget/api/FileRequest;
+	public static synthetic fun copy$default (Lhivens/widget/api/FileRequest;Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;ILjava/lang/Object;)Lhivens/widget/api/FileRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirectory ()Z
+	public final fun getExtensions ()Ljava/util/List;
+	public final fun getMedia ()Z
+	public final fun getMultiple ()Z
+	public final fun getStartIn ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class hivens/widget/api/GridGeometry {
@@ -544,6 +583,13 @@ public final class hivens/widget/api/ParticlePalette {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class hivens/widget/api/PickedFile {
+	public abstract fun getExtension ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getPath ()Ljava/lang/String;
+	public abstract fun openStream ()Ljava/io/InputStream;
+}
+
 public final class hivens/widget/api/PlacementBounds {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/PlacementBounds$Companion;
@@ -682,6 +728,16 @@ public final class hivens/widget/api/SlotRendererKt {
 	public static final fun SlotRenderer-smahavU (Lhivens/widget/model/WidgetInstance;Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
 	public static final fun childGap-lG28NQ4 (Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/gestures/Orientation;)Landroidx/compose/ui/Modifier;
 	public static final fun withoutLeadingGap-lG28NQ4 (Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/gestures/Orientation;)Landroidx/compose/ui/Modifier;
+}
+
+public final class hivens/widget/api/SystemKeys {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/widget/api/SystemKeys;
+	public final fun getCopyText ()Lhivens/widget/model/CommandKey;
+	public final fun getOpenFile ()Lhivens/widget/model/CommandKey;
+	public final fun getOpenFolder ()Lhivens/widget/model/CommandKey;
+	public final fun getOpenUrl ()Lhivens/widget/model/CommandKey;
+	public final fun getRenderBackend ()Lhivens/widget/model/SourceKey;
 }
 
 public final class hivens/widget/api/TakenContribution {
@@ -922,11 +978,71 @@ public final class hivens/widget/api/WidgetStateKt {
 	public static final fun widgetStateRefused (Lhivens/widget/model/WidgetInstance;Landroidx/compose/runtime/Composer;I)Z
 }
 
+public final class hivens/widget/api/WindowCapabilities {
+	public static final field $stable I
+	public static final field Companion Lhivens/widget/api/WindowCapabilities$Companion;
+	public fun <init> (ZZZZ)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZZZZ)Lhivens/widget/api/WindowCapabilities;
+	public static synthetic fun copy$default (Lhivens/widget/api/WindowCapabilities;ZZZZILjava/lang/Object;)Lhivens/widget/api/WindowCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAny ()Z
+	public final fun getMaximize ()Z
+	public final fun getMinimize ()Z
+	public final fun getMove ()Z
+	public final fun getResize ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/WindowCapabilities$Companion {
+	public final fun getEverything ()Lhivens/widget/api/WindowCapabilities;
+	public final fun getNothing ()Lhivens/widget/api/WindowCapabilities;
+}
+
 public final class hivens/widget/api/WindowKeys {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/widget/api/WindowKeys;
 	public final fun getClose ()Lhivens/widget/model/CommandKey;
-	public final fun getOpen ()Lhivens/widget/model/SourceKey;
-	public final fun getShow ()Lhivens/widget/model/CommandKey;
+	public final fun getMaximize ()Lhivens/widget/model/CommandKey;
+	public final fun getMinimize ()Lhivens/widget/model/CommandKey;
+	public final fun getPickFiles ()Lhivens/widget/model/CommandKey;
+	public final fun getRestore ()Lhivens/widget/model/CommandKey;
+	public final fun getState ()Lhivens/widget/model/SourceKey;
+}
+
+public final class hivens/widget/api/WindowKeysKt {
+	public static final fun pickFiles (Lkotlin/jvm/functions/Function1;Lhivens/widget/api/FileRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class hivens/widget/api/WindowState {
+	public static final field $stable I
+	public static final field Companion Lhivens/widget/api/WindowState$Companion;
+	public fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lhivens/widget/api/WindowCapabilities;
+	public final fun copy (IIZZZLhivens/widget/api/WindowCapabilities;)Lhivens/widget/api/WindowState;
+	public static synthetic fun copy$default (Lhivens/widget/api/WindowState;IIZZZLhivens/widget/api/WindowCapabilities;ILjava/lang/Object;)Lhivens/widget/api/WindowState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowed ()Lhivens/widget/api/WindowCapabilities;
+	public final fun getFocused ()Z
+	public final fun getHeight ()I
+	public final fun getMaximized ()Z
+	public final fun getMinimized ()Z
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/WindowState$Companion {
+	public final fun getSample ()Lhivens/widget/api/WindowState;
+	public final fun getUnknown ()Lhivens/widget/api/WindowState;
 }
 

@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,13 +57,13 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.Dimens
-import hivens.ui.utils.pickFile
-import hivens.ui.utils.rememberFileDialogSettings
+import hivens.widget.api.FileRequest
 import hivens.widget.api.SlotRenderer
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -144,7 +145,7 @@ fun LibraryScreen(
         }
     }
 
-    val importDialogSettings = rememberFileDialogSettings(s.text("browseImport"))
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
 
     // The picker is UI and stays on the composition; the unpacking does not. It ran
     // on rememberCoroutineScope, which is the screen's own scope, so leaving the
@@ -156,12 +157,11 @@ fun LibraryScreen(
     // Going through the same service as create also gives the import the progress it
     // could always report: import() takes a progress lambda that no caller passed.
     fun startImport() {
+        val pick = pick ?: return
         scope.launch {
-            val picked = pickFile(
-                type     = FileKitType.File(extensions = listOf("mrpack", "zip")),
-                settings = importDialogSettings,
-            )
-            val file = Paths.get(picked?.path ?: return@launch)
+            val request = FileRequest(title = s.text("browseImport"), extensions = listOf("mrpack", "zip"))
+            val picked = pickFiles(pick, request).getOrNull()?.firstOrNull()?.path ?: return@launch
+            val file = Paths.get(picked)
             // Keyed on the whole path, for the reason a create gets its own key: keyed
             // on the name, a second `pack.mrpack` from another folder, picked while the
             // first was still unpacking, was dropped without a word. The same file
@@ -190,7 +190,7 @@ fun LibraryScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.fillMaxHeight()
-                    .widthIn(max = Dimens.contentMaxWidth)
+                    .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 20.dp),
             ) {
@@ -235,10 +235,10 @@ fun LibraryScreen(
             }
             NxContextMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 NxMenuItem(label = s.text("libraryNewLocalPack"), icon = NxIcon.Add) { menuOpen = false; showCreate = true }
-                NxMenuItem(label = s.text("libraryImportPack"), icon = NxIcon.Download) { menuOpen = false; startImport() }
+                NxMenuItem(label = s.text("libraryImportPack"), icon = NxIcon.Download, enabled = pick != null) { menuOpen = false; startImport() }
             }
             PuppetClick("library.newLocalPack") { menuOpen = false; showCreate = true }
-            PuppetClick("library.importPack") { menuOpen = false; startImport() }
+            PuppetClick("library.importPack", enabled = pick != null) { menuOpen = false; startImport() }
         }
     }
 

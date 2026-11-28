@@ -1,4 +1,4 @@
-package hivens.ui.pictures
+package hivens.ui.nx
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,7 +19,7 @@ import coil3.compose.AsyncImage
  * is drawn, since it would show through a picture with clear parts.
  */
 @Composable
-internal fun Picture(
+fun Picture(
     url: String?,
     modifier: Modifier = Modifier,
     placeholder: @Composable BoxScope.() -> Unit,

@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.widget.api.WindowState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -7,7 +8,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
-import hivens.ui.chrome.WindowCapabilities
+import hivens.widget.api.WindowCapabilities
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +33,7 @@ fun rememberActivityWindow(): WindowBackend {
     return backend
 }
 
-private fun stateOf(info: WindowInfo, density: Float) = HostWindowState(
+private fun stateOf(info: WindowInfo, density: Float) = WindowState(
     width = (info.containerSize.width / density).roundToInt(),
     height = (info.containerSize.height / density).roundToInt(),
     maximized = false,
@@ -41,12 +42,12 @@ private fun stateOf(info: WindowInfo, density: Float) = HostWindowState(
     allowed = WindowCapabilities.Nothing,
 )
 
-private class ActivityWindow(initial: HostWindowState) : WindowBackend {
+private class ActivityWindow(initial: WindowState) : WindowBackend {
     private val _state = MutableStateFlow(initial)
-    override val state: StateFlow<HostWindowState> = _state.asStateFlow()
+    override val state: StateFlow<WindowState> = _state.asStateFlow()
     override val commands: Set<WindowCommand> = emptySet()
 
-    fun update(next: HostWindowState) {
+    fun update(next: WindowState) {
         _state.value = next
     }
 

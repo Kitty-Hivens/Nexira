@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import hivens.core.update.VersionChannel
 import hivens.ui.components.ChannelChip
-import hivens.ui.components.ReleaseNotes
+import hivens.ui.nx.ReleaseNotes
 import hivens.ui.components.channelColor
 import hivens.ui.components.formatBuildTimestamp
 import hivens.ui.i18n.nexiraStrings

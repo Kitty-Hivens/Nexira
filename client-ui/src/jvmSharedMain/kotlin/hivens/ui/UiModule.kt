@@ -1,5 +1,7 @@
 package hivens.ui
 
+import hivens.widget.api.WindowState
+import hivens.widget.api.AppWindowKeys
 import hivens.accounts.AccountsHost
 import hivens.accounts.TwoFactorLaunchGate
 import hivens.config.Storage
@@ -35,7 +37,6 @@ import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
 import hivens.ui.feature.catalogue.project.ProjectPageSource
 import hivens.ui.feature.catalogue.project.sampleProjectPage
 import hivens.ui.host.CompositionWindows
-import hivens.ui.host.HostWindowState
 import hivens.ui.host.HostWords
 import hivens.ui.host.InterfaceRestartLog
 import hivens.ui.host.LauncherFiles
@@ -54,6 +55,8 @@ import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
 import hivens.ui.navigation.NavRequests
 import hivens.ui.navigation.PackSettingsPage
+import hivens.ui.platform.SystemActions
+import hivens.ui.diag.RenderBackend
 import hivens.ui.notifications.CorePart
 import hivens.ui.notifications.CoreProblem
 import hivens.ui.notifications.CoreProblems
@@ -118,6 +121,7 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.WidgetServiceRegistry
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
@@ -144,6 +148,7 @@ import org.koin.core.scope.Scope
 import org.koin.dsl.module
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.coroutines.CoroutineContext
@@ -692,10 +697,11 @@ internal fun uiDataRegistry(
     register(Sources.Notifications, flowSource(notifications))
     register(Sources.DoNotDisturb, flowSource(doNotDisturb))
     // What the window's owner provides when it opens the window: its state as the host reads it.
-    declare(Sources.Window) { HostWindowState.Sample }
+    declare(WindowKeys.State) { WindowState.Sample }
     register(Sources.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
+    register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
     // Read the first time a card asks rather than at startup: asking the OS is slow,
     // and most runs never open the page that shows it. The card asks while the page
     // is laid out, so the files are read off that thread.
@@ -711,7 +717,7 @@ internal fun uiDataRegistry(
         val console = LauncherConfigs.ConsoleComposition
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
     }
-    registerFactory(WindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
+    registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above.
     declare(CompositionKeys.Name) { LauncherConfigs.Composition }
@@ -739,20 +745,26 @@ internal fun uiCommandRegistry(
     register(Commands.ClearNotifications, command { clearNotifications() })
     register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
     register(Commands.UpdateBackground, command(updateBackground))
+    // What the system the launcher runs on does for any widget.
+    register(SystemKeys.OpenUrl, command(SystemActions::openUrl))
+    register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
+    register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
+    register(SystemKeys.CopyText, command(SystemActions::copyToClipboard))
     registerFactory(Commands.SetConsoleVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
-    registerFactory(WindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
-    registerFactory(WindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
+    registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
+    registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     // What the About page provides for its update panel.
     declare(OpenUpdateDialog)
     // What each window provides of the commands it takes.
-    declare(Commands.MaximizeWindow)
-    declare(Commands.MinimizeWindow)
-    declare(Commands.RestoreWindow)
-    declare(Commands.CloseWindow)
+    declare(WindowKeys.Maximize)
+    declare(WindowKeys.Minimize)
+    declare(WindowKeys.Restore)
+    declare(WindowKeys.Close)
+    declare(WindowKeys.PickFiles)
 }
 
 /**

@@ -49,7 +49,7 @@ import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
-import hivens.ui.pictures.Picture
+import hivens.ui.nx.Picture
 import hivens.ui.press.clickable
 import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel

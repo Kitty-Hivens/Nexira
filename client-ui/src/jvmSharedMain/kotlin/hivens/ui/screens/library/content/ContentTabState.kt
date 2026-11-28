@@ -40,10 +40,9 @@ import hivens.launcher.launch.LauncherController
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.sources.EngineSources
-import hivens.ui.utils.FileDialogSettings
-import hivens.ui.utils.pickFiles
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
+import hivens.widget.api.FilePick
+import hivens.widget.api.FileRequest
+import hivens.widget.api.pickFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -693,20 +692,19 @@ internal class ContentTabState(
     /**
      * Drop files into the folder the active filter points at (mods by default).
      *
-     * The dialog belongs to the screen and the copy to the app. Opened on the app's
-     * scope, the native dialog outlived the tab that asked for it, which is the
-     * thing the picker helper's callers are meant to avoid. Once files are chosen,
-     * the copy is the disk's business and runs to the end wherever the reader goes.
+     * The dialog belongs to the window through [pick], which is null where the window
+     * offers none, and then nothing happens. The answer is awaited on the screen's
+     * scope, so files picked after the tab has gone are not added. Once files are
+     * chosen, the copy is the disk's business and runs to the end wherever the reader
+     * goes.
      */
-    fun addFiles(dialogSettings: FileDialogSettings) {
+    fun addFiles(pick: ((FilePick) -> Unit)?, title: String) {
+        pick ?: return
         scope.launch {
             val kind = filter.kind ?: ContentKind.Mod
             val extensions = if (kind == ContentKind.Mod) listOf("jar") else listOf("zip")
-            val picked = pickFiles(
-                type     = FileKitType.File(extensions = extensions),
-                settings = dialogSettings,
-            )
-            val sources = picked.orEmpty().map { Paths.get(it.path) }
+            val picked = pickFiles(pick, FileRequest(title = title, extensions = extensions, multiple = true)).getOrNull()
+            val sources = picked.orEmpty().mapNotNull { it.path?.let(Paths::get) }
             if (sources.isEmpty()) return@launch
             writeScope.launch {
                 manager.addFiles(instanceDir, kind, sources)

@@ -22,7 +22,7 @@ import hivens.launcher.sources.PackRepairer
 import hivens.launcher.sources.SourceWorks
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.utils.humanSize
-import hivens.ui.components.DestructiveConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.components.rememberPackDeleteBlock
 import hivens.ui.components.label
 import hivens.ui.components.rememberRunningPackGuard
@@ -231,6 +231,7 @@ internal fun PackDataSection(
             title        = s.text("packSettingsDetach"),
             body         = detachDesc,
             confirmLabel = s.text("packSettingsDetachAction"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = {
                 scope.launch {
                     // Work that started between the click and the write holds the
@@ -263,6 +264,7 @@ internal fun PackDataSection(
             title = s.text("packCardDeleteTitle"),
             body = s.text("packCardDeleteBody"),
             confirmLabel = s.text("packSettingsDelete"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm = {
                 pendingDelete = false
                 scope.launch {

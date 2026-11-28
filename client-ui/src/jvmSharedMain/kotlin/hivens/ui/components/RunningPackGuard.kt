@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.DestructiveConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ internal class RunningPackGuard {
             title = s.text("packBusyRunningTitle"),
             body = s.text("packBusyRunningBody"),
             confirmLabel = s.text("packBusyRunningConfirm"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm = action,
             onDismiss = { pending = null },
         )

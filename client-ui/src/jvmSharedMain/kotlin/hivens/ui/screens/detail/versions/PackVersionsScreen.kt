@@ -69,8 +69,8 @@ import hivens.launcher.PackOperationKind
 import hivens.launcher.PackOperationPhase
 import hivens.launcher.PackOperationService
 import hivens.ui.components.ChannelChip
-import hivens.ui.components.DestructiveConfirmDialog
-import hivens.ui.components.ReleaseNotes
+import hivens.ui.nx.DestructiveConfirmDialog
+import hivens.ui.nx.ReleaseNotes
 import hivens.ui.components.formatBuildTime
 import hivens.ui.components.formatBuildTimestamp
 import hivens.ui.components.label
@@ -325,6 +325,7 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
             title        = s.text("packVersionsConfirmTitle"),
             body         = s.text("packVersionsConfirmBody", installedVersion ?: "?", preview.toVersion) + planLines,
             confirmLabel = s.text("packVersionSwitch"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = {
                 // The identity, not the label: two builds can share a number and
                 // the one applied must be the one the row stood for.

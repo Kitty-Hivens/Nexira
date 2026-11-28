@@ -1,5 +1,9 @@
 package hivens.ui.diag
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 /**
  * Which graphics backend the shell is actually drawing through.
  *
@@ -19,6 +23,11 @@ object RenderBackend {
     @Volatile
     private var cached: String? = null
 
+    private val resolved = MutableStateFlow(UNKNOWN)
+
+    /** The resolved backend as it changes, `unknown` before a host has published one. What widgets read it through. */
+    val state: StateFlow<String> = resolved.asStateFlow()
+
     /** The resolved backend, or `unknown` before a host has published one. */
     val current: String get() = cached ?: UNKNOWN
 
@@ -26,7 +35,10 @@ object RenderBackend {
     val published: String? get() = cached
 
     /** Records the backend the host found. Stable for the process: the API is picked once per layer. */
-    fun publish(value: String) { cached = value }
+    fun publish(value: String) {
+        cached = value
+        resolved.value = value
+    }
 
     internal const val UNKNOWN = "unknown"
 }

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.hoverable
@@ -136,7 +137,7 @@ fun BrowseScreen(
         // starts stretching the search field and the cards.
         Column(
             Modifier.fillMaxHeight()
-                .widthIn(max = Dimens.contentMaxWidth)
+                .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
@@ -233,7 +234,7 @@ private fun warmCardArt(context: PlatformContext, density: Density, packs: List<
     val loader = SingletonImageLoader.get(context)
     with(density) {
         val icon = Dimens.packAvatar.roundToPx()
-        val width = Dimens.contentMaxWidth.roundToPx()
+        val width = ContentMaxWidth.roundToPx()
         val height = Dimens.packCardHeight.roundToPx()
         packs.forEach { pack ->
             pack.iconUrl?.let { loader.warm(context, it, icon, icon) }

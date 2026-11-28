@@ -30,10 +30,10 @@ import hivens.ui.press.OutlinedButton
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
 import hivens.ui.puppet.PuppetToggle
-import hivens.ui.utils.pickDirectory
-import hivens.ui.utils.rememberFileDialogSettings
-import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.path
+import hivens.widget.api.FileRequest
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
+import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,7 +81,7 @@ internal fun AdvancedSection(
     var showError     by remember { mutableStateOf<String?>(null) }
     var desktopDone   by remember { mutableStateOf(false) }
     val moveScope     = rememberCoroutineScope()
-    val dialogSettings = rememberFileDialogSettings(s.text("settingsDataDirMove"))
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
     // What each debounced field below last saved, so its effect saves a change and
     // nothing else. Compared with the settings as the screen opened, a field cleared
     // after a save matched them again and the clear was never written.
@@ -247,24 +247,30 @@ internal fun AdvancedSection(
             label   = s.text("settingsDataDirMove"),
             style   = NxButtonStyle.Secondary,
             compact = true,
+            enabled = pick != null,
             onClick = {
+                val pick = pick ?: return@NxButton
                 showError = null
                 moveScope.launch {
-                    // filekit uses xdg-desktop-portal on Linux (native Hyprland / KDE /
-                    // GNOME picker), IFileDialog on Windows, NSOpenPanel on macOS. The
-                    // ProGuard keep on io.github.vinceglb.filekit.** is what makes the
-                    // directory-hint overload survive shrinking (the 2.3.1 dead-button bug).
-                    val pickResult = runCatching {
-                        pickDirectory(settings = dialogSettings, directory = PlatformFile(paths.dataDir.toFile()))
-                    }
-                    val pickedFile = pickResult.getOrElse { ex ->
+                    // The window's dialog is filekit's, which uses xdg-desktop-portal on
+                    // Linux (native Hyprland / KDE / GNOME picker), IFileDialog on Windows,
+                    // NSOpenPanel on macOS. The ProGuard keep on io.github.vinceglb.filekit.**
+                    // is what makes the directory-hint overload survive shrinking (the 2.3.1
+                    // dead-button bug).
+                    val request = FileRequest(
+                        title     = s.text("settingsDataDirMove"),
+                        directory = true,
+                        startIn   = paths.dataDir.toString(),
+                    )
+                    val pickedFiles = pickFiles(pick, request).getOrElse { ex ->
                         // Surface the failure so a "dead button" stops looking dead.
-                        log.warn("openDirectoryPicker failed", ex)
+                        log.warn("directory picker failed", ex)
                         showError = s.text("settingsDataDirErrorPickerFailed", ex.message ?: ex.javaClass.simpleName)
                         return@launch
-                    } ?: return@launch
+                    }
+                    val pickedPath = pickedFiles.firstOrNull()?.path ?: return@launch
 
-                    val picked = Paths.get(pickedFile.path)
+                    val picked = Paths.get(pickedPath)
                     if (picked.toAbsolutePath().normalize() == paths.dataDir.toAbsolutePath().normalize()) {
                         showError = s.text("settingsDataDirErrorSamePath")
                         return@launch

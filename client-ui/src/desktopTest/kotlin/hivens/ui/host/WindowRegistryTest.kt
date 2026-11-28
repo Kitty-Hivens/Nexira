@@ -1,6 +1,7 @@
 package hivens.ui.host
 
-import hivens.ui.chrome.WindowCapabilities
+import hivens.widget.api.WindowState
+import hivens.widget.api.WindowCapabilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -23,8 +24,8 @@ class WindowRegistryTest {
 
     /** A window that does what the registry tells it and remembers it. */
     private class FakeWindow(focused: Boolean = false) : WindowBackend {
-        val live = MutableStateFlow(HostWindowState.Sample.copy(focused = focused, allowed = WindowCapabilities.Everything))
-        override val state: StateFlow<HostWindowState> = live
+        val live = MutableStateFlow(WindowState.Sample.copy(focused = focused, allowed = WindowCapabilities.Everything))
+        override val state: StateFlow<WindowState> = live
         override val commands: Set<WindowCommand> = WindowCommand.entries.toSet()
         var closed = 0
 

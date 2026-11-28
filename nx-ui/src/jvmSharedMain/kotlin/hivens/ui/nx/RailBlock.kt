@@ -1,4 +1,4 @@
-package hivens.ui.widgets
+package hivens.ui.nx
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,14 +16,14 @@ import hivens.ui.theme.NxInk
 /**
  * The inside of one card in the right rail: its name, then its groups.
  *
- * Shared by every rail family, so a block about a project and a block about a
- * search are the same object to the eye. The card's plane and hairline come from
+ * Shared by every block of a side rail, so a block about a project and a block
+ * about a search are the same object to the eye. The card's plane and hairline come from
  * the widget's own `@Widget(surface = ...)` record and the kernel paints them; the
  * sixteen of padding is here, because the record's padding is an outer inset and
  * putting it there shrank the card instead of insetting its text.
  */
 @Composable
-internal fun RailBlock(title: String, content: @Composable () -> Unit) {
+fun RailBlock(title: String, content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(RAIL_CARD_PADDING),
         verticalArrangement = Arrangement.spacedBy(RAIL_SECTION_GAP),
@@ -46,14 +46,14 @@ internal fun RailBlock(title: String, content: @Composable () -> Unit) {
 
 /** A label and the thing it labels, held closer to each other than to the next group. */
 @Composable
-internal fun RailGroup(content: @Composable () -> Unit) {
+fun RailGroup(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RAIL_GROUP_GAP)) {
         content()
     }
 }
 
 @Composable
-internal fun RailLabel(text: String) = Text(
+fun RailLabel(text: String) = Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
     fontSize = RAIL_GROUP_LABEL,

@@ -1,5 +1,6 @@
 package hivens.ui.chrome
 
+import hivens.widget.api.WindowCapabilities
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier

@@ -19,10 +19,10 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxCycleState
-import hivens.ui.utils.pickFiles
-import hivens.ui.utils.rememberFileDialogSettings
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
+import hivens.widget.api.FileRequest
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
+import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlinx.coroutines.CoroutineScope
@@ -52,13 +52,11 @@ internal val AUDIO_EXTENSIONS = listOf(
  * Multiple selection rather than one, and no second "add to queue" verb beside it:
  * picking one file is a queue of one, picking five is a queue of five, and the
  * user does not have to decide which kind of opening they meant before they have
- * seen the folder. The dialog settings are remembered so the picker comes back to
- * the folder it was last used in rather than to the home directory every time,
- * which for a music folder several levels deep is the difference between one click
- * and six.
+ * seen the folder.
  *
  * A cancelled dialog reports nothing rather than an empty list: replacing a queue
- * with nothing because somebody pressed Escape is not what the press meant.
+ * with nothing because somebody pressed Escape is not what the press meant. Where
+ * the window offers no dialogs the opener does nothing.
  */
 @Composable
 internal fun rememberAudioFilesPicker(
@@ -66,15 +64,14 @@ internal fun rememberAudioFilesPicker(
     onPicked: (List<Path>) -> Unit,
 ): () -> Unit {
     val s = nexiraStrings()
-    val settings = rememberFileDialogSettings(s.text("audioPickTrack"))
-    return remember(settings, onPicked) {
+    val title = s.text("audioPickTrack")
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
+    return remember(pick, title, onPicked) {
         {
-            scope.launch {
-                val picked = pickFiles(
-                    type     = FileKitType.File(extensions = AUDIO_EXTENSIONS),
-                    settings = settings,
-                )
-                picked?.map { file -> Paths.get(file.path) }
+            if (pick != null) scope.launch {
+                val request = FileRequest(title = title, extensions = AUDIO_EXTENSIONS, multiple = true)
+                pickFiles(pick, request).getOrNull()
+                    ?.mapNotNull { file -> file.path?.let(Paths::get) }
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(onPicked)
             }

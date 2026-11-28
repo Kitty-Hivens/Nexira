@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.widget.api.WindowState
 import hivens.ui.chrome.toCapabilities
 import hivens.window.WindowActions
 import hivens.window.WindowHost
@@ -18,7 +19,7 @@ import java.awt.EventQueue
 /**
  * A desktop window as the host sees it: what its [WindowHost] reads from the
  * system, and its commands passed to it. [host] is null until the window has a
- * native peer to attach to, and the window reads as [HostWindowState.Unknown] and
+ * native peer to attach to, and the window reads as [WindowState.Unknown] and
  * takes no command until then. [onClose] is the window's own close path, and
  * [onRaise] how it is brought forward, which for the main window also takes it
  * back out of the tray.
@@ -36,14 +37,14 @@ class DesktopWindowBackend(
     private val onRaise: () -> Unit = { host.value?.raise() },
 ) : WindowBackend {
 
-    override val state: StateFlow<HostWindowState> =
+    override val state: StateFlow<WindowState> =
         host.flatMapLatest { attached ->
             if (attached == null) {
-                flowOf(HostWindowState.Unknown)
+                flowOf(WindowState.Unknown)
             } else {
                 combine(attached.status, attached.size, attached.focused, attached.actions, ::stateOf)
             }
-        }.stateIn(scope, SharingStarted.Eagerly, host.value?.let(::currentOf) ?: HostWindowState.Unknown)
+        }.stateIn(scope, SharingStarted.Eagerly, host.value?.let(::currentOf) ?: WindowState.Unknown)
 
     override fun run(command: WindowCommand) = onEventThread {
         if (command == WindowCommand.Close) {
@@ -74,7 +75,7 @@ class DesktopWindowBackend(
 
 private fun currentOf(host: WindowHost) = stateOf(host.status.value, host.size.value, host.focused.value, host.actions.value)
 
-private fun stateOf(status: WindowStatus, size: WindowSize, focused: Boolean, actions: WindowActions) = HostWindowState(
+private fun stateOf(status: WindowStatus, size: WindowSize, focused: Boolean, actions: WindowActions) = WindowState(
     width = size.width,
     height = size.height,
     maximized = status.maximized,

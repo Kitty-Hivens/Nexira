@@ -89,8 +89,8 @@ import hivens.ui.activity.SelectionAction
 import hivens.ui.activity.SelectionActionKind
 import hivens.ui.activity.SelectionItem
 import hivens.ui.activity.SelectionRegistry
-import hivens.ui.components.ConfirmDialog
-import hivens.ui.components.DestructiveConfirmDialog
+import hivens.ui.nx.ConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.components.rememberRunningPackGuard
 import hivens.ui.nx.NxAnchoredCard
 import hivens.ui.nx.NxButton
@@ -119,7 +119,8 @@ import hivens.ui.feature.catalogue.project.rememberLinkFollower
 import hivens.ui.screens.versions.pickerIntentFor
 import hivens.ui.screens.versions.pickerVersionsOf
 import hivens.ui.screens.versions.VersionPickerWindow
-import hivens.ui.utils.rememberFileDialogSettings
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -167,7 +168,7 @@ internal fun ContentTabPane(
     // next start finds two builds of one mod.
     val runningGuard = rememberRunningPackGuard(instance.id)
     val scope = rememberCoroutineScope()
-    val addDialogSettings = rememberFileDialogSettings(s.text("contentAddFiles"))
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
 
     LaunchedEffect(state) { state.load() }
     // Separate from load(): this one runs for as long as the tab is on screen,
@@ -233,7 +234,7 @@ internal fun ContentTabPane(
             // A mirror pack refuses the player's mods and still takes their resource
             // packs and shaders, so the browse aimed at it opens on those.
             canFindProjects = state.canAddContent || state.isMirror,
-            onAddFiles     = { state.addFiles(addDialogSettings) },
+            onAddFiles     = { state.addFiles(pick, s.text("contentAddFiles")) },
             onFindProjects = onFindProjects,
             // Updating is offered wherever replacing a file is: on a tracked pack
             // the pack decides what its mods are, and a swap behind its back is
@@ -329,6 +330,7 @@ internal fun ContentTabPane(
             title        = s.text("contentUpdateConfirmTitle"),
             body         = s.text("contentUpdateConfirmBody", state.pendingUpdateAll),
             confirmLabel = s.text("contentUpdateConfirmAction"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = { runningGuard.run(state::updateAll) },
             onDismiss    = state::cancelUpdateAll,
         )
@@ -339,6 +341,7 @@ internal fun ContentTabPane(
             title        = s.text("contentDeleteTitle"),
             body         = s.text("contentBulkDeleteBody", state.pendingBulkDelete.size),
             confirmLabel = s.text("editorDelete"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = state::confirmDelete,
             onDismiss    = state::cancelDelete,
         )
@@ -349,6 +352,7 @@ internal fun ContentTabPane(
             title        = s.text("contentDeleteTitle"),
             body         = s.text("contentDeleteBody"),
             confirmLabel = s.text("editorDelete"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = state::confirmDelete,
             onDismiss    = state::cancelDelete,
         )

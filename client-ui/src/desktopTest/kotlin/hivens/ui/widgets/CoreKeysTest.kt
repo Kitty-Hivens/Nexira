@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.widget.api.AppWindowKeys
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -1381,14 +1382,14 @@ class CoreKeysTest {
     fun `the kernel's window keys open, follow and close the window of a composition the document has`() {
         val launcher = Launcher()
         val console = LauncherConfigs.ConsoleComposition
-        assertEquals(emptySet(), launcher.source(launcher.app, WindowKeys.Open))
-        launcher.fire(launcher.app, WindowKeys.Show, console)
-        assertEquals(setOf(console), launcher.source(launcher.app, WindowKeys.Open))
+        assertEquals(emptySet(), launcher.source(launcher.app, AppWindowKeys.Open))
+        launcher.fire(launcher.app, AppWindowKeys.Show, console)
+        assertEquals(setOf(console), launcher.source(launcher.app, AppWindowKeys.Open))
         assertTrue(launcher.source(launcher.app, Sources.ConsoleVisible), "the console's own key reads the same window")
-        launcher.fire(launcher.app, WindowKeys.Show, CompositionName("nowhere"))
-        assertEquals(setOf(console), launcher.source(launcher.app, WindowKeys.Open), "a composition the document lacks opens nothing")
-        launcher.fire(launcher.app, WindowKeys.Close, console)
-        assertEquals(emptySet(), launcher.source(launcher.app, WindowKeys.Open))
+        launcher.fire(launcher.app, AppWindowKeys.Show, CompositionName("nowhere"))
+        assertEquals(setOf(console), launcher.source(launcher.app, AppWindowKeys.Open), "a composition the document lacks opens nothing")
+        launcher.fire(launcher.app, AppWindowKeys.Close, console)
+        assertEquals(emptySet(), launcher.source(launcher.app, AppWindowKeys.Open))
     }
 
     // ── Read and fired by a widget ────────────────────────────────────

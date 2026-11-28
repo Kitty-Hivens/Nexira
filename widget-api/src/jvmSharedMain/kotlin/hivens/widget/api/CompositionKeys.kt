@@ -42,7 +42,7 @@ object CompositionKeys {
      * Shows a composition of the document in a window this composition owns, a picker say, or brings the one it is
      * shown in to the front. The window goes when this composition goes, so nothing it opened is left behind with
      * nowhere to answer. One the document does not have opens nothing. A host with one window shows it over that
-     * window instead. A window apart from any composition is [WindowKeys.Show]'s.
+     * window instead. A window apart from any composition is [AppWindowKeys.Show]'s.
      */
     val ShowWindow = CommandKey<CompositionName>("nav.window.show", ScopeLevel.Composition)
 

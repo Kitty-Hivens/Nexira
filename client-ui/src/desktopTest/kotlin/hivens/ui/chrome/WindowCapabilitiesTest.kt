@@ -1,5 +1,6 @@
 package hivens.ui.chrome
 
+import hivens.widget.api.WindowCapabilities
 import hivens.window.WindowActions
 import kotlin.test.Test
 import kotlin.test.assertEquals

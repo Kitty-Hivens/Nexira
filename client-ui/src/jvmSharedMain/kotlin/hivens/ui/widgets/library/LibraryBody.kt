@@ -26,7 +26,7 @@ import hivens.packs.api.PackView
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxButton
-import hivens.ui.components.DestructiveConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.platform.SystemActions
 import hivens.ui.screens.library.PackCard
 import hivens.ui.surface.NxSurface
@@ -100,6 +100,7 @@ fun LibraryBody(instance: WidgetInstance) {
             title        = s.text("packCardDeleteTitle"),
             body         = s.text("packCardDeleteBody"),
             confirmLabel = s.text("editorDelete"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = {
                 // Files first, registry second (locked jar -> keep the entry, no
                 // orphaned data); ordering lives in PackInstanceService now.

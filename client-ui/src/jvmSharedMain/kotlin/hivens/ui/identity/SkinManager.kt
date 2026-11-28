@@ -14,8 +14,8 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.net.URLEncoder
-import hivens.ui.image.RasterImage
-import hivens.ui.image.decodeRaster
+import hivens.ui.nx.RasterImage
+import hivens.ui.nx.decodeRaster
 
 /**
  * Skin manager with persistent disk cache. Serves the raw skin texture for the
