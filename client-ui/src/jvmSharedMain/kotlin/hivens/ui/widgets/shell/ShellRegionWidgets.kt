@@ -105,9 +105,9 @@ import hivens.pages.api.PagesKeys
 /**
  * Props for the CENTRE region: the page under every screen.
  *
- * It had five, of which it read one. The other four -- a width the weight decides, a
+ * It had five, of which it read one. The other four (a width the weight decides, a
  * divider the rails draw, a collapse it does not have and the swipe that would drive
- * it -- were a props class shared with regions that do use them, so the panel offered
+ * it) were a props class shared with regions that do use them, so the panel offered
  * the centre four knobs that moved nothing.
  *
  * The one it did read was a raw alpha handed to the tinting helper, which snaps to a
@@ -124,7 +124,7 @@ data class ShellCenterRegionProps(
 /**
  * A region's plane, as the two numbers it actually has.
  *
- * They were one name before -- a preset -- and the name moved both at once, in
+ * They were one name before, a preset, and the name moved both at once, in
  * opposite directions: one step was blur 18 at 55% fill, the next blur 28 at 45%, so
  * asking for more blur quietly asked for less fill. Two of the four values the preset
  * carried never reached a pixel at all.
@@ -134,7 +134,7 @@ data class ShellCenterRegionProps(
 internal fun Int.regionOpacity(): Float? = takeIf { it >= 0 }?.let { it / 100f }
 
 /**
- * Props for the RIGHT region. It draws no divider, so no divider knob exists here --
+ * Props for the RIGHT region. It draws no divider, so no divider knob exists here:
  * the prop panel shows only what works. Defaults are the panel's shipped look: the
  * panel's own solid body, no blur, swipe-to-collapse off.
  */
@@ -202,7 +202,7 @@ private fun CollapsedRegionStrip() {
 
 /**
  * Left region: the navigation rail plus the divider that separates it from the
- * center. removable=false -- losing the rail would navigation-lock the launcher.
+ * center. removable=false, because losing the rail would navigation-lock the launcher.
  *
  * The session is not a need: a document with no accounts module still navigates, and
  * the rail then has nobody to offer a sign-out for.
@@ -269,9 +269,9 @@ fun ShellLeftRegion(instance: WidgetInstance) {
 val NAV_RAIL_DEFAULT_WIDTH = 65.dp
 
 /**
- * Center region: the screen router. Carries weight=1 in the default layout so it
- * flexes between the two rails. removable=false and never collapsible -- without
- * it there is no content area.
+ * Center region: the content pane, whose body holds the pages host in the standard
+ * document. Carries weight=1 in the default layout so it flexes between the two
+ * rails. removable=false and never collapsible: without it there is no content area.
  */
 @Widget(
     id = "appshell.region.center",
@@ -321,11 +321,11 @@ fun ShellCenterRegion(instance: WidgetInstance) {
         SlotRenderer(instance, SlotId("layers"), Modifier.matchParentSize())
         val edge = rememberEdgeInsets()
         Box(Modifier.fillMaxSize().padding(end = edge.end, bottom = edge.bottom)) {
-        // What the config shows, its own in each config.
+        // The page shown, through the pages host the standard document puts here.
         SlotRenderer(instance, SlotId("body"), Modifier.fillMaxSize())
         // Nestle the content's top-start corner into the chrome (Modrinth-style).
-        // A chrome-colored wedge, not a clip -- clipping the (transparent over a
-        // wallpaper) content would be invisible; the wedge reads either way.
+        // A chrome-colored wedge, not a clip: clipping the (transparent over a
+        // wallpaper) content would be invisible, the wedge reads either way.
         Box(
             Modifier.size(cornerDp).align(Alignment.TopStart).drawBehind {
                 val r = size.minDimension
@@ -365,7 +365,7 @@ internal val RAIL_DEFAULT_WIDTH = 265.dp
  * The inset and the rounding used to be a second plane the kernel drew around the
  * region, so the panel was a rounded card containing a square full-bleed one. One
  * plane draws both now. The radius is the style's panel corner rather than a number,
- * which is what it always was -- the old record stored 14, the value that token has
+ * which is what it always was: the old record stored 14, the value that token has
  * under Celestia, and a flat form had no way to square it.
  */
 private val RAIL_INSET = 4.dp
@@ -422,8 +422,8 @@ fun ShellRightRegion(instance: WidgetInstance) {
     val currentlyCollapsed by rememberUpdatedState(folded)
     val density = LocalDensity.current
     // Auto-collapse on a narrow window so the rail stops reserving ~265dp the
-    // content can't use -- the widgets reclaim the width and the pack banner
-    // reaches the edge. A manual collapse still applies; swipe-to-open is
+    // content can't use: the widgets reclaim the width and the pack banner
+    // reaches the edge. A manual collapse still applies, and swipe-to-open is
     // suppressed while auto-collapsed (no room to open into).
     val windowWidthDp = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     val autoCollapsed = windowWidthDp < AUTO_COLLAPSE_BELOW
@@ -442,8 +442,8 @@ fun ShellRightRegion(instance: WidgetInstance) {
     }
 
     // RightPanel as a movableContentOf so the editing <-> non-editing branch swap below
-    // (driven by the static LocalEditMode) MOVES the panel -- and its news SlotRenderer's
-    // loaded state -- instead of disposing and reloading it on every Ctrl+E.
+    // (driven by the static LocalEditMode) MOVES the panel, and its news SlotRenderer's
+    // loaded state, instead of disposing and reloading it on every Ctrl+E.
     val rightPanelMovable = remember {
         movableContentOf { RightPanel(instance, Modifier.fillMaxSize()) }
     }
@@ -536,7 +536,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
             .then(swipe),
     ) {
         // Hide the content while basically collapsed so the slim catch shows no
-        // clipped sliver; it wipes in (at full width, requiredWidth -- no reflow)
+        // clipped sliver. It wipes in (at full width, requiredWidth, no reflow)
         // as the rail widens.
         if (widthAnim.value > collapsedPx + 1f) {
             NxSurface(
@@ -576,12 +576,12 @@ data class ShellTopRegionProps(
 )
 
 /**
- * Top region: the custom title bar. Replaces the OS chrome -- hosts the
+ * Top region: the custom title bar. Replaces the OS chrome and hosts the
  * breadcrumb / status widgets (the appshell.topbar sub-surface), a draggable
  * center lane, and the caption buttons. Caption buttons are chrome (not a
  * widget): placed left on macOS, right elsewhere, and shown per
  * [WindowControlsMode] (hidden by default where the window allows none of its
- * actions, see [hivens.widget.api.WindowState.allowed]). removable=false --
+ * actions, see [hivens.widget.api.WindowState.allowed]). removable=false, because
  * losing the bar would strand window controls on a floating DE.
  */
 @Widget(
@@ -604,8 +604,8 @@ fun ShellTopRegion(instance: WidgetInstance) {
     // What the window allows, as its level publishes it. Everything with no window level above, a preview say.
     val allowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.allowed ?: WindowCapabilities.Everything
     val showControls = useCustomChrome && props.controls.resolved(allowed) && frame != null
-    // In edit mode the center is a widget drop-lane, not a window-drag zone --
-    // otherwise dragging there moves the window instead of rearranging widgets.
+    // In edit mode the center is a widget drop-lane, not a window-drag zone.
+    // Otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalEditMode.current is EditModeState.On
 
     val corner = 12.dp
@@ -765,7 +765,7 @@ private fun BarDivider() {
  * center, right panel). It exists so the root surface can stack the top bar over
  * the body in a Column; the Row itself lives in the appshell.body sub-surface
  * (the arrangement comes from that slot, mirroring the appshell.leftrail nesting).
- * removable=false -- it carries the entire app body.
+ * removable=false, since it carries the entire app body.
  */
 @Widget(id = "appshell.region.body", enter = "none", displayName = "widget.appshell.region.body", removable = false, slots = ["content"])
 @Composable

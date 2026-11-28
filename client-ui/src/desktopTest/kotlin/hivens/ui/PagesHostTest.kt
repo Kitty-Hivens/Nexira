@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,8 +62,9 @@ import kotlin.test.assertEquals
 
 /**
  * The pages host inside the one config of a composition: the frame around it is one node whatever screen shows, each
- * screen's content is made for its page, on its page's level and with its page's saved state, a widget of the frame
- * follows the screen shown by the places it names, and a screen the host holds nothing for draws what its module brought.
+ * screen's content is made for its page, on its page's level and with its page's saved state, kept while the history
+ * can bring the page back, a widget of the frame follows the screen shown by the places it names, and a screen the host
+ * holds nothing for draws what its module brought.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class PagesHostTest {
@@ -85,10 +87,21 @@ class PagesHostTest {
     /** What the pack's page read of its own entry and of its note, on each pass it was drawn on. */
     private val seen = ArrayList<Pair<HistoryEntry?, String?>>()
 
+    /** The widgets in the composition now, by name. */
+    private val alive = HashSet<String>()
+
+    /** The screen shown once each move had settled, and the widgets in the composition then. */
+    private val settled = ArrayList<Pair<ScreenId, Set<String>>>()
+
+    /** The saved state each widget, by name, was drawn with on each pass. A state made anew is a number not seen before. */
+    private val states = HashMap<String, MutableList<Int>>()
+    private var minted = 0
+
     private val frame = WidgetKind("test.frame")
     private val leaf = WidgetKind("test.leaf")
     private val saving = WidgetKind("test.saving")
     private val reader = WidgetKind("test.reader")
+    private val tracked = WidgetKind("test.tracked")
     private val body = SlotId("body")
     private val side = SlotId("side")
     private val bottom = SlotId("bottom")
@@ -104,7 +117,7 @@ class PagesHostTest {
         "host",
         children = mapOf(
             SlotId(LauncherScreens.Home.value) to leaf("on-home"),
-            SlotId(LauncherScreens.Library.value) to leaf("on-library"),
+            SlotId(LauncherScreens.Library.value) to SlotContent(listOf(WidgetInstance(leaf, "on-library"), WidgetInstance(tracked, "library-saving"))),
             SlotId(LauncherScreens.Pack.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
             SlotId(LauncherScreens.PackVersions.value) to leaf("on-versions"),
         ),
@@ -127,7 +140,7 @@ class PagesHostTest {
                                             "frame",
                                             children = mapOf(
                                                 body to SlotContent(listOf(host)),
-                                                side to leaf("block"),
+                                                side to SlotContent(listOf(WidgetInstance(leaf, "block"), WidgetInstance(tracked, "frame-saving"))),
                                                 bottom to leaf("only-on-library", shownOn = listOf(LauncherScreens.Library.value)),
                                             ),
                                         ),
@@ -152,6 +165,10 @@ class PagesHostTest {
         @Composable
         override fun Render(instance: WidgetInstance) {
             remember(instance.instanceId) { made.merge(instance.instanceId, 1, Int::plus) }
+            DisposableEffect(instance.instanceId) {
+                alive += instance.instanceId
+                onDispose { alive -= instance.instanceId }
+            }
             onPage.getOrPut(instance.instanceId) { HashSet() } += LocalScope.current?.level == ScopeLevel.Page
             Box(Modifier.size(4.dp))
         }
@@ -166,6 +183,19 @@ class PagesHostTest {
         override fun Render(instance: WidgetInstance) {
             val visits by rememberSaveable { mutableStateOf(0) }
             Box(Modifier.size((4 + visits).dp))
+        }
+    }
+
+    private inner class Tracked : WidgetDescriptor {
+        override val kind = tracked
+        override val displayName = "tracked"
+        override val removable = true
+
+        @Composable
+        override fun Render(instance: WidgetInstance) {
+            val state = rememberSaveable { ++minted }
+            states.getOrPut(instance.instanceId) { ArrayList() } += state
+            Box(Modifier.size(4.dp))
         }
     }
 
@@ -207,15 +237,22 @@ class PagesHostTest {
     }
 
     private val registry = object : WidgetRegistry {
-        private val kinds = listOf(Frame, Host, Counted(leaf), Saving(), Reader()).associateBy { it.kind }
+        private val kinds = listOf(Frame, Host, Counted(leaf), Saving(), Tracked(), Reader()).associateBy { it.kind }
 
         override fun all(): Map<WidgetKind, WidgetDescriptor> = kinds
 
         override fun get(kind: WidgetKind): WidgetDescriptor? = kinds[kind]
     }
 
-    /** Draws the composition from [start] through each of [moves], letting each swap finish, and answers what was thrown. */
-    private fun visit(start: History = History(LauncherScreens.Home), vararg moves: History.() -> History): List<String> {
+    /**
+     * Draws the composition from [start] through each of [moves], letting each swap finish, and answers what was thrown.
+     * [kept] answers the pages the history can bring back, and where it is null nothing does.
+     */
+    private fun visit(
+        start: History = History(LauncherScreens.Home),
+        vararg moves: History.() -> History,
+        kept: ((History) -> Set<String>)? = null,
+    ): List<String> {
         var history by mutableStateOf(start)
         // An image scene hands what a window would throw to its coroutine context instead.
         val errors = ArrayList<Throwable>()
@@ -225,9 +262,13 @@ class PagesHostTest {
                     ChildLevel(ScopeLevel.Composition) {
                         ProvideScoped(PagesKeys.Screens, screens) {
                             ProvideScoped(PagesKeys.Shown, history.current) {
-                                ProvideWhere(main) {
-                                    ConfigView(composition, document, main, Modifier.fillMaxSize())
+                                val drawn: @Composable () -> Unit = {
+                                    ProvideWhere(main) {
+                                        ConfigView(composition, document, main, Modifier.fillMaxSize())
+                                    }
                                 }
+                                val pages = kept?.invoke(history)
+                                if (pages == null) drawn() else ProvideScoped(PagesKeys.Kept, pages, drawn)
                             }
                         }
                     }
@@ -235,9 +276,12 @@ class PagesHostTest {
             }
             try {
                 var t = 0L
-                fun frames() = repeat(40) {
-                    t += FRAME_NANOS
-                    scene.render(t).close()
+                fun frames() {
+                    repeat(40) {
+                        t += FRAME_NANOS
+                        scene.render(t).close()
+                    }
+                    settled += history.current.screen to alive.toSet()
                 }
                 frames()
                 moves.forEach { move ->
@@ -270,8 +314,18 @@ class PagesHostTest {
 
     @Test
     fun `a widget of the frame shown on one screen is drawn there only`() {
-        visit({ show(Show(LauncherScreens.Library)) }, { back() })
+        visit({ show(Show(LauncherScreens.Library)) }, { back() }, { show(LauncherScreens.pack("a")) })
         assertEquals(1, made["only-on-library"], "made on the library and nowhere else: $made")
+        assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Library, LauncherScreens.Home, LauncherScreens.Pack), settled.map { it.first })
+        settled.forEach { (screen, drawn) ->
+            assertEquals(screen == LauncherScreens.Library, "only-on-library" in drawn, "on ${screen.value}: $drawn")
+        }
+    }
+
+    @Test
+    fun `a widget of the frame keeps its saved state whatever screen shows`() {
+        assertEquals(emptyList(), visit({ show(Show(LauncherScreens.Library)) }, { show(LauncherScreens.pack("a")) }, { back() }, { back() }))
+        assertEquals(1, states["frame-saving"]?.distinct()?.size, "${states["frame-saving"]}")
     }
 
     // The screens
@@ -284,6 +338,31 @@ class PagesHostTest {
         assertEquals<Set<Boolean>?>(setOf(true), onPage["on-library"], "a screen's content is on its page")
         assertEquals<Set<Boolean>?>(setOf(false), onPage["block"], "the frame is on no page")
     }
+
+    @Test
+    fun `a page's saved state outlives a visit elsewhere while the history can bring it back`() {
+        val errors = visit(History(LauncherScreens.Home).show(Show(LauncherScreens.Library)), { show(Show(LauncherScreens.Home)) }, { back() }, kept = ::reachable)
+        assertEquals(emptyList(), errors)
+        assertEquals(2, made["on-library"], "the page left the composition and came back: $made")
+        assertEquals(1, states["library-saving"]?.distinct()?.size, "${states["library-saving"]}")
+    }
+
+    @Test
+    fun `a page the history can no longer bring back starts over`() {
+        val errors = visit(
+            History(LauncherScreens.Home).show(Show(LauncherScreens.Library)),
+            { back() },
+            { show(LauncherScreens.pack("a")) },
+            { show(Show(LauncherScreens.Library)) },
+            kept = ::reachable,
+        )
+        assertEquals(emptyList(), errors)
+        assertEquals(2, made["on-library"], "$made")
+        assertEquals(2, states["library-saving"]?.distinct()?.size, "made anew on the second visit: ${states["library-saving"]}")
+    }
+
+    /** The pages [history] can bring back, the way the history module answers [PagesKeys.Kept]. */
+    private fun reachable(history: History): Set<String> = history.reachable.mapTo(HashSet()) { it.page }
 
     @Test
     fun `a screen the host holds nothing for draws what its module brought`() {

@@ -8,9 +8,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The pages module: the screens the modules bring, the ones a person made, which screen a
-// composition starts on, and the pages host, the widget that draws the page shown with a
-// transition between pages. What is shown and where back leads is the history module's,
+// The pages module: the screens the modules bring, which screen a composition starts on,
+// and the pages host, the widget that draws the page shown with a transition between
+// pages. What is shown and where back leads is the history module's,
 // which requires this one. A document that brings in neither draws no pages at all.
 // Compiled into the application for now and handed to the host as a CompiledModule.
 kotlin {

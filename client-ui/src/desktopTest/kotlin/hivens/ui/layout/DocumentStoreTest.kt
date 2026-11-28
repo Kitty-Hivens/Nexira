@@ -12,6 +12,7 @@ import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.DocumentRead
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -21,6 +22,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
 
 /** The document drawn: the person's own where they keep one, the standard one otherwise, and a file left as it is where this build cannot take it. */
 class DocumentStoreTest {
@@ -49,6 +53,11 @@ class DocumentStoreTest {
     }
 
     private fun store() = DocumentStore(file, { standard })
+
+    private companion object {
+        /** A document of the schema before this build's, which drew each screen as a config of its own. */
+        const val OLDER = """{"schema": 1, "start": "launcher"}"""
+    }
 
     @Test
     fun `with no document of one's own the standard one is drawn and nothing is written`() {
@@ -174,6 +183,50 @@ class DocumentStoreTest {
         store.dropOwn()
         held.toList().forEach { it() }
         assertFalse(Files.exists(file))
+    }
+
+    @Test
+    fun `a document of an older shape is deleted, the standard one is drawn, and that is said once`() {
+        file.writeText(OLDER)
+        val store = store()
+        assertEquals(standard, store.document.value)
+        assertFalse(store.own.value)
+        assertTrue(store.writable)
+        assertFalse(Files.exists(file), "the older document is deleted")
+        assertTrue(store.takeOutdatedNotice())
+        assertFalse(store.takeOutdatedNotice(), "said once however often it is asked")
+        assertEquals(emptyMap(), NewerBuildData.affectedWithReason(), "nothing is left read-only")
+        assertFalse(store().takeOutdatedNotice(), "the next start has nothing to say")
+        assertTrue(store.takeOwn())
+        assertEquals(DocumentRead.Whole(standard), DocumentCodec.read(file.readText()), "and the person can make one of their own again")
+    }
+
+    @Test
+    fun `only an older document deleted is said to have been`() {
+        assertFalse(store().takeOutdatedNotice(), "the standard one drawn for want of any")
+        file.writeText(DocumentCodec.write(standard.copy(modules = emptyList())))
+        assertFalse(store().takeOutdatedNotice(), "one's own of this build's shape")
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX, OS.MAC)
+    fun `an older document that cannot be deleted is left as it is, and nothing is written over it`() {
+        file.writeText(OLDER)
+        Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("r-xr-xr-x"))
+        try {
+            val store = store()
+            assumeTrue(Files.exists(file), "the file could be deleted anyway (running as root)")
+            assertEquals(standard, store.document.value)
+            assertFalse(store.writable)
+            assertFalse(store.takeOwn())
+            assertFalse(store.update { it.copy(modules = emptyList()) })
+            assertFalse(store.dropOwn())
+            assertFalse(store.takeOutdatedNotice(), "nothing was deleted, so nothing is said to have been")
+            assertEquals(OLDER, file.readText())
+            assertEquals(mapOf(ReadOnlyStore.Layout to ReadOnlyReason.UnreadableFormat), NewerBuildData.affectedWithReason())
+        } finally {
+            Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwxr-xr-x"))
+        }
     }
 
     @Test

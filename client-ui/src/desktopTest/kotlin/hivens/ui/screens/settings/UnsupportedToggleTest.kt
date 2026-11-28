@@ -27,7 +27,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -88,6 +90,18 @@ class UnsupportedToggleTest {
             }
         } finally {
             scene.close()
+        }
+    }
+
+    @Test
+    fun `the title bar row blames the window manager only where it is the reason`() {
+        assertNull(customChromeNote(hostSupports = true, ownFrameAllowed = true, systemFrameAsked = false))
+        assertEquals("settingsCustomChromeTiling", customChromeNote(hostSupports = true, ownFrameAllowed = false, systemFrameAsked = false))
+        assertEquals("settingsCustomChromeConfig", customChromeNote(hostSupports = true, ownFrameAllowed = false, systemFrameAsked = true))
+        assertEquals("settingsUnsupportedHere", customChromeNote(hostSupports = false, ownFrameAllowed = false, systemFrameAsked = true))
+        for (tag in listOf("en", "ru", "de", "ja")) {
+            val words = NexiraStrings.shipped(tag)
+            for (key in listOf("settingsCustomChromeTiling", "settingsCustomChromeConfig")) assertNotEquals(key, words.text(key), "$key in $tag")
         }
     }
 

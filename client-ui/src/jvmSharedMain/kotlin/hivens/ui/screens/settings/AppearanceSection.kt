@@ -41,6 +41,7 @@ import hivens.ui.theme.familyForText
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
+import hivens.widget.api.CompositionKeys
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.childGap
@@ -177,8 +178,8 @@ internal fun AppearanceSection(
  * may not wear a frame of its own ([hivens.widget.api.WindowState.ownFrameAllowed]), its config
  * asking for the system's or the window manager keeping the frame to itself, nothing
  * downstream of the flag is active, so the row is disabled there instead of offering a switch
- * that changes nothing. A composable of its own because the window's state changes with every
- * step of a resize, and only this row reads it.
+ * that changes nothing, and says which of the two it is. A composable of its own because the
+ * window's state changes with every step of a resize, and only this row reads it.
  */
 @Composable
 private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modifier) {
@@ -186,6 +187,7 @@ private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modi
     val host = rememberHostActions()
     // No window level above, a preview say: a frame of its own is taken to be allowed.
     val ownFrameAllowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.ownFrameAllowed ?: true
+    val systemFrameAsked = rememberScopedSource(CompositionKeys.Record).valueOrNull()?.frame?.systemChrome == true
     val customChromeAvailable = ownFrameAllowed && host.customChromeSupported
     NxToggle(
         label       = s.text("settingsCustomChrome"),
@@ -195,10 +197,10 @@ private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modi
         icon        = NxIcon.Computer,
         enabled     = customChromeAvailable,
     ) { form.useCustomChrome = it; save() }
-    if (!customChromeAvailable) {
+    customChromeNote(host.customChromeSupported, ownFrameAllowed, systemFrameAsked)?.let { note ->
         Text(
             modifier = gap,
-            text  = if (host.customChromeSupported) s.text("settingsCustomChromeTiling") else s.text("settingsUnsupportedHere"),
+            text  = s.text(note),
             style = MaterialTheme.typography.bodySmall,
             color = NxInk.quiet,
         )
@@ -206,6 +208,19 @@ private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modi
     PuppetToggle("settings.useCustomChrome", shownChecked(form.useCustomChrome, customChromeAvailable), enabled = customChromeAvailable) {
         form.useCustomChrome = it; save()
     }
+}
+
+/**
+ * The key of what the chrome row says under its switch, or null where the switch acts. A host
+ * with no frame of its own says so first. Otherwise the window's config asking for the system's
+ * frame ([systemFrameAsked]) is named as the reason where it is one, and the window manager only
+ * where the config leaves the frame to the window and the window may still not wear it.
+ */
+internal fun customChromeNote(hostSupports: Boolean, ownFrameAllowed: Boolean, systemFrameAsked: Boolean): String? = when {
+    !hostSupports -> "settingsUnsupportedHere"
+    ownFrameAllowed -> null
+    systemFrameAsked -> "settingsCustomChromeConfig"
+    else -> "settingsCustomChromeTiling"
 }
 
 /**
