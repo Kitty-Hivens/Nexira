@@ -79,27 +79,17 @@ private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides
 
 /**
- * What the widgets compiled into the launcher outside any module do not run without: the pages they show are the
- * launcher's own screens, which bring the pages module with them. Brought in whatever the document names, the way what
- * a jar requires is, so a document of a person's own written before the pages were a module still shows them. The
- * history is not among them: without it the pages are shown with no way back, and the widgets that step through it
- * stand down. Theirs to declare once those widgets are a module of their own.
- */
-val BuiltInWidgetsRequire: Set<String> = setOf(LauncherScreensModule.ID)
-
-/**
- * The modules the host brings in where the document names [named], the jars switched on do not run
- * without [jarsRequire] and the widgets compiled in outside any module without [builtInRequire]: those named,
- * and of [compiled] what any of them requires, and what that requires.
+ * The modules the host brings in where the document names [named] and the jars switched on do not run without
+ * [jarsRequire]: those named, and of [compiled] what any of them requires, and what that requires. Nothing else: the
+ * widgets compiled in force no module on a document, so one that names none of the launcher's draws none of it.
  */
 internal fun broughtIn(
     named: Set<String>,
     compiled: List<CompiledModule>,
     jarsRequire: Set<String> = emptySet(),
-    builtInRequire: Set<String> = emptySet(),
 ): Set<String> {
     val graph = moduleGraph(compiled)
-    val asked = named + (jarsRequire + builtInRequire).mapNotNull(graph::providerOf)
+    val asked = named + jarsRequire.mapNotNull(graph::providerOf)
     return asked + graph.requiredBy(asked)
 }
 

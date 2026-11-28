@@ -89,7 +89,6 @@ import hivens.ui.widgets.about.OpenUpdateDialog
 import hivens.ui.widgets.about.sampleUpdateCheck
 import hivens.ui.widgets.about.systemFactsReadOff
 import hivens.ui.widgets.levelServices
-import hivens.ui.widgets.modules.BuiltInWidgetsRequire
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
@@ -347,7 +346,7 @@ fun uiCoreModule(
     // and the jars switched on require, and the ones brought in since.
     single {
         val named = get<DocumentStore>().document.value.modules.toSet()
-        ModulesIn(broughtIn(named, compiled, jarsRequire = get<WidgetModules>().state.value.requires, builtInRequire = BuiltInWidgetsRequire))
+        ModulesIn(broughtIn(named, compiled, jarsRequire = get<WidgetModules>().state.value.requires))
     }
 
     // What the modules brought in contribute of the kinds the compiled modules take: the
