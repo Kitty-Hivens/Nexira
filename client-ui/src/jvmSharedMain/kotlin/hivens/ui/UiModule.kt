@@ -164,6 +164,9 @@ import hivens.ui.bootstrap.PackStartup
 import hivens.launcher.launch.LauncherController
 import hivens.launcher.update.ApplyRecovery
 import hivens.launcher.update.PackAutoUpdateService
+import hivens.ui.background.BackgroundWrites
+import hivens.ui.widgets.backdrop.BackdropKeys
+import hivens.ui.theme.Backdrop
 
 /**
  * What each level of the scope tree makes for itself: one per level, closed with it,
@@ -251,6 +254,7 @@ fun uiCoreModule(
         LaunchLogCollector(get<LauncherController>().events, get(), words).also { it.start(get()) }
     }
     single(createdAtStart = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
+    single(createdAtStart = true) { BackgroundWrites(get()).also { it.start(get()) } }
     single(createdAtStart = true) {
         PackStartup(
             autoUpdate         = get<ISettingsService>().getSettings().autoUpdatePacks,
@@ -725,6 +729,9 @@ internal fun uiDataRegistry(
     // What the window's owner provides when it opens the window: its state as the host reads it.
     declare(WindowKeys.State) { WindowState.Sample }
     declare(WindowKeys.Input) { WindowInputs() }
+    declare(WindowKeys.Pointer) { null }
+    // What the composition's backdrop publishes of what it shows.
+    declare(BackdropKeys.Behind) { Backdrop.Page }
     register(Sources.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))

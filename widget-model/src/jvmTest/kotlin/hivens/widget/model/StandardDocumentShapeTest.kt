@@ -18,7 +18,8 @@ class StandardDocumentShapeTest {
     private val document = StandardDocument.load()
     private val launcher = document.compositions.getValue(LAUNCHER)
 
-    private val root = NodePath(LAUNCHER, NodeRoot.Layout(MAIN_CONFIG, MAIN))
+    private val plane = NodePath(LAUNCHER, NodeRoot.Layout(MAIN_CONFIG, MAIN))
+    private val root = plane.child(SHELL, SlotId("content"))
     private val row = root.child(BODY, SlotId("content"))
     private val body = row.child(CENTER, SlotId("body"))
     private val rail = row.child(RIGHT, SlotId("main"))
@@ -27,6 +28,8 @@ class StandardDocumentShapeTest {
     fun `the launcher draws one config, the frame, with the pages host in the centre`() {
         assertEquals(setOf(MAIN_CONFIG), launcher.configs.keys)
         assertEquals(MAIN_CONFIG, launcher.start)
+        assertEquals(listOf("backdrop.wallpaper", "container.fill"), document.contentAt(plane)?.widgets?.map { it.kind.value }, "the wallpaper first, everything else over it")
+        assertEquals(null, document.contentAt(plane)?.flow, "placed freely, so the two stand one over the other")
         assertEquals(listOf("appshell.region.top", "appshell.region.body"), document.contentAt(root)?.widgets?.map { it.kind.value })
         assertEquals(listOf("appshell.region.left", "appshell.region.center", "appshell.region.right"), document.contentAt(row)?.widgets?.map { it.kind.value })
         assertEquals(listOf(HOST), document.contentAt(body)?.widgets?.map { it.kind.value })
@@ -74,6 +77,7 @@ class StandardDocumentShapeTest {
         val LAUNCHER = CompositionName("launcher")
         val MAIN_CONFIG = ConfigId("main")
         val MAIN = LayoutId("main")
+        const val SHELL = "container-fill-shell"
         const val BODY = "appshell-region-body-default"
         const val CENTER = "appshell-region-center-default"
         const val RIGHT = "appshell-region-right-default"

@@ -1,21 +1,12 @@
 package hivens.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
 import coil3.ComponentRegistry
 import coil3.SingletonImageLoader
-import hivens.themes.api.ThemeInputs
-import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.host.CompositionWindows
@@ -29,17 +20,11 @@ import hivens.ui.notifications.Severity
 import hivens.ui.pictures.PictureRechecks
 import hivens.ui.pictures.WarmLibrary
 import hivens.ui.pictures.pictureLoader
-import hivens.ui.theme.NxColor
 import hivens.themes.api.WallpaperTone
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.host.launcherServices
-import hivens.widget.api.LocalScope
 import hivens.widget.model.Document
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Call
 import hivens.ui.widgets.modules.LocalWidgetLabels
@@ -49,7 +34,6 @@ import hivens.ui.widgets.modules.WidgetModules
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import java.nio.file.Path
-import kotlin.time.Duration.Companion.milliseconds
 
 /** The wallpaper behind the layout, which reports its tone upward. A host with no wallpaper draws nothing and reports none. */
 @Composable
@@ -135,29 +119,6 @@ fun AppRoot(
         )
     }
 
-    // ── Background settings ───────────────────────────────────────────────
-    val backgroundManager: BackgroundManager = koinInject()
-    val backgroundSettings by backgroundManager.settings.collectAsState()
-    // Persist background settings debounced and OFF the UI thread: the fx
-    // sliders fire per tick, and a synchronous write per tick both janks the
-    // drag and multiplies disk writes. The effect restarts on every value
-    // change (keyed), so one write lands ~300ms after the drag settles. The
-    // manager flushes whatever is still unwritten at shutdown, so a quit or a
-    // crash-restart inside the debounce keeps the last slider position.
-    LaunchedEffect(backgroundSettings) {
-        delay(300.milliseconds)
-        withContext(Dispatchers.IO) { backgroundManager.flush() }
-    }
-
-    // ── Render: background behind layout ──────────────────────────────────
-    val mousePos = remember { mutableStateOf(Offset(0.5f, 0.5f)) }
-    var windowSize by remember { mutableStateOf(IntSize.Zero) }
-    // What the wallpaper tells the themes module: its overall brightness, for the mode
-    // that follows the wallpaper between dark and light, and its colours, which the
-    // wallpaper theme is made of. Missing where the document brings no themes module.
-    val level = LocalScope.current
-    val inputs = remember(level) { level?.launcherServices?.find(ThemeInputs::class) }
-
     // What the person switched on to look through, if a module brought it. Read where the shell does,
     // so an effect switched on or a module switched off takes hold on the next frame.
     val modules = getKoin().getOrNull<WidgetModules>()
@@ -187,50 +148,9 @@ fun AppRoot(
         effects  = effects,
         settings = effectSettings,
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                // Base fill behind the wallpaper: while a custom background decodes (or its
-                // first video frame arrives) CustomBackground paints nothing, and without
-                // this the bare window default -- a flat grey -- shows through. The theme
-                // surface is covered edge-to-edge once the image is ready.
-                .background(NxColor.page)
-                .onSizeChanged { windowSize = it }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull()
-                            val touch = change?.type == PointerType.Touch
-                            if (event.type == PointerEventType.Move || (touch && event.type == PointerEventType.Press)) {
-                                val pos = change?.position
-                                if (pos != null && windowSize.width > 0 && windowSize.height > 0) {
-                                    mousePos.value = Offset(pos.x / windowSize.width, pos.y / windowSize.height)
-                                }
-                            } else if (touch && event.type == PointerEventType.Release) {
-                                // A finger has no resting place on the glass, so the picture goes back to centre.
-                                mousePos.value = Offset(0.5f, 0.5f)
-                            }
-                        }
-                    }
-                }
-        ) {
-          WallpaperLayer(
-              settings         = backgroundSettings,
-              mousePosProvider = { mousePos.value },
-              // Passed on as reported and not from an initial state, which would clear the
-              // stored colours on every start before the picture decoded.
-              onTone           = { tone: WallpaperTone -> inputs?.wallpaper(tone) },
-              // The one setting a player widget can move while the wallpaper is what
-              // its transport is pointed at. Through the same state the appearance
-              // panel writes, so the two sliders are one value and the debounce above
-              // persists it once.
-              onAudioVolume    = { volume -> backgroundManager.update { it.copy(audioVolume = volume) } },
-          )
-
+        Box(Modifier.fillMaxSize()) {
           AppLayout(
               composition            = name,
-              backgroundSettings     = backgroundSettings,
               customization          = customization,
               onCustomizationChanged = onCustomizationChanged,
           )

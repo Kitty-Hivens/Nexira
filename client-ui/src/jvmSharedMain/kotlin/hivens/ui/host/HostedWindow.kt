@@ -30,6 +30,16 @@ import hivens.ui.utils.pick
 import hivens.ui.utils.rememberFileDialogOwner
 import kotlinx.coroutines.CoroutineScope
 import org.koin.compose.koinInject
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * One window's handle on the host: which window it is, who owns it, the
@@ -78,15 +88,37 @@ fun HostedWindow(
     val registered = remember(host, backend) { Registered(host, backend, scope) }
     val level = LocalScope.current?.levelOf(owner)?.let { rememberChildScope(it, ScopeLevel.Window) }
     val dialogs = rememberFileDialogOwner(host.takeUnless { registered.refused })
+    val pointer = remember { MutableStateFlow<Offset?>(null) }
     // In the composition, before LevelHost composes the content that reads the window.
     // An effect runs after that content, which would find no window on its first pass.
     @Suppress("RememberReturnType")
-    if (level != null) remember(level, backend, dialogs) { level.provideWindow(backend, dialogs, scope) }
+    if (level != null) remember(level, backend, dialogs) { level.provideWindow(backend, dialogs, scope, pointer) }
     CompositionLocalProvider(
         // A refused window is in no registry, so nothing may be held against it.
         LocalHostWindow provides host.takeUnless { registered.refused },
     ) {
-        LevelHost(level, content)
+        Box(Modifier.fillMaxSize().followsPointer(pointer), propagateMinConstraints = true) {
+            LevelHost(level, content)
+        }
+    }
+}
+
+/**
+ * Keeps [pointer] where the pointer is over this, in dp, heard before anything inside takes it and never taken, so what
+ * is drawn under everything follows it as well. A finger lifted, or a pointer gone out, leaves it null.
+ */
+private fun Modifier.followsPointer(pointer: MutableStateFlow<Offset?>): Modifier = pointerInput(pointer) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull() ?: continue
+            val touch = change.type == PointerType.Touch
+            pointer.value = when {
+                event.type == PointerEventType.Exit -> null
+                touch && event.type == PointerEventType.Release -> null
+                else -> Offset(change.position.x / density, change.position.y / density)
+            }
+        }
     }
 }
 
@@ -102,12 +134,13 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
 }
 
 /**
- * Puts the window's state, its input and its commands on its level, where they live until the level is closed: what
- * [backend] takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
+ * Puts the window's state, its input, its [pointer] and its commands on its level, where they live until the level is
+ * closed: what [backend] takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
  * window goes or the caller stops waiting.
  */
-private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope) {
+private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope, pointer: StateFlow<Offset?>) {
     val _ = provideSource(WindowKeys.State, flowSource(backend.state))
+    val _ = provideSource(WindowKeys.Pointer, flowSource(pointer))
     backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }
     backend.commands.forEach { which ->
         val _ = when (which) {

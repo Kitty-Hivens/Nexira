@@ -29,7 +29,7 @@ class EditReachTest {
     private val launcher = standard.compositions.getValue(LauncherConfigs.Composition)
 
     private val root = NodePath(LauncherConfigs.Composition, NodeRoot.Layout(launcher.start, launcher.configs.getValue(launcher.start).layouts.first().id))
-    private val row = root.child("appshell-region-body-default", SlotId("content"))
+    private val row = root.child("container-fill-shell", SlotId("content")).child("appshell-region-body-default", SlotId("content"))
     private val centre = row.child("appshell-region-center-default", SlotId("body"))
     private fun screen(id: ScreenId) = centre.child("pages-host-default", SlotId(id.value))
     private fun page(id: ScreenId) = screen(id).child("screen.${id.value}", SlotId("main"))

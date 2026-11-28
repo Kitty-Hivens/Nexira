@@ -10,10 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import hivens.ui.background.BackgroundSettings
 import hivens.ui.chrome.LocalWindowClass
 import hivens.ui.chrome.rememberWindowClass
-import hivens.ui.background.hasUsableImage
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.editor.EditorSurfaceHost
 import hivens.ui.layout.DocumentStore
@@ -25,6 +23,7 @@ import hivens.ui.feature.catalogue.browse.LocalCatalogueSearch
 import hivens.ui.feature.catalogue.browse.rememberShellCatalogueSearch
 import hivens.ui.theme.Plane
 import hivens.ui.theme.Backdrop
+import hivens.ui.widgets.backdrop.BackdropKeys
 import hivens.ui.theme.LocalPlane
 import hivens.ui.utils.releaseFocusOnPress
 import hivens.ui.feature.catalogue.project.LocalLinkFollower
@@ -33,7 +32,6 @@ import hivens.ui.widgets.Commands
 import hivens.ui.widgets.MisplacedWidget
 import hivens.ui.widgets.Sources
 import hivens.widget.api.CompositionKeys
-import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
@@ -66,7 +64,6 @@ import hivens.pages.api.ScreenId
 fun AppLayout(
     /** The composition the window draws, by its name in the document. */
     composition: CompositionName,
-    backgroundSettings: BackgroundSettings = BackgroundSettings(),
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
 ) {
@@ -75,10 +72,10 @@ fun AppLayout(
     val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()
     val show = rememberShow()
 
-    // Go transparent only when the wallpaper can actually be drawn: a deleted image
-    // left the row transparent over a blank white window. Everything inside is told
-    // which of the two it sits on, so a plane over a picture knows it is over one.
-    val overWallpaper = backgroundSettings.hasUsableImage()
+    // Transparent only over a picture the composition's backdrop says it shows, so the page's colour shows where there
+    // is none, or no backdrop at all. Everything inside is told which of the two it sits on, so a plane over a picture
+    // knows it is over one.
+    val overWallpaper = rememberScopedSource(BackdropKeys.Behind).valueOrNull() == Backdrop.Wallpaper
     val rowBackground = if (overWallpaper) Color.Transparent else NxColor.page
     val page = Plane(step = 0, color = NxColor.page, over = if (overWallpaper) Backdrop.Wallpaper else Backdrop.Page)
 
