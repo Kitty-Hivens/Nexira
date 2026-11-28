@@ -18,7 +18,7 @@ class StandardDocumentShapeTest {
     private val document = StandardDocument.load()
     private val launcher = document.compositions.getValue(LAUNCHER)
 
-    private val plane = NodePath(LAUNCHER, NodeRoot.Layout(MAIN_CONFIG, MAIN))
+    private val plane = NodePath(LAUNCHER, NodeRoot.Layout(MAIN_CONFIG, MAIN)).child(EFFECTS, SlotId("content"))
     private val root = plane.child(SHELL, SlotId("content"))
     private val row = root.child(BODY, SlotId("content"))
     private val body = row.child(CENTER, SlotId("body"))
@@ -77,6 +77,7 @@ class StandardDocumentShapeTest {
         val LAUNCHER = CompositionName("launcher")
         val MAIN_CONFIG = ConfigId("main")
         val MAIN = LayoutId("main")
+        const val EFFECTS = "effects-screen-default"
         const val SHELL = "container-fill-shell"
         const val BODY = "appshell-region-body-default"
         const val CENTER = "appshell-region-center-default"
