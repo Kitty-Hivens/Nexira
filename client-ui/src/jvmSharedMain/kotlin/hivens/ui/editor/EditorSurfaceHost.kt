@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.editor.decoration.EditableWidgetChrome
+import hivens.ui.nx.ConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.editor.decoration.EmptySlotPlaceholder
 import hivens.ui.editor.decoration.UnknownWidget
 import hivens.ui.editor.decoration.UnsupportedWidgetPlaceholder
@@ -93,10 +95,8 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.layout.DocumentStore
-import hivens.ui.nx.NxAlertDialog
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
-import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -499,30 +499,33 @@ fun EditorSurfaceHost(
                 )
 
                 if (editing && resetScreenConfirm && screenTarget != null) {
-                    ConfirmDialog(
-                        title   = s.text("editorResetSurfaceTitle"),
-                        body    = s.text("editorResetSurfaceBody", screenTarget.title.ifBlank { screenTarget.label.ifBlank { s.text("screenUntitled") } }),
-                        confirm = s.text("editorReset"),
-                        onConfirm = { editor.resetScreen(composition, screen, standard) },
-                        onDismiss = { resetScreenConfirm = false },
+                    DestructiveConfirmDialog(
+                        title        = s.text("editorResetSurfaceTitle"),
+                        body         = s.text("editorResetSurfaceBody", screenTarget.title.ifBlank { screenTarget.label.ifBlank { s.text("screenUntitled") } }),
+                        confirmLabel = s.text("editorReset"),
+                        dismissLabel = s.text("editorCancel"),
+                        onConfirm    = { editor.resetScreen(composition, screen, standard) },
+                        onDismiss    = { resetScreenConfirm = false },
                     )
                 }
                 if (editing && resetAllConfirm) {
-                    ConfirmDialog(
-                        title   = s.text("editorResetAllTitle"),
-                        body    = s.text("editorResetAllBody"),
-                        confirm = s.text("editorResetAll"),
-                        onConfirm = { editor.resetAll(standard) },
-                        onDismiss = { resetAllConfirm = false },
+                    DestructiveConfirmDialog(
+                        title        = s.text("editorResetAllTitle"),
+                        body         = s.text("editorResetAllBody"),
+                        confirmLabel = s.text("editorResetAll"),
+                        dismissLabel = s.text("editorCancel"),
+                        onConfirm    = { editor.resetAll(standard) },
+                        onDismiss    = { resetAllConfirm = false },
                     )
                 }
                 if (editing && standardConfirm) {
-                    ConfirmDialog(
-                        title   = s.text("editorBackToStandardTitle"),
-                        body    = s.text("editorBackToStandardBody"),
-                        confirm = s.text("editorBackToStandard"),
-                        onConfirm = { editor.backToStandard() },
-                        onDismiss = { standardConfirm = false },
+                    DestructiveConfirmDialog(
+                        title        = s.text("editorBackToStandardTitle"),
+                        body         = s.text("editorBackToStandardBody"),
+                        confirmLabel = s.text("editorBackToStandard"),
+                        dismissLabel = s.text("editorCancel"),
+                        onConfirm    = { editor.backToStandard() },
+                        onDismiss    = { standardConfirm = false },
                     )
                 }
                 PresetManagerPanel(
@@ -544,12 +547,12 @@ fun EditorSurfaceHost(
                 )
                 editor.consent.value?.let {
                     ConfirmDialog(
-                        title     = s.text("editorExpertTitle"),
-                        body      = s.text("editorExpertBody"),
-                        confirm   = s.text("editorExpertConfirm"),
-                        danger    = false,
-                        onConfirm = { editor.answerConsent(yes = true) },
-                        onDismiss = { editor.answerConsent(yes = false) },
+                        title        = s.text("editorExpertTitle"),
+                        body         = s.text("editorExpertBody"),
+                        confirmLabel = s.text("editorExpertConfirm"),
+                        dismissLabel = s.text("editorCancel"),
+                        onConfirm    = { editor.answerConsent(yes = true) },
+                        onDismiss    = { editor.answerConsent(yes = false) },
                     )
                 }
             }
@@ -592,24 +595,6 @@ fun EditorSurfaceHost(
             DragGhostOverlay(dragController = dragController, refused = dropRefused)
         }
     }
-}
-
-/** A question with one red answer, or one plain one where [danger] is false, and a way out. */
-@Composable
-private fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, danger: Boolean = true) {
-    val s = nexiraStrings()
-    NxAlertDialog(
-        onDismissRequest = onDismiss,
-        paneTitle        = title,
-        title            = { Text(title) },
-        text             = { Text(text = body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton    = {
-            TextButton(onClick = { onConfirm(); onDismiss() }) {
-                Text(confirm, color = if (danger) NxColor.status(Status.Error) else NxColor.lead())
-            }
-        },
-        dismissButton    = { TextButton(onClick = onDismiss) { Text(s.text("editorCancel")) } },
-    )
 }
 
 /**

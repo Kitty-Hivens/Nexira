@@ -47,7 +47,7 @@ import hivens.accounts.api.SkinUpload
 import hivens.accounts.api.SkinUploadStatus
 import hivens.i18n.api.Strings
 import hivens.ui.accounts.outcomeOf
-import hivens.ui.components.DestructiveConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
@@ -77,20 +77,19 @@ import hivens.ui.skin3d.SkinView3D
 import hivens.ui.skin3d.asSource
 import hivens.ui.skin3d.layered
 import hivens.ui.skin3d.rememberSkinViewState
-import hivens.ui.utils.pickFile
-import hivens.ui.utils.rememberFileDialogSettings
 import hivens.ui.widgets.profile.SkinHero
+import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hivens.ui.image.decodeRaster
+import hivens.ui.nx.decodeRaster
 import org.koin.compose.koinInject
 import java.io.File
 import java.nio.file.Files
@@ -197,7 +196,7 @@ private fun Wardrobe(session: SessionView) {
     var selectedDefault by remember { mutableStateOf<DefaultSkinProvider.DefaultSkin?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val dialogSettings = rememberFileDialogSettings()
+    val pick = rememberScopedCommand(WindowKeys.PickFiles)
 
     val data by produceState(WardrobeData(), refreshKey) {
         value = withContext(Dispatchers.IO) {
@@ -257,6 +256,7 @@ private fun Wardrobe(session: SessionView) {
             title        = s.text("wardrobeDeleteTitle"),
             body         = s.text("wardrobeDeleteBody"),
             confirmLabel = s.text("editorDelete"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = {
                 scope.launch {
                     withContext(Dispatchers.IO) { library.delete(id) }
@@ -309,13 +309,13 @@ private fun Wardrobe(session: SessionView) {
     }
 
     fun importInto(kind: SkinLibrary.Kind, select: (String) -> Unit) {
+        val pick = pick ?: return
         scope.launch {
-            val picked = pickFile(type = FileKitType.File(extensions = listOf("png")), settings = dialogSettings)
-            val file = picked?.path?.let { File(it) } ?: return@launch
-            val bytes = withContext(Dispatchers.IO) { runCatching { file.readBytes() }.getOrNull() } ?: return@launch
+            val picked = pickFiles(pick, FileRequest(extensions = listOf("png"))).getOrNull()?.firstOrNull() ?: return@launch
+            val bytes = withContext(Dispatchers.IO) { runCatching { picked.openStream().use { it.readBytes() } }.getOrNull() } ?: return@launch
             val entry = withContext(Dispatchers.IO) {
                 library.add(
-                    bytes, file.nameWithoutExtension, slim = false,
+                    bytes, File(picked.name).nameWithoutExtension, slim = false,
                     now = System.currentTimeMillis(), kind = kind, sha = skinContentHash(bytes),
                 )
             }

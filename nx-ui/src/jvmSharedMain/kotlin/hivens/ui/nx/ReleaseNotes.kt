@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.ui.nx
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable

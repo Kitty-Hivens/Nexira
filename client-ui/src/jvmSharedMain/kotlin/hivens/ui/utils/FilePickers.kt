@@ -9,6 +9,17 @@ import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.dialogs.openFilePicker
+import io.github.vinceglb.filekit.extension
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.path
+import io.github.vinceglb.filekit.source
+import hivens.widget.api.FileRequest
+import hivens.widget.api.PickedFile
+import hivens.widget.api.WindowKeys
+import kotlinx.io.asInputStream
+import kotlinx.io.buffered
+import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,9 +28,9 @@ import kotlinx.coroutines.job
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicBoolean
 
-// One way into the native file dialogs. Every picker in the launcher goes
-// through here so the owner window and the failure handling are decided once
-// instead of per call site.
+// The host's side of the window's file dialogs. A widget asks through the window's
+// WindowKeys.PickFiles, and the window that opened it answers here, so the owner
+// window and the failure handling are decided once instead of per call site.
 
 private val log = LoggerFactory.getLogger("FilePicker")
 
@@ -28,50 +39,63 @@ private val log = LoggerFactory.getLogger("FilePicker")
  * window, and the window whose composition opened it, which the host takes the
  * dialog back through when that composition goes (see [HostWindow.holdDialog]).
  */
-class FileDialogSettings internal constructor(
+internal class FileDialogSettings(
     internal val fileKit: FileKitDialogSettings,
     internal val window: HostWindow?,
 )
 
 /**
- * Dialog settings for this host: the desktop names the launcher window as the native
- * dialog's owner, a phone has no owner window to name.
+ * The owner a window's dialogs open under: the desktop names its AWT window, a phone
+ * has none to name. Asked with the dialog's title each time, since a request brings its own.
  */
-@Composable
-expect fun rememberFileDialogSettings(title: String? = null): FileDialogSettings
-
-/** One file, or null when the user cancelled or the dialog could not run. */
-suspend fun pickFile(
-    type: FileKitType,
-    settings: FileDialogSettings,
-    directory: PlatformFile? = null,
-): PlatformFile? = guarded {
-    settings.held { FileKit.openFilePicker(type = type, directory = directory, dialogSettings = settings.fileKit) }
+internal fun interface FileDialogOwner {
+    fun settings(title: String?): FileDialogSettings
 }
 
-/** Several files, or null when the user cancelled or the dialog could not run. */
-suspend fun pickFiles(
-    type: FileKitType,
-    settings: FileDialogSettings,
-    directory: PlatformFile? = null,
-): List<PlatformFile>? = guarded {
-    settings.held {
-        FileKit.openFilePicker(
-            type           = type,
-            mode           = FileKitMode.Multiple(),
-            directory      = directory,
-            dialogSettings = settings.fileKit,
-        )
+/** The owner the dialogs [host] opens stand over, for the window drawing this. */
+@Composable
+internal expect fun rememberFileDialogOwner(host: HostWindow?): FileDialogOwner
+
+/**
+ * What the window's [WindowKeys.PickFiles] does with [request]: opens the dialog it asks for under [owner] and answers
+ * what was picked, empty for a cancel or a dialog the host took back, a failure where the dialog could not open.
+ */
+internal suspend fun pick(owner: FileDialogOwner, request: FileRequest): Result<List<PickedFile>> {
+    val settings = owner.settings(request.title)
+    val startIn = request.startIn?.let { PlatformFile(File(it)) }
+    return try {
+        val picked = settings.held {
+            when {
+                request.directory -> listOfNotNull(FileKit.openDirectoryPicker(directory = startIn, dialogSettings = settings.fileKit))
+                request.multiple -> FileKit.openFilePicker(type = request.type(), mode = FileKitMode.Multiple(), directory = startIn, dialogSettings = settings.fileKit)
+                else -> listOfNotNull(FileKit.openFilePicker(type = request.type(), directory = startIn, dialogSettings = settings.fileKit))
+            }
+        }.orEmpty()
+        log.info("File picker closed: {}", if (picked.isEmpty()) "cancelled" else "selected")
+        Result.success(picked.map(::Picked))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.error("File picker failed to open", e)
+        Result.failure(e)
+    } catch (e: LinkageError) {
+        // A runtime image built without the module the platform backend loads arrives as NoClassDefFound.
+        log.error("File picker failed to open", e)
+        Result.failure(e)
     }
 }
 
-/**
- * A directory, or null when the user cancelled or the window that opened it went.
- * Unlike [pickFile] a failure to open is thrown, for a caller that tells the person
- * what went wrong.
- */
-suspend fun pickDirectory(settings: FileDialogSettings, directory: PlatformFile? = null): PlatformFile? =
-    settings.held { FileKit.openDirectoryPicker(directory = directory, dialogSettings = settings.fileKit) }
+private fun FileRequest.type(): FileKitType =
+    extensions?.let { FileKitType.File(extensions = it) } ?: if (media) FileKitType.ImageAndVideo else FileKitType.File()
+
+/** A picked [file] as widgets get it. A phone's document provider hands over a content address, which is no path. */
+private class Picked(private val file: PlatformFile) : PickedFile {
+    override val name: String get() = file.name
+    override val extension: String get() = file.extension
+    override val path: String? get() = file.path.takeIf { File(it).isAbsolute && File(it).exists() }
+
+    override fun openStream(): InputStream = file.source().buffered().asInputStream()
+}
 
 /**
  * Runs [open] under the host's hold, so the dialog goes with the composition that
@@ -109,32 +133,3 @@ private suspend fun <T> FileDialogSettings.held(open: suspend () -> T?): T? {
         null
     }
 }
-
-/**
- * Runs a picker and turns a failed dialog into a logged null.
- *
- * The callers all live in a `rememberCoroutineScope`, where a throw leaves the
- * composition's scope unhandled -- and a picker has several ways to throw that
- * are invisible from the UI: a COM apartment that refuses to initialise, a
- * portal that is not running, an unresolved file, or a runtime image built
- * without the module the platform backend dlopens. [LinkageError] is caught
- * alongside the exceptions because that last one arrives as NoClassDefFound.
- *
- * The log line is the point as much as the recovery is: a picker that opens and
- * is cancelled and a picker that never opened look identical to the user, and
- * until now neither left anything in a diagnostic bundle.
- */
-private suspend fun <T> guarded(open: suspend () -> T?): T? =
-    try {
-        val picked = open()
-        log.info("File picker closed: {}", if (picked == null) "cancelled" else "selected")
-        picked
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        log.error("File picker failed to open", e)
-        null
-    } catch (e: LinkageError) {
-        log.error("File picker failed to open", e)
-        null
-    }

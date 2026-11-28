@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.widget.api.WindowKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,9 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import hivens.ui.navigation.MainWindowRequests
 import hivens.ui.navigation.NavRequests
-import hivens.ui.widgets.Commands
 import hivens.ui.widgets.LevelHost
-import hivens.ui.widgets.Sources
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
@@ -25,7 +24,11 @@ import hivens.widget.api.flowSource
 import hivens.widget.api.rememberChildScope
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
+import hivens.ui.utils.FileDialogOwner
+import hivens.ui.utils.pick
+import hivens.ui.utils.rememberFileDialogOwner
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -52,9 +55,9 @@ val LocalHostWindow: ProvidableCompositionLocal<HostWindow?> = staticComposition
 /**
  * Draws [content] as the window [id]: registers it with the host while this call
  * stays composed, makes the window's level of the scope tree under the level of its
- * [owner], and puts there what lives per window. That is [Sources.Window] read from
- * [backend], the window commands [backend] takes, and the window's own services,
- * the surface families among them.
+ * [owner], and puts there what lives per window. That is [WindowKeys.State] read from
+ * [backend], the window commands [backend] takes, the file dialogs owned by the window,
+ * and the window's own services, the surface families among them.
  *
  * Called inside the OS window, by whoever opened it. A window the registry refuses
  * is still drawn, since it is already on screen, and the refusal is logged. It then
@@ -74,10 +77,11 @@ fun HostedWindow(
     val scope = rememberCoroutineScope()
     val registered = remember(host, backend) { Registered(host, backend, scope) }
     val level = LocalScope.current?.levelOf(owner)?.let { rememberChildScope(it, ScopeLevel.Window) }
+    val dialogs = rememberFileDialogOwner(host.takeUnless { registered.refused })
     // In the composition, before LevelHost composes the content that reads the window.
     // An effect runs after that content, which would find no window on its first pass.
     @Suppress("RememberReturnType")
-    if (level != null) remember(level, backend) { level.provideWindow(backend) }
+    if (level != null) remember(level, backend, dialogs) { level.provideWindow(backend, dialogs, scope) }
     CompositionLocalProvider(
         // A refused window is in no registry, so nothing may be held against it.
         LocalHostWindow provides host.takeUnless { registered.refused },
@@ -97,20 +101,24 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
     is WindowOwner.Composition -> nearest(ScopeLevel.Composition) ?: nearest(ScopeLevel.App)
 }
 
-/** Puts the window's state and its commands on its level, where they live until the level is closed. */
-private fun WidgetScope.provideWindow(backend: WindowBackend) {
-    val _ = provideSource(Sources.Window, flowSource(backend.state))
+/**
+ * Puts the window's state and its commands on its level, where they live until the level is closed: what [backend]
+ * takes, and the file dialogs, which open under [dialogs] and answer on [scope], the window's own.
+ */
+private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope) {
+    val _ = provideSource(WindowKeys.State, flowSource(backend.state))
     backend.commands.forEach { which ->
         val _ = provideCommand(which.key, command { backend.run(which) })
     }
+    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.launch { request.answer(pick(dialogs, request.request)) } })
 }
 
 private val WindowCommand.key: CommandKey<Unit>
     get() = when (this) {
-        WindowCommand.Maximize -> Commands.MaximizeWindow
-        WindowCommand.Minimize -> Commands.MinimizeWindow
-        WindowCommand.Restore -> Commands.RestoreWindow
-        WindowCommand.Close -> Commands.CloseWindow
+        WindowCommand.Maximize -> WindowKeys.Maximize
+        WindowCommand.Minimize -> WindowKeys.Minimize
+        WindowCommand.Restore -> WindowKeys.Restore
+        WindowCommand.Close -> WindowKeys.Close
     }
 
 /**

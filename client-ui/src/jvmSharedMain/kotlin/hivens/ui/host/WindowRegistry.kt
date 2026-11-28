@@ -1,6 +1,6 @@
 package hivens.ui.host
 
-import hivens.ui.chrome.WindowCapabilities
+import hivens.widget.api.WindowState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,49 +67,12 @@ sealed interface WindowOwner {
 enum class WindowCommand { Maximize, Minimize, Restore, Close }
 
 /**
- * A window as the host reads it and as widgets see it through the window level:
- * its size in dp, whether it is maximised, minimised and focused, and what the
- * platform lets the user do with it. Read-only: it changes when the system says
- * the window changed, never because a widget asked.
- */
-data class HostWindowState(
-    val width: Int,
-    val height: Int,
-    val maximized: Boolean,
-    val minimized: Boolean,
-    val focused: Boolean,
-    val allowed: WindowCapabilities,
-) {
-    companion object {
-        /** What the palette and the editor draw a widget reading the window on. */
-        val Sample = HostWindowState(
-            width = 1280,
-            height = 800,
-            maximized = false,
-            minimized = false,
-            focused = true,
-            allowed = WindowCapabilities.Everything,
-        )
-
-        /** A window the platform has not described yet. */
-        val Unknown = HostWindowState(
-            width = 0,
-            height = 0,
-            maximized = false,
-            minimized = false,
-            focused = false,
-            allowed = WindowCapabilities.Nothing,
-        )
-    }
-}
-
-/**
  * One window as the platform has it: an AWT frame under its WindowHost on the
  * desktop, the Activity on a phone. The registry reads it and passes the
  * commands on, and the platform answers through [state].
  */
 interface WindowBackend {
-    val state: StateFlow<HostWindowState>
+    val state: StateFlow<WindowState>
 
     /** The commands this window takes. The window level offers widgets these and no others. */
     val commands: Set<WindowCommand>

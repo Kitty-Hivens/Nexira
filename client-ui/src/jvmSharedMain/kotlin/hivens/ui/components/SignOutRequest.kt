@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.DestructiveConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -98,6 +99,7 @@ fun SignOutPrompt() {
             title        = s.text("logoutConfirmTitle"),
             body         = s.text("logoutConfirmBody"),
             confirmLabel = s.text("navLogout"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = signOut,
             onDismiss    = requests::close,
         )

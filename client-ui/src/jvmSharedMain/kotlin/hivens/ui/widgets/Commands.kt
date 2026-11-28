@@ -2,7 +2,6 @@ package hivens.ui.widgets
 
 import hivens.ui.background.BackgroundSettings
 import hivens.widget.model.CommandKey
-import hivens.widget.model.ScopeLevel
 
 /**
  * Catalog of commands widgets fire via `rememberCommand(...)` / `rememberAction(...)`
@@ -45,16 +44,4 @@ object Commands {
 
     /** Puts the console on screen or takes it off. Paired with [Sources.ConsoleVisible]. */
     val SetConsoleVisible = CommandKey<Boolean>("console.visible.set")
-
-    // What a widget may ask of the window it is drawn in, each offered only by a
-    // window that takes it. One the window manager does not allow at the moment
-    // does nothing, the way the caption buttons stand down. Paired with [Sources.Window].
-    val MaximizeWindow = CommandKey<Unit>("window.maximize", ScopeLevel.Window)
-    val MinimizeWindow = CommandKey<Unit>("window.minimize", ScopeLevel.Window)
-
-    /** Brings a minimised window back and a maximised one to its normal size. */
-    val RestoreWindow = CommandKey<Unit>("window.restore", ScopeLevel.Window)
-
-    /** Closes the window the way its own close button does: the main window may hide to the tray. */
-    val CloseWindow = CommandKey<Unit>("window.close", ScopeLevel.Window)
 }

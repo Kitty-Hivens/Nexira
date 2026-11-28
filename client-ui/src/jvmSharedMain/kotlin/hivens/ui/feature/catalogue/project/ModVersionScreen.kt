@@ -47,7 +47,7 @@ import hivens.catalogue.api.VersionDependency
 import hivens.catalogue.api.gameVersionChips
 import hivens.core.update.VersionChannel
 import hivens.ui.components.LoaderGlyph
-import hivens.ui.components.ReleaseNotes
+import hivens.ui.nx.ReleaseNotes
 import hivens.ui.components.formatBuildTimestamp
 import hivens.ui.components.hasLoaderGlyph
 import hivens.ui.components.relativeAge

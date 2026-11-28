@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import hivens.ui.background.BackgroundSettings
-import hivens.ui.components.DestructiveConfirmDialog
+import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton
@@ -37,6 +37,7 @@ fun BgResetWidget() {
             title        = s.text("backgroundResetConfirmTitle"),
             body         = s.text("backgroundResetConfirmBody"),
             confirmLabel = s.text("backgroundReset"),
+            dismissLabel = s.text("editorCancel"),
             onConfirm    = { update { BackgroundSettings() } },
             onDismiss    = { confirming = false },
         )

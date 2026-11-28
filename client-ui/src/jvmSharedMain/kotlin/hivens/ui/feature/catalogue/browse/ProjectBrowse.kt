@@ -78,7 +78,7 @@ import hivens.ui.nx.NxMetaChip
 import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxTooltip
 import hivens.ui.nx.RetryStateBlock
-import hivens.ui.pictures.Picture
+import hivens.ui.nx.Picture
 import hivens.ui.pictures.warm
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick

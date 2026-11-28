@@ -26,11 +26,11 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxIconButton
-import hivens.ui.utils.pickFile
-import hivens.ui.utils.rememberFileDialogSettings
+import hivens.widget.api.FileRequest
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.Widget
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +43,7 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
 
-@Widget(id = "bg.image.picker", displayName = "widget.bg.image.picker", needs = ["background.settings", "background.update"])
+@Widget(id = "bg.image.picker", displayName = "widget.bg.image.picker", needs = ["background.settings", "background.update", "window.pick.files"])
 @Composable
 fun BgImagePickerWidget() {
     val bg = rememberBgSettings() ?: return
@@ -63,7 +63,7 @@ fun BgImagePickerWidget() {
     // Read off the optimizer, not off local state: leaving the screen mid-transcode and
     // coming back used to show an idle picker over work that was still running.
     val optimizing by optimizer.optimizing.collectAsState()
-    val dialogSettings = rememberFileDialogSettings(s.text("backgroundPickFile"))
+    val pick = rememberScopedCommand(WindowKeys.PickFiles) ?: return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(s.text("backgroundSectionImage"))
@@ -85,15 +85,16 @@ fun BgImagePickerWidget() {
                         // them they read far more than a native file dialog should
                         // list. A container missing from here plays if it is picked
                         // some other way.
-                        val picked = pickFile(
-                            type     = FileKitType.File(extensions = listOf(
+                        val request = FileRequest(
+                            title      = s.text("backgroundPickFile"),
+                            extensions = listOf(
                                 "png", "apng", "jpg", "jpeg", "webp", "bmp", "gif", "avif", "heic", "heif",
                                 "ico", "tif", "tiff",
                                 "mp4", "m4v", "mov", "webm", "mkv", "ogv", "avi", "mpg", "mpeg", "ts",
                                 "m2ts", "mts", "wmv", "asf", "flv", "3gp", "vob", "y4m",
-                            )),
-                            settings = dialogSettings,
-                        )?.path ?: return@launch
+                            ),
+                        )
+                        val picked = pickFiles(pick, request).getOrNull()?.firstOrNull()?.path ?: return@launch
                         // Not on this scope: leaving the screen cancels it, and a wait
                         // for a transcode cancelled that way read as the user's own
                         // cancel. The transcode finished into the cache, the wallpaper

@@ -1,4 +1,4 @@
-package hivens.ui.image
+package hivens.ui.nx
 
 import androidx.compose.ui.graphics.ImageBitmap
 
@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
  * A desktop holds a Skia image, a phone a bitmap. [close] releases what the host
  * holds natively, and an [ImageBitmap] taken before it stays good afterwards.
  */
-internal interface RasterImage : AutoCloseable {
+interface RasterImage : AutoCloseable {
     val width: Int
     val height: Int
 
@@ -19,4 +19,4 @@ internal interface RasterImage : AutoCloseable {
 }
 
 /** Decodes an encoded picture (PNG, JPEG, ...), or null when [bytes] are not one. */
-internal expect fun decodeRaster(bytes: ByteArray): RasterImage?
+expect fun decodeRaster(bytes: ByteArray): RasterImage?

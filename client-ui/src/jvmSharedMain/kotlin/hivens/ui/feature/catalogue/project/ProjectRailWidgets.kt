@@ -65,9 +65,9 @@ import hivens.ui.feature.catalogue.project.loaderDot
 import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.theme.decorativeColor
 import hivens.ui.utils.humanSize
-import hivens.ui.widgets.RailBlock
-import hivens.ui.widgets.RailGroup
-import hivens.ui.widgets.RailLabel
+import hivens.ui.nx.RailBlock
+import hivens.ui.nx.RailGroup
+import hivens.ui.nx.RailLabel
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget

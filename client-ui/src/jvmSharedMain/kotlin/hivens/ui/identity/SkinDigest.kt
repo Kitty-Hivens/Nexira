@@ -2,7 +2,7 @@ package hivens.ui.identity
 
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import hivens.ui.image.decodeRaster
+import hivens.ui.nx.decodeRaster
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 

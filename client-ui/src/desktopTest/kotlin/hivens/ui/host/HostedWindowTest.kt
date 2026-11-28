@@ -1,5 +1,7 @@
 package hivens.ui.host
 
+import hivens.widget.api.WindowState
+import hivens.widget.api.WindowKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -16,7 +18,7 @@ import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectSource
 import hivens.ui.HostKeys
 import hivens.ui.background.BackgroundSettings
-import hivens.ui.chrome.WindowCapabilities
+import hivens.widget.api.WindowCapabilities
 import hivens.ui.levelServicesModule
 import hivens.ui.moduleKeys
 import hivens.ui.navigation.LauncherScreens
@@ -69,9 +71,9 @@ class HostedWindowTest {
 
     private class FakeWindow(width: Int) : WindowBackend {
         val live = MutableStateFlow(
-            HostWindowState(width = width, height = 600, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Everything),
+            WindowState(width = width, height = 600, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Everything),
         )
-        override val state: StateFlow<HostWindowState> = live
+        override val state: StateFlow<WindowState> = live
         override val commands: Set<WindowCommand> = WindowCommand.entries.toSet()
         val ran = ArrayList<WindowCommand>()
         var closed = 0
@@ -132,7 +134,7 @@ class HostedWindowTest {
 
     /** What one window's widgets see. */
     private class Seen {
-        var state: HostWindowState? = null
+        var state: WindowState? = null
         var maximize: (() -> Unit)? = null
         var openProject: OpenProjects? = null
         var project: OpenProject? = null
@@ -142,8 +144,8 @@ class HostedWindowTest {
 
     @Composable
     private fun Reader(seen: Seen) {
-        seen.state = rememberScopedSource(Sources.Window).valueOrNull()
-        seen.maximize = rememberScopedAction(Commands.MaximizeWindow)
+        seen.state = rememberScopedSource(WindowKeys.State).valueOrNull()
+        seen.maximize = rememberScopedAction(WindowKeys.Maximize)
         seen.openProject = LocalScope.current?.services?.get<OpenProjects>()
         seen.project = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull()
         seen.nav = koinInject<NavRequests>()

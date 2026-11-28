@@ -1,11 +1,11 @@
-package hivens.ui.image
+package hivens.ui.nx
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
-internal actual fun decodeRaster(bytes: ByteArray): RasterImage? =
+actual fun decodeRaster(bytes: ByteArray): RasterImage? =
     runCatching { SkiaRaster(Image.makeFromEncoded(bytes)) }.getOrNull()
 
 private class SkiaRaster(private val image: Image) : RasterImage {

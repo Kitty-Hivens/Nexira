@@ -20,18 +20,15 @@ import hivens.ui.nx.NxIconButton
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
-import hivens.ui.utils.pickFile
-import hivens.ui.utils.rememberFileDialogSettings
+import hivens.widget.api.FileRequest
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.Widget
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.extension
-import io.github.vinceglb.filekit.source
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.io.asInputStream
-import kotlinx.io.buffered
 import org.koin.compose.koinInject
 import java.io.File
 import java.nio.file.Path
@@ -41,7 +38,7 @@ import java.nio.file.Path
  * the picker hands over a handle that is only good for the moment, and the background is read
  * again on every launch.
  */
-@Widget(id = "bg.image.picker", displayName = "widget.bg.image.picker", needs = ["background.settings", "background.update"])
+@Widget(id = "bg.image.picker", displayName = "widget.bg.image.picker", needs = ["background.settings", "background.update", "window.pick.files"])
 @Composable
 fun BgImagePickerWidget() {
     val bg = rememberBgSettings() ?: return
@@ -51,7 +48,7 @@ fun BgImagePickerWidget() {
     val appScope = koinInject<CoroutineScope>()
     val backgrounds = koinInject<BackgroundManager>()
     val dataDir = koinInject<Path>()
-    val dialogSettings = rememberFileDialogSettings(s.text("backgroundPickFile"))
+    val pick = rememberScopedCommand(WindowKeys.PickFiles) ?: return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(s.text("backgroundSectionImage"))
@@ -67,14 +64,14 @@ fun BgImagePickerWidget() {
                 modifier = Modifier.weight(1f),
                 onClick  = {
                     scope.launch {
-                        val picked = pickFile(type = FileKitType.ImageAndVideo, settings = dialogSettings) ?: return@launch
+                        val picked = pickFiles(pick, FileRequest(title = s.text("backgroundPickFile"), media = true)).getOrNull()?.firstOrNull() ?: return@launch
                         val extension = picked.extension.ifBlank { "img" }
                         // On the app's scope: leaving the screen must not drop a copy halfway.
                         appScope.launch {
                             val stored = withContext(Dispatchers.IO) {
                                 val dir = dataDir.resolve("background-cache").toFile().also { it.mkdirs() }
                                 File(dir, "wallpaper-${System.nanoTime()}.$extension").also { target ->
-                                    picked.source().buffered().asInputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+                                    picked.openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
                                 }
                             }
                             backgrounds.update { it.copy(imagePath = stored.absolutePath, enabled = true) }

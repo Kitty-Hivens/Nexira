@@ -1,5 +1,6 @@
 package hivens.ui.chrome
 
+import hivens.widget.api.WindowCapabilities
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box

@@ -37,13 +37,12 @@ import hivens.ui.skin3d.SkinFraming
 import hivens.ui.skin3d.SkinView3D
 import hivens.ui.skin3d.SkinViewState
 import hivens.ui.skin3d.rememberSkinViewState
-import hivens.ui.utils.pickFile
-import hivens.ui.utils.rememberFileDialogSettings
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.path
 import java.io.File
 import java.util.UUID
+import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -147,18 +146,17 @@ fun rememberSkinUploader(
     val upload = rememberScopedCommand(AccountKeys.UploadSkin)
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
-    val dialogSettings = rememberFileDialogSettings(s.text("profileUploadSkin"))
+    val files = rememberScopedCommand(WindowKeys.PickFiles)
 
     val pick: () -> Unit = pick@{
         // One upload at a time, as the diagnostic bundle's button holds one write:
         // a second file picked while the first was still uploading raced it, and the
         // skin that stayed was whichever POST landed last.
         if (status == UploadStatus.Loading) return@pick
+        val files = files ?: return@pick
         scope.launch {
-            val picked = pickFile(
-                type     = FileKitType.File(extensions = listOf("png")),
-                settings = dialogSettings,
-            )
+            val request = FileRequest(title = s.text("profileUploadSkin"), extensions = listOf("png"))
+            val picked = pickFiles(files, request).getOrNull()?.firstOrNull()
             val file = picked?.path?.let { File(it) }
             val uploads = level?.find(AccountKeys.SkinUploads)?.state
             if (file != null && status != UploadStatus.Loading && upload != null && uploads != null) {

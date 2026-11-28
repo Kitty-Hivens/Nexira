@@ -3,7 +3,6 @@ package hivens.ui.widgets
 import hivens.core.activity.Activity
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.notifications.PersistedNotification
-import hivens.ui.host.HostWindowState
 import hivens.ui.widgets.about.SystemFacts
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
@@ -44,13 +43,6 @@ object Sources {
     // "Do not disturb" live state -- the notification-history widget reflects it
     // on its mute toggle; NotificationStack reads the same flow to gate popups.
     val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")
-
-    /**
-     * The window a widget is drawn in, as the host reads it: its size, whether it
-     * is maximised, minimised and focused, and what the platform allows. Changed
-     * through the window commands in [Commands], never directly.
-     */
-    val Window = SourceKey<HostWindowState>("window.state", ScopeLevel.Window)
 
     /** Whether the user let the launcher reach its own server past a certificate it does not trust. */
     val SslBypass = SourceKey<Boolean>("ssl.bypass")

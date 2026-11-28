@@ -84,9 +84,9 @@ import hivens.ui.theme.Motion
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
-import hivens.ui.widgets.RailBlock
-import hivens.ui.widgets.RailGroup
-import hivens.ui.widgets.RailLabel
+import hivens.ui.nx.RailBlock
+import hivens.ui.nx.RailGroup
+import hivens.ui.nx.RailLabel
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
