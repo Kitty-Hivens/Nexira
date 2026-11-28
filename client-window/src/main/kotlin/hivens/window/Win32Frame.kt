@@ -19,6 +19,24 @@ import java.lang.invoke.MethodType
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
+private const val WS_MAXIMIZEBOX = 0x00010000L
+private const val WS_MINIMIZEBOX = 0x00020000L
+
+/**
+ * [current], a window's GWL_STYLE, without the caption buttons [allows] forbids,
+ * and with every other bit as it was. Where Windows honours the style, the
+ * button goes with what it does: no maximise from a double click on the caption,
+ * Win+Up or a snap to the top without WS_MAXIMIZEBOX, and no minimise from the
+ * taskbar without WS_MINIMIZEBOX. Resizing is left to AWT's own resizable flag,
+ * and the sizing border to whoever set it.
+ */
+internal fun win32Style(current: Long, allows: WindowAllows): Long {
+    var style = current
+    if (!allows.maximize) style = style and WS_MAXIMIZEBOX.inv()
+    if (!allows.minimize) style = style and WS_MINIMIZEBOX.inv()
+    return style
+}
+
 /**
  * A native frame for the undecorated launcher window on Windows: the system
  * resizes it from its edges, moves it from the empty part of the top bar, snaps
@@ -29,7 +47,7 @@ import kotlin.math.roundToInt
  * that to a popup: it resizes only a window with a sizing border, and a message
  * asking it to start a move or resize on the popup was answered with nothing.
  * So the window gets the sizing border, and its window procedure is wrapped
- * through an FFM upcall to answer three messages before AWT sees them:
+ * through an FFM upcall to answer four messages before AWT sees them:
  *
  * - WM_NCCALCSIZE: the border takes no room, so the client area is the whole
  *   window and nothing of a frame is drawn. A maximised window, which Windows
@@ -41,6 +59,8 @@ import kotlin.math.roundToInt
  * - WM_GETMINMAXINFO: a maximised window gets the monitor's work area, where
  *   AWT gives a borderless frame the whole monitor, taskbar included, and the
  *   system's resize stops at the window's minimum size.
+ * - WM_STYLECHANGING: a new style keeps off the caption buttons the window's
+ *   config forbids (see [applyAllows]), whoever sets it.
  *
  * It also reads WM_SIZE on the way past, which is where Windows says the window
  * was maximised or restored, whoever did it, and hands that on as the window's
@@ -55,7 +75,7 @@ internal object Win32Frame {
 
     private val log: Logger = LoggerFactory.getLogger(Win32Frame::class.java)
 
-    private class Installed(val previous: Long, val regions: CaptionRegions, val onZoomed: (Boolean) -> Unit) {
+    private class Installed(val previous: Long, val regions: CaptionRegions, val allows: WindowAllows, val onZoomed: (Boolean) -> Unit) {
         /**
          * The window's minimum size in AWT user space, kept here from the event
          * thread. Read on the toolkit thread, where asking the window for it would
@@ -78,25 +98,28 @@ internal object Win32Frame {
      * Wraps the procedure of [window], whose native handle is [hwnd], once. False
      * where it is off or could not be done; the window then keeps the drawn frame.
      * [onZoomed] hears whether the window is maximised, once now and then on every
-     * WM_SIZE that says, on the toolkit thread.
+     * WM_SIZE that says, on the toolkit thread. The window's style gains the
+     * sizing border and loses the caption buttons [allows] forbids.
      *
-     * A window wrapped already keeps its procedure and answers from [regions] and
-     * to [onZoomed] from now on. The window outlives the shell inside it: a shell
-     * brought back after a crash attaches again, and the frame kept answering from
-     * the regions of the shell that was gone, so the bar stopped moving the window.
+     * A window wrapped already keeps its procedure and answers from [regions],
+     * to [allows] and to [onZoomed] from now on. The window outlives the shell
+     * inside it: a shell brought back after a crash attaches again, and the frame
+     * kept answering from the regions of the shell that was gone, so the bar
+     * stopped moving the window.
      */
-    fun install(window: Window, hwnd: Long, regions: CaptionRegions, onZoomed: (Boolean) -> Unit): Boolean {
+    fun install(window: Window, hwnd: Long, regions: CaptionRegions, allows: WindowAllows, onZoomed: (Boolean) -> Unit): Boolean {
         if (!enabled) return false
         if (hwnd == 0L) return false
         val handle = MemorySegment.ofAddress(hwnd)
         windows[hwnd]?.let { existing ->
-            windows[hwnd] = Installed(existing.previous, regions, onZoomed).also { it.minimum = existing.minimum }
+            windows[hwnd] = Installed(existing.previous, regions, allows, onZoomed).also { it.minimum = existing.minimum }
+            applyAllows(hwnd, allows)
             reportZoomed(handle, onZoomed)
             return true
         }
         val installed = runCatching {
             val previous = F.getWindowLongPtr.invoke(handle, GWLP_WNDPROC) as Long
-            val entry = Installed(previous, regions, onZoomed)
+            val entry = Installed(previous, regions, allows, onZoomed)
             entry.minimum = if (window.isMinimumSizeSet) window.minimumSize else null
             window.addPropertyChangeListener("minimumSize") { windows[hwnd]?.minimum = it.newValue as? Dimension }
             windows[hwnd] = entry
@@ -112,7 +135,7 @@ internal object Win32Frame {
         // Past this point a failure costs a part of the frame, never the window.
         runCatching {
             val style = F.getWindowLongPtr.invoke(handle, GWL_STYLE) as Long
-            F.setWindowLongPtr.invoke(handle, GWL_STYLE, style or WS_THICKFRAME)
+            F.setWindowLongPtr.invoke(handle, GWL_STYLE, win32Style(style or WS_THICKFRAME, allows))
             wrapChildren(hwnd, hwnd)
             // Makes Windows ask WM_NCCALCSIZE again, now that it is answered here.
             F.setWindowPos.invoke(handle, MemorySegment.NULL, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE)
@@ -120,6 +143,33 @@ internal object Win32Frame {
         reportZoomed(handle, onZoomed)
         log.info("window frame: native frame installed")
         return true
+    }
+
+    /**
+     * Takes the caption buttons [allows] forbids off the window whose native
+     * handle is [hwnd] (see [win32Style]), whether the system draws its frame or
+     * the window draws its own. Not tied to [enabled], which is about the frame:
+     * on Windows the style is set whatever that says. A failure leaves the style
+     * as it was.
+     */
+    fun applyAllows(hwnd: Long, allows: WindowAllows) {
+        if (!OS.isWindows || hwnd == 0L) return
+        runCatching {
+            val handle = MemorySegment.ofAddress(hwnd)
+            val style = F.getWindowLongPtr.invoke(handle, GWL_STYLE) as Long
+            val next = win32Style(style, allows)
+            if (next == style) return
+            F.setWindowLongPtr.invoke(handle, GWL_STYLE, next)
+            // The caption is drawn from the style, and Windows reads it again only when told.
+            F.setWindowPos.invoke(handle, MemorySegment.NULL, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE)
+        }.onFailure { log.warn("Could not take the caption buttons the window's config forbids off its style", it) }
+    }
+
+    /** Rewrites the new style in a STYLESTRUCT (DWORD styleOld, DWORD styleNew) to keep off what [allows] forbids. */
+    private fun keepAllowed(lParam: Long, allows: WindowAllows) {
+        val change = MemorySegment.ofAddress(lParam).reinterpret(STYLESTRUCT_SIZE)
+        val proposed = change.get(JAVA_INT, STYLE_NEW).toLong() and 0xFFFFFFFFL
+        change.set(JAVA_INT, STYLE_NEW, win32Style(proposed, allows).toInt())
     }
 
     private fun reportZoomed(handle: MemorySegment, onZoomed: (Boolean) -> Unit) {
@@ -145,6 +195,7 @@ internal object Win32Frame {
                     return result
                 }
                 WM_PARENTNOTIFY -> if ((wParam and 0xFFFF) == WM_CREATE.toLong()) wrapChild(lParam, hwnd.address())
+                WM_STYLECHANGING -> if (wParam.toInt() == GWL_STYLE) keepAllowed(lParam, installed.allows)
                 WM_SIZE -> {
                     // A minimised window says nothing about whether it is maximised:
                     // it comes back the way it went down.
@@ -365,6 +416,11 @@ internal object Win32Frame {
     private const val MONITOR_DEFAULTTONEAREST = 2
 
     private const val WM_GETMINMAXINFO = 0x0024
+    private const val WM_STYLECHANGING = 0x007C
+
+    // STYLESTRUCT: DWORD styleOld, DWORD styleNew.
+    private const val STYLESTRUCT_SIZE = 8L
+    private const val STYLE_NEW = 4L
 
     // MONITORINFO: DWORD cbSize, RECT rcMonitor, RECT rcWork, DWORD dwFlags.
     private const val MONITORINFO_SIZE = 40L

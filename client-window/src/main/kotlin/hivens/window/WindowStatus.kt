@@ -41,3 +41,17 @@ data class WindowActions(
         val Nothing = WindowActions(move = false, resize = false, maximize = false, minimize = false)
     }
 }
+
+/**
+ * What the window's own config lets the person do with it, handed down to the
+ * system so its frame and its window manager offer no more than that. The other
+ * way round from [WindowActions], which is what the window manager declares back.
+ *
+ * Resizing reaches the system through AWT's own resizable flag. Maximising and
+ * minimising reach it here: the window style on Windows, `_MOTIF_WM_HINTS` on X11.
+ */
+data class WindowAllows(val resize: Boolean, val maximize: Boolean, val minimize: Boolean) {
+    companion object {
+        val Everything = WindowAllows(resize = true, maximize = true, minimize = true)
+    }
+}

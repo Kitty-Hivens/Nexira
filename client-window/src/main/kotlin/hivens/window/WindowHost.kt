@@ -298,17 +298,19 @@ class WindowHost internal constructor(
         /**
          * Takes [window] over, on the AWT event thread, once it has a native
          * peer. [handle] is the peer's native window, [customFrame] says the
-         * window is undecorated and draws its own frame, and [firstRestore] is
-         * the normal frame a window born maximised gets on its first restore, or null
-         * for one of [restoreSize], centred.
+         * window is undecorated and draws its own frame, [allows] is what the
+         * window's config lets the person do, which the system's frame and window
+         * manager are told, and [firstRestore] is the normal frame a window born
+         * maximised gets on its first restore, or null for one of [restoreSize], centred.
          */
         fun attach(
             window: Frame,
             handle: Long,
             customFrame: Boolean,
+            allows: WindowAllows,
             firstRestore: Rectangle?,
             restoreSize: Dimension = RESTORE_WINDOW_SIZE,
         ): WindowHost =
-            WindowHost(AwtFrameOps(window), Backend.choose(window, handle, customFrame), firstRestore, restoreSize).also { it.start() }
+            WindowHost(AwtFrameOps(window), Backend.choose(window, handle, customFrame, allows), firstRestore, restoreSize).also { it.start() }
     }
 }
