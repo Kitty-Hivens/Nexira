@@ -43,8 +43,6 @@ import hivens.widget.api.HostApi
 import hivens.widget.api.InputEvent
 import hivens.ui.chrome.LocalRightRailSheet
 import hivens.ui.chrome.keepsFocus
-import hivens.ui.components.CertificatePromptHost
-import hivens.ui.components.TwoFactorPromptHost
 import hivens.ui.console.ConsoleCommands
 import hivens.ui.customization.CustomizationManager
 import hivens.ui.customization.LocalCustomization
@@ -270,8 +268,6 @@ private fun AndroidShellContent() {
                             }
                         }
                     }
-                    TwoFactorPromptHost()
-                    CertificatePromptHost()
                 }
             }
             } // end LayerHost
