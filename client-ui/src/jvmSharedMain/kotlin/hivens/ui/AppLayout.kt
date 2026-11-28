@@ -18,7 +18,6 @@ import hivens.ui.customization.CustomizationSettings
 import hivens.ui.editor.EditorSurfaceHost
 import hivens.ui.layout.DocumentStore
 import hivens.ui.host.CompositionWindows
-import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.screens.*
@@ -65,6 +64,8 @@ import hivens.pages.api.ScreenId
 
 @Composable
 fun AppLayout(
+    /** The composition the window draws, by its name in the document. */
+    composition: CompositionName,
     backgroundSettings: BackgroundSettings = BackgroundSettings(),
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
@@ -85,9 +86,8 @@ fun AppLayout(
     val store: DocumentStore = koinInject()
     val document by store.document.collectAsState()
 
-    // The config the composition draws: the one the document starts it on. Its screens are
-    // the pages host's, which draws the one the pages module shows.
-    val config = document.compositions[LauncherConfigs.Composition]?.start ?: return
+    // The config the composition draws: the one the document starts it on.
+    val config = document.compositions[composition]?.start ?: return
 
     // The config drawn and the windows the composition owns, put over the composition's
     // level, which AppRoot made around everything it draws. Around the editor too, so a
@@ -99,7 +99,7 @@ fun AppLayout(
     // reach rail widgets; it puts its own chrome back over the content pane from
     // what the centre region reports. The shell itself is the config's layout.
     EditorSurfaceHost(
-        composition            = LauncherConfigs.Composition,
+        composition            = composition,
         screen                 = shown?.screen,
         customization          = customization,
         onCustomizationChanged = onCustomizationChanged,
@@ -115,7 +115,7 @@ fun AppLayout(
             LocalWindowClass provides windowClass,
         ) {
             ConfigView(
-                name     = LauncherConfigs.Composition,
+                name     = composition,
                 document = document,
                 config   = config,
                 modifier = Modifier.fillMaxSize().background(rowBackground).releaseFocusOnPress(),
