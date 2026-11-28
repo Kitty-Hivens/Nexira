@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -194,7 +194,7 @@ internal fun ColumnPlayerCard(
     NxSurface(
         kind     = SurfaceKind.Card,
         modifier = modifier.playerObject(maxSide),
-        shape    = MaterialTheme.shapes.medium,
+        shape    = NxShapes.card,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // One threshold per element, none of them consulting another, which is
@@ -400,7 +400,7 @@ internal fun ColumnPlayerCard(
  */
 @Composable
 private fun Cover(artwork: ImageBitmap?) {
-    val shape = MaterialTheme.shapes.small
+    val shape = NxShapes.control
     if (artwork != null) {
         Image(
             bitmap             = artwork,

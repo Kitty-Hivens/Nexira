@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -132,7 +132,7 @@ fun <T> NxSelect(
     Box(modifier) {
         NxSurface(
             kind              = SurfaceKind.Field,
-            shape             = MaterialTheme.shapes.medium,
+            shape             = NxShapes.card,
             borderColor       = edge,
             interactionSource = interaction,
             modifier          = Modifier

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.customization
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.press.clickable
 import hivens.ui.theme.LocalMonoFamily
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -154,7 +154,7 @@ internal fun HexField(
         NxSurface(
             kind        = SurfaceKind.Field,
             modifier    = Modifier.weight(1f).height(36.dp),
-            shape       = MaterialTheme.shapes.small,
+            shape       = NxShapes.control,
             borderColor = if (valid) null else NxColor.status(Status.Error),
         ) {
             Box(

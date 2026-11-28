@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -107,7 +107,7 @@ fun HomeNewHero(instance: WidgetInstance) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(NxShapes.card)
                 .clickable(onClick = openDetail),
         ) {
             Box(Modifier.fillMaxSize().pixelArtBackground(target.id, hueA, hueB))

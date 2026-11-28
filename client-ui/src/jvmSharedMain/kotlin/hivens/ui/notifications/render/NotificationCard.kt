@@ -1,5 +1,6 @@
 package hivens.ui.notifications.render
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -99,7 +99,7 @@ fun NotificationCard(
     // The gesture outlives a recomposition, so it reads the latest dismiss rather
     // than the one in hand when the card first appeared.
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val cardShape = MaterialTheme.shapes.medium
+    val cardShape = NxShapes.card
     val density = LocalDensity.current
     // Fade the card as it is dragged toward the edge; the slide-off + the
     // stack's exit fade finish the gesture on release.

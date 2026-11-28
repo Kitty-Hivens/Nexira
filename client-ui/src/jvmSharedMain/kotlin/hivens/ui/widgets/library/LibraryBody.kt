@@ -1,5 +1,6 @@
 package hivens.ui.widgets.library
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -145,7 +145,7 @@ private fun LibraryEmpty(title: String, body: String, onBrowse: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // A panel the size of what it says. The words are the whole screen here, and
         // on the bare page they lay over whatever the wallpaper had in the middle.
-        NxSurface(SurfaceKind.Panel, shape = MaterialTheme.shapes.large) {
+        NxSurface(SurfaceKind.Panel, shape = NxShapes.sheet) {
             Column(
                 modifier            = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

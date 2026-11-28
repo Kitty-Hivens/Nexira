@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -159,7 +159,7 @@ internal fun GroundPlayerCard(
         modifier
             .fillMaxWidth()
             .height(CARD_HEIGHT)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(NxShapes.card)
             // With nothing loaded the whole plane opens the picker: the ground is
             // the only affordance this shape has, so it has to be the one.
             .openWhenEmpty(idle, s.text("audioPickTrack"), onPick),

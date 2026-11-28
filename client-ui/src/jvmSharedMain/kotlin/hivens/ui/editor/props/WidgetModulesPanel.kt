@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -69,7 +69,7 @@ internal fun WidgetModulesPanel(
             Text(s.text("modulesEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         state.entries.forEach { entry ->
-            NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+            NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = NxShapes.card) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     when (entry) {
                         is WidgetModules.Entry.Loaded -> {

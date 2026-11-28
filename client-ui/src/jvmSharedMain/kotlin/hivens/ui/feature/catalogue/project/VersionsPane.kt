@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -26,7 +27,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -446,7 +446,7 @@ private fun FilterDropdown(
         OnFill(fill) {
             Row(
                 Modifier
-                    .clip(MaterialTheme.shapes.large)
+                    .clip(NxShapes.sheet)
                     .background(fill)
                     .layerTrigger()
                     .clickable { open = true }

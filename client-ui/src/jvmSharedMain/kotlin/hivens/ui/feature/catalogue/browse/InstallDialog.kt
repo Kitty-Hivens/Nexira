@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -27,7 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -124,7 +124,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
     ) {
         NxSurface(
             kind = SurfaceKind.Dialog,
-            shape = MaterialTheme.shapes.large,
+            shape = NxShapes.sheet,
             modifier = Modifier.widthIn(max = DIALOG_WIDTH).fillMaxWidth(0.92f),
         ) {
             Column {
@@ -206,7 +206,7 @@ private fun SubjectBlock(subject: InstallSubject) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val shape = MaterialTheme.shapes.medium
+        val shape = NxShapes.card
         if (subject.iconUrl != null) {
             AsyncImage(model = subject.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(shape))
         } else {

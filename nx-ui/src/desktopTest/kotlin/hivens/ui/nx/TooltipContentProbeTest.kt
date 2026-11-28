@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -67,7 +67,7 @@ class TooltipContentProbeTest {
                 Box(Modifier.fillMaxSize().background(NxColor.page), contentAlignment = Alignment.Center) {
                     NxSurface(
                         kind = SurfaceKind.Popup,
-                        shape = shape ?: MaterialTheme.shapes.extraSmall,
+                        shape = shape ?: NxShapes.tooltip,
                         shadowDp = 6f,
                     ) {
                         Box(
@@ -101,7 +101,7 @@ class TooltipContentProbeTest {
                 Image(
                     cover, null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(width = 160.dp, height = 106.dp).clip(MaterialTheme.shapes.extraSmall),
+                    modifier = Modifier.size(width = 160.dp, height = 106.dp).clip(NxShapes.tooltip),
                 )
             }
         }

@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,7 +81,7 @@ fun ThemePickerGridWidget() {
         PuppetClick("themePicker.select.${theme.id}") { selection.theme = theme }
     }
 
-    NxCard(modifier = Modifier.fillMaxSize(), shape = MaterialTheme.shapes.large) {
+    NxCard(modifier = Modifier.fillMaxSize(), shape = NxShapes.sheet) {
         LazyVerticalGrid(
             columns               = GridCells.Fixed(2),
             contentPadding        = PaddingValues(16.dp),

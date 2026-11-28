@@ -1,5 +1,6 @@
 package hivens.ui.editor.palette
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -31,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.ui.cursor.dragCursor
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -128,7 +128,7 @@ fun WidgetPalettePanel(
     ) {
         NxSurface(
             kind     = SurfaceKind.Popup,
-            shape    = MaterialTheme.shapes.large,
+            shape    = NxShapes.sheet,
             shadowDp = PANEL_SHADOW_DP,
             modifier = Modifier
                 .graphicsLayer {

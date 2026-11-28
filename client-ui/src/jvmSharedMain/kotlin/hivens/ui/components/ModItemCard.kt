@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -59,9 +60,9 @@ fun ModItemCard(
 
     Column(
         Modifier.fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(NxShapes.card)
             .background(backgroundColor)
-            .border(1.dp, borderColor, MaterialTheme.shapes.medium)
+            .border(1.dp, borderColor, NxShapes.card)
             .clickable { onToggle(!isChecked) }
             .padding(12.dp)
             .animateContentSize(animationSpec = Motion.reveal.of())
@@ -80,7 +81,7 @@ fun ModItemCard(
                     Text(mod.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (!mod.category.isNullOrBlank()) {
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(MaterialTheme.shapes.extraSmall).background(NxColor.lead().copy(alpha = 0.15f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                        Box(Modifier.clip(NxShapes.tooltip).background(NxColor.lead().copy(alpha = 0.15f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
                             Text(mod.category!!, style = NxType.labelSmall, color = NxColor.lead(), fontWeight = FontWeight.Bold)
                         }
                     }
@@ -115,7 +116,7 @@ fun ModItemCard(
                 }
                 if (hasConflicts) {
                     Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(NxColor.status(Status.Error).copy(alpha = 0.08f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(NxShapes.card).background(NxColor.status(Status.Error).copy(alpha = 0.08f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Symbol(NxIcon.Warning, null, tint = NxColor.status(Status.Error), modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(s.text("modConflictWarning", conflictingIds.joinToString(", ")), style = NxType.labelSmall, color = NxColor.status(Status.Error))

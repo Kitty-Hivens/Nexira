@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -209,7 +209,7 @@ fun NxAlertDialog(
                     }
                 }
                 Box(Modifier.align(Alignment.End)) {
-                    ContentStyle(MaterialTheme.colorScheme.primary, NxType.labelLarge) {
+                    ContentStyle(NxColor.lead(), NxType.labelLarge) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalArrangement   = Arrangement.spacedBy(12.dp),
@@ -274,7 +274,7 @@ private fun Dialogs(dark: Boolean) {
             LayerHost(rememberWindowLayers(), Modifier.size(476.dp, 340.dp)) {
                 DialogPageBehind()
                 NxDialog(onDismissRequest = null) {
-                    NxSurface(SurfaceKind.Dialog, shape = MaterialTheme.shapes.large) {
+                    NxSurface(SurfaceKind.Dialog, shape = NxShapes.sheet) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("A dialog with its own body", style = NxType.titleMedium, color = NxInk.main)
                             Text("Only its own buttons close it.", style = NxType.bodySmall, color = NxInk.quiet)

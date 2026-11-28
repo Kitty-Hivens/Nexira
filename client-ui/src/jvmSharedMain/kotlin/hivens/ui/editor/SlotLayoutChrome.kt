@@ -1,5 +1,6 @@
 package hivens.ui.editor
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -237,7 +237,7 @@ private fun SlotSelectionHandle(onClick: () -> Unit) {
     val s = nexiraStrings()
     NxSurface(
         kind = SurfaceKind.Popup,
-        shape = MaterialTheme.shapes.small,
+        shape = NxShapes.control,
     ) {
         Box(
             modifier         = Modifier.size(SLOT_HANDLE_SIZE).layerTrigger().clickable(onClick = onClick),

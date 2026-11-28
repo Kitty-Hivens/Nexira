@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -79,7 +79,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
             Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
-                    .clip(MaterialTheme.shapes.extraSmall)
+                    .clip(NxShapes.tooltip)
                     .background(NxColor.lead().copy(alpha = 0.15f))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {

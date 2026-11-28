@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -28,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -323,7 +323,7 @@ private fun OutlinedAction(
     onClick: (() -> Unit)?,
     leading: @Composable () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.small
+    val shape = NxShapes.control
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val fill by animateColorAsState(
@@ -366,7 +366,7 @@ internal fun ProjectCard(
     action: (@Composable () -> Unit)? = null,
 ) {
     val s = nexiraStrings()
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     // The edge warms toward the accent under the pointer, which is how a card that
@@ -516,7 +516,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
 
 @Composable
 private fun ProjectIcon(hit: ProjectHit, size: Dp) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     Picture(hit.iconUrl, Modifier.size(size).clip(shape)) {
         Box(Modifier.matchParentSize().background(decorativeColor(hit.title)), contentAlignment = Alignment.Center) {
             Text(

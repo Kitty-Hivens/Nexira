@@ -85,11 +85,11 @@ class NxShapeTest {
             NxThemed(NeutralTheme) {
                 seen["card"] = Shape.card
                 seen["plate"] = plateOutline
-                seen["medium"] = MaterialTheme.shapes.medium
+                seen["medium"] = NxShapes.card
             }
             CompositionLocalProvider(Shape.local provides own) {
                 NxTheme {
-                    seen["bridged"] = MaterialTheme.shapes.medium
+                    seen["bridged"] = NxShapes.card
                 }
             }
             seen["outside"] = Shape.card

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -142,7 +142,7 @@ class RealTrackConceptsProbe {
     @Composable
     private fun ConceptWave() {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = NxShapes.card) {
             Row(
                 Modifier.fillMaxWidth().height(104.dp).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -182,18 +182,18 @@ class RealTrackConceptsProbe {
         val body = if (seed != null) lerp(c.raised, Color(seed), 0.24f) else c.raised
         NxSurface(
             SurfaceKind.Card, Modifier.width(340.dp),
-            shape = MaterialTheme.shapes.medium, fillColor = body,
+            shape = NxShapes.card, fillColor = body,
         ) {
             Row(Modifier.fillMaxWidth().height(112.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val art = cover
                 if (art != null) {
                     Image(
                         art, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.small),
+                        modifier = Modifier.size(88.dp).clip(NxShapes.control),
                     )
                 } else {
                     Box(
-                        Modifier.size(88.dp).clip(MaterialTheme.shapes.small)
+                        Modifier.size(88.dp).clip(NxShapes.control)
                             .background(c.lead.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) { Glyph(NxIcon.MusicNote, 30, c.lead) }

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -282,7 +282,7 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
 private fun SummaryChip(filter: SearchFilter, locked: Boolean) {
     val s = nexiraStrings()
     Row(
-        Modifier.clip(MaterialTheme.shapes.extraLarge).background(NxColor.wash(NxInk.quiet, 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        Modifier.clip(NxShapes.dialog).background(NxColor.wash(NxInk.quiet, 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -304,7 +304,7 @@ private fun LockedNotice(packName: String, values: String, onUnlock: () -> Unit)
     val s = nexiraStrings()
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-            .border(1.dp, NxInk.line, MaterialTheme.shapes.medium)
+            .border(1.dp, NxInk.line, NxShapes.card)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -333,7 +333,7 @@ private fun VersionChoices(
         shown.forEach { choice -> ChoiceRow(c, type, FilterGroup.GameVersion, choice, chosen) }
     }
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onAllVersions(!allVersions) }.padding(horizontal = 8.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(NxShapes.control).clickable { onAllVersions(!allVersions) }.padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -375,7 +375,7 @@ private fun TextAction(label: String, icon: IconKey, iconRotation: Float = 0f, o
     val hovered by interaction.collectIsHoveredAsState()
     val ink by animateColorAsState(if (hovered) NxInk.main else NxInk.quiet, animationSpec = Motion.tap.of(), label = "textActionInk")
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+        Modifier.fillMaxWidth().clip(NxShapes.control)
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -442,7 +442,7 @@ private fun ChoiceRow(
     // fill runs to the edge instead of stopping short of a gap kept for a control
     // that is only there under the pointer.
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(fill)
+        Modifier.fillMaxWidth().clip(NxShapes.control).background(fill)
             .hoverable(rowHover)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = main)
             .padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
@@ -465,7 +465,7 @@ private fun ChoiceRow(
             val excludeHovered by excludeHover.collectIsHoveredAsState()
             NxTooltip(text = s.text("browseFilterExclude"), enabled = excludeAlpha > 0f) {
                 Box(
-                    Modifier.size(24.dp).alpha(excludeAlpha).clip(MaterialTheme.shapes.small)
+                    Modifier.size(24.dp).alpha(excludeAlpha).clip(NxShapes.control)
                         .background(if (excludeHovered) NxColor.wash(error, 0.18f) else Color.Transparent)
                         .hoverable(excludeHover)
                         .clickable(interactionSource = excludeHover, indication = null, enabled = excludeAlpha > 0f) { c.exclude(FilterPick(type, choice.filter)) },

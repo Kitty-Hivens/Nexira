@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -385,7 +385,7 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
         // host, which gives every pane the same one.
         kind     = SurfaceKind.Panel,
         modifier = Modifier.fillMaxSize(),
-        shape    = MaterialTheme.shapes.medium,
+        shape    = NxShapes.card,
         // Solid, like every body: dense monospace needs a ground it is read
         // against, which a tint over the wallpaper could never promise.
     ) {
@@ -468,7 +468,7 @@ private fun LogSessionPicker(
     Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         Row(
             modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
+                .clip(NxShapes.control)
                 .background(wash)
                 .hoverable(interaction)
                 .layerTrigger()
@@ -531,7 +531,7 @@ private fun Hero(
             .fillMaxWidth()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp)
             .height(if (compact) 88.dp else 196.dp)
-            .clip(MaterialTheme.shapes.medium),
+            .clip(NxShapes.card),
     ) {
         // Pixel-art base -> real banner -> scrim, same layering as the cards.
         Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, hueA, hueB))
@@ -681,7 +681,7 @@ private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
     NxSurface(
         kind     = SurfaceKind.Panel,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        shape    = MaterialTheme.shapes.medium,
+        shape    = NxShapes.card,
     ) {
     FlowRow(
         modifier              = Modifier.padding(4.dp),
@@ -695,7 +695,7 @@ private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
                 val tint = if (active) NxColor.on(fill) else NxInk.quiet
                 Row(
                     modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(NxShapes.control)
                         .background(fill)
                         .clickable { onSelect(i) }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -726,7 +726,7 @@ private fun SourceChip(origin: PackOrigin) {
     val fill = originColor(origin).copy(alpha = 0.9f)
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(NxShapes.tooltip)
             .background(fill)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
@@ -738,7 +738,7 @@ private fun SourceChip(origin: PackOrigin) {
 private fun HeroChip(text: String) {
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(NxShapes.tooltip)
             .background(NxMedia.scrim.copy(alpha = 0.4f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
@@ -751,7 +751,7 @@ private fun HeroUpdateBadge(text: String, rollback: Boolean, onClick: () -> Unit
     val fill = if (rollback) NxColor.status(Status.Warning) else NxColor.lead()
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(NxShapes.tooltip)
             .background(fill)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 3.dp),

@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
@@ -36,7 +37,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -709,7 +709,7 @@ private fun ContentFilterButton(
 
 @Composable
 private fun ContentSearch(query: String, onQuery: (String) -> Unit, placeholder: String) {
-    NxSurface(SurfaceKind.Field, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+    NxSurface(SurfaceKind.Field, modifier = Modifier.fillMaxWidth(), shape = NxShapes.sheet) {
         NxBasicTextField(
             value         = query,
             onValueChange = onQuery,
@@ -738,7 +738,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val fill = if (selected) NxColor.lead() else NxColor.wash(NxInk.quiet, UNSELECTED_CHIP_WASH)
     Box(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(NxShapes.control)
             .background(fill)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -817,7 +817,7 @@ internal fun ContentRow(
     var cardFromKebab by remember(content.fileName) { mutableStateOf(false) }
     val currentLock by rememberUpdatedState(lock)
     var rowOrigin by remember(content.fileName) { mutableStateOf(Offset.Zero) }
-    NxSurface(SurfaceKind.Card, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) {
+    NxSurface(SurfaceKind.Card, modifier = Modifier.fillMaxWidth(), shape = NxShapes.control) {
         val rowFill = when {
             selected -> NxColor.wash(NxColor.lead(), 0.14f)
             warning != null -> NxColor.wash(NxColor.status(Status.Error), PROBLEM_WASH)
@@ -854,7 +854,7 @@ internal fun ContentRow(
                     ContentIcon(iconState, content.fileName, content.displayName, dim)
                     if (selected) {
                         Box(
-                            Modifier.matchParentSize().clip(MaterialTheme.shapes.small)
+                            Modifier.matchParentSize().clip(NxShapes.control)
                                 .background(NxColor.lead().copy(alpha = 0.72f)),
                             contentAlignment = Alignment.Center,
                         ) {

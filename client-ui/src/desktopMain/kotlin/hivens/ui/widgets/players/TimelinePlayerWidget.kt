@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -147,7 +147,7 @@ internal fun TimelinePlayerCard(
     NxSurface(
         kind     = SurfaceKind.Card,
         modifier = modifier.fillMaxWidth(),
-        shape    = MaterialTheme.shapes.medium,
+        shape    = NxShapes.card,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(76.dp)) {
             // One threshold per element and no element consults another, so the

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -112,7 +112,7 @@ class MoreConceptsProbe {
     @Composable
     private fun ConceptCassette() {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 Box(
                     Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp))
@@ -181,11 +181,11 @@ class MoreConceptsProbe {
     @Composable
     private fun ConceptColumn() {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(148.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(148.dp), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Image(
                     cover, null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(124.dp).clip(MaterialTheme.shapes.small),
+                    modifier = Modifier.fillMaxWidth().height(124.dp).clip(NxShapes.control),
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth().height(96.dp)) {
@@ -241,7 +241,7 @@ class MoreConceptsProbe {
     @Composable
     private fun ConceptGround() {
         val c = probeInks()
-        Box(Modifier.width(340.dp).height(112.dp).clip(MaterialTheme.shapes.medium)) {
+        Box(Modifier.width(340.dp).height(112.dp).clip(NxShapes.card)) {
             Image(coverBlur, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(

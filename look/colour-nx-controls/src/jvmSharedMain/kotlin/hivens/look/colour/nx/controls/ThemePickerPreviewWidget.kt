@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -60,7 +60,7 @@ fun ThemePickerPreviewWidget() {
     val theme = selection.or(active)
     val scheme = theme.scheme(dark)
 
-    Box(Modifier.fillMaxSize().clip(MaterialTheme.shapes.large)) {
+    Box(Modifier.fillMaxSize().clip(NxShapes.sheet)) {
         InTheme(theme, dark) {
             Column(
                 modifier            = Modifier.fillMaxSize().background(NxColor.page).padding(20.dp),

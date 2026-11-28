@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -118,7 +118,7 @@ class PlayerConceptsProbe {
     @Composable
     private fun ConceptTimeline(name: String) {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = NxShapes.card) {
             Box(Modifier.fillMaxWidth().height(76.dp)) {
                 Box(
                     Modifier.fillMaxWidth(fraction).fillMaxHeight()
@@ -157,7 +157,7 @@ class PlayerConceptsProbe {
     @Composable
     private fun ConceptCoverTile(art: ImageBitmap?, chrome: Boolean) {
         val c = probeInks()
-        Box(Modifier.size(196.dp).clip(MaterialTheme.shapes.medium)) {
+        Box(Modifier.size(196.dp).clip(NxShapes.card)) {
             if (art != null) {
                 Image(art, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
@@ -214,7 +214,7 @@ class PlayerConceptsProbe {
     @Composable
     private fun ConceptReadout() {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 Text(
                     title, style = NxType.bodyMedium, color = c.quiet,

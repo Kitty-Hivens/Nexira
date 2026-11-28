@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -228,7 +228,7 @@ internal fun NavSlot(
                 NavSelectionStyle.Pill ->
                     Box(Modifier.size(width = 44.dp, height = 32.dp).clip(RoundedCornerShape(50)).background(fill))
                 NavSelectionStyle.Square ->
-                    Box(Modifier.size(width = 40.dp, height = 36.dp).clip(MaterialTheme.shapes.small).background(fill))
+                    Box(Modifier.size(width = 40.dp, height = 36.dp).clip(NxShapes.control).background(fill))
                 NavSelectionStyle.Circle ->
                     Box(Modifier.size(40.dp).clip(CircleShape).background(fill))
                 NavSelectionStyle.LeftBar ->

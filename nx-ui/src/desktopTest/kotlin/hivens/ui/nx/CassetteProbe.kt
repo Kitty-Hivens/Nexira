@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -120,7 +120,7 @@ class CassetteProbe {
         glyph: Int = 18,
     ) {
         Box(
-            Modifier.width(width.dp).height(height.dp).clip(MaterialTheme.shapes.small).background(plate),
+            Modifier.width(width.dp).height(height.dp).clip(NxShapes.control).background(plate),
             contentAlignment = Alignment.Center,
         ) {
             Symbol(icon, null, tint = tint, fill = 1f, weight = 500, modifier = Modifier.size(glyph.dp))
@@ -425,7 +425,7 @@ class CassetteProbe {
         val c = probeInks()
         NxSurface(
             SurfaceKind.Card, Modifier.width(340.dp),
-            shape = MaterialTheme.shapes.medium,
+            shape = NxShapes.card,
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Cassette(fraction, scrubbing, spool, inside, repeatOn, paper, ink, inkSoft)

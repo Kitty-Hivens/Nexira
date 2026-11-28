@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -98,7 +98,7 @@ class CassetteWidgetProbe {
     @Composable
     private fun Key(icon: IconKey, plate: Color, tint: Color, width: Int = 34, glyph: Int = 18) {
         Box(
-            Modifier.width(width.dp).height(30.dp).clip(MaterialTheme.shapes.small).background(plate),
+            Modifier.width(width.dp).height(30.dp).clip(NxShapes.control).background(plate),
             contentAlignment = Alignment.Center,
         ) {
             Symbol(icon, null, tint = tint, fill = 1f, weight = 500, modifier = Modifier.size(glyph.dp))
@@ -217,7 +217,7 @@ class CassetteWidgetProbe {
     @Composable
     private fun Widget(fraction: Float, seeking: Boolean, repeatOn: Boolean) {
         val c = probeInks()
-        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = MaterialTheme.shapes.medium) {
+        NxSurface(SurfaceKind.Card, Modifier.width(340.dp), shape = NxShapes.card) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Box {
                     Shell(fraction, seeking)

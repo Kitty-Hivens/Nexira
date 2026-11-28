@@ -1,12 +1,12 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -92,19 +92,19 @@ fun CertificatePromptHost() {
                     Button(
                         onClick = { accept(ChronoUnit.HOURS, 1, "1 hour") },
                         modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small,
+                        shape = NxShapes.control,
                         colors = colors,
                     ) { Text(s.text("sslWarningTrustHour"), color = onWarn) }
                     Button(
                         onClick = { accept(ChronoUnit.DAYS, 30, "30 days") },
                         modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small,
+                        shape = NxShapes.control,
                         colors = colors,
                     ) { Text(s.text("sslWarningTrust30Days"), color = onWarn) }
                     Button(
                         onClick = { accept(ChronoUnit.DAYS, ALWAYS_DAYS, "always (100y)") },
                         modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small,
+                        shape = NxShapes.control,
                         colors = colors,
                     ) { Text(s.text("sslWarningTrustAlways"), color = onWarn) }
                 }

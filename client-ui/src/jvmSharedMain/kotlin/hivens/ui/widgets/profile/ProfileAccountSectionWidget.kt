@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -214,7 +214,7 @@ private fun StatusPill(online: Boolean) {
     val accent = if (online) NxColor.status(Status.Success) else NxColor.status(Status.Error)
     Row(
         modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(NxShapes.card)
             .background(accent.copy(alpha = 0.14f))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +234,7 @@ private fun BalanceCard(balance: Int, modifier: Modifier = Modifier) {
     val s = nexiraStrings()
     Row(
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(NxShapes.card)
             .background(NxColor.page.copy(alpha = 0.4f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

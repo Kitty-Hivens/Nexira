@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -144,7 +144,7 @@ class PackContentConceptsProbe {
                     NxSurface(
                         SurfaceKind.Panel,
                         Modifier.width(265.dp).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
-                        MaterialTheme.shapes.large,
+                        NxShapes.sheet,
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text("Новости проекта", style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
@@ -202,7 +202,7 @@ class PackContentConceptsProbe {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Содержимое", "Файлы", "Миры", "Логи").forEachIndexed { i, t ->
                 val fill = if (i == 0) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.12f)
-                Box(Modifier.clip(MaterialTheme.shapes.small).background(fill).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                Box(Modifier.clip(NxShapes.control).background(fill).padding(horizontal = 12.dp, vertical = 7.dp)) {
                     Text(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
                 }
             }
@@ -213,7 +213,7 @@ class PackContentConceptsProbe {
 
     @Composable
     private fun Search() {
-        NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), MaterialTheme.shapes.large) {
+        NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), NxShapes.sheet) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Symbol(NxIcon.Search, null, tint = NxInk.quiet, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
@@ -227,7 +227,7 @@ class PackContentConceptsProbe {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Всё", "Моды", "Ресурсы", "Шейдеры").forEachIndexed { i, t ->
                 val fill = if (i == 0) NxColor.lead() else NxColor.wash(NxInk.quiet, 0.10f)
-                Box(Modifier.clip(MaterialTheme.shapes.small).background(fill).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Box(Modifier.clip(NxShapes.control).background(fill).padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Text(t, style = NxType.labelLarge, color = if (i == 0) NxColor.on(fill) else NxInk.quiet)
                 }
             }
@@ -275,7 +275,7 @@ class PackContentConceptsProbe {
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                mods.forEach { m -> NxSurface(SurfaceKind.Card, Modifier.fillMaxWidth(), MaterialTheme.shapes.small) { RowBody(m) } }
+                mods.forEach { m -> NxSurface(SurfaceKind.Card, Modifier.fillMaxWidth(), NxShapes.control) { RowBody(m) } }
             }
         }
     }
@@ -314,7 +314,7 @@ class PackContentConceptsProbe {
                     mods.chunked(6).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             row.forEach { m ->
-                                NxSurface(SurfaceKind.Card, Modifier.weight(1f).height(118.dp), MaterialTheme.shapes.medium) {
+                                NxSurface(SurfaceKind.Card, Modifier.weight(1f).height(118.dp), NxShapes.card) {
                                     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Mark(m, size = 40)

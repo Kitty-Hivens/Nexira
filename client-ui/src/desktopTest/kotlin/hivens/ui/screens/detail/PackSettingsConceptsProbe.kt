@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -119,7 +119,7 @@ class PackSettingsConceptsProbe {
                     NxSurface(
                         SurfaceKind.Panel,
                         Modifier.width(265.dp).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
-                        MaterialTheme.shapes.large,
+                        NxShapes.sheet,
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text("Новости проекта", style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
@@ -327,7 +327,7 @@ class PackSettingsConceptsProbe {
             sections.forEachIndexed { i, sec ->
                 val selected = i == 1
                 Row(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                    Modifier.fillMaxWidth().clip(NxShapes.card)
                         .background(if (selected) NxColor.wash(NxColor.lead(), 0.16f) else Color.Transparent)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -367,7 +367,7 @@ class PackSettingsConceptsProbe {
                 // stops growing rather than stretching its rows across the screen.
                 val w = minOf(maxWidth * 0.86f, 1040.dp)
                 val h = minOf(maxHeight * 0.88f, 820.dp)
-                NxSurface(SurfaceKind.Dialog, Modifier.size(w, h), MaterialTheme.shapes.large) {
+                NxSurface(SurfaceKind.Dialog, Modifier.size(w, h), NxShapes.sheet) {
                     Column(Modifier.fillMaxSize()) {
                         Header()
                         Rule()
@@ -391,7 +391,7 @@ class PackSettingsConceptsProbe {
             NxSurface(
                 SurfaceKind.Dialog,
                 Modifier.align(Alignment.TopEnd).padding(top = 52.dp, end = 8.dp, bottom = 8.dp).width(640.dp).fillMaxHeight(),
-                MaterialTheme.shapes.large,
+                NxShapes.sheet,
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Header(onSheet = true)

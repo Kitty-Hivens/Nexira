@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -182,7 +182,7 @@ private fun PropPanelBody(
         // A popup: solid and above everything, so a settings panel stays readable
         // and does not composite with the layers it floats over.
         kind     = SurfaceKind.Popup,
-        shape    = MaterialTheme.shapes.large,
+        shape    = NxShapes.sheet,
         shadowDp = PANEL_SHADOW_DP,
         modifier = Modifier
             .width(320.dp)

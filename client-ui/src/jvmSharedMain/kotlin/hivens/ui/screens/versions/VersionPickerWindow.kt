@@ -1,5 +1,6 @@
 package hivens.ui.screens.versions
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -469,7 +469,7 @@ private fun VersionRow(v: PickerVersion, selected: Boolean, onClick: () -> Unit)
             modifier = Modifier
                 .fillMaxWidth()
                 .height(ROW_HEIGHT)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(NxShapes.card)
                 .background(fill)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp),

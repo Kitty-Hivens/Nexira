@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -100,15 +100,15 @@ class PropRowsRenderProbe {
                         Box(
                             Modifier
                                 .size(110.dp, 120.dp)
-                                .shadow(18.dp, MaterialTheme.shapes.large)
-                                .clip(MaterialTheme.shapes.large)
+                                .shadow(18.dp, NxShapes.sheet)
+                                .clip(NxShapes.sheet)
                                 .background(NxColor.depth(1)),
                         )
                         // What they draw now: a popup, the same shadow, and a hairline
                         // lifted off the body.
                         NxSurface(
                             kind = SurfaceKind.Popup,
-                            shape    = MaterialTheme.shapes.large,
+                            shape    = NxShapes.sheet,
                             opacity  = 1f,
                             blurDp   = 0f,
                             shadowDp = PANEL_SHADOW_DP,

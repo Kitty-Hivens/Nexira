@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -40,7 +41,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -204,7 +204,7 @@ private fun PackTile(pack: PackView, appState: SessionState?, onClick: () -> Uni
     val control = rememberLaunchControl(pack, appState)
     val caption = listOfNotNull(pack.runsOn().takeIf { it.isNotBlank() }, lastPlayedLabel(pack.lastPlayedEpochSecond))
         .joinToString(" · ")
-    val shape = MaterialTheme.shapes.medium
+    val shape = NxShapes.card
     BoxWithConstraints(
         modifier = modifier
             .zIndex(if (hovered) 1f else 0f)
@@ -308,7 +308,7 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
         Spacer(Modifier.height(2.dp))
         OutlinedButton(
             onClick = onBrowse,
-            shape   = MaterialTheme.shapes.small,
+            shape   = NxShapes.control,
             colors  = ButtonDefaults.outlinedButtonColors(
                 contentColor = NxColor.lead(),
             ),
