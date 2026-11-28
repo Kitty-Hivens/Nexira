@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -478,7 +479,7 @@ private fun LogSessionPicker(
             Text(
                 text     = s.text("consoleSessionPickerLabel", currentLabel),
                 color    = NxInk.quiet,
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
             )
             Symbol(
                 icon               = NxIcon.ExpandMore,
@@ -608,9 +609,9 @@ private fun Hero(
                         text       = pack.displayName,
                         fontFamily = familyForText(pack.displayName),
                         style      = when {
-                            compact   -> MaterialTheme.typography.titleMedium
-                            playOnTop -> MaterialTheme.typography.titleLarge
-                            else      -> MaterialTheme.typography.headlineMedium
+                            compact   -> NxType.titleMedium
+                            playOnTop -> NxType.titleLarge
+                            else      -> NxType.headlineMedium
                         },
                         color      = NxMedia.ink,
                         fontWeight = FontWeight.Bold,
@@ -707,7 +708,7 @@ private fun PackTabBar(selected: Int, onSelect: (Int) -> Unit) {
                     // the user pressed moved, and so did the three beside it.
                     NxSteadyText(
                         text     = label,
-                        style    = MaterialTheme.typography.labelLarge,
+                        style    = NxType.labelLarge,
                         color    = tint,
                         maxLines = 1,
                         weight   = if (active) FontWeight.Bold else FontWeight.Normal,
@@ -729,7 +730,7 @@ private fun SourceChip(origin: PackOrigin) {
             .background(fill)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
+        Text(label, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -741,7 +742,7 @@ private fun HeroChip(text: String) {
             .background(NxMedia.scrim.copy(alpha = 0.4f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = NxMedia.ink.copy(alpha = 0.9f), maxLines = 1)
+        Text(text, style = NxType.labelSmall, color = NxMedia.ink.copy(alpha = 0.9f), maxLines = 1)
     }
 }
 
@@ -755,7 +756,7 @@ private fun HeroUpdateBadge(text: String, rollback: Boolean, onClick: () -> Unit
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
+        Text(text, style = NxType.labelSmall, color = NxColor.on(fill), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -800,7 +801,7 @@ private fun HeroAvatar(iconUrl: String?, displayName: String, hue: Color, size: 
         loading            = { Box(Modifier.fillMaxSize().background(hue)) },
         error              = {
             Box(Modifier.fillMaxSize().background(hue), contentAlignment = Alignment.Center) {
-                Text(initials, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(initials, color = Color.White, style = NxType.titleLarge, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -811,8 +812,8 @@ private fun NotFound(onBack: () -> Unit) {
     val s = nexiraStrings()
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(s.text("packDetailNotFoundTitle"), style = MaterialTheme.typography.titleLarge, color = NxInk.main)
-            Text(s.text("packDetailNotFoundHint"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+            Text(s.text("packDetailNotFoundTitle"), style = NxType.titleLarge, color = NxInk.main)
+            Text(s.text("packDetailNotFoundHint"), style = NxType.bodyMedium, color = NxInk.quiet)
             NxButton(label = s.text("packDetailNotFoundBack"), onClick = onBack)
         }
     }

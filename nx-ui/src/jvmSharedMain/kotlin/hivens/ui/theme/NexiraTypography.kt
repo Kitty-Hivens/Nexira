@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -100,7 +99,7 @@ private fun NexiraTypographyLightPreview() = TypeScale(dark = false)
 @Composable
 private fun TypeScale(dark: Boolean) {
     Previewed(dark = dark) {
-        val type = MaterialTheme.typography
+        val type = NxType
         Column(
             modifier            = Modifier.width(560.dp).background(NxColor.page).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

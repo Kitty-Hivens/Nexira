@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -227,7 +228,7 @@ internal fun ColumnPlayerCard(
                         val name = playerTitle(state, track, s)
                         Text(
                             text       = name,
-                            style      = MaterialTheme.typography.bodyMedium,
+                            style      = NxType.bodyMedium,
                             color      = NxInk.main,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 2,
@@ -239,7 +240,7 @@ internal fun ColumnPlayerCard(
                         val under = track?.artist ?: playerStatus(state, s)
                         Text(
                             text       = under,
-                            style      = MaterialTheme.typography.labelSmall,
+                            style      = NxType.labelSmall,
                             color      = NxInk.quiet,
                             maxLines   = 2,
                             overflow   = TextOverflow.Ellipsis,
@@ -253,7 +254,7 @@ internal fun ColumnPlayerCard(
                             } else {
                                 elapsedLabel(state).ifEmpty { EMPTY_CLOCK }
                             },
-                            style      = MaterialTheme.typography.labelSmall,
+                            style      = NxType.labelSmall,
                             color      = NxInk.quiet,
                             fontFamily = LocalMonoFamily.current,
                             maxLines   = 1,
@@ -379,7 +380,7 @@ internal fun ColumnPlayerCard(
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text  = repeatAnswer(repeat, s),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = NxType.bodySmall,
                                 color = NxInk.main,
                             )
                         }

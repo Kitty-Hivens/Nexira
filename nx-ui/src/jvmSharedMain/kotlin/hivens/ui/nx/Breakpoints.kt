@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -75,7 +75,7 @@ private fun AdaptiveWidths(dark: Boolean) {
         ) {
             for (room in listOf(320.dp, 560.dp, 760.dp)) {
                 AdaptiveWidth(Modifier.width(room).border(1.dp, NxInk.line).padding(8.dp)) { widthClass, available ->
-                    Text("$widthClass at ${available.value.toInt()} dp", style = MaterialTheme.typography.bodySmall, color = NxInk.main)
+                    Text("$widthClass at ${available.value.toInt()} dp", style = NxType.bodySmall, color = NxInk.main)
                 }
             }
         }

@@ -1,4 +1,5 @@
 package hivens.ui.components
+import hivens.ui.theme.NxType
 import androidx.compose.runtime.mutableIntStateOf
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxButton
@@ -98,12 +99,12 @@ fun JvmArgsBuilderDialog(
                             s.text("jvmTitle"),
                             color = NxInk.main,
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = NxType.titleMedium,
                         )
                         Text(
                             s.text("jvmSubtitle"),
                             color = NxInk.quiet,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                         )
                     }
                     IconButton(onClick = onDismiss) {
@@ -136,7 +137,7 @@ fun JvmArgsBuilderDialog(
                             selected = selectedTabIdx == idx,
                             onClick = { selectedTabIdx = idx },
                             modifier = Modifier.pressCursor(),
-                            text = { Text(label, style = MaterialTheme.typography.titleSmall) },
+                            text = { Text(label, style = NxType.titleSmall) },
                             icon = { Symbol(icon, null, modifier = Modifier.size(18.dp)) },
                             selectedContentColor = NxColor.lead(),
                             unselectedContentColor = NxInk.quiet,
@@ -204,7 +205,7 @@ private fun PresetPickerRow(
         Text(
             s.text("jvmPresetsHeader"),
             color = NxInk.quiet,
-            style = MaterialTheme.typography.labelMedium,
+            style = NxType.labelMedium,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(8.dp))
@@ -215,7 +216,7 @@ private fun PresetPickerRow(
                     selected = isSelected,
                     onClick = { onSelected(preset) },
                     modifier = Modifier.pressCursor(),
-                    label = { Text(preset.displayName.substringBefore(" ("), style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(preset.displayName.substringBefore(" ("), style = NxType.labelMedium) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = NxColor.wash(NxColor.lead(), 0.2f),
                         selectedLabelColor = NxColor.lead(),
@@ -230,7 +231,7 @@ private fun PresetPickerRow(
             Text(
                 selectedPreset.description,
                 color = NxInk.quiet,
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
             )
         }
     }
@@ -292,7 +293,7 @@ private fun GcOption(label: String, hint: String, selected: Boolean, onClick: ()
                 Column(Modifier.weight(1f)) {
                     Text(label, color = NxInk.main, fontWeight = FontWeight.Bold)
                     Text(hint, color = NxInk.quiet,
-                        style = MaterialTheme.typography.bodySmall)
+                        style = NxType.bodySmall)
                 }
             }
         }
@@ -311,7 +312,7 @@ private fun GcTuningTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit)
         GcChoice.Parallel, GcChoice.Serial -> Text(
             s.text("jvmTuningNotApplicable", "${config.gc.name}GC"),
             color = NxInk.quiet,
-            style = MaterialTheme.typography.bodyMedium,
+            style = NxType.bodyMedium,
         )
     }
 }
@@ -401,7 +402,7 @@ private fun CdsTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
         Text(
             s.text("jvmCdsIntro"),
             color = NxInk.quiet,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
         )
         Spacer(Modifier.height(4.dp))
 
@@ -510,7 +511,7 @@ private fun JfrTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
         Text(
             s.text("jvmJfrIntro"),
             color = NxInk.quiet,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
         )
         Spacer(Modifier.height(4.dp))
         ToggleField(
@@ -561,7 +562,7 @@ private fun CustomTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
         Text(
             s.text("jvmCustomIntro"),
             color = NxInk.quiet,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
         )
         OutlinedTextField(
             value = text,
@@ -593,7 +594,7 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
             Spacer(Modifier.width(6.dp))
             Text(s.text("jvmPreviewFlagsCount", args.size),
                 color = NxInk.quiet,
-                style = MaterialTheme.typography.labelMedium,
+                style = NxType.labelMedium,
                 fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))
@@ -613,7 +614,7 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
                     args.joinToString(" "),
                     color = NxInk.main,
                     fontFamily = LocalMonoFamily.current,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                 )
             }
         }
@@ -645,7 +646,7 @@ private fun SliderField(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(hint, color = NxInk.quiet,
-            style = MaterialTheme.typography.bodySmall)
+            style = NxType.bodySmall)
     }
 }
 
@@ -658,7 +659,7 @@ private fun ToggleField(label: String, hint: String, checked: Boolean, onChange:
         Column(Modifier.weight(1f)) {
             Text(label, color = NxInk.main, fontWeight = FontWeight.Bold)
             Text(hint, color = NxInk.quiet,
-                style = MaterialTheme.typography.bodySmall)
+                style = NxType.bodySmall)
         }
         NxSwitch(checked = checked, onCheckedChange = onChange)
     }
@@ -686,7 +687,7 @@ private fun IntInput(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(hint, color = NxInk.quiet,
-            style = MaterialTheme.typography.bodySmall)
+            style = NxType.bodySmall)
     }
 }
 

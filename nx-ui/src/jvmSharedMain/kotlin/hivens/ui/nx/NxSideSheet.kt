@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -166,7 +166,7 @@ private fun OpenSideSheet(dark: Boolean) {
                 ) {
                     Text(
                         "Pack settings",
-                        style      = MaterialTheme.typography.titleMedium,
+                        style      = NxType.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color      = NxInk.main,
                         modifier   = Modifier.weight(1f),

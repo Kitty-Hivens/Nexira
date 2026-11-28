@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -198,7 +199,7 @@ internal fun PackBrowse(
             val visible = results.packs.filter(shown)
             if (visible.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(s.text("contentEmpty"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                    Text(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             } else {
                 // One list per question: it starts where the reader left that question's
@@ -324,7 +325,7 @@ internal fun SearchField(
                 value         = value,
                 onValueChange = onValueChange,
                 singleLine    = true,
-                textStyle     = MaterialTheme.typography.bodyLarge.copy(color = NxInk.main),
+                textStyle     = NxType.bodyLarge.copy(color = NxInk.main),
                 cursorBrush   = SolidColor(NxColor.lead()),
                 modifier      = Modifier.weight(1f).hoverable(interaction).focusRequester(field).onFocusChanged { focused = it.isFocused },
             ) { inner ->
@@ -345,7 +346,7 @@ internal fun SearchField(
                         if (value.isEmpty()) {
                             Text(
                                 text  = placeholder,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = NxType.bodyLarge,
                                 color = NxInk.quiet,
                                 maxLines = 1,
                             )
@@ -409,13 +410,13 @@ internal fun BrowseEmpty(notice: BrowseNotice, onRetry: (() -> Unit)?) {
         ) {
             Text(
                 text       = notice.title,
-                style      = MaterialTheme.typography.titleLarge,
+                style      = NxType.titleLarge,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text      = notice.message,
-                style     = MaterialTheme.typography.bodyMedium,
+                style     = NxType.bodyMedium,
                 color     = NxInk.quiet,
                 textAlign = TextAlign.Center,
                 modifier  = Modifier.widthIn(max = 420.dp),

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -130,7 +130,7 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = NxType.headlineSmall,
             color = NxInk.main,
             // Semibold and tight, the way the reference sets it. Bold at this
             // size reads as a banner rather than as a name.
@@ -143,7 +143,7 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
         description?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.bodyMedium,
+                style = NxType.bodyMedium,
                 color = NxInk.quiet,
                 // The tagline is set to a reading measure rather than to the
                 // column: run across a wide window it becomes one long line
@@ -161,8 +161,8 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
 internal fun HeaderStat(icon: IconKey, value: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 15.dp)
-        Text(value, style = MaterialTheme.typography.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+        Text(value, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+        Text(label, style = NxType.labelSmall, color = NxInk.quiet)
     }
 }
 
@@ -195,7 +195,7 @@ private fun Initial(title: String) {
     Box(Modifier.fillMaxSize().background(tile), contentAlignment = Alignment.Center) {
         Text(
             title.firstOrNull()?.uppercase() ?: "?",
-            style = MaterialTheme.typography.headlineMedium,
+            style = NxType.headlineMedium,
             color = NxColor.on(tile),
             fontWeight = FontWeight.Bold,
         )

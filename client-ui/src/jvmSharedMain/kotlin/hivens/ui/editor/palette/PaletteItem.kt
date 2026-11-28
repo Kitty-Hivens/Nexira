@@ -1,5 +1,6 @@
 package hivens.ui.editor.palette
 
+import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.cursor.CursorRole
 import hivens.ui.cursor.cursor
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,7 +185,7 @@ fun PaletteItem(
         Spacer(Modifier.height(5.dp))
         Text(
             text       = label,
-            style      = MaterialTheme.typography.labelMedium,
+            style      = NxType.labelMedium,
             color      = NxInk.main,
             fontWeight = FontWeight.Medium,
             maxLines   = 1,
@@ -196,7 +196,7 @@ fun PaletteItem(
             // Both are the same question asked of the tile: what is this, and how
             // much of my surface is it about to take.
             text       = descriptor.sizing.footprintLabel() ?: descriptor.kind.value,
-            style      = MaterialTheme.typography.labelSmall,
+            style      = NxType.labelSmall,
             color      = NxInk.quiet,
             fontFamily = LocalMonoFamily.current,
             maxLines   = 1,
@@ -251,7 +251,7 @@ private fun WidgetThumbnail(preview: WidgetPreview, label: String, sizing: Widge
                     OnFill(tile) {
                         Text(
                             text       = label.firstOrNull()?.uppercase() ?: "?",
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             color      = NxColor.lead(),
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -361,7 +361,7 @@ private fun PaletteGhostChip(displayName: String) {
                 ) {
                     Text(
                         text       = displayName.firstOrNull()?.uppercase() ?: "?",
-                        style      = MaterialTheme.typography.labelLarge,
+                        style      = NxType.labelLarge,
                         color      = ink,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -369,7 +369,7 @@ private fun PaletteGhostChip(displayName: String) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text       = displayName,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     color      = ink,
                     fontWeight = FontWeight.SemiBold,
                 )

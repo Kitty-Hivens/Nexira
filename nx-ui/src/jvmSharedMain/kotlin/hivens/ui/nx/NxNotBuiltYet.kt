@@ -1,12 +1,12 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -50,12 +50,12 @@ fun NxNotBuiltYet(
         // reader who has learned that red means trouble should not be told it does
         // when the only news is that we have not got to this yet.
         titleColor = NxColor.lead(),
-        titleStyle = MaterialTheme.typography.titleMedium,
+        titleStyle = NxType.titleMedium,
         action = detail?.let {
             {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                     textAlign = TextAlign.Center,
                 )

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notes
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +79,7 @@ fun NotesWidget(instance: WidgetInstance) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text       = p.title.ifBlank { strings.text("widget.notes.scratch") },
-                    style      = MaterialTheme.typography.labelLarge.scaled(scale),
+                    style      = NxType.labelLarge.scaled(scale),
                     color      = NxInk.quiet,
                     fontWeight = FontWeight.Medium,
                     modifier   = Modifier.weight(1f),
@@ -89,7 +89,7 @@ fun NotesWidget(instance: WidgetInstance) {
                 // store keeps, since what is on screen is then not what comes back.
                 Text(
                     text  = if (tooLong) strings.text("widgetStateTooLong") else notes.body.length.toString(),
-                    style = MaterialTheme.typography.labelSmall.scaled(scale),
+                    style = NxType.labelSmall.scaled(scale),
                     color = if (tooLong) NxColor.status(Status.Error) else NxInk.quiet,
                 )
             }
@@ -99,7 +99,7 @@ fun NotesWidget(instance: WidgetInstance) {
             NxBasicTextField(
                 value         = notes.body,
                 onValueChange = { notes = notes.copy(body = it) },
-                textStyle     = MaterialTheme.typography.bodyMedium.scaled(scale).copy(color = NxInk.main),
+                textStyle     = NxType.bodyMedium.scaled(scale).copy(color = NxInk.main),
                 cursorBrush   = SolidColor(NxColor.lead()),
                 modifier      = Modifier
                     .fillMaxWidth()
@@ -109,7 +109,7 @@ fun NotesWidget(instance: WidgetInstance) {
                     if (notes.body.isEmpty()) {
                         Text(
                             text  = strings.text("widget.notes.scratch.placeholder"),
-                            style = MaterialTheme.typography.bodyMedium.scaled(scale),
+                            style = NxType.bodyMedium.scaled(scale),
                             color = NxInk.quiet,
                         )
                     }

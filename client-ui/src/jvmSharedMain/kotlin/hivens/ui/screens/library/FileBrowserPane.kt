@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,7 +89,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
         Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(
                 text  = s.text("fileBrowserNoRoot"),
-                style = MaterialTheme.typography.bodyMedium,
+                style = NxType.bodyMedium,
                 color = NxInk.quiet,
             )
         }
@@ -179,7 +180,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text  = s.text("fileBrowserPickAFile"),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = NxType.bodyMedium,
                             color = NxInk.quiet,
                         )
                     }
@@ -288,14 +289,14 @@ private fun FileTreeRow(
             if (node.isEmpty) {
                 Text(
                     text       = s.text("fileBrowserEmptyFolder"),
-                    style      = MaterialTheme.typography.bodySmall,
+                    style      = NxType.bodySmall,
                     color      = NxInk.quiet,
                     fontStyle  = FontStyle.Italic,
                 )
             } else {
                 Text(
                     text       = node.path.name,
-                    style      = MaterialTheme.typography.bodySmall,
+                    style      = NxType.bodySmall,
                     color      = NxInk.main,
                     fontWeight = if (node.isDir) FontWeight.SemiBold else FontWeight.Normal,
                 )
@@ -375,7 +376,7 @@ private fun TextPreview(file: Path) {
         if (state.truncated) {
             Text(
                 text  = s.text("fileBrowserTextTruncated", TEXT_PREVIEW_MAX_BYTES / 1024),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxColor.status(Status.Error),
             )
             Spacer(Modifier.height(6.dp))
@@ -388,7 +389,7 @@ private fun TextPreview(file: Path) {
             items(state.lines) { line ->
                 Text(
                     text       = line,
-                    style      = MaterialTheme.typography.bodySmall,
+                    style      = NxType.bodySmall,
                     color      = NxInk.main,
                     fontFamily = mono,
                 )
@@ -424,7 +425,7 @@ private fun BinaryPreview(file: Path) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text  = s.text("fileBrowserBinaryHint"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
             }
@@ -444,14 +445,14 @@ private fun PreviewHeader(file: Path, sizeLabel: String) {
         Symbol(fileIconFor(file), contentDescription = null, tint = NxColor.lead(), modifier = Modifier.size(18.dp))
         Text(
             text       = file.name,
-            style      = MaterialTheme.typography.titleSmall,
+            style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text  = sizeLabel,
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxInk.quiet,
         )
     }

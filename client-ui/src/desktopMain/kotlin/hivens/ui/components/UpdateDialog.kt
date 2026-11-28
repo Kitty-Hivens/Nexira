@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import hivens.ui.nx.ReleaseNotes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -225,13 +226,13 @@ fun UpdateDialog(
                         Column {
                             Text(
                                 text       = title,
-                                style      = MaterialTheme.typography.titleLarge,
+                                style      = NxType.titleLarge,
                                 color      = if (isBlocking) NxColor.status(Status.Error) else NxInk.main,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text  = update.version,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = NxType.bodySmall,
                                 color = NxInk.quiet
                             )
                         }
@@ -258,7 +259,7 @@ fun UpdateDialog(
                                 }
                                 Text(
                                     bannerText,
-                                    style      = MaterialTheme.typography.bodyMedium,
+                                    style      = NxType.bodyMedium,
                                     color      = NxColor.status(Status.Error),
                                     fontWeight = FontWeight.Medium
                                 )
@@ -284,7 +285,7 @@ fun UpdateDialog(
 
                     Text(
                         if (hasHighlights) s.text("updateHighlights") else s.text("updateChangelog"),
-                        style      = MaterialTheme.typography.titleSmall,
+                        style      = NxType.titleSmall,
                         color      = NxInk.main,
                         fontWeight = FontWeight.Bold
                     )
@@ -332,11 +333,11 @@ fun UpdateDialog(
                                 Column {
                                     Text(
                                         s.text("updateErrorTitle"),
-                                        style      = MaterialTheme.typography.titleSmall,
+                                        style      = NxType.titleSmall,
                                         color      = NxColor.status(Status.Error),
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Text(error, style = MaterialTheme.typography.bodyMedium, color = NxColor.status(Status.Error))
+                                    Text(error, style = NxType.bodyMedium, color = NxColor.status(Status.Error))
                                 }
                             }
                         }
@@ -476,14 +477,14 @@ private fun DownloadProgress(state: DownloadState.Downloading) {
             Text(
                 text  = if (state.total > 0) "%.1f / %.1f MB".format(dlMB, totalMB)
                 else "%.1f MB".format(dlMB),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet
             )
 
             if (state.speed > 0) {
                 Text(
                     "%.2f MB/s".format(speedMB),
-                    style      = MaterialTheme.typography.bodySmall,
+                    style      = NxType.bodySmall,
                     color      = NxColor.lead(),
                     fontWeight = FontWeight.Bold
                 )
@@ -501,7 +502,7 @@ private fun DownloadProgress(state: DownloadState.Downloading) {
             Spacer(Modifier.height(4.dp))
             Text(
                 "${(progress * 100).roundToInt()}%",
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.align(Alignment.End)
             )

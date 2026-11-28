@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -218,7 +218,7 @@ fun NxChoiceItem(
         // double the intrinsic width the popup measures itself by.
         Text(
             text       = label,
-            style      = MaterialTheme.typography.bodyMedium,
+            style      = NxType.bodyMedium,
             color      = ink,
             fontWeight = FontWeight.SemiBold,
             maxLines   = 1,
@@ -227,7 +227,7 @@ fun NxChoiceItem(
         )
         if (hint != null) {
             Spacer(Modifier.width(12.dp))
-            Text(hint, style = MaterialTheme.typography.labelMedium, color = NxInk.quiet, maxLines = 1)
+            Text(hint, style = NxType.labelMedium, color = NxInk.quiet, maxLines = 1)
         }
         Spacer(Modifier.width(10.dp))
         // Always laid out, faded in on the answer in force, so choosing does not
@@ -264,7 +264,7 @@ fun NxChoiceFooterItem(label: String, icon: IconKey, onClick: () -> Unit) {
     ) {
         Symbol(icon, contentDescription = null, tint = ink, size = 18.dp)
         Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, style = NxType.bodyMedium, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,9 +71,9 @@ fun CertificatePromptHost() {
         text = {
             OnFill(body) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(s.text("sslWarningBody"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
-                    Text(request.host, style = MaterialTheme.typography.labelMedium, color = NxInk.main)
-                    Text(s.text("sslWarningTrustPrompt"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                    Text(s.text("sslWarningBody"), style = NxType.bodyMedium, color = NxInk.quiet)
+                    Text(request.host, style = NxType.labelMedium, color = NxInk.main)
+                    Text(s.text("sslWarningTrustPrompt"), style = NxType.bodySmall, color = NxInk.quiet)
                 }
             }
         },

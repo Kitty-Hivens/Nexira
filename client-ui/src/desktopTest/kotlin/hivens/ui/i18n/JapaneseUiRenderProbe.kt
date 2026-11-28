@@ -1,5 +1,6 @@
 package hivens.ui.i18n
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,15 +53,15 @@ class JapaneseUiRenderProbe {
         NxSurface(SurfaceKind.Panel, Modifier.width(360.dp()), shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.titleMedium,
+                    title, style = NxType.titleMedium,
                     color = NxInk.main, fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(12.dp))
                 rows.forEach { (label, sub) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Column(Modifier.width(320.dp())) {
-                            Text(label, style = MaterialTheme.typography.bodyMedium, color = NxInk.main)
-                            Text(sub, style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+                            Text(label, style = NxType.bodyMedium, color = NxInk.main)
+                            Text(sub, style = NxType.labelSmall, color = NxInk.quiet)
                         }
                     }
                 }

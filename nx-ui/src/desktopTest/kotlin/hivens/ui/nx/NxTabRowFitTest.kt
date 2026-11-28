@@ -1,11 +1,11 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -110,7 +110,7 @@ class NxTabRowFitTest {
                 NxSteadyText(
                     text = label,
                     weight = FontWeight.Normal,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = NxType.titleSmall,
                     modifier = Modifier.onGloballyPositioned { width = it.size.width },
                 )
             }

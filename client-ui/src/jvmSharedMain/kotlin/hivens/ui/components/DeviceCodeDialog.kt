@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Column
@@ -65,17 +66,17 @@ fun DeviceCodeDialog(
             ) {
                 Text(
                     s.text("msaTitle"),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = NxType.titleMedium,
                     color = NxInk.main,
                 )
                 Text(
                     s.text("msaInstruction"),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = NxType.bodyMedium,
                     color = NxInk.quiet,
                 )
                 Text(
                     verificationUri,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = NxType.bodyMedium,
                     color = NxColor.lead(),
                 )
                 PuppetField("login.msa.verificationUrl", verificationUri, enabled = false) {}
@@ -99,7 +100,7 @@ fun DeviceCodeDialog(
                     Text(
                         errorMessage,
                         color = NxColor.status(Status.Error),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +112,7 @@ fun DeviceCodeDialog(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             s.text("msaWaiting"),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                     }

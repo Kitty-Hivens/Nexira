@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -109,7 +109,7 @@ internal fun NxPill(
         }
         Text(
             text       = text,
-            style      = MaterialTheme.typography.bodyMedium,
+            style      = NxType.bodyMedium,
             color      = label,
             fontWeight = fontWeight,
             textDecoration = if (hovered && onClick != null) TextDecoration.Underline else null,

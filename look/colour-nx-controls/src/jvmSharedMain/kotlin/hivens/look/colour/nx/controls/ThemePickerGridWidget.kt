@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -133,14 +134,14 @@ private fun ThemeCard(
                     Column(Modifier.weight(1f)) {
                         Text(
                             text       = theme.label(),
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color      = NxInk.main,
                             maxLines   = 1,
                             overflow   = TextOverflow.Ellipsis,
                         )
                         if (darkOnly) {
-                            Text(s.text("themePickerDarkOnly"), style = MaterialTheme.typography.labelSmall, color = NxInk.quiet)
+                            Text(s.text("themePickerDarkOnly"), style = NxType.labelSmall, color = NxInk.quiet)
                         }
                     }
                     if (isSelected) {

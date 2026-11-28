@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,7 +40,7 @@ import hivens.widget.api.rememberScopedCommand
 internal fun SectionLabel(text: String) {
     Text(
         text          = text,
-        style         = MaterialTheme.typography.labelSmall,
+        style         = NxType.labelSmall,
         fontWeight    = FontWeight.Bold,
         color         = NxColor.lead(),
         letterSpacing = 1.sp,
@@ -57,12 +58,12 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Symbol(icon, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(label, color = NxInk.quiet, style = MaterialTheme.typography.bodyMedium)
+                    Text(label, color = NxInk.quiet, style = NxType.bodyMedium)
                 }
                 Text(
                     text       = value,
                     color      = NxInk.main,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     fontFamily = LocalMonoFamily.current,
                     modifier   = Modifier.padding(start = 24.dp),
@@ -75,12 +76,12 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
             ) {
                 Symbol(icon, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(label, color = NxInk.quiet, style = MaterialTheme.typography.bodyMedium)
+                Text(label, color = NxInk.quiet, style = NxType.bodyMedium)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text       = value,
                     color      = NxInk.main,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     fontFamily = LocalMonoFamily.current,
                     textAlign  = TextAlign.End,

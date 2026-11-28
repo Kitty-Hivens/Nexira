@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -288,7 +289,7 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
                     title?.let {
                         Text(
                             it,
-                            style      = MaterialTheme.typography.titleSmall,
+                            style      = NxType.titleSmall,
                             color      = NxInk.main,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 1,
@@ -298,7 +299,7 @@ private fun GalleryCell(item: GalleryMedia, modifier: Modifier, onClick: () -> U
                     description?.let {
                         Text(
                             it,
-                            style    = MaterialTheme.typography.bodySmall,
+                            style    = NxType.bodySmall,
                             color    = NxInk.quiet,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -433,7 +434,7 @@ private fun GalleryLightbox(
                 shot.title?.let {
                     Text(
                         text       = it,
-                        style      = MaterialTheme.typography.titleMedium,
+                        style      = NxType.titleMedium,
                         color      = NxMedia.ink,
                         fontWeight = FontWeight.SemiBold,
                         textAlign  = TextAlign.Center,
@@ -442,7 +443,7 @@ private fun GalleryLightbox(
                 shot.description?.let {
                     Text(
                         text      = it,
-                        style     = MaterialTheme.typography.bodyMedium,
+                        style     = NxType.bodyMedium,
                         color     = NxMedia.ink.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center,
                     )
@@ -450,7 +451,7 @@ private fun GalleryLightbox(
                 if (images.size > 1) {
                     Text(
                         text  = "${index + 1} / ${images.size}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = NxType.labelMedium,
                         color = NxMedia.ink.copy(alpha = 0.85f),
                     )
                 }

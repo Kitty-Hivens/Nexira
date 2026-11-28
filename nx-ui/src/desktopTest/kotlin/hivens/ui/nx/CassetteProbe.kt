@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -370,11 +371,11 @@ class CassetteProbe {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                     Text(
-                        title, style = MaterialTheme.typography.titleMedium, color = ink,
+                        title, style = NxType.titleMedium, color = ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        artist, style = MaterialTheme.typography.labelMedium, color = inkSoft,
+                        artist, style = NxType.labelMedium, color = inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(6.dp))
@@ -382,12 +383,12 @@ class CassetteProbe {
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            album, style = MaterialTheme.typography.labelSmall, color = inkSoft,
+                            album, style = NxType.labelSmall, color = inkSoft,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false),
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "$elapsed / $total", style = MaterialTheme.typography.labelSmall,
+                            "$elapsed / $total", style = NxType.labelSmall,
                             color = inkSoft, maxLines = 1,
                         )
                     }
@@ -460,7 +461,7 @@ class CassetteProbe {
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                spool.label, style = MaterialTheme.typography.labelMedium,
+                                spool.label, style = NxType.labelMedium,
                                 color = c.quiet,
                             )
                         }

@@ -1,5 +1,6 @@
 package hivens.ui.surface
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.indication
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -230,7 +230,7 @@ private fun SurfaceKinds(dark: Boolean) {
                     Box(Modifier.padding(10.dp)) { SurfaceLabel("Own border") }
                 }
                 NxSurface(SurfaceKind.Card, Modifier.size(132.dp, 64.dp), fillColor = Color(0xFF2E6B4F), borderWidthDp = 0f, shadowDp = 8f) {
-                    Box(Modifier.padding(10.dp)) { Text("Own fill", style = MaterialTheme.typography.labelMedium, color = Color.White) }
+                    Box(Modifier.padding(10.dp)) { Text("Own fill", style = NxType.labelMedium, color = Color.White) }
                 }
             }
         }
@@ -239,5 +239,5 @@ private fun SurfaceKinds(dark: Boolean) {
 
 @Composable
 private fun SurfaceLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = NxInk.main)
+    Text(text, style = NxType.labelMedium, color = NxInk.main)
 }

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -171,7 +171,7 @@ private fun Spine(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text  = if (pack.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart"),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = NxType.labelLarge,
                         color = NxMedia.ink.copy(alpha = 0.7f),
                     )
                     PendingUpdateBadge(pack.id)
@@ -213,7 +213,7 @@ private fun ClosedFace(pack: PackView, modifier: Modifier) {
         Text(
             text       = pack.name,
             fontFamily = familyForText(pack.name),
-            style      = MaterialTheme.typography.titleLarge,
+            style      = NxType.titleLarge,
             fontWeight = FontWeight.SemiBold,
             color      = NxMedia.ink,
             maxLines   = 1,
@@ -223,7 +223,7 @@ private fun ClosedFace(pack: PackView, modifier: Modifier) {
         val hours = pack.playtimeSeconds / 3600
         if (hours > 0) {
             Spacer(Modifier.height(12.dp))
-            Text(s.text("homeFactHours", hours), style = MaterialTheme.typography.labelMedium, color = NxMedia.quiet)
+            Text(s.text("homeFactHours", hours), style = NxType.labelMedium, color = NxMedia.quiet)
         }
         PendingDot(pack.id)
     }
@@ -242,7 +242,7 @@ private fun PendingDot(packId: String) {
 private fun OnArtNumeral(value: String, label: String) {
     Column {
         Text(value, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, color = NxMedia.ink, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = NxMedia.ink.copy(alpha = 0.7f), maxLines = 1)
+        Text(label, style = NxType.labelMedium, color = NxMedia.ink.copy(alpha = 0.7f), maxLines = 1)
     }
 }
 

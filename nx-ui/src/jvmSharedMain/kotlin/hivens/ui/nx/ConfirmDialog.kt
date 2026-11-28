@@ -1,6 +1,6 @@
 package hivens.ui.nx
 
-import androidx.compose.material3.MaterialTheme
+import hivens.ui.theme.NxType
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -34,7 +34,7 @@ fun ConfirmDialog(
             onDismissRequest  = onDismiss,
             paneTitle         = title,
             title             = { Text(title) },
-            text              = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+            text              = { Text(body, style = NxType.bodyMedium) },
             confirmButton     = {
                 TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel, color = confirmColor) }
             },

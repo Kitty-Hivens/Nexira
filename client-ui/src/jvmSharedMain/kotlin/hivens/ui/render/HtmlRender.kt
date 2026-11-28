@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
@@ -417,11 +418,11 @@ private fun ColumnScope.block(
         "h1", "h2", "h3", "h4", "h5", "h6" -> {
             val tag = el.tagName().lowercase()
             val base = when (tag) {
-                "h1" -> MaterialTheme.typography.headlineMedium
-                "h2" -> MaterialTheme.typography.headlineSmall
-                "h3" -> MaterialTheme.typography.titleLarge
-                "h4" -> MaterialTheme.typography.titleMedium
-                else -> MaterialTheme.typography.titleSmall
+                "h1" -> NxType.headlineMedium
+                "h2" -> NxType.headlineSmall
+                "h3" -> NxType.titleLarge
+                "h4" -> NxType.titleMedium
+                else -> NxType.titleSmall
             }
             // Extra air above a heading so sections read as sections, not one wall.
             val top = if (tag == "h1" || tag == "h2") 10.dp else 4.dp

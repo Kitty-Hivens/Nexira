@@ -1,10 +1,10 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -71,7 +71,7 @@ fun ThemePickerHeaderWidget() {
             // enabled by the same history this screen would pop.
             Text(
                 text       = s.text("themePickerTitle"),
-                style      = MaterialTheme.typography.headlineSmall,
+                style      = NxType.headlineSmall,
                 fontWeight = FontWeight.Black,
                 color      = NxInk.main,
             )

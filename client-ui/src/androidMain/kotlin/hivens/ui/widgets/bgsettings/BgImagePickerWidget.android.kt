@@ -1,10 +1,10 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,7 +94,7 @@ fun BgImagePickerWidget() {
         settings.imagePath?.let {
             Text(
                 text  = it.substringAfterLast("/"),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxInk.quiet.copy(alpha = 0.5f),
             )
         }

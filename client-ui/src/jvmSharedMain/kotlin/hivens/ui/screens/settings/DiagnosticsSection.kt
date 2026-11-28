@@ -1,7 +1,7 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -163,14 +163,14 @@ internal fun DiagnosticsSection(
             Spacer(Modifier.height(4.dp))
             Text(
                 text     = s.text("settingsDiagnosticBundleHint"),
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 modifier = Modifier.padding(start = 8.dp),
             )
             bundleError?.let { reason ->
                 Text(
                     text     = reason,
-                    style    = MaterialTheme.typography.bodySmall,
+                    style    = NxType.bodySmall,
                     color    = NxColor.status(Status.Error),
                     modifier = Modifier.padding(start = 8.dp),
                 )

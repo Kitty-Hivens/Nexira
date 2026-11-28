@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -145,7 +146,7 @@ fun LoginPanel(
         PuppetScreen("Login")
         Text(
             text       = s.text("loginTitle"),
-            style      = MaterialTheme.typography.titleMedium,
+            style      = NxType.titleMedium,
             fontWeight = FontWeight.Bold,
             color      = NxInk.main
         )
@@ -171,7 +172,7 @@ fun LoginPanel(
         if (errorMessage != null) {
             Text(
                 text     = errorMessage,
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxColor.status(Status.Error),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -237,7 +238,7 @@ fun LoginPanel(
             )
             Text(
                 text  = s.text("loginRemember"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet
             )
         }

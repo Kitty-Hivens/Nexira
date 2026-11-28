@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -327,14 +327,14 @@ private fun SheetHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 s.text("packSettingsTitle"),
-                style = MaterialTheme.typography.titleMedium,
+                style = NxType.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = NxInk.main,
                 maxLines = 1,
             )
             Text(
                 listOfNotNull(pack.displayName, pack.cachedManifest?.let { runtimeLine(it, s) }).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -391,7 +391,7 @@ private fun HeaderAvatar(pack: PackInstance) {
         loading            = { Box(Modifier.fillMaxSize().background(fallbackTint)) },
         error              = {
             Box(Modifier.fillMaxSize().background(fallbackTint), contentAlignment = Alignment.Center) {
-                Text(initials, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(initials, color = Color.White, style = NxType.labelLarge, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -420,7 +420,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
                             PackOperationKind.Repair -> s.text("packSettingsRepairProgress", phase.current, phase.total, phase.path)
                             PackOperationKind.Reattach -> s.text("packSettingsReattachProgress", phase.current, phase.total, phase.path)
                         },
-                        style    = MaterialTheme.typography.labelSmall,
+                        style    = NxType.labelSmall,
                         color    = NxInk.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -429,7 +429,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
             }
             phase is PackOperationPhase.Updated -> Text(
                 text  = if (operation.kind == PackOperationKind.Reattach) s.text("packSettingsReattached", phase.version) else s.text("packVersionsApplied", phase.version),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxColor.status(Status.Success),
             )
             // A repair that left something unresolved is not a success line. The
@@ -443,14 +443,14 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
                     phase.failed.size,
                     shortNameList(phase.failed),
                 ),
-                style    = MaterialTheme.typography.labelSmall,
+                style    = NxType.labelSmall,
                 color    = NxColor.status(Status.Warning),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             phase is PackOperationPhase.Repaired -> Text(
                 text  = s.text("packSettingsRepairDone", phase.checked, phase.repaired),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxColor.status(Status.Success),
             )
             phase is PackOperationPhase.Failed -> FooterError(s.text("packVersionsFailed", phase.message))
@@ -466,7 +466,7 @@ private fun FooterStatus(operation: PackOperation?, notice: String?) {
 private fun FooterError(text: String) {
     Text(
         text     = text,
-        style    = MaterialTheme.typography.labelSmall,
+        style    = NxType.labelSmall,
         color    = NxColor.status(Status.Error),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

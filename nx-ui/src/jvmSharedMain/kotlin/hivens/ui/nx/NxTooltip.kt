@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -303,7 +303,7 @@ fun NxTooltip(
 fun NxTooltipLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
+        style = NxType.labelSmall,
         color = NxInk.main,
     )
 }
@@ -331,14 +331,14 @@ fun NxTooltipTitled(title: String, description: String, shortcut: String? = null
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = NxType.bodyLarge,
                 color = NxInk.main,
             )
             if (shortcut != null) {
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = shortcut,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                 )
             }
@@ -346,7 +346,7 @@ fun NxTooltipTitled(title: String, description: String, shortcut: String? = null
         Spacer(Modifier.height(2.dp))
         Text(
             text = description,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
         )
     }
@@ -364,7 +364,7 @@ fun NxTooltipPreview(caption: String? = null, picture: @Composable () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = caption,
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxInk.quiet,
             )
         }

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -141,7 +142,7 @@ fun BrowseInstalledFilterWidget(instance: WidgetInstance) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(s.text("browseHideInstalled"), style = MaterialTheme.typography.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(s.text("browseHideInstalled"), style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         NxSwitch(checked = browse.hideInstalled, onCheckedChange = { toggleHide?.invoke() })
     }
 }
@@ -234,7 +235,7 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
         ) {
             Text(
                 group.title(s),
-                style = MaterialTheme.typography.titleMedium,
+                style = NxType.titleMedium,
                 color = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
@@ -289,7 +290,7 @@ private fun SummaryChip(filter: SearchFilter, locked: Boolean) {
             locked -> Symbol(NxIcon.Lock, contentDescription = null, tint = NxInk.quiet, size = 12.dp)
             filter.excluded -> Symbol(NxIcon.Block, contentDescription = null, tint = NxColor.status(Status.Error), size = 12.dp)
         }
-        Text(filterLabel(filter, s), style = MaterialTheme.typography.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(filterLabel(filter, s), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -307,9 +308,9 @@ private fun LockedNotice(packName: String, values: String, onUnlock: () -> Unit)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(values, style = MaterialTheme.typography.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
-        Text(s.text("browseFilterLockedBy", packName), style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
-        Text(s.text("browseFilterUnlockHint"), style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
+        Text(values, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
+        Text(s.text("browseFilterLockedBy", packName), style = NxType.labelMedium, color = NxInk.quiet)
+        Text(s.text("browseFilterUnlockHint"), style = NxType.labelMedium, color = NxInk.quiet)
         NxButton(label = s.text("browseFilterUnlock"), onClick = onUnlock, style = NxButtonStyle.Secondary, icon = NxIcon.LockOpen, compact = true)
     }
 }
@@ -336,7 +337,7 @@ private fun VersionChoices(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(s.text("browseFilterAllVersions"), style = MaterialTheme.typography.labelLarge, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(s.text("browseFilterAllVersions"), style = NxType.labelLarge, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         NxSwitch(checked = allVersions, onCheckedChange = onAllVersions)
     }
     PuppetClick("browse.filter.allVersions") { onAllVersions(!allVersions) }
@@ -382,7 +383,7 @@ private fun TextAction(label: String, icon: IconKey, iconRotation: Float = 0f, o
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Symbol(icon, contentDescription = null, tint = ink, size = 16.dp, modifier = Modifier.rotate(iconRotation))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = ink, fontWeight = FontWeight.SemiBold)
+        Text(label, style = NxType.labelLarge, color = ink, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -451,7 +452,7 @@ private fun ChoiceRow(
         choice.mark?.let { ChoiceMarkView(it, ink) }
         Text(
             choice.label,
-            style = MaterialTheme.typography.labelLarge,
+            style = NxType.labelLarge,
             color = ink,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

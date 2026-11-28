@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,14 +93,14 @@ internal fun PackLockCard(
             Text(
                 text       = content.displayName,
                 fontFamily = familyForText(content.displayName),
-                style      = MaterialTheme.typography.bodyMedium,
+                style      = NxType.bodyMedium,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
             )
             content.version?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = NxType.labelSmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         page?.let { url ->
@@ -120,13 +120,13 @@ internal fun PackLockCard(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text       = s.text("contentLockedTitle"),
-                style      = MaterialTheme.typography.titleSmall,
+                style      = NxType.titleSmall,
                 color      = NxInk.main,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text  = if (lock == RowLock.PackOptional) s.text("contentLockedOptionalBody") else s.text("contentLockedBody"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }

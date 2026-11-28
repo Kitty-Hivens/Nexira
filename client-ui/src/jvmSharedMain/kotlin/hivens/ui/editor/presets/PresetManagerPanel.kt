@@ -1,5 +1,6 @@
 package hivens.ui.editor.presets
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,7 @@ fun PresetManagerPanel(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text       = s.text("editorPresetsTitle"),
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             color      = NxInk.main,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -132,7 +133,7 @@ fun PresetManagerPanel(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text  = s.text("editorPresetsIntro"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
 
@@ -154,7 +155,7 @@ fun PresetManagerPanel(
                             value         = newName,
                             onValueChange = { newName = it },
                             singleLine    = true,
-                            textStyle     = MaterialTheme.typography.bodyMedium.copy(
+                            textStyle     = NxType.bodyMedium.copy(
                                 color = NxInk.main,
                             ),
                             cursorBrush   = SolidColor(NxColor.lead()),
@@ -164,7 +165,7 @@ fun PresetManagerPanel(
                                     Text(
                                         text  = s.text("editorPresetNamePlaceholder"),
                                         color = NxInk.quiet,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = NxType.bodyMedium,
                                     )
                                 }
                                 inner()
@@ -198,7 +199,7 @@ fun PresetManagerPanel(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text  = s.text("editorPresetWriteFailed"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxColor.status(Status.Error),
                     )
                 }
@@ -220,7 +221,7 @@ fun PresetManagerPanel(
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
                                         text  = s.text("editorPresetsEmpty"),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = NxType.bodySmall,
                                         color = NxInk.quiet,
                                     )
                                 }
@@ -252,7 +253,7 @@ fun PresetManagerPanel(
 private fun SectionLabel(text: String) {
     Text(
         text       = text,
-        style      = MaterialTheme.typography.labelMedium,
+        style      = NxType.labelMedium,
         color      = NxInk.quiet,
         fontWeight = FontWeight.Medium,
         modifier   = Modifier.padding(bottom = 2.dp),
@@ -277,7 +278,7 @@ private fun PresetRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text       = meta.name,
-                    style      = MaterialTheme.typography.bodyLarge,
+                    style      = NxType.bodyLarge,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                     maxLines   = 1,
@@ -285,7 +286,7 @@ private fun PresetRow(
                 )
                 Text(
                     text       = formatTime(meta.createdAt),
-                    style      = MaterialTheme.typography.labelSmall,
+                    style      = NxType.labelSmall,
                     color      = NxInk.quiet,
                     fontFamily = LocalMonoFamily.current,
                 )
@@ -293,7 +294,7 @@ private fun PresetRow(
                 if (meta.older) {
                     Text(
                         text  = s.text("editorPresetOlder"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }

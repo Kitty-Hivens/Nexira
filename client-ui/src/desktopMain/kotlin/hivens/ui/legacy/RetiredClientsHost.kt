@@ -1,5 +1,6 @@
 package hivens.ui.legacy
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,10 +137,10 @@ private fun Loading() {
 @Composable
 private fun Done(rows: List<RetiredRow>, reclaimedBytes: Long, onClose: () -> Unit) {
     val s = nexiraStrings()
-    Text(s.text("retiredTitle"), style = MaterialTheme.typography.titleLarge, color = NxInk.main)
+    Text(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
     Text(
         text = if (reclaimedBytes > 0) s.text("retiredDone", byteSizeLabel(reclaimedBytes)) else s.text("retiredDoneNothing"),
-        style = MaterialTheme.typography.bodyMedium,
+        style = NxType.bodyMedium,
         color = NxInk.quiet,
     )
     Column(
@@ -177,14 +177,14 @@ private fun OutcomeLine(row: RetiredRow) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = row.client.name,
-            style = MaterialTheme.typography.bodyMedium,
+            style = NxType.bodyMedium,
             fontWeight = FontWeight.Medium,
             color = NxInk.main,
             modifier = Modifier.width(150.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(text, style = MaterialTheme.typography.bodySmall, color = tint)
+        Text(text, style = NxType.bodySmall, color = tint)
     }
 }
 
@@ -199,11 +199,11 @@ private fun Chooser(
     val s = nexiraStrings()
     val totalBytes = rows.sumOf { it.client.sizeBytes }
     val anyChosen = rows.any { it.choice != RetiredChoice.Keep }
-    Text(s.text("retiredTitle"), style = MaterialTheme.typography.titleLarge, color = NxInk.main)
-    Text(s.text("retiredIntro"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+    Text(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
+    Text(s.text("retiredIntro"), style = NxType.bodyMedium, color = NxInk.quiet)
     Text(
         text = s.text("retiredFound", rows.size, byteSizeLabel(totalBytes)),
-        style = MaterialTheme.typography.labelLarge,
+        style = NxType.labelLarge,
         color = NxColor.lead(),
     )
 
@@ -234,7 +234,7 @@ private fun Chooser(
     if (rows.any { it.choice == RetiredChoice.Delete }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
-            Text(s.text("retiredWarning"), style = MaterialTheme.typography.bodySmall, color = NxColor.status(Status.Warning))
+            Text(s.text("retiredWarning"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
         }
     }
 
@@ -248,7 +248,7 @@ private fun Chooser(
             Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
             Text(
                 text = s.text("retiredBlockedBy", blocking.joinToString(", ") { it.client.name }),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxColor.status(Status.Warning),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -267,7 +267,7 @@ private fun Chooser(
                 strokeWidth = 2.dp,
                 modifier = Modifier.width(16.dp).height(16.dp),
             )
-            Text(s.text("retiredBusy"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("retiredBusy"), style = NxType.bodySmall, color = NxInk.quiet)
             Spacer(Modifier.width(8.dp))
         }
         NxButton(label = s.text("retiredClose"), onClick = onClose, style = NxButtonStyle.Tertiary, enabled = !running)
@@ -292,7 +292,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = row.client.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = NxType.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = NxInk.main,
                     maxLines = 1,
@@ -304,7 +304,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
                 // something, which is when this folder is being adopted.
                 Text(
                     text = factsOf(row, s),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -354,7 +354,7 @@ private fun ClientRow(row: RetiredRow, running: Boolean) {
                     // does nothing when pressed.
                     Text(
                         text = if (row.adoptable) s.text("retiredDetected") else s.text("retiredNeedsVersion"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),
                         modifier = Modifier.weight(1f),
                     )

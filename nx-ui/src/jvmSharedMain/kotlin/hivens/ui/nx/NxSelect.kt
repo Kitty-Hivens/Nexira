@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -153,7 +154,7 @@ fun <T> NxSelect(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 prefix?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(it, style = NxType.bodyMedium, color = NxInk.quiet, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Spacer(Modifier.width(6.dp))
                 }
                 selected?.let(icon)?.let {
@@ -162,7 +163,7 @@ fun <T> NxSelect(
                 }
                 Text(
                     text       = selected?.let(label) ?: placeholder,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     color      = if (selected == null) NxInk.quiet else ink,
                     fontWeight = if (selected == null) FontWeight.Normal else FontWeight.SemiBold,
                     maxLines   = 1,

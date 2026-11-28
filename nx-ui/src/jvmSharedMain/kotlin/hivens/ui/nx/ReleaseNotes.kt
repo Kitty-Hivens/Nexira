@@ -1,6 +1,6 @@
 package hivens.ui.nx
 
-import androidx.compose.material3.MaterialTheme
+import hivens.ui.theme.NxType
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -27,7 +27,7 @@ import hivens.ui.theme.NxInk
  */
 @Composable
 fun ReleaseNotes(markdown: String, modifier: Modifier = Modifier) {
-    val type = MaterialTheme.typography
+    val type = NxType
     val body = type.bodyMedium
     val codeGround = NxColor.wash(NxInk.quiet, CODE_WASH)
     Markdown(

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -279,7 +280,7 @@ internal fun TilePlayerCard(
                 val name = playerTitle(state, track, s)
                 Text(
                     text       = name,
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = NxType.bodyMedium,
                     color      = NxMedia.ink,
                     fontWeight = FontWeight.SemiBold,
                     maxLines   = 2,
@@ -290,7 +291,7 @@ internal fun TilePlayerCard(
                 if (!under.isNullOrBlank()) {
                     Text(
                         text       = under,
-                        style      = MaterialTheme.typography.labelSmall,
+                        style      = NxType.labelSmall,
                         color      = NxMedia.quiet,
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
@@ -380,7 +381,7 @@ internal fun TilePlayerCard(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text  = repeatAnswer(repeat, s),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxInk.main,
                         )
                     }

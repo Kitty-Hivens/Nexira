@@ -1,5 +1,6 @@
 package hivens.ui.notifications.render
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -210,7 +211,7 @@ private fun HeaderRow(
         Spacer(Modifier.width(10.dp))
         Text(
             text       = group.sender,
-            style      = MaterialTheme.typography.labelLarge,
+            style      = NxType.labelLarge,
             color      = NxInk.quiet,
             fontWeight = FontWeight.Medium,
             modifier   = Modifier.weight(1f),
@@ -221,7 +222,7 @@ private fun HeaderRow(
         NxTooltip(text = strings.notificationAbsoluteTime(group.latest.createdAt)) {
             Text(
                 text  = relativeTime(group.latest.createdAt, now, strings),
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = NxColor.wash(NxInk.quiet, 0.6f),
             )
         }
@@ -238,7 +239,7 @@ private fun HeaderRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text  = group.count.toString(),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = NxType.labelSmall,
                         color = NxInk.quiet,
                     )
                     Symbol(icon = if (expanded) NxIcon.ExpandLess else NxIcon.ExpandMore,
@@ -265,7 +266,7 @@ private fun HeaderRow(
 private fun EventBody(event: NotificationEvent, accentColor: Color) {
     Text(
         text       = event.title,
-        style      = MaterialTheme.typography.bodyMedium,
+        style      = NxType.bodyMedium,
         color      = NxInk.main,
         fontWeight = FontWeight.SemiBold,
     )
@@ -274,7 +275,7 @@ private fun EventBody(event: NotificationEvent, accentColor: Color) {
         Spacer(Modifier.height(2.dp))
         Text(
             text  = body,
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = NxInk.quiet,
         )
     }
@@ -299,7 +300,7 @@ private fun ActionsRow(actions: List<NotifAction>, onDismiss: () -> Unit) {
             ) {
                 Text(
                     text  = action.label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = NxType.labelMedium,
                     color = NxColor.lead(),
                 )
             }
@@ -316,14 +317,14 @@ private fun HistoryRow(event: NotificationEvent, now: Instant) {
     ) {
         Text(
             text     = event.title,
-            style    = MaterialTheme.typography.labelMedium,
+            style    = NxType.labelMedium,
             color    = NxInk.quiet,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text  = relativeTime(event.createdAt, now, strings),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxColor.wash(NxInk.quiet, 0.55f),
         )
     }

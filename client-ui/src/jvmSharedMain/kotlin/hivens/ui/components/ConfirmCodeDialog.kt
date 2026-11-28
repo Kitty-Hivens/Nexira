@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,13 +122,13 @@ fun ConfirmCodeDialog(
             ) {
                 Text(
                     s.text("auth2faTitle"),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = NxType.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = NxInk.main,
                 )
                 Text(
                     s.text("auth2faPrompt"),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = NxType.bodyMedium,
                     color = NxInk.quiet,
                 )
 
@@ -167,7 +168,7 @@ fun ConfirmCodeDialog(
                     Text(
                         errorMessage,
                         color = NxColor.status(Status.Error),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                     )
                 }
 
@@ -241,7 +242,7 @@ private fun CodeCells(code: String, hasError: Boolean, dimmed: Boolean) {
                 ) {
                     Text(
                         text = if (filled) code[index].toString() else "",
-                        style = MaterialTheme.typography.headlineSmall.copy(
+                        style = NxType.headlineSmall.copy(
                             fontFamily = LocalMonoFamily.current,
                             textAlign = TextAlign.Center,
                             color = if (hasError) NxColor.status(Status.Error) else NxInk.main,

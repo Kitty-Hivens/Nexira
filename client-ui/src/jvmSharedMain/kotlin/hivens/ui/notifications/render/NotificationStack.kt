@@ -1,5 +1,6 @@
 package hivens.ui.notifications.render
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -128,7 +128,7 @@ fun NotificationStack(center: NotificationCenter = koinInject()) {
                         else strings.text("notificationShowMore", overflow)
                     Text(
                         text       = label,
-                        style      = MaterialTheme.typography.labelSmall,
+                        style      = NxType.labelSmall,
                         color      = NxInk.quiet,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,

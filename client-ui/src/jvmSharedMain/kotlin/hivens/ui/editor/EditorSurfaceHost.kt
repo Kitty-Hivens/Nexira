@@ -1,5 +1,6 @@
 package hivens.ui.editor
 
+import hivens.ui.theme.NxType
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -712,7 +712,7 @@ private fun EditModePill(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text     = s.text("editorEscHint"),
-                            style    = MaterialTheme.typography.labelSmall,
+                            style    = NxType.labelSmall,
                             color    = NxInk.quiet,
                             modifier = Modifier.padding(end = 8.dp),
                         )
@@ -782,7 +782,7 @@ private fun ToolChip(
                 Spacer(Modifier.width(5.dp))
                 Text(
                     text       = label,
-                    style      = MaterialTheme.typography.labelSmall,
+                    style      = NxType.labelSmall,
                     color      = fg,
                     fontWeight = if (selected || destructive) FontWeight.SemiBold else FontWeight.Medium,
                 )
@@ -824,7 +824,7 @@ private fun WindowFrameMenu(choice: WindowFrameChoice) {
     }
     Text(
         text     = s.text(ownTitleBarNote(allowed)),
-        style    = MaterialTheme.typography.labelSmall,
+        style    = NxType.labelSmall,
         color    = NxInk.quiet,
         modifier = Modifier.widthIn(max = WINDOW_NOTE_WIDTH).padding(horizontal = 10.dp, vertical = 6.dp),
     )
@@ -922,7 +922,7 @@ private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 OnFill(refusal) {
-                    Text(nexiraStrings().text("editorDropRefused"), style = MaterialTheme.typography.labelMedium, color = NxColor.on(refusal))
+                    Text(nexiraStrings().text("editorDropRefused"), style = NxType.labelMedium, color = NxColor.on(refusal))
                 }
             }
         }

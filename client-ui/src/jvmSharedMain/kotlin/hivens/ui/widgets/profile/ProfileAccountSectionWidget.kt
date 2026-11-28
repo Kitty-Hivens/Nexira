@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -166,7 +167,7 @@ private fun AccountPanel(account: AccountView) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = account.name,
-                style = MaterialTheme.typography.headlineSmall,
+                style = NxType.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = NxInk.main,
             )
@@ -222,7 +223,7 @@ private fun StatusPill(online: Boolean) {
         Spacer(Modifier.width(7.dp))
         Text(
             text = if (online) s.text("profileStatusOnline") else s.text("profileStatusOffline"),
-            style = MaterialTheme.typography.bodySmall,
+            style = NxType.bodySmall,
             color = accent,
         )
     }
@@ -248,7 +249,7 @@ private fun BalanceCard(balance: Int, modifier: Modifier = Modifier) {
         // One line, never wrapped: the figure and its coin broke apart when the card was narrow.
         Text(
             text = "$balance ⛃",
-            style = MaterialTheme.typography.titleMedium,
+            style = NxType.titleMedium,
             fontWeight = FontWeight.Bold,
             color = NxInk.main,
             maxLines = 1,

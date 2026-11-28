@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -156,7 +156,7 @@ internal fun AppearanceSection(
             form.closeAfterStart = it; save()
         }
         if (!host.hideAfterLaunchSupported) {
-            Text(text = s.text("settingsUnsupportedHere"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(text = s.text("settingsUnsupportedHere"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         PuppetToggle("settings.closeAfterStart", shownChecked(form.closeAfterStart, host.hideAfterLaunchSupported), enabled = host.hideAfterLaunchSupported) { form.closeAfterStart = it; save() }
 
@@ -190,7 +190,7 @@ internal fun PickerBlock(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Text(title, color = NxInk.main, fontWeight = FontWeight.Medium)
-        Text(sub, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+        Text(sub, style = NxType.bodySmall, color = NxInk.quiet)
         Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

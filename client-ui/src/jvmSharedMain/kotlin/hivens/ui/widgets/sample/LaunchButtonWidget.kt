@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -139,7 +140,7 @@ private fun TileContent(control: LaunchControl, packName: String, ink: Color, li
         Column(Modifier.weight(1f)) {
             Text(
                 text       = control.label,
-                style      = MaterialTheme.typography.titleLarge,
+                style      = NxType.titleLarge,
                 color      = if (control.tone == PlayTone.Unavailable) NxInk.quiet else ink,
                 fontWeight = FontWeight.SemiBold,
                 maxLines   = 1,
@@ -152,7 +153,7 @@ private fun TileContent(control: LaunchControl, packName: String, ink: Color, li
             Text(
                 text  = packName + share,
                 fontFamily = familyForText(packName),
-                style = MaterialTheme.typography.bodyMedium,
+                style = NxType.bodyMedium,
                 color = quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

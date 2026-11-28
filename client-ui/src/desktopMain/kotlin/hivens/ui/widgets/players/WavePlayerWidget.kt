@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -203,7 +204,7 @@ internal fun WavePlayerCard(
                         val name = playerTitle(state, track, s)
                         Text(
                             text       = name,
-                            style      = MaterialTheme.typography.bodyLarge,
+                            style      = NxType.bodyLarge,
                             color      = NxInk.main,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 1,
@@ -231,7 +232,7 @@ internal fun WavePlayerCard(
                                 if (times) {
                                     Text(
                                         text       = elapsedLabel(state).ifEmpty { EMPTY_CLOCK },
-                                        style      = MaterialTheme.typography.labelSmall,
+                                        style      = NxType.labelSmall,
                                         color      = NxInk.quiet,
                                         fontFamily = LocalMonoFamily.current,
                                         maxLines   = 1,
@@ -265,7 +266,7 @@ internal fun WavePlayerCard(
                                 if (times) {
                                     Text(
                                         text       = totalLabel(state).ifEmpty { EMPTY_CLOCK },
-                                        style      = MaterialTheme.typography.labelSmall,
+                                        style      = NxType.labelSmall,
                                         color      = NxInk.quiet,
                                         fontFamily = LocalMonoFamily.current,
                                         maxLines   = 1,
@@ -323,7 +324,7 @@ internal fun WavePlayerCard(
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text  = repeatAnswer(repeat, s),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = NxType.bodySmall,
                                     color = NxInk.main,
                                 )
                             }

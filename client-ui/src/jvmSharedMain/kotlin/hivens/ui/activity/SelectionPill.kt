@@ -1,5 +1,6 @@
 package hivens.ui.activity
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -108,7 +108,7 @@ private fun Body(selection: Selection, s: Strings, props: PillProps, labelled: B
     ) {
         Text(
             text = s.text("selectionCount", selection.items.size),
-            style = MaterialTheme.typography.titleMedium,
+            style = NxType.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = NxInk.main,
             maxLines = 1,

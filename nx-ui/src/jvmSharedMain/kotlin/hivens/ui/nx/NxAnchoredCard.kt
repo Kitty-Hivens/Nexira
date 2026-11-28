@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -112,10 +112,10 @@ private fun OpenCard(dark: Boolean) {
     Previewed(dark = dark) {
         Column(Modifier.width(420.dp).background(NxColor.page).padding(16.dp)) {
             CardSurface(Modifier, CARD_WIDTH) {
-                Text("Shared folder", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = NxInk.main)
+                Text("Shared folder", style = NxType.titleSmall, fontWeight = FontWeight.SemiBold, color = NxInk.main)
                 Text(
                     "Every pack reads its screenshots from this folder. Moving it moves them for all packs at once.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
                 Row(

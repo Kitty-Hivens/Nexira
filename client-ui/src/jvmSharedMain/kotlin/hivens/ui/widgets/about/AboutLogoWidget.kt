@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -70,7 +71,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
 
         Text(
             text       = p.title.ifBlank { Branding.TITLE },
-            style      = MaterialTheme.typography.headlineMedium,
+            style      = NxType.headlineMedium,
             fontWeight = FontWeight.Black,
             color      = NxInk.main,
         )
@@ -84,7 +85,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
             ) {
                 Text(
                     text       = "v${Branding.VERSION.removePrefix("v")}",
-                    style      = MaterialTheme.typography.labelLarge,
+                    style      = NxType.labelLarge,
                     color      = NxColor.lead(),
                     fontWeight = FontWeight.Bold,
                 )
@@ -104,7 +105,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text  = s.text("aboutBuildDate", buildDate),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet.copy(alpha = 0.6f),
             )
         }
@@ -113,7 +114,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
             Spacer(Modifier.height(16.dp))
             Text(
                 text      = s.text("aboutDescription", Branding.UPSTREAM_NAME),
-                style     = MaterialTheme.typography.bodyMedium,
+                style     = NxType.bodyMedium,
                 color     = NxInk.quiet,
                 textAlign = TextAlign.Center,
             )

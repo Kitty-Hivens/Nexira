@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -255,7 +255,7 @@ internal fun Body(state: ProjectPageView, onRetry: () -> Unit) {
             retryLabel = s.text("contentTabRetry"),
             onRetry = onRetry,
             modifier = Modifier.fillMaxWidth().padding(20.dp),
-            titleStyle = MaterialTheme.typography.titleMedium,
+            titleStyle = NxType.titleMedium,
         )
         state.body != null -> MarkdownHtml(
             markdown = state.body.orEmpty(),
@@ -275,7 +275,7 @@ internal fun Body(state: ProjectPageView, onRetry: () -> Unit) {
 @Composable
 private fun Unknown(text: String) = Text(
     text,
-    style = MaterialTheme.typography.bodySmall,
+    style = NxType.bodySmall,
     color = NxInk.quiet,
 )
 
@@ -377,7 +377,7 @@ internal fun Header(state: ProjectPageView) {
             installed?.version?.let {
                 Text(
                     s.text("modPageInstalledVersion", it),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                 )
             }
@@ -406,7 +406,7 @@ internal fun InstallNotes(state: ProjectPageView) {
             .joinToString(" / ")
         Text(
             if (target.isBlank()) s.text("modPageNoBuildAny") else s.text("modPageNoBuildFor", target),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),
         )
     }
@@ -416,7 +416,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     if (state.installMissing.isNotEmpty()) {
         Text(
             s.text("modPageInstallMissing", state.installMissing.size),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),
         )
     }
@@ -426,7 +426,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     state.installLeftOut.take(MAX_LEFT_OUT_LINES).forEach { left ->
         Text(
             s.text("installSkipLine", left.title, left.reason.reason(s)),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxInk.quiet,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -438,7 +438,7 @@ internal fun InstallNotes(state: ProjectPageView) {
     state.installRefusal?.let { refusal ->
         Text(
             InstallProblem.Refused(refusal).label(s),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxColor.status(Status.Warning),
         )
     }

@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
@@ -262,7 +263,7 @@ internal fun ContentTabPane(
                 CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
             }
             visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(s.text("contentEmpty"), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                Text(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
             }
             else -> {
                 val listState = rememberLazyListState()
@@ -571,7 +572,7 @@ private fun UpdateControls(
             CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             Text(
                 text     = s.text("contentUpdateRunning", active.done, active.total),
-                style    = MaterialTheme.typography.labelLarge,
+                style    = NxType.labelLarge,
                 color    = NxInk.quiet,
                 maxLines = 1,
             )
@@ -638,7 +639,7 @@ private fun ContentFilterButton(
                 ) {
                     Text(
                         text       = filters.activeCount.toString(),
-                        style      = MaterialTheme.typography.labelSmall,
+                        style      = NxType.labelSmall,
                         color      = NxColor.on(NxColor.lead()),
                         fontWeight = FontWeight.Bold,
                     )
@@ -652,7 +653,7 @@ private fun ContentFilterButton(
             footer           = {
                 Text(
                     text  = s.text("contentFiltersShown", shownCount, scannedCount),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxInk.quiet,
                 )
                 NxButton(
@@ -713,7 +714,7 @@ private fun ContentSearch(query: String, onQuery: (String) -> Unit, placeholder:
             value         = query,
             onValueChange = onQuery,
             singleLine    = true,
-            textStyle     = MaterialTheme.typography.bodyMedium.copy(color = NxInk.main),
+            textStyle     = NxType.bodyMedium.copy(color = NxInk.main),
             cursorBrush   = SolidColor(NxColor.lead()),
             modifier      = Modifier.fillMaxWidth(),
         ) { inner ->
@@ -724,7 +725,7 @@ private fun ContentSearch(query: String, onQuery: (String) -> Unit, placeholder:
                 Symbol(NxIcon.Search, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                    if (query.isEmpty()) Text(placeholder, style = NxType.bodyMedium, color = NxInk.quiet)
                     inner()
                 }
             }
@@ -748,7 +749,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             // label can grow to, so only the ink changes.
             NxSteadyText(
                 text     = label,
-                style    = MaterialTheme.typography.labelLarge,
+                style    = NxType.labelLarge,
                 color    = if (selected) NxColor.on(fill) else NxInk.quiet,
                 weight   = if (selected) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
@@ -865,19 +866,19 @@ internal fun ContentRow(
                     Text(
                         text       = content.displayName,
                         fontFamily = familyForText(content.displayName),
-                        style      = MaterialTheme.typography.bodyMedium,
+                        style      = NxType.bodyMedium,
                         color      = if (rules.effectiveEnabled) NxInk.main else NxInk.quiet,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
                     )
                     content.version?.let { v ->
-                        Text(v, style = MaterialTheme.typography.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(v, style = NxType.labelSmall, color = if (rules.effectiveEnabled) NxInk.quiet else NxInk.off, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Said on the row and left to the player: the switch still does what
                     // they ask, and an update on offer is the chip beside it.
                     warning?.let {
-                        Text(it, style = MaterialTheme.typography.labelSmall, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(it, style = NxType.labelSmall, color = NxColor.status(Status.Error), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 // The chip both reports the newer build and is the way to take it: the
@@ -1035,7 +1036,7 @@ private fun ContentIcon(state: ContentIconState?, seed: String, displayName: Str
             if (letter) {
                 Text(
                     text       = displayName.firstOrNull()?.uppercase() ?: "?",
-                    style      = MaterialTheme.typography.labelMedium,
+                    style      = NxType.labelMedium,
                     color      = Color.White,
                     fontWeight = FontWeight.Bold,
                     textAlign  = TextAlign.Center,

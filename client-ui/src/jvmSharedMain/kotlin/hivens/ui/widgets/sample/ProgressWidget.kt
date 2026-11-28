@@ -1,5 +1,6 @@
 package hivens.ui.widgets.sample
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,7 +67,7 @@ fun ProgressWidget(instance: WidgetInstance) {
     ) {
         Text(
             text       = p.title.ifBlank { s.text("widgetProgressTitle") },
-            style      = MaterialTheme.typography.labelLarge,
+            style      = NxType.labelLarge,
             color      = NxInk.quiet,
             fontWeight = FontWeight.Medium,
         )
@@ -97,14 +97,14 @@ private fun InProgressBody(activity: Activity) {
     ) {
         Text(
             text       = activity.title,
-            style      = MaterialTheme.typography.bodyMedium,
+            style      = NxType.bodyMedium,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
         )
         if (measured) {
             Text(
                 text  = "${phase.done}/${phase.total}",
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -113,7 +113,7 @@ private fun InProgressBody(activity: Activity) {
         Spacer(Modifier.height(4.dp))
         Text(
             text     = detail,
-            style    = MaterialTheme.typography.bodySmall,
+            style    = NxType.bodySmall,
             color    = NxInk.quiet.copy(alpha = 0.75f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -132,7 +132,7 @@ private fun IdleBody(text: String) {
     ) {
         Text(
             text  = text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = NxType.bodyMedium,
             color = NxInk.quiet,
         )
     }

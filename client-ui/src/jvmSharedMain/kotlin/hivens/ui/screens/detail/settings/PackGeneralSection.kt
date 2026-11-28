@@ -1,8 +1,8 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -63,11 +63,11 @@ internal fun PackGeneralSection(pack: PackInstance, save: (PackEdit) -> Unit) {
 /** The label over a field, in the row's own title voice. */
 @Composable
 internal fun FieldLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
+    Text(text, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
 }
 
 /** A read-only value at a row's far edge. */
 @Composable
 internal fun Value(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet, maxLines = 1)
+    Text(text, style = NxType.bodyMedium, color = NxInk.quiet, maxLines = 1)
 }

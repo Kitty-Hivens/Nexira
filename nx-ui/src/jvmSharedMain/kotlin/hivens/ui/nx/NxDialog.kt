@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.MutableTransitionState
@@ -194,7 +195,7 @@ fun NxAlertDialog(
                     }
                 }
                 title?.let {
-                    ContentStyle(titleContentColor, MaterialTheme.typography.headlineSmall) {
+                    ContentStyle(titleContentColor, NxType.headlineSmall) {
                         Box(
                             Modifier
                                 .padding(bottom = 16.dp)
@@ -203,12 +204,12 @@ fun NxAlertDialog(
                     }
                 }
                 text?.let {
-                    ContentStyle(textContentColor, MaterialTheme.typography.bodyMedium) {
+                    ContentStyle(textContentColor, NxType.bodyMedium) {
                         Box(Modifier.weight(1f, fill = false).padding(bottom = 24.dp).align(Alignment.Start)) { it() }
                     }
                 }
                 Box(Modifier.align(Alignment.End)) {
-                    ContentStyle(MaterialTheme.colorScheme.primary, MaterialTheme.typography.labelLarge) {
+                    ContentStyle(MaterialTheme.colorScheme.primary, NxType.labelLarge) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalArrangement   = Arrangement.spacedBy(12.dp),
@@ -275,8 +276,8 @@ private fun Dialogs(dark: Boolean) {
                 NxDialog(onDismissRequest = null) {
                     NxSurface(SurfaceKind.Dialog, shape = MaterialTheme.shapes.large) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("A dialog with its own body", style = MaterialTheme.typography.titleMedium, color = NxInk.main)
-                            Text("Only its own buttons close it.", style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                            Text("A dialog with its own body", style = NxType.titleMedium, color = NxInk.main)
+                            Text("Only its own buttons close it.", style = NxType.bodySmall, color = NxInk.quiet)
                             NxButton("Done", onClick = {}, modifier = Modifier.align(Alignment.End))
                         }
                     }

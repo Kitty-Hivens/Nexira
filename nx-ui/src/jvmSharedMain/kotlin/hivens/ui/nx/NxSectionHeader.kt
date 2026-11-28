@@ -1,11 +1,11 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,7 +30,7 @@ fun NxSectionHeader(
 ) {
     Text(
         text       = text,
-        style      = MaterialTheme.typography.titleSmall,
+        style      = NxType.titleSmall,
         color      = if (muted) NxInk.quiet else NxColor.lead(),
         // Muted leaves the weight to titleSmall (Medium); the accent header bolds it.
         fontWeight = if (muted) null else FontWeight.Bold,

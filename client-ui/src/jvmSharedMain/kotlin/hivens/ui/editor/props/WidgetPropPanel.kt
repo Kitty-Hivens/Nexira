@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.IconButton
@@ -205,7 +206,7 @@ private fun PropPanelBody(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text       = widgetLabel(descriptor.kind, descriptor.displayName),
-                    style      = MaterialTheme.typography.titleSmall,
+                    style      = NxType.titleSmall,
                     color      = NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -241,7 +242,7 @@ private fun PropPanelBody(
                 TextButton(onClick = open) {
                     Symbol(NxIcon.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(label, style = MaterialTheme.typography.labelMedium)
+                    Text(label, style = NxType.labelMedium)
                 }
             }
             if (sd != null) {
@@ -254,7 +255,7 @@ private fun PropPanelBody(
                     if (name in instance.props && name !in readable) {
                         Text(
                             text  = s.text("editorPropUnreadable"),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxColor.status(Status.Warning),
                         )
                     }
@@ -309,7 +310,7 @@ private fun PropPanelBody(
             // the rest alone, so nothing here can move something the eye is not on.
             Text(
                 text       = s.text("editorBackingTitle"),
-                style      = MaterialTheme.typography.labelMedium,
+                style      = NxType.labelMedium,
                 color      = NxInk.quiet,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -324,19 +325,19 @@ private fun PropPanelBody(
             if (descriptor.drawsOwnSurface) {
                 Text(
                     text  = s.text("editorSurfaceOwn"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet.copy(alpha = 0.7f),
                 )
             } else if (resolved == null) {
                 Text(
                     text  = s.text("editorSurfaceNone"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet.copy(alpha = 0.7f),
                 )
                 TextButton(onClick = { write("add") { SurfaceSpec(fill = "panel", opacity = 0.5f) } }) {
                     Symbol(NxIcon.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(s.text("editorSurfaceAdd"), style = MaterialTheme.typography.labelMedium)
+                    Text(s.text("editorSurfaceAdd"), style = NxType.labelMedium)
                 }
             } else {
                 SurfaceRows(surface = resolved, write = ::write)
@@ -349,7 +350,7 @@ private fun PropPanelBody(
         ) {
             Symbol(NxIcon.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(s.text("editorResetToDefault"), style = MaterialTheme.typography.labelMedium)
+            Text(s.text("editorResetToDefault"), style = NxType.labelMedium)
         }
     }
     }
@@ -357,7 +358,7 @@ private fun PropPanelBody(
 
 @Composable
 private fun ScopeLine(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+    Text(text = text, style = NxType.bodySmall, color = NxInk.quiet)
 }
 
 /**
@@ -398,7 +399,7 @@ private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (Surf
     StringRow(s.text("editorSurfaceFill"), surface.fill) { write("fill") { cur -> cur.copy(fill = it) } }
     Text(
         text  = s.text("editorSurfaceFillHint"),
-        style = MaterialTheme.typography.bodySmall,
+        style = NxType.bodySmall,
         color = NxInk.quiet.copy(alpha = 0.7f),
     )
     // Both open on what the plane DRAWS at, not on a zero. A value the record
@@ -464,7 +465,7 @@ private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (Surf
           }
           Text(
               text  = s.text("editorSurfaceShapeKindHint"),
-              style = MaterialTheme.typography.bodySmall,
+              style = NxType.bodySmall,
               color = NxInk.quiet.copy(alpha = 0.7f),
           )
           LabeledSlider(
@@ -583,7 +584,7 @@ private fun MotionSection(entrance: Entrance, delayMs: Int, write: (key: String,
     val s = nexiraStrings()
     Text(
         text       = s.text("editorMotionTitle"),
-        style      = MaterialTheme.typography.labelMedium,
+        style      = NxType.labelMedium,
         color      = NxInk.quiet,
         fontWeight = FontWeight.SemiBold,
     )
@@ -627,7 +628,7 @@ private fun PaddingSection(padding: SurfaceInsets, write: (key: String, change: 
     val s = nexiraStrings()
     Text(
         text       = s.text("editorPaddingTitle"),
-        style      = MaterialTheme.typography.labelMedium,
+        style      = NxType.labelMedium,
         color      = NxInk.quiet,
         fontWeight = FontWeight.SemiBold,
     )

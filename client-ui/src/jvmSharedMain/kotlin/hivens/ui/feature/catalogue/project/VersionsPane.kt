@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -124,7 +125,7 @@ internal fun VersionsPane(
                 retryLabel = s.text("contentTabRetry"),
                 onRetry = onReload,
                 modifier = modifier.padding(20.dp),
-                titleStyle = MaterialTheme.typography.titleMedium,
+                titleStyle = NxType.titleMedium,
             )
             return
         }
@@ -135,7 +136,7 @@ internal fun VersionsPane(
                 retryLabel = s.text("contentTabRetry"),
                 onRetry = { retryVersions?.invoke() },
                 modifier = modifier.padding(20.dp),
-                titleStyle = MaterialTheme.typography.titleMedium,
+                titleStyle = NxType.titleMedium,
             )
             return
         }
@@ -163,7 +164,7 @@ internal fun VersionsPane(
             Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     s.text("modPageVersionsNoEntry"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
             }
@@ -184,7 +185,7 @@ internal fun VersionsPane(
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 s.text("contentVersionsUnknown"),
-                style = MaterialTheme.typography.bodySmall,
+                style = NxType.bodySmall,
                 color = NxInk.quiet,
             )
         }
@@ -291,7 +292,7 @@ internal fun BuildsTable(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     s.text("versionsFilterNoMatch"),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = NxType.bodySmall,
                     color = NxInk.quiet,
                 )
             }
@@ -410,7 +411,7 @@ private fun VersionFilterBar(
         // whole bar rather than to any one axis.
         Text(
             s.text("versionsFilterShown", shownCount, totalCount),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             color = NxInk.quiet,
         )
         if (!filters.isEmpty) {
@@ -455,7 +456,7 @@ private fun FilterDropdown(
             ) {
                 Text(
                     if (narrowed) "$label: $summary" else label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = NxType.labelMedium,
                     color = if (narrowed) NxColor.lead() else NxInk.quiet,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -550,7 +551,7 @@ private fun HeaderRow(columns: ScrollState, nameWidth: Dp, count: CountColumn?) 
 @Composable
 private fun HeaderCell(label: String, width: Dp) = Text(
     label,
-    style = MaterialTheme.typography.labelMedium,
+    style = NxType.labelMedium,
     color = NxInk.quiet,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
@@ -613,7 +614,7 @@ private fun VersionTableRow(
         val nameHovered by nameHover.collectIsHoveredAsState()
         Text(
             b.label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = NxType.bodyMedium,
             fontWeight = FontWeight.Medium,
             color = NxInk.main,
             textDecoration = if (nameHovered && onOpen != null) TextDecoration.Underline else null,
@@ -680,7 +681,7 @@ private fun VersionTableRow(
         NxTooltip(text = formatBuildTimestamp(b.datePublished).orEmpty()) {
             Text(
                 relativeAge(b.datePublished, s),
-                style = MaterialTheme.typography.labelMedium,
+                style = NxType.labelMedium,
                 color = NxInk.quiet,
                 maxLines = 1,
                 modifier = Modifier.width(DATE_COLUMN),
@@ -698,7 +699,7 @@ private fun VersionTableRow(
             NxTooltip(text = counted?.toString().orEmpty()) {
                 Text(
                     counted?.let { compactCount(it, s) }.orEmpty(),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = NxType.labelMedium,
                     color = NxInk.quiet,
                     maxLines = 1,
                     modifier = Modifier.width(COUNT_COLUMN),

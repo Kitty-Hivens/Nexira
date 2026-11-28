@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -107,7 +107,7 @@ internal fun ReattachConfirmDialog(
                     when {
                         !canAsk -> Text(
                             s.text("packSettingsReattachUnavailable"),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
                         )
                         current == ReattachPreviewView.Comparing -> Row(
@@ -115,11 +115,11 @@ internal fun ReattachConfirmDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NxColor.lead())
-                            Text(s.text("packSettingsReattachComparing"), style = MaterialTheme.typography.bodyMedium)
+                            Text(s.text("packSettingsReattachComparing"), style = NxType.bodyMedium)
                         }
                         current is ReattachPreviewView.Failed -> Text(
                             s.text("packSettingsReattachCompareFailed", current.message),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = NxType.bodyMedium,
                             color = NxColor.status(Status.Error),
                         )
                         current is ReattachPreviewView.Ready -> PreviewBody(current.preview)
@@ -164,14 +164,14 @@ private fun PreviewBody(preview: ReattachPreview) {
     }
     when (preview.basis) {
         "no-baseline" -> CalloutBanner(body = s.text("packSettingsReattachNoBaseline"), tone = CalloutTone.Warning)
-        "names-only" -> Text(s.text("packSettingsReattachNamesOnly"), style = MaterialTheme.typography.bodySmall)
+        "names-only" -> Text(s.text("packSettingsReattachNamesOnly"), style = NxType.bodySmall)
         else -> Unit
     }
     if (preview.isEmpty) {
-        Text(s.text("packSettingsReattachNothing"), style = MaterialTheme.typography.bodyMedium)
+        Text(s.text("packSettingsReattachNothing"), style = NxType.bodyMedium)
         return
     }
-    Text(s.text("packSettingsReattachBody", preview.toVersion), style = MaterialTheme.typography.bodyMedium)
+    Text(s.text("packSettingsReattachBody", preview.toVersion), style = NxType.bodyMedium)
     if (preview.removed.isNotEmpty()) PathList(s.text("packSettingsReattachRemoved", preview.removed.size), preview.removed)
     val returned = (preview.restored + preview.replaced).sorted()
     if (returned.isNotEmpty()) PathList(s.text("packSettingsReattachReturned", returned.size), returned)
@@ -190,15 +190,15 @@ private fun PathList(header: String, paths: List<String>) {
     var unfolded by remember(paths) { mutableStateOf(false) }
     val shown = if (unfolded) paths else paths.take(FOLDED_ROWS)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(header, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = NxInk.main)
+        Text(header, style = NxType.labelLarge, fontWeight = FontWeight.SemiBold, color = NxInk.main)
         shown.forEach { path ->
-            Text(path, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(path, style = NxType.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (paths.size > FOLDED_ROWS) {
             TextButton(onClick = { unfolded = !unfolded }) {
                 Text(
                     if (unfolded) s.text("packSettingsReattachLess") else s.text("packSettingsReattachMore", paths.size - FOLDED_ROWS),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = NxType.labelMedium,
                     color = NxColor.lead(),
                 )
             }

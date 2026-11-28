@@ -1,12 +1,12 @@
 package hivens.ui.activity
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,7 +68,7 @@ internal fun StackFace(key: String, title: String, icon: Any?, onClick: (() -> U
                 Text(
                     initials,
                     color = NxColor.on(tint),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -89,7 +89,7 @@ internal fun StackOverflow(count: Int) {
     ) {
         Text(
             nexiraStrings().text("activityPillMore", count),
-            style = MaterialTheme.typography.labelSmall,
+            style = NxType.labelSmall,
             fontWeight = FontWeight.Bold,
             color = NxInk.quiet,
             modifier = Modifier.align(Alignment.Center),

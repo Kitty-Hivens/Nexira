@@ -1,12 +1,12 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -32,7 +32,7 @@ fun RetryStateBlock(
     retryLabel: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    titleStyle: TextStyle = NxType.titleLarge,
     spacing: Dp = 12.dp,
 ) {
     NxStateBlock(
@@ -68,7 +68,7 @@ private fun RetryStateBlocks(dark: Boolean) {
                 message    = "The connection dropped halfway through.",
                 retryLabel = "Download again",
                 onRetry    = {},
-                titleStyle = MaterialTheme.typography.titleMedium,
+                titleStyle = NxType.titleMedium,
                 spacing    = 8.dp,
             )
         }

@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -426,7 +426,7 @@ fun NxMenuItem(
         // a second weight, and ellipsizes once the menu hits its width cap.
         Text(
             text     = label,
-            style    = MaterialTheme.typography.bodyMedium,
+            style    = NxType.bodyMedium,
             color    = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -439,7 +439,7 @@ fun NxMenuItem(
         if (hint != null) {
             Text(
                 text  = hint,
-                style = MaterialTheme.typography.labelSmall,
+                style = NxType.labelSmall,
                 color = quiet,
             )
             if (trailingCheck) Spacer(Modifier.width(8.dp))
@@ -464,7 +464,7 @@ fun NxMenuDivider() {
 fun NxMenuSection(label: String) {
     Text(
         text     = label,
-        style    = MaterialTheme.typography.labelSmall,
+        style    = NxType.labelSmall,
         color    = NxInk.quiet,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

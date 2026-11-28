@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,9 +97,9 @@ class PackSettingsConceptsProbe {
                     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Symbol(NxIcon.DarkMode, null, tint = NxColor.lead(), size = 20.dp)
                         Spacer(Modifier.width(16.dp))
-                        Text("Главная", style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                        Text("Главная", style = NxType.bodyMedium, color = NxInk.quiet)
                         Symbol(NxIcon.ChevronRight, null, tint = NxInk.quiet, size = 16.dp)
-                        Text(packName, style = MaterialTheme.typography.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                        Text(packName, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -121,13 +122,13 @@ class PackSettingsConceptsProbe {
                         MaterialTheme.shapes.large,
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text("Новости проекта", style = MaterialTheme.typography.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                            Text("Новости проекта", style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             repeat(4) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(NxColor.wash(NxInk.quiet, 0.2f)))
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("Итоги конкурса голосований", style = MaterialTheme.typography.bodySmall, color = NxInk.main, maxLines = 1)
-                                        Text("30 сен 2026", style = MaterialTheme.typography.labelSmall, color = NxColor.lead())
+                                        Text("Итоги конкурса голосований", style = NxType.bodySmall, color = NxInk.main, maxLines = 1)
+                                        Text("30 сен 2026", style = NxType.labelSmall, color = NxColor.lead())
                                     }
                                 }
                             }
@@ -170,7 +171,7 @@ class PackSettingsConceptsProbe {
                 ) {
                     Mark(72)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(packName, style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(packName, style = NxType.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Local", "Forge 1.20.1", "47.3.0", "34 ч").forEach { NxMetaChip(it, tone = NxMetaChipTone.OnMedia) }
                         }
@@ -189,7 +190,7 @@ class PackSettingsConceptsProbe {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         t,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = NxType.titleSmall,
                         color = if (i == selected) NxInk.main else NxInk.quiet,
                         fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Medium,
                     )
@@ -219,7 +220,7 @@ class PackSettingsConceptsProbe {
                 ) {
                     Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(NxColor.wash(NxInk.quiet, 0.2f)))
                     Text(name, Modifier.weight(1f), color = NxInk.main, fontWeight = FontWeight.Medium)
-                    Text(version, Modifier.width(140.dp), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                    Text(version, Modifier.width(140.dp), style = NxType.bodySmall, color = NxInk.quiet)
                     NxSwitch(checked = true, onCheckedChange = {})
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
@@ -233,7 +234,7 @@ class PackSettingsConceptsProbe {
     @Composable
     private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+            Text(title, style = NxType.titleSmall, color = NxInk.main, fontWeight = FontWeight.SemiBold)
             NxSurface(SurfaceKind.Panel, Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), content = content)
             }
@@ -252,9 +253,9 @@ class PackSettingsConceptsProbe {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
+                Text(title, style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
                 if (detail != null) {
-                    Text(detail, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(detail, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             trailing()
@@ -283,7 +284,7 @@ class PackSettingsConceptsProbe {
                     )
                     Text(
                         "В системе 23,2 ГБ. Больше 17 ГБ не даём: игре нужна память и вне кучи.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }
@@ -348,8 +349,8 @@ class PackSettingsConceptsProbe {
         ) {
             Mark(40)
             Column(Modifier.weight(1f)) {
-                Text("Настройки сборки", style = MaterialTheme.typography.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
-                Text("$packName · Forge 47.3.0 на 1.20.1", style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                Text("Настройки сборки", style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                Text("$packName · Forge 47.3.0 на 1.20.1", style = NxType.bodySmall, color = NxInk.quiet)
             }
             if (onSheet) NxIconButton(icon = NxIcon.OpenInFull, contentDescription = null, onClick = {})
             NxIconButton(icon = NxIcon.Close, contentDescription = null, onClick = {})
@@ -419,8 +420,8 @@ class PackSettingsConceptsProbe {
                     ) {
                         Mark(52)
                         Column {
-                            Text(packName, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("Forge 47.3.0 на 1.20.1 · 34 ч", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
+                            Text(packName, style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Forge 47.3.0 на 1.20.1 · 34 ч", style = NxType.bodySmall, color = Color.White.copy(alpha = 0.75f))
                         }
                     }
                 }

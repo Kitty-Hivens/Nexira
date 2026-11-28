@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -1465,7 +1466,7 @@ private fun ConsoleEmptyState(extraArts: List<String>) {
         Spacer(Modifier.height(16.dp))
         Text(
             text      = s.text("consoleEmptyHint"),
-            style     = MaterialTheme.typography.bodySmall,
+            style     = NxType.bodySmall,
             color     = NxColor.wash(NxInk.quiet, 0.7f),
             textAlign = TextAlign.Center,
         )

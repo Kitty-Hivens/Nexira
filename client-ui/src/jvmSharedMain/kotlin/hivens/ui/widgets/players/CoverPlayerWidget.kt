@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -193,7 +193,7 @@ internal fun CoverPlayerCard(
                     val title = playerTitle(state, track, s)
                     Text(
                         text       = title,
-                        style      = MaterialTheme.typography.titleMedium,
+                        style      = NxType.titleMedium,
                         color      = NxInk.main,
                         fontWeight = FontWeight.SemiBold,
                         maxLines   = 1,
@@ -205,7 +205,7 @@ internal fun CoverPlayerCard(
                     val artist = track?.artist ?: playerStatus(state, s)
                     Text(
                         text       = artist,
-                        style      = MaterialTheme.typography.bodyMedium,
+                        style      = NxType.bodyMedium,
                         color      = NxInk.quiet,
                         maxLines   = 1,
                         overflow   = TextOverflow.Ellipsis,
@@ -215,7 +215,7 @@ internal fun CoverPlayerCard(
                     if (showAlbum && album != null) {
                         Text(
                             text       = album,
-                            style      = MaterialTheme.typography.bodySmall,
+                            style      = NxType.bodySmall,
                             color      = NxInk.quiet,
                             maxLines   = 1,
                             overflow   = TextOverflow.Ellipsis,
@@ -328,7 +328,7 @@ internal fun CoverPlayerCard(
                             // to hover to identify is a ring they stop trusting.
                             Text(
                                 text  = repeatAnswer(repeat, s),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = NxType.bodySmall,
                                 color = NxInk.main,
                             )
                         }
@@ -350,7 +350,7 @@ private fun Timecode(text: String) {
     if (text.isEmpty()) return
     Text(
         text     = text,
-        style    = MaterialTheme.typography.labelSmall,
+        style    = NxType.labelSmall,
         color    = NxInk.quiet,
         maxLines = 1,
         softWrap = false,

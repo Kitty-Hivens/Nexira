@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
@@ -115,7 +116,7 @@ internal fun SettingsCategoryChips(
                 )
                 Text(
                     category.label(s),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = NxType.labelLarge,
                     color = if (isSelected) NxColor.lead() else NxInk.main,
                     maxLines = 1,
                 )

@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
@@ -133,7 +134,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                 ) {
                     Text(
                         s.text("installDialogTitle"),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = NxType.titleLarge,
                         color = NxInk.main,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
@@ -173,7 +174,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         model.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = NxType.bodyMedium,
                         color = NxInk.quiet,
                         modifier = Modifier.weight(1f),
                     )
@@ -210,13 +211,13 @@ private fun SubjectBlock(subject: InstallSubject) {
             AsyncImage(model = subject.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(shape))
         } else {
             Box(Modifier.size(56.dp).clip(shape).background(decorativeColor(subject.title)), contentAlignment = Alignment.Center) {
-                Text(subject.title.firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(subject.title.firstOrNull()?.uppercase() ?: "?", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(subject.title, style = MaterialTheme.typography.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subject.author.isNotBlank()) {
-                Text(s.text("browseByAuthor", subject.author), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet, maxLines = 1)
+                Text(s.text("browseByAuthor", subject.author), style = NxType.bodySmall, color = NxInk.quiet, maxLines = 1)
             }
         }
     }
@@ -405,7 +406,7 @@ private fun CandidateRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     candidate.name,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = NxType.bodyMedium,
                     color = if (dim) NxInk.quiet else NxInk.main,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -417,7 +418,7 @@ private fun CandidateRow(
                     ?: unfitReason(verdict, s)
                 Text(
                     note ?: runtimeLabel(candidate.mcVersion, candidate.loader),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = NxType.labelMedium,
                     color = when {
                         state is CandidateState.Failed || missing != null -> NxColor.status(Status.Error)
                         else -> NxInk.quiet
@@ -459,7 +460,7 @@ private fun Note(text: String, retry: (() -> Unit)? = null) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+        Text(text, style = NxType.bodyMedium, color = NxInk.quiet)
         retry?.let { NxButton(label = s.text("browseRetry"), onClick = it, style = NxButtonStyle.Secondary, icon = NxIcon.Refresh, compact = true) }
     }
 }
@@ -512,7 +513,7 @@ private fun NewPack(model: InstallDialogModel) {
                 if (state is NewPackState.Failed) {
                     Text(
                         state.message.ifBlank { s.text("contentInstallFailed") },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = NxType.labelMedium,
                         color = NxColor.status(Status.Error),
                         maxLines = 2,
                     )
@@ -537,9 +538,9 @@ private fun NewPack(model: InstallDialogModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 Symbol(NxIcon.CheckCircle, contentDescription = null, tint = NxColor.lead(), size = 40.dp)
-                Text(s.text("installDialogDone", state.packName), style = MaterialTheme.typography.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+                Text(s.text("installDialogDone", state.packName), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                 if (state.missing > 0) {
-                    Text(s.text("modPageInstallMissing", state.missing), style = MaterialTheme.typography.labelMedium, color = NxColor.status(Status.Error))
+                    Text(s.text("modPageInstallMissing", state.missing), style = NxType.labelMedium, color = NxColor.status(Status.Error))
                 }
                 NxButton(label = s.text("installDialogOpenPack"), onClick = { model.openPack(state.packId) }, style = NxButtonStyle.Secondary, compact = true)
             }
@@ -559,18 +560,18 @@ private fun CreatingNote(state: NewPackState) {
         CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
         Text(
             if (state is NewPackState.Creating) s.text("installDialogCreating") else s.text("modPageInstalling"),
-            style = MaterialTheme.typography.titleSmall,
+            style = NxType.titleSmall,
             color = NxInk.main,
         )
         creating?.takeIf { it.total > 0 }?.let {
-            Text("${it.done} / ${it.total}", style = MaterialTheme.typography.labelMedium, color = NxInk.quiet)
+            Text("${it.done} / ${it.total}", style = NxType.labelMedium, color = NxInk.quiet)
         }
     }
 }
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+    Text(text, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
 }
 
 /**

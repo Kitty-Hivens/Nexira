@@ -1,5 +1,6 @@
 package hivens.ui.editor.props
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +66,7 @@ internal fun WidgetModulesPanel(
     }
     EditorSidePanel(visible = visible, title = s.text("modulesTitle"), icon = NxIcon.Folder, onDismiss = onDismiss, modifier = modifier) {
         if (state.entries.isEmpty()) {
-            Text(s.text("modulesEmpty"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+            Text(s.text("modulesEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
         }
         state.entries.forEach { entry ->
             NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
@@ -85,7 +86,7 @@ internal fun WidgetModulesPanel(
                             entry.reasons.forEach { reason ->
                                 Text(
                                     words(s, reason, state::nameOf),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = NxType.bodySmall,
                                     color = NxColor.status(Status.Warning),
                                 )
                             }
@@ -105,7 +106,7 @@ internal fun WidgetModulesPanel(
                             if (entry.crash != null) {
                                 Text(
                                     s.text("moduleOffAfterCrash", entry.crash),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = NxType.bodySmall,
                                     color = NxColor.status(Status.Warning),
                                 )
                             } else {
@@ -116,7 +117,7 @@ internal fun WidgetModulesPanel(
                             Text(entry.file.fileName.toString(), color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             Text(
                                 s.text("moduleRefused", entry.reason),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = NxType.bodySmall,
                                 color = NxColor.status(Status.Error),
                             )
                         }
@@ -175,5 +176,5 @@ private fun ModuleHeader(name: String, on: Boolean, onToggle: () -> Unit) {
 
 @Composable
 private fun Detail(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+    Text(text, style = NxType.bodySmall, color = NxInk.quiet)
 }

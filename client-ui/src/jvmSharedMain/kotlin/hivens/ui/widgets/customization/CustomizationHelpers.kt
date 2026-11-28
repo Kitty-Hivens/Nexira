@@ -1,5 +1,6 @@
 package hivens.ui.widgets.customization
 
+import hivens.ui.theme.NxType
 import hivens.ui.press.clickable
 import hivens.ui.theme.LocalMonoFamily
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +90,7 @@ internal fun LabeledSlider(
             )
             Text(
                 text      = format.format(value * displayMultiplier),
-                style     = MaterialTheme.typography.labelSmall,
+                style     = NxType.labelSmall,
                 color     = NxInk.quiet,
                 textAlign = TextAlign.End,
                 maxLines  = 1,
@@ -170,7 +171,7 @@ internal fun HexField(
                         }
                     },
                     singleLine    = true,
-                    textStyle     = MaterialTheme.typography.bodyMedium.copy(
+                    textStyle     = NxType.bodyMedium.copy(
                         color      = NxInk.main,
                         fontFamily = LocalMonoFamily.current,
                     ),
@@ -180,7 +181,7 @@ internal fun HexField(
             }
         }
         if (!valid) {
-            Text(invalidLabel, color = NxColor.status(Status.Error), style = MaterialTheme.typography.labelSmall)
+            Text(invalidLabel, color = NxColor.status(Status.Error), style = NxType.labelSmall)
         }
     }
 }

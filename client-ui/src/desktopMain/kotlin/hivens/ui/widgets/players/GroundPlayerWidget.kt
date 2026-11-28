@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -193,7 +194,7 @@ internal fun GroundPlayerCard(
                         val name = playerTitle(state, track, s)
                         Text(
                             text       = name,
-                            style      = MaterialTheme.typography.titleMedium,
+                            style      = NxType.titleMedium,
                             color      = NxMedia.ink,
                             fontWeight = FontWeight.SemiBold,
                             maxLines   = 1,
@@ -203,7 +204,7 @@ internal fun GroundPlayerCard(
                         val under = track?.artist ?: playerStatus(state, s)
                         Text(
                             text       = under,
-                            style      = MaterialTheme.typography.bodySmall,
+                            style      = NxType.bodySmall,
                             color      = NxMedia.quiet,
                             maxLines   = 1,
                             overflow   = TextOverflow.Ellipsis,
@@ -310,7 +311,7 @@ internal fun GroundPlayerCard(
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text  = repeatAnswer(repeat, s),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = NxType.bodySmall,
                                 color = NxInk.main,
                             )
                         }

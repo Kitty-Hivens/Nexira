@@ -1,8 +1,8 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,18 +53,18 @@ class NxSteadyTextWidthTest {
 
     @Test
     fun `a plain label is wider bold than it is regular`() {
-        val regular = widthOf { m -> Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Normal, modifier = m) }
-        val bold = widthOf { m -> Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = m) }
+        val regular = widthOf { m -> Text(label, style = NxType.labelLarge, fontWeight = FontWeight.Normal, modifier = m) }
+        val bold = widthOf { m -> Text(label, style = NxType.labelLarge, fontWeight = FontWeight.Bold, modifier = m) }
         assertTrue(bold > regular, "the premise of the fix: bold ($bold) must measure wider than regular ($regular)")
     }
 
     @Test
     fun `a steady label measures the same in either weight`() {
         val regular = widthOf { m ->
-            NxSteadyText(label, weight = FontWeight.Normal, style = MaterialTheme.typography.labelLarge, modifier = m)
+            NxSteadyText(label, weight = FontWeight.Normal, style = NxType.labelLarge, modifier = m)
         }
         val bold = widthOf { m ->
-            NxSteadyText(label, weight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, modifier = m)
+            NxSteadyText(label, weight = FontWeight.Bold, style = NxType.labelLarge, modifier = m)
         }
         assertEquals(bold, regular, "selecting a label must not resize what holds it")
     }
@@ -72,10 +72,10 @@ class NxSteadyTextWidthTest {
     @Test
     fun `a steady label reserves the heaviest face, not more`() {
         val bold = widthOf { m ->
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = m)
+            Text(label, style = NxType.labelLarge, fontWeight = FontWeight.Bold, modifier = m)
         }
         val steady = widthOf { m ->
-            NxSteadyText(label, weight = FontWeight.Normal, style = MaterialTheme.typography.labelLarge, modifier = m)
+            NxSteadyText(label, weight = FontWeight.Normal, style = NxType.labelLarge, modifier = m)
         }
         assertEquals(bold, steady, "the reserved box is the bold label's own width")
     }

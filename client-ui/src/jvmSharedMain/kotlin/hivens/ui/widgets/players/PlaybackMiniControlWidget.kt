@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -159,7 +159,7 @@ internal fun PlaybackMiniControl(
                     val name = playerTitle(state, track, s)
                     Text(
                         text       = name,
-                        style      = MaterialTheme.typography.bodyMedium,
+                        style      = NxType.bodyMedium,
                         color      = NxInk.main,
                         fontWeight = FontWeight.Medium,
                         maxLines   = 1,

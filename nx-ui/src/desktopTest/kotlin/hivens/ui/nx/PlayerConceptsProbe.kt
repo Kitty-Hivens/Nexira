@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -129,13 +130,13 @@ class PlayerConceptsProbe {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            name, style = MaterialTheme.typography.bodyLarge, color = c.main,
+                            name, style = NxType.bodyLarge, color = c.main,
                             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "$artist  ·  $elapsed / $total",
-                            style = MaterialTheme.typography.bodySmall, color = c.quiet, maxLines = 1,
+                            style = NxType.bodySmall, color = c.quiet, maxLines = 1,
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -194,10 +195,10 @@ class PlayerConceptsProbe {
             )
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.bodyMedium, color = Color.White,
+                    title, style = NxType.bodyMedium, color = Color.White,
                     fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Text(artist, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
+                Text(artist, style = NxType.labelSmall, color = Color.White.copy(alpha = 0.75f))
             }
             // Inset by the shape's own corner so neither end is eaten by the curve.
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -216,15 +217,15 @@ class PlayerConceptsProbe {
         NxSurface(SurfaceKind.Card, Modifier.width(320.dp), shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.bodyMedium, color = c.quiet,
+                    title, style = NxType.bodyMedium, color = c.quiet,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(elapsed, style = MaterialTheme.typography.headlineMedium, color = c.main, fontWeight = FontWeight.Medium)
+                    Text(elapsed, style = NxType.headlineMedium, color = c.main, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "/ $total", style = MaterialTheme.typography.bodyMedium, color = c.quiet,
+                        "/ $total", style = NxType.bodyMedium, color = c.quiet,
                         modifier = Modifier.padding(bottom = 3.dp),
                     )
                     Spacer(Modifier.weight(1f))

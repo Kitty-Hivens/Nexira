@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notes
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -112,7 +113,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text       = p.title.ifBlank { strings.text("widget.checklist") },
-                    style      = MaterialTheme.typography.labelLarge.scaled(scale),
+                    style      = NxType.labelLarge.scaled(scale),
                     color      = NxInk.quiet,
                     fontWeight = FontWeight.Medium,
                     modifier   = Modifier.weight(1f),
@@ -122,7 +123,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
                 // way to the reason.
                 Text(
                     text  = if (tooLong) strings.text("widgetStateTooLong") else "$doneCount/${state.items.size}",
-                    style = MaterialTheme.typography.labelSmall.scaled(scale),
+                    style = NxType.labelSmall.scaled(scale),
                     color = if (tooLong) NxColor.status(Status.Error) else NxInk.quiet,
                 )
             }
@@ -136,7 +137,7 @@ fun ChecklistWidget(instance: WidgetInstance) {
                 if (shown.isEmpty()) {
                     Text(
                         text     = strings.text("widget.checklist.empty"),
-                        style    = MaterialTheme.typography.bodySmall.scaled(scale),
+                        style    = NxType.bodySmall.scaled(scale),
                         color    = NxInk.quiet,
                         modifier = Modifier.padding(vertical = 8.dp * scale),
                     )
@@ -167,7 +168,7 @@ private fun ChecklistRow(item: ChecklistItem, scale: Float, onToggle: () -> Unit
         Spacer(Modifier.width(10.dp * scale))
         Text(
             text       = item.text,
-            style      = MaterialTheme.typography.bodyMedium.scaled(scale),
+            style      = NxType.bodyMedium.scaled(scale),
             color      = if (item.done) NxInk.quiet else NxInk.main,
             textDecoration = if (item.done) TextDecoration.LineThrough else null,
             maxLines   = 2,
@@ -196,7 +197,7 @@ private fun AddRow(scale: Float, onAdd: (String) -> Unit) {
             value           = draft,
             onValueChange   = { draft = it },
             singleLine      = true,
-            textStyle       = MaterialTheme.typography.bodyMedium.scaled(scale).copy(color = NxInk.main),
+            textStyle       = NxType.bodyMedium.scaled(scale).copy(color = NxInk.main),
             cursorBrush     = SolidColor(NxColor.lead()),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = KeyboardActionHandler { commit() },
@@ -205,7 +206,7 @@ private fun AddRow(scale: Float, onAdd: (String) -> Unit) {
                 if (draft.isEmpty()) {
                     Text(
                         text  = strings.text("widget.checklist.add"),
-                        style = MaterialTheme.typography.bodyMedium.scaled(scale),
+                        style = NxType.bodyMedium.scaled(scale),
                         color = NxInk.quiet,
                     )
                 }

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,7 +126,7 @@ fun HomeNewPackList(instance: WidgetInstance) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
         Text(
             text       = p.title.ifBlank { s.text("homeRecentTitle") },
-            style      = MaterialTheme.typography.titleSmall,
+            style      = NxType.titleSmall,
             color      = NxInk.main,
             fontWeight = FontWeight.SemiBold,
             modifier   = Modifier.padding(bottom = 6.dp),
@@ -227,7 +227,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
         if (columns.runsOn) {
             Text(
                 text     = pack.runsOn(),
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
                 modifier = Modifier.weight(1.4f),
@@ -236,7 +236,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
         if (columns.played) {
             Text(
                 text     = lastPlayedLabel(pack.lastPlayedEpochSecond),
-                style    = MaterialTheme.typography.bodySmall,
+                style    = NxType.bodySmall,
                 color    = NxInk.quiet,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
@@ -249,7 +249,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             val hours = pack.playtimeSeconds / 3600
             Text(
                 text     = if (hours > 0) s.text("homeFactHours", hours) else "",
-                style    = MaterialTheme.typography.bodyMedium,
+                style    = NxType.bodyMedium,
                 color    = NxInk.quiet,
                 maxLines = 1,
                 modifier = Modifier.width(HOURS_WIDTH),

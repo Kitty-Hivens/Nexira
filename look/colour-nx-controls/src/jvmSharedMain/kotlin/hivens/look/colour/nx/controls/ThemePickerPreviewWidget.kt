@@ -1,5 +1,6 @@
 package hivens.look.colour.nx.controls
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +68,7 @@ fun ThemePickerPreviewWidget() {
             ) {
                 Text(
                     text       = s.text("themePickerPreview"),
-                    style      = MaterialTheme.typography.bodySmall,
+                    style      = NxType.bodySmall,
                     color      = NxColor.lead(),
                     fontWeight = FontWeight.Bold,
                 )
@@ -86,7 +87,7 @@ fun ThemePickerPreviewWidget() {
                     NxCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
                             Text(theme.label(), color = NxInk.main, fontWeight = FontWeight.Medium)
-                            Text(s.text("settingsDarkThemeDesc"), style = MaterialTheme.typography.bodySmall, color = NxInk.quiet)
+                            Text(s.text("settingsDarkThemeDesc"), style = NxType.bodySmall, color = NxInk.quiet)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

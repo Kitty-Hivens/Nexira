@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxType
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -239,7 +240,7 @@ private fun CompactNewsFeedOf(
         if (showTitle) {
             Text(
                 text       = s.text("newsTitle"),
-                style      = MaterialTheme.typography.bodySmall,
+                style      = NxType.bodySmall,
                 fontWeight = FontWeight.Bold,
                 color      = NxInk.quiet,
                 modifier   = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
@@ -270,7 +271,7 @@ private fun CompactNewsFeedOf(
                     ) {
                         Text(
                             text  = unavailable ?: s.text("newsEmpty"),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                         // Explicit retry covers the "network came back but no
@@ -279,7 +280,7 @@ private fun CompactNewsFeedOf(
                         // is not merely empty but unconfigured: nothing to retry.
                         if (unavailable == null) {
                             TextButton(onClick = { retryTick++ }) {
-                                Text(s.text("updateRetry"), style = MaterialTheme.typography.bodySmall)
+                                Text(s.text("updateRetry"), style = NxType.bodySmall)
                             }
                         }
                     }
@@ -291,7 +292,7 @@ private fun CompactNewsFeedOf(
                 ) {
                     Text(
                         text  = s.text("newsEmpty"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }
@@ -379,7 +380,7 @@ private fun FeedRetry(onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         TextButton(onClick = onRetry) {
-            Text(s.text("updateRetry"), style = MaterialTheme.typography.bodySmall)
+            Text(s.text("updateRetry"), style = NxType.bodySmall)
         }
     }
 }
@@ -412,14 +413,14 @@ private fun NewsFilterField(query: String, onQueryChange: (String) -> Unit) {
                     value         = query,
                     onValueChange = onQueryChange,
                     singleLine    = true,
-                    textStyle     = MaterialTheme.typography.bodySmall.copy(color = NxInk.main),
+                    textStyle     = NxType.bodySmall.copy(color = NxInk.main),
                     cursorBrush   = SolidColor(NxColor.lead()),
                     modifier      = Modifier.fillMaxWidth(),
                 )
                 if (query.isEmpty()) {
                     Text(
                         text  = s.text("newsFilterPlaceholder"),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = NxType.bodySmall,
                         color = NxInk.quiet,
                     )
                 }
@@ -610,7 +611,7 @@ private fun CompactNewsItem(
             val plainText = date == null && wanted == null
             Text(
                 text       = item.title,
-                style      = MaterialTheme.typography.bodySmall,
+                style      = NxType.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color      = NxInk.main,
                 maxLines   = if (plainText) 4 else 2,
@@ -620,7 +621,7 @@ private fun CompactNewsItem(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text  = date,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = NxType.labelSmall,
                     color = NxColor.lead()
                 )
             }
@@ -630,7 +631,7 @@ private fun CompactNewsItem(
         if (opens) {
             Text(
                 text  = "›",
-                style = MaterialTheme.typography.bodyMedium,
+                style = NxType.bodyMedium,
                 color = NxColor.wash(NxInk.quiet, 0.4f)
             )
         }

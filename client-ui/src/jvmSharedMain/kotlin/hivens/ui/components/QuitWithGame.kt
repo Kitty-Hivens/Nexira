@@ -1,8 +1,8 @@
 package hivens.ui.components
 
+import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -71,7 +71,7 @@ fun QuitWithGameHost(
         title = { OnFill(body) { Text(s.text("quitGameTitle"), color = NxInk.main) } },
         text  = {
             OnFill(body) {
-                Text(s.text("quitGameBody", packName.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = NxInk.quiet)
+                Text(s.text("quitGameBody", packName.orEmpty()), style = NxType.bodyMedium, color = NxInk.quiet)
             }
         },
         confirmButton = {
