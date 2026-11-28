@@ -13,6 +13,7 @@ import io.github.vinceglb.filekit.extension
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.source
+import hivens.widget.api.FilePick
 import hivens.widget.api.FileRequest
 import hivens.widget.api.PickedFile
 import hivens.widget.api.WindowKeys
@@ -21,10 +22,12 @@ import kotlinx.io.buffered
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -83,6 +86,17 @@ internal suspend fun pick(owner: FileDialogOwner, request: FileRequest): Result<
         log.error("File picker failed to open", e)
         Result.failure(e)
     }
+}
+
+/**
+ * Answers [request] with what [open] picks, waited for on [scope], the window's own, so the window going takes the
+ * dialog with it and answers empty. The caller's cancellation cancels the wait as well, through [FilePick.onCancel],
+ * which reaches the dialog the way [held] says.
+ */
+internal fun CoroutineScope.answer(request: FilePick, open: suspend (FileRequest) -> Result<List<PickedFile>>) {
+    val job = launch { request.answer(open(request.request)) }
+    job.invokeOnCompletion { cause -> if (cause != null) request.answer(Result.success(emptyList())) }
+    request.onCancel { job.cancel() }
 }
 
 private fun FileRequest.type(): FileKitType =

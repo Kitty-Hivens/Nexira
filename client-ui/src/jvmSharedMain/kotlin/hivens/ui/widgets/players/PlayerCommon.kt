@@ -23,10 +23,11 @@ import hivens.widget.api.FileRequest
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
+import hivens.ui.utils.PickedCopies
 import java.nio.file.Path
-import java.nio.file.Paths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 /**
  * What the player kinds share: the file dialog and the two strings every one of
@@ -57,6 +58,10 @@ internal val AUDIO_EXTENSIONS = listOf(
  * A cancelled dialog reports nothing rather than an empty list: replacing a queue
  * with nothing because somebody pressed Escape is not what the press meant. Where
  * the window offers no dialogs the opener does nothing.
+ *
+ * The queue plays its entries by path, later and after a restart too, so a file
+ * handed over with no path, a phone's, is copied into the audio copies first. What
+ * is picked replaces the queue, so the copies of the picks before it go.
  */
 @Composable
 internal fun rememberAudioFilesPicker(
@@ -66,14 +71,20 @@ internal fun rememberAudioFilesPicker(
     val s = nexiraStrings()
     val title = s.text("audioPickTrack")
     val pick = rememberScopedCommand(WindowKeys.PickFiles)
-    return remember(pick, title, onPicked) {
+    val dataDir: Path = koinInject()
+    val copies = remember(dataDir) { PickedCopies.audio(dataDir) }
+    return remember(pick, title, onPicked, copies) {
         {
             if (pick != null) scope.launch {
                 val request = FileRequest(title = title, extensions = AUDIO_EXTENSIONS, multiple = true)
-                pickFiles(pick, request).getOrNull()
-                    ?.mapNotNull { file -> file.path?.let(Paths::get) }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let(onPicked)
+                val picked = pickFiles(pick, request).getOrNull()?.takeIf { it.isNotEmpty() } ?: return@launch
+                val local = copies.onDisk(picked)
+                if (local.paths.isEmpty()) {
+                    local.discard()
+                    return@launch
+                }
+                onPicked(local.paths)
+                copies.keepOnly(local)
             }
         }
     }

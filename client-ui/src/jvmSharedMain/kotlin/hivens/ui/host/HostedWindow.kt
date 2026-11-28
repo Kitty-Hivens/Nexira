@@ -25,10 +25,10 @@ import hivens.widget.api.rememberChildScope
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.ui.utils.FileDialogOwner
+import hivens.ui.utils.answer
 import hivens.ui.utils.pick
 import hivens.ui.utils.rememberFileDialogOwner
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -103,14 +103,15 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
 
 /**
  * Puts the window's state and its commands on its level, where they live until the level is closed: what [backend]
- * takes, and the file dialogs, which open under [dialogs] and answer on [scope], the window's own.
+ * takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
+ * window goes or the caller stops waiting.
  */
 private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope) {
     val _ = provideSource(WindowKeys.State, flowSource(backend.state))
     backend.commands.forEach { which ->
         val _ = provideCommand(which.key, command { backend.run(which) })
     }
-    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.launch { request.answer(pick(dialogs, request.request)) } })
+    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.answer(request) { pick(dialogs, it) } })
 }
 
 private val WindowCommand.key: CommandKey<Unit>

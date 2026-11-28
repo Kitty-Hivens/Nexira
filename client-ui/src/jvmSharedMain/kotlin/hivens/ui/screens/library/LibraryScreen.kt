@@ -57,6 +57,7 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.Dimens
+import hivens.ui.utils.PickedCopies
 import hivens.widget.api.FileRequest
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WindowKeys
@@ -68,6 +69,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.UUID
@@ -94,6 +96,8 @@ fun LibraryScreen(
     val importService: PackImportService = koinInject()
     val installService: PackInstallService = koinInject()
     val creator: LocalPackCreator = koinInject()
+    val dataDir: Path = koinInject()
+    val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
     val scope = rememberCoroutineScope()
 
     var menuOpen by remember { mutableStateOf(false) }
@@ -160,16 +164,24 @@ fun LibraryScreen(
         val pick = pick ?: return
         scope.launch {
             val request = FileRequest(title = s.text("browseImport"), extensions = listOf("mrpack", "zip"))
-            val picked = pickFiles(pick, request).getOrNull()?.firstOrNull()?.path ?: return@launch
-            val file = Paths.get(picked)
+            val picked = pickFiles(pick, request).getOrNull()?.firstOrNull() ?: return@launch
             // Keyed on the whole path, for the reason a create gets its own key: keyed
             // on the name, a second `pack.mrpack` from another folder, picked while the
             // first was still unpacking, was dropped without a word. The same file
-            // picked twice is still one import.
-            importKey = installService.run(
-                key   = "import:${file.toAbsolutePath().normalize()}",
-                title = file.fileName.toString(),
-            ) { reserve, progress -> importService.import(file, reserve, progress) }
+            // picked twice is still one import. A file with no path, a phone's, has
+            // nothing to know a second pick of it by, so each pick is an import of its own.
+            val key = picked.path?.let { "import:${Paths.get(it).toAbsolutePath().normalize()}" } ?: "import:${UUID.randomUUID()}"
+            // The copy is made inside the import, on the app's scope, so leaving the
+            // Library does not drop it halfway, and it goes once the import is over.
+            importKey = installService.run(key = key, title = picked.name) { reserve, progress ->
+                val local = copies.onDisk(listOf(picked))
+                try {
+                    val file = local.paths.firstOrNull() ?: throw IOException("${picked.name} could not be read")
+                    importService.import(file, reserve, progress)
+                } finally {
+                    local.discard()
+                }
+            }
         }
     }
 
