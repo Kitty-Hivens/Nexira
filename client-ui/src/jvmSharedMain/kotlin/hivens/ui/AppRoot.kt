@@ -21,7 +21,6 @@ import hivens.ui.components.SignOutPrompt
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.layout.DocumentStore
-import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.NavRequests
 import hivens.config.Branding
 import hivens.ui.i18n.nexiraStrings
@@ -181,11 +180,16 @@ fun AppRoot(
     // Names of a module's widgets in the person's language, which the editor panels read.
     val widgetModules = modules?.state?.collectAsState()?.value?.widgetModules.orEmpty()
     val widgetLabels = remember(widgetModules) { WidgetLabels { widgetModules[it] } }
+    // The composition the window draws: the one the document starts on, whatever it is named.
+    // A document that starts on another one makes the level anew, so nothing of the old one
+    // is read under the new name.
+    val name = document.start
+    key(name) {
     // The composition's level, around everything it draws, the editor included.
     ChildLevel(ScopeLevel.Composition) {
     // What the document says of the composition, which the pages module starts it from and
     // the history module keeps its history by for the run.
-    ProvideCompositionFacts(LauncherConfigs.Composition, document)
+    ProvideCompositionFacts(name, document)
     val show = rememberShow()
     val back = rememberScopedCommand(HistoryKeys.Back)
     val forward = rememberScopedCommand(HistoryKeys.Forward)
@@ -242,6 +246,7 @@ fun AppRoot(
           )
 
           AppLayout(
+              composition            = name,
               backgroundSettings     = backgroundSettings,
               customization          = customization,
               onCustomizationChanged = onCustomizationChanged,
@@ -255,4 +260,5 @@ fun AppRoot(
     }
     }
     } // end ChildLevel(Composition)
+    } // end key(name)
 }
