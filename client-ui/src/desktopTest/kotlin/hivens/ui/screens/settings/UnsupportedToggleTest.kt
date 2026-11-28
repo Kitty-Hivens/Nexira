@@ -27,28 +27,26 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * A setting this host cannot act on shows its switch disabled and off, whatever is
- * stored. "Custom title bar" on a phone showed a switch turned on above the line
- * saying it is not supported here.
+ * stored. A switch on a phone showed itself turned on above the line saying it is
+ * not supported here.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class UnsupportedToggleTest {
 
-    // A host that binds no actions supports neither the title bar nor hiding after launch.
+    // A host that binds no actions does not support hiding after launch.
     private val koin = koinApplication { }
 
     @AfterTest fun tearDown() = koin.close()
 
     @Test
     fun `an unsupported setting stored on shows a switch that is disabled and off`() {
-        val form = SettingsFormState(SettingsData(useCustomChrome = true, closeAfterStart = true))
-        assertTrue(form.useCustomChrome && form.closeAfterStart, "the premise: both are stored on")
+        val form = SettingsFormState(SettingsData(closeAfterStart = true))
+        assertTrue(form.closeAfterStart, "the premise: it is stored on")
         val scene = ImageComposeScene(900, 2000, density = Density(1f)) {
             HostKoin(koin) {
                 ShippedLanguageProvider("en") {
@@ -76,32 +74,18 @@ class UnsupportedToggleTest {
                 scene.render()
             }
             val disabled = scene.switches().filter { SemanticsProperties.Disabled in it.config }
-            assertEquals(2, disabled.size, "the title bar and hiding after launch are the unsupported ones")
+            assertEquals(1, disabled.size, "hiding after launch is the unsupported one")
             disabled.forEach { switch ->
                 assertEquals(ToggleableState.Off, switch.config.getOrNull(SemanticsProperties.ToggleableState), "an unsupported switch claims to be on")
             }
-            assertTrue(form.useCustomChrome && form.closeAfterStart, "the stored values are left as they were")
+            assertTrue(form.closeAfterStart, "the stored value is left as it was")
             // The automation hook reads what the screen shows, as every other toggle's does.
             val puppets = PuppetRegistry.snapshot().elements.associateBy { it.id }
-            for (id in listOf("settings.useCustomChrome", "settings.closeAfterStart")) {
-                val toggle = assertNotNull(puppets[id], "no toggle $id")
-                assertEquals(false, toggle.boolValue, "$id reports on under a switch drawn off")
-                assertFalse(toggle.enabled)
-            }
+            val toggle = assertNotNull(puppets["settings.closeAfterStart"], "no toggle settings.closeAfterStart")
+            assertEquals(false, toggle.boolValue, "the toggle reports on under a switch drawn off")
+            assertFalse(toggle.enabled)
         } finally {
             scene.close()
-        }
-    }
-
-    @Test
-    fun `the title bar row blames the window manager only where it is the reason`() {
-        assertNull(customChromeNote(hostSupports = true, ownFrameAllowed = true, systemFrameAsked = false))
-        assertEquals("settingsCustomChromeTiling", customChromeNote(hostSupports = true, ownFrameAllowed = false, systemFrameAsked = false))
-        assertEquals("settingsCustomChromeConfig", customChromeNote(hostSupports = true, ownFrameAllowed = false, systemFrameAsked = true))
-        assertEquals("settingsUnsupportedHere", customChromeNote(hostSupports = false, ownFrameAllowed = false, systemFrameAsked = true))
-        for (tag in listOf("en", "ru", "de", "ja")) {
-            val words = NexiraStrings.shipped(tag)
-            for (key in listOf("settingsCustomChromeTiling", "settingsCustomChromeConfig")) assertNotEquals(key, words.text(key), "$key in $tag")
         }
     }
 

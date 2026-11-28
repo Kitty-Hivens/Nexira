@@ -2,6 +2,7 @@ package hivens.ui.chrome
 
 import hivens.ui.host.allowedBy
 import hivens.ui.host.ownFrameAllowedBy
+import hivens.ui.host.platformCapabilities
 import hivens.widget.api.WindowCapabilities
 import hivens.widget.model.Frame
 import hivens.window.WindowActions
@@ -56,15 +57,33 @@ class WindowCapabilitiesTest {
     }
 
     @Test
-    fun `auto shows the buttons wherever the window manager leaves anything to the frame`() {
-        assertTrue(WindowControlsMode.Auto.resolved(WindowCapabilities.Everything))
-        assertTrue(WindowControlsMode.Auto.resolved(WindowCapabilities.Nothing.copy(minimize = true)))
-        assertFalse(WindowControlsMode.Auto.resolved(WindowCapabilities.Nothing))
+    fun `whether the window wears its own frame is its config and the window manager, read the way the config is`() {
+        for (wm in listOf(true, false)) {
+            assertEquals(wm, ownFrameAllowedBy(Frame(chrome = " None "), wmLeavesFrame = wm), "chrome is read trimmed and in any case")
+            assertFalse(ownFrameAllowedBy(Frame(chrome = "a newer kind"), wmLeavesFrame = wm), "a value this build does not know is the system's")
+            assertFalse(ownFrameAllowedBy(Frame(), wmLeavesFrame = wm), "a config that says nothing asks for the system's")
+        }
+    }
+
+    @Test
+    fun `a window offers no maximise where the toolkit cannot maximise a frame, whatever the window manager allows`() {
+        assertEquals(WindowCapabilities.Everything, platformCapabilities(WindowActions.Everything, maximizeSupported = true))
+        assertEquals(WindowCapabilities.Everything.copy(maximize = false), platformCapabilities(WindowActions.Everything, maximizeSupported = false))
+        assertFalse(allowedBy(Frame(), platformCapabilities(WindowActions.Everything, maximizeSupported = false)).maximize, "and the published state says so")
+        assertEquals(WindowCapabilities.Nothing, platformCapabilities(WindowActions.Nothing, maximizeSupported = true))
+    }
+
+    @Test
+    fun `auto shows the buttons where the window wears its own frame and the window manager leaves anything to it`() {
+        assertTrue(WindowControlsMode.Auto.resolved(WindowCapabilities.Everything, ownFrame = true))
+        assertTrue(WindowControlsMode.Auto.resolved(WindowCapabilities.Nothing.copy(minimize = true), ownFrame = true))
+        assertFalse(WindowControlsMode.Auto.resolved(WindowCapabilities.Nothing, ownFrame = true))
+        assertFalse(WindowControlsMode.Auto.resolved(WindowCapabilities.Everything, ownFrame = false), "beside the system's own buttons")
     }
 
     @Test
     fun `show and hide are the user's word over what the window manager declares`() {
-        assertTrue(WindowControlsMode.Show.resolved(WindowCapabilities.Nothing))
-        assertFalse(WindowControlsMode.Hide.resolved(WindowCapabilities.Everything))
+        assertTrue(WindowControlsMode.Show.resolved(WindowCapabilities.Nothing, ownFrame = false), "a window manager that draws no title bar still gets close")
+        assertFalse(WindowControlsMode.Hide.resolved(WindowCapabilities.Everything, ownFrame = true))
     }
 }

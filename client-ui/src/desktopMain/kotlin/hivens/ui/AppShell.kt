@@ -42,7 +42,6 @@ import hivens.ui.bootstrap.ShellStartup
 import hivens.ui.bootstrap.StartupPolicy
 import hivens.ui.chrome.LocalChromeClose
 import hivens.ui.chrome.LocalComposeWindow
-import hivens.ui.chrome.LocalUseCustomChrome
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
 import hivens.ui.chrome.LocalWindowState
@@ -219,12 +218,6 @@ private fun FrameWindowScope.ShellContent(
     val preferences: PreferenceWriter           = koinInject()
 
     val settings = remember { settingsService.getSettings() }
-
-    // Whether the composition and the person want the launcher's own chrome on the bar. The
-    // window wears its own frame ([ownFrame], decided where it was created) only where the window
-    // manager leaves the frame to it as well. The bar asks this apart, so a close button the person
-    // forced on still shows where the window manager draws no frame at all.
-    val wantsOwnFrame = !frame.systemChrome && settings.useCustomChrome
 
     // The console's own commands, declared in ConsoleCommands. Registered once;
     // the console service is a process singleton. The UI-debug toggle is among
@@ -811,7 +804,6 @@ private fun FrameWindowScope.ShellContent(
                 LocalComposeWindow                       provides window,
                 LocalChromeClose                         provides onCloseChrome,
                 LocalWindowHide                          provides { isWindowVisible = false },
-                LocalUseCustomChrome                     provides wantsOwnFrame,
             ) {
             // Every axis of the look the manager answers, around all the window draws.
             // The shell knows none of them: it wraps what it draws in the one value.

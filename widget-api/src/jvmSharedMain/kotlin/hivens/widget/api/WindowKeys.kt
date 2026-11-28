@@ -27,6 +27,22 @@ object WindowKeys {
     val Close = CommandKey<Unit>("window.close", ScopeLevel.Window)
 
     /**
+     * Moves the window with the press under way, for a frame a module draws: fired from a press on its caption once
+     * the press starts to move, it moves the window until the press is let go. The window manager takes the move over
+     * where it can, with its own snapping, and the window follows the pointer otherwise. A maximised window is
+     * restored under the pointer first. Nothing happens where the window does not allow a move
+     * ([WindowCapabilities.move]).
+     */
+    val Move = CommandKey<Unit>("window.move", ScopeLevel.Window)
+
+    /**
+     * Resizes the window from the [FrameEdge] given with the press under way, the way [Move] moves it, until the press
+     * is let go. Nothing happens where the window does not allow a resize ([WindowCapabilities.resize]) or while it is
+     * maximised.
+     */
+    val Resize = CommandKey<FrameEdge>("window.resize", ScopeLevel.Window)
+
+    /**
      * Asks the person for files or a folder through the system's dialog, owned by this window, so it stands over it and
      * goes when what opened it goes. Fired through [pickFiles].
      */
@@ -57,9 +73,10 @@ object AppWindowKeys {
  * allows cut down to what the window manager lets through. It changes when the system says the window changed, never
  * because a widget asked.
  *
- * [ownFrameAllowed] is whether the window may wear a frame of its own at all: its config asks for no system frame and
- * the window manager leaves the frame to the window. [ownFrame] is whether it does, which the person's own choice of
- * the system's frame can turn down. Both are fixed when the window is created.
+ * [ownFrameAllowed] is whether the window manager leaves the frame to the window, so a config asking for no system
+ * frame would be honoured, whatever this window's config asks. [ownFrame] is whether the window wears its own: its
+ * config asks for no system frame, and that is allowed. Both are fixed when the window is created, so a config changed
+ * since takes hold when the window is made again.
  */
 data class WindowState(
     val width: Int,
@@ -101,6 +118,9 @@ data class WindowCapabilities(
         val Nothing = WindowCapabilities(move = false, resize = false, maximize = false, minimize = false)
     }
 }
+
+/** An edge or a corner of a window, the one [WindowKeys.Resize] pulls. */
+enum class FrameEdge { Top, Bottom, Left, Right, TopLeft, TopRight, BottomLeft, BottomRight }
 
 /**
  * What a widget asks the person to pick: a [directory], or files, [multiple] of them or one, with one of [extensions]

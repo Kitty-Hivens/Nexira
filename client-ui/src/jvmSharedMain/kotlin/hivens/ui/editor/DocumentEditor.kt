@@ -10,6 +10,7 @@ import hivens.pages.api.withScreenContent
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
+import hivens.widget.model.Frame
 import hivens.widget.model.GRID_MAX
 import hivens.widget.model.NodePath
 import hivens.widget.model.Placement
@@ -377,6 +378,19 @@ class DocumentEditor(
 
     /** Gives the slot at [path] back to the record every config shares, dropping what this config held there. */
     fun shareOwn(path: NodePath) = edit { it.shareOwn(path) }
+
+    // ── Frame ────────────────────────────────────────────────────────
+
+    /**
+     * Changes what the composition [composition] asks of its window by [change], from what it is when the edit lands,
+     * as one step of its own. A document without that composition stays as it is. A window keeps the frame it was
+     * made with, so the change takes hold when the window is made again.
+     */
+    fun frame(composition: CompositionName, change: (Frame) -> Frame) = edit { document ->
+        val record = document.compositions[composition] ?: return@edit document
+        val next = change(record.frame)
+        if (next == record.frame) document else document.copy(compositions = document.compositions + (composition to record.copy(frame = next)))
+    }
 
     // ── Presets ──────────────────────────────────────────────────────
 

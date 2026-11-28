@@ -6,7 +6,6 @@ import hivens.ui.diag.CrashDialog
 import hivens.ui.diag.ShellRecovery
 import hivens.widget.api.BootValues
 import hivens.widget.model.Document
-import hivens.widget.model.StandardDocument
 import org.koin.core.module.Module
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
@@ -24,10 +23,10 @@ import javax.swing.SwingUtilities
  *
  *   - [preWindow] is synchronous and cheap: everything that MUST precede
  *     AWT/toolkit init (WM_CLASS reflection, skiko cap, single-instance
- *     gate, log dir) plus a direct [SettingsPeek] of settings.json for the
- *     window-creation-time value (undecorated chrome) that normally lives
- *     behind Koin, and it starts asking the modules compiled in for what
- *     the boot window is drawn and worded in (see [PreBoot.boot]).
+ *     gate, log dir), and it starts asking the modules compiled in for what
+ *     the boot window is drawn and worded in (see [PreBoot.boot]). What the
+ *     window is made with before Koin exists is the document's
+ *     ([PreBoot.document]).
  *   - [completeBoot] is the slow remainder (data move, migration, Koin),
  *     run by hivens.ui.runLauncher on a background thread behind the live
  *     boot-threshold window.
@@ -42,11 +41,14 @@ object GuiBootstrap {
      */
     class PreBoot(
         val core: LauncherBootstrap.PreWindow,
-        val peek: SettingsPeek,
         val crashReporter: AtomicReference<CrashReporter>,
     ) {
-        /** The document the windows are opened from, read before any of them is made, since a frame cannot change later. */
-        val document: Document by lazy { StandardDocument.load() }
+        /**
+         * The document a window is made from before the store exists, as the store would draw it: the person's own
+         * where they have one this build reads, the standard one otherwise. Read as it is on disk each time it is
+         * asked, nothing written, since a window's frame is fixed when it is made.
+         */
+        fun document(): Document = documentOnDisk(core.initialPaths.dataDir)
 
         /**
          * What the modules compiled in answer of their app sources before the host is up, the
@@ -103,9 +105,7 @@ object GuiBootstrap {
         // in the user's language, not just the shell behind it.
         FirstRunDefaults.seed(core.initialPaths.dataDir)
 
-        val peek = SettingsPeek.read(core.initialPaths.dataDir)
-
-        return PreBoot(core, peek, reporter)
+        return PreBoot(core, reporter)
     }
 
     /**

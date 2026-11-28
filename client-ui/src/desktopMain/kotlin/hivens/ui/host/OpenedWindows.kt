@@ -22,11 +22,11 @@ import hivens.ui.ShellLook
 import hivens.ui.ShellLookValues
 import hivens.ui.chrome.LocalChromeClose
 import hivens.ui.chrome.LocalComposeWindow
-import hivens.ui.chrome.LocalUseCustomChrome
-import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
 import hivens.ui.chrome.LocalWindowState
+import hivens.ui.chrome.ProvideDesktopWindowFrame
+import hivens.ui.chrome.WindowResizeHandles
 import hivens.ui.chrome.allows
 import hivens.ui.chrome.minimum
 import hivens.ui.chrome.size
@@ -35,6 +35,7 @@ import hivens.ui.customization.LocalCustomization
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
+import hivens.ui.layout.DocumentStore
 import hivens.ui.read
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -52,18 +53,20 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 
 /**
- * A window for each composition of [document] that [CompositionWindows] has open, beside the main window: the
+ * A window for each composition of the document drawn that [CompositionWindows] has open, beside the main window: the
  * console, say. Each is a window of the application in its own right, so it lives until it is closed or the launcher
  * quits, whatever the main window does meanwhile, and hiding the main window to the tray leaves it open.
  *
  * [koin] is the launcher's graph, which they are drawn inside (see [HostKoin]).
  */
 @Composable
-fun OpenedWindows(document: Document, look: ShellLook, koin: KoinApplication) {
+fun OpenedWindows(look: ShellLook, koin: KoinApplication) {
     // Inside the launcher's graph here rather than by the caller, so no caller can open
     // a window without the graph it injects from.
     HostKoin(koin) {
         val windows: CompositionWindows = koinInject()
+        val store: DocumentStore = koinInject()
+        val document by store.document.collectAsState()
         val open by windows.open.collectAsState()
         open.forEach { name ->
             val composition = document.compositions[name] ?: return@forEach
@@ -99,8 +102,12 @@ fun OwnedCompositionWindows(document: Document, windows: CompositionWindows) {
  * answers of every axis of the look, read off the app level as the main window reads them. A window apart from any
  * composition is drawn beside the main window and takes the words, the face and the customization the main shell
  * decided through [look], and the kernel's locals. One a composition owns is drawn inside it, has a null [look], and
- * takes all of that from where it is drawn. The frame is what the composition asks of the window. Nothing of the main
- * window's frame is offered in it, so a composition that asks for no system frame draws its own.
+ * takes all of that from where it is drawn.
+ *
+ * The frame is what the composition asks of the window when the window is made, and stays that for the window's life:
+ * a frame changed by an edit takes hold when the window is made again. A window that wears its own frame gets the
+ * pieces the main window's does, read off its own published state: the caption buttons and the drag lane for its
+ * widgets to put up, and the resize grips at its edges.
  */
 @Composable
 private fun CompositionWindow(
@@ -111,7 +118,7 @@ private fun CompositionWindow(
     windows: CompositionWindows,
     look: ShellLook?,
 ) {
-    val frame = composition.frame
+    val frame = remember { composition.frame }
     val appLevel: WidgetScope = koinInject()
     val windowState = rememberWindowState(
         placement = if (frame.opensMaximized) WindowPlacement.Maximized else WindowPlacement.Floating,
@@ -120,7 +127,7 @@ private fun CompositionWindow(
     )
     val layers = rememberWindowLayers()
     val close = remember(windows, name) { { windows.close(name) } }
-    val ownFrame = ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame)
+    val ownFrame = remember(frame) { ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame) }
 
     Apart(look) {
         Window(
@@ -178,18 +185,21 @@ private fun CompositionWindow(
                 LocalWindowState           provides windowState,
                 LocalChromeClose           provides close,
                 LocalWindowHide            provides close,
-                LocalUseCustomChrome       provides false,
-                LocalWindowFrame           provides null,
             ) {
                 appLevel.read(ShellLookValues.Look).Provide {
                     HostedWindow(id, owner, backend) {
-                        // Around the theme, as in the main window: the layers belong to the
-                        // window, and a layer takes its theme from where it is opened.
-                        LayerHost(layers, Modifier.fillMaxSize()) {
-                            Themed(look) {
-                                NxSurface(SurfaceKind.Page, Modifier.fillMaxSize(), shape = RectangleShape) {
-                                    CompositionContent(name, composition.start)
+                        // Inside the window's level, which publishes what the frame offers.
+                        ProvideDesktopWindowFrame(window, host, close) {
+                            // Around the theme, as in the main window: the layers belong to the
+                            // window, and a layer takes its theme from where it is opened.
+                            LayerHost(layers, Modifier.fillMaxSize()) {
+                                Themed(look) {
+                                    NxSurface(SurfaceKind.Page, Modifier.fillMaxSize(), shape = RectangleShape) {
+                                        CompositionContent(name, composition.start)
+                                    }
                                 }
+                                // Over the content, as in the main window. They stand down by what the window publishes.
+                                host?.let { WindowResizeHandles(window = window, host = it) }
                             }
                         }
                     }

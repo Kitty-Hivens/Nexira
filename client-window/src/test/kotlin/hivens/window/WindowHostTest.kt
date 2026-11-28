@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.awt.Dimension
 import java.awt.Frame
+import java.awt.Point
 import java.awt.Rectangle
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -60,6 +61,23 @@ class WindowHostTest {
         override val maximizeSupported = true
         override fun setMaximizedBounds(bounds: Rectangle?) {}
         override fun setMinimumSize(size: Dimension) { minimum = size }
+        override val minimumSize: Dimension get() = minimum ?: Dimension(0, 0)
+
+        override var pointer: Point? = Point(0, 0)
+
+        /** What the press under way is heard by, null when nothing follows it. */
+        var press: ((Int, Int) -> Unit)? = null
+
+        override fun followPress(step: (x: Int, y: Int) -> Unit): AutoCloseable {
+            press = step
+            return AutoCloseable { if (press === step) press = null }
+        }
+
+        /** The press moving to ([x], [y]) on the screen, with its button down. */
+        fun drag(x: Int, y: Int) {
+            pointer = Point(x, y)
+            press?.invoke(x, y)
+        }
 
         override fun onStateChanged(listener: (old: Int, new: Int) -> Unit): () -> Unit {
             stateListeners += listener
@@ -97,6 +115,18 @@ class WindowHostTest {
         override val nativeFrame = true
         lateinit var report: (Boolean) -> Unit
         override fun start(report: (Boolean) -> Unit) { this.report = report }
+    }
+
+    /** A window manager that takes the drags it is handed, or turns them all down. */
+    private class DragBackend(private val takes: Boolean) : Backend {
+        override val actions: StateFlow<WindowActions> = MutableStateFlow(WindowActions.Everything)
+        override val captions: CaptionRegions? = null
+        override val nativeFrame = false
+        val moves = ArrayList<Unit>()
+        val resizes = ArrayList<WindowEdge>()
+        override fun start(report: (Boolean) -> Unit) {}
+        override fun beginMove(): Boolean { moves += Unit; return takes }
+        override fun beginResize(edge: WindowEdge): Boolean { resizes += edge; return takes }
     }
 
     private fun host(
@@ -243,6 +273,65 @@ class WindowHostTest {
         host.unmaximizeUnderCursor(pointerX = 960, pointerY = 10)
         assertEquals(Rectangle(960 - 500, 0, 1000, 700), frame.frameBounds)
         assertFalse(host.status.value.maximized)
+    }
+
+    @Test
+    fun `a move the window manager takes is handed to it, and nothing follows the press here`() {
+        val frame = FakeFrame(frameBounds = Rectangle(100, 100, 800, 600))
+        val backend = DragBackend(takes = true)
+        val host = host(frame, backend)
+        host.moveWithPress()
+        assertEquals(1, backend.moves.size)
+        assertEquals(null, frame.press)
+    }
+
+    @Test
+    fun `a move the window manager turns down follows the press by hand until it ends`() {
+        val frame = FakeFrame(frameBounds = Rectangle(100, 100, 800, 600)).apply { pointer = Point(300, 110) }
+        val host = host(frame, DragBackend(takes = false))
+        host.moveWithPress()
+        frame.drag(350, 140)
+        assertEquals(Rectangle(150, 130, 800, 600), frame.frameBounds)
+        host.close()
+        assertEquals(null, frame.press, "a window that goes takes its follow with it")
+    }
+
+    @Test
+    fun `moving a maximised window restores it under the pointer first, then hands the rest over`() {
+        val frame = FakeFrame(state = Frame.MAXIMIZED_BOTH).apply { pointer = Point(960, 10) }
+        val backend = DragBackend(takes = true)
+        val host = host(frame, backend, firstRestore = Rectangle(200, 100, 1000, 700))
+        host.moveWithPress()
+        assertEquals(0, backend.moves.size, "a maximised window is not handed over before it is restored")
+        frame.drag(960, 12)
+        assertFalse(host.status.value.maximized)
+        assertEquals(Rectangle(960 - 500, 0, 1000, 700), frame.frameBounds)
+        frame.drag(970, 20)
+        assertEquals(1, backend.moves.size)
+        assertEquals(null, frame.press)
+    }
+
+    @Test
+    fun `a resize the window manager turns down follows the press by hand and stops at the minimum`() {
+        val frame = FakeFrame(frameBounds = Rectangle(100, 100, 800, 600)).apply { pointer = Point(900, 400); minimum = Dimension(400, 300) }
+        val backend = DragBackend(takes = false)
+        val host = host(frame, backend)
+        host.resizeWithPress(WindowEdge.E)
+        assertEquals(listOf(WindowEdge.E), backend.resizes)
+        frame.drag(950, 420)
+        assertEquals(Rectangle(100, 100, 850, 600), frame.frameBounds)
+        frame.drag(100, 420)
+        assertEquals(Rectangle(100, 100, 400, 600), frame.frameBounds)
+    }
+
+    @Test
+    fun `a maximised window is not resized`() {
+        val frame = FakeFrame(state = Frame.MAXIMIZED_BOTH)
+        val backend = DragBackend(takes = true)
+        val host = host(frame, backend)
+        host.resizeWithPress(WindowEdge.SE)
+        assertEquals(emptyList(), backend.resizes)
+        assertEquals(null, frame.press)
     }
 
     @Test

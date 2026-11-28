@@ -24,16 +24,13 @@ class SettingsFormStateTest {
         )
     }
 
+    // Whose frame the window wears is the interface document's. The old switch stays in the file for an older build,
+    // and a save from the settings screen keeps whatever it holds.
     @Test
-    fun `custom chrome seeds from settings and round-trips through mergeInto`() {
+    fun `a save keeps the old title bar switch as the file holds it`() {
         val form = SettingsFormState(SettingsData())
-        assertTrue(form.useCustomChrome, "custom chrome seeds ON")
-
-        form.useCustomChrome = false
-        assertFalse(form.mergeInto(SettingsData()).useCustomChrome)
-
-        form.useCustomChrome = true
-        assertTrue(form.mergeInto(SettingsData(useCustomChrome = false)).useCustomChrome)
+        assertFalse(form.mergeInto(SettingsData(useCustomChrome = false)).useCustomChrome)
+        assertTrue(form.mergeInto(SettingsData(useCustomChrome = true)).useCustomChrome)
     }
 
     @Test

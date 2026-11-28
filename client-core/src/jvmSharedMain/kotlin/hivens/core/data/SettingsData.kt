@@ -64,12 +64,9 @@ data class SettingsData(
      */
     val themeMode: String = "System",
     /**
-     * Replace the OS title bar with the in-app top bar (undecorated window +
-     * custom caption buttons / drag / resize). On by default. Escape hatch: if a
-     * window manager -- or a future native-Wayland JVM, where client-side window
-     * control differs from today's XWayland path -- misbehaves with the custom
-     * chrome, turning this off restores the OS-decorated window. Applies at the
-     * next launch, since `undecorated` is fixed when the window is created.
+     * The old switch between the in-app title bar and the system's. Nothing reads it now: whose frame a window wears
+     * is the window's config in the interface document, which the editor changes. Kept as a field so a save of this
+     * file carries what an older build reads.
      */
     val useCustomChrome: Boolean = true,
     /**

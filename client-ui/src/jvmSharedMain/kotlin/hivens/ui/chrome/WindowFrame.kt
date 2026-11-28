@@ -5,12 +5,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * What the top bar needs of the window it sits in, when the app draws the window's
- * frame itself.
- *
- * A desktop window is undecorated, so the bar carries the caption buttons and is the
- * lane the window is dragged by. A phone, and a freeform window on a phone, has its
- * frame drawn by the system, so there is nothing to carry and no frame here.
+ * The pieces a desktop host draws a window's own frame with: its caption buttons, and
+ * the drag lane, which on Windows tells the system's frame where the caption is
+ * rather than moving the window itself. Whether the window wears its own frame is
+ * not here: that is [hivens.widget.api.WindowState.ownFrame], which a reader asks
+ * before it puts any of these up. A phone, and a freeform window on a phone, has its
+ * frame drawn by the system, so there are no pieces to draw and no frame here.
  */
 interface WindowFrame {
     /** Moves between maximised and restored. */
@@ -30,14 +30,5 @@ interface WindowFrame {
     fun Modifier.dragExclusion(): Modifier = this
 }
 
-/** The window's frame, or null where the system owns it. */
+/** The host's frame pieces for the window drawn in, or null where the host has none to offer. */
 val LocalWindowFrame = staticCompositionLocalOf<WindowFrame?> { null }
-
-/**
- * Whether the in-app top bar replaces the OS chrome (undecorated window). Mirrors
- * SettingsData.useCustomChrome, provided from AppShell. When false the OS title
- * bar is shown, so the bar's caption buttons / window-drag must stand down (the
- * OS handles minimize/maximize/close/move). The breadcrumb still renders -- it is
- * app content, not window chrome. Default true (the breadcrumb-only widget preview).
- */
-val LocalUseCustomChrome = staticCompositionLocalOf { true }

@@ -109,17 +109,23 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
 private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope) {
     val _ = provideSource(WindowKeys.State, flowSource(backend.state))
     backend.commands.forEach { which ->
-        val _ = provideCommand(which.key, command { backend.run(which) })
+        val _ = when (which) {
+            WindowCommand.Resize -> provideCommand(WindowKeys.Resize, command { edge -> backend.resize(edge) })
+            else -> provideCommand(which.key, command { backend.run(which) })
+        }
     }
     val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.answer(request) { pick(dialogs, it) } })
 }
 
+/** The key of a command that carries nothing. [WindowCommand.Resize] carries its edge and is provided apart. */
 private val WindowCommand.key: CommandKey<Unit>
     get() = when (this) {
         WindowCommand.Maximize -> WindowKeys.Maximize
         WindowCommand.Minimize -> WindowKeys.Minimize
         WindowCommand.Restore -> WindowKeys.Restore
         WindowCommand.Close -> WindowKeys.Close
+        WindowCommand.Move -> WindowKeys.Move
+        WindowCommand.Resize -> error("the resize carries its edge")
     }
 
 /**

@@ -45,8 +45,8 @@ private fun stateOf(info: WindowInfo, density: Float, frame: Frame) = WindowStat
     minimized = false,
     focused = info.isWindowFocused,
     allowed = allowedBy(frame, WindowCapabilities.Nothing),
-    ownFrame = false,
-    ownFrameAllowed = ownFrameAllowedBy(frame, wmLeavesFrame = false),
+    ownFrame = ownFrameAllowedBy(frame, wmLeavesFrame = false),
+    ownFrameAllowed = false,
 )
 
 private class ActivityWindow(initial: WindowState) : WindowBackend {

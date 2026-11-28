@@ -153,6 +153,20 @@ public final class hivens/widget/api/FileRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class hivens/widget/api/FrameEdge : java/lang/Enum {
+	public static final field Bottom Lhivens/widget/api/FrameEdge;
+	public static final field BottomLeft Lhivens/widget/api/FrameEdge;
+	public static final field BottomRight Lhivens/widget/api/FrameEdge;
+	public static final field Left Lhivens/widget/api/FrameEdge;
+	public static final field Right Lhivens/widget/api/FrameEdge;
+	public static final field Top Lhivens/widget/api/FrameEdge;
+	public static final field TopLeft Lhivens/widget/api/FrameEdge;
+	public static final field TopRight Lhivens/widget/api/FrameEdge;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/widget/api/FrameEdge;
+	public static fun values ()[Lhivens/widget/api/FrameEdge;
+}
+
 public final class hivens/widget/api/GridGeometry {
 	public static final field $stable I
 	public fun <init> (FFIZ)V
@@ -1010,7 +1024,9 @@ public final class hivens/widget/api/WindowKeys {
 	public final fun getClose ()Lhivens/widget/model/CommandKey;
 	public final fun getMaximize ()Lhivens/widget/model/CommandKey;
 	public final fun getMinimize ()Lhivens/widget/model/CommandKey;
+	public final fun getMove ()Lhivens/widget/model/CommandKey;
 	public final fun getPickFiles ()Lhivens/widget/model/CommandKey;
+	public final fun getResize ()Lhivens/widget/model/CommandKey;
 	public final fun getRestore ()Lhivens/widget/model/CommandKey;
 	public final fun getState ()Lhivens/widget/model/SourceKey;
 }

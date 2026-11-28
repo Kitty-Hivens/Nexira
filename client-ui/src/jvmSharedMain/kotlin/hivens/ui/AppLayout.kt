@@ -142,11 +142,10 @@ fun AppLayout(
 @Composable
 internal fun ProvideComposition(config: ConfigId, content: @Composable () -> Unit) {
     val store: DocumentStore = koinInject()
-    // Read as it is when a window is asked for, so a document changed by an edit does not
-    // make the windows anew and close the ones open.
-    val document by rememberUpdatedState(store.document.collectAsState().value)
-    // The composition the launcher starts in has its window already.
-    val owned = remember { CompositionWindows { it in document.compositions && it != document.start } }
+    val document by store.document.collectAsState()
+    // The document is read as it is when a window is asked for, so a document changed by an edit does not make the
+    // windows anew and close the ones open.
+    val owned = remember(store) { CompositionWindows { store.document.value } }
     val openOwned by owned.open.collectAsState()
     ProvideScoped(CompositionKeys.Config, config) {
     ProvideWhere(config) {

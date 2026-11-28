@@ -23,6 +23,7 @@ import hivens.widget.api.SourceFactory
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.TakenWords
 import hivens.widget.model.CommandKey
+import hivens.widget.model.Document
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 import hivens.widget.model.StandardDocument
@@ -77,11 +78,14 @@ fun answeredLater(answer: () -> BootValues): CompletableFuture<BootValues> =
     }
 
 /**
- * The modules the document names, decided the way the shell decides it once it is up: the person's own
- * document where it is one this build reads, the standard document otherwise. Nothing is written.
+ * The document drawn, read off [dataDir] the way the store reads it, for what has to know it before the store exists:
+ * the person's own document where it is one this build reads, the standard document otherwise. Nothing is written.
  */
-internal fun documentModules(dataDir: Path): Set<String> =
-    DocumentStore.peek(dataDir.resolve(Storage.INTERFACE_FILE)) { StandardDocument.load() }.modules.toSet()
+fun documentOnDisk(dataDir: Path): Document =
+    DocumentStore.peek(dataDir.resolve(Storage.INTERFACE_FILE)) { StandardDocument.load() }
+
+/** The modules the document names, decided the way the shell decides it once it is up (see [documentOnDisk]). */
+internal fun documentModules(dataDir: Path): Set<String> = documentOnDisk(dataDir).modules.toSet()
 
 /**
  * What [module] answers, held to what it declares, or nothing where it is not in [brought] or it answers
