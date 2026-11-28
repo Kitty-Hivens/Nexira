@@ -12,6 +12,7 @@ import hivens.catalogue.api.packTargetKey
 import hivens.core.api.interfaces.IPackRepository
 import hivens.i18n.api.Strings
 import hivens.packs.api.PackPages
+import hivens.ui.host.HostWords
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.navigation.LauncherScreens
 import hivens.widget.api.rememberScopedSource
@@ -68,10 +69,13 @@ fun rememberCrumbLabel(entry: HistoryEntry): String {
         LauncherScreens.Pack -> installedCrumb(PackPages.Pack.read(entry.opened).orEmpty())
         LauncherScreens.CataloguePack -> CataloguePages.Pack.read(entry.opened)?.let { catalogueCrumb(it.origin, it.packId) }.orEmpty()
         LauncherScreens.Project -> CataloguePages.Project.read(entry.opened)?.let { modCrumb(it) }.orEmpty()
-        // Read live, so a rename in the editor relabels the crumb at once. A screen
-        // deleted while it was open says so rather than naming nothing.
-        else -> rememberScopedSource(PagesKeys.Screens).valueOrNull()?.firstOrNull { it.id == entry.screen && it.owner == null }
-            ?.title?.ifBlank { null } ?: s.text("screenMissing")
+        // A screen a module brought, in that module's own words. One whose module went
+        // while it was open says so rather than naming nothing.
+        else -> {
+            val words: HostWords = koinInject()
+            rememberScopedSource(PagesKeys.Screens).valueOrNull()?.firstOrNull { it.id == entry.screen }
+                ?.let { words.strings(it.owner).text(it.title) }?.ifBlank { null } ?: s.text("screenMissing")
+        }
     }
 }
 

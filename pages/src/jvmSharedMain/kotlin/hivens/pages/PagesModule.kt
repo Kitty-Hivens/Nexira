@@ -5,9 +5,7 @@
 package hivens.pages
 
 import hivens.look.motion.api.MotionApi
-import hivens.pages.api.MadeScreen
 import hivens.pages.api.PagesApi
-import hivens.pages.api.PagesHostProps
 import hivens.pages.api.pagesHost
 import hivens.pages.api.pagesHostProps
 import hivens.pages.api.PagesKeys
@@ -61,7 +59,7 @@ object PagesModule : CompiledModule {
     private const val NAME = "pages.name"
 }
 
-/** [PagesKeys.Screens] and [PagesKeys.Start], per composition, from the screens contributed and the composition's host. */
+/** [PagesKeys.Screens] and [PagesKeys.Start], per composition: the screens contributed, and the one the composition's host starts on. */
 object PagesKeysContribution : KeyContribution {
     override val id: String = "pages.keys"
     override val label: String = "Pages"
@@ -69,9 +67,8 @@ object PagesKeysContribution : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.source(PagesKeys.Screens, sample = { emptyList() }) { composition ->
             val taken = composition.hostServices.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
-            val record = composition.record()
-            val screens = combine(taken, record) { all, own -> screensOf(all.ofKind(), own?.pagesHost()) }
-            flowSource(screens.stateIn(composition.coroutineScope, SharingStarted.Eagerly, screensOf(taken.value.ofKind(), record.value?.pagesHost())))
+            val screens = taken.map { all -> screensOf(all.ofKind()) }
+            flowSource(screens.stateIn(composition.coroutineScope, SharingStarted.Eagerly, screensOf(taken.value.ofKind())))
         }
         keys.source(PagesKeys.Start, sample = { null }) { composition ->
             val screens = composition.find(PagesKeys.Screens)?.state ?: MutableStateFlow(emptyList())
@@ -87,23 +84,11 @@ private fun LevelContext.record(): StateFlow<Composition?> =
     find(CompositionKeys.Record)?.state?.let { flow -> flow.map { it }.stateIn(coroutineScope, SharingStarted.Eagerly, flow.value) }
         ?: MutableStateFlow(null)
 
-/**
- * The screens the modules brought, each once, the first to bring an id keeping it, under what the person called them
- * in [host] where they did.
- */
-internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>, host: WidgetInstance?): List<ScreenView> {
-    val named = (host?.pagesHostProps() ?: PagesHostProps()).named.associateBy(MadeScreen::id)
-    return contributed.distinctBy { it.item.id }.map { taken ->
-        val own = named[taken.item.id]
-        ScreenView(
-            id    = ScreenId(taken.item.id),
-            title = own?.title?.ifBlank { null } ?: taken.item.label,
-            owner = if (own?.title.isNullOrBlank()) taken.moduleId else null,
-            icon  = own?.icon?.ifBlank { null } ?: taken.item.icon,
-            kind  = taken.item.kind,
-        )
+/** The screens the modules brought, each once, the first to bring an id keeping it. */
+internal fun screensOf(contributed: List<TakenContribution<ScreenContribution>>): List<ScreenView> =
+    contributed.distinctBy { it.item.id }.map { taken ->
+        ScreenView(id = ScreenId(taken.item.id), title = taken.item.label, owner = taken.moduleId, icon = taken.item.icon, kind = taken.item.kind)
     }
-}
 
 /** The screen [host] starts on where it names one there is, or the first of [screens]. */
 internal fun startOf(screens: List<ScreenView>, host: WidgetInstance?): ScreenId? {

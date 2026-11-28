@@ -4,12 +4,11 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 
 /**
- * The icons a made screen can wear, by the name its record stores.
+ * The icons a link to a screen can wear on the rail, by the name the module that brought the screen gives.
  *
- * A name and not a codepoint, so the record survives the icon font being
- * regenerated, and a short closed list rather than all hundred glyphs, most of
- * which are arrows and checkboxes that mean something else on a rail. A name this
- * build does not know draws [DEFAULT].
+ * A name and not a codepoint, so it survives the icon font being regenerated, and a short closed list rather than all
+ * hundred glyphs, most of which are arrows and checkboxes that mean something else on a rail. A name this build does
+ * not know draws [DEFAULT].
  */
 internal object ScreenIcons {
     const val DEFAULT = "dashboard"

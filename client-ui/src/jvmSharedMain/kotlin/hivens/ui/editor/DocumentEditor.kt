@@ -7,7 +7,6 @@ import hivens.pages.api.ScreenId
 import hivens.pages.api.pagesHost
 import hivens.pages.api.screenContent
 import hivens.pages.api.withScreenContent
-import hivens.pages.api.withScreenNamed
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
@@ -379,15 +378,6 @@ class DocumentEditor(
     /** Gives the slot at [path] back to the record every config shares, dropping what this config held there. */
     fun shareOwn(path: NodePath) = edit { it.shareOwn(path) }
 
-    // ── Screens ──────────────────────────────────────────────────────
-
-    /**
-     * Renames a screen or changes its icon. Null leaves that half as it is, blank puts back what the screen has without
-     * the person. Typing a name is one step.
-     */
-    fun updateScreen(composition: CompositionName, id: ScreenId, title: String? = null, icon: String? = null) =
-        edit("screen:${id.value}") { d -> d.withScreenNamed(composition, id, title, icon) }
-
     // ── Presets ──────────────────────────────────────────────────────
 
     /**
@@ -405,10 +395,9 @@ class DocumentEditor(
 
     // ── Resets ───────────────────────────────────────────────────────
 
-    /** Puts the screen [id] back as [standard] has it: what the host holds for it, its name and its icon. */
+    /** Puts the screen [id] back as [standard] has it: what the host holds for it. */
     fun resetScreen(composition: CompositionName, id: ScreenId, standard: Document) = edit { d ->
-        val shipped = standard.compositions[composition]?.pagesHost()?.screenContent(id)
-        d.withScreenContent(composition, id, shipped).withScreenNamed(composition, id, title = "", icon = "")
+        d.withScreenContent(composition, id, standard.compositions[composition]?.pagesHost()?.screenContent(id))
     }
 
     /**

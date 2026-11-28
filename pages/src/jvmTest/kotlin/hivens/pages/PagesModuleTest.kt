@@ -1,6 +1,5 @@
 package hivens.pages
 
-import hivens.pages.api.MadeScreen
 import hivens.pages.api.PagesHost
 import hivens.pages.api.PagesHostProps
 import hivens.pages.api.ScreenContribution
@@ -11,14 +10,13 @@ import hivens.widget.api.TakenContribution
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The screens a composition can show and the one it starts on: what the modules brought, each id once, under what the
- * person called them in the host's record.
+ * The screens a composition can show and the one it starts on: what the modules brought, each id once, and the one the
+ * host's record names to start on.
  */
 class PagesModuleTest {
 
@@ -36,26 +34,19 @@ class PagesModuleTest {
                 ScreenView(ScreenId("home"), "home.label", owner = "launcher", icon = "home", kind = WidgetKind("screen.home")),
                 ScreenView(ScreenId("library"), "library.label", owner = "launcher", kind = WidgetKind("screen.library")),
             ),
-            screensOf(contributed, host = null),
+            screensOf(contributed),
         )
     }
 
     @Test
-    fun `a screen the person renamed goes by their name and icon, and is no module's to name`() {
-        val renamed = screensOf(contributed, host(PagesHostProps(named = listOf(MadeScreen("home", "Start", "star"), MadeScreen("library", icon = "book")))))
-        assertEquals(ScreenView(ScreenId("home"), "Start", owner = null, icon = "star", kind = WidgetKind("screen.home")), renamed[0])
-        assertEquals(ScreenView(ScreenId("library"), "library.label", owner = "launcher", icon = "book", kind = WidgetKind("screen.library")), renamed[1], "only the icon is theirs")
-    }
-
-    @Test
-    fun `a record that cannot be read is no record`() {
-        val broken = WidgetInstance(PagesHost.KIND, "host", props = JsonObject(mapOf("named" to JsonPrimitive("not a list"))))
-        assertEquals(screensOf(contributed, host = null), screensOf(contributed, broken))
+    fun `a host record that cannot be read starts on the first screen`() {
+        val broken = WidgetInstance(PagesHost.KIND, "host", props = JsonObject(mapOf("start" to JsonObject(emptyMap()))))
+        assertEquals(ScreenId("home"), startOf(screensOf(contributed), broken))
     }
 
     @Test
     fun `the start is the screen the host names where there is one, else the first`() {
-        val screens = screensOf(contributed, host = null)
+        val screens = screensOf(contributed)
         assertEquals(ScreenId("library"), startOf(screens, host(PagesHostProps(start = "library"))))
         assertEquals(ScreenId("home"), startOf(screens, host(PagesHostProps(start = "gone"))))
         assertEquals(ScreenId("home"), startOf(screens, host = null))

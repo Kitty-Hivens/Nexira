@@ -4,7 +4,6 @@ import hivens.i18n.api.Strings
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.PagesHost
 import hivens.pages.api.ScreenId
-import hivens.pages.api.ScreenView
 import hivens.ui.chrome.staticCrumbLabel
 import hivens.ui.navigation.LauncherScreens
 import hivens.widget.model.Document
@@ -51,13 +50,11 @@ private fun Document.containerOf(path: NodePath): WidgetInstance? {
 }
 
 /**
- * What a screen of the launcher is called where a widget says where it shows: the name a person gave it, made or
- * renamed, else what the top bar calls it, the pages that open one thing by the kind of thing they open. An id no
- * screen has is shown as itself.
+ * What a screen of the launcher is called where a widget says where it shows: what the top bar calls it, the pages that
+ * open one thing by the kind of thing they open. An id no screen has is shown as itself.
  */
-fun placeLabel(id: String, screens: List<ScreenView>, s: Strings): String {
+fun placeLabel(id: String, s: Strings): String {
     val screen = ScreenId(id)
-    screens.firstOrNull { it.id == screen && it.owner == null }?.title?.takeIf { it.isNotBlank() }?.let { return it }
     return when (screen) {
         LauncherScreens.Pack -> s.text("configPack")
         LauncherScreens.CataloguePack -> s.text("configCataloguePack")
