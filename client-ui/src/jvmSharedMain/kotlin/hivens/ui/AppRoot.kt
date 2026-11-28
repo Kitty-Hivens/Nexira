@@ -28,7 +28,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import okhttp3.Call
 import hivens.ui.widgets.modules.LocalWidgetLabels
-import hivens.ui.widgets.modules.ScreenEffectHost
 import hivens.ui.widgets.modules.WidgetLabels
 import hivens.ui.widgets.modules.WidgetModules
 import org.koin.compose.getKoin
@@ -119,11 +118,7 @@ fun AppRoot(
         )
     }
 
-    // What the person switched on to look through, if a module brought it. Read where the shell does,
-    // so an effect switched on or a module switched off takes hold on the next frame.
     val modules = getKoin().getOrNull<WidgetModules>()
-    val effects = modules?.state?.collectAsState()?.value?.effects.orEmpty()
-    val effectSettings = modules?.settings?.collectAsState()?.value.orEmpty()
     // Names of a module's widgets in the person's language, which the editor panels read.
     val widgetModules = modules?.state?.collectAsState()?.value?.widgetModules.orEmpty()
     val widgetLabels = remember(widgetModules) { WidgetLabels { widgetModules[it] } }
@@ -144,19 +139,13 @@ fun AppRoot(
         navRequests.requests.collect { show(it) }
     }
     CompositionLocalProvider(LocalWidgetLabels provides widgetLabels) {
-    ScreenEffectHost(
-        effects  = effects,
-        settings = effectSettings,
-    ) {
         Box(Modifier.fillMaxSize()) {
           AppLayout(
               composition            = name,
               customization          = customization,
               onCustomizationChanged = onCustomizationChanged,
           )
-
         }
-    }
     }
     } // end ChildLevel(Composition)
     } // end key(name)

@@ -119,6 +119,8 @@ class WidgetRegistryConsistencyTest {
             // the wallpaper on the composition's first plane, and the layout the rest stands in over it
             "backdrop.wallpaper",
             "container.fill",
+            // what the person switched on to look through, drawn over what stands in it
+            "effects.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
             "notifications.stack",
             "account.signout.prompt",
