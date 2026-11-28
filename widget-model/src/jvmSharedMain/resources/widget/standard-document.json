@@ -1030,6 +1030,30 @@
                                 }
                             ]
                         }
+                    },
+                    {
+                        "kind": "notifications.stack",
+                        "instance_id": "notifications-stack-default"
+                    },
+                    {
+                        "kind": "account.signout.prompt",
+                        "instance_id": "account-signout-prompt-default"
+                    },
+                    {
+                        "kind": "account.twofactor.prompt",
+                        "instance_id": "account-twofactor-prompt-default"
+                    },
+                    {
+                        "kind": "net.certificate.prompt",
+                        "instance_id": "net-certificate-prompt-default"
+                    },
+                    {
+                        "kind": "update.manager",
+                        "instance_id": "update-manager-default"
+                    },
+                    {
+                        "kind": "legacy.retired.clients",
+                        "instance_id": "legacy-retired-clients-default"
                     }
                 ],
                 "flow": null

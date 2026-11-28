@@ -17,7 +17,6 @@ import coil3.SingletonImageLoader
 import hivens.themes.api.ThemeInputs
 import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundSettings
-import hivens.ui.components.SignOutPrompt
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.layout.DocumentStore
@@ -27,7 +26,6 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.notifications.Kind
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.notifications.Severity
-import hivens.ui.notifications.render.NotificationStack
 import hivens.ui.pictures.PictureRechecks
 import hivens.ui.pictures.WarmLibrary
 import hivens.ui.pictures.pictureLoader
@@ -237,10 +235,6 @@ fun AppRoot(
               onCustomizationChanged = onCustomizationChanged,
           )
 
-          NotificationStack()
-
-          // The window's open sign-out question, asked by whichever widget offered it.
-          SignOutPrompt()
         }
     }
     }

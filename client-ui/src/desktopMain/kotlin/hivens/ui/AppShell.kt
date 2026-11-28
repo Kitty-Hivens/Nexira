@@ -51,7 +51,6 @@ import hivens.ui.chrome.minimum
 import hivens.ui.chrome.size
 import hivens.ui.components.QuitGate
 import hivens.ui.components.QuitWithGameHost
-import hivens.ui.components.UpdateManager
 import hivens.ui.console.ConsoleCommands
 import hivens.ui.customization.CustomizationManager
 import hivens.ui.customization.LocalCustomization
@@ -797,7 +796,6 @@ private fun FrameWindowScope.ShellContent(
                             preferences.write("the customization") { customizationManager.save(newCustomization) }
                         },
                     )
-                    UpdateManager()
                 }
                 } // end ThemeRevealHost
             }
@@ -806,17 +804,9 @@ private fun FrameWindowScope.ShellContent(
             // Inert unless a non-release build has the master toggle on.
             NxTheme(interfaceText = interfaceText) {
                 DebugOverlay(debugOverlay)
-                // Inside the theme on purpose: the prompts are dialogs on the window's
-                // layers, which take their composition locals from where they are
-                // opened, and one opened outside the theme finds none and takes the
-                // shell down.
-                hivens.ui.components.TwoFactorPromptHost()
-                // Whatever read the host -- the news, a login -- parks its refused
-                // certificate here for the user to answer once.
-                hivens.ui.components.CertificatePromptHost()
-                // What the retired server path left on disk, when the player asks
-                // the reminder to show them.
-                hivens.ui.legacy.RetiredClientsHost()
+                // Inside the theme on purpose: the question is a dialog on the window's
+                // layers, which takes its composition locals from where it is opened,
+                // and one opened outside the theme finds none and takes the shell down.
                 // The question a quit asks when a game is running. Both answers record
                 // the session before the process goes; stopping waits for the game's
                 // own shutdown, bounded so a game that will not go cannot hold the
