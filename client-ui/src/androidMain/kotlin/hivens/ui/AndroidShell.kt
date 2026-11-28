@@ -44,7 +44,6 @@ import hivens.ui.bootstrap.ShellStartup
 import hivens.ui.bootstrap.StartupPolicy
 import hivens.ui.chrome.EscapeAsBack
 import hivens.ui.chrome.LocalRightRailSheet
-import hivens.ui.chrome.LocalUseCustomChrome
 import hivens.ui.chrome.ShellChord
 import hivens.ui.chrome.keepsFocus
 import hivens.ui.chrome.resolveShellChord
@@ -69,6 +68,7 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.layers.Layer
 import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
+import hivens.ui.layout.DocumentStore
 import hivens.ui.logic.LaunchLogCollector
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -83,7 +83,6 @@ import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalSlotChromeModifier
 import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetScope
-import hivens.widget.model.Document
 import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +132,10 @@ private fun AndroidShellContent() {
     val shellSignals: ShellSignals = koinInject()
     val windows: CompositionWindows = koinInject()
     val openWindows by windows.open.collectAsState()
-    val document: Document = koinInject()
+    // The document drawn, the person's own where they have one: what the Activity's window and the compositions shown
+    // over it are read from.
+    val store: DocumentStore = koinInject()
+    val document by store.document.collectAsState()
 
     val settings = remember { settingsService.getSettings() }
 
@@ -209,7 +211,6 @@ private fun AndroidShellContent() {
             LocalCustomization provides customization,
             LocalWidgetDecorator provides IdentityWidgetDecorator,
             LocalSlotChromeModifier provides IdentitySlotChromeModifier,
-            LocalUseCustomChrome provides false,
             LocalRightRailSheet provides true,
         ) {
           // Every axis of the look the manager answers, around all the window draws.

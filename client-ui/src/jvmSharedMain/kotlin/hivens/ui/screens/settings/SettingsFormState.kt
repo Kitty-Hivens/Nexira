@@ -31,7 +31,6 @@ import hivens.core.data.SettingsData
 @Stable
 internal class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
-    var useCustomChrome        by mutableStateOf(initial.useCustomChrome)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
     var mandatoryUpdates       by mutableStateOf(initial.mandatoryUpdatesEnabled)
     var autoUpdatePacks        by mutableStateOf(initial.autoUpdatePacks)
@@ -64,7 +63,6 @@ internal class SettingsFormState(initial: SettingsData) {
         val normalisedMimic = if (mimicOverrideEnabled) mimicVersionText.trim().ifBlank { null } else null
         return current.copy(
             closeAfterStart             = closeAfterStart,
-            useCustomChrome             = useCustomChrome,
             isOfflineMode               = isOfflineMode,
             mandatoryUpdatesEnabled     = mandatoryUpdates,
             autoUpdatePacks             = autoUpdatePacks,

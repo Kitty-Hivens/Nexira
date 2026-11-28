@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,6 +95,7 @@ import hivens.ui.layers.layerTrigger
 import hivens.ui.layout.DocumentStore
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
+import hivens.ui.platform.rememberHostActions
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -123,10 +125,14 @@ import hivens.widget.api.WidgetDecorator
 import hivens.widget.api.WidgetDescriptor
 import hivens.pages.api.ScreenId
 import hivens.widget.api.SystemKeys
+import hivens.widget.api.WindowKeys
 import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
+import hivens.widget.model.Frame
 import hivens.widget.model.NodePath
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
@@ -192,6 +198,9 @@ fun EditorSurfaceHost(
     var resetAllConfirm by remember { mutableStateOf(false) }
     var standardConfirm by remember { mutableStateOf(false) }
     var resetMenuOpen by remember { mutableStateOf(false) }
+    var windowMenuOpen by remember { mutableStateOf(false) }
+    // Only a host that makes windows of its own has a frame for the window to wear.
+    val framesWindows = rememberHostActions().customChromeSupported
 
     val selectedSlotState = remember { mutableStateOf<NodePath?>(null) }
     var selectedSlotRect by remember { mutableStateOf<Rect?>(null) }
@@ -232,6 +241,7 @@ fun EditorSurfaceHost(
             standardConfirm = false
             modulesPanelOpen = false
             presetsOpen = false
+            windowMenuOpen = false
             focus.hovered = null
             focus.touched = null
         }
@@ -549,6 +559,14 @@ fun EditorSurfaceHost(
                 onResetAll         = { resetAllConfirm = true },
                 ownDocument        = store.own.collectAsState().value,
                 onBackToStandard   = { standardConfirm = true },
+                windowFrame        = if (!framesWindows || composition !in document.compositions) null else {
+                    WindowFrameChoice(
+                        ownTitleBar = document.compositions[composition]?.frame?.systemChrome == false,
+                        menuOpen    = windowMenuOpen,
+                        onMenu      = { windowMenuOpen = it },
+                        onChoose    = { own -> editor.frame(composition) { it.copy(chrome = if (own) Frame.NONE else Frame.SYSTEM) } },
+                    )
+                },
                 canUndo            = editor.canUndo,
                 canRedo            = editor.canRedo,
                 onUndo             = { editor.undo() },
@@ -614,6 +632,8 @@ private fun EditModePill(
     /** Whether the person keeps a document of their own, the only case going back to the standard one means anything. */
     ownDocument: Boolean,
     onBackToStandard: () -> Unit,
+    /** Whose frame the composition's window wears, or null where the host makes no window that could wear its own. */
+    windowFrame: WindowFrameChoice?,
     canUndo: Boolean,
     canRedo: Boolean,
     onUndo: () -> Unit,
@@ -667,6 +687,15 @@ private fun EditModePill(
                     Spacer(Modifier.width(4.dp))
                     ToolChip(NxIcon.Inventory2, s.text("editorPresetsTitle"), selected = false, onClick = onOpenPresets, compact = compact)
                     Spacer(Modifier.width(4.dp))
+                    if (windowFrame != null) {
+                        Box {
+                            ToolChip(NxIcon.Computer, s.text("editorWindow"), selected = false, onClick = { windowFrame.onMenu(true) }, compact = compact)
+                            NxContextMenu(expanded = windowFrame.menuOpen, onDismissRequest = { windowFrame.onMenu(false) }) {
+                                WindowFrameMenu(windowFrame)
+                            }
+                        }
+                        Spacer(Modifier.width(4.dp))
+                    }
                     Box {
                         ToolChip(
                             icon        = NxIcon.RestartAlt,
@@ -766,6 +795,51 @@ private fun ToolChip(
 }
 
 private val CHIP_SHAPE = RoundedCornerShape(12.dp)
+
+// ── Window ──────────────────────────────────────────────────────────────────
+
+/**
+ * Whose frame the composition's window wears, as its document asks: [ownTitleBar] where the config asks for none of
+ * the system's. [onChoose] writes the choice into the document's frame, and the window made next wears it.
+ */
+private class WindowFrameChoice(
+    val ownTitleBar: Boolean,
+    val menuOpen: Boolean,
+    val onMenu: (Boolean) -> Unit,
+    val onChoose: (own: Boolean) -> Unit,
+)
+
+/**
+ * The pill's window menu: the launcher's own title bar, on or off, where the window manager would let the window wear
+ * it, and why not where it would not. A composable of its own because the window's state changes with every step of a
+ * resize, and only this reads it.
+ */
+@Composable
+private fun WindowFrameMenu(choice: WindowFrameChoice) {
+    val s = nexiraStrings()
+    // No window level above, a preview say: a frame of its own is taken to be allowed.
+    val allowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.ownFrameAllowed ?: true
+    if (allowed) {
+        NxMenuItem(label = s.text("editorOwnTitleBar"), icon = NxIcon.Computer, selected = choice.ownTitleBar) {
+            choice.onMenu(false)
+            choice.onChoose(!choice.ownTitleBar)
+        }
+    }
+    Text(
+        text     = s.text(ownTitleBarNote(allowed)),
+        style    = MaterialTheme.typography.labelSmall,
+        color    = NxInk.quiet,
+        modifier = Modifier.widthIn(max = WINDOW_NOTE_WIDTH).padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+/**
+ * The key of what the window menu says: that the choice takes hold when the window is made again, where the window
+ * manager leaves the frame to the window ([wmLeavesFrame]), and why there is no choice where it does not.
+ */
+internal fun ownTitleBarNote(wmLeavesFrame: Boolean): String = if (wmLeavesFrame) "editorOwnTitleBarNextLaunch" else "editorOwnTitleBarTiling"
+
+private val WINDOW_NOTE_WIDTH = 260.dp
 
 
 // ── Vignette ────────────────────────────────────────────────────────────────

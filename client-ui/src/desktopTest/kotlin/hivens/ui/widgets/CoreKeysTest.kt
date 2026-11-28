@@ -159,6 +159,7 @@ import hivens.widget.model.CommandKey
 import hivens.widget.model.CompositionName
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
+import hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -511,7 +512,7 @@ class CoreKeysTest {
             env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
         )
         val console = GameConsoleService(paths).also { consoles += it }
-        val windows = CompositionWindows { it == LauncherConfigs.ConsoleComposition }
+        val windows = CompositionWindows { StandardDocument.load() }
 
         val application: KoinApplication = koinApplication {
             modules(

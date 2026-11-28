@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.widget.api.FrameEdge
 import hivens.widget.api.WindowCapabilities
 import hivens.widget.api.WindowState
 import hivens.widget.model.Frame
@@ -65,8 +66,8 @@ sealed interface WindowOwner {
     data class Composition(val composition: CompositionId) : WindowOwner
 }
 
-/** What a widget may ask of the window it is drawn in. */
-enum class WindowCommand { Maximize, Minimize, Restore, Close }
+/** What a widget may ask of the window it is drawn in. [Resize] comes with the edge it pulls, see [WindowBackend.resize]. */
+enum class WindowCommand { Maximize, Minimize, Restore, Close, Move, Resize }
 
 /**
  * What a window of [frame] lets the person do: what its config allows, cut down to what the window manager lets
@@ -81,8 +82,9 @@ fun allowedBy(frame: Frame, wm: WindowCapabilities): WindowCapabilities = Window
 )
 
 /**
- * Whether a window of [frame] may wear a frame its widgets draw: its config asks for no system frame, and the window
- * manager leaves the frame to the window ([wmLeavesFrame]). Published as [WindowState.ownFrameAllowed].
+ * Whether a window of [frame] wears a frame its widgets draw: its config asks for no system frame, and the window
+ * manager leaves the frame to the window ([wmLeavesFrame]). Nothing else decides it. Decided once, when the window is
+ * made, and published as [WindowState.ownFrame], with [wmLeavesFrame] as [WindowState.ownFrameAllowed].
  */
 fun ownFrameAllowedBy(frame: Frame, wmLeavesFrame: Boolean): Boolean = !frame.systemChrome && wmLeavesFrame
 
@@ -99,6 +101,9 @@ interface WindowBackend {
 
     /** Runs [command], which is one of [commands]. One the platform does not allow right now does nothing. */
     fun run(command: WindowCommand)
+
+    /** Resizes the window from [edge] with the press under way, where [commands] has [WindowCommand.Resize]. */
+    fun resize(edge: FrameEdge) = Unit
 
     /** Brings the window to the front and gives it the focus. */
     fun raise()

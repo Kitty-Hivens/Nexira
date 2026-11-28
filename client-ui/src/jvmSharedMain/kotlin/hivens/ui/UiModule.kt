@@ -203,18 +203,19 @@ fun uiCoreModule(
     single { WindowRegistry(windowPolicy) }
     // The interface's starts over after a crash, which modules that keep what was shown read.
     single { InterfaceRestartLog() }
-    // The document the windows are opened from, and the compositions shown in a window
-    // of their own. Kept for the process, so a window stays open while the interface
-    // starts over.
+    // The standard document, the one the launcher ships: what the store draws where the person has none of their own,
+    // and what the editor puts back. Nothing a window is made from: that is the store's document.
     single<Document> { StandardDocument.load() }
+    // The document drawn, the person's own where they have one.
     single {
         val preferences: PreferenceWriter = get()
         DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standard = { get<Document>() }, save = preferences::write)
     }
+    // The compositions shown in a window of their own beside the main one, of the document drawn. Kept for the
+    // process, so a window stays open while the interface starts over.
     single {
-        val document: Document = get()
-        // The composition the launcher starts in has its window already.
-        CompositionWindows { it in document.compositions && it != document.start }
+        val store: DocumentStore = get()
+        CompositionWindows { store.document.value }
     }
     // Notification actions and drivers navigate here, into the main window.
     single { MainWindowRequests() }
@@ -770,6 +771,8 @@ internal fun uiCommandRegistry(
     declare(WindowKeys.Minimize)
     declare(WindowKeys.Restore)
     declare(WindowKeys.Close)
+    declare(WindowKeys.Move)
+    declare(WindowKeys.Resize)
     declare(WindowKeys.PickFiles)
 }
 

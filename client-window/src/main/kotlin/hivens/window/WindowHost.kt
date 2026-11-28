@@ -7,6 +7,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.awt.Dimension
 import java.awt.Frame
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Toolkit
 import java.util.concurrent.CopyOnWriteArrayList
@@ -156,6 +157,65 @@ class WindowHost internal constructor(
     /** Hands a drag of [edge] to the window manager. False leaves the resize to the caller. */
     fun beginResize(edge: WindowEdge): Boolean = backend.beginResize(edge)
 
+    /** The press this window follows by hand now, for a move or a resize the window manager did not take. */
+    private var follow: AutoCloseable? = null
+
+    private fun endFollow() {
+        follow?.close()
+        follow = null
+    }
+
+    /**
+     * Moves the window with the press under way until it is let go, for a caption that is not a drag lane of the
+     * host's own. The window manager is handed the move where it takes it ([beginMove]). Otherwise the frame follows
+     * the pointer, and a maximised window is first restored under it the way a drag of the caption restores it
+     * ([unmaximizeUnderCursor]), then handed to the window manager if it takes it from there.
+     */
+    fun moveWithPress() {
+        endFollow()
+        val maximized = _status.value.maximized
+        if (!maximized && beginMove()) return
+        var anchorPointer = frame.pointer ?: return
+        var anchorFrame = frame.bounds.location
+        var restored = !maximized
+        var asked = !maximized
+        follow = frame.followPress { x, y ->
+            if (!restored) {
+                unmaximizeUnderCursor(x, y)
+                restored = true
+                anchorPointer = Point(x, y)
+                anchorFrame = frame.bounds.location
+                return@followPress
+            }
+            if (!asked) {
+                asked = true
+                if (beginMove()) {
+                    endFollow()
+                    return@followPress
+                }
+            }
+            val now = frame.bounds
+            frame.bounds = Rectangle(anchorFrame.x + x - anchorPointer.x, anchorFrame.y + y - anchorPointer.y, now.width, now.height)
+        }
+    }
+
+    /**
+     * Resizes the window from [edge] with the press under way until it is let go: handed to the window manager where
+     * it takes it ([beginResize]), followed by hand otherwise, never below the frame's minimum size. A maximised window
+     * is not resized.
+     */
+    fun resizeWithPress(edge: WindowEdge) {
+        endFollow()
+        if (_status.value.maximized) return
+        if (beginResize(edge)) return
+        val pressedAt = frame.pointer ?: return
+        val start = frame.bounds
+        val min = frame.minimumSize
+        follow = frame.followPress { x, y ->
+            frame.bounds = resizedBounds(start, edge, x - pressedAt.x, y - pressedAt.y, min.width, min.height)
+        }
+    }
+
     /**
      * Un-maximise for a caption drag the caller moves by hand: request a restore,
      * then re-anchor so the pointer stays at the same share of the bar's width.
@@ -206,6 +266,7 @@ class WindowHost internal constructor(
     }
 
     override fun close() {
+        endFollow()
         removals.forEach { it() }
         removals.clear()
         statusListeners.clear()

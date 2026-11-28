@@ -41,19 +41,16 @@ import hivens.ui.theme.familyForText
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
-import hivens.widget.api.CompositionKeys
 import hivens.widget.api.SlotRenderer
-import hivens.widget.api.WindowKeys
 import hivens.widget.api.childGap
-import hivens.widget.api.rememberScopedSource
-import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 
 /**
  * Interface + Behavior block. Drives anything user-facing about how the
  * launcher looks and how it behaves around launches: language, background
- * shortcut, window chrome, close-after-launch, offline mode.
+ * shortcut, close-after-launch, offline mode. Whose frame the window wears is
+ * the window's config, which the editor changes, not a setting here.
  *
  * Two [NxSection] planes (Interface, Behavior) per the island model;
  * expressiveness stays as a row state (the offline accent), never a
@@ -145,8 +142,6 @@ internal fun AppearanceSection(
         )
 
         SlotRenderer(instance, SlotId("theme.daynight"), gap)
-
-        CustomChromeRow(form, save, gap)
     }
 
     Spacer(Modifier.height(16.dp))
@@ -170,57 +165,6 @@ internal fun AppearanceSection(
         }
         PuppetToggle("settings.offlineMode", form.isOfflineMode) { form.isOfflineMode = it; save() }
     }
-}
-
-/**
- * The window chrome switch. `undecorated` is fixed when the window is created, so the flip
- * lands at the next launch and the row says so rather than looking inert. Where the window
- * may not wear a frame of its own ([hivens.widget.api.WindowState.ownFrameAllowed]), its config
- * asking for the system's or the window manager keeping the frame to itself, nothing
- * downstream of the flag is active, so the row is disabled there instead of offering a switch
- * that changes nothing, and says which of the two it is. A composable of its own because the
- * window's state changes with every step of a resize, and only this row reads it.
- */
-@Composable
-private fun CustomChromeRow(form: SettingsFormState, save: () -> Unit, gap: Modifier) {
-    val s = nexiraStrings()
-    val host = rememberHostActions()
-    // No window level above, a preview say: a frame of its own is taken to be allowed.
-    val ownFrameAllowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.ownFrameAllowed ?: true
-    val systemFrameAsked = rememberScopedSource(CompositionKeys.Record).valueOrNull()?.frame?.systemChrome == true
-    val customChromeAvailable = ownFrameAllowed && host.customChromeSupported
-    NxToggle(
-        label       = s.text("settingsCustomChrome"),
-        checked     = shownChecked(form.useCustomChrome, customChromeAvailable),
-        modifier    = gap,
-        description = s.text("settingsCustomChromeDesc"),
-        icon        = NxIcon.Computer,
-        enabled     = customChromeAvailable,
-    ) { form.useCustomChrome = it; save() }
-    customChromeNote(host.customChromeSupported, ownFrameAllowed, systemFrameAsked)?.let { note ->
-        Text(
-            modifier = gap,
-            text  = s.text(note),
-            style = MaterialTheme.typography.bodySmall,
-            color = NxInk.quiet,
-        )
-    }
-    PuppetToggle("settings.useCustomChrome", shownChecked(form.useCustomChrome, customChromeAvailable), enabled = customChromeAvailable) {
-        form.useCustomChrome = it; save()
-    }
-}
-
-/**
- * The key of what the chrome row says under its switch, or null where the switch acts. A host
- * with no frame of its own says so first. Otherwise the window's config asking for the system's
- * frame ([systemFrameAsked]) is named as the reason where it is one, and the window manager only
- * where the config leaves the frame to the window and the window may still not wear it.
- */
-internal fun customChromeNote(hostSupports: Boolean, ownFrameAllowed: Boolean, systemFrameAsked: Boolean): String? = when {
-    !hostSupports -> "settingsUnsupportedHere"
-    ownFrameAllowed -> null
-    systemFrameAsked -> "settingsCustomChromeConfig"
-    else -> "settingsCustomChromeTiling"
 }
 
 /**

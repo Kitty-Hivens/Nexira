@@ -50,9 +50,9 @@ import kotlin.math.roundToInt
  * (which end of the bar) is the caller's job; on macOS use [HOST_IS_MAC] to put
  * these on the left.
  *
- * Minimize and maximize show only when the window manager allows them for this
- * window ([capabilities]), so no button stands there doing nothing. Close is the
- * app's own and always shows.
+ * Minimize and maximize show only when the window allows them ([capabilities],
+ * what its config allows cut down to the window manager and the toolkit), so no
+ * button stands there doing nothing. Close is the app's own and always shows.
  */
 @Composable
 fun WindowControls(
@@ -87,9 +87,7 @@ fun WindowControls(
             }
         }
 
-        // The toolkit's answer stays in as well: on Windows and macOS it is the
-        // only one there is.
-        if (host.maximizeSupported && capabilities.maximize) {
+        if (capabilities.maximize) {
             CaptionButton(if (maximized) s.text("windowRestore") else s.text("windowMaximize"), plain, onClick = host::toggleMaximize) { c ->
                 val stroke = glyphStroke()
                 if (maximized) {

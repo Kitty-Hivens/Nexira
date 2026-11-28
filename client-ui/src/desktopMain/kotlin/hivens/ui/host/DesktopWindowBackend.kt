@@ -1,9 +1,12 @@
 package hivens.ui.host
 
+import hivens.widget.api.FrameEdge
+import hivens.widget.api.WindowCapabilities
 import hivens.widget.api.WindowState
 import hivens.ui.chrome.toCapabilities
 import hivens.widget.model.Frame
 import hivens.window.WindowActions
+import hivens.window.WindowEdge
 import hivens.window.WindowHost
 import hivens.window.WindowManagerProbe
 import hivens.window.WindowSize
@@ -27,9 +30,11 @@ import java.awt.EventQueue
  * back out of the tray.
  *
  * [frame] is the window's config, and what it allows is published cut down to
- * what the window manager allows (see [allowedBy]). [ownFrame] is whether the
- * window was created undecorated to wear a frame its widgets draw, published as
- * it is from the start, since it cannot change after that.
+ * what the window manager and the toolkit allow (see [allowedBy] and
+ * [platformCapabilities]). [ownFrame] is whether the window was created
+ * undecorated to wear a frame its widgets draw, published as it is from the
+ * start, since it cannot change after that, and so is whether the window manager
+ * leaves the frame to the window at all.
  *
  * The commands run on the AWT event thread, where [WindowHost] wants them, whoever
  * fires them. One the window does not allow does nothing, the same as the
@@ -46,7 +51,7 @@ class DesktopWindowBackend(
     private val onRaise: () -> Unit = { host.value?.raise() },
 ) : WindowBackend {
 
-    private val ownFrameAllowed = ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame)
+    private val ownFrameAllowed = WindowManagerProbe.allowsCustomFrame
 
     private val unattached = WindowState.Unknown.copy(ownFrame = ownFrame, ownFrameAllowed = ownFrameAllowed)
 
@@ -55,7 +60,9 @@ class DesktopWindowBackend(
             if (attached == null) {
                 flowOf(unattached)
             } else {
-                combine(attached.status, attached.size, attached.focused, attached.actions, ::stateOf)
+                combine(attached.status, attached.size, attached.focused, attached.actions) { status, size, focused, actions ->
+                    stateOf(attached, status, size, focused, actions)
+                }
             }
         }.stateIn(scope, SharingStarted.Eagerly, host.value?.let(::currentOf) ?: unattached)
 
@@ -67,14 +74,20 @@ class DesktopWindowBackend(
         val attached = host.value ?: return@onEventThread
         val allowed = state.value.allowed
         when (command) {
-            WindowCommand.Maximize -> if (allowed.maximize && attached.maximizeSupported) attached.maximize()
+            WindowCommand.Maximize -> if (allowed.maximize) attached.maximize()
             WindowCommand.Minimize -> if (allowed.minimize) attached.minimize()
             WindowCommand.Restore -> {
                 attached.unminimize()
                 if (allowed.maximize && attached.status.value.maximized) attached.restore()
             }
-            WindowCommand.Close -> Unit
+            WindowCommand.Move -> if (allowed.move) attached.moveWithPress()
+            WindowCommand.Close, WindowCommand.Resize -> Unit
         }
+    }
+
+    override fun resize(edge: FrameEdge) = onEventThread {
+        val attached = host.value ?: return@onEventThread
+        if (state.value.allowed.resize) attached.resizeWithPress(edge.pulled)
     }
 
     override fun raise() = onEventThread(onRaise)
@@ -85,16 +98,36 @@ class DesktopWindowBackend(
         if (EventQueue.isDispatchThread()) block() else EventQueue.invokeLater(block)
     }
 
-    private fun currentOf(host: WindowHost) = stateOf(host.status.value, host.size.value, host.focused.value, host.actions.value)
+    private fun currentOf(host: WindowHost) = stateOf(host, host.status.value, host.size.value, host.focused.value, host.actions.value)
 
-    private fun stateOf(status: WindowStatus, size: WindowSize, focused: Boolean, actions: WindowActions) = WindowState(
+    private fun stateOf(host: WindowHost, status: WindowStatus, size: WindowSize, focused: Boolean, actions: WindowActions) = WindowState(
         width = size.width,
         height = size.height,
         maximized = status.maximized,
         minimized = status.minimized,
         focused = focused,
-        allowed = allowedBy(frame, actions.toCapabilities()),
+        allowed = allowedBy(frame, platformCapabilities(actions, host.maximizeSupported)),
         ownFrame = ownFrame,
         ownFrameAllowed = ownFrameAllowed,
     )
 }
+
+/**
+ * What the platform lets the person do with a window: what the window manager allows ([actions]), less a maximise
+ * where the toolkit cannot maximise a frame at all ([maximizeSupported]), so no reader offers a button that does nothing.
+ */
+internal fun platformCapabilities(actions: WindowActions, maximizeSupported: Boolean): WindowCapabilities =
+    actions.toCapabilities().let { if (maximizeSupported) it else it.copy(maximize = false) }
+
+/** The window's edge as the desktop backend names it. */
+internal val FrameEdge.pulled: WindowEdge
+    get() = when (this) {
+        FrameEdge.Top -> WindowEdge.N
+        FrameEdge.Bottom -> WindowEdge.S
+        FrameEdge.Left -> WindowEdge.W
+        FrameEdge.Right -> WindowEdge.E
+        FrameEdge.TopLeft -> WindowEdge.NW
+        FrameEdge.TopRight -> WindowEdge.NE
+        FrameEdge.BottomLeft -> WindowEdge.SW
+        FrameEdge.BottomRight -> WindowEdge.SE
+    }

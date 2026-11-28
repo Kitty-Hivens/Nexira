@@ -51,13 +51,15 @@ class DesktopWindowFrame(
 
 /**
  * Draws [content] with the [DesktopWindowFrame] of [window] as its [LocalWindowFrame], offering what the window
- * allows as its level publishes it. Drawn inside the window's level. Here the window's state is read alone, so the
- * state changing with every step of a resize recomposes this and not [content].
+ * allows as its level publishes it, and none until the window has a [host]. Drawn inside the window's level. Whether
+ * the window wears its own frame, which decides whether anything puts these pieces up, is the level's
+ * [WindowState.ownFrame]. Here the window's state is read alone, so the state changing with every step of a resize
+ * recomposes this and not [content].
  */
 @Composable
-fun ProvideDesktopWindowFrame(window: ComposeWindow?, host: WindowHost, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun ProvideDesktopWindowFrame(window: ComposeWindow?, host: WindowHost?, onClose: () -> Unit, content: @Composable () -> Unit) {
     // No window level above, a preview say: everything allowed, as a frame with nothing to gate it.
     val allowed = rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull()?.allowed ?: WindowCapabilities.Everything)
-    val frame = remember(window, host, onClose) { DesktopWindowFrame(window, host, allowed, onClose) }
+    val frame = remember(window, host, onClose) { host?.let { DesktopWindowFrame(window, it, allowed, onClose) } }
     CompositionLocalProvider(LocalWindowFrame provides frame, content = content)
 }

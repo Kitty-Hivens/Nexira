@@ -60,7 +60,6 @@ import hivens.ui.chrome.HOST_IS_MAC
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxIconButton
 import hivens.ui.chrome.LocalRightRailSheet
-import hivens.ui.chrome.LocalUseCustomChrome
 import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.WindowControlsMode
 import hivens.ui.chrome.resolved
@@ -597,13 +596,14 @@ data class ShellTopRegionProps(
 fun ShellTopRegion(instance: WidgetInstance) {
     val props = instance.rememberProps<ShellTopRegionProps>()
     val frame = LocalWindowFrame.current
-    // With OS decorations (useCustomChrome off) the window already has caption
-    // buttons + drag + resize, so the bar's chrome stands down; the breadcrumb
-    // still renders (it is content, not window chrome).
-    val useCustomChrome = LocalUseCustomChrome.current
-    // What the window allows, as its level publishes it. Everything with no window level above, a preview say.
-    val allowed = rememberScopedSource(WindowKeys.State).valueOrNull()?.allowed ?: WindowCapabilities.Everything
-    val showControls = useCustomChrome && props.controls.resolved(allowed) && frame != null
+    // The window as its level publishes it. With no window level above, a preview say, it is taken to wear its own
+    // frame and allow everything.
+    val window = rememberScopedSource(WindowKeys.State).valueOrNull()
+    // A window that does not wear its own frame has the system's caption buttons and drag, or none from anybody, so
+    // the bar's stand down. The breadcrumb still renders: it is content, not window chrome.
+    val ownFrame = window?.ownFrame ?: true
+    val allowed = window?.allowed ?: WindowCapabilities.Everything
+    val showControls = props.controls.resolved(allowed, ownFrame) && frame != null
     // In edit mode the center is a widget drop-lane, not a window-drag zone.
     // Otherwise dragging there moves the window instead of rearranging widgets.
     val editing = LocalEditMode.current is EditModeState.On
@@ -646,7 +646,7 @@ fun ShellTopRegion(instance: WidgetInstance) {
     fun RowScope.DragLane() {
         Box(
             Modifier.weight(1f).fillMaxHeight()
-                .then(if (editing || !useCustomChrome || frame == null) Modifier else with(frame) { Modifier.dragArea() }),
+                .then(if (editing || !ownFrame || frame == null) Modifier else with(frame) { Modifier.dragArea() }),
             contentAlignment = Alignment.Center,
         ) {
             Box(if (frame == null) Modifier else with(frame) { Modifier.dragExclusion() }) {

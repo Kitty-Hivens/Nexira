@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Density
 import hivens.launcher.platform.PlatformPaths
 import hivens.ui.ShellLook
 import hivens.ui.i18n.NexiraStrings
+import hivens.ui.layout.DocumentStore
 import hivens.ui.uiCommandRegistry
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.widgets.KoinLevelServicesHost
@@ -40,8 +41,8 @@ class HostKoinTest {
 
     /**
      * The windows of the compositions opened beside the main one, as the shell draws them,
-     * handed the graph and nothing around it. They inject the list of open ones before they
-     * open a window, and with none open they open none, so they draw off screen: windows that
+     * handed the graph and nothing around it. They inject the list of open ones and the document
+     * drawn before they open a window, and with none open they open none, so they draw off screen: windows that
      * took their Koin from the caller would find none here.
      */
     @Test
@@ -54,12 +55,13 @@ class HostKoinTest {
             env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
         )
         val console = GameConsoleService(paths)
-        val windows = CompositionWindows { true }
-        val graph = koinApplication { modules(module { single { console }; single { windows } }) }
+        val windows = CompositionWindows { StandardDocument.load() }
+        val store = DocumentStore(dir.resolve("interface.json"), { StandardDocument.load() })
+        val graph = koinApplication { modules(module { single { console }; single { windows }; single { store } }) }
         try {
             assertTrue(windows.open.value.isEmpty(), "the premise: nothing open opens no window")
             val scene = ImageComposeScene(40, 40, density = Density(1f)) {
-                OpenedWindows(StandardDocument.load(), ShellLook(words = NexiraStrings.translator("en")), graph)
+                OpenedWindows(ShellLook(words = NexiraStrings.translator("en")), graph)
             }
             try {
                 scene.render()

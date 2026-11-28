@@ -1,12 +1,17 @@
 package hivens.window
 
+import java.awt.AWTEvent
 import java.awt.Dimension
 import java.awt.EventQueue
 import java.awt.Frame
+import java.awt.MouseInfo
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Toolkit
+import java.awt.event.AWTEventListener
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import java.awt.event.MouseEvent
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import java.awt.event.WindowStateListener
@@ -35,8 +40,21 @@ internal interface FrameOps {
     /** Whether the frame holds the keyboard focus now. */
     val focused: Boolean
 
+    /** The least the frame may be made now. */
+    val minimumSize: Dimension
+
+    /** Where the pointer is on the screen now, or null where the toolkit cannot say. */
+    val pointer: Point?
+
     fun setMaximizedBounds(bounds: Rectangle?)
     fun setMinimumSize(size: Dimension)
+
+    /**
+     * Follows the press under way: [step] hears where the pointer is on the screen at each move it makes while its
+     * button stays down. The follow ends at the release, or at a move with no button down, which is a press let go
+     * before the follow began. The returned handle ends it sooner.
+     */
+    fun followPress(step: (x: Int, y: Int) -> Unit): AutoCloseable
 
     /**
      * Brings the frame to the front and asks for the focus. A plain toFront is
@@ -81,6 +99,10 @@ internal class AwtFrameOps(private val frame: Frame) : FrameOps {
 
     override val focused: Boolean get() = frame.isFocused
 
+    override val minimumSize: Dimension get() = frame.minimumSize
+
+    override val pointer: Point? get() = MouseInfo.getPointerInfo()?.location
+
     override fun setMaximizedBounds(bounds: Rectangle?) {
         frame.maximizedBounds = bounds
     }
@@ -118,6 +140,23 @@ internal class AwtFrameOps(private val frame: Frame) : FrameOps {
         }
         frame.addComponentListener(l)
         return { frame.removeComponentListener(l) }
+    }
+
+    // Heard at the toolkit, which sees the press's moves whichever component took it and whatever that component did
+    // with them.
+    override fun followPress(step: (x: Int, y: Int) -> Unit): AutoCloseable {
+        val toolkit = Toolkit.getDefaultToolkit()
+        lateinit var end: AutoCloseable
+        val listener = AWTEventListener { event ->
+            if (event !is MouseEvent) return@AWTEventListener
+            when (event.id) {
+                MouseEvent.MOUSE_DRAGGED -> step(event.xOnScreen, event.yOnScreen)
+                MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_MOVED -> end.close()
+            }
+        }
+        end = AutoCloseable { toolkit.removeAWTEventListener(listener) }
+        toolkit.addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK)
+        return end
     }
 
     override fun later(block: () -> Unit) = EventQueue.invokeLater(block)

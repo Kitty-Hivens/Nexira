@@ -31,11 +31,13 @@ import hivens.ui.generated.resources.icon
 import hivens.ui.host.OpenedWindows
 import hivens.ui.host.ownFrameAllowedBy
 import hivens.ui.i18n.NexiraStrings
+import hivens.ui.layout.DocumentStore
 import hivens.ui.theme.NxTheme
 import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.ThresholdOverlay
 import hivens.ui.threshold.ThresholdPalette
+import hivens.widget.model.Document
 import hivens.widget.model.Frame
 import hivens.window.SavedWindow
 import hivens.window.WindowManagerProbe
@@ -72,10 +74,10 @@ class WindowChromeHooks(defaultClose: () -> Unit) {
  * a visible flash.
  *
  * Window-creation-time values that normally live behind Koin come from before
- * it: the frame the composition asks for from the document
- * ([GuiBootstrap.PreBoot.document]), whether the person wants the system's frame
- * instead from the pre-Koin [GuiBootstrap.PreBoot.peek], and the
- * words and the look from what the modules compiled in answered before the boot
+ * it: the frame the composition asks for from the document drawn, read off the
+ * disk the way the store reads it ([GuiBootstrap.PreBoot.document]) until the
+ * store exists, which a shell made again after a crash reads it from instead, and
+ * the words and the look from what the modules compiled in answered before the boot
  * ([GuiBootstrap.PreBoot.boot]). The boot screen is drawn day or night as that look
  * answers whether it is dark. Once the boot is ready,
  * the shell and the console each draw themselves inside the boot's own Koin,
@@ -96,10 +98,10 @@ fun ApplicationScope.ShellHost(
 ) {
     val outcome by outcomeFlow.collectAsState()
 
-    // What the composition asks of its window. The person's own choice of the system's
-    // frame is stronger than a composition that would draw one.
-    val frame = remember { pre.document.startComposition?.frame ?: Frame() }
-    val undecorated = ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame) && pre.peek.useCustomChrome
+    // What the composition asks of its window, in the document drawn, fixed for the window's life. Whether the
+    // window wears its own frame is that and what the window manager allows, decided here once.
+    val frame = remember { drawnDocument(pre, outcomeFlow.value).startComposition?.frame ?: Frame() }
+    val undecorated = remember(frame) { ownFrameAllowedBy(frame, WindowManagerProbe.allowsCustomFrame) }
     // Opens the way it was left: maximised, or as a window with the frame it had.
     // A first run opens the way the frame asks, and under a window manager that places
     // windows itself it is born at the size that will be (see [openingFrame]).
@@ -231,5 +233,9 @@ fun ApplicationScope.ShellHost(
     }
     // Koin is up once the boot is ready, and the windows the compositions are opened in
     // beside this one, the console among them, are drawn inside it.
-    (outcome as? BootOutcome.Ready)?.let { ready -> OpenedWindows(pre.document, look, ready.result.koin) }
+    (outcome as? BootOutcome.Ready)?.let { ready -> OpenedWindows(look, ready.result.koin) }
 }
+
+/** The document drawn now: the store's once the boot made it, and before that the same read off the disk. */
+private fun drawnDocument(pre: GuiBootstrap.PreBoot, outcome: BootOutcome?): Document =
+    (outcome as? BootOutcome.Ready)?.result?.koin?.koin?.getOrNull<DocumentStore>()?.document?.value ?: pre.document()

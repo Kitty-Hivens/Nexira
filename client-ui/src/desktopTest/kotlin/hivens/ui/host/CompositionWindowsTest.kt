@@ -1,6 +1,10 @@
 package hivens.ui.host
 
+import hivens.widget.model.Composition
 import hivens.widget.model.CompositionName
+import hivens.widget.model.ConfigId
+import hivens.widget.model.Document
+import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
@@ -11,11 +15,41 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Which compositions are open in a window of their own, as the host keeps them. */
+/** Which compositions are open in a window of their own, as the host keeps them, of the document drawn. */
 class CompositionWindowsTest {
 
+    private val launcher = CompositionName("launcher")
     private val console = CompositionName("console")
-    private val windows = CompositionWindows { it == console }
+    private var document = Document(
+        start = launcher,
+        compositions = mapOf(
+            launcher to Composition(start = ConfigId("main")),
+            console to Composition(start = ConfigId("console"), frame = Frame(chrome = Frame.NONE)),
+        ),
+    )
+    private val windows = CompositionWindows { document }
+
+    @Test
+    fun `the composition the main window shows does not open apart, and neither does one the document lacks`() {
+        assertTrue(opensApart(document, console))
+        assertFalse(opensApart(document, launcher))
+        assertFalse(opensApart(document, CompositionName("nowhere")))
+        assertFalse(windows.show(launcher))
+    }
+
+    @Test
+    fun `the document is read when a window is asked for, so one an edit added opens`() {
+        val log = CompositionName("log")
+        assertFalse(windows.show(log))
+        document = document.copy(compositions = document.compositions + (log to Composition(start = ConfigId("log"))))
+        assertTrue(windows.show(log))
+    }
+
+    @Test
+    fun `a window is made with the frame its composition asks for, and the plain one where there is none`() {
+        assertEquals(Frame.NONE, frameOf(document, console).chrome)
+        assertEquals(Frame(), frameOf(document, CompositionName("nowhere")))
+    }
 
     @Test
     fun `a composition the document has opens once and closes`() {
