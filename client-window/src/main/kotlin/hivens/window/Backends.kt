@@ -38,32 +38,39 @@ internal interface Backend : AutoCloseable {
     companion object {
         /**
          * The backend for this system. [customFrame] says the window is undecorated
-         * and draws its own frame.
+         * and draws its own frame, and [allows] is what the window's config lets the
+         * person do, which the backend hands to the system's frame and window manager.
          */
-        fun choose(window: Frame, handle: Long, customFrame: Boolean): Backend = when {
-            OS.isWindows && customFrame -> Win32Backend(window, handle)
-            OS.isLinux && WindowManagerProbe.allowsCustomFrame -> X11Backend(handle)
+        fun choose(window: Frame, handle: Long, customFrame: Boolean, allows: WindowAllows): Backend = when {
+            OS.isWindows && customFrame -> Win32Backend(window, handle, allows)
+            OS.isWindows -> PlainBackend(WindowActions.Everything) { Win32Frame.applyAllows(handle, allows) }
+            OS.isLinux && WindowManagerProbe.allowsCustomFrame -> X11Backend(handle, allows)
             // A window manager that declares no allowed actions promises nothing.
             OS.isLinux -> PlainBackend(WindowActions.Nothing)
+            // macOS has no native layer here, so of the config only resizable reaches it, through AWT.
             else -> PlainBackend(WindowActions.Everything)
         }
     }
 }
 
-/** Nothing but the frame: its extended state is the answer, and every drag is the caller's. */
-internal class PlainBackend(actions: WindowActions) : Backend {
+/**
+ * Nothing but the frame: its extended state is the answer, and every drag is the
+ * caller's. [onStart] runs once, when the window is taken over.
+ */
+internal class PlainBackend(actions: WindowActions, private val onStart: () -> Unit = {}) : Backend {
     override val actions: StateFlow<WindowActions> = MutableStateFlow(actions).asStateFlow()
     override val captions: CaptionRegions? = null
     override val nativeFrame = false
-    override fun start(report: (Boolean) -> Unit) {}
+    override fun start(report: (Boolean) -> Unit) = onStart()
 }
 
 /**
  * Windows, with the app's own frame: the system's frame through [Win32Frame],
  * which also reports maximised from WM_SIZE. Where the frame cannot be put in,
  * the window keeps the drawn one and the frame's extended state is the answer.
+ * Either way the window's style takes the caption buttons [allows] forbids away.
  */
-internal class Win32Backend(private val window: Frame, private val handle: Long) : Backend {
+internal class Win32Backend(private val window: Frame, private val handle: Long, private val allows: WindowAllows) : Backend {
     override val actions: StateFlow<WindowActions> = MutableStateFlow(WindowActions.Everything).asStateFlow()
     private val regions = CaptionRegions()
     override var nativeFrame = false
@@ -71,16 +78,18 @@ internal class Win32Backend(private val window: Frame, private val handle: Long)
     override val captions: CaptionRegions? get() = regions.takeIf { nativeFrame }
 
     override fun start(report: (Boolean) -> Unit) {
-        nativeFrame = Win32Frame.install(window, handle, regions, report)
+        nativeFrame = Win32Frame.install(window, handle, regions, allows, report)
+        if (!nativeFrame) Win32Frame.applyAllows(handle, allows)
     }
 }
 
 /**
  * X11 and XWayland under a window manager that declares what it allows: its
  * word on maximised and on the allowed actions, watched live, and drags handed
- * to it where it takes them (see [X11SystemDrag]).
+ * to it where it takes them (see [X11SystemDrag]). What [allows] forbids is
+ * asked of the window manager through the window's Motif hints.
  */
-internal class X11Backend(private val handle: Long) : Backend {
+internal class X11Backend(private val handle: Long, private val allows: WindowAllows) : Backend {
     private val fallback = MutableStateFlow(WindowActions.Everything).asStateFlow()
     private var watcher: X11Watcher? = null
     override val actions: StateFlow<WindowActions> get() = watcher?.actions ?: fallback
@@ -88,7 +97,7 @@ internal class X11Backend(private val handle: Long) : Backend {
     override val nativeFrame = false
 
     override fun start(report: (Boolean) -> Unit) {
-        watcher = X11Watcher.start(handle, report)
+        watcher = X11Watcher.start(handle, allows, report)
     }
 
     override fun beginMove(): Boolean = X11SystemDrag.begin(watcher?.clientWindow ?: 0L, X11SystemDrag.MOVE)

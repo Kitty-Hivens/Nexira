@@ -49,6 +49,7 @@ import hivens.ui.chrome.LocalWindowState
 import hivens.ui.chrome.ProvideDesktopWindowFrame
 import hivens.ui.chrome.ShellChord
 import hivens.ui.chrome.WindowResizeHandles
+import hivens.ui.chrome.allows
 import hivens.ui.chrome.minimum
 import hivens.ui.chrome.resolveShellChord
 import hivens.ui.chrome.size
@@ -259,6 +260,7 @@ private fun FrameWindowScope.ShellContent(
             window       = window,
             handle       = window.windowHandle,
             customFrame  = ownFrame,
+            allows       = frame.allows,
             firstRestore = opening.normal,
             restoreSize  = frame.size,
         ).also { host -> frame.minimum?.let(host::keepMinimumSize) }

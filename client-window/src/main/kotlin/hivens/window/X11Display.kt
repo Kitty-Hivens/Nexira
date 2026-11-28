@@ -13,8 +13,8 @@ import java.lang.invoke.MethodHandle
 
 /**
  * A connection of the launcher's own to the X server, for reading what the window
- * manager publishes about windows: the handful of Xlib calls that needs, through
- * Panama.
+ * manager publishes about windows and writing the hints it reads from them: the
+ * handful of Xlib calls that needs, through Panama.
  *
  * Its own connection rather than AWT's, because AWT exposes no way to read a
  * property it did not ask for. Event masks are per connection, so selecting
@@ -31,14 +31,27 @@ internal class X11Display private constructor(private val display: MemorySegment
 
     val root: Long = F.defaultRootWindow.invoke(display) as Long
 
-    /** The atom for [name], or 0 when the server has never heard of it, so no window can carry it. */
-    fun atom(name: String): Long = Arena.ofConfined().use { a ->
-        F.internAtom.invoke(display, a.allocateFrom(name), 1) as Long
+    /**
+     * The atom for [name]. Without [create], 0 when the server has never heard of
+     * it, so no window can carry it. With it, the server makes the atom if it has to,
+     * for a property about to be written.
+     */
+    fun atom(name: String, create: Boolean = false): Long = Arena.ofConfined().use { a ->
+        F.internAtom.invoke(display, a.allocateFrom(name), if (create) 0 else 1) as Long
     }
 
     /** The format-32 values of [property] on [window], or null when the window does not carry it. */
     fun longs(window: Long, property: Long): LongArray? = readProperty(window, property) { type, format, items, data ->
         if (type == 0L || format != 32) null else data.reinterpret(items * 8).toArray(JAVA_LONG)
+    }
+
+    /** Replaces [property] on [window] with the format-32 [values], of [type], and flushes the request. */
+    fun replaceLongs(window: Long, property: Long, type: Long, values: LongArray) {
+        Arena.ofConfined().use { a ->
+            val data = a.allocateFrom(JAVA_LONG, *values)
+            F.changeProperty.invoke(display, window, property, type, 32, PROP_MODE_REPLACE, data, values.size)
+            F.flush.invoke(display)
+        }
     }
 
     /** Whether [window] carries [property] at all, whatever its type. */
@@ -170,6 +183,7 @@ internal class X11Display private constructor(private val display: MemorySegment
         }
 
         private const val ANY_PROPERTY_TYPE = 0L
+        private const val PROP_MODE_REPLACE = 0
         private const val MAX_PROPERTY_LONGS = 1024L
         private const val PROPERTY_CHANGE_MASK = 1L shl 22
         private const val PROPERTY_NOTIFY = 28
@@ -209,6 +223,10 @@ internal class X11Display private constructor(private val display: MemorySegment
                 JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_LONG,
                 ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
             ),
+        )
+        val changeProperty = x(
+            "XChangeProperty",
+            FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT),
         )
         val free = x("XFree", FunctionDescriptor.of(JAVA_INT, ADDRESS))
         val queryTree = x("XQueryTree", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS))

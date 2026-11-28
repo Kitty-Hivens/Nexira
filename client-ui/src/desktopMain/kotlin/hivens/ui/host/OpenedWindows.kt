@@ -27,6 +27,7 @@ import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.LocalWindowHide
 import hivens.ui.chrome.LocalWindowHost
 import hivens.ui.chrome.LocalWindowState
+import hivens.ui.chrome.allows
 import hivens.ui.chrome.minimum
 import hivens.ui.chrome.size
 import hivens.ui.chrome.titleIn
@@ -143,7 +144,7 @@ private fun CompositionWindow(
             DisposableEffect(window) {
                 fun attach() {
                     if (hosts.value != null || !window.isShowing || window.windowHandle == 0L) return
-                    hosts.value = WindowHost.attach(window = window, handle = window.windowHandle, customFrame = ownFrame, firstRestore = null, restoreSize = frame.size)
+                    hosts.value = WindowHost.attach(window = window, handle = window.windowHandle, customFrame = ownFrame, allows = frame.allows, firstRestore = null, restoreSize = frame.size)
                         .also { host -> frame.minimum?.let(host::keepMinimumSize) }
                 }
                 val opened = object : WindowAdapter() {
