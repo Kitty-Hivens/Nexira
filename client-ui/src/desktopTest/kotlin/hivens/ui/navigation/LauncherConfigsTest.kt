@@ -117,8 +117,16 @@ class LauncherConfigsTest {
     }
 
     @Test
-    fun `a section stands over home`() {
-        val history = History(LauncherScreens.Home).show(LauncherScreens.pack("a")).show(LauncherScreens.section(LauncherScreens.Settings))
+    fun `a section stands over the screen the composition starts on`() {
+        val history = History(LauncherScreens.Home).show(LauncherScreens.pack("a")).show(LauncherScreens.section(LauncherScreens.Settings, LauncherScreens.Home))
+        assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Settings), history.entries.map { it.screen })
+        val library = History(LauncherScreens.Library).show(LauncherScreens.section(LauncherScreens.Settings, LauncherScreens.Library))
+        assertEquals(listOf(LauncherScreens.Library, LauncherScreens.About), library.show(LauncherScreens.section(LauncherScreens.About, LauncherScreens.Library)).entries.map { it.screen }, "sections do not pile up")
+    }
+
+    @Test
+    fun `a section where nothing says where the composition starts goes on top`() {
+        val history = History(LauncherScreens.Home).show(LauncherScreens.section(LauncherScreens.Settings, start = null))
         assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Settings), history.entries.map { it.screen })
     }
 }

@@ -3,6 +3,7 @@ public final class hivens/history/api/History {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/util/List;Ljava/util/List;I)V
 	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun adopt (Lhivens/pages/api/HistoryEntry;)Lhivens/history/api/History;
 	public final fun back ()Lhivens/history/api/History;
 	public final fun backTo (Lhivens/pages/api/HistoryEntry;)Lhivens/history/api/History;
 	public final fun component1 ()Ljava/util/List;
@@ -21,7 +22,6 @@ public final class hivens/history/api/History {
 	public final fun getReachable ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun retain-sgvdcKI (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lhivens/history/api/History;
-	public final fun rewrite (Ljava/util/Map;)Lhivens/history/api/History;
 	public final fun show (Lhivens/pages/api/Show;)Lhivens/history/api/History;
 	public fun toString ()Ljava/lang/String;
 }
@@ -53,6 +53,5 @@ public final class hivens/history/api/HistoryKeys {
 	public final fun getBackTo ()Lhivens/widget/model/CommandKey;
 	public final fun getForward ()Lhivens/widget/model/CommandKey;
 	public final fun getHistory ()Lhivens/widget/model/SourceKey;
-	public final fun getRewrite ()Lhivens/widget/model/CommandKey;
 }
 

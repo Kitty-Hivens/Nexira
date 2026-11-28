@@ -161,7 +161,7 @@ class ThemePickerApplyTest {
         onEventThread {
             val scene = ImageComposeScene(900, 700, density = Density(1f)) {
                 world.Draw {
-                    // What the history module answers: the page shown, and the pages it can still bring back.
+                    // What the pages module and the history answer: the page shown, and the pages the history can still bring back.
                     ProvideScoped(PagesKeys.Screens, SCREENS) {
                         ProvideScoped(PagesKeys.Shown, history.current) {
                             ProvideScoped(PagesKeys.Kept, history.entries.mapTo(HashSet()) { it.page }) {
@@ -206,7 +206,7 @@ class ThemePickerApplyTest {
         // The picker left the history, as a switch of tab leaves it, and was opened again: a new page.
         assertEquals(
             listOf("apply ${Themes.default.id}", "back"),
-            pickLeaveAndReturn(away = { show(LauncherScreens.section(LauncherScreens.About)) }, returning = { show(Show(LauncherScreens.Themes)) }),
+            pickLeaveAndReturn(away = { show(LauncherScreens.section(LauncherScreens.About, LauncherScreens.Home)) }, returning = { show(Show(LauncherScreens.Themes)) }),
         )
     }
 

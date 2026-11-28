@@ -55,6 +55,7 @@ import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.JsonElement
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -263,7 +264,7 @@ class PagesHostTest {
                         ProvideScoped(PagesKeys.Screens, screens) {
                             ProvideScoped(PagesKeys.Shown, history.current) {
                                 val drawn: @Composable () -> Unit = {
-                                    ProvideWhere(main) {
+                                    ProvideWhere {
                                         ConfigView(composition, document, main, Modifier.fillMaxSize())
                                     }
                                 }
@@ -371,6 +372,9 @@ class PagesHostTest {
     }
 
     // Pages of one screen
+
+    // What the pages module and the history make of a page that rewrote its values: the entry shown carries them.
+    private fun History.rewrite(values: Map<String, JsonElement?>) = adopt(current.rewritten(values))
 
     private val pack = History(LauncherScreens.Home).show(LauncherScreens.pack("a"))
     private val noted = pack.rewrite(mapOf(PackSettingsPage.of("Version")))

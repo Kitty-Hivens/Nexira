@@ -41,9 +41,12 @@ class HistoriesTest {
     }
 
     @Test
-    fun `a screen the composition does not have is not shown`() {
-        main().show(Show(library)) { it != library }
-        assertEquals(listOf(home), main().screens())
+    fun `a history starts over on the start it follows, and stays where it stands meanwhile`() {
+        main().show(Show(pack))
+        main().follow(library)
+        assertEquals(listOf(home, pack), main().screens())
+        main().retain { it.screen != home && it.screen != pack }
+        assertEquals(listOf(library), main().screens())
     }
 
     @Test

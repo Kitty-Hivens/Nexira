@@ -38,10 +38,11 @@ fun NavScreenLink(instance: WidgetInstance) {
     val screen = rememberScopedSource(PagesKeys.Screens).valueOrNull()?.firstOrNull { it.id == id } ?: return
     val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
+    val start = rememberScopedSource(PagesKeys.Start).valueOrNull()
     NavSlot(
         icon        = ScreenIcons.of(screen.icon.orEmpty()),
         outlineSwap = true,
         active      = shown == id,
-        onClick     = { show(LauncherScreens.section(id)) },
+        onClick     = { show(LauncherScreens.section(id, start)) },
     )
 }

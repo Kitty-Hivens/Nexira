@@ -4,7 +4,6 @@ import hivens.pages.api.HistoryEntry
 import hivens.pages.api.Show
 import hivens.pages.api.ScreenId
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 /**
  * Where a composition has been, where it is, and where forward leads. A value: a move answers a new one.
@@ -65,15 +64,11 @@ data class History(
     }
 
     /**
-     * Rewrites values of the entry shown, for a page noting what it wants to find when back returns to it: each id in
-     * [values] gets its value, and one with null is taken out. The page stays the one it was.
+     * The entry shown as [entry] has it, where that is the same page: the page rewrote its values, and back is to find
+     * them when it returns to it. Another page leaves the history as it is.
      */
-    fun rewrite(values: Map<String, JsonElement?>): History {
-        val rewritten = LinkedHashMap(current.values)
-        values.forEach { (id, value) -> if (value == null) rewritten.remove(id) else rewritten[id] = value }
-        if (rewritten == current.values) return this
-        return copy(entries = entries.dropLast(1) + current.copy(values = rewritten))
-    }
+    fun adopt(entry: HistoryEntry): History =
+        if (entry.page != current.page || entry == current) this else copy(entries = entries.dropLast(1) + entry)
 
     /**
      * Drops every entry [keep] refuses, behind and ahead, for a place that stopped existing. Where none is left behind

@@ -52,14 +52,12 @@ import hivens.widget.model.CompositionName
 import hivens.widget.model.Composition as CompositionRecord
 import hivens.widget.model.ConfigId
 import hivens.widget.model.Document
-import hivens.history.api.History
 import hivens.pages.api.Show
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import org.koin.compose.koinInject
-import hivens.history.api.HistoryKeys
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenId
 
@@ -67,15 +65,14 @@ import hivens.pages.api.ScreenId
 
 @Composable
 fun AppLayout(
-    /** Where the composition's history stands, see [rememberCompositionHistory]. */
-    history: History,
-    show: (Show) -> Unit,
     backgroundSettings: BackgroundSettings = BackgroundSettings(),
     customization: CustomizationSettings = CustomizationSettings(),
     onCustomizationChanged: (CustomizationSettings) -> Unit = {},
 ) {
     val windowClass = rememberWindowClass()
-    val now = history
+    // The page shown and what shows one, as the pages module answers them, nothing where it is not brought in.
+    val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()
+    val show = rememberShow()
 
     // Go transparent only when the wallpaper can actually be drawn: a deleted image
     // left the row transparent over a blank white window. Everything inside is told
@@ -89,7 +86,7 @@ fun AppLayout(
     val document by store.document.collectAsState()
 
     // The config the composition draws: the one the document starts it on. Its screens are
-    // the pages host's, which draws the one the history shows.
+    // the pages host's, which draws the one the pages module shows.
     val config = document.compositions[LauncherConfigs.Composition]?.start ?: return
 
     // The config drawn and the windows the composition owns, put over the composition's
@@ -103,7 +100,7 @@ fun AppLayout(
     // what the centre region reports. The shell itself is the config's layout.
     EditorSurfaceHost(
         composition            = LauncherConfigs.Composition,
-        screen                 = now.current.screen,
+        screen                 = shown?.screen,
         customization          = customization,
         onCustomizationChanged = onCustomizationChanged,
     ) {
@@ -113,7 +110,7 @@ fun AppLayout(
         // a rail widget follow the same rule.
         CompositionLocalProvider(
             LocalLinkFollower provides rememberNavigatingLinkFollower(),
-            LocalCatalogueSearch provides rememberShellCatalogueSearch(now.current, show),
+            LocalCatalogueSearch provides rememberShellCatalogueSearch(shown, show),
             LocalPlane provides page,
             LocalWindowClass provides windowClass,
         ) {
@@ -130,8 +127,8 @@ fun AppLayout(
 
 /**
  * Puts over the composition's level for [content] the [config] it draws, where it stands
- * (the config and the screen its pages show, which a widget's condition of where it is
- * shown is read against), and the windows the composition owns: which are open, and the
+ * (the screen its pages show, which a widget's condition of where it is shown is read
+ * against), and the windows the composition owns: which are open, and the
  * commands that open and close them, drawn here so that they go when the composition goes.
  * Each command is one object for the composition's life that runs the latest lambda it was
  * handed, so a reader does not recompose because the shell did.
@@ -148,7 +145,7 @@ internal fun ProvideComposition(config: ConfigId, content: @Composable () -> Uni
     val owned = remember(store) { CompositionWindows { store.document.value } }
     val openOwned by owned.open.collectAsState()
     ProvideScoped(CompositionKeys.Config, config) {
-    ProvideWhere(config) {
+    ProvideWhere {
     ProvideScoped(CompositionKeys.Windows, openOwned) {
     ProvideScopedCommand(CompositionKeys.ShowWindow, rememberLatestCommand<CompositionName> { owned.show(it) }) {
     ProvideScopedCommand(CompositionKeys.CloseWindow, rememberLatestCommand(owned::close)) {
@@ -164,36 +161,29 @@ internal fun ProvideComposition(config: ConfigId, content: @Composable () -> Uni
 }
 
 /**
- * Puts over the composition's level for [content] where it stands: the config [config] and the screen the pages show,
- * which a widget's condition of where it is shown is read against.
+ * Puts over the composition's level for [content] where it stands: the screen the pages show, which a widget's
+ * condition of where it is shown is read against. Nowhere where nothing shows pages.
  */
 @Composable
-internal fun ProvideWhere(config: ConfigId, content: @Composable () -> Unit) {
+internal fun ProvideWhere(content: @Composable () -> Unit) {
     val shown = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
-    val where = remember(config, shown) { setOfNotNull(config.value, shown?.value) }
+    val where = remember(shown) { setOfNotNull(shown?.value) }
     ProvideScoped(CompositionKeys.Where, where, content)
 }
 
-/**
- * Where the history of the composition this level is stands, as the history module keeps it, and what shows a page
- * in it. Where nothing keeps a history, the composition stands on the screen it starts on, or [fallback] where nothing
- * says which that is, and shows nothing else. Read inside the composition's level, after [ProvideCompositionFacts].
- */
+/** What shows a page of the composition this level is, one function for the composition's life, doing nothing where no module shows pages. */
 @Composable
-internal fun rememberCompositionHistory(fallback: ScreenId): Pair<History, (Show) -> Unit> {
-    val start = rememberScopedSource(PagesKeys.Start).valueOrNull() ?: fallback
-    val history = rememberScopedSource(HistoryKeys.History).valueOrNull() ?: remember(start) { History(start) }
+internal fun rememberShow(): (Show) -> Unit {
     val command = rememberScopedCommand(PagesKeys.Show)
     val latest by rememberUpdatedState(command)
-    val show: (Show) -> Unit = remember { { latest?.invoke(it) } }
-    return history to show
+    return remember { { latest?.invoke(it) } }
 }
 
 /**
  * Hands the composition's level what the document says of the composition [name]: its name, the config it starts on,
  * the configs it has and its whole record, as the document changes. Into the level itself rather than over it, so what a module makes
- * there reads them as it makes it: the history module keeps a composition's history by its name, starts it where the
- * document does and lets go of a config the document no longer has.
+ * there reads them as it makes it: the history module keeps a composition's history by its name, and the pages module
+ * reads the screen it starts on from the pages host in the record.
  */
 @Composable
 internal fun ProvideCompositionFacts(name: CompositionName, document: Document) {

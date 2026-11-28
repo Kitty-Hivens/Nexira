@@ -9,9 +9,9 @@ plugins {
 }
 
 // The pages module: the screens the modules bring, which screen a composition starts on,
-// and the pages host, the widget that draws the page shown with a transition between
-// pages. What is shown and where back leads is the history module's,
-// which requires this one. A document that brings in neither draws no pages at all.
+// the page shown, and the pages host, the widget that draws it with a transition between
+// pages. Where back leads is the history module's, which requires this one and works on
+// top of it. A document that brings in neither draws no pages at all.
 // Compiled into the application for now and handed to the host as a CompiledModule.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips

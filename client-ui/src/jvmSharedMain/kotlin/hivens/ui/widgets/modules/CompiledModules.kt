@@ -3,7 +3,6 @@ package hivens.ui.widgets.modules
 import hivens.accounts.AccountsModule
 import hivens.catalogue.CatalogueModule
 import hivens.history.HistoryModule
-import hivens.history.api.HistoryApi
 import hivens.i18n.I18nModule
 import hivens.look.colour.api.ColourModule
 import hivens.look.colour.nx.controls.ColourNxControls
@@ -80,13 +79,13 @@ private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides
 
 /**
- * What the widgets compiled into the launcher outside any module do not run without, by the APIs they name: the rail,
- * the breadcrumb and the home page read and move the history of the pages shown, and the pages they show are the
- * launcher's own screens. Brought in whatever the document names, the way what a jar requires is, so a document of a
- * person's own written before the history was a module keeps them. Theirs to declare once those widgets are a module
- * of their own.
+ * What the widgets compiled into the launcher outside any module do not run without: the pages they show are the
+ * launcher's own screens, which bring the pages module with them. Brought in whatever the document names, the way what
+ * a jar requires is, so a document of a person's own written before the pages were a module still shows them. The
+ * history is not among them: without it the pages are shown with no way back, and the widgets that step through it
+ * stand down. Theirs to declare once those widgets are a module of their own.
  */
-val BuiltInWidgetsRequire: Set<String> = setOf(HistoryApi.ID, LauncherScreensModule.ID)
+val BuiltInWidgetsRequire: Set<String> = setOf(LauncherScreensModule.ID)
 
 /**
  * The modules the host brings in where the document names [named], the jars switched on do not run

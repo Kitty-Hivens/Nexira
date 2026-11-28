@@ -727,8 +727,8 @@ internal fun uiDataRegistry(
     declare(CompositionKeys.Configs) { setOf(LauncherConfigs.Main) }
     declare(CompositionKeys.Config) { LauncherConfigs.Main }
     declare(CompositionKeys.Record) { StandardDocument.load().compositions.getValue(LauncherConfigs.Composition) }
-    declare(CompositionKeys.Where) { setOf(LauncherConfigs.Main.value, LauncherScreens.Home.value) }
-    // What the router provides for the entry each page is drawn for, and the launcher's own value of one.
+    declare(CompositionKeys.Where) { setOf(LauncherScreens.Home.value) }
+    // What the pages host provides for the entry each page is drawn for, and the launcher's own value of one.
     declare(PageKeys.Entry) { HistoryEntry(LauncherScreens.Home) }
     registerFactory(PackSettingsPage.key) { page -> page.read(PackSettingsPage) }
     // What a page provides for its own widgets, on that page and nowhere else.
