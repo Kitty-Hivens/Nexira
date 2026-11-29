@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,7 +84,7 @@ fun CertificatePromptHost() {
                 // differs.
                 val warn = NxColor.status(Status.Warning)
                 val onWarn = NxColor.on(warn)
-                val colors = ButtonDefaults.buttonColors(containerColor = warn, contentColor = onWarn)
+                val colors = NxButtonDefaults.buttonColors(containerColor = warn, contentColor = onWarn)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

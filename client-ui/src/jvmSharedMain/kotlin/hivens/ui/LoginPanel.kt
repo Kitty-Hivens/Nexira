@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -253,7 +254,7 @@ fun LoginPanel(
                 enabled   = false,
                 modifier  = Modifier.fillMaxWidth().height(42.dp),
                 shape     = NxShapes.control,
-                colors    = ButtonDefaults.buttonColors(
+                colors    = NxButtonDefaults.buttonColors(
                     disabledContainerColor = NxColor.lead().copy(alpha = 0.5f)
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
