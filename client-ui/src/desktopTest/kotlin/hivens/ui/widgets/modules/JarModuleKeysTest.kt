@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.ui.launcherServices
 import hivens.accounts.AccountsModule
 import hivens.accounts.SessionStore
 import hivens.test.stopThenDelete
@@ -101,7 +102,7 @@ class JarModuleKeysTest {
             sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        return HostKeys(data, uiCommandRegistry({}, {}, {}), ContributedServices()).also {
+        return HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(PacksModule), jars = { modules.state.value })).also {
             moduleKeys(it, named, compiled = listOf(PacksModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
     }
@@ -179,7 +180,7 @@ class JarModuleKeysTest {
             sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), ContributedServices())
+        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(emptyList()))
         moduleKeys(keys, emptySet(), compiled = emptyList(), jars = listOf(JarKeys("broken", "Broken", "broken.keys") { broken })) { id, cause ->
             crashed += id to cause
         }
@@ -221,7 +222,6 @@ class JarModuleKeysTest {
                 keys.service(ScopeLevel.App) { context ->
                     secrets.forEach { type ->
                         if (context.services.find(type) != null) reached += "maker: ${type.simpleName}"
-                        if (context.hostServices.find(type) != null) reached += "maker host view: ${type.simpleName}"
                     }
                     Pry()
                 }
@@ -243,7 +243,7 @@ class JarModuleKeysTest {
             sslBypass        = flowSource(MutableStateFlow(false)),
             background       = MutableStateFlow(BackgroundSettings()),
         )
-        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), ContributedServices())
+        val keys = HostKeys(data, uiCommandRegistry({}, {}, {}), launcherServices(listOf(AccountsModule)))
         moduleKeys(
             keys     = keys,
             named    = setOf(AccountsApi.ID),

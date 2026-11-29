@@ -62,6 +62,14 @@ package hivens.widget.api
  *    draws ([CompositionKeys]) and the windows it owns. The host answers how often the interface
  *    started over after a crash ([InterfaceKeys.Restarts]). A level made per key answers a key with
  *    the value it was asked for with ([PageLevels.levelFor]).
+ *    Every module has the same rights, compiled in or a jar: no module is trusted with the host's own
+ *    services, so `hostService`, `ServiceContext.hostServices`, `ServiceContext.servicesOf` and
+ *    `BootContext.ofModule` are gone. What the host offers it offers to every module alike
+ *    ([ContributedServices.expose], [ContributedServices.exposeFor]), [TakenContributions] and [BringIn]
+ *    among it, and a module finds there the kinds of contribution it takes, each carrying what its own module
+ *    sees ([TakenContribution.services], [TakenContribution.boot]), which it is opened with. Whoever arranges
+ *    a composition hooks into how its slots are drawn ([Arrangement], [CompositionKeys.Arrangement],
+ *    [LocalArranging]), and a press nothing took is the window's input ([InputEvent.Button.at]).
  */
 object WidgetApi {
     const val VERSION: Int = 4

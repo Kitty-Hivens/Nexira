@@ -1,11 +1,7 @@
-// The mirror source is compiled into the application and trusted with the host's own
-// services: it reads the mirror through the engine's client and installs and updates
-// through the engine's sync, which only the host holds.
-@file:OptIn(HostApi::class)
-
 package hivens.source.mirror
 
 import hivens.catalogue.api.CatalogueApi
+import hivens.core.api.HostApis
 import hivens.catalogue.api.PackListing
 import hivens.catalogue.api.PackSourceContribution
 import hivens.catalogue.api.SourceFilter
@@ -19,7 +15,6 @@ import hivens.launcher.sources.EngineSources
 import hivens.launcher.sources.SourcePackWork
 import hivens.launcher.update.PackUpdateService
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
@@ -41,7 +36,7 @@ object MirrorSourceModule : CompiledModule {
     override val id: String = ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(MirrorSourceModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, HostApis.ENGINE to ApiVersion(1, 0))
     override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource)
 
     private const val NAME = "mirror.name"
@@ -51,8 +46,8 @@ object MirrorSourceModule : CompiledModule {
 class MirrorPacks(val listing: MirrorListing, work: SourcePackWork) : PackListing by listing, SourcePackWork by work
 
 /**
- * Makes what answers for the mirror, once for the app, where the module is trusted with
- * the engine's mirror client, its installer and its updater. [MirrorPackSource] hands the
+ * Makes what answers for the mirror, once for the app, over the engine's mirror client,
+ * its installer and its updater, which the host offers every module alike. [MirrorPackSource] hands the
  * catalogue that, and the engine its work.
  */
 object MirrorSourceKeys : KeyContribution {
@@ -61,7 +56,7 @@ object MirrorSourceKeys : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
-            val host = context.hostServices
+            val host = context.services
             val settings = host.get<ISettingsService>()
             val reading = host.find<ReadingLanguage>()
             val client = host.get<SmrtPackClient>()

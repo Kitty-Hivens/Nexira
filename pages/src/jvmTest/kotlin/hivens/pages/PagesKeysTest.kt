@@ -54,8 +54,8 @@ class PagesKeysTest {
     private fun app(listening: Boolean): WidgetScope {
         val sources = WidgetDataRegistry()
         val commands = WidgetCommandRegistry()
-        val services = ContributedServices()
-        assertEquals(ModuleKeysResult.Registered::class, registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services, trusted = true)::class)
+        val services = ContributedServices().apply { listOf(TakenContributions::class).forEach(::expose) }
+        assertEquals(ModuleKeysResult.Registered::class, registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services)::class)
         if (listening) {
             val listener = object : KeyContribution {
                 override val id = "test.history"

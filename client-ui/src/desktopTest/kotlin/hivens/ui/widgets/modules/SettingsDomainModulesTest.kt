@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.ui.launcherServices
 import hivens.config.Storage
 import hivens.i18n.I18nModule
 import hivens.i18n.I18nSettingsDomain
@@ -103,7 +104,7 @@ class SettingsDomainModulesTest {
                 background    = MutableStateFlow(BackgroundSettings()),
             ),
             uiCommandRegistry({}, {}, {}),
-            ContributedServices(),
+            launcherServices(listOf(I18nModule), jars = { modules.state.value }),
         ).also {
             moduleKeys(it, setOf(I18nApi.ID), compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }

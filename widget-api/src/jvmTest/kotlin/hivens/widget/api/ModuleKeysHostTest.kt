@@ -201,7 +201,7 @@ class ModuleKeysHostTest {
         val seen = HashMap<String, Any?>()
         val reader = Contribution { keys ->
             keys.service(ScopeLevel.App) { context ->
-                seen["service.secret"] = context.hostServices.find<Secret>()
+                seen["service.secret"] = context.services.find<Secret>()
                 Counter()
             }
             keys.source(greeting) { app ->
@@ -213,13 +213,13 @@ class ModuleKeysHostTest {
         }
         val sources = WidgetDataRegistry()
         val services = ContributedServices().apply { expose(Shared::class) }
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("jar", reader, sources, WidgetCommandRegistry(), services, trusted = false))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("jar", reader, sources, WidgetCommandRegistry(), services))
         val host = services.host(hostWith({ Secret() }, { Shared() }), Dispatchers.Unconfined)
         val access = HostAccess()
         val app = WidgetScope.app(sources, host, Dispatchers.Unconfined, access = access)
 
         assertEquals("read", app.current(greeting))
-        assertNull(seen["secret"], "the host's own service reached a module it does not trust")
+        assertNull(seen["secret"], "the host's own service reached a module")
         assertNull(seen["service.secret"], "nor its service maker")
         assertNotNull(seen["shared"], "what the host exposed is there")
         assertNotNull(seen["counter"], "and what modules declared")
@@ -269,70 +269,77 @@ class ModuleKeysHostTest {
     }
 
     @Test
-    fun `a module compiled into the host is trusted with the host's own services`() {
-        var secret: Secret? = null
-        val reader = Contribution { keys -> keys.source(greeting) { app -> secret = app.hostServices.find(); flowSource(MutableStateFlow("x")) } }
-        val sources = WidgetDataRegistry()
-        val services = ContributedServices()
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("compiled", reader, sources, WidgetCommandRegistry(), services, trusted = true))
-        val app = WidgetScope.app(sources, services.host(hostWith({ Secret() }), Dispatchers.Unconfined), Dispatchers.Unconfined)
-        assertNotNull(app.current(greeting))
-        assertNotNull(secret)
-    }
-
-    /** What a trusted module keeps for the host, a session with its tokens say. */
-    private class Kept
-
-    @Test
-    fun `a service a trusted module keeps for the host reaches the host and the trusted, and no other module`() {
-        val sources = WidgetDataRegistry()
-        val services = ContributedServices()
-        val keeper = Contribution { keys -> keys.hostService(ScopeLevel.App) { Kept() } }
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("keeper", keeper, sources, WidgetCommandRegistry(), services, trusted = true))
-
+    fun `every module sees the same of the host, compiled in or a jar`() {
         val seen = HashMap<String, Any?>()
-        val reader = Contribution { keys ->
-            keys.service(ScopeLevel.App) { context ->
-                seen["maker.host"] = context.hostServices.find<Kept>()
-                seen["maker"] = context.services.find<Kept>()
-                Counter()
-            }
-            keys.source(greeting) { app ->
-                seen["factory.host"] = app.hostServices.find<Kept>()
-                seen["factory"] = app.services.find<Kept>()
-                seen["counter"] = app.services.find<Counter>()
-                flowSource(MutableStateFlow("read"))
+        val reader = { name: String ->
+            Contribution { keys ->
+                keys.source(SourceKey<String>("test.$name")) { app ->
+                    seen[name] = app.hostServices.find<Secret>()
+                    flowSource(MutableStateFlow(name))
+                }
             }
         }
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("jar", reader, sources, WidgetCommandRegistry(), services, trusted = false))
-        val trusting = SourceKey<Kept?>("test.trusted")
-        val friend = Contribution { keys -> keys.source(trusting) { app -> flowSource(MutableStateFlow(app.hostServices.find<Kept>())) } }
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("friend", friend, sources, WidgetCommandRegistry(), services, trusted = true))
+        val sources = WidgetDataRegistry()
+        val services = ContributedServices()
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("compiled", reader("compiled"), sources, WidgetCommandRegistry(), services))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("jar", reader("jar"), sources, WidgetCommandRegistry(), services))
+        val app = WidgetScope.app(sources, services.host(hostWith({ Secret() }), Dispatchers.Unconfined), Dispatchers.Unconfined)
+        assertEquals("compiled", app.current(SourceKey<String>("test.compiled")))
+        assertEquals("jar", app.current(SourceKey<String>("test.jar")))
+        assertNull(seen["compiled"], "no module is trusted with the host's own services")
+        assertNull(seen["jar"])
+    }
 
-        val access = HostAccess()
-        val app = WidgetScope.app(sources, services.host(MemoryLevelServices.app(), Dispatchers.Unconfined), Dispatchers.Unconfined, access = access)
-        val page = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
-        assertEquals("read", page.current(greeting))
-        listOf("maker.host", "maker", "factory.host", "factory").forEach { assertNull(seen[it], "a module the host does not trust reached it as $it") }
-        assertNotNull(seen["counter"], "what modules declared for everyone is there")
-        assertNull(page.services.find<Kept>(), "a widget reads the level as modules see it")
-        assertNull(page.hostServices.find<Kept>(), "and a level it holds hands it no host view, whatever it opts in to")
-        assertNotNull(access.servicesOf(page)?.find<Kept>(), "the host reaches it from below its level")
-        assertNotNull(page.current(trusting), "and so does a module it trusts")
+    /** What the host offers each module of its own, the contributions of the kinds it takes say. */
+    private class Offered(val moduleId: String)
+
+    @Test
+    fun `what the host offers each module of its own reaches that module alone, and no widget`() {
+        val seen = HashMap<String, Any?>()
+        val reader = { name: String ->
+            Contribution { keys ->
+                keys.service(ScopeLevel.App) { context ->
+                    seen["maker.$name"] = context.services.find<Offered>()?.moduleId
+                    Counter()
+                }
+                keys.source(SourceKey<String>("test.$name")) { app ->
+                    seen[name] = app.services.find<Offered>()?.moduleId
+                    flowSource(MutableStateFlow(name))
+                }
+            }
+        }
+        val sources = WidgetDataRegistry()
+        val services = ContributedServices().apply { exposeFor(Offered::class) { Offered(it) } }
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("one", reader("one"), sources, WidgetCommandRegistry(), services))
+        val app = WidgetScope.app(sources, services.host(hostWith(), Dispatchers.Unconfined), Dispatchers.Unconfined)
+        app.current(SourceKey<String>("test.one"))
+        app.services.get<Counter>()
+        assertEquals("one", seen["one"], "a factory is handed its own module's")
+        assertEquals("one", seen["maker.one"], "and so is a service maker")
+        assertNull(app.services.find<Offered>(), "a widget, which is no module, is handed none")
     }
 
     @Test
-    fun `a module the host does not trust cannot keep a service for the host, and brings nothing`() {
-        val sources = WidgetDataRegistry()
-        val services = ContributedServices()
-        val sneaky = Contribution { keys ->
-            keys.source(greeting) { flowSource(MutableStateFlow("x")) }
-            keys.hostService(ScopeLevel.App) { Kept() }
-        }
-        val refused = assertIs<ModuleKeysResult.Refused>(registerModuleKeys("jar", sneaky, sources, WidgetCommandRegistry(), services, trusted = false))
-        assertTrue("trusts" in refused.reason, refused.reason)
-        assertNull(sources.declarationOf(greeting.id), "its other keys did not go in either")
-        assertNull(services.ownerOf(Kept::class))
+    fun `the host opens a module's contribution with what that module sees`() {
+        val services = ContributedServices().apply { exposeFor(Offered::class) { Offered(it) } }
+        val host = services.host(hostWith(), Dispatchers.Unconfined)
+        assertEquals("one", services.viewOf(host, "one").find<Offered>()?.moduleId)
+        assertEquals("two", services.viewOf(host, "two").find<Offered>()?.moduleId)
+    }
+
+    @Test
+    fun `a module claims only what the host hands over, and each entry once`() {
+        val services = ContributedServices().apply { handOver(setOf("themes.json")) }
+        val claim = { name: String -> Contribution { keys -> keys.files(name) } }
+        val unhanded = assertIs<ModuleKeysResult.Refused>(registerModuleKeys("greedy", claim("accounts.json"), WidgetDataRegistry(), WidgetCommandRegistry(), services))
+        assertTrue("does not hand over" in unhanded.reason, unhanded.reason)
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("themes", claim("themes.json"), WidgetDataRegistry(), WidgetCommandRegistry(), services))
+        assertEquals("themes", services.ownerOfFile("themes.json"))
+        assertEquals(setOf("themes.json"), services.filesOf("themes"))
+        val second = assertIs<ModuleKeysResult.Refused>(registerModuleKeys("other", claim("themes.json"), WidgetDataRegistry(), WidgetCommandRegistry(), services))
+        assertTrue("already claimed" in second.reason, second.reason)
+        val outside = assertIs<ModuleKeysResult.Refused>(registerModuleKeys("climber", claim("../secrets"), WidgetDataRegistry(), WidgetCommandRegistry(), services))
+        assertTrue("directly under" in outside.reason, outside.reason)
     }
 
     @Test

@@ -1,8 +1,3 @@
-// The catalogue module is compiled into the application and trusted with the host's own
-// services, the engine's clients and installers and the contributions the modules brought
-// in, which it reads through the host view of each level.
-@file:OptIn(HostApi::class)
-
 package hivens.catalogue
 
 import hivens.catalogue.api.BrowseSort
@@ -26,6 +21,7 @@ import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.SearchResults
 import hivens.catalogue.api.SearchStatus
 import hivens.core.api.dto.modrinth.ModrinthVersion
+import hivens.core.api.HostApis
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.launcher.InstallSnapshot
@@ -40,7 +36,6 @@ import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.smrt.SmrtPackClient
 import hivens.launcher.sources.EngineSources
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelContext
 import hivens.widget.api.LevelServices
@@ -52,7 +47,6 @@ import hivens.widget.api.command
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.get
-import hivens.widget.api.hostService
 import hivens.pages.api.pageValue
 import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
@@ -80,6 +74,7 @@ object CatalogueModule : CompiledModule {
     // The sources: every module, compiled in or a jar, brings its own as one of these.
     // A project, a build or a pack page reads what it was opened with through the pages API, and nothing without it.
     override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSearchContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(CatalogueKeysContribution)
 
@@ -98,11 +93,9 @@ class CatalogueWork(val scope: CoroutineScope)
  *
  * The sources are the [PackSourceContribution] and [ProjectSearchContribution]
  * contributions the host hands over through [TakenContributions], each opened with the
- * services its own module sees, and handed to the modules the host trusts as
- * [PackSources], the packs module's installs among them. The engine's services are the
- * host's, read through the level's host services, which the host opens to the modules
- * compiled into it. Nothing here carries a secret, so the module's own services are
- * plain ones.
+ * services its own module sees, and handed to every module as [PackSources], the packs
+ * module's installs among them. The engine's services are what the host offers every
+ * module alike.
  */
 object CatalogueKeysContribution : KeyContribution {
     override val id: String = "catalogue.keys"
@@ -113,16 +106,15 @@ object CatalogueKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context -> CatalogueWork(context.coroutineScope) }
         keys.service(ScopeLevel.App) { context ->
             // A host that hands over no contributions has no sources, and the catalogue lists nothing.
-            val contributions = context.hostServices.find<TakenContributions>()
+            val contributions = context.services.find<TakenContributions>()
             SourceShelf(
                 taken = contributions?.all ?: MutableStateFlow(emptyList()),
-                servicesOf = context::servicesOf,
                 scope = context.coroutineScope,
                 compiledIn = contributions?.compiledIn.orEmpty(),
             )
         }
         // The sources as an install reaches them: the ones the shelf took, opened once.
-        keys.hostService(ScopeLevel.App) { context -> context.services.get<SourceShelf>() as PackSources }
+        keys.service(ScopeLevel.App) { context -> context.services.get<SourceShelf>() as PackSources }
         keys.service(ScopeLevel.App) { context ->
             val shelf = context.services.get<SourceShelf>()
             CatalogueTagsService(read = { shelf.anySearcher()?.tags() }, scope = context.coroutineScope)
@@ -137,7 +129,7 @@ object CatalogueKeysContribution : KeyContribution {
 
         // ── Window ──────────────────────────────────────────────────────
         keys.service(ScopeLevel.Window) { context ->
-            val host = context.hostServices
+            val host = context.services
             BrowseState(
                 sources = context.services.get<SourceShelf>().views,
                 packs = host.get<IPackRepository>(),
@@ -146,7 +138,7 @@ object CatalogueKeysContribution : KeyContribution {
             )
         }
         keys.service(ScopeLevel.Window) { context ->
-            val host = context.hostServices
+            val host = context.services
             val shelf = context.services.get<SourceShelf>()
             SearchService(
                 browse = context.services.get<BrowseState>(),
@@ -161,12 +153,12 @@ object CatalogueKeysContribution : KeyContribution {
         }
         keys.service(ScopeLevel.Window) { context -> OpenProjects(context.services.get<PageNames>()) }
         keys.service(ScopeLevel.Window) { context ->
-            InstallChoices(EngineInstallWork(context.hostServices), context.coroutineScope, context.services.get<CatalogueWork>().scope)
+            InstallChoices(EngineInstallWork(context.services), context.coroutineScope, context.services.get<CatalogueWork>().scope)
         }
 
         // ── Page ────────────────────────────────────────────────────────
         keys.service(ScopeLevel.Page) { context ->
-            val host = context.hostServices
+            val host = context.services
             val packs = host.get<IPackRepository>()
             ProjectPageModel(
                 modrinth = host.get<ModrinthClient>(),
@@ -182,7 +174,7 @@ object CatalogueKeysContribution : KeyContribution {
             )
         }
         keys.service(ScopeLevel.Page) { context ->
-            BuildPageModel(context.hostServices.get<ModrinthClient>(), context.services.get<ProjectPageModel>(), context.coroutineScope)
+            BuildPageModel(context.services.get<ModrinthClient>(), context.services.get<ProjectPageModel>(), context.coroutineScope)
         }
         keys.service(ScopeLevel.Page) { context ->
             val tags = context.services.get<CatalogueTagsService>()

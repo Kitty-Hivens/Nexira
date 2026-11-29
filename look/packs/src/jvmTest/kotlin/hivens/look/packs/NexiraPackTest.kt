@@ -39,6 +39,7 @@ import hivens.look.manager.api.LookKeys
 import hivens.look.manager.api.LookProvider
 import hivens.look.manager.api.LookSource
 import hivens.widget.api.BootContext
+import hivens.widget.api.BootFiles
 import hivens.widget.api.BootValues
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.HostApi
@@ -128,9 +129,12 @@ class NexiraPackTest {
             override val compiledIn: List<TakenContribution<ModuleContribution>> = carried
         }
         val context = object : BootContext {
-            override val dataDir: Path = Path.of("unused")
+            override val files: BootFiles = object : BootFiles {
+                override val own: Path = Path.of("unused")
+                override fun claimed(name: String): Path = Path.of("unused").resolve(name)
+                override fun carried(name: String): Path? = Path.of("unused").resolve(name)
+            }
             override fun <T : Any> settings(domain: SettingsDomain<T>): T = domain.defaults()
-            override fun ofModule(moduleId: String): BootContext? = null
             override val services: LevelServices = object : LevelServices {
                 @Suppress("UNCHECKED_CAST")
                 // One service, handed out for its own type only.

@@ -51,7 +51,7 @@ class ThemeFollowTest {
     fun `the themes brought in already are on offer the moment follow returns, with nothing left to run`() {
         // A scope that runs nothing it is handed, so only what follow does before it returns counts.
         val idle = CoroutineScope(Job().apply { cancel() })
-        val manager = ThemeManager(Store(), ThemeLibraryFile(dir) { _, _ -> }, FixedTranslations(Translator.KEYS), idle)
+        val manager = ThemeManager(Store(), ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }, FixedTranslations(Translator.KEYS), idle)
         val taken: StateFlow<List<TakenContribution<ModuleContribution>>> = MutableStateFlow(listOf(TakenContribution("looks", Night())))
 
         manager.follow(taken, idle)

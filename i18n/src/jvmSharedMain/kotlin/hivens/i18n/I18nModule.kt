@@ -1,8 +1,3 @@
-// The language module is compiled into the application and trusted with the host's own
-// services: the data directory a person's own translations are in, and the words every owner
-// ships, which it reads through the host view of the app level.
-@file:OptIn(HostApi::class)
-
 package hivens.i18n
 
 import hivens.i18n.api.I18nApi
@@ -14,7 +9,6 @@ import hivens.widget.api.BootAnswers
 import hivens.widget.api.BootContext
 import hivens.widget.api.BootValues
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.HostFiles
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
@@ -114,6 +108,8 @@ object I18nKeysContribution : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.settings(I18nSettingsDomain, I18nKeys.Settings, I18nKeys.UpdateSettings)
+        // The folder a person puts their own translations into, where they always have.
+        keys.files(I18nModule.TRANSLATIONS_DIR)
         keys.service(ScopeLevel.App, ::moduleEngine)
         keys.service(ScopeLevel.App) { context -> context.services.get<I18nEngine>() as Translations }
         keys.source(I18nKeys.Language, sample = { ShippedLanguages.all.first { it.tag == ENGLISH } }) { app ->
@@ -130,26 +126,26 @@ object I18nKeysContribution : KeyContribution {
 }
 
 /**
- * An engine over the person's own files under [dataDir], speaking [language], with what [words]
+ * An engine over the person's own files in [translations], speaking [language], with what [words]
  * holds taken in, in its order. The window the launcher boots in and the module once its keys are
  * up both make theirs here, so the two speak the same words from the same files.
  */
-internal fun engineOver(dataDir: Path?, language: String, words: Map<String, ModuleStrings>): I18nEngine =
-    I18nEngine(dataDir?.resolve(I18nModule.TRANSLATIONS_DIR), language).apply {
+internal fun engineOver(translations: Path?, language: String, words: Map<String, ModuleStrings>): I18nEngine =
+    I18nEngine(translations, language).apply {
         words.forEach { (owner, strings) -> take(owner, strings) }
     }
 
 /**
  * The module's engine for the app: it follows the language the person chooses in the module's
- * settings domain, and the words every owner ships as owners come and go. A host that names no data
- * directory leaves out the person's own files, and one that hands over no words leaves only the keys.
+ * settings domain, and the words every owner ships as owners come and go. A host that hands over no
+ * files leaves out the person's own, and one that hands over no words leaves only the keys.
  */
 private fun moduleEngine(context: ServiceContext): I18nEngine {
-    val dataDir = context.hostServices.find<HostFiles>()?.dataDir
+    val translations = context.services.find<HostFiles>()?.claimed(I18nModule.TRANSLATIONS_DIR)
     val language = context.services.get<SettingsStores>().of(I18nSettingsDomain)
-    val words = context.hostServices.find<TakenWords>()?.all ?: MutableStateFlow(emptyMap())
+    val words = context.services.find<TakenWords>()?.all ?: MutableStateFlow(emptyMap())
     val first = words.value
-    return engineOver(dataDir, language.value.value.language, first).also { engine ->
+    return engineOver(translations, language.value.value.language, first).also { engine ->
         engine.follow(language, context.coroutineScope)
         engine.followWords(words, first, context.coroutineScope)
     }
@@ -158,7 +154,7 @@ private fun moduleEngine(context: ServiceContext): I18nEngine {
 /** The language, the languages and the words the boot window is drawn in, from an engine made the way [moduleEngine] makes it. */
 private fun bootAnswer(context: BootContext): BootValues {
     val words = context.services.find<TakenWords>()?.all?.value.orEmpty()
-    val engine = engineOver(context.dataDir, context.settings(I18nSettingsDomain).language, words)
+    val engine = engineOver(context.files.claimed(I18nModule.TRANSLATIONS_DIR), context.settings(I18nSettingsDomain).language, words)
     val now = engine.current.value
     return BootValues.of {
         put(I18nKeys.Language, now.language)

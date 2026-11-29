@@ -333,7 +333,6 @@ private fun SampleOverlays(rest: List<Pair<KeyDeclaration, Any?>>, content: @Com
  * when the caller leaves the composition or [parent] changes. For an owner whose
  * lifetime is its place in the composition, the way a window's shell is.
  */
-@HostApi
 @Composable
 fun rememberChildScope(parent: WidgetScope, level: ScopeLevel): WidgetScope =
     remember(parent, level) { HeldLevel(parent.child(level)) }.level

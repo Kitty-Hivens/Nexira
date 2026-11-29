@@ -46,10 +46,9 @@ data class ThemeSettings(
 )
 
 /**
- * What only the host feeds the themes module: what the wallpaper shows. A service the module
- * keeps for the host and the modules compiled into it, reached through the host's view of a
- * level, so no jar can write a wallpaper's colours into the person's files. The system's colour
- * scheme is not among it: the module reads that itself.
+ * What whatever shows a wallpaper tells the themes module: what it shows, through
+ * [ThemesKeys.TellWallpaper]. The system's colour scheme is not among it: the module reads that
+ * itself.
  */
 interface ThemeInputs {
     /**
@@ -79,6 +78,7 @@ object ThemesKeys {
     const val CHOOSE_ID = "themes.choose"
     const val SET_DARK_ID = "themes.dark.set"
     const val SET_MODE_ID = "themes.mode.set"
+    const val TELL_WALLPAPER_ID = "themes.wallpaper.tell"
 
     /** What the person chose, as stored. */
     val Settings = SourceKey<ThemeSettings>(SETTINGS_ID, ScopeLevel.App)
@@ -109,4 +109,7 @@ object ThemesKeys {
 
     /** Says what decides [Dark] from now on, and applies at once what that source last said. */
     val SetMode = CommandKey<ThemeMode>(SET_MODE_ID, ScopeLevel.App)
+
+    /** Tells the module what the wallpaper shown now shows, see [ThemeInputs.wallpaper]. */
+    val TellWallpaper = CommandKey<WallpaperTone>(TELL_WALLPAPER_ID, ScopeLevel.App)
 }

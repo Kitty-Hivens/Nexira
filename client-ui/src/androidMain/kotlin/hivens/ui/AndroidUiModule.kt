@@ -1,5 +1,6 @@
 package hivens.ui
 
+import android.content.Context
 import hivens.core.io.IconProcessor
 import hivens.ui.host.WindowPolicy
 import hivens.ui.platform.AndroidIconProcessor
@@ -20,6 +21,8 @@ fun androidUiModule(music: MusicPlayerService): Module = module {
             builtIn = GeneratedWidgetRegistry,
             moduleHost = { _, _ -> NoWidgetModuleHost },
             windowPolicy = WindowPolicy.Single(ONE_WINDOW),
+            // The application's context, which a module reads the system's configuration from.
+            platformOffers = listOf(Context::class),
         ),
     )
     single<IconProcessor> { AndroidIconProcessor() }

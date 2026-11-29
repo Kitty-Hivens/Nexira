@@ -69,7 +69,8 @@ class SourceShelfTest {
     @AfterTest
     fun tearDown() = scope.cancel()
 
-    private object NoServices : LevelServices {
+    /** A module's services, which hold nothing and say whose they are. */
+    private class ModuleServices(val module: String) : LevelServices {
         override fun <T : Any> find(type: KClass<T>): T? = null
         override fun <T : Any> get(type: KClass<T>): T = throw NoSuchElementException(type.qualifiedName)
     }
@@ -99,12 +100,12 @@ class SourceShelfTest {
     }
 
     private fun taken(vararg items: Pair<String, ModuleContribution>) =
-        MutableStateFlow<List<TakenContribution<ModuleContribution>>>(items.map { (module, item) -> TakenContribution(module, item) })
+        MutableStateFlow<List<TakenContribution<ModuleContribution>>>(items.map { (module, item) -> TakenContribution(module, item, ModuleServices(module)) })
 
     private fun shelf(
         taken: MutableStateFlow<List<TakenContribution<ModuleContribution>>>,
         compiledIn: List<TakenContribution<ModuleContribution>> = emptyList(),
-    ) = SourceShelf(taken, { NoServices }, scope, compiledIn)
+    ) = SourceShelf(taken, scope, compiledIn)
 
     private fun ids(shelf: SourceShelf) = shelf.views.value.map { it.id }
 
@@ -185,11 +186,13 @@ class SourceShelfTest {
     @Test
     fun `a source is opened with the services its own module sees`() {
         val asked = ArrayList<String>()
-        val servicesOf = { module: String ->
-            asked += module
-            NoServices
+        class Asking(id: String) : Source(id) {
+            override fun open(services: LevelServices): PackListing {
+                asked += (services as ModuleServices).module
+                return super.open(services)
+            }
         }
-        val shelf = SourceShelf(taken("jar.shelf" to Source("Shelf"), "jar.other" to Source("Other")), servicesOf, scope)
+        val shelf = shelf(taken("jar.shelf" to Asking("Shelf"), "jar.other" to Asking("Other")))
         shelf.pack("Shelf")
         shelf.pack("Other")
         assertEquals(listOf("jar.shelf", "jar.other"), asked)

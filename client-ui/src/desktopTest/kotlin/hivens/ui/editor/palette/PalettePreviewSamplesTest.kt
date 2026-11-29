@@ -1,5 +1,6 @@
 package hivens.ui.editor.palette
 
+import hivens.ui.launcherServices
 import hivens.widget.model.StandardDocument
 import hivens.widget.api.LocalDocument
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +15,7 @@ import hivens.themes.ThemeLibraryFile
 import hivens.themes.ThemeManager
 import hivens.themes.Themes
 import hivens.themes.ThemesKeysContribution
+import hivens.themes.ThemesModule
 import hivens.themes.ThemesSettingsDomain
 import hivens.themes.api.ThemesApi
 import hivens.themes.api.ThemesKeys
@@ -80,7 +82,7 @@ class PalettePreviewSamplesTest {
         // The themes module's keys, as the launcher brings them in: they are the app's and
         // answered wherever a widget stands, so only the page's keys are left for the
         // samples to stand in for.
-        registerModuleKeys(ThemesApi.ID, ThemesKeysContribution, sampled, commands, ContributedServices(), trusted = true)
+        registerModuleKeys(ThemesApi.ID, ThemesKeysContribution, sampled, commands, launcherServices(listOf(ThemesModule)))
         // The colour provider's controls, whose page key the picker's widgets read, and the look's
         // state with nx drawing the colour, which they draw under.
         bringInControls(sampled, commands)
@@ -97,7 +99,7 @@ class PalettePreviewSamplesTest {
 
     private val themes = ThemeManager(
         store        = SettingsDomainFiles(dataDir.resolve(Storage.SETTINGS_DIR), dataDir.resolve(Storage.SETTINGS_FILE)).of(ThemesSettingsDomain),
-        file         = ThemeLibraryFile(dataDir) { _, _ -> },
+        file         = ThemeLibraryFile(dataDir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> },
         translations = FixedTranslations(NexiraStrings.translator("en")),
         scope        = CoroutineScope(Dispatchers.Unconfined),
     )

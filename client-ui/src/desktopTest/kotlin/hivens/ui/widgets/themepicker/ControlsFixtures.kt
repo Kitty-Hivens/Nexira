@@ -38,6 +38,6 @@ internal val launcherAndControls: WidgetRegistry = CompositeWidgetRegistry(listO
 internal fun bringInControls(data: WidgetDataRegistry, commands: WidgetCommandRegistry, family: String? = ThemesApi.COLOUR_FAMILY) {
     data.register(LookKeys.State, flowSource(MutableStateFlow(lookDrawingColour(family))))
     ColourNxControls.contributions.filterIsInstance<KeyContribution>().forEach { keys ->
-        registerModuleKeys(ColourNxControls.ID, keys, data, commands, ContributedServices(), trusted = true)
+        registerModuleKeys(ColourNxControls.ID, keys, data, commands, ContributedServices())
     }
 }

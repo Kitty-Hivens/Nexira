@@ -1,7 +1,6 @@
 package hivens.accounts
 
 import hivens.core.data.SessionData
-import hivens.widget.api.HostApi
 import org.slf4j.LoggerFactory
 
 /**
@@ -72,11 +71,9 @@ sealed interface LaunchIdentity {
 /**
  * Who a launch started now runs as, read at the moment it starts.
  *
- * It carries the session with its tokens, so it is a host service of the accounts
- * module: the host and the modules compiled into it reach it through a level's host
- * view, and a module loaded from a jar is answered as if it did not exist.
+ * It carries the session with its tokens, so it is no part of the accounts API: only
+ * code that compiles against the module itself can name it.
  */
-@HostApi
 interface LaunchSessions {
     val identity: LaunchIdentity
 }

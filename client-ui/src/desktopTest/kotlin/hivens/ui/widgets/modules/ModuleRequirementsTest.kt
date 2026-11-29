@@ -38,7 +38,7 @@ class ModuleRequirementsTest {
     fun `every module compiled in runs, with no circle and nothing missing`() {
         val graph = moduleGraph()
         assertEquals(emptyMap(), graph.waiting)
-        assertEquals(CompiledModules.map { it.id }.toSet(), graph.order.toSet())
+        assertEquals(CompiledModules.map { it.id }.toSet() + HOST_ID, graph.order.toSet(), "every module, and the host, which offers its APIs")
     }
 
     // A module the launcher carries in its own classes, its own screens say, is read off classes that are the whole
@@ -57,7 +57,7 @@ class ModuleRequirementsTest {
     fun `a module does not both require and use one thing, and names only what is offered`() {
         CompiledModules.forEach { module ->
             assertEquals(emptySet(), module.requires.keys intersect module.uses.keys, module.id)
-            assertEquals(emptySet(), (module.requires.keys + module.uses.keys) - offeredApis().keys, module.id)
+            assertEquals(emptySet(), (module.requires.keys + module.uses.keys) - offeredApis().keys - HostApiOffers.keys, module.id)
         }
     }
 

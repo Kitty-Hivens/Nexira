@@ -8,6 +8,8 @@ import hivens.look.manager.api.LookPackEntry
 import hivens.look.manager.api.LookProvider
 import hivens.look.manager.api.LookProviderEntry
 import hivens.look.manager.api.LookSource
+import hivens.widget.api.BootContext
+import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.model.ApiVersion
@@ -41,10 +43,15 @@ internal class AxisEntry(
     fun accepts(value: Any?): Boolean = value != null && axis.type.isInstance(value)
 }
 
-/** A provider as a module brought it, its declarations read once. */
+/**
+ * A provider as a module brought it, its declarations read once, with what its own module sees: [services], and
+ * before the host is up [boot], which it is opened with.
+ */
 internal class ProviderEntry(
     val moduleId: String,
     val provider: LookProvider<Any>,
+    val services: LevelServices,
+    val boot: BootContext?,
     val axis: String,
     val family: String,
     val contract: ApiVersion,
@@ -102,12 +109,13 @@ internal class LookRegistry private constructor(
             val axes = LinkedHashMap<String, AxisEntry>()
             val providers = LinkedHashMap<Pair<String, String>, ProviderEntry>()
             val packs = LinkedHashMap<String, LookPackEntry>()
-            taken.forEach { (moduleId, item) ->
+            taken.forEach { each ->
+                val (moduleId, item) = each
                 when (item) {
                     is LookAxis<*> -> guarded(alive) { axisEntry(moduleId, item as LookAxis<Any>) }
                         .onSuccess { entry -> keepFirst(axes, entry.id, entry, moduleId, "axis") }
                         .onFailure { log.warn("An axis of module '{}' could not be read, and is left out", moduleId, it) }
-                    is LookProvider<*> -> guarded(alive) { providerEntry(moduleId, item as LookProvider<Any>) }
+                    is LookProvider<*> -> guarded(alive) { providerEntry(each, item as LookProvider<Any>) }
                         .onSuccess { entry -> keepFirst(providers, entry.axis to entry.family, entry, moduleId, "provider of axis '${entry.axis}' in family") }
                         .onFailure { log.warn("A look provider of module '{}' could not be read, and is left out", moduleId, it) }
                     is LookPack -> guarded(alive) { LookPackEntry(moduleId, item.id, item.label, item.providers.toMap()) }
@@ -165,11 +173,11 @@ internal class LookRegistry private constructor(
             return AxisEntry(moduleId, axis, id, axis.contract, base)
         }
 
-        private fun providerEntry(moduleId: String, provider: LookProvider<Any>): ProviderEntry {
+        private fun providerEntry(taken: TakenContribution<ModuleContribution>, provider: LookProvider<Any>): ProviderEntry {
             val axis = provider.axis
             val family = provider.family
             require(axis.isNotBlank() && family.isNotBlank()) { "provider '${provider.id}' names no axis or no family" }
-            return ProviderEntry(moduleId, provider, axis, family, provider.contract, provider.label, provider.basedOn)
+            return ProviderEntry(taken.moduleId, provider, taken.services, taken.boot, axis, family, provider.contract, provider.label, provider.basedOn)
         }
 
         private fun <K, V> keepFirst(into: MutableMap<K, V>, key: K, entry: V, moduleId: String, what: String) {
@@ -178,6 +186,3 @@ internal class LookRegistry private constructor(
         }
     }
 }
-
-private operator fun <T : ModuleContribution> TakenContribution<T>.component1(): String = moduleId
-private operator fun <T : ModuleContribution> TakenContribution<T>.component2(): T = item

@@ -67,7 +67,7 @@ class ContributionsTest {
         }
         val scope = eagerScope()
         val choice = MutableStateFlow(choice())
-        val manager = LookManager(choice, lookTaken(host, scope), ::ModuleServices, scope, setOf("nexira.look.shade", "nexira.look.material"), Dispatchers.Unconfined, Dispatchers.Unconfined)
+        val manager = LookManager(choice, lookTaken(host, scope), {}, scope, setOf("nexira.look.shade", "nexira.look.material"), Dispatchers.Unconfined, Dispatchers.Unconfined)
         fun answer() = manager.answers.value.single().value
 
         assertEquals(Shade("shade/standard"), answer())
@@ -97,12 +97,11 @@ class ContributionsTest {
         val before = looked.value
         var broughtIn = 0
         // What bringing a compiled module in does to the host's list, as the manager opens its provider.
-        val servicesOf = { moduleId: String ->
+        val ready = { _: String ->
             broughtIn++
-            all.value = (compiled + all.value).map { TakenContribution(it.moduleId, it.item) }
-            ModuleServices(moduleId) as LevelServices
+            all.value = (compiled + all.value).map { TakenContribution(it.moduleId, it.item, it.services, it.boot) }
         }
-        val manager = LookManager(MutableStateFlow(choice()), looked, servicesOf, scope, setOf("test.own"), Dispatchers.Unconfined, Dispatchers.Unconfined)
+        val manager = LookManager(MutableStateFlow(choice()), looked, ready, scope, setOf("test.own"), Dispatchers.Unconfined, Dispatchers.Unconfined)
         assertEquals(Shade("shade/own"), manager.answers.value.single().value)
         assertSame(before, looked.value, "the manager's list stays the very same, so it wakes no pass")
         assertEquals(1, broughtIn)

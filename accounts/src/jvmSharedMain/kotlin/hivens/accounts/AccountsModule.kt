@@ -1,8 +1,3 @@
-// The accounts module is compiled into the application and trusted with the host's own
-// services, which it reads through the host view of each level, and it keeps the
-// session for the host and the modules the host trusts.
-@file:OptIn(HostApi::class)
-
 package hivens.accounts
 
 import hivens.accounts.api.AccountKeys
@@ -16,11 +11,11 @@ import hivens.auth.AuthProvider
 import hivens.auth.AuthProviderRegistry
 import hivens.auth.OfflineAuthProvider
 import hivens.auth.RefreshableAuthProvider
+import hivens.core.api.HostApis
 import hivens.core.api.SkinRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.security.SslBypassStore
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
@@ -30,8 +25,7 @@ import hivens.widget.api.command
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.get
-import hivens.widget.api.hostService
-import hivens.widget.api.hostServices
+import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +40,10 @@ object AccountsModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(AccountsModule::class.java, AccountsApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
 
+    // The sign-in machinery and the credentials it keeps, and the launcher's settings, which the host hands only to a
+    // module that asks for them.
+    override val requires: Map<String, ApiVersion> = mapOf(HostApis.AUTH to ApiVersion(1, 0), HostApis.ENGINE to ApiVersion(1, 0))
+
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(AccountsApi.ID to setOf(AccountsApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(AccountKeysContribution)
@@ -57,13 +55,10 @@ object AccountsModule : CompiledModule {
  * Every key in [AccountKeys], answered over the launcher's credential store and its
  * sign-in providers, and the services behind them, one each for the app.
  *
- * Every service here is kept for the host and the modules it trusts: the session with
- * its tokens ([SessionStore], and [LaunchSessions] over it) and the rest alike, since
- * each of them stands on the credential store. A widget and a jar module reach the
- * accounts through the keys alone, which carry no secret.
- *
- * The engine's services and [AccountsHost] are the host's, read through the level's
- * host services, which the host opens to the modules compiled into it.
+ * A widget and any other module reach the accounts through the keys, which carry no
+ * secret. The services stand on the engine's credential store and sign-in providers,
+ * which the host offers for now: they move into this module's own keeping next, with
+ * the session's tokens out of every other module's reach by type.
  */
 object AccountKeysContribution : KeyContribution {
     override val id: String = "accounts.keys"
@@ -73,8 +68,8 @@ object AccountKeysContribution : KeyContribution {
     private val sample = SessionView(name = "Steve", uuid = "", providerKey = AccountKeys.OFFLINE, offline = true)
 
     override fun declare(keys: ModuleKeys) {
-        keys.hostService(ScopeLevel.App) { context ->
-            val services = context.hostServices
+        keys.service(ScopeLevel.App) { context ->
+            val services = context.services
             AccountDirectory(
                 accounts = services.get<AccountStore>(),
                 settings = services.get<ISettingsService>(),
@@ -84,8 +79,8 @@ object AccountKeysContribution : KeyContribution {
         }
         // Made the first time something reads the session, which starts the startup
         // sign-in, and closed with the app's services, which stops it.
-        keys.hostService(ScopeLevel.App) { context ->
-            val services = context.hostServices
+        keys.service(ScopeLevel.App) { context ->
+            val services = context.services
             SessionStore(
                 accounts          = services.get<AccountStore>(),
                 settings          = services.get<ISettingsService>(),
@@ -99,9 +94,9 @@ object AccountKeysContribution : KeyContribution {
                 accountsChanged   = services.get<AccountDirectory>()::refresh,
             )
         }
-        keys.hostService<LaunchSessions>(ScopeLevel.App) { context -> context.hostServices.get<SessionStore>() }
-        keys.hostService(ScopeLevel.App) { context ->
-            val services = context.hostServices
+        keys.service<LaunchSessions>(ScopeLevel.App) { context -> context.services.get<SessionStore>() }
+        keys.service(ScopeLevel.App) { context ->
+            val services = context.services
             SignIns(
                 registry     = services.get<AuthProviderRegistry>(),
                 password     = services.get<AuthProvider>(),
@@ -114,8 +109,8 @@ object AccountKeysContribution : KeyContribution {
                 scope        = context.coroutineScope,
             )
         }
-        keys.hostService(ScopeLevel.App) { context ->
-            val services = context.hostServices
+        keys.service(ScopeLevel.App) { context ->
+            val services = context.services
             LaunchSecondFactor(
                 // A host that runs no launches has no gate, and nothing is ever asked.
                 gate            = services.find<TwoFactorLaunchGate>(),
@@ -126,8 +121,8 @@ object AccountKeysContribution : KeyContribution {
                 accountsChanged = services.get<AccountDirectory>()::refresh,
             )
         }
-        keys.hostService(ScopeLevel.App) { context ->
-            val services = context.hostServices
+        keys.service(ScopeLevel.App) { context ->
+            val services = context.services
             SkinUploads(
                 send     = { file, cape, session -> services.get<SkinRepository>().uploadSkin(file, cape, session) },
                 accounts = services.get<AccountStore>(),
@@ -137,52 +132,52 @@ object AccountKeysContribution : KeyContribution {
         }
 
         keys.source(AccountKeys.Session, sample = { SessionState.SignedIn(sample) }) { app ->
-            flowSource(app.hostServices.get<SessionStore>().state)
+            flowSource(app.services.get<SessionStore>().state)
         }
-        keys.source(AccountKeys.Accounts, sample = { emptyList() }) { app -> flowSource(app.hostServices.get<AccountDirectory>().list) }
-        keys.source(AccountKeys.Providers, sample = { emptyList() }) { app -> flowSource(MutableStateFlow(providersOf(app.hostServices))) }
-        keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.hostServices.get<AccountDirectory>().face) }
-        keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.hostServices.get<AccountDirectory>().remember) }
-        keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SignIns>().flows) }
-        keys.source(AccountKeys.SecondFactor, sample = { null }) { app -> flowSource(app.hostServices.get<LaunchSecondFactor>().question) }
-        keys.source(AccountKeys.SkinUploads, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SkinUploads>().uploads) }
-        keys.source(AccountKeys.Removals, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<AccountDirectory>().removals) }
+        keys.source(AccountKeys.Accounts, sample = { emptyList() }) { app -> flowSource(app.services.get<AccountDirectory>().list) }
+        keys.source(AccountKeys.Providers, sample = { emptyList() }) { app -> flowSource(MutableStateFlow(providersOf(app.services))) }
+        keys.source(AccountKeys.Face, sample = { FaceChoice() }) { app -> flowSource(app.services.get<AccountDirectory>().face) }
+        keys.source(AccountKeys.Remember, sample = { true }) { app -> flowSource(app.services.get<AccountDirectory>().remember) }
+        keys.source(AccountKeys.SignIns, sample = { emptyMap() }) { app -> flowSource(app.services.get<SignIns>().flows) }
+        keys.source(AccountKeys.SecondFactor, sample = { null }) { app -> flowSource(app.services.get<LaunchSecondFactor>().question) }
+        keys.source(AccountKeys.SkinUploads, sample = { emptyMap() }) { app -> flowSource(app.services.get<SkinUploads>().uploads) }
+        keys.source(AccountKeys.Removals, sample = { emptyMap() }) { app -> flowSource(app.services.get<AccountDirectory>().removals) }
 
         // The per-provider sign-in keys are declared by their ids, since a declaration
         // runs before the provider registry can be read. Each goes to the provider of
         // its key, found in the registry, and fails as unavailable where there is none.
         keys.command(AccountKeys.SignInSmartyCraft) { app ->
-            val signIns = app.hostServices.get<SignIns>()
+            val signIns = app.services.get<SignIns>()
             command { request -> signIns.password(AccountKeys.SMARTYCRAFT, request) }
         }
         keys.command(AccountKeys.SignInMicrosoft) { app ->
-            val signIns = app.hostServices.get<SignIns>()
+            val signIns = app.services.get<SignIns>()
             command { request -> signIns.deviceCode(request, AccountKeys.MICROSOFT) }
         }
-        keys.command(AccountKeys.SignInOffline) { app -> command(app.hostServices.get<SignIns>()::offline) }
-        keys.command(AccountKeys.SignInCode) { app -> command(app.hostServices.get<SignIns>()::code) }
-        keys.command(AccountKeys.CancelSignIn) { app -> command(app.hostServices.get<SignIns>()::cancel) }
+        keys.command(AccountKeys.SignInOffline) { app -> command(app.services.get<SignIns>()::offline) }
+        keys.command(AccountKeys.SignInCode) { app -> command(app.services.get<SignIns>()::code) }
+        keys.command(AccountKeys.CancelSignIn) { app -> command(app.services.get<SignIns>()::cancel) }
         keys.command(AccountKeys.SignOut) { app ->
-            val store = app.hostServices.get<SessionStore>()
+            val store = app.services.get<SessionStore>()
             command { val _ = store.signOut() }
         }
         keys.command(AccountKeys.RemoveAccount) { app ->
-            val directory = app.hostServices.get<AccountDirectory>()
-            val store = app.hostServices.get<SessionStore>()
+            val directory = app.services.get<AccountDirectory>()
+            val store = app.services.get<SessionStore>()
             command { request -> directory.remove(request, store) }
         }
         keys.command(AccountKeys.SetFace) { app ->
-            val directory = app.hostServices.get<AccountDirectory>()
-            val store = app.hostServices.get<SessionStore>()
+            val directory = app.services.get<AccountDirectory>()
+            val store = app.services.get<SessionStore>()
             command { choice -> directory.setFace(choice, store) }
         }
-        keys.command(AccountKeys.SetRemember) { app -> command(app.hostServices.get<AccountDirectory>()::setRemember) }
-        keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.hostServices.get<LaunchSecondFactor>()::answer) }
+        keys.command(AccountKeys.SetRemember) { app -> command(app.services.get<AccountDirectory>()::setRemember) }
+        keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.services.get<LaunchSecondFactor>()::answer) }
         keys.command(AccountKeys.DismissSecondFactor) { app ->
-            val asking = app.hostServices.get<LaunchSecondFactor>()
+            val asking = app.services.get<LaunchSecondFactor>()
             command { asking.dismiss() }
         }
-        keys.command(AccountKeys.UploadSkin) { app -> command(app.hostServices.get<SkinUploads>()::upload) }
+        keys.command(AccountKeys.UploadSkin) { app -> command(app.services.get<SkinUploads>()::upload) }
     }
 }
 

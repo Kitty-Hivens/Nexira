@@ -66,9 +66,9 @@ class HistoryKeysTest {
             register(packValue.present, flowSource(packs))
         }
         val commands = WidgetCommandRegistry()
-        val services = ContributedServices()
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services, trusted = true))
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(HistoryModule.id, HistoryKeysContribution, sources, commands, services, trusted = true))
+        val services = ContributedServices().apply { listOf(TakenContributions::class).forEach(::expose) }
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(HistoryModule.id, HistoryKeysContribution, sources, commands, services))
         WidgetScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }
 

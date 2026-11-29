@@ -1,12 +1,8 @@
-// The application's context is one of the host's own services, which it hands the modules it trusts.
-@file:OptIn(HostApi::class)
-
 package hivens.themes
 
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
-import hivens.widget.api.HostApi
 import hivens.widget.api.ServiceContext
 import hivens.widget.api.find
 import kotlinx.coroutines.channels.awaitClose
@@ -19,7 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * as its context. Unreadable where the host hands none.
  */
 internal actual fun platformSchemeReader(context: ServiceContext): SystemSchemeReader =
-    context.hostServices.find<Context>()?.let { ConfigurationScheme(it.applicationContext) } ?: UnreadableScheme
+    context.services.find<Context>()?.let { ConfigurationScheme(it.applicationContext) } ?: UnreadableScheme
 
 /**
  * The application's configuration as it is now and as the system changes it. The application hears

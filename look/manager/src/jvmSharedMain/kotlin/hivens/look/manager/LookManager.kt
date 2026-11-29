@@ -11,8 +11,6 @@ import hivens.look.manager.api.LookSnapshot
 import hivens.look.manager.api.LookSource
 import hivens.look.manager.api.LookState
 import hivens.look.manager.api.LookView
-import hivens.widget.api.BootContext
-import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,9 +42,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * answer one axis, and a provider nothing needs is closed, so switching the choice closes the provider
  * it switched away from. Only modules in [compiled] may bring the default pack.
  *
- * A provider is opened with what its own module may use: the services [servicesOf] answers for that
- * module, and before the boot the boot context [bootOf] answers for it. One whose module's services
- * cannot be had fails to open like any other.
+ * A provider is opened with what its own module sees, which the host handed over with it: that module's
+ * services, and before the boot its boot context. Its module is made [ready] first, brought in where the
+ * document does not name it, and one whose module cannot be had fails to open like any other.
  *
  * Providers are opened, read and closed by one worker on [worker], one pass after another, and never
  * under the lock, so no provider runs on the thread that changed the choice or drew a subtree, and a
@@ -67,12 +65,11 @@ import kotlin.coroutines.cancellation.CancellationException
 internal class LookManager(
     choice: StateFlow<LookChoice>,
     taken: StateFlow<List<TakenContribution<ModuleContribution>>>,
-    private val servicesOf: (moduleId: String) -> LevelServices,
+    private val ready: (moduleId: String) -> Unit,
     private val scope: CoroutineScope,
     private val compiled: Set<String>,
     worker: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
     private val providerDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val bootOf: (moduleId: String) -> BootContext? = { null },
 ) : AutoCloseable {
     private val lock = Any()
     private val alive: () -> Boolean = { scope.isActive }
@@ -299,8 +296,8 @@ internal class LookManager(
         val answers = guarded(alive) {
             val context = object : LookContext {
                 override val coroutineScope = CoroutineScope(scope.coroutineContext + providerDispatcher + job)
-                override val services = servicesOf(entry.moduleId)
-                override val boot = bootOf(entry.moduleId)
+                override val services = entry.services.also { ready(entry.moduleId) }
+                override val boot = entry.boot
                 override val under: StateFlow<Any>? = if (entry.basedOn == null) null else on?.answers?.answers ?: MutableStateFlow(axis.base)
             }
             entry.provider.open(context)

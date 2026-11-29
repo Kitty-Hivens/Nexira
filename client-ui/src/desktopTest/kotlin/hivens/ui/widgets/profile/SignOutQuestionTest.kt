@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.launcherServices
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -275,7 +276,7 @@ class SignOutQuestionTest {
                 background    = MutableStateFlow(BackgroundSettings()),
             ),
             uiCommandRegistry({}, {}, {}),
-            ContributedServices(),
+            launcherServices(listOf(AccountsModule)),
         )
         moduleKeys(keys, named = setOf(AccountsApi.ID), compiled = listOf(AccountsModule), jars = emptyList())
         val real: WidgetScope = koinApplication {

@@ -1,6 +1,3 @@
-// The pages host keeps the page levels of its composition, which only the host and the modules it trusts reach.
-@file:OptIn(HostApi::class)
-
 package hivens.pages
 
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +16,6 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenView
 import hivens.pages.api.levelFor
 import hivens.ui.nx.NxSwap
-import hivens.widget.api.HostApi
 import hivens.widget.api.LocalLevelHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetRegistry

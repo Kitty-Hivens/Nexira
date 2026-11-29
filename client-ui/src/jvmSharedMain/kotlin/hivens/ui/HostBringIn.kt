@@ -4,6 +4,7 @@ import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.ModuleKeysResult
 import hivens.widget.api.WidgetScope
+import hivens.ui.widgets.modules.HOST_ID
 import hivens.ui.widgets.modules.moduleGraph
 import hivens.widget.model.ModuleGraph
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The compiled modules that are in: the ones the document names, and the ones brought in since through
- * [HostBringIn]. What the host hands the trusted modules of the contributions follows [ids].
+ * [HostBringIn]. What the host hands the modules of the contributions follows [ids].
  */
 internal class ModulesIn(named: Set<String>) {
     private val held = MutableStateFlow(named)
@@ -55,6 +56,8 @@ internal class HostBringIn(
     }
 
     private fun settled(moduleId: String): Boolean? = when (moduleId) {
+        // The host is always in: what it offers under its APIs needs nothing brought in.
+        HOST_ID -> true
         in refused -> false
         in modules.ids.value -> true
         else -> null

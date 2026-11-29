@@ -1,6 +1,3 @@
-// A widget publishing to its level is the kernel's own offer, so it reaches the level the way the host does.
-@file:OptIn(HostApi::class)
-
 package hivens.widget.api
 
 import androidx.compose.runtime.Composable

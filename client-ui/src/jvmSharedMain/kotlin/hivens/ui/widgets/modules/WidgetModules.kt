@@ -122,6 +122,8 @@ class WidgetModules(
         val words: Map<String, ModuleStrings> = emptyMap(),
         /** What the loaded modules do not run without, by the names they ask for it by. */
         val requires: Set<String> = emptySet(),
+        /** What each loaded module depends on, by module id: the names it asks for, which decide what of other modules it sees. */
+        val dependsOn: Map<String, Set<String>> = emptyMap(),
     ) {
         /** What the person knows the module [id] by, its id where the list has no line for it. */
         fun nameOf(id: String): String = entries.firstNotNullOfOrNull { entry ->
@@ -316,6 +318,7 @@ class WidgetModules(
             widgetModules = widgetModules,
             words         = scan.loaded.associate { it.id to it.strings },
             requires      = scan.loaded.flatMapTo(HashSet()) { it.requires },
+            dependsOn     = scan.loaded.associate { it.id to it.requires.toSet() },
         )
     }
 

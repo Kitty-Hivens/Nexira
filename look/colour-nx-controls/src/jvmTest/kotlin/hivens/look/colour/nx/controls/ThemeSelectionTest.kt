@@ -38,7 +38,7 @@ class ThemeSelectionTest {
     }
 
     init {
-        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, WidgetCommandRegistry(), ContributedServices(), trusted = true)
+        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, WidgetCommandRegistry(), ContributedServices())
     }
 
     private val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined)

@@ -28,6 +28,7 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.Plane
 import hivens.themes.api.SchemeColours
 import hivens.widget.api.BootContext
+import hivens.widget.api.BootFiles
 import hivens.widget.api.LevelServices
 import hivens.widget.api.SettingsDomain
 import kotlinx.coroutines.CoroutineScope
@@ -252,7 +253,7 @@ class NxColourProviderTest {
     }
 
     private fun manager(settings: ThemeSettings) =
-        ThemeManager(MemoryStore(settings), ThemeLibraryFile(dir) { path, content -> Files.writeString(path, content) }, FixedTranslations(Translator.KEYS), scope)
+        ThemeManager(MemoryStore(settings), ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { path, content -> Files.writeString(path, content) }, FixedTranslations(Translator.KEYS), scope)
 
     private fun context(manager: ThemeManager? = null, boot: BootContext? = null): LookContext = Context(Services(manager), boot)
 
@@ -277,7 +278,11 @@ class NxColourProviderTest {
     /** This module's boot context over [settings] and the test's data directory, which notes which domains were read. */
     private inner class Boot(private val settings: ThemeSettings) : BootContext {
         val asked = ArrayList<String>()
-        override val dataDir: Path = dir
+        override val files: BootFiles = object : BootFiles {
+            override val own: Path = dir
+            override fun claimed(name: String): Path = dir.resolve(name)
+            override fun carried(name: String): Path? = dir.resolve(name)
+        }
 
         @Suppress("UNCHECKED_CAST")
         // The themes domain holds theme settings, and no other domain is answered.

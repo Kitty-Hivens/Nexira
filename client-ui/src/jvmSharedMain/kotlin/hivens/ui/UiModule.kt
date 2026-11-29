@@ -43,7 +43,6 @@ import hivens.ui.feature.catalogue.project.sampleProjectPage
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.HostWords
 import hivens.ui.host.InterfaceRestartLog
-import hivens.ui.host.LauncherFiles
 import hivens.ui.host.LauncherHostAccess
 import hivens.ui.host.WindowPolicy
 import hivens.ui.host.WindowRegistry
@@ -96,7 +95,8 @@ import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.modules.broughtIn
-import hivens.ui.widgets.modules.hostTakenContributions
+import hivens.ui.widgets.modules.offerAsLauncher
+import hivens.ui.widgets.modules.HostTakenContributions
 import hivens.ui.widgets.modules.hostTakenWords
 import hivens.ui.widgets.modules.moduleGraph
 import hivens.ui.widgets.profile.ProfileSelection
@@ -112,7 +112,6 @@ import hivens.widget.api.InterfaceKeys
 import hivens.widget.api.InterfaceRestarts
 import hivens.widget.api.ContributedServices
 import hivens.widget.api.FactoryFailures
-import hivens.widget.api.HostFiles
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServicesHost
 import hivens.widget.api.ModuleKeysResult
@@ -140,6 +139,8 @@ import hivens.widget.model.ScopeLevel
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetDataSource
 import kotlinx.coroutines.CoroutineScope
+import kotlin.reflect.KClass
+import hivens.widget.api.LevelServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -208,6 +209,8 @@ fun uiCoreModule(
     builtIn: WidgetRegistry,
     moduleHost: (widgetsDir: Path, dataDir: Path) -> WidgetModuleHost,
     platformCommands: Scope.(WidgetCommandRegistry) -> Unit = {},
+    /** What of its own the platform offers every module beside [HostOffers], a phone's application context say. */
+    platformOffers: List<KClass<*>> = emptyList(),
     windowPolicy: WindowPolicy = WindowPolicy.Unlimited,
     compiled: List<CompiledModule> = CompiledModules,
 ): Module = module {
@@ -313,13 +316,6 @@ fun uiCoreModule(
     }
     single<SettingsStores> { get<SettingsDomainFiles>() }
 
-    // The launcher's data directory as the modules compiled in keep their own files there, the
-    // theme file and a person's own translations, saved by the writer the interface's other
-    // choices go through. One of the host's own services, which no jar reaches.
-    single<HostFiles> {
-        val preferences: PreferenceWriter = get()
-        LauncherFiles(dataDir = get(), save = preferences::write)
-    }
 
     // The words every owner ships, the launcher's own and every module's, as the module list
     // changes: what the language module answers its lookups from.
@@ -390,20 +386,23 @@ fun uiCoreModule(
     }
 
     // What the modules brought in contribute of the kinds the compiled modules take: the
-    // compiled modules in and the jars switched on, as either changes. The modules the host
-    // trusts read it through their host view, the catalogue module its sources.
-    single<TakenContributions> {
-        hostTakenContributions(
+    // compiled modules in and the jars switched on, as either changes, each contribution with
+    // what its own module sees. Every module is handed the kinds it takes, see HostKeys.
+    single {
+        val koin: Scope = this
+        HostTakenContributions(
             brought  = get<ModulesIn>().ids,
             compiled = compiled,
             jars     = get<WidgetModules>().state,
             scope    = get(),
+            viewOf   = { id -> koin.get<HostKeys>().moduleView(id) },
         )
     }
+    single<TakenContributions> { get<HostTakenContributions>() }
 
-    // How a module the host trusts brings in a compiled module the document does not name.
-    // One of the host's own services, so no jar reaches it. The levels it tells to read the
-    // new keys are the app level's, there by the time any module runs.
+    // How a module brings in a compiled module the document does not name, which the host
+    // offers every module alike. The levels it tells to read the new keys are the app
+    // level's, there by the time any module runs.
     single<BringIn> {
         val koin: Scope = this
         val words: HostWords = get()
@@ -476,7 +475,22 @@ fun uiCoreModule(
                 updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
             ).apply { koin.platformCommands(this) },
-            services = ContributedServices(),
+            services = ContributedServices().apply {
+                // What the host offers the modules, and what each sees, by what it declared it depends on.
+                val taken: HostTakenContributions = koin.get()
+                val scope: CoroutineScope = koin.get()
+                val modules: WidgetModules = koin.get()
+                val preferences: PreferenceWriter = koin.get()
+                offerAsLauncher(
+                    services = this,
+                    compiled = compiled,
+                    jars     = { modules.state.value },
+                    dataDir  = koin.get(),
+                    takenFor = { moduleId -> taken.forModule(moduleId, scope) },
+                    save     = preferences::write,
+                    platform = platformOffers,
+                )
+            },
         )
         val modules: WidgetModules = get()
         val words: HostWords = get()
@@ -876,6 +890,11 @@ internal class HostKeys(
     fun appServices(koin: LevelServicesHost, context: CoroutineContext): LevelServicesHost =
         app ?: services.host(koin, context).also { app = it }
 
+    /** The app level's services as the module [moduleId] sees them, which is what its contributions are opened with. */
+    @Synchronized
+    fun moduleView(moduleId: String): LevelServices =
+        services.viewOf(checkNotNull(app) { "the app level's services are not made yet" }, moduleId)
+
     @Synchronized
     override fun close() {
         app?.close()
@@ -909,11 +928,12 @@ internal fun jarKeysOf(modules: WidgetModules): List<JarKeys> =
  *
  * - every module compiled into the build, out of [compiled], that [named] names. A
  *   module the document does not name brings no keys, which leaves a widget that
- *   needs one misplaced rather than drawn on nothing. These are trusted with the
- *   host's own services.
+ *   needs one misplaced rather than drawn on nothing.
  * - every jar module in [jars], which are the ones switched on in the module list.
  *   Switching a jar on is how a person declares it, so it needs no name in the
- *   document as well. A jar is not trusted with the host's services.
+ *   document as well.
+ *
+ * Both see the same of the host: what it offers every module alike, and nothing of its own graph.
  *
  * A name nothing here carries is logged and otherwise left alone, since its jar may
  * simply not be installed. A module whose keys cannot all be registered registers
@@ -939,7 +959,7 @@ internal fun moduleKeys(
     (named - carried).forEach { moduleKeysLog.warn("The interface names the module '{}', which this launcher does not carry", it) }
     compiled.filter { it.id in named }.forEach { module -> compiledModuleKeys(keys, module, nameOf) }
     jars.forEach { jar ->
-        val result = registerModuleKeys(jar.moduleId, jar.current, keys.sources, keys.commands, keys.services, trusted = false)
+        val result = registerModuleKeys(jar.moduleId, jar.current, keys.sources, keys.commands, keys.services)
         settle(keys, jar.moduleId, ModuleOwner(jar.moduleId) { nameOf(jar.moduleId, jar.name) }, result) { cause -> onCrash(jar.moduleId, cause) }
         if (result is ModuleKeysResult.Registered) {
             synchronized(keys) { keys.jars[jar.moduleId + "/" + jar.contributionId] = result.ids to jar }
@@ -948,8 +968,7 @@ internal fun moduleKeys(
 }
 
 /**
- * Registers into [keys] the keys of the compiled [module], trusted with the host's own services, each key
- * contribution on its own, and answers what came of each. The one way a compiled module's keys go in,
+ * Registers into [keys] the keys of the compiled [module], each key contribution on its own, and answers what came of each. The one way a compiled module's keys go in,
  * whether the document names it ([moduleKeys]) or it is brought in later ([HostBringIn]), so both go
  * through the same checks.
  */
@@ -960,7 +979,7 @@ internal fun compiledModuleKeys(
 ): List<ModuleKeysResult> {
     val owner = ModuleOwner(module.id) { nameOf(module.id, module.name) }
     return module.contributions.filterIsInstance<KeyContribution>().map { contribution ->
-        registerModuleKeys(module.id, contribution, keys.sources, keys.commands, keys.services, trusted = true).also { result ->
+        registerModuleKeys(module.id, contribution, keys.sources, keys.commands, keys.services).also { result ->
             settle(keys, module.id, owner, result) { /* a compiled module cannot be switched off */ }
         }
     }

@@ -66,7 +66,7 @@ class SystemSchemeFollowTest {
     }
 
     private fun following(settings: ThemeSettings, desktop: Desktop): ThemeManager =
-        ThemeManager(MemoryStore(settings), ThemeLibraryFile(dir) { path, content -> Files.writeString(path, content) }, FixedTranslations(Translator.KEYS), scope)
+        ThemeManager(MemoryStore(settings), ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { path, content -> Files.writeString(path, content) }, FixedTranslations(Translator.KEYS), scope)
             .also { followSystemScheme(it, desktop, scope) }
 
     @Test
