@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalContentColor
+import hivens.look.colour.api.currentInk
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ fun Symbol(
     icon: IconKey,
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
+    tint: Color = currentInk(),
     fill: Float = 0f,
     weight: Int = 400,
     size: Dp? = null,
@@ -55,7 +55,7 @@ fun Symbol(
         } else {
             base
         },
-        tint     = tint.takeOrElse { LocalContentColor.current },
+        tint     = tint.takeOrElse { currentInk() },
         fill     = fill,
         weight   = weight,
     )

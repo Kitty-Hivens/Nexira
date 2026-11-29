@@ -1,5 +1,6 @@
 package hivens.ui.nx
 
+import hivens.look.colour.api.Colour
 import hivens.look.colour.api.LocalInk
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -23,11 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -42,7 +38,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -158,9 +153,10 @@ private fun DialogWidth(capped: Boolean, content: @Composable () -> Unit) {
  * The question dialog: a title, a sentence and its answers, laid out the way
  * Material's `AlertDialog` lays them out, on an [NxDialog].
  *
- * Same parameters and the same look as the one it replaces, so a call site moves by
- * its name alone: the answers trail at the end, [dismissButton] before
- * [confirmButton], and wrap under each other when the row will not hold them.
+ * The answers trail at the end, [dismissButton] before [confirmButton], and wrap
+ * under each other when the row will not hold them. Its colours are the colour
+ * axis's where the caller gives none: the container a raised step of the ground,
+ * the icon the partner colour, the title the main ink and the text the quiet one.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -173,25 +169,23 @@ fun NxAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     shape: Shape = ShapeAxis.dialog,
-    containerColor: Color = AlertDialogDefaults.containerColor,
-    iconContentColor: Color = AlertDialogDefaults.iconContentColor,
-    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
-    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
+    containerColor: Color = Colour.local.current.groundDepth(3),
+    iconContentColor: Color = Colour.local.current.paintPartner,
+    titleContentColor: Color = NxInk.main,
+    textContentColor: Color = NxInk.quiet,
     dismissOnOutsidePress: Boolean = true,
     /** What a screen reader announces as the dialog opens, see [NxDialog]. */
     paneTitle: String? = null,
 ) {
     NxDialog(onDismissRequest = onDismissRequest, dismissOnOutsidePress = dismissOnOutsidePress, paneTitle = paneTitle) {
-        Surface(
-            modifier       = modifier.sizeIn(minWidth = ALERT_MIN_WIDTH, maxWidth = ALERT_MAX_WIDTH),
-            shape          = shape,
-            color          = containerColor,
-            tonalElevation = tonalElevation,
+        NxPaint(
+            color    = containerColor,
+            modifier = modifier.sizeIn(minWidth = ALERT_MIN_WIDTH, maxWidth = ALERT_MAX_WIDTH),
+            shape    = shape,
         ) {
             Column(Modifier.padding(ALERT_PADDING)) {
                 icon?.let {
-                    CompositionLocalProvider(LocalContentColor provides iconContentColor, LocalInk provides iconContentColor) {
+                    CompositionLocalProvider(LocalInk provides iconContentColor) {
                         Box(Modifier.padding(bottom = 16.dp).align(Alignment.CenterHorizontally)) { it() }
                     }
                 }
@@ -228,9 +222,7 @@ fun NxAlertDialog(
 @Composable
 private fun ContentStyle(colour: Color, style: TextStyle, content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalContentColor provides colour,
         LocalInk provides colour,
-        LocalTextStyle provides LocalTextStyle.current.merge(style),
         LocalNxTextStyle provides currentTextStyle.merge(style),
         content = content,
     )
@@ -270,8 +262,8 @@ private fun Dialogs(dark: Boolean) {
                     confirmButton    = { NxButton("Delete", onClick = {}, style = NxButtonStyle.Destructive) },
                     dismissButton    = { NxButton("Cancel", onClick = {}, style = NxButtonStyle.Tertiary) },
                     icon             = { Symbol(NxIcon.Delete, null) },
-                    title            = { Text("Delete this pack?") },
-                    text             = { Text("Its worlds and settings go with it.") },
+                    title            = { NxText("Delete this pack?") },
+                    text             = { NxText("Its worlds and settings go with it.") },
                 )
             }
             LayerHost(rememberWindowLayers(), Modifier.size(476.dp, 340.dp)) {
@@ -279,8 +271,8 @@ private fun Dialogs(dark: Boolean) {
                 NxDialog(onDismissRequest = null) {
                     NxSurface(SurfaceKind.Dialog, shape = NxShapes.sheet) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("A dialog with its own body", style = NxType.titleMedium, color = NxInk.main)
-                            Text("Only its own buttons close it.", style = NxType.bodySmall, color = NxInk.quiet)
+                            NxText("A dialog with its own body", style = NxType.titleMedium, color = NxInk.main)
+                            NxText("Only its own buttons close it.", style = NxType.bodySmall, color = NxInk.quiet)
                             NxButton("Done", onClick = {}, modifier = Modifier.align(Alignment.End))
                         }
                     }
@@ -294,6 +286,6 @@ private fun Dialogs(dark: Boolean) {
 private fun DialogPageBehind() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionHeader("Page behind")
-        repeat(6) { Text("A line of the page the dialog covers", color = NxInk.main) }
+        repeat(6) { NxText("A line of the page the dialog covers", color = NxInk.main) }
     }
 }

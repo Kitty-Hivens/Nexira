@@ -1,5 +1,7 @@
 package hivens.ui.editor.palette
 
+import hivens.ui.nx.NxText
+import hivens.ui.nx.NxPaint
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.cursor.CursorRole
@@ -24,8 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,7 +183,7 @@ fun PaletteItem(
     ) {
         WidgetThumbnail(preview = preview, label = label, sizing = descriptor.sizing)
         Spacer(Modifier.height(5.dp))
-        Text(
+        NxText(
             text       = label,
             style      = NxType.labelMedium,
             color      = NxInk.main,
@@ -191,7 +191,7 @@ fun PaletteItem(
             maxLines   = 1,
             overflow   = TextOverflow.Ellipsis,
         )
-        Text(
+        NxText(
             // The footprint where the widget named one, its kind where it did not.
             // Both are the same question asked of the tile: what is this, and how
             // much of my surface is it about to take.
@@ -249,7 +249,7 @@ private fun WidgetThumbnail(preview: WidgetPreview, label: String, sizing: Widge
                     contentAlignment = Alignment.Center,
                 ) {
                     OnFill(tile) {
-                        Text(
+                        NxText(
                             text       = label.firstOrNull()?.uppercase() ?: "?",
                             style      = NxType.titleMedium,
                             color      = NxColor.lead(),
@@ -340,7 +340,7 @@ private fun PaletteGhost(displayName: String, sizing: WidgetSizing, preview: Wid
 private fun PaletteGhostChip(displayName: String) {
     val fill = NxColor.lead()
     val ink = NxColor.on(fill)
-    Surface(
+    NxPaint(
         color           = fill,
         contentColor    = ink,
         shape           = RoundedCornerShape(10.dp),
@@ -359,7 +359,7 @@ private fun PaletteGhostChip(displayName: String) {
                         .background(NxColor.wash(ink, 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    NxText(
                         text       = displayName.firstOrNull()?.uppercase() ?: "?",
                         style      = NxType.labelLarge,
                         color      = ink,
@@ -367,7 +367,7 @@ private fun PaletteGhostChip(displayName: String) {
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(
+                NxText(
                     text       = displayName,
                     style      = NxType.bodyMedium,
                     color      = ink,

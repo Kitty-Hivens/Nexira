@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.nx.NxText
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxType
@@ -16,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableIntStateOf
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -240,7 +240,7 @@ private fun CompactNewsFeedOf(
     Column(modifier = modifier) {
         // Section header (optional -- a tight rail may prefer to drop it).
         if (showTitle) {
-            Text(
+            NxText(
                 text       = s.text("newsTitle"),
                 style      = NxType.bodySmall,
                 fontWeight = FontWeight.Bold,
@@ -271,7 +271,7 @@ private fun CompactNewsFeedOf(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        NxText(
                             text  = unavailable ?: s.text("newsEmpty"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
@@ -282,7 +282,7 @@ private fun CompactNewsFeedOf(
                         // is not merely empty but unconfigured: nothing to retry.
                         if (unavailable == null) {
                             TextButton(onClick = { retryTick++ }) {
-                                Text(s.text("updateRetry"), style = NxType.bodySmall)
+                                NxText(s.text("updateRetry"), style = NxType.bodySmall)
                             }
                         }
                     }
@@ -292,7 +292,7 @@ private fun CompactNewsFeedOf(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    NxText(
                         text  = s.text("newsEmpty"),
                         style = NxType.bodySmall,
                         color = NxInk.quiet,
@@ -382,7 +382,7 @@ private fun FeedRetry(onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         TextButton(onClick = onRetry) {
-            Text(s.text("updateRetry"), style = NxType.bodySmall)
+            NxText(s.text("updateRetry"), style = NxType.bodySmall)
         }
     }
 }
@@ -420,7 +420,7 @@ private fun NewsFilterField(query: String, onQueryChange: (String) -> Unit) {
                     modifier      = Modifier.fillMaxWidth(),
                 )
                 if (query.isEmpty()) {
-                    Text(
+                    NxText(
                         text  = s.text("newsFilterPlaceholder"),
                         style = NxType.bodySmall,
                         color = NxInk.quiet,
@@ -611,7 +611,7 @@ private fun CompactNewsItem(
             // two lines cuts the end off the sentence. Still capped, so one absurdly
             // long line cannot take the whole rail.
             val plainText = date == null && wanted == null
-            Text(
+            NxText(
                 text       = item.title,
                 style      = NxType.bodySmall,
                 fontWeight = FontWeight.Medium,
@@ -621,7 +621,7 @@ private fun CompactNewsItem(
             )
             if (date != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(
+                NxText(
                     text  = date,
                     style = NxType.labelSmall,
                     color = NxColor.lead()
@@ -631,7 +631,7 @@ private fun CompactNewsItem(
 
         // Subtle arrow hint that item is clickable
         if (opens) {
-            Text(
+            NxText(
                 text  = "›",
                 style = NxType.bodyMedium,
                 color = NxColor.wash(NxInk.quiet, 0.4f)

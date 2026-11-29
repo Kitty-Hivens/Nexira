@@ -6,11 +6,9 @@ import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.material3.*
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,13 +29,14 @@ import hivens.ui.components.MicrosoftSignInButton
 import hivens.ui.components.words
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxButton
+import hivens.ui.nx.NxField
+import hivens.ui.nx.NxText
+import hivens.ui.nx.NxSwitch
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.CalloutBanner
 import hivens.ui.nx.CalloutTone
-import hivens.ui.nx.rememberFieldState
 import hivens.ui.press.Button
 import hivens.ui.press.OutlinedButton
-import hivens.ui.press.pressCursor
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
 import hivens.ui.puppet.PuppetScreen
@@ -98,18 +97,6 @@ fun LoginPanel(
         if (offlineFlow is SignInFlow.Failed) cancel(AccountKeys.OFFLINE)
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor        = NxInk.main,
-        unfocusedTextColor      = NxInk.main,
-        focusedBorderColor      = NxColor.lead(),
-        unfocusedBorderColor    = NxInk.quiet.copy(alpha = 0.22f),
-        focusedLabelColor       = NxColor.lead(),
-        unfocusedLabelColor     = NxInk.quiet,
-        cursorColor             = NxColor.lead(),
-        focusedContainerColor   = Color.Transparent,
-        unfocusedContainerColor = Color.Transparent
-    )
-
     fun doLogin() {
         // The button and the automation hook are both off while one is in flight, and
         // Enter in the password field was not. The module holds one sign-in at a time
@@ -147,7 +134,7 @@ fun LoginPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PuppetScreen("Login")
-        Text(
+        NxText(
             text       = s.text("loginTitle"),
             style      = NxType.titleMedium,
             fontWeight = FontWeight.Bold,
@@ -166,14 +153,14 @@ fun LoginPanel(
                     modifier = Modifier.align(Alignment.End),
                     shape    = NxShapes.control,
                 ) {
-                    Text(s.text("auth2faUnsupportedDismiss"), color = NxInk.quiet)
+                    NxText(s.text("auth2faUnsupportedDismiss"), color = NxInk.quiet)
                 }
             }
         }
 
         // ── Regular error ─────────────────────────────────────────────────
         if (errorMessage != null) {
-            Text(
+            NxText(
                 text     = errorMessage,
                 style    = NxType.bodySmall,
                 color    = NxColor.status(Status.Error),
@@ -188,39 +175,29 @@ fun LoginPanel(
         }
 
         // ── Fields ────────────────────────────────────────────────────────
-        OutlinedTextField(
-            value         = login,
-            onValueChange = { login = it; edited() },
-            label         = { Text(s.text("loginUsername")) },
-            modifier      = Modifier.fillMaxWidth(),
-            singleLine    = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-            shape          = NxShapes.control,
-            colors         = fieldColors
+        NxField(
+            value            = login,
+            onValueChange    = { login = it; edited() },
+            placeholder      = s.text("loginUsername"),
+            modifier         = Modifier.fillMaxWidth(),
+            textStyle        = NxType.bodyMedium.copy(color = NxInk.main),
+            keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Next),
+            onKeyboardAction = KeyboardActionHandler { focusManager.moveFocus(FocusDirection.Down) },
         )
         PuppetField("login.username", login) {
             login = it
             edited()
         }
 
-        val passwordField = rememberFieldState(password, { password = it; edited() })
-        OutlinedSecureTextField(
-            state               = passwordField.text,
-            label               = { Text(s.text("loginPassword")) },
-            modifier            = Modifier.fillMaxWidth(),
-            inputTransformation = passwordField.input,
-            // Every letter stays hidden as it is typed, on every platform. Left to its
-            // default the secure field may show the last one for a moment, wherever
-            // the framework version or the system's show-passwords setting allows it.
-            textObfuscationMode = TextObfuscationMode.Hidden,
-            keyboardOptions     = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction    = ImeAction.Done
-            ),
-            onKeyboardAction    = KeyboardActionHandler { doLogin() },
-            shape               = NxShapes.control,
-            colors              = fieldColors
+        NxField(
+            value            = password,
+            onValueChange    = { password = it; edited() },
+            placeholder      = s.text("loginPassword"),
+            modifier         = Modifier.fillMaxWidth(),
+            textStyle        = NxType.bodyMedium.copy(color = NxInk.main),
+            secure           = true,
+            keyboardOptions  = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            onKeyboardAction = KeyboardActionHandler { doLogin() },
         )
         PuppetField("login.password", password) {
             password = it
@@ -229,21 +206,14 @@ fun LoginPanel(
 
         // The choice outlives the panel, so it is kept on the flip rather than at a
         // sign-in, and turning it off stops future saves and nothing else.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked         = rememberMe,
-                onCheckedChange = setRemember,
-                modifier        = Modifier.pressCursor(),
-                colors          = CheckboxDefaults.colors(
-                    checkedColor   = NxColor.lead(),
-                    uncheckedColor = NxInk.quiet.copy(alpha = 0.4f)
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            NxText(
+                text     = s.text("loginRemember"),
+                style    = NxType.bodySmall,
+                color    = NxInk.quiet,
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                text  = s.text("loginRemember"),
-                style = NxType.bodySmall,
-                color = NxInk.quiet
-            )
+            NxSwitch(checked = rememberMe, onCheckedChange = setRemember)
         }
         PuppetToggle("login.rememberMe", rememberMe, onValueChange = setRemember)
 

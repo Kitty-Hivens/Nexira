@@ -1,5 +1,7 @@
 package hivens.ui.screens.library
 
+import hivens.ui.nx.NxFab
+import hivens.ui.nx.NxText
 import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,7 +50,6 @@ import hivens.ui.nx.NxDialog
 import hivens.ui.nx.NxField
 import hivens.ui.nx.NxMenuItem
 import hivens.ui.press.clickable
-import hivens.ui.press.pressCursor
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
 import hivens.ui.puppet.PuppetScreen
@@ -213,7 +212,7 @@ fun LibraryScreen(
         }
 
         (importError ?: createError)?.let { err ->
-            Text(
+            NxText(
                 text = err,
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
@@ -234,16 +233,15 @@ fun LibraryScreen(
         Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)) {
             val lead = NxColor.lead()
             val onLead = NxColor.on(lead)
-            FloatingActionButton(
+            NxFab(
                 onClick = { menuOpen = true },
-                modifier = Modifier.layerTrigger().pressCursor(),
-                containerColor = lead,
-                contentColor = onLead,
+                modifier = Modifier.layerTrigger(),
+                color = lead,
             ) {
                 if (importing || creating) {
                     NxSpinner(color = onLead, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
-                    Symbol(NxIcon.Add, contentDescription = s.text("libraryAddAction"))
+                    Symbol(NxIcon.Add, contentDescription = s.text("libraryAddAction"), tint = onLead)
                 }
             }
             NxContextMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -318,7 +316,7 @@ private fun NewLocalPackDialog(
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxColor.lead(), size = 22.dp)
-                    Text(s.text("libraryNewLocalPack"), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
+                    NxText(s.text("libraryNewLocalPack"), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.Bold)
                 }
 
                 FieldLabel(s.text("createPackName"))
@@ -396,5 +394,5 @@ private fun NewLocalPackDialog(
 
 @Composable
 private fun FieldLabel(text: String) {
-    Text(text, style = NxType.labelMedium, color = NxInk.quiet)
+    NxText(text, style = NxType.labelMedium, color = NxInk.quiet)
 }
