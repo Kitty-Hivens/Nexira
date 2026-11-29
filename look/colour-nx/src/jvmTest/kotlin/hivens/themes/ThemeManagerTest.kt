@@ -52,7 +52,7 @@ class ThemeManagerTest {
         dir.deleteRecursively()
     }
 
-    private fun file() = ThemeLibraryFile(dir) { path, content -> Files.writeString(path, content) }
+    private fun file() = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { path, content -> Files.writeString(path, content) }
 
     private fun manager(store: MemoryStore = MemoryStore(ThemeSettings())) = ThemeManager(store, file(), words, scope)
 
@@ -118,7 +118,7 @@ class ThemeManagerTest {
 
         assertEquals(Themes.Signal.id, store.value.value.theme)
         assertEquals(Themes.Signal, themes.active.value)
-        val back = ThemeLibraryFile(dir) { _, _ -> }.load()
+        val back = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load()
         assertEquals(Themes.Signal.id, back.library.selected)
         assertEquals(Themes.Signal.id, store.value.value.copied, "the settings record what the file now holds")
     }
@@ -128,7 +128,7 @@ class ThemeManagerTest {
         // The theme file as a build from before the record left it.
         themesJson.writeText("""{"selected":"lotus","themes":[],"wallpaper":[],"schema_version":2}""")
         val store = MemoryStore(ThemeSettings())
-        ThemeManager(store, ThemeLibraryFile(dir) { _, _ -> throw IOException("disk full") }, words, scope).choose(Themes.Signal.id)
+        ThemeManager(store, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> throw IOException("disk full") }, words, scope).choose(Themes.Signal.id)
         assertEquals(Themes.Signal.id, store.value.value.theme)
         assertEquals(null, store.value.value.copied, "nothing landed, so nothing is recorded")
 
@@ -144,7 +144,7 @@ class ThemeManagerTest {
         store.update { it.copy(theme = Themes.Lotus.id) }
 
         assertEquals(Themes.Lotus, themes.active.value)
-        assertEquals(Themes.Lotus.id, ThemeLibraryFile(dir) { _, _ -> }.load().library.selected)
+        assertEquals(Themes.Lotus.id, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library.selected)
     }
 
     @Test
@@ -161,7 +161,7 @@ class ThemeManagerTest {
         themesJson.writeText("""{"selected":"abyssal","themes":[],"wallpaper":[],"schema_version":2}""")
         val settings = ThemeSettings(theme = null, copied = Themes.Abyssal.id)
 
-        assertEquals(Themes.Abyssal, ThemeManager.opening(settings, ThemeLibraryFile(dir) { _, _ -> }.load()).theme)
+        assertEquals(Themes.Abyssal, ThemeManager.opening(settings, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load()).theme)
         assertEquals(Themes.Abyssal, manager(MemoryStore(settings)).active.value)
     }
 
@@ -177,7 +177,7 @@ class ThemeManagerTest {
         assertEquals(Themes.Lotus, themes.active.value)
         assertEquals(Themes.Lotus.id, store.value.value.theme)
         assertEquals(Themes.Lotus.id, store.value.value.copied)
-        assertEquals(Themes.Lotus, ThemeManager.opening(chosen, ThemeLibraryFile(dir) { _, _ -> }.load()).theme)
+        assertEquals(Themes.Lotus, ThemeManager.opening(chosen, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load()).theme)
     }
 
     @Test
@@ -276,7 +276,7 @@ class ThemeManagerTest {
         themes.wallpaper(WallpaperTone(colours, avgLuminance = 0.4f))
 
         assertTrue(themes.offered.value.any { it.id == "wallpaper" })
-        assertEquals(colours, ThemeLibraryFile(dir) { _, _ -> }.load().library.wallpaper)
+        assertEquals(colours, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library.wallpaper)
 
         themes.wallpaper(WallpaperTone.NONE)
         assertTrue(themes.offered.value.none { it.id == "wallpaper" }, "no wallpaper, no theme made from it")

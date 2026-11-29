@@ -108,10 +108,10 @@ class ControllerSlotsAbsenceTest {
 
     init {
         ColourNxControls.contributions.filterIsInstance<KeyContribution>().forEach {
-            registerModuleKeys(ColourNxControls.ID, it, data, commands, ContributedServices(), trusted = true)
+            registerModuleKeys(ColourNxControls.ID, it, data, commands, ContributedServices())
         }
         MotionNxControls.contributions.filterIsInstance<KeyContribution>().forEach {
-            registerModuleKeys(MotionNxControls.ID, it, data, commands, ContributedServices(), trusted = true)
+            registerModuleKeys(MotionNxControls.ID, it, data, commands, ContributedServices())
         }
     }
 

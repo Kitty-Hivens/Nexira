@@ -14,6 +14,7 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.SettingsChange
 import hivens.widget.api.SettingsDomain
 import hivens.widget.api.SettingsStores
+import hivens.widget.api.TakenContributions
 import hivens.widget.api.TakenWords
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
@@ -274,14 +275,25 @@ class BootAnswersTest {
         override fun defaults() = VolumeSettings(level = 1)
     }
 
+    /** A kind of contribution the asker takes, which the volume module brings. */
+    interface Lent : ModuleContribution
+
     @Test
-    fun `a module has another compiled module's context, which reads that module's settings and no other`() {
+    fun `a contribution carries the boot context of the module that brought it, which reads that module's settings and no other`() {
         writeVolume(8)
         val askerLevel = SourceKey<Int>("test.asker.level", ScopeLevel.App)
         val tried = HashMap<String, Any?>()
+        val lent = object : Lent {
+            override val id = "test.lent"
+            override val label = "Lent"
+        }
+        val volume = object : CompiledModule by Volume() {
+            override val contributions: List<ModuleContribution> = listOf(volumeKeys, lent)
+        }
         val asker = object : CompiledModule {
             override val id = "test.asker"
             override val name = "asker"
+            override val contributionKinds: List<Class<out ModuleContribution>> = listOf(Lent::class.java)
             override val contributions: List<ModuleContribution> = listOf(
                 object : KeyContribution {
                     override val id = "test.asker.keys"
@@ -293,19 +305,20 @@ class BootAnswersTest {
                 },
             )
             override val boot = BootAnswers { context ->
-                val volume = requireNotNull(context.ofModule("test.volume"))
-                tried["asker's own through the volume's"] = runCatching { volume.settings(AskerDomain) }.isSuccess
-                tried["nobody"] = context.ofModule("test.nobody")
-                tried["services"] = volume.services.find<TakenWords>() != null
-                BootValues.of { put(askerLevel, volume.settings(VolumeDomain).level) }
+                val taken = requireNotNull(context.services.find<TakenContributions>())
+                tried["kinds"] = taken.compiledIn.map { it.item.id }
+                val own = requireNotNull(taken.compiledIn.single().boot)
+                tried["asker's own through the volume's"] = runCatching { own.settings(AskerDomain) }.isSuccess
+                tried["services"] = own.services.find<TakenWords>() != null
+                BootValues.of { put(askerLevel, own.settings(VolumeDomain).level) }
             }
         }
 
-        val boot = bootValues(dir, listOf(asker, Volume()), named = setOf(asker.id))
+        val boot = bootValues(dir, listOf(asker, volume), named = setOf(asker.id))
 
         assertEquals(8, boot[askerLevel], "the volume module's settings, read through its context, though the document does not name it")
         assertNull(boot[level], "the volume module itself is not asked, as the document does not name it")
-        assertEquals<Map<String, Any?>>(mapOf("asker's own through the volume's" to false, "nobody" to null, "services" to true), tried)
+        assertEquals<Map<String, Any?>>(mapOf("kinds" to listOf("test.lent"), "asker's own through the volume's" to false, "services" to true), tried)
     }
 
     @Test

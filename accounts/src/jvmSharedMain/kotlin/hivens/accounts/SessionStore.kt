@@ -1,5 +1,3 @@
-@file:OptIn(HostApi::class)
-
 package hivens.accounts
 
 import hivens.accounts.api.SessionState
@@ -10,7 +8,6 @@ import hivens.auth.RefreshableAuthProvider
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.data.SessionData
 import hivens.core.diag.ActionRing
-import hivens.widget.api.HostApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -69,12 +69,12 @@ interface LevelContext {
 }
 
 /**
- * What a level hands the factory of the host and of a module the host trusts: the
- * level as [LevelContext] has it, with the host's own services besides.
+ * What a level hands the host's own factories: the level as [LevelContext] has it, with
+ * the host's own services besides.
  *
  * Only a factory is handed one, made by the level for that call. A level itself is a
  * [LevelContext] and nothing more, so a widget holding a level has no host view to
- * read, and a module the host does not trust is handed a context without one.
+ * read, and every module is handed a context without one.
  */
 @HostApi
 interface HostLevelContext : LevelContext {
@@ -84,8 +84,8 @@ interface HostLevelContext : LevelContext {
 
 /**
  * The host's own services at this level, where this context is a [HostLevelContext],
- * and the same as [LevelContext.services] anywhere else: in a factory of a module the
- * host does not trust, and on a level a widget holds.
+ * and the same as [LevelContext.services] anywhere else: in every module's factory, and
+ * on a level a widget holds.
  */
 @HostApi
 val LevelContext.hostServices: LevelServices
@@ -221,7 +221,6 @@ class WidgetScope private constructor(
      * this level's own close does too. Any kind but the app can stand under any level:
      * a window a composition opened stands under that composition and goes with it.
      */
-    @HostApi
     fun child(level: ScopeLevel): WidgetScope {
         require(level != ScopeLevel.App) { "an App level is the root of a tree and cannot sit inside a ${this.level} level" }
         synchronized(lock) {
@@ -236,7 +235,6 @@ class WidgetScope private constructor(
      * Owned here rather than by whoever draws the pages, so a router that leaves
      * the composition and comes back finds them, and none of them outlives this level.
      */
-    @HostApi
     val pages: PageLevels
         get() = synchronized(lock) {
             check(!closed) { "a ${this.level} level that was disposed keeps no pages" }
@@ -260,7 +258,6 @@ class WidgetScope private constructor(
     override fun <T> find(key: SourceKey<T>): WidgetDataSource<T>? = nearest(key.level)?.sourceAt(key)
 
     /** Provides [value] for [key] as a constant until the returned handle is closed. See [provideSource]. */
-    @HostApi
     fun <T> provide(key: SourceKey<T>, value: T): AutoCloseable =
         provideSource(key, flowSource(MutableStateFlow(value).asStateFlow()))
 
@@ -273,7 +270,6 @@ class WidgetScope private constructor(
      * A second provision replaces the first, and closing the first one's handle
      * then leaves the second in place.
      */
-    @HostApi
     fun <T> provideSource(key: SourceKey<T>, source: WidgetDataSource<T>): AutoCloseable {
         require(key.level == level) { "widget data source '${key.id}' lives at ${key.level}, not at $level" }
         require(level != ScopeLevel.App) { "app-wide source '${key.id}' belongs in the WidgetDataRegistry" }
@@ -372,7 +368,6 @@ class WidgetScope private constructor(
      * closed, the way [provideSource] does for a source: for an owner outside the
      * composition. A subtree uses [ProvideScopedCommand] instead.
      */
-    @HostApi
     fun <P> provideCommand(key: CommandKey<P>, command: WidgetCommand<P>): AutoCloseable {
         require(key.level == level) { "widget command '${key.id}' lives at ${key.level}, not at $level" }
         require(level != ScopeLevel.App) { "app-wide command '${key.id}' belongs in the WidgetCommandRegistry" }

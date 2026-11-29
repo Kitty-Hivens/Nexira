@@ -52,7 +52,7 @@ class OpenProjectSource(val id: String, val searcher: ProjectSearcher)
  * order they came.
  *
  * A source is opened once for the app, the first time it is asked for, with the services
- * its own module sees ([servicesOf]), and opened again only when its module brings
+ * its own module sees, which the host hands over with it, and opened again only when its module brings
  * another instance of it, a jar loaded again say, which [generation] counts. A source
  * whose module leaves leaves with it.
  *
@@ -65,26 +65,26 @@ class OpenProjectSource(val id: String, val searcher: ProjectSearcher)
  * brings another instance of it.
  *
  * What the launcher does to a source's packs beyond listing them is the source's work
- * ([SourcePackWork]), taken only from a source a module compiled into the launcher brings
- * ([work]). A jar's source is a listing whatever its listing implements, so no jar gets to
- * install, update or reattach. A view says what the work holds ([SourceView.abilities]),
- * which is why a compiled-in source is opened as soon as it is listed.
+ * ([SourcePackWork]), taken from whatever source's listing does that work ([work]), whichever
+ * module brought it. A view says what the work holds ([SourceView.abilities]), which is why a
+ * source is opened as soon as it is listed.
  */
 class SourceShelf(
     private val taken: StateFlow<List<TakenContribution<ModuleContribution>>>,
-    /** The app level's services as the module with an id sees them. */
-    private val servicesOf: (moduleId: String) -> LevelServices,
     scope: CoroutineScope,
     /** What every module compiled into the launcher carries of the source kinds, brought in or not. */
     compiledIn: List<TakenContribution<ModuleContribution>> = emptyList(),
 ) : PackSources {
-    /** One pack source as read once off its contribution. [compiled] is whether a module compiled into the launcher brought it. */
-    private class Declared(val source: PackSourceContribution, val view: SourceView, val paged: Boolean, val compiled: Boolean)
+    /** One pack source as read once off its contribution, with what its own module sees. */
+    private class Declared(val source: PackSourceContribution, val view: SourceView, val paged: Boolean, val services: LevelServices)
 
     // Keyed by the contribution itself, so a module loaded again is a new source.
     private val declared = IdentityHashMap<PackSourceContribution, Declared?>()
     private val packs = IdentityHashMap<PackSourceContribution, OpenPackSource>()
     private val projects = IdentityHashMap<ProjectSearchContribution, ProjectSearcher>()
+
+    /** What each source taken holds of work, read once it is taken. */
+    private val abilities = IdentityHashMap<PackSourceContribution, Declared>()
 
     /** Pack sources whose opening failed, kept until their module brings another instance. */
     private val failed: MutableSet<PackSourceContribution> = Collections.newSetFromMap(IdentityHashMap())
@@ -93,9 +93,6 @@ class SourceShelf(
     private val compiledIds: Map<String, String> = compiledIn.ofKind<PackSourceContribution>().mapNotNull { each ->
         guarded("read the id of the source of '${each.moduleId}'") { each.item.id to each.moduleId }
     }.toMap()
-
-    /** The very pack sources the modules compiled into the launcher carry, the only ones handed engine work. */
-    private val compiledSources: List<ModuleContribution> = compiledIn.map { it.item }.filterIsInstance<PackSourceContribution>()
 
     /** Every pack source brought in, as a widget is shown it, as the modules change. */
     val views: StateFlow<List<SourceView>> =
@@ -129,15 +126,15 @@ class SourceShelf(
     /** The pack source with [id], opened, or null where none is brought in, it was refused, or it could not be opened. */
     fun pack(id: String): OpenPackSource? {
         val found = declaredOf(taken.value).firstOrNull { it.view.id == id } ?: return null
-        return open(found.source, id, found.view.module, found.paged)
+        return open(found.source, id, found.view.module, found.paged, found.services)
     }
 
-    /** [source] opened once, or null where it could not be, which is remembered with the instance that failed. */
-    private fun open(source: PackSourceContribution, id: String, module: String, paged: Boolean): OpenPackSource? = synchronized(packs) {
+    /** [source] opened once on [services], or null where it could not be, which is remembered with the instance that failed. */
+    private fun open(source: PackSourceContribution, id: String, module: String, paged: Boolean, services: LevelServices): OpenPackSource? = synchronized(packs) {
         packs[source] ?: if (source in failed) {
             null
         } else {
-            guarded("open the source '$id' of '$module'") { OpenPackSource(source.open(servicesOf(module)), paged) }
+            guarded("open the source '$id' of '$module'") { OpenPackSource(source.open(services), paged) }
                 .also { if (it == null) failed += source else packs[source] = it }
         }
     }
@@ -146,14 +143,12 @@ class SourceShelf(
 
     /**
      * What the launcher may do to the packs of the source [id]: the work on what the source
-     * opened, where a module compiled into the launcher brought it, and nothing beyond
-     * listing for a jar's source or a compiled one that brings no work. Null where no such
+     * opened, and nothing beyond listing for a source that brings no work. Null where no such
      * source is brought in or it could not be opened.
      */
     fun work(id: String): SourcePackWork? {
         val found = declaredOf(taken.value).firstOrNull { it.view.id == id } ?: return null
-        val opened = open(found.source, id, found.view.module, found.paged) ?: return null
-        if (!found.compiled) return SourceWorks.ListingOnly
+        val opened = open(found.source, id, found.view.module, found.paged, found.services) ?: return null
         return opened.listing as? SourcePackWork ?: SourceWorks.ListingOnly
     }
 
@@ -172,7 +167,7 @@ class SourceShelf(
             val source = each.item
             val id = guarded("read the project source of '${each.moduleId}'") { source.id.takeIf { matches(source) } } ?: continue
             val opened = synchronized(projects) {
-                projects[source] ?: guarded("open the project source '$id' of '${each.moduleId}'") { source.open(servicesOf(each.moduleId)) }
+                projects[source] ?: guarded("open the project source '$id' of '${each.moduleId}'") { source.open(each.services) }
                     ?.also { projects[source] = it }
             }
             if (opened != null) return OpenProjectSource(id, opened)
@@ -194,6 +189,7 @@ class SourceShelf(
             failed.retainAll { kept -> present.any { it === kept } }
         }
         synchronized(projects) { projects.keys.retainAll { kept -> present.any { it === kept } } }
+        synchronized(abilities) { abilities.keys.retainAll { kept -> present.any { it === kept } } }
         val firstBy = HashMap<String, String>()
         return all.ofKind<PackSourceContribution>().mapNotNull { taken ->
             val one = synchronized(declared) {
@@ -206,7 +202,7 @@ class SourceShelf(
                 return@mapNotNull null
             }
             firstBy[id] = one.view.module
-            one
+            withAbilities(one)
         }
     }
 
@@ -223,10 +219,6 @@ class SourceShelf(
             return@guarded null
         }
         val paged = source.paged
-        // Only a module compiled into the launcher is handed engine work, so only its source
-        // is opened to read what that work holds.
-        val compiled = compiledSources.any { it === source }
-        val work = if (compiled) open(source, id, taken.moduleId, paged)?.listing as? SourcePackWork else null
         Declared(
             source = source,
             view = SourceView(
@@ -236,11 +228,21 @@ class SourceShelf(
                 icon = source.icon,
                 filters = source.filters,
                 packType = source.packType,
-                abilities = work?.operations.orEmpty().mapTo(LinkedHashSet()) { it.ability },
             ),
             paged = paged,
-            compiled = compiled,
+            services = taken.services,
         )
+    }
+
+    /**
+     * [one] with what its work holds on its view ([SourceView.abilities]), which is read by opening it: so a source is
+     * opened as soon as it is listed, and one refused, for an id another brought first say, is never opened.
+     */
+    private fun withAbilities(one: Declared): Declared = synchronized(abilities) {
+        abilities.getOrPut(one.source) {
+            val work = open(one.source, one.view.id, one.view.module, one.paged, one.services)?.listing as? SourcePackWork
+            Declared(one.source, one.view.copy(abilities = work?.operations.orEmpty().mapTo(LinkedHashSet()) { it.ability }), one.paged, one.services)
+        }
     }
 
     private inline fun <T> guarded(what: String, block: () -> T?): T? = try {

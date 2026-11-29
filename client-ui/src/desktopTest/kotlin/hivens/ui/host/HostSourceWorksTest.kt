@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.ui.launcherServices
 import hivens.catalogue.CatalogueKeysContribution
 import hivens.catalogue.CatalogueModule
 import hivens.catalogue.api.CatalogueCard
@@ -39,10 +40,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * How the host hands the engine the sources' work: through what the catalogue holds for a
- * pack's source id under the app level, as the launcher made that level. A source a module
- * compiled into the launcher brought with work answers with it, one that only lists, and
- * any source of a jar whatever it offers, answers with nothing to do, and an id no module
- * brings, or a document with no catalogue in it, answers missing.
+ * pack's source id under the app level, as the launcher made that level. A source brought
+ * with work answers with it, whichever module brought it, one that only lists answers with
+ * nothing to do, and an id no module brings, or a document with no catalogue in it, answers
+ * missing.
  */
 @OptIn(HostApi::class)
 class HostSourceWorksTest {
@@ -98,9 +99,9 @@ class HostSourceWorksTest {
         }
         val sources = WidgetDataRegistry()
         val commands = WidgetCommandRegistry()
-        val services = ContributedServices()
+        val services = launcherServices(listOf(CatalogueModule), taken = { held.getValue(TakenContributions::class) as TakenContributions })
         if (catalogue) {
-            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services, trusted = true))
+            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
         }
         return WidgetScope.app(sources, services.host(engine, Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = LauncherHostAccess)
             .also { apps += it }
@@ -116,12 +117,12 @@ class HostSourceWorksTest {
         assertEquals(SourceStatus.None, works.status(PackOrigin.Local), "a pack of the player's own has no source to ask")
     }
 
-    /** A jar cannot get install, update or reattach power, whatever its listing implements. */
+    /** A jar's source is handed the work its listing does, as a compiled one is: every module has the same rights. */
     @Test
-    fun `a source a jar brings is handed no work even where its listing offers some`() {
+    fun `a source a jar brings is handed the work its listing does`() {
         val works = SourceWorks().apply { attach(sourceWorksOf(app(catalogue = true, compiled = false))) }
 
-        assertSame(SourceWorks.ListingOnly, assertIs<SourceStatus.Loaded>(works.status(PackOrigin(KIT))).work)
+        assertSame(working, assertIs<SourceStatus.Loaded>(works.status(PackOrigin(KIT))).work)
     }
 
     @Test

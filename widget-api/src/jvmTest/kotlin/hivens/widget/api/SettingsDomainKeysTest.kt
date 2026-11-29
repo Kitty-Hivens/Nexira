@@ -119,7 +119,7 @@ class SettingsDomainKeysTest {
         val commands = WidgetCommandRegistry()
         val services = ContributedServices()
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys("owner", module, sources, commands, services))
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("intruder", intruder(PrefsDomain), sources, commands, services, trusted = true))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("intruder", intruder(PrefsDomain), sources, commands, services))
         val host = services.host(MemoryLevelServices.app(mapOf(ScopeLevel.App to listOf({ stores }))), Dispatchers.Unconfined)
         val app = WidgetScope.app(sources, host, Dispatchers.Unconfined, commands)
 

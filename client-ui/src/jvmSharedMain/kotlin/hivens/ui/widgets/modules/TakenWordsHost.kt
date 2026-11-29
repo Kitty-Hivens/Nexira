@@ -37,7 +37,7 @@ private inline fun guarded(whose: String, block: () -> Unit) {
 private val log = LoggerFactory.getLogger("hivens.ui.widgets.modules.TakenWords")
 
 /**
- * The words every owner ships as the host hands them to the modules it trusts: [launcherWords], then
+ * The words every owner ships as the host offers them to every module: [launcherWords], then
  * those of every jar [jars] carries, in the order they loaded, as the jars change.
  */
 internal fun hostTakenWords(compiled: List<CompiledModule>, jars: StateFlow<WidgetModules.Snapshot>, scope: CoroutineScope): TakenWords {

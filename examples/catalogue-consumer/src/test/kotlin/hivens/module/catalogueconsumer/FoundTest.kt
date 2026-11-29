@@ -78,7 +78,7 @@ class FoundTest {
             }
         }
         val services = ContributedServices()
-        assertTrue(registerModuleKeys("catalogue-consumer", FoundKeys(), sources, commands, services, trusted = false) is ModuleKeysResult.Registered)
+        assertTrue(registerModuleKeys("catalogue-consumer", FoundKeys(), sources, commands, services) is ModuleKeysResult.Registered)
         val app = WidgetScope.app(sources, services.host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
         return Triple(app.child(ScopeLevel.Window), sources, commands)
     }

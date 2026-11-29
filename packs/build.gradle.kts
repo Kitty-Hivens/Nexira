@@ -14,9 +14,9 @@ plugins {
 // It knows the engine (client-core, client-launcher, client-auth) and the kernel, and
 // never client-ui: what it needs from the application around it, the launch notices,
 // comes in through PacksHost, which the host implements. Who a launch runs as is the
-// accounts module's, read through the service it keeps for the modules the host trusts.
+// accounts module's, read through the service it keeps for the modules that use its API.
 // A catalogue pack is installed from the source that lists it, as the catalogue module
-// opened it and hands it to the modules the host trusts, by the catalogue API's contract.
+// opened it and hands it to the modules that use the catalogue API, by its contract.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.

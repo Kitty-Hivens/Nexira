@@ -7,6 +7,7 @@ import hivens.look.stroke.api.Stroke
 import hivens.look.stroke.api.StrokeApi
 import hivens.look.stroke.api.StrokeRole
 import hivens.widget.api.BootContext
+import hivens.widget.api.BootFiles
 import hivens.widget.api.LevelServices
 import hivens.widget.api.SettingsDomain
 import kotlinx.coroutines.CoroutineScope
@@ -82,7 +83,11 @@ class NxStrokeProviderTest {
     /** A boot context that notes which domains were read and holds none. */
     private class Boot : BootContext {
         val asked = ArrayList<String>()
-        override val dataDir: Path = Path.of("unused")
+        override val files: BootFiles = object : BootFiles {
+            override val own: Path = Path.of("unused")
+            override fun claimed(name: String): Path = Path.of("unused").resolve(name)
+            override fun carried(name: String): Path? = Path.of("unused").resolve(name)
+        }
 
         override fun <T : Any> settings(domain: SettingsDomain<T>): T {
             asked += domain.id

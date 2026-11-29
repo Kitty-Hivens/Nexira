@@ -1,7 +1,3 @@
-// The pages module is compiled into the application and reads what the modules brought in contribute through the
-// host's own services.
-@file:OptIn(HostApi::class)
-
 package hivens.pages
 
 import hivens.look.motion.api.MotionApi
@@ -14,7 +10,6 @@ import hivens.pages.api.ScreenId
 import hivens.pages.api.ScreenView
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.CompositionKeys
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelContext
 import hivens.widget.api.ModuleContribution
@@ -25,7 +20,6 @@ import hivens.widget.api.TakenContributions
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
-import hivens.widget.api.hostServices
 import hivens.widget.api.ofKind
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.Composition
@@ -83,7 +77,7 @@ object PagesKeysContribution : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.Composition) { ShownPages() }
         keys.source(PagesKeys.Screens, sample = { emptyList() }) { composition ->
-            val taken = composition.hostServices.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
+            val taken = composition.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
             val screens = taken.map { all -> screensOf(all.ofKind()) }
             flowSource(screens.stateIn(composition.coroutineScope, SharingStarted.Eagerly, screensOf(taken.value.ofKind())))
         }

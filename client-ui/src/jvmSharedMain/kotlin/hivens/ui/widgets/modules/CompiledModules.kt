@@ -73,10 +73,29 @@ fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, Ap
 
 /** [modules] by what they require of each other. */
 fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
-    ModuleGraph.of(modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
+    ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
+
+/** The host in the graph: what it offers under its own APIs is there for whatever requires it. */
+private val HostNode = ModuleNode(HOST_ID, HostApiOffers.keys.associateWith { HostApiVersion })
+
+/** The host's id in the module graph, which no module takes. */
+internal const val HOST_ID = "nexira.host"
 
 private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides
+
+/**
+ * What the module [moduleId] declared it depends on, by the names it asks for it by: a module of [compiled] by its
+ * requirements and what it uses, a jar of [jars] by what its manifest requires. Nothing for an id that is neither.
+ */
+internal fun dependsOn(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, moduleId: String): Set<String> =
+    compiled.firstOrNull { it.id == moduleId }?.let { it.requires.keys + it.uses.keys }
+        ?: jars.dependsOn[moduleId]
+        ?: emptySet()
+
+/** The names the module [moduleId] answers for: its id and the APIs it provides, where it is one of [compiled]. */
+internal fun offersOf(compiled: List<CompiledModule>, moduleId: String): Set<String> =
+    setOf(moduleId) + compiled.firstOrNull { it.id == moduleId }?.provides?.keys.orEmpty()
 
 /**
  * The modules the host brings in where the document names [named] and the jars switched on do not run without
@@ -90,7 +109,8 @@ internal fun broughtIn(
 ): Set<String> {
     val graph = moduleGraph(compiled)
     val asked = named + jarsRequire.mapNotNull(graph::providerOf)
-    return asked + graph.requiredBy(asked)
+    // The host is no module to bring in: what it offers under its APIs is there already.
+    return asked + graph.requiredBy(asked) - HOST_ID
 }
 
 /**

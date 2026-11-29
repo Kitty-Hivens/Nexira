@@ -64,40 +64,26 @@ interface ModuleKeys {
     fun <T : Any> settings(domain: SettingsDomain<T>, source: SourceKey<T>, update: CommandKey<SettingsChange<T>>)
 
     /**
+     * Claims the entries [names] directly under the launcher's data directory, files or folders, for this module
+     * alone, reached through [HostFiles.claimed]. Only an entry the host hands over from before the modules may be
+     * claimed, a file an older build still reads say, and only by one module: a name the host keeps for itself, or
+     * one another module claimed, refuses this module's keys, all of them, the way a settings domain already taken
+     * does. A module keeps everything else in its own folder ([HostFiles.own]), which needs no claim.
+     */
+    fun files(vararg names: String) {}
+
+    /**
      * A service of [type] made once per level of kind [level] by [make], the first time
      * something at or below such a level asks for it, and closed with that level when
      * it is [AutoCloseable]. At [ScopeLevel.App] it is one for the whole app. Factories
      * read it through [LevelContext.services].
      */
     fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T)
-
-    /**
-     * A service of [type] like [service] makes, which only the host and the modules it
-     * trusts reach: through the host view a level hands their factories
-     * ([HostLevelContext.hostServices]) and their service makers
-     * ([ServiceContext.hostServices]), and through the [HostAccess] the host keeps.
-     * Every other module and every widget is answered as if nothing declared it, since
-     * the API hands them no host view at all. For what carries secrets the rest must
-     * never hold, a signed-in session with its tokens say.
-     *
-     * That is the API's promise and no more: in-process code can always reach past it
-     * by reflection, and isolating modules is not this API's business.
-     *
-     * Only a module the host trusts may declare one. A module that is not trusted and
-     * declares one registers nothing at all.
-     */
-    @HostApi
-    fun <T : Any> hostService(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T)
 }
 
 /** Declares a service of type [T]. See [ModuleKeys.service]. */
 inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
     service(level, T::class, make)
-
-/** Declares a host service of type [T]. See [ModuleKeys.hostService]. */
-@HostApi
-inline fun <reified T : Any> ModuleKeys.hostService(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
-    hostService(level, T::class, make)
 
 /** What a level hands a module's service while making it. */
 interface ServiceContext {
@@ -108,43 +94,16 @@ interface ServiceContext {
     val coroutineScope: CoroutineScope
 
     /**
-     * The other services as a module may see them at that level: what modules declared
-     * and the host types the host exposed to every module.
+     * The other services as every module sees them at that level: what modules declared
+     * and the host types the host offers to every module alike.
      */
     val services: LevelServices
-
-    /**
-     * The host's own services as well, for a module the host trusts with them, the ones
-     * compiled into it. For any other module the same as [services].
-     */
-    @HostApi
-    val hostServices: LevelServices get() = services
-
-    /**
-     * The services at that level as the module [moduleId] sees them: what modules declared,
-     * the host types the host exposed to every module, and the settings domains [moduleId]
-     * declared and no other. For a service that runs another module's code with what that
-     * module may use, a contribution the service takes say, and not with its own. Only a
-     * module the host trusts is handed this. For any other the answer carries no settings
-     * at all, and neither does this default, for a host that keeps none.
-     */
-    @HostApi
-    fun servicesOf(moduleId: String): LevelServices = WithoutSettings(services)
-}
-
-/** [inner] with no [SettingsStores] in it. */
-internal class WithoutSettings(private val inner: LevelServices) : LevelServices {
-    override fun <T : Any> find(type: KClass<T>): T? = if (type == SettingsStores::class) null else inner.find(type)
-
-    override fun <T : Any> get(type: KClass<T>): T =
-        find(type) ?: if (type == SettingsStores::class) throw NoSuchElementException("no settings are handed over here") else inner.get(type)
 }
 
 /**
  * A module compiled into the application rather than loaded from a jar. The host is
  * handed the ones its build carries and brings each in only when the document names
- * its [id]. The host trusts such a module with its own services (see
- * [ServiceContext.hostServices]), which it trusts no jar with.
+ * its [id]. It reaches no more of the host than a jar does.
  */
 interface CompiledModule {
     /** Stable across versions, since the document names the module by it. */

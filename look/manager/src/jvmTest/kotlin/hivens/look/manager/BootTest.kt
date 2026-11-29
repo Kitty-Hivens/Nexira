@@ -1,5 +1,3 @@
-@file:OptIn(HostApi::class)
-
 package hivens.look.manager
 
 import hivens.look.manager.api.LookAnswers
@@ -10,7 +8,7 @@ import hivens.look.manager.api.LookKeys
 import hivens.look.manager.api.LookProvider
 import hivens.look.manager.api.LookSource
 import hivens.widget.api.BootContext
-import hivens.widget.api.HostApi
+import hivens.widget.api.BootFiles
 import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.SettingsDomain
@@ -26,6 +24,7 @@ import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -40,11 +39,12 @@ class BootTest {
     private class Boot(
         private val choice: LookChoice,
         taken: TakenContributions,
-        private val modules: Map<String, BootContext> = emptyMap(),
     ) : BootContext {
-        override val dataDir: Path = Path.of("unused")
-
-        override fun ofModule(moduleId: String): BootContext? = modules[moduleId]
+        override val files: BootFiles = object : BootFiles {
+            override val own: Path = Path.of("unused")
+            override fun claimed(name: String): Path = Path.of("unused").resolve(name)
+            override fun carried(name: String): Path? = Path.of("unused").resolve(name)
+        }
 
         @Suppress("UNCHECKED_CAST")
         // The manager asks for its own domain only, whose value is a choice.
@@ -76,7 +76,7 @@ class BootTest {
     fun `the boot answers the choice, the state and the answers the live manager answers`() {
         val boot = LookManagerModule.boot.answer(Boot(choice, Host(compiled)))
         val scope = eagerScope()
-        val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), ::ModuleServices, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
+        val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), {}, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
 
         assertEquals(choice, boot[LookKeys.Settings])
         assertEquals(live.state.value, boot[LookKeys.State])
@@ -90,7 +90,7 @@ class BootTest {
     fun `the boot snapshot is the live one, and what the boot window is provided`() {
         val boot = LookManagerModule.boot.answer(Boot(choice, Host(compiled)))
         val scope = eagerScope()
-        val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), ::ModuleServices, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
+        val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), {}, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
         val atBoot = requireNotNull(boot[LookKeys.Answers]) { "the boot answers no snapshot" }
         assertEquals(live.view.answers.value, atBoot)
         val axes = compiled.map { it.item }.filterIsInstance<TestAxis>()
@@ -142,24 +142,27 @@ class BootTest {
 
     /** A module's own boot context, which no test reads anything through. */
     private class Own(val moduleId: String) : BootContext {
-        override val dataDir: Path = Path.of("unused")
+        override val files: BootFiles = object : BootFiles {
+            override val own: Path = Path.of("unused")
+            override fun claimed(name: String): Path = Path.of("unused").resolve(name)
+            override fun carried(name: String): Path? = Path.of("unused").resolve(name)
+        }
         override fun <T : Any> settings(domain: SettingsDomain<T>): T = error("not read here")
         override val services: LevelServices = ModuleServices(moduleId)
     }
 
     @Test
-    fun `before the boot a provider is opened with its own module's boot context and the services every module is handed`() {
+    fun `before the boot a provider is opened with its own module's boot context and services`() {
         val material = TestProvider("shade", "material")
         val standard = TestProvider("motion", "standard")
-        val taken = taken(TestAxis("shade"), TestAxis("motion"), TestPack("material", mapOf("shade" to "material", "motion" to "standard"))) +
-            taken(material, module = "test.material") +
-            taken(standard, module = "test.standard")
         val own = mapOf("test.material" to Own("test.material"), "test.standard" to Own("test.standard"))
-        val boot = Boot(choice, Host(taken), own)
-        LookManagerModule.boot.answer(boot)
+        val taken = taken(TestAxis("shade"), TestAxis("motion"), TestPack("material", mapOf("shade" to "material", "motion" to "standard"))) +
+            taken(material, module = "test.material", boot = own["test.material"]) +
+            taken(standard, module = "test.standard", boot = own["test.standard"])
+        LookManagerModule.boot.answer(Boot(choice, Host(taken)))
         assertSame(own["test.material"], material.context?.boot)
         assertSame(own["test.standard"], standard.context?.boot, "each provider gets its own module's, not the module that brought the pack")
-        assertSame(boot.services, material.context?.services)
+        assertEquals("test.material", assertIs<ModuleServices>(material.context?.services).moduleId)
     }
 
     @Test

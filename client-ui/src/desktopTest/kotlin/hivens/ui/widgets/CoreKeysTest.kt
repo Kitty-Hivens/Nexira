@@ -1,5 +1,8 @@
 package hivens.ui.widgets
 
+import hivens.ui.launcherServices
+import hivens.ui.widgets.modules.only
+import hivens.ui.widgets.modules.kindsOf
 import hivens.widget.api.AppWindowKeys
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
@@ -492,7 +495,14 @@ class CoreKeysTest {
 
         /** What the host says outside a composition, in the words the language module answers at the app level, as the launcher's Koin makes it. */
         val words = HostWords { app }
-        val keys = HostKeys(data, commands, ContributedServices()).also { keys ->
+        // What the host offers the modules and what each sees, as UiModule makes it.
+        val offered = launcherServices(compiled, dir, taken = { id -> only(Shelf.taken, kindsOf(compiled, id), scope) }).apply {
+            // What the test stands in for the packs module's own, offered so the module's are not made.
+            if (withActions) expose(PackActions::class)
+            expose(ReattachPreviews::class)
+            expose(PackOutcomes::class)
+        }
+        val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
                 keys     = keys,
                 named    = setOfNotNull(
@@ -544,7 +554,6 @@ class CoreKeysTest {
                     single { console }
                     single { windows }
                     single<SettingsStores> { domains }
-                    single<HostFiles> { LauncherFiles(dir, preferences::write) }
                     single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
                     single {
                         val services = keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined)
@@ -1306,7 +1315,7 @@ class CoreKeysTest {
         val domains = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), dir.resolve(Storage.SETTINGS_FILE))
         assertEquals("de", domains.peek(I18nSettingsDomain).language)
         assertEquals(theme, domains.peek(ThemesSettingsDomain).theme, "the choice is the themes module's own")
-        assertEquals(theme, ThemeLibraryFile(dir) { _, _ -> }.load().library.selected, "and copied to the theme file for an older build")
+        assertEquals(theme, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library.selected, "and copied to the theme file for an older build")
     }
 
     // The test above changes the mode after the dark choice, and the mode writes the
@@ -1342,7 +1351,7 @@ class CoreKeysTest {
                 keys.source(reached) { app -> flowSource(MutableStateFlow(app.services.find(ThemeInputs::class) != null)) }
             }
         }
-        val result = registerModuleKeys("probe", jar, launcher.data, launcher.commands, launcher.keys.services, trusted = false)
+        val result = registerModuleKeys("probe", jar, launcher.data, launcher.commands, launcher.keys.services)
         assertIs<ModuleKeysResult.Registered>(result)
 
         assertFalse(launcher.source(launcher.app, reached), "a jar's code found the theme inputs")

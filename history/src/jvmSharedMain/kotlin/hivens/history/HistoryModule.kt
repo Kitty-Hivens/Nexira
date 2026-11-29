@@ -1,7 +1,3 @@
-// The history module is compiled into the application and keeps its store for the host's levels, out of the reach
-// of the modules the host does not trust.
-@file:OptIn(HostApi::class)
-
 package hivens.history
 
 import hivens.history.api.History
@@ -17,7 +13,6 @@ import hivens.pages.api.ScreenId
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.service
 import hivens.widget.api.CompositionKeys
-import hivens.widget.api.HostApi
 import hivens.widget.api.InterfaceKeys
 import kotlinx.coroutines.flow.StateFlow
 import hivens.widget.api.InterfaceRestarts
@@ -29,8 +24,6 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
 import hivens.widget.api.get
-import hivens.widget.api.hostService
-import hivens.widget.api.hostServices
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +68,7 @@ object HistoryKeysContribution : KeyContribution {
     override val label: String = "History"
 
     override fun declare(keys: ModuleKeys) {
-        keys.hostService(ScopeLevel.App) { Histories() }
+        keys.service(ScopeLevel.App) { Histories() }
         keys.service(ScopeLevel.Composition) { TrackedHistories() }
 
         keys.source(HistoryKeys.History, sample = { History(SAMPLE_ROOT) }) { composition ->
@@ -110,7 +103,7 @@ private fun LevelContext.tracked(): TrackedHistory? = services.get<TrackedHistor
 /** The screen the composition starts on, as the pages module says. */
 private fun LevelContext.start(): ScreenId? = find(PagesKeys.Start)?.state?.value
 
-private fun LevelContext.histories(): Histories = hostServices.get<Histories>()
+private fun LevelContext.histories(): Histories = services.get<Histories>()
 
 /** How often the interface started over after a crash, as the host counts it. */
 private fun LevelContext.restarts(): StateFlow<InterfaceRestarts>? = find(InterfaceKeys.Restarts)?.state

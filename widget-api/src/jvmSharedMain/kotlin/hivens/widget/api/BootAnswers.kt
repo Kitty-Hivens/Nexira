@@ -9,7 +9,7 @@ import java.nio.file.Path
  *
  * The window the launcher boots in is drawn and speaks before the host's services, the document or
  * any module's keys exist, so it cannot read a source the way a widget does. It asks every module
- * compiled into the build for what it can work out from [BootContext] instead: the files under the
+ * compiled into the build for what it can work out from [BootContext] instead: its files under the
  * data directory and the settings the host keeps, read and not kept, with nothing written. A value the
  * window needs that no module answers is drawn with the host's own fallback.
  *
@@ -30,8 +30,8 @@ fun interface BootAnswers {
 
 /** What the host hands a module asked for its [BootAnswers]. */
 interface BootContext {
-    /** The launcher's data directory, which the module's own files are named against. */
-    val dataDir: Path
+    /** The module's files as [HostFiles] hands them once the host is up, read and never written before it is. */
+    val files: BootFiles
 
     /**
      * What [domain] holds as the host opens it: its own file, or what the launcher's former settings
@@ -44,18 +44,22 @@ interface BootContext {
     /**
      * What the host can hand over before it is up: [TakenWords], holding what the host and every
      * module compiled in ship, and [TakenContributions], holding what the modules compiled in carry of
-     * the kinds they take, and nothing of a jar's.
+     * the kinds this module takes, and nothing of a jar's. Each contribution carries its own module's
+     * boot context ([TakenContribution.boot]), which it is opened with.
      */
     val services: LevelServices
+}
 
-    /**
-     * This context as the module [moduleId] is handed it: its settings domains and no other, for a module
-     * the host trusts that runs that module's code before the host is up, a contribution it takes say. The
-     * twin of [ServiceContext.servicesOf]. Null where the build carries no compiled module of that id, and
-     * in this default, for a host that keeps none.
-     */
-    @HostApi
-    fun ofModule(moduleId: String): BootContext? = null
+/** What of [HostFiles] a module reads before the host is up: the same paths, nothing written. */
+interface BootFiles {
+    /** See [HostFiles.own]. */
+    val own: Path
+
+    /** See [HostFiles.claimed]. */
+    fun claimed(name: String): Path
+
+    /** See [HostFiles.carried]. */
+    fun carried(name: String): Path?
 }
 
 /**

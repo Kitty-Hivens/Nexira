@@ -31,13 +31,13 @@ class ThemeLibraryFileTest {
 
     private fun tempDir(): Path = Files.createTempDirectory("theme-library-file").also { temps.add(it) }
 
-    private fun load(dir: Path): ThemeLibrary = ThemeLibraryFile(dir) { _, _ -> }.load().library
+    private fun load(dir: Path): ThemeLibrary = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library
 
     @Test
     fun `saving goes through the publisher and never writes directly`() {
         val dir = tempDir()
         val published = mutableListOf<Pair<Path, String>>()
-        val file = ThemeLibraryFile(dir) { path, content -> published += path to content }
+        val file = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { path, content -> published += path to content }
 
         file.save(ThemeLibrary(selected = Themes.Abyssal.id))
 
@@ -49,7 +49,7 @@ class ThemeLibraryFileTest {
 
     @Test
     fun `a publisher that throws does not take the caller down`() {
-        ThemeLibraryFile(tempDir()) { _, _ -> throw IOException("disk full") }.save(ThemeLibrary())
+        ThemeLibraryFile(tempDir().resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> throw IOException("disk full") }.save(ThemeLibrary())
     }
 
     @Test
@@ -114,7 +114,7 @@ class ThemeLibraryFileTest {
             name = "Test",
             dark = Scheme(listOf(Color(0xFF101010), Color(0xFF202020)), listOf(Color.White, Color(0xFFBBBBBB)), listOf(Color(0xFF3366FF))),
         )
-        ThemeLibraryFile(dir) { _, c -> written = c }.save(ThemeLibrary(selected = own.id, own = listOf(own)))
+        ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, c -> written = c }.save(ThemeLibrary(selected = own.id, own = listOf(own)))
         Files.writeString(dir.resolve("themes.json"), written)
 
         assertEquals(own, load(dir).active)
@@ -130,7 +130,7 @@ class ThemeLibraryFileTest {
         val dir = tempDir()
         var written = ""
         val colours = listOf(0xFFE0457B.toInt(), 0xFF2E86C1.toInt())
-        ThemeLibraryFile(dir) { _, c -> written = c }.save(ThemeLibrary(selected = WALLPAPER_THEME_ID, wallpaper = colours))
+        ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, c -> written = c }.save(ThemeLibrary(selected = WALLPAPER_THEME_ID, wallpaper = colours))
         Files.writeString(dir.resolve("themes.json"), written)
 
         val back = load(dir)
@@ -150,7 +150,7 @@ class ThemeLibraryFileTest {
         val dir = tempDir()
         Files.writeString(dir.resolve("themes.json"), """{"schema_version":99,"selected":"abyssal"}""")
         val published = mutableListOf<String>()
-        val file = ThemeLibraryFile(dir) { _, c -> published += c }
+        val file = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, c -> published += c }
 
         val stored = file.load()
         assertEquals(Themes.Abyssal, stored.library.active, "read it as far as this build can")
@@ -163,27 +163,27 @@ class ThemeLibraryFileTest {
 
     @Test
     fun `a save says whether the file now holds the library`() {
-        assertTrue(ThemeLibraryFile(tempDir()) { _, _ -> }.save(ThemeLibrary()))
-        assertFalse(ThemeLibraryFile(tempDir()) { _, _ -> throw IOException("disk full") }.save(ThemeLibrary()))
+        assertTrue(ThemeLibraryFile(tempDir().resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.save(ThemeLibrary()))
+        assertFalse(ThemeLibraryFile(tempDir().resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> throw IOException("disk full") }.save(ThemeLibrary()))
     }
 
     @Test
     fun `a saved file carries the stamp that makes the guard possible`() {
         val published = mutableListOf<String>()
-        ThemeLibraryFile(tempDir()) { _, c -> published += c }.save(ThemeLibrary())
+        ThemeLibraryFile(tempDir().resolve(ThemeLibraryFile.FILE_NAME)) { _, c -> published += c }.save(ThemeLibrary())
         assertTrue(published.single().contains("\"${ThemeLibraryFile.SCHEMA_KEY}\""))
     }
 
     @Test
     fun `a selection is read only from a file that holds one`() {
         val dir = tempDir()
-        assertFalse(ThemeLibraryFile(dir) { _, _ -> }.load().selectionRead, "no file")
+        assertFalse(ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().selectionRead, "no file")
         Files.writeString(dir.resolve("themes.json"), "{ damaged")
-        assertFalse(ThemeLibraryFile(dir) { _, _ -> }.load().selectionRead, "a file that cannot be read")
+        assertFalse(ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().selectionRead, "a file that cannot be read")
         Files.writeString(dir.resolve("themes.json"), """{"selected":"lotus","themes":[],"wallpaper":[],"schema_version":2}""")
-        assertTrue(ThemeLibraryFile(dir) { _, _ -> }.load().selectionRead)
+        assertTrue(ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().selectionRead)
         Files.writeString(dir.resolve("themes.json"), """{"name":"Lotus Dark"}""")
-        assertTrue(ThemeLibraryFile(dir) { _, _ -> }.load().selectionRead, "a file of the first version")
+        assertTrue(ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().selectionRead, "a file of the first version")
     }
 
     private val moduleTheme = Theme(
@@ -215,7 +215,7 @@ class ThemeLibraryFileTest {
     @Test
     fun `themes a module brought are never written`() {
         var written = ""
-        ThemeLibraryFile(tempDir()) { _, c -> written = c }
+        ThemeLibraryFile(tempDir().resolve(ThemeLibraryFile.FILE_NAME)) { _, c -> written = c }
             .save(ThemeLibrary(selected = moduleTheme.id, contributed = listOf(moduleTheme)))
 
         assertTrue("looks/outrun" in written, "the choice is stored")

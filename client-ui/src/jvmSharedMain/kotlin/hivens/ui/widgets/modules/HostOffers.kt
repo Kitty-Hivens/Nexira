@@ -1,0 +1,133 @@
+package hivens.ui.widgets.modules
+
+import hivens.accounts.AccountsHost
+import hivens.accounts.TwoFactorLaunchGate
+import hivens.auth.AccountStore
+import hivens.auth.AuthProvider
+import hivens.auth.AuthProviderRegistry
+import hivens.auth.OfflineAuthProvider
+import hivens.core.api.SkinRepository
+import hivens.core.security.SslBypassStore
+import hivens.core.api.interfaces.IPackRepository
+import hivens.core.api.interfaces.ISettingsService
+import hivens.core.api.interfaces.ReadingLanguage
+import hivens.core.update.PackUpdateStatusHub
+import hivens.core.update.PackUpdater
+import hivens.launcher.PackInstallService
+import hivens.launcher.PackInstaller
+import hivens.launcher.PackOperationService
+import hivens.launcher.cache.CacheFactory
+import hivens.launcher.imports.LocalPackCreator
+import hivens.launcher.instance.InstallTargets
+import hivens.launcher.instance.InstanceContentScanner
+import hivens.launcher.instance.ModInstaller
+import hivens.launcher.instance.PackInstanceService
+import hivens.launcher.launch.LauncherController
+import hivens.launcher.modrinth.ModrinthClient
+import hivens.launcher.mrpack.MrpackInstaller
+import hivens.launcher.platform.PlatformPaths
+import hivens.launcher.smrt.ModStraySweep
+import hivens.launcher.smrt.SmrtPackClient
+import hivens.launcher.update.ApplyJournal
+import hivens.launcher.update.PackSnapshotService
+import hivens.launcher.update.PackUpdateService
+import hivens.packs.PacksHost
+import hivens.widget.api.BringIn
+import hivens.widget.api.ContributedServices
+import hivens.widget.api.HostApi
+import hivens.widget.api.TakenWords
+import hivens.core.api.HostApis
+import hivens.widget.model.ApiVersion
+import hivens.widget.api.CompiledModule
+import hivens.widget.api.HostFiles
+import hivens.widget.api.TakenContributions
+import hivens.ui.host.HandedOver
+import hivens.ui.host.LauncherFiles
+import java.nio.file.Path
+import kotlin.reflect.KClass
+
+/** What of its own the host offers every module alike, compiled in or a jar: the words every owner ships, and bringing a compiled module in. */
+internal val HostOffers: List<KClass<*>> = listOf(
+    TakenWords::class,
+    BringIn::class,
+)
+
+/** The version every API of the host's is at. */
+internal val HostApiVersion: ApiVersion = ApiVersion(1, 0)
+
+/**
+ * What of its own the host offers under each of its APIs ([HostApis]), to the modules that declare they depend on it:
+ * the engine's services the modules build packs, installs and sources on, and the sign-in machinery with the
+ * credentials it keeps.
+ */
+internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
+    HostApis.ENGINE to listOf(
+        ISettingsService::class,
+        ReadingLanguage::class,
+        PlatformPaths::class,
+        PacksHost::class,
+        LauncherController::class,
+        IPackRepository::class,
+        PackInstanceService::class,
+        PackInstallService::class,
+        PackOperationService::class,
+        PackInstaller::class,
+        PackUpdater::class,
+        PackUpdateStatusHub::class,
+        PackUpdateService::class,
+        PackSnapshotService::class,
+        ApplyJournal::class,
+        MrpackInstaller::class,
+        ModStraySweep::class,
+        ModInstaller::class,
+        InstallTargets::class,
+        InstanceContentScanner::class,
+        LocalPackCreator::class,
+        ModrinthClient::class,
+        CacheFactory::class,
+        SmrtPackClient::class,
+        OfflineAuthProvider::class,
+    ),
+    HostApis.AUTH to listOf(
+        AccountStore::class,
+        AuthProvider::class,
+        AuthProviderRegistry::class,
+        SslBypassStore::class,
+        SkinRepository::class,
+        AccountsHost::class,
+        TwoFactorLaunchGate::class,
+    ),
+)
+
+/** Offers [everyone] of the host's own to every module, and [underApis] to the modules depending on each API, through [services]. */
+@OptIn(HostApi::class)
+internal fun offer(services: ContributedServices, everyone: List<KClass<*>>, underApis: Map<String, List<KClass<*>>> = emptyMap()) {
+    everyone.forEach(services::expose)
+    underApis.forEach { (api, types) -> services.exposeUnder(api, types) }
+}
+
+/**
+ * What the launcher offers the modules through [services], the same in the application and in every test that stands
+ * the host up: what it offers everyone, [platform] among it, what it offers under its APIs, each module's own files under
+ * [dataDir] saved through [save], and the contributions of the kinds each takes, [takenFor] its id. What a module sees
+ * of the others follows what it declared it depends on, [compiled] by their declarations and the jars by [jars].
+ */
+@OptIn(HostApi::class)
+internal fun offerAsLauncher(
+    services: ContributedServices,
+    compiled: List<CompiledModule>,
+    jars: () -> WidgetModules.Snapshot,
+    dataDir: Path,
+    takenFor: (moduleId: String) -> TakenContributions,
+    save: (what: String, block: () -> Unit) -> Unit = { _, block -> block() },
+    platform: List<KClass<*>> = emptyList(),
+) {
+    offer(services, HostOffers + platform, HostApiOffers)
+    services.see(
+        dependsOn = { moduleId -> dependsOn(compiled, jars(), moduleId) },
+        offers    = { moduleId -> offersOf(compiled, moduleId) },
+    )
+    services.handOver(HandedOver)
+    services.exposeFor(HostFiles::class) { moduleId -> LauncherFiles(dataDir, moduleId, { services.filesOf(moduleId) }, save) }
+    services.exposeFor(TakenContributions::class, takenFor)
+}

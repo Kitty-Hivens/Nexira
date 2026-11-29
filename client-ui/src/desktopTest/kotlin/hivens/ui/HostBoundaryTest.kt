@@ -70,8 +70,8 @@ class HostBoundaryTest {
      * leaves for them.
      */
     private val themesAllowances: Map<String, Set<String>> = mapOf(
-        // The tone of the wallpaper, fed by the backdrop widget until the background is a widget module of its own.
-        "hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt" to setOf("ThemeInputs"),
+        // The tone of the wallpaper, told by the backdrop widget until the background is a widget module of its own.
+        "hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt" to setOf("ThemesKeys.TellWallpaper"),
     )
 
     /** Every name of the themes module's keys and inputs [line] holds, a key by its member where it names one. */
@@ -147,7 +147,7 @@ class HostBoundaryTest {
         assertEquals(1, findings("hivens/ui/AppShell.kt", "val mode = app.readOrNull(ThemesKeys.Mode)").size, "nor the mode, which the module follows the system by itself")
         assertEquals(1, findings("hivens/ui/AndroidShell.kt", "inputs?.systemScheme(SystemScheme(readable = true, dark = dark))").size, "nor tell the module the system's scheme")
         assertEquals(1, findings("hivens/ui/bootstrap/FirstRunDefaults.kt", "themeMode = ThemeMode.Manual.name").size, "nor name a first start's mode")
-        assertEquals(emptyList(), findings("hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt", "val inputs = remember(level) { level?.launcherServices?.find(ThemeInputs::class) }"))
+        assertEquals(emptyList(), findings("hivens/ui/widgets/backdrop/WallpaperBackdropWidget.kt", "val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)"))
         assertEquals(emptyList(), findings("hivens/ui/Somewhere.kt", " * the keys are in `hivens.themes.api.ThemesKeys`"), "a comment naming the keys is not a read")
     }
 

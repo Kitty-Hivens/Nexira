@@ -46,22 +46,21 @@ interface PackSourceContribution : ModuleContribution {
 
     /**
      * What answers for the source, made once for the app. [services] are the app level's
-     * services as the module that brings the source sees them: the services modules
-     * declared, the host's own types the host shows every module, and that module's own
-     * settings domains. A source that needs more of the launcher than that declares a
-     * service of its own through its key contribution, made where its module is trusted
-     * with more, and reads it here. A module loaded again is opened again, and whatever
+     * services as the module that brings the source sees them: what that module declared
+     * it depends on, the host's APIs among it, and its own settings domains. A source that
+     * needs more of the launcher than that declares a service of its own through its key
+     * contribution and reads it here. A module loaded again is opened again, and whatever
      * read the old listing reads the new one.
      */
     fun open(services: LevelServices): PackListing
 }
 
 /**
- * The pack sources the catalogue lists from, as a module the host trusts installs from
- * them: each opened once, the one the catalogue reads, and only those it took. A source
- * it refused, for a reserved id, an id another module already brought or a declaration
- * that could not be read, is not here either. The catalogue module keeps it as a host
- * service, so a module that is not trusted has none.
+ * The pack sources the catalogue lists from, as a module installs from them: each opened
+ * once, the one the catalogue reads, and only those it took. A source it refused, for a
+ * reserved id, an id another module already brought or a declaration that could not be
+ * read, is not here either. A service of the catalogue module's, so a module that does not
+ * depend on the catalogue API has none.
  */
 interface PackSources {
     /** What answers for the source with [id], or null where the catalogue lists no such source. */

@@ -1,7 +1,3 @@
-// The packs module is compiled into the application and trusted with the host's own
-// services, which it reads through the host view of each level.
-@file:OptIn(HostApi::class)
-
 package hivens.packs
 
 import hivens.accounts.LaunchIdentity
@@ -13,6 +9,8 @@ import hivens.catalogue.api.PackSources
 import hivens.catalogue.api.ProjectBuild
 import hivens.core.api.catalogue.CataloguePack
 import hivens.core.api.catalogue.CataloguePackVersion
+import hivens.accounts.api.AccountsApi
+import hivens.core.api.HostApis
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.data.PackOrigin
@@ -29,7 +27,6 @@ import hivens.packs.api.PackKeys
 import hivens.packs.api.PackPages
 import hivens.packs.api.PacksApi
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
@@ -38,7 +35,6 @@ import hivens.widget.api.command
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.get
-import hivens.widget.api.hostServices
 import hivens.pages.api.pageValue
 import hivens.widget.api.service
 import hivens.pages.api.PagesApi
@@ -68,7 +64,10 @@ object PacksModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
-    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, PagesApi.ID to PagesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
+
+    // The session a launch runs as is the accounts module's, read where it is brought in.
+    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, PagesApi.ID to PagesApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)
 
     private const val NAME = "packs.name"
@@ -79,8 +78,8 @@ object PacksModule : CompiledModule {
  * behind them: the pack actions, the reattach previews and the operation outcomes,
  * one each for the app.
  *
- * The engine's own services and [PacksHost] are the host's, read through the level's
- * host services, which the host opens to the modules compiled into it. A source maps
+ * The engine's own services and [PacksHost] are what the host offers every module alike.
+ * A source maps
  * the engine's records into the API's plain data as they change, on the app level's
  * coroutines.
  */
@@ -90,7 +89,7 @@ object PackKeysContribution : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
-            val services = context.hostServices
+            val services = context.services
             LauncherPackActions(
                 controller     = services.get<LauncherController>(),
                 host           = services.get<PacksHost>(),
@@ -102,54 +101,54 @@ object PackKeysContribution : KeyContribution {
             ) as PackActions
         }
         keys.service(ScopeLevel.App) { context ->
-            val instances = context.hostServices.get<PackInstanceService>()
-            val packs = context.hostServices.get<IPackRepository>()
+            val instances = context.services.get<PackInstanceService>()
+            val packs = context.services.get<IPackRepository>()
             ReattachPreviews(
                 // The record as it is when measured, not as it was asked about: a
                 // preview measured again after work on the pack reads what that work left.
                 measure    = { pack -> instances.previewReattach(packs.get(pack.id) ?: pack) },
-                operations = context.hostServices.get<PackOperationService>().operations,
+                operations = context.services.get<PackOperationService>().operations,
                 scope      = context.coroutineScope,
                 discard    = instances::discardReattachPreview,
             )
         }
         keys.service(ScopeLevel.App) { context ->
-            PackOutcomes(context.hostServices.get<PackOperationService>().operations, context.coroutineScope)
+            PackOutcomes(context.services.get<PackOperationService>().operations, context.coroutineScope)
         }
 
         keys.pageValue(PackPages.Pack)
         // A pack's page is about a pack this launcher has: one deleted leaves the history with its page.
         keys.source(PackPages.Pack.present, sample = { emptySet() }) { app ->
-            mapped(app.hostServices.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.mapTo(HashSet()) { PackPages.Pack.json(it.id) } }
+            mapped(app.services.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.mapTo(HashSet()) { PackPages.Pack.json(it.id) } }
         }
 
         keys.source(PackKeys.Library, sample = { emptyList() }) { app ->
-            mapped(app.hostServices.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.map { it.toPackView() } }
+            mapped(app.services.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.map { it.toPackView() } }
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
-            flowSource(app.hostServices.get<PacksHost>().launches)
+            flowSource(app.services.get<PacksHost>().launches)
         }
         keys.source(PackKeys.Launch, sample = { LaunchView.Idle }) { app ->
-            mapped(app.hostServices.get<PackActions>().launchState, app.coroutineScope) { it.toView() }
+            mapped(app.services.get<PackActions>().launchState, app.coroutineScope) { it.toView() }
         }
         keys.source(PackKeys.Installs, sample = { emptyMap() }) { app ->
-            mapped(app.hostServices.get<PackActions>().installs, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
+            mapped(app.services.get<PackActions>().installs, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
         }
         keys.source(PackKeys.Updates, sample = { emptyMap() }) { app ->
-            mapped(app.hostServices.get<PackUpdateStatusHub>().statuses, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
+            mapped(app.services.get<PackUpdateStatusHub>().statuses, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
         }
         keys.source(PackKeys.Operations, sample = { emptyMap() }) { app ->
-            flowSource(app.hostServices.get<PackOutcomes>().all)
+            flowSource(app.services.get<PackOutcomes>().all)
         }
         keys.source(PackKeys.ReattachPreviews, sample = { emptyMap() }) { app ->
-            mapped(app.hostServices.get<ReattachPreviews>().previews, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
+            mapped(app.services.get<ReattachPreviews>().previews, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
         }
 
         // What is done to packs is the same whoever asks. A launch runs as the session
-        // the accounts module keeps for the modules the host trusts, read at the press,
-        // and as nobody where no accounts module is brought in.
+        // the accounts module keeps, read at the press, and as nobody where no accounts
+        // module is brought in.
         keys.command(PackKeys.LaunchPack) { app ->
-            val services = app.hostServices
+            val services = app.services
             val host = services.get<PacksHost>()
             val packs = services.get<IPackRepository>()
             val actions = services.get<PackActions>()
@@ -160,33 +159,33 @@ object PackKeysContribution : KeyContribution {
                 launchPack(id, identity, packs, actions, settings, offline, host, app.coroutineScope)
             }
         }
-        keys.command(PackKeys.StopPack) { app -> command(app.hostServices.get<PackActions>()::stop) }
+        keys.command(PackKeys.StopPack) { app -> command(app.services.get<PackActions>()::stop) }
         keys.command(PackKeys.InstallPack) { app ->
-            val actions = app.hostServices.get<PackActions>()
-            command { request -> install(request, app.hostServices.find<PackSources>(), actions, app.coroutineScope) }
+            val actions = app.services.get<PackActions>()
+            command { request -> install(request, app.services.find<PackSources>(), actions, app.coroutineScope) }
         }
-        keys.command(PackKeys.DismissInstall) { app -> command(app.hostServices.get<PackActions>()::dismissInstall) }
-        keys.command(PackKeys.CancelInstall) { app -> command(app.hostServices.get<PackActions>()::cancelInstall) }
+        keys.command(PackKeys.DismissInstall) { app -> command(app.services.get<PackActions>()::dismissInstall) }
+        keys.command(PackKeys.CancelInstall) { app -> command(app.services.get<PackActions>()::cancelInstall) }
         keys.command(PackKeys.UpdatePack) { app ->
-            val packs = app.hostServices.get<IPackRepository>()
-            val actions = app.hostServices.get<PackActions>()
+            val packs = app.services.get<IPackRepository>()
+            val actions = app.services.get<PackActions>()
             command { id -> updatePack(id, packs, actions) }
         }
         keys.command(PackKeys.DeletePack) { app ->
-            val packs = app.hostServices.get<IPackRepository>()
-            val actions = app.hostServices.get<PackActions>()
-            val outcomes = app.hostServices.get<PackOutcomes>()
+            val packs = app.services.get<IPackRepository>()
+            val actions = app.services.get<PackActions>()
+            val outcomes = app.services.get<PackOutcomes>()
             command { id -> deletePack(id, packs, actions, outcomes, app.coroutineScope) }
         }
         keys.command(PackKeys.PreviewReattach) { app ->
-            val packs = app.hostServices.get<IPackRepository>()
-            val previews = app.hostServices.get<ReattachPreviews>()
+            val packs = app.services.get<IPackRepository>()
+            val previews = app.services.get<ReattachPreviews>()
             command { id -> previewReattach(id, packs, previews) }
         }
-        keys.command(PackKeys.ForgetReattachPreview) { app -> command(app.hostServices.get<ReattachPreviews>()::forget) }
+        keys.command(PackKeys.ForgetReattachPreview) { app -> command(app.services.get<ReattachPreviews>()::forget) }
         keys.command(PackKeys.ReattachPack) { app ->
-            val packs = app.hostServices.get<IPackRepository>()
-            val actions = app.hostServices.get<PackActions>()
+            val packs = app.services.get<IPackRepository>()
+            val actions = app.services.get<PackActions>()
             command { request -> reattachPack(request.packId, request.confirmation.toEngine(), packs, actions) }
         }
     }

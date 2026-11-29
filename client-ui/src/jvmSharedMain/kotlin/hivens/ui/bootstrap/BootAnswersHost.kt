@@ -5,10 +5,15 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.bootTakenContributions
+import hivens.ui.widgets.modules.kindsOf
+import hivens.ui.widgets.modules.onlyFixed
 import hivens.ui.widgets.modules.broughtIn
 import hivens.ui.widgets.modules.fixedTakenWords
 import hivens.ui.widgets.modules.launcherWords
 import hivens.widget.api.BootContext
+import hivens.widget.api.BootFiles
+import hivens.ui.host.HandedOver
+import hivens.ui.host.LauncherBootFiles
 import hivens.widget.api.BootValues
 import hivens.widget.api.CommandFactory
 import hivens.widget.api.CompiledModule
@@ -53,10 +58,13 @@ fun bootValues(
 ): BootValues {
     val words = fixedTakenWords(launcherWords(compiled))
     val brought = broughtIn(named, compiled)
-    val taken = bootTakenContributions(brought, compiled)
+    // Each contribution carries the boot context of the module that brought it, which is what it is opened with.
+    lateinit var taken: TakenContributions
+    val contexts = compiled.associate { module -> module.id to lazy { contextOf(module, dataDir, words, taken, compiled) } }
+    taken = bootTakenContributions(brought, compiled) { id -> contexts[id]?.let { context -> LaterBootContext { context.value } } }
     return compiled.fold(BootValues.NONE) { gathered, module ->
         val answered = try {
-            answerOf(module, brought, dataDir, words, taken, compiled)
+            answerOf(module, brought, contexts.getValue(module.id).value)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             log.warn("The module '{}' could not answer before the boot, and its values are drawn with the fallbacks", runCatching { module.id }.getOrNull(), e)
@@ -86,30 +94,27 @@ fun documentOnDisk(dataDir: Path): Document =
 /** The modules the document names, decided the way the shell decides it once it is up (see [documentOnDisk]). */
 internal fun documentModules(dataDir: Path): Set<String> = documentOnDisk(dataDir).modules.toSet()
 
-/**
- * What [module] answers, held to what it declares, or nothing where it is not in [brought] or it answers
- * nothing. [compiled] are the modules whose context it may ask for, see [BootContext.ofModule].
- */
-private fun answerOf(
-    module: CompiledModule,
-    brought: Set<String>,
-    dataDir: Path,
-    words: TakenWords,
-    taken: TakenContributions,
-    compiled: List<CompiledModule>,
-): BootValues {
+/** What [module] answers in [context], held to what it declares, or nothing where it is not in [brought] or it answers nothing. */
+private fun answerOf(module: CompiledModule, brought: Set<String>, context: BootContext): BootValues {
     val id = module.id
     if (id !in brought) return BootValues.NONE
     val answers = module.boot ?: return BootValues.NONE
-    val owned = Owned.of(module.contributions)
-    val answered = answers.answer(HostBootContext(id, dataDir, owned.domains, words, taken, compiled))
-    val foreign = answered.ids - owned.sources
+    val answered = answers.answer(context)
+    val foreign = answered.ids - Owned.of(module.contributions).sources
     check(foreign.isEmpty()) { "the module '$id' answered ${foreign.joinToString()}, which it does not declare" }
     return answered
 }
 
-/** The app sources and the settings domains a module declares: the sources by id, the domains as declared. */
-internal class Owned(val sources: Set<String>, val declared: List<SettingsDomain<*>>) {
+/** What the host hands [module] before it is up, the same for every module: see [HostBootContext]. */
+private fun contextOf(module: CompiledModule, dataDir: Path, words: TakenWords, taken: TakenContributions, compiled: List<CompiledModule>): BootContext {
+    val owned = Owned.of(module.contributions)
+    // Only what the host hands over, as once it is up: a claim it would refuse then is none now.
+    val files = LauncherBootFiles(dataDir, module.id, owned.files.filterTo(HashSet()) { it in HandedOver })
+    return HostBootContext(module.id, dataDir, owned.domains, files, words, onlyFixed(taken, kindsOf(compiled, module.id)))
+}
+
+/** The app sources, the settings domains and the entries a module declares: the sources by id, the domains as declared. */
+internal class Owned(val sources: Set<String>, val declared: List<SettingsDomain<*>>, val files: Set<String> = emptySet()) {
     /** The ids of [declared]. */
     val domains: Set<String> get() = declared.mapTo(HashSet()) { it.id }
 
@@ -118,15 +123,20 @@ internal class Owned(val sources: Set<String>, val declared: List<SettingsDomain
         fun of(contributions: List<ModuleContribution>): Owned {
             val recorder = Recorder()
             contributions.filterIsInstance<KeyContribution>().forEach { it.declare(recorder) }
-            return Owned(recorder.sources, recorder.domains)
+            return Owned(recorder.sources, recorder.domains, recorder.files)
         }
     }
 }
 
-/** Keeps the app sources declared into it by id and the settings domains as declared, and nothing else. */
+/** Keeps the app sources declared into it by id, the settings domains as declared and the entries claimed, and nothing else. */
 private class Recorder : ModuleKeys {
     val sources = HashSet<String>()
     val domains = ArrayList<SettingsDomain<*>>()
+    val files = HashSet<String>()
+
+    override fun files(vararg names: String) {
+        files += names
+    }
 
     override fun <T> source(key: SourceKey<T>, sample: (() -> T)?, factory: SourceFactory<T>) {
         if (key.level == ScopeLevel.App) sources += key.id
@@ -144,40 +154,44 @@ private class Recorder : ModuleKeys {
     }
 
     override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) = Unit
-
-    override fun <T : Any> hostService(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) = Unit
 }
 
 /**
- * What the host hands the module [module] before it is up: the data directory, the settings domains it
+ * What the host hands the module [module] before it is up: its [files], the settings domains it
  * declared, [domains], as the settings host opens them, read and not kept, the words the launcher and
- * every module compiled in ship, and what the modules compiled in carry of the kinds they take. Every
- * module asked is compiled in and trusted, so each may have the context of any module in [compiled].
+ * every module compiled in ship, and what the modules compiled in carry of the kinds it takes, [taken],
+ * each with its own module's context.
  */
 private class HostBootContext(
     private val module: String,
-    override val dataDir: Path,
+    dataDir: Path,
     private val domains: Set<String>,
+    override val files: BootFiles,
     private val words: TakenWords,
     private val taken: TakenContributions,
-    private val compiled: List<CompiledModule>,
 ) : BootContext {
-    private val files = SettingsDomainFiles(
+    private val settingsFiles = SettingsDomainFiles(
         dir        = dataDir.resolve(Storage.SETTINGS_DIR),
         legacyFile = dataDir.resolve(Storage.SETTINGS_FILE),
     )
 
     override fun <T : Any> settings(domain: SettingsDomain<T>): T {
         check(domain.id in domains) { "module '$module' did not declare the settings domain '${domain.id}'" }
-        return files.peek(domain)
+        return settingsFiles.peek(domain)
     }
 
     override val services: LevelServices = FixedServices(mapOf(TakenWords::class to words, TakenContributions::class to taken))
+}
 
-    // The other module's domains are read off its declaration, as the host reads every module's.
-    override fun ofModule(moduleId: String): BootContext? = compiled.firstOrNull { it.id == moduleId }?.let { other ->
-        HostBootContext(moduleId, dataDir, Owned.of(other.contributions).domains, words, taken, compiled)
-    }
+/** The boot context [make] answers, made the first time it is read, once every module's context can be. */
+private class LaterBootContext(make: () -> BootContext) : BootContext {
+    private val inner by lazy(make)
+
+    override val files: BootFiles get() = inner.files
+
+    override fun <T : Any> settings(domain: SettingsDomain<T>): T = inner.settings(domain)
+
+    override val services: LevelServices get() = inner.services
 }
 
 /** Services that are what [byType] holds and nothing else. */

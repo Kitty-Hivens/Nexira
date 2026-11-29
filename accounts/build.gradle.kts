@@ -44,8 +44,8 @@ kotlin {
             dependencies {
                 api(project(":accounts-api"))
                 api(project(":widget-api"))
-                // The session with its tokens is what the host and the modules it trusts
-                // are handed, so the types it is made of are part of this module's face.
+                // The session with its tokens is what the host and the modules that use this
+                // module's API are handed, so the types it is made of are part of its face.
                 api(project(":client-core"))
                 implementation(project(":client-auth"))
                 implementation(libs.slf4j.api)

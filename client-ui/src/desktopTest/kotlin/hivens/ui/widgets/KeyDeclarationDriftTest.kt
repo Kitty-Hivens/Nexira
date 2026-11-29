@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.launcherServices
 import hivens.accounts.api.AccountsApi
 import hivens.catalogue.api.CatalogueApi
 import hivens.i18n.api.I18nApi
@@ -65,7 +66,7 @@ class KeyDeclarationDriftTest {
 
     init {
         moduleKeys(
-            keys     = HostKeys(data, commands, ContributedServices()),
+            keys     = HostKeys(data, commands, launcherServices(CompiledModules)),
             named    = StandardDocument.load().modules.toSet(),
             compiled = CompiledModules,
             jars     = emptyList(),

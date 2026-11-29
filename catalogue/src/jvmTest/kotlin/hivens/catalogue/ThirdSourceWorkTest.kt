@@ -39,10 +39,8 @@ import hivens.launcher.smrt.SyncStraySweep
 import hivens.launcher.sources.PackArt
 import hivens.launcher.sources.PackArtResolver
 import hivens.launcher.sources.RoutingPackUpdater
-import hivens.launcher.sources.SourceCannotException
 import hivens.launcher.sources.SourceInstaller
 import hivens.launcher.sources.SourceMissingException
-import hivens.launcher.sources.SourceOperation
 import hivens.launcher.sources.SourcePackWork
 import hivens.launcher.sources.SourceWorks
 import hivens.launcher.update.ApplyJournal
@@ -215,13 +213,13 @@ class ThirdSourceWorkTest {
         override suspend fun art(packId: String): PackArt = PackArt(ICON, BANNER)
     }
 
-    /** The crate's module: what answers for it, made where the module is trusted with the engine. */
+    /** The crate's module: what answers for it, made over the engine the host offers every module. */
     private inner class CrateKeys : KeyContribution {
         override val id: String = "crate.keys"
         override val label: String = "Crate"
         override fun declare(keys: ModuleKeys) {
             keys.service(ScopeLevel.App) { context ->
-                val host = context.hostServices
+                val host = context.services
                 val mrpack = host.get<MrpackInstaller>()
                 CratePacks(
                     mrpack,
@@ -231,7 +229,7 @@ class ThirdSourceWorkTest {
                         repository = host.get<IPackRepository>(),
                         snapshotService = host.get<PackSnapshotService>(),
                         journal = host.get<ApplyJournal>(),
-                        dataDir = host.get<Path>(),
+                        dataDir = host.get<PlatformPaths>().dataDir,
                         sweep = host.get<ModStraySweep>(),
                     ),
                 )
@@ -246,9 +244,15 @@ class ThirdSourceWorkTest {
         override fun open(services: LevelServices): PackListing = services.get<ThirdSourceWorkTest.CratePacks>()
     }
 
-    /** [compiled] is whether the crate's module is one compiled into the launcher, as it has to be to bring work. */
+    /** [compiled] is whether the crate's module is one compiled into the launcher, which makes no difference to its work. */
     private inner class Harness(compiled: Boolean = true) {
-        val taken = MutableStateFlow<List<TakenContribution<ModuleContribution>>>(listOf(TakenContribution(CRATE_MODULE, CrateSource)))
+        // The crate's source is opened with what its module sees, made once the app level is.
+        private val crateView: LevelServices = object : LevelServices {
+            override fun <T : Any> find(type: KClass<T>): T? = services.viewOf(appServices, CRATE_MODULE).find(type)
+            override fun <T : Any> get(type: KClass<T>): T = services.viewOf(appServices, CRATE_MODULE).get(type)
+        }
+        fun crate(): TakenContribution<ModuleContribution> = TakenContribution(CRATE_MODULE, CrateSource, crateView)
+        val taken = MutableStateFlow<List<TakenContribution<ModuleContribution>>>(listOf(crate()))
         private val compiledIn = if (compiled) taken.value else emptyList()
         val dataDir = tempDir("crate-data")
         val repo = Repo()
@@ -280,15 +284,15 @@ class ThirdSourceWorkTest {
         private val snapshots = PackSnapshotService(dataDir, json)
         private val journal = ApplyJournal(dataDir, json)
 
-        /** The engine as the host keeps it: what the catalogue and a module trusted with it read. */
+        private val handed = object : TakenContributions {
+            override val all: StateFlow<List<TakenContribution<ModuleContribution>>> = taken
+            override val compiledIn: List<TakenContribution<ModuleContribution>> = this@Harness.compiledIn
+        }
+
+        /** The engine as the host keeps it, offered to every module alike. */
         private val held: Map<KClass<*>, Any> = mapOf(
-            TakenContributions::class to object : TakenContributions {
-                override val all: StateFlow<List<TakenContribution<ModuleContribution>>> = taken
-                override val compiledIn: List<TakenContribution<ModuleContribution>> = this@Harness.compiledIn
-            },
             IPackRepository::class to repo,
             PlatformPaths::class to PlatformPaths(osName = "linux", home = dataDir, bootstrapDataDir = { null }, env = { name -> if (name == "NEXIRA_DATA_DIR") dataDir.toString() else null }),
-            Path::class to dataDir,
             TransferEngine::class to transfers,
             MrpackInstaller::class to MrpackInstaller(transfers, json, java, provisioner, repo, dataDir),
             PackSnapshotService::class to snapshots,
@@ -306,14 +310,19 @@ class ThirdSourceWorkTest {
             override fun close() = Unit
         }
 
-        /** The catalogue module and the crate's, both compiled in and trusted as the launcher trusts its own. */
+        private val services = ContributedServices().apply {
+            held.keys.forEach(::expose)
+            exposeFor(TakenContributions::class) { handed }
+        }
+        private val appServices = services.host(engineServices, Dispatchers.Unconfined)
+
+        /** The catalogue module and the crate's, with the same rights as any module. */
         val app: WidgetScope = run {
             val sources = WidgetDataRegistry()
             val commands = WidgetCommandRegistry()
-            val services = ContributedServices()
-            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services, trusted = true))
-            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CRATE_MODULE, CrateKeys(), sources, commands, services, trusted = true))
-            WidgetScope.app(sources, services.host(engineServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands).also { apps += it }
+            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
+            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CRATE_MODULE, CrateKeys(), sources, commands, services))
+            WidgetScope.app(sources, appServices, Dispatchers.Unconfined, commands).also { apps += it }
         }
 
         /** Handed over as the host hands it: the work the catalogue holds for the id, if any. */
@@ -430,7 +439,7 @@ class ThirdSourceWorkTest {
         assertEquals(PackInstanceService.DeleteOutcome.Deleted, h.instances.deleteCompletely(detached))
         assertFalse(Files.exists(dir))
 
-        h.taken.value = listOf(TakenContribution(CRATE_MODULE, CrateSource))
+        h.taken.value = listOf(h.crate())
         assertEquals(PackArt(ICON, BANNER), h.art.resolve(reattachable), "with its module back, the source is asked again")
         assertTrue(h.instances.canReattach(reattachable))
     }
@@ -454,18 +463,15 @@ class ThirdSourceWorkTest {
     }
 
     /**
-     * A source from a module that is not compiled into the launcher, a jar, lists and
-     * nothing else, whatever its listing implements: no install, update or reattach is
-     * handed to it, and the catalogue says it can do none of them.
+     * A source from a module that is not compiled into the launcher, a jar, is handed the
+     * work its listing does as a compiled one is: every module has the same rights.
      */
     @Test
-    fun `a jar's source is handed no work whatever its listing offers`() = runBlocking {
+    fun `a jar's source is handed the work its listing does, as a compiled one is`() = runBlocking {
         val h = Harness(compiled = false)
-        assertEquals(emptySet(), assertNotNull(h.app.find(CatalogueKeys.Sources)).state.value.single().abilities)
-        assertEquals(SourceWorks.ListingOnly, h.works.work(PackOrigin(CRATE)))
-        val refused = assertFailsWith<SourceCannotException> { h.install() }
-        assertEquals(SourceOperation.Install, refused.operation)
-        assertTrue(h.repo.map.isEmpty(), "nothing was installed")
+        assertEquals(setOf(SourceAbility.Install, SourceAbility.Update, SourceAbility.Reattach), assertNotNull(h.app.find(CatalogueKeys.Sources)).state.value.single().abilities)
+        val installed = h.install()
+        assertEquals(PackOrigin(CRATE), installed.packRef.origin)
     }
 
     /** A source whose opening failed is not opened again, nor logged again, until its module brings another instance. */

@@ -2,7 +2,6 @@ package hivens.look.manager
 
 import hivens.look.manager.api.LookApi
 import hivens.look.manager.api.LookSource
-import hivens.widget.api.LevelServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -30,17 +29,14 @@ class ProviderContextTest {
     }
 
     @Test
-    fun `a provider whose module's services cannot be had is passed over, and the axis goes on down the choice`() {
+    fun `a provider whose module cannot be brought in is passed over, and the axis goes on down the choice`() {
         val stranded = TestProvider("shade", "stranded")
         val standard = TestProvider("shade", "standard")
-        val servicesOf = { moduleId: String ->
-            check(moduleId != "test.stranded") { "the host has nothing for '$moduleId'" }
-            ModuleServices(moduleId) as LevelServices
-        }
+        val ready = { moduleId: String -> check(moduleId != "test.stranded") { "the host could not bring in '$moduleId'" } }
         val managed = Managed(
             choice(overrides = mapOf("shade" to "stranded")),
             taken(TestAxis("shade"), standard, TestPack(LookApi.DEFAULT_PACK, mapOf("shade" to "standard"))) + taken(stranded, module = "test.stranded"),
-            servicesOf = servicesOf,
+            ready = ready,
         )
         assertEquals("shade/standard", managed.answers()["shade"])
         assertEquals(LookSource.DefaultPack, managed.manager.state.value.axis("shade")?.source)

@@ -5,20 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import hivens.themes.api.ThemeInputs
+import hivens.themes.api.ThemesKeys
 import hivens.ui.WallpaperLayer
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.background.hasUsableImage
-import hivens.ui.host.launcherServices
 import hivens.ui.theme.Backdrop
 import hivens.ui.theme.NxColor
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
-import hivens.widget.api.LocalScope
 import hivens.widget.api.PublishSource
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.WindowState
@@ -48,8 +45,7 @@ fun WallpaperBackdropWidget() {
     val update = rememberScopedCommand(Commands.UpdateBackground)
     val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
     val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
-    val level = LocalScope.current
-    val inputs = remember(level) { level?.launcherServices?.find(ThemeInputs::class) }
+    val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)
     PublishSource(BackdropKeys.Behind, if (settings.hasUsableImage()) Backdrop.Wallpaper else Backdrop.Page)
     // The page's colour under it: while a picture decodes, or its first video frame arrives, the wallpaper paints nothing.
     Box(Modifier.fillMaxSize().background(NxColor.page)) {
@@ -58,7 +54,7 @@ fun WallpaperBackdropWidget() {
             mousePosProvider = { normalized(pointer, window) },
             // Passed on as reported and not from an initial state, which would clear the stored colours on every start
             // before the picture decoded.
-            onTone           = { tone -> inputs?.wallpaper(tone) },
+            onTone           = { tone -> tell?.invoke(tone) },
             // The one setting a player widget can move while the wallpaper is what its transport is pointed at, through
             // the settings, so the two sliders are one value.
             onAudioVolume    = { volume -> update?.invoke { copy(audioVolume = volume) } },

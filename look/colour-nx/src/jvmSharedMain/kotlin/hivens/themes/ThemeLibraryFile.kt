@@ -38,11 +38,11 @@ data class StoredThemes(
  * and creates missing parent directories.
  */
 class ThemeLibraryFile(
-    configPath: Path,
+    /** The file itself, [FILE_NAME] directly under the data directory, where a build from before the module reads it. */
+    private val themesFile: Path,
     private val publish: (file: Path, content: String) -> Unit,
 ) {
     private val logger = LoggerFactory.getLogger(ThemeLibraryFile::class.java)
-    private val themesFile = configPath.resolve(FILE_NAME)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
     /**

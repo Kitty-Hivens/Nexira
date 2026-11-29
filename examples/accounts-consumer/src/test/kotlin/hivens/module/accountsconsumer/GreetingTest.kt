@@ -68,7 +68,7 @@ class GreetingTest {
             }
         }
         val services = ContributedServices()
-        assertTrue(registerModuleKeys("accounts-consumer", GreetingKeys(), sources, commands, services, trusted = false) is ModuleKeysResult.Registered)
+        assertTrue(registerModuleKeys("accounts-consumer", GreetingKeys(), sources, commands, services) is ModuleKeysResult.Registered)
         val app = WidgetScope.app(sources, services.host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
         return Triple(app, sources, commands)
     }

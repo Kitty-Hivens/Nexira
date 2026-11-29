@@ -76,8 +76,8 @@ class BrowseLevelTest {
     private fun app(): WidgetScope {
         val sources = WidgetDataRegistry()
         val commands = WidgetCommandRegistry()
-        val services = ContributedServices()
-        val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services, trusted = true)
+        val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
+        val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services)
         assertIs<ModuleKeysResult.Registered>(result)
         return WidgetScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }

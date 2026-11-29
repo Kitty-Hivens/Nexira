@@ -33,7 +33,6 @@ sealed interface ModuleKeysResult {
 /**
  * Registers what [contribution] of the module [moduleId] declares, all of it or none.
  * For a module whose code never changes under the launcher, the ones compiled in.
- * See the other overload for [trusted].
  */
 @HostApi
 fun registerModuleKeys(
@@ -42,8 +41,7 @@ fun registerModuleKeys(
     sources: WidgetDataRegistry,
     commands: WidgetCommandRegistry,
     services: ContributedServices,
-    trusted: Boolean = false,
-): ModuleKeysResult = registerModuleKeys(moduleId, { contribution }, sources, commands, services, trusted)
+): ModuleKeysResult = registerModuleKeys(moduleId, { contribution }, sources, commands, services)
 
 /**
  * Registers what the module [moduleId] declares into [sources], [commands] and
@@ -63,11 +61,9 @@ fun registerModuleKeys(
  * a failing factory does. Only the errors after which the VM cannot go on are passed
  * through.
  *
- * [trusted] says whether the module may reach the host's own services through
- * [LevelContext.hostServices] and [ServiceContext.hostServices]. A module that is not
- * trusted sees there what every module sees in `services`: the services modules
- * declared and the host types the host exposed (see [ContributedServices.expose]).
- * The host trusts the modules compiled into it and no jar.
+ Every module, compiled in or a jar, sees the same: the services modules declared and the
+ * host types the host offers to all (see [ContributedServices.expose]), and nothing of the
+ * host's own graph.
  *
  * Whoever the module is, the [SettingsStores] its factories and service makers find
  * answer only the settings domains it declared itself (see [ContributedServices.claimDomain]),
@@ -80,7 +76,6 @@ fun registerModuleKeys(
     sources: WidgetDataRegistry,
     commands: WidgetCommandRegistry,
     services: ContributedServices,
-    trusted: Boolean = false,
 ): ModuleKeysResult {
     val contribution = try {
         current()
@@ -95,9 +90,9 @@ fun registerModuleKeys(
         log.error("Module '{}' could not declare its keys", moduleId, e)
         return ModuleKeysResult.Refused("its keys could not be declared: ${e.message ?: e.javaClass.simpleName}", e)
     }
-    first.fault(moduleId, sources, commands, services, trusted)?.let { return ModuleKeysResult.Refused(it) }
+    first.fault(moduleId, sources, commands, services)?.let { return ModuleKeysResult.Refused(it) }
     val live = Live(moduleId, current, contribution, first, services)
-    first.commit(moduleId, live, sources, commands, services, trusted)
+    first.commit(moduleId, live, sources, commands, services)
     return ModuleKeysResult.Registered(
         sources = first.sources.keys + first.ownedSources.keys,
         commands = first.commands.keys + first.ownedCommands.keys,
@@ -159,6 +154,10 @@ private class Live(
                 val owner = services.ownerOfDomain(id)
                 check(owner == null || owner == moduleId) { "module '$moduleId' loaded again declares the settings domain '$id', which is '$owner's" }
             }
+            fresh.files.forEach { name ->
+                val owner = services.ownerOfFile(name)
+                check(owner == moduleId) { "module '$moduleId' loaded again claims '$name', which it did not claim before" }
+            }
             declaration = fresh
             instance = now
         }
@@ -171,7 +170,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
 
     class Source(val key: SourceKey<*>, val sample: (() -> Any?)?, val factory: SourceFactory<*>)
     class Command(val key: CommandKey<*>, val factory: CommandFactory<*>)
-    class Service(val level: ScopeLevel, val hostOnly: Boolean, val make: (ServiceContext) -> Any)
+    class Service(val level: ScopeLevel, val make: (ServiceContext) -> Any)
 
     val sources = LinkedHashMap<String, Source>()
     val commands = LinkedHashMap<String, Command>()
@@ -179,6 +178,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
     val ownedCommands = LinkedHashMap<String, CommandKey<*>>()
     val services = LinkedHashMap<KClass<*>, Service>()
     val domains = LinkedHashMap<String, SettingsDomain<*>>()
+    val files = LinkedHashSet<String>()
 
     /** The first thing the declaration said that cannot stand on its own. */
     private var flaw: String? = null
@@ -214,7 +214,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
 
     override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) {
         if (type in services) return flaw("it declares the service ${type.qualifiedName} twice")
-        services[type] = Service(level, hostOnly = false, make)
+        services[type] = Service(level, make)
     }
 
     // The value is read and changed through the store the host keeps, held to this module's
@@ -233,27 +233,24 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
         }
     }
 
-    override fun <T : Any> hostService(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) {
-        if (type in services) return flaw("it declares the service ${type.qualifiedName} twice")
-        services[type] = Service(level, hostOnly = true, make)
+    override fun files(vararg names: String) {
+        names.forEach { name ->
+            if (name.isBlank() || '/' in name || '\\' in name || name == "." || name == "..") return flaw("'$name' is no entry directly under the data directory")
+            if (!files.add(name)) return flaw("it claims '$name' twice")
+        }
     }
 
     /**
      * Why these cannot all be registered beside what [sources], [commands] and
-     * [services] hold, for a module [trusted] or not, or null when they can.
+     * [services] hold, or null when they can.
      */
     fun fault(
         moduleId: String,
         sources: WidgetDataRegistry,
         commands: WidgetCommandRegistry,
         services: ContributedServices,
-        trusted: Boolean,
     ): String? {
         flaw?.let { return it }
-        if (!trusted) {
-            this.services.entries.firstOrNull { it.value.hostOnly }
-                ?.let { return "only a module the host trusts may keep the service ${it.key.qualifiedName} for the host" }
-        }
         (this.sources.keys + ownedSources.keys).firstOrNull { sources.declarationOf(it) != null }
             ?.let { return "the source '$it' is already answered elsewhere" }
         (this.commands.keys + ownedCommands.keys).firstOrNull { commands.declarationOf(it) != null }
@@ -262,6 +259,10 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
             ?.let { (type, owner) -> return "the service ${type.qualifiedName} is already declared by '$owner'" }
         domains.keys.firstNotNullOfOrNull { id -> services.ownerOfDomain(id)?.let { id to it } }
             ?.let { (id, owner) -> return "the settings domain '$id' is already declared by '$owner'" }
+        files.firstOrNull { !services.handsOver(it) }
+            ?.let { return "it claims '$it', which the host does not hand over" }
+        files.firstNotNullOfOrNull { name -> services.ownerOfFile(name)?.takeIf { it != moduleId }?.let { name to it } }
+            ?.let { (name, owner) -> return "'$name' is already claimed by '$owner'" }
         if (moduleId.isBlank()) return "it has no id"
         return null
     }
@@ -277,7 +278,6 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
         sources: WidgetDataRegistry,
         commands: WidgetCommandRegistry,
         services: ContributedServices,
-        trusted: Boolean,
     ) {
         this.sources.values.forEach { declared ->
             val key: SourceKey<Any?> = declared.key
@@ -285,7 +285,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
                 val declaration = live.declaration(key.id)
                 val now = declaration.sources[key.id]?.takeIf { it.key.level == key.level }
                     ?: error("module '$moduleId' no longer declares the source '${key.id}' at ${key.level}")
-                contained(moduleId, key.id, declaration.loader) { now.factory(context.forModule(moduleId, trusted, services)) }
+                contained(moduleId, key.id, declaration.loader) { now.factory(context.forModule(moduleId, services)) }
             }
             if (declared.sample == null) {
                 sources.registerFactory(key, factory)
@@ -304,7 +304,7 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
                 val declaration = live.declaration(key.id)
                 val now = declaration.commands[key.id]?.takeIf { it.key.level == key.level }
                     ?: error("module '$moduleId' no longer declares the command '${key.id}' at ${key.level}")
-                contained(moduleId, key.id, declaration.loader) { (now.factory as CommandFactory<Any?>)(context.forModule(moduleId, trusted, services)) }
+                contained(moduleId, key.id, declaration.loader) { (now.factory as CommandFactory<Any?>)(context.forModule(moduleId, services)) }
             }
         }
         ownedSources.values.forEach { (key, sample) ->
@@ -321,11 +321,12 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
         }
         ownedCommands.values.forEach { commands.declare(it) }
         domains.keys.forEach { services.claimDomain(it, moduleId) }
+        files.forEach { services.claimFile(it, moduleId) }
         this.services.forEach { (type, declared) ->
             val name = type.simpleName ?: "a service"
-            services.declare(declared.level, type as KClass<Any>, moduleId, trusted, declared.hostOnly) { context ->
+            services.declare(declared.level, type as KClass<Any>, moduleId) { context ->
                 val declaration = live.declaration(name)
-                val now = declaration.services[type]?.takeIf { it.level == declared.level && it.hostOnly == declared.hostOnly }
+                val now = declaration.services[type]?.takeIf { it.level == declared.level }
                     ?: error("module '$moduleId' no longer declares the service $name at ${declared.level}")
                 contained(moduleId, name, declaration.loader) { now.make(context) }
             }
@@ -345,23 +346,18 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
 }
 
 /**
- * [this] as the module [moduleId] may see it. One that is not [trusted] sees the level
- * without its host view, so `hostServices` answers only what every module sees. Every
- * module finds, in place of the host's [SettingsStores], one that answers only the
- * domains it declared.
+ * [this] as the module [moduleId] sees it, the way every module does: the level without
+ * its host view, and in place of the host's [SettingsStores], one that answers only the
+ * domains the module declared.
  */
-private fun LevelContext.forModule(moduleId: String, trusted: Boolean, services: ContributedServices): LevelContext {
-    val stores = OwnedStores.of(this as? HostLevelContext, moduleId, services)
-    return if (trusted && this is HostLevelContext) TrustedModuleContext(this, stores) else ModuleContext(this, stores)
+private fun LevelContext.forModule(moduleId: String, services: ContributedServices): LevelContext {
+    val host = (this as? HostLevelContext)?.hostServices
+    val offered = if (host == null) services.offeredTo(this.services, this.services, moduleId) else services.offeredTo(host, this.services, moduleId)
+    return ModuleContext(this, offered, OwnedStores.of(this as? HostLevelContext, moduleId, services))
 }
 
-private class ModuleContext(private val inner: LevelContext, stores: SettingsStores?) : LevelContext by inner {
-    override val services: LevelServices = WithStores(inner.services, stores)
-}
-
-private class TrustedModuleContext(private val inner: HostLevelContext, stores: SettingsStores?) : HostLevelContext by inner {
-    override val services: LevelServices = WithStores(inner.services, stores)
-    override val hostServices: LevelServices = WithStores(inner.hostServices, stores)
+private class ModuleContext(private val inner: LevelContext, offered: LevelServices, stores: SettingsStores?) : LevelContext by inner {
+    override val services: LevelServices = WithStores(offered, stores)
 }
 
 /** [inner] answering [stores] for [SettingsStores], or nothing where the host keeps no stores. */
@@ -401,16 +397,20 @@ private class OwnedStores(
 
 /**
  * The services modules declared, by type, the levels they are made for, and the host
- * types every module may resolve.
+ * types the modules may resolve.
  *
- * The host lays these over its own services with [host], which gives every level two
- * views. Its `services`, which modules and their widgets read, answers the services
- * modules declared for everyone and the host types [expose]d and nothing else, so the
- * host's own graph (a session store with its tokens, say) stays out of a module's
- * reach. Its `hostServices` answers the host's own services first and then every
- * declared one, those kept for the host among them, for the host and for the modules
- * it trusts. A module's service is made lazily, once per level of its kind, and
- * closed with that level's services.
+ * What a module sees is decided by what it declared it depends on, the same rule for
+ * every module, compiled in or a jar ([see]): its own services, those of the modules
+ * whose APIs it depends on, the host types offered to every module ([expose]), those the
+ * host offers under an API of its own to the modules that depend on it ([exposeUnder]),
+ * and what the host makes for it alone ([exposeFor]). So a module that depends on nothing
+ * finds nothing of another's, a secret among it.
+ *
+ * The host lays these over its own services with [host], which gives every level three
+ * views: a module's, the one above; a level's `services`, which a widget reads, which is
+ * a module's that depends on nothing; and its `hostServices`, the host's alone, which
+ * answers the host's own services first and then every declared one. A module's service
+ * is made lazily, once per level of its kind, and closed with that level's services.
  */
 @HostApi
 class ContributedServices {
@@ -418,8 +418,6 @@ class ContributedServices {
     private class Declared(
         val level: ScopeLevel,
         val owner: String,
-        val trusted: Boolean,
-        val hostOnly: Boolean,
         val make: (ServiceContext) -> Any,
     )
 
@@ -427,34 +425,106 @@ class ContributedServices {
 
     private val exposed = HashSet<KClass<*>>()
 
+    private val exposedPerModule = HashMap<KClass<*>, (String) -> Any>()
+
+    private val exposedUnder = HashMap<KClass<*>, String>()
+
+    // What each module depends on and what it offers, by id: the host's answer, or every module seeing every other's
+    // where the host gives none, a test of the kernel say.
+    private var dependsOn: ((String) -> Set<String>)? = null
+    private var offers: (String) -> Set<String> = { setOf(it) }
+
     /**
-     * Declares [type] as made by [make] once per level of kind [level], on behalf of
-     * module [owner]. With [hostOnly] it is answered only through a level's host view.
+     * How the host tells what a module sees: [dependsOn] answers the API and module ids a module declared it depends
+     * on, and [offers] the ids a module answers for, its own and its APIs'. A module sees another's services where it
+     * depends on something that module offers.
      */
+    fun see(dependsOn: (moduleId: String) -> Set<String>, offers: (moduleId: String) -> Set<String>) {
+        synchronized(declared) {
+            this.dependsOn = dependsOn
+            this.offers = offers
+        }
+    }
+
+    /** Whether [reader], a module or null for a widget, sees what the module [owner] declared. */
+    private fun sees(reader: String?, owner: String): Boolean {
+        val rule = synchronized(declared) { dependsOn } ?: return true
+        if (reader == null) return false
+        if (reader == owner) return true
+        val wanted = rule(reader)
+        return offers(owner).any { it in wanted }
+    }
+
+    /** Whether [reader] reaches the host's own service of [type]. */
+    private fun reaches(type: KClass<*>, reader: String?): Boolean {
+        val api = synchronized(declared) {
+            if (type in exposed) return true
+            exposedUnder[type]
+        } ?: return false
+        val rule = synchronized(declared) { dependsOn } ?: return true
+        return reader != null && api in rule(reader)
+    }
+
+    /**
+     * Offers the host's own services of [types] under the API [api], to the modules that declare they depend on it and
+     * to no other: what a module has to ask for to be handed, the engine's or the credentials' say.
+     */
+    fun exposeUnder(api: String, types: Collection<KClass<*>>) {
+        synchronized(declared) { types.forEach { exposedUnder[it] = api } }
+    }
+
+    /** Declares [type] as made by [make] once per level of kind [level], on behalf of module [owner]. */
     fun <T : Any> declare(
         level: ScopeLevel,
         type: KClass<T>,
         owner: String,
-        trusted: Boolean = false,
-        hostOnly: Boolean = false,
         make: (ServiceContext) -> T,
     ) {
         synchronized(declared) {
             require(type !in declared) { "the service ${type.qualifiedName} is already declared by '${declared.getValue(type).owner}'" }
-            declared[type] = Declared(level, owner, trusted, hostOnly, make)
+            declared[type] = Declared(level, owner, make)
         }
     }
 
     /**
-     * Lets every module resolve the host's own service of [type] through `services`.
-     * The host's allow-list: a type left off it is the host's alone, whatever a module
-     * asks.
+     * Offers the host's own service of [type] to every module alike through `services`.
+     * A type left off this list is the host's alone, whatever a module asks.
      */
     fun expose(type: KClass<*>) {
         synchronized(declared) { exposed += type }
     }
 
-    private fun isExposed(type: KClass<*>): Boolean = synchronized(declared) { type in exposed }
+    /**
+     * Offers every module a service of [type] of its own, which [make] makes for the module's id: the same rule for
+     * each, with what each is handed depending on what it declared, the contributions of the kinds it takes say. A
+     * widget, which is no module, is handed none.
+     */
+    fun <T : Any> exposeFor(type: KClass<T>, make: (moduleId: String) -> T) {
+        synchronized(declared) { exposedPerModule[type] = make }
+    }
+
+    private fun perModule(type: KClass<*>): ((String) -> Any)? = synchronized(declared) { exposedPerModule[type] }
+
+    /**
+     * The services of the level whose host view is [host] as the module [moduleId] sees them, or [fallback] where
+     * [host] is no level these services were laid over.
+     */
+    internal fun offeredTo(host: LevelServices, fallback: LevelServices, moduleId: String): LevelServices =
+        (host as? ContributedLevelServices)?.viewFor?.invoke(moduleId)?.let { PerModule(it, moduleId) } ?: PerModule(fallback, moduleId)
+
+    private inner class PerModule(private val inner: LevelServices, private val moduleId: String) : LevelServices {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : Any> find(type: KClass<T>): T? = perModule(type)?.let { it(moduleId) as T } ?: inner.find(type)
+
+        override fun <T : Any> get(type: KClass<T>): T = find(type) ?: inner.get(type)
+    }
+
+    /**
+     * The services of [level], a handle [host] made, as the module [moduleId] sees them: what every module sees, with
+     * what is offered to it alone and its own settings domains. What the host opens a module's contribution with.
+     */
+    fun viewOf(level: LevelServicesHost, moduleId: String): LevelServices =
+        (level as? Shelf)?.moduleView(moduleId) ?: throw IllegalArgumentException("not a level these services were laid over")
 
     /** The module that declared [type], or null when none did. */
     fun ownerOf(type: KClass<*>): String? = synchronized(declared) { declared[type]?.owner }
@@ -471,6 +541,33 @@ class ContributedServices {
         synchronized(declared) {
             require(id !in domains) { "the settings domain '$id' is already declared by '${domains.getValue(id)}'" }
             domains[id] = owner
+        }
+    }
+
+    // The entries under the data directory the host hands over from before the modules, and who claimed each.
+    private val handedOver = HashSet<String>()
+    private val files = HashMap<String, String>()
+
+    /** Lets a module claim the entries [names] under the data directory, the ones from before the modules a module now keeps. */
+    fun handOver(names: Collection<String>) {
+        synchronized(declared) { handedOver += names }
+    }
+
+    /** Whether a module may claim the entry [name]. */
+    fun handsOver(name: String): Boolean = synchronized(declared) { name in handedOver }
+
+    /** The module that claimed the entry [name], or null where none did. */
+    fun ownerOfFile(name: String): String? = synchronized(declared) { files[name] }
+
+    /** The entries the module [owner] claimed. */
+    fun filesOf(owner: String): Set<String> = synchronized(declared) { files.filterValues { it == owner }.keys.toSet() }
+
+    /** Records that [owner] claimed the entry [name]. */
+    fun claimFile(name: String, owner: String) {
+        synchronized(declared) {
+            val holder = files[name]
+            require(holder == null || holder == owner) { "'$name' is already claimed by '$holder'" }
+            files[name] = owner
         }
     }
 
@@ -499,41 +596,38 @@ class ContributedServices {
         private var closed = false
 
         override val hostServices: ContributedLevelServices =
-            ContributedLevelServices(inner.hostServices, { contributed(it, hostView = true) }) { true }
+            ContributedLevelServices(inner.hostServices, { contributed(it, reader = null, host = true) }, { true }, ::viewFor)
 
-        override val services: ContributedLevelServices =
-            ContributedLevelServices(inner.hostServices, { contributed(it, hostView = false) }, ::isExposed)
+        override val services: ContributedLevelServices = viewFor(null)
+
+        /** This level's services as [reader], a module or null for a widget, sees them. */
+        fun viewFor(reader: String?): ContributedLevelServices =
+            ContributedLevelServices(inner.hostServices, { contributed(it, reader) }, { reaches(it, reader) }, ::viewFor)
 
         private fun contextFor(declaration: Declared) = object : ServiceContext {
-            private val stores = OwnedStores.of(this@Shelf.hostServices, declaration.owner, this@ContributedServices)
             override val level: ScopeLevel get() = this@Shelf.level
             override val coroutineScope: CoroutineScope get() = scope
-            override val services: LevelServices = WithStores(this@Shelf.services, stores)
-            override val hostServices: LevelServices =
-                if (declaration.trusted) WithStores(this@Shelf.hostServices, stores) else services
-
-            override fun servicesOf(moduleId: String): LevelServices =
-                if (declaration.trusted) {
-                    WithStores(this@Shelf.services, OwnedStores.of(this@Shelf.hostServices, moduleId, this@ContributedServices))
-                } else {
-                    WithoutSettings(this@Shelf.services)
-                }
+            override val services: LevelServices = moduleView(declaration.owner)
         }
+
+        /** This level's services as the module [moduleId] sees them, with what is offered to it alone and its own settings domains. */
+        fun moduleView(moduleId: String): LevelServices =
+            WithStores(PerModule(viewFor(moduleId), moduleId), OwnedStores.of(hostServices, moduleId, this@ContributedServices))
 
         // One gate per service type, held while its maker runs.
         private val gates = HashMap<KClass<*>, Gate>()
 
         // What a module declared for this level's kind, made here, or else the nearest
-        // level above's. One kept for the host is only for [hostView].
+        // level above's.
         //
         // Exactly one maker runs per level and type: a service may start work as it is
         // made, a sign-in say, and a second one made beside it would do it twice. The
         // maker runs under the type's own gate and not the level's lock, so it may ask
         // for a service of another type. One that asks for its own type fails.
-        fun contributed(type: KClass<*>, hostView: Boolean): Any? {
+        fun contributed(type: KClass<*>, reader: String?, host: Boolean = false): Any? {
             val declaration = declaredFor(type) ?: return null
-            if (declaration.hostOnly && !hostView) return null
-            if (declaration.level != level) return parent?.contributed(type, hostView)
+            if (!host && !sees(reader, declaration.owner)) return null
+            if (declaration.level != level) return parent?.contributed(type, reader, host)
             val gate = synchronized(lock) {
                 if (closed) return null
                 made[type]?.let { return it }
@@ -593,6 +687,8 @@ class ContributedLevelServices internal constructor(
     internal val inner: LevelServices,
     private val contributed: (KClass<*>) -> Any?,
     private val reachable: (KClass<*>) -> Boolean,
+    /** The same level as a module of an id sees it. */
+    internal val viewFor: (String?) -> ContributedLevelServices,
 ) : LevelServices {
 
     @Suppress("UNCHECKED_CAST")

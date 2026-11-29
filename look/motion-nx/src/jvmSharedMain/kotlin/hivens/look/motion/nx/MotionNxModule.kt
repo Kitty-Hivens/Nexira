@@ -1,7 +1,3 @@
-// The module is compiled into the application and trusted with the host's own services: the data
-// directory the person's earlier choice is kept in.
-@file:OptIn(HostApi::class)
-
 package hivens.look.motion.nx
 
 import hivens.look.manager.api.LookAnswers
@@ -13,7 +9,6 @@ import hivens.look.motion.api.MotionAnswers
 import hivens.look.motion.api.MotionApi
 import hivens.widget.api.BootContext
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.HostFiles
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
@@ -154,10 +149,10 @@ class NxMotionChoice internal constructor(
 }
 
 private fun choiceOf(context: ServiceContext): NxMotionChoice {
-    val dataDir = context.hostServices.get<HostFiles>().dataDir
+    val carried = context.services.get<HostFiles>().carried(CARRIED_FILE)
     return NxMotionChoice(
         store   = context.services.get<SettingsStores>().of(NxMotionSettingsDomain),
-        carried = { carriedOver(dataDir) },
+        carried = { carriedOver(carried) },
         scope   = context.coroutineScope,
     )
 }
@@ -188,15 +183,14 @@ internal object NxMotionProvider : LookProvider<MotionAnswers> {
 
 /** Whether the person asked for less movement, as the window drawn before the host is up reads it. */
 internal fun bootReduceMotion(boot: BootContext): Boolean =
-    boot.settings(NxMotionSettingsDomain).reduceMotion ?: carriedOver(boot.dataDir)
+    boot.settings(NxMotionSettingsDomain).reduceMotion ?: carriedOver(boot.files.carried(CARRIED_FILE))
 
 /** The file reduce motion was kept in before the provider had settings of its own. */
 internal const val CARRIED_FILE = "customization.json"
 
-/** The reduce motion [CARRIED_FILE] in [dataDir] holds, false where it holds none or cannot be read. */
-internal fun carriedOver(dataDir: Path): Boolean {
-    val file = dataDir.resolve(CARRIED_FILE)
-    if (!Files.isRegularFile(file)) return false
+/** The reduce motion [file], the host's [CARRIED_FILE], holds, false where there is none, it holds none or it cannot be read. */
+internal fun carriedOver(file: Path?): Boolean {
+    if (file == null || !Files.isRegularFile(file)) return false
     return try {
         val kept = Json.parseToJsonElement(file.readText()) as? JsonObject
         (kept?.get("reduceMotion") as? JsonPrimitive)?.booleanOrNull ?: false

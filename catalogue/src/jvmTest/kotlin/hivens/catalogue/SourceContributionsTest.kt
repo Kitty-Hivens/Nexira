@@ -194,15 +194,30 @@ class SourceContributionsTest {
         override fun close() = Unit
     }
 
-    /** The catalogue module, trusted as the launcher trusts it, and the shelf module as a jar, trusted with nothing. */
+    // The app made last, whose services the shelf module's contributions are opened with.
+    private var made: Pair<ContributedServices, LevelServicesHost>? = null
+
+    /** The shelf module's view of the app made last, which the host hands over with each of its contributions. */
+    private val shelfView = object : LevelServices {
+        private fun view() = checkNotNull(made) { "no app made yet" }.let { (services, host) -> services.viewOf(host, SHELF_MODULE) }
+        override fun <T : Any> find(type: KClass<T>): T? = view().find(type)
+        override fun <T : Any> get(type: KClass<T>): T = view().get(type)
+    }
+
+    /** [item] as the shelf module brings it. */
+    private fun fromShelf(item: ModuleContribution): TakenContribution<ModuleContribution> = TakenContribution(SHELF_MODULE, item, shelfView)
+
+    /** The catalogue module and the shelf module, with the same rights, the engine offered to both. */
     private fun app(): WidgetScope {
         val sources = WidgetDataRegistry()
         val commands = WidgetCommandRegistry()
-        val services = ContributedServices()
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services, trusted = true))
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueSideKeys, sources, commands, services, trusted = true))
-        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(SHELF_MODULE, ShelfKeys, sources, commands, services, trusted = false))
-        return WidgetScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands).also { apps += it }
+        val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueSideKeys, sources, commands, services))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys(SHELF_MODULE, ShelfKeys, sources, commands, services))
+        val host = services.host(Engine(), Dispatchers.Unconfined)
+        made = services to host
+        return WidgetScope.app(sources, host, Dispatchers.Unconfined, commands).also { apps += it }
     }
 
     private fun <T> await(what: String, flow: StateFlow<T>, until: (T) -> Boolean): T = runBlocking {
@@ -236,7 +251,7 @@ class SourceContributionsTest {
     @Test
     fun `a source a module brings is listed with its own filter, and its packs are searched and filtered by it`() {
         val opened = AtomicInteger()
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Shelf(opened)))
+        taken.value = listOf(fromShelf(Shelf(opened)))
         val app = app()
         val window = app.child(ScopeLevel.Window)
         val browse = assertNotNull(window.find(CatalogueKeys.Browse)).state
@@ -260,7 +275,7 @@ class SourceContributionsTest {
     @Test
     fun `a source whose module leaves goes with it, and comes back opened anew`() {
         val opened = AtomicInteger()
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Shelf(opened)))
+        taken.value = listOf(fromShelf(Shelf(opened)))
         val window = app().child(ScopeLevel.Window)
         val browse = assertNotNull(window.find(CatalogueKeys.Browse)).state
         assertNotNull(window.findCommand(CatalogueKeys.SetOrigin)).run(SHELF)
@@ -273,7 +288,7 @@ class SourceContributionsTest {
         assertEquals(SHELF, gone.pickedOrigin, "the person's pick is kept for the module's return")
         assertEquals("", gone.origin)
 
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Shelf(opened)))
+        taken.value = listOf(fromShelf(Shelf(opened)))
         assertEquals(SHELF, await("the source back", browse) { it.sources.isNotEmpty() }.origin)
         assertNotNull(window.findCommand(CatalogueKeys.RetryResults)).run(Unit)
         await("listed again", results) { it.status == SearchStatus.Loaded && it.question?.origin == SHELF }
@@ -303,7 +318,7 @@ class SourceContributionsTest {
     @Test
     fun `a source is opened with its own module's settings and never the catalogue's`() {
         val tried = HashMap<String, Boolean>()
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Prying(tried)))
+        taken.value = listOf(fromShelf(Prying(tried)))
         val app = app()
         assertNotNull(app.services.get<SourceShelf>().listing(SHELF))
         assertEquals(mapOf("own" to true, "catalogue" to false), tried)
@@ -311,7 +326,7 @@ class SourceContributionsTest {
 
     @Test
     fun `an option of a source's filter is listed and left out by the command that sets it`() {
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Shelf(AtomicInteger())))
+        taken.value = listOf(fromShelf(Shelf(AtomicInteger())))
         val window = app().child(ScopeLevel.Window)
         val browse = assertNotNull(window.find(CatalogueKeys.Browse)).state
         val dusty = SourceOption(SHELF, "era", "dusty")
@@ -326,7 +341,7 @@ class SourceContributionsTest {
 
     @Test
     fun `a pack page read before its source left keeps what it read`() {
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Shelf(AtomicInteger())))
+        taken.value = listOf(fromShelf(Shelf(AtomicInteger())))
         val page = app().child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
         assertNotNull(page.findCommand(CatalogueKeys.ShowPack)).run(PackVisit(SHELF, "old", "visit"))
         val view = assertNotNull(page.find(CatalogueKeys.PackPage)).state
@@ -377,7 +392,7 @@ class SourceContributionsTest {
     @Test
     fun `a module loaded again with the same source has its new listing read, and the old one let go`() {
         val old = Watched("old")
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Loaded(old)))
+        taken.value = listOf(fromShelf(Loaded(old)))
         val window = app().child(ScopeLevel.Window)
         assertNotNull(window.findCommand(CatalogueKeys.ShowResults)).run("browse")
         val results = assertNotNull(window.find(CatalogueKeys.Results)).state
@@ -388,7 +403,7 @@ class SourceContributionsTest {
         await("the old page", view) { it?.details?.title == "old" }
 
         val fresh = Watched("new")
-        taken.value = listOf(TakenContribution(SHELF_MODULE, Loaded(fresh)))
+        taken.value = listOf(fromShelf(Loaded(fresh)))
         await("the new listing", results) { it.packs.map { p -> p.id } == listOf("new") }
         await("the new page", view) { it?.details?.title == "new" }
         runBlocking { withTimeout(5.seconds) { while (old.reading.get() != 0 || old.details.get() != 0) delay(20) } }

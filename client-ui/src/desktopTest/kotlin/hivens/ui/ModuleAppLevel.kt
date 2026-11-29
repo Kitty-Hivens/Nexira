@@ -8,7 +8,8 @@ import hivens.ui.host.LauncherHostAccess
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.modules.broughtIn
-import hivens.ui.widgets.modules.hostTakenContributions
+import hivens.ui.host.HandedOver
+import hivens.ui.widgets.modules.HostTakenContributions
 import hivens.ui.widgets.modules.hostTakenWords
 import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
@@ -38,8 +39,8 @@ import kotlin.test.assertNotNull
 
 /**
  * The app level the launcher makes over [dataDir], with the keys of the modules in [compiled] that
- * [named] names and the jar modules [jars] carries: the host services the modules compiled in are
- * trusted with, made the way the launcher's Koin makes them, and nothing else of the launcher.
+ * [named] names and the jar modules [jars] carries: what the host offers every module, made the way
+ * the launcher's Koin makes it, and nothing else of the launcher.
  *
  * For the tests that read what a module answers once its keys are up, beside what it answered
  * before the boot from the same files.
@@ -50,14 +51,25 @@ internal class ModuleAppLevel(
     scope: CoroutineScope,
     val jars: MutableStateFlow<WidgetModules.Snapshot> = MutableStateFlow(noJars()),
     named: Set<String> = compiled.map { it.id }.toSet(),
-    files: HostFiles = LauncherFiles(dataDir),
     words: TakenWords? = null,
 ) : AutoCloseable {
 
     /** The modules' settings, under [dataDir], read and written directly. */
     val settings = SettingsDomainFiles(dataDir.resolve(Storage.SETTINGS_DIR), dataDir.resolve(Storage.SETTINGS_FILE))
 
-    private val keys = HostKeys(WidgetDataRegistry(), WidgetCommandRegistry(), ContributedServices()).also { keys ->
+    /** The compiled modules in: the ones [named] names, what those require, and the ones brought in since. */
+    val modulesIn = ModulesIn(broughtIn(named, compiled))
+
+    private val taken = HostTakenContributions(modulesIn.ids, compiled, jars, scope) { id -> keys.moduleView(id) }
+
+    // What the host offers every module, as UiModule offers it.
+    private val keys: HostKeys = HostKeys(WidgetDataRegistry(), WidgetCommandRegistry(), ContributedServices().apply {
+        expose(TakenWords::class)
+        expose(BringIn::class)
+        handOver(HandedOver)
+        exposeFor(HostFiles::class) { moduleId -> LauncherFiles(dataDir, moduleId, { filesOf(moduleId) }) }
+        exposeFor(TakenContributions::class) { moduleId -> taken.forModule(moduleId, scope) }
+    }).also { keys ->
         moduleKeys(keys, broughtIn(named, compiled), compiled, jars = emptyList())
     }
 
@@ -67,18 +79,15 @@ internal class ModuleAppLevel(
     /** The app's command registry, which the host provides at its composition root. */
     val commands: WidgetCommandRegistry get() = keys.commands
 
-    /** The compiled modules in: the ones [named] names, what those require, and the ones brought in since. */
-    val modulesIn = ModulesIn(broughtIn(named, compiled))
 
-    /** How a trusted module brings in one of [compiled] that [named] leaves out, as the launcher's Koin makes it. */
+    /** How a module brings in one of [compiled] that [named] leaves out, as the launcher's Koin makes it. */
     val bringIn = HostBringIn(keys, compiled, modulesIn, app = { app })
 
     private val host = FixedHost(
         mapOf(
-            HostFiles::class to files,
             SettingsStores::class to settings,
             TakenWords::class to (words ?: hostTakenWords(compiled, jars, scope)),
-            TakenContributions::class to hostTakenContributions(modulesIn.ids, compiled, jars, scope),
+            TakenContributions::class to taken,
             BringIn::class to bringIn,
         ),
     )

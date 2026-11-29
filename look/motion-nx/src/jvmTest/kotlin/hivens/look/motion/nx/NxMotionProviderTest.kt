@@ -4,6 +4,7 @@ import hivens.look.manager.api.LookContext
 import hivens.look.motion.api.Motion
 import hivens.look.motion.api.MotionApi
 import hivens.widget.api.BootContext
+import hivens.widget.api.BootFiles
 import hivens.widget.api.LevelServices
 import hivens.widget.api.SettingsChange
 import hivens.widget.api.SettingsDomain
@@ -111,7 +112,7 @@ class NxMotionProviderTest {
         dir.resolve("customization.json").writeText("not json")
         assertFalse(bootReduceMotion(Boot(NxMotionSettings())), "an old file that cannot be read")
         dir.resolve("customization.json").writeText("""{"reduceMotion":"yes"}""")
-        assertFalse(carriedOver(dir), "a value that is not a switch")
+        assertFalse(carriedOver(dir.resolve(CARRIED_FILE)), "a value that is not a switch")
     }
 
     @Test
@@ -144,7 +145,7 @@ class NxMotionProviderTest {
     /** The services a provider of this module is handed once the host is up, which note what was asked of them. */
     private inner class Services(store: Store?) : LevelServices {
         val asked = ArrayList<KClass<*>>()
-        private val choice = store?.let { NxMotionChoice(it, { carriedOver(dir) }, scope) }
+        private val choice = store?.let { NxMotionChoice(it, { carriedOver(dir.resolve(CARRIED_FILE)) }, scope) }
 
         @Suppress("UNCHECKED_CAST")
         // The choice is handed out for its own type only.
@@ -159,7 +160,11 @@ class NxMotionProviderTest {
     /** This module's boot context over [settings] and the test's data directory, which notes which domains were read. */
     private inner class Boot(private val settings: NxMotionSettings) : BootContext {
         val asked = ArrayList<String>()
-        override val dataDir: Path = dir
+        override val files: BootFiles = object : BootFiles {
+            override val own: Path = dir
+            override fun claimed(name: String): Path = dir.resolve(name)
+            override fun carried(name: String): Path? = dir.resolve(name)
+        }
 
         @Suppress("UNCHECKED_CAST")
         // The module's domain holds its settings, and no other domain is answered.

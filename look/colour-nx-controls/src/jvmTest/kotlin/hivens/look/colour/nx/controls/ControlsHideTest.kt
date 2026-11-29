@@ -100,7 +100,7 @@ class ControlsHideTest {
             register(ThemesKeys.SetDark, command { _: Boolean -> })
             register(ThemesKeys.SetMode, command { _: ThemeMode -> })
         }
-        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, commands, ContributedServices(), trusted = true)
+        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, commands, ContributedServices())
         return data to commands
     }
 

@@ -10,6 +10,7 @@ import hivens.look.manager.api.LookChoice
 import hivens.look.manager.api.LookContext
 import hivens.look.manager.api.LookPack
 import hivens.look.manager.api.LookProvider
+import hivens.widget.api.BootContext
 import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
@@ -78,9 +79,9 @@ class TestPack(override val id: String, override val providers: Map<String, Stri
     override val label: String = id
 }
 
-/** [items] as one module [module] brings them. */
-fun taken(vararg items: ModuleContribution, module: String = "test.look"): List<TakenContribution<ModuleContribution>> =
-    items.map { TakenContribution(module, it) }
+/** [items] as one module [module] brings them, each with that module's services and its [boot] context where given. */
+fun taken(vararg items: ModuleContribution, module: String = "test.look", boot: BootContext? = null): List<TakenContribution<ModuleContribution>> =
+    items.map { TakenContribution(module, it, ModuleServices(module), boot) }
 
 /** Whether [condition] holds within [millis], checked every few milliseconds. */
 fun waitUntil(millis: Long = 5000, condition: () -> Boolean): Boolean {
@@ -104,19 +105,19 @@ fun choice(pack: String? = null, overrides: Map<String, String> = emptyMap()): L
 /**
  * A manager over [items] with [choice], both of which the test can change through what it returns. Its
  * passes run on the thread that asks for them, so a test reads their result as soon as it asked. Every
- * module bringing [items] counts as compiled in unless [compiled] says otherwise, and a provider is handed
- * what [servicesOf] answers for its module.
+ * module bringing [items] counts as compiled in unless [compiled] says otherwise, and a provider's module is
+ * made [ready] before it is opened.
  */
 internal class Managed(
     choice: LookChoice,
     items: List<TakenContribution<ModuleContribution>>,
     compiled: Set<String> = items.mapTo(HashSet()) { it.moduleId },
-    servicesOf: (moduleId: String) -> LevelServices = ::ModuleServices,
+    ready: (moduleId: String) -> Unit = {},
 ) {
     val choice = MutableStateFlow(choice)
     val taken = MutableStateFlow(items)
     val scope = eagerScope()
-    val manager = LookManager(this.choice, taken, servicesOf, scope, compiled, worker = Dispatchers.Unconfined, providerDispatcher = Dispatchers.Unconfined)
+    val manager = LookManager(this.choice, taken, ready, scope, compiled, worker = Dispatchers.Unconfined, providerDispatcher = Dispatchers.Unconfined)
 
     /** Each axis's answers now, by axis id. */
     fun answers(): Map<String, String> = manager.answers.value.associate { it.axis.id to (it.value as Shade).name }

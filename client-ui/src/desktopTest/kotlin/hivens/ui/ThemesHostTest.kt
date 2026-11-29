@@ -156,7 +156,7 @@ class ThemesHostTest {
         // A choice made here again is the choice in every file.
         themes.choose(Themes.Abyssal.id)
         assertEquals(Themes.Abyssal, bootTheme())
-        assertEquals(Themes.Abyssal.id, ThemeLibraryFile(dir) { _, _ -> }.load().library.selected)
+        assertEquals(Themes.Abyssal.id, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library.selected)
     }
 
     @Test
@@ -237,7 +237,7 @@ class ThemesHostTest {
         themesJson.writeText("""{"selected":"lotus","themes":[],"wallpaper":[],"schema_version":2}""")
         val failing = ThemeManager(
             store        = domains().of(ThemesSettingsDomain),
-            file         = ThemeLibraryFile(dir) { _, _ -> throw IOException("disk full") },
+            file         = ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> throw IOException("disk full") },
             translations = FixedTranslations(NexiraStrings.translator("en")),
             scope        = scope,
         )

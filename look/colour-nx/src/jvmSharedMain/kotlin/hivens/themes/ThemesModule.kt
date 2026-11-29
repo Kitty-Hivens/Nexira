@@ -1,8 +1,3 @@
-// The themes module is compiled into the application and trusted with the host's own services:
-// the data directory its theme file is in, and the themes the modules brought in contribute,
-// which it reads through the host view of the app level.
-@file:OptIn(HostApi::class)
-
 package hivens.themes
 
 import hivens.i18n.api.FixedTranslations
@@ -21,7 +16,6 @@ import hivens.widget.api.BootAnswers
 import hivens.widget.api.BootContext
 import hivens.widget.api.BootValues
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.HostFiles
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
@@ -35,7 +29,6 @@ import hivens.widget.api.command
 import hivens.widget.api.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.get
-import hivens.widget.api.hostService
 import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
@@ -124,8 +117,8 @@ object ThemesSettingsDomain : SettingsDomain<ThemeSettings>("themes", ThemeSetti
 }
 
 /**
- * The keys in [ThemesKeys], answered over the module's own manager, and [ThemeInputs], kept for the
- * host and the modules compiled into it: what the wallpaper shows is the host's to tell, and no jar's.
+ * The keys in [ThemesKeys], answered over the module's own manager, and [ThemeInputs] behind
+ * [ThemesKeys.TellWallpaper], which whatever shows a wallpaper tells what it shows, a backdrop say.
  */
 object ThemesKeysContribution : KeyContribution {
     override val id: String = "themes.keys"
@@ -133,6 +126,8 @@ object ThemesKeysContribution : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.settings(ThemesSettingsDomain, ThemesKeys.Settings, ThemesKeys.UpdateSettings)
+        // The theme file a build from before the module still reads, where it reads it.
+        keys.files(ThemeLibraryFile.FILE_NAME)
         keys.service(ScopeLevel.App, ::moduleManager)
         keys.source(ThemesKeys.Active, sample = { Themes.default }) { app -> flowSource(app.services.get<ThemeManager>().active) }
         keys.source(ThemesKeys.Offered, sample = { Themes.all }) { app -> flowSource(app.services.get<ThemeManager>().offered) }
@@ -144,7 +139,8 @@ object ThemesKeysContribution : KeyContribution {
         keys.command(ThemesKeys.Choose) { app -> command(app.services.get<ThemeManager>()::choose) }
         keys.command(ThemesKeys.SetDark) { app -> command(app.services.get<ThemeManager>()::setDark) }
         keys.command(ThemesKeys.SetMode) { app -> command(app.services.get<ThemeManager>()::setMode) }
-        keys.hostService<ThemeInputs>(ScopeLevel.App) { context -> context.services.get<ThemeManager>() }
+        keys.service<ThemeInputs>(ScopeLevel.App) { context -> context.services.get<ThemeManager>() }
+        keys.command(ThemesKeys.TellWallpaper) { app -> command(app.services.get<ThemeInputs>()::wallpaper) }
     }
 }
 
@@ -160,17 +156,17 @@ object ThemesKeysContribution : KeyContribution {
  * ([NxColourProvider]), so the newer build's file is on record before the shell first looks.
  */
 private fun moduleManager(context: ServiceContext): ThemeManager {
-    val files = context.hostServices.get<HostFiles>()
+    val files = context.services.get<HostFiles>()
     val translations = wordsOrKeys(context)
     return ThemeManager(
         store        = context.services.get<SettingsStores>().of(ThemesSettingsDomain),
-        file         = ThemeLibraryFile(files.dataDir, files::publish),
+        file         = ThemeLibraryFile(files.claimed(ThemeLibraryFile.FILE_NAME), files::publish),
         translations = translations,
         scope        = context.coroutineScope,
         write        = files::write,
     ).also { manager ->
-        if (manager.readOnly) files.newerBuild(files.dataDir.resolve(ThemeLibraryFile.FILE_NAME), ThemesApi.ID, ThemesModule.FILE)
-        context.hostServices.find<TakenContributions>()?.let { taken -> manager.follow(taken.all, context.coroutineScope) }
+        if (manager.readOnly) files.newerBuild(files.claimed(ThemeLibraryFile.FILE_NAME), ThemesModule.FILE)
+        context.services.find<TakenContributions>()?.let { taken -> manager.follow(taken.all, context.coroutineScope) }
         followSystemScheme(manager, systemSchemeReader(context), context.coroutineScope)
     }
 }
@@ -192,7 +188,7 @@ private val log = LoggerFactory.getLogger("hivens.themes.Module")
  */
 internal fun bootOpening(context: BootContext): ThemeOpening = ThemeManager.opening(
     settings = context.settings(ThemesSettingsDomain),
-    stored   = ThemeLibraryFile(context.dataDir) { _, _ -> }.load(),
+    stored   = ThemeLibraryFile(context.files.claimed(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load(),
 )
 
 /** The theme and the scheme the boot window is drawn in: what the manager opens on, from the same files. */

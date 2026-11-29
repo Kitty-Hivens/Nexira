@@ -1,11 +1,7 @@
-// The Modrinth source is compiled into the application and trusted with the host's own
-// services: it reads Modrinth through the engine's client and installs and updates through
-// the engine's archive installer and updater, which only the host holds.
-@file:OptIn(HostApi::class)
-
 package hivens.source.modrinth
 
 import hivens.catalogue.api.CatalogueApi
+import hivens.core.api.HostApis
 import hivens.catalogue.api.CatalogueCard
 import hivens.catalogue.api.PackListing
 import hivens.catalogue.api.PackSourceContribution
@@ -18,6 +14,7 @@ import hivens.core.cache.CacheConfig
 import hivens.launcher.cache.CacheFactory
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.mrpack.MrpackInstaller
+import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.smrt.ModStraySweep
 import hivens.launcher.sources.EngineSources
 import hivens.launcher.sources.SourcePackWork
@@ -25,7 +22,6 @@ import hivens.launcher.update.ApplyJournal
 import hivens.launcher.update.ArchivePackUpdater
 import hivens.launcher.update.PackSnapshotService
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServices
 import hivens.widget.api.ModuleContribution
@@ -35,7 +31,6 @@ import hivens.widget.api.get
 import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
-import java.nio.file.Path
 
 /**
  * Modrinth as a source of the catalogue, as the application carries it: compiled in,
@@ -48,7 +43,7 @@ object ModrinthSourceModule : CompiledModule {
     override val id: String = ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(ModrinthSourceModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, HostApis.ENGINE to ApiVersion(1, 0))
     override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource)
 
     private const val NAME = "modrinth.name"
@@ -64,8 +59,8 @@ private class ModrinthAnswers(val packs: ModrinthPacks, val projects: ProjectSea
 private class ModrinthPacks(listing: PackListing, work: SourcePackWork) : PackListing by listing, SourcePackWork by work
 
 /**
- * Makes what answers for Modrinth, once for the app, where the module is trusted with
- * the engine's Modrinth client, its archive installer and the update machinery. The two
+ * Makes what answers for Modrinth, once for the app, over the engine's Modrinth client,
+ * its archive installer and the update machinery, which the host offers every module alike. The two
  * sources hand the catalogue that, and the pack source hands the engine its work.
  */
 object ModrinthSourceKeys : KeyContribution {
@@ -74,13 +69,13 @@ object ModrinthSourceKeys : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
-            val client = context.hostServices.get<ModrinthClient>()
+            val client = context.services.get<ModrinthClient>()
             // Single-flight with five minutes stale-while-revalidate, keyed by source,
             // page and query. In memory on purpose: a listing written to disk would be
             // the first thing shown on the next launch, and a catalogue has moved on by
             // then. An empty result is not stored, so a source briefly unreachable does
             // not leave an empty Browse behind it.
-            val searches = context.hostServices.get<CacheFactory>().createInMemory<List<CatalogueCard>>(
+            val searches = context.services.get<CacheFactory>().createInMemory<List<CatalogueCard>>(
                 "catalogue-search",
                 CacheConfig(
                     ttlMs = 5 * 60_000L,
@@ -89,7 +84,7 @@ object ModrinthSourceKeys : KeyContribution {
                     shouldStore = { it.isNotEmpty() },
                 ),
             )
-            val host = context.hostServices
+            val host = context.services
             val mrpack = host.get<MrpackInstaller>()
             val archives = ArchivePackUpdater(
                 feed = ModrinthArchiveFeed(client),
@@ -97,7 +92,7 @@ object ModrinthSourceKeys : KeyContribution {
                 repository = host.get<IPackRepository>(),
                 snapshotService = host.get<PackSnapshotService>(),
                 journal = host.get<ApplyJournal>(),
-                dataDir = host.get<Path>(),
+                dataDir = host.get<PlatformPaths>().dataDir,
                 sweep = host.get<ModStraySweep>(),
             )
             ModrinthAnswers(
