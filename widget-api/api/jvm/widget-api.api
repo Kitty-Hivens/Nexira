@@ -140,6 +140,7 @@ public final class hivens/widget/api/ContributedServices {
 	public final fun ownerOfDomain (Ljava/lang/String;)Ljava/lang/String;
 	public final fun ownerOfFile (Ljava/lang/String;)Ljava/lang/String;
 	public final fun see (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public final fun standIn (Lkotlin/reflect/KClass;Ljava/lang/Object;)V
 	public final fun viewOf (Lhivens/widget/api/LevelServicesHost;Ljava/lang/String;)Lhivens/widget/api/LevelServices;
 }
 

@@ -319,8 +319,9 @@ class SourceContributionsTest {
     fun `a source is opened with its own module's settings and never the catalogue's`() {
         val tried = HashMap<String, Boolean>()
         taken.value = listOf(fromShelf(Prying(tried)))
-        val app = app()
-        assertNotNull(app.services.get<SourceShelf>().listing(SHELF))
+        app()
+        val shelf = checkNotNull(made).let { (services, host) -> services.viewOf(host, CatalogueModule.id) }.get<SourceShelf>()
+        assertNotNull(shelf.listing(SHELF))
         assertEquals(mapOf("own" to true, "catalogue" to false), tried)
     }
 

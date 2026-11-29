@@ -71,7 +71,11 @@ class ModuleKeysHostTest {
         val result: ModuleKeysResult = registerModuleKeys("test", { contribution.takeIf { live() } }, sources, commands, services)
         val fault: String? = (result as? ModuleKeysResult.Refused)?.reason
         val host: LevelServicesHost = services.host(MemoryLevelServices.app(), Dispatchers.Unconfined)
-        val app: WidgetScope = WidgetScope.app(sources, host, Dispatchers.Unconfined, commands)
+        val access: HostAccess = HostAccess()
+        val app: WidgetScope = WidgetScope.app(sources, host, Dispatchers.Unconfined, commands, access = access)
+
+        /** What [level] holds as the host sees it, every module's services among it. */
+        fun hostView(level: WidgetScope): LevelServices = assertNotNull(access.servicesOf(level))
     }
 
     @Test
@@ -94,18 +98,18 @@ class ModuleKeysHostTest {
         val first = tree.app.child(ScopeLevel.Window)
         val second = tree.app.child(ScopeLevel.Window)
         val page = first.child(ScopeLevel.Composition).child(ScopeLevel.Page)
-        val firstThing = assertNotNull(first.services.find<WindowThing>())
-        assertSame(firstThing, page.services.find<WindowThing>(), "a level below sees its window's")
-        val secondThing = assertNotNull(second.services.find<WindowThing>())
+        val firstThing = assertNotNull(tree.hostView(first).find<WindowThing>())
+        assertSame(firstThing, tree.hostView(page).find<WindowThing>(), "a level below sees its window's")
+        val secondThing = assertNotNull(tree.hostView(second).find<WindowThing>())
         assertTrue(firstThing !== secondThing, "two windows, two of them")
         assertSame(firstThing.app, secondThing.app, "and the app's is one")
-        assertNull(tree.app.services.find<WindowThing>(), "the app is above every window")
+        assertNull(tree.hostView(tree.app).find<WindowThing>(), "the app is above every window")
 
         first.close()
         assertTrue(firstThing.closed)
         assertFalse(secondThing.closed)
 
-        val appCounter = tree.app.hostServices.get<Counter>()
+        val appCounter = tree.hostView(tree.app).get<Counter>()
         tree.host.close()
         assertTrue(appCounter.closed, "the app's go when the host closes the app's handle")
     }
@@ -181,7 +185,7 @@ class ModuleKeysHostTest {
         lateinit var context: ServiceContext
         val tree = Tree(Contribution { keys -> keys.service(ScopeLevel.Window) { context = it; Counter() } })
         val window = tree.app.child(ScopeLevel.Window)
-        assertNotNull(window.services.find<Counter>())
+        assertNotNull(tree.hostView(window).find<Counter>())
         assertTrue(context.coroutineScope.isActive)
         assertEquals(ScopeLevel.Window, context.level)
         window.close()
@@ -255,9 +259,9 @@ class ModuleKeysHostTest {
             }
         })
         val got = CopyOnWriteArrayList<Counter>()
-        val first = Thread { got += tree.app.services.get<Counter>() }.apply { start() }
+        val first = Thread { got += tree.hostView(tree.app).get<Counter>() }.apply { start() }
         assertTrue(inMaker.await(5, TimeUnit.SECONDS), "the first maker never ran")
-        val second = Thread { got += tree.app.services.get<Counter>() }.apply { start() }
+        val second = Thread { got += tree.hostView(tree.app).get<Counter>() }.apply { start() }
         // Long enough for a second maker to have started, had the gate let it.
         Thread.sleep(200)
         release.countDown()
@@ -311,9 +315,10 @@ class ModuleKeysHostTest {
         val sources = WidgetDataRegistry()
         val services = ContributedServices().apply { exposeFor(Offered::class) { Offered(it) } }
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys("one", reader("one"), sources, WidgetCommandRegistry(), services))
-        val app = WidgetScope.app(sources, services.host(hostWith(), Dispatchers.Unconfined), Dispatchers.Unconfined)
+        val access = HostAccess()
+        val app = WidgetScope.app(sources, services.host(hostWith(), Dispatchers.Unconfined), Dispatchers.Unconfined, access = access)
         app.current(SourceKey<String>("test.one"))
-        app.services.get<Counter>()
+        assertNotNull(access.servicesOf(app)).get<Counter>()
         assertEquals("one", seen["one"], "a factory is handed its own module's")
         assertEquals("one", seen["maker.one"], "and so is a service maker")
         assertNull(app.services.find<Offered>(), "a widget, which is no module, is handed none")
@@ -427,5 +432,79 @@ class ModuleKeysHostTest {
         assertTrue(firstCounter.closed)
         assertTrue(first.current(window) !== firstCounter)
         assertEquals(2, made.size)
+    }
+
+    /** What one module declares for another to read. */
+    private class Api
+
+    /** A module of [id] that declares [Api] where [declares], and reads what it sees of [Api] and [Counter] into [seen]. */
+    private fun reader(id: String, seen: MutableMap<String, Any?>, declares: Boolean = false) = Contribution { keys ->
+        if (declares) keys.service(ScopeLevel.App) { Api() }
+        keys.source(SourceKey<String>("test.$id")) { app ->
+            seen["$id.api"] = app.services.find<Api>()
+            seen["$id.counter"] = app.services.find<Counter>()
+            flowSource(MutableStateFlow(id))
+        }
+    }
+
+    @Test
+    fun `a module sees another's services only where it declared it depends on it, by its id or an API it provides`() {
+        val seen = HashMap<String, Any?>()
+        val sources = WidgetDataRegistry()
+        val services = ContributedServices()
+        fun register(id: String, contribution: KeyContribution) {
+            assertIs<ModuleKeysResult.Registered>(registerModuleKeys(id, contribution, sources, WidgetCommandRegistry(), services))
+        }
+        register("provider", reader("provider", seen, declares = true))
+        register("by.api", reader("by.api", seen))
+        register("by.id", reader("by.id", seen))
+        register("stranger", reader("stranger", seen))
+        register("counter", Contribution { it.service(ScopeLevel.App) { Counter() } })
+        services.see(
+            dependsOn = { mapOf("by.api" to setOf("test.api"), "by.id" to setOf("provider")).getOrDefault(it, emptySet()) },
+            providerOf = { name -> if (name == "test.api") "provider" else null },
+        )
+        val app = WidgetScope.app(sources, services.host(hostWith(), Dispatchers.Unconfined), Dispatchers.Unconfined)
+        listOf("provider", "by.api", "by.id", "stranger").forEach { app.current(SourceKey<String>("test.$it")) }
+
+        assertNotNull(seen["provider.api"], "a module sees its own")
+        assertNotNull(seen["by.api.api"], "through the API it depends on")
+        assertNotNull(seen["by.id.api"], "through the module's id")
+        assertNull(seen["stranger.api"], "a module that depends on nothing sees nothing of another's")
+        assertNull(seen["by.api.counter"], "nor of a module it did not name")
+        assertNull(app.services.find<Api>(), "a widget, which is no module, sees no module's service")
+    }
+
+    @Test
+    fun `a module cannot declare a service the host offers, and the host cannot offer one a module declared`() {
+        val offered = ContributedServices().apply { expose(Counter::class) }
+        val refused = assertIs<ModuleKeysResult.Refused>(registerModuleKeys("test", module, WidgetDataRegistry(), WidgetCommandRegistry(), offered)).reason
+        assertTrue("offers" in refused, refused)
+
+        val declared = ContributedServices()
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("test", module, WidgetDataRegistry(), WidgetCommandRegistry(), declared))
+        assertFailsWith<IllegalArgumentException> { declared.expose(Counter::class) }
+        assertFailsWith<IllegalArgumentException> { declared.exposeUnder("test.api", listOf(Counter::class)) }
+        assertFailsWith<IllegalArgumentException> { declared.exposeFor(Counter::class) { Counter() } }
+    }
+
+    @Test
+    fun `a stand-in answers for a module's service wherever the module's would, and its maker never runs`() {
+        var made = 0
+        val standIn = Counter()
+        val seen = HashMap<String, Any?>()
+        val sources = WidgetDataRegistry()
+        val services = ContributedServices()
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("owner", Contribution { it.service(ScopeLevel.App) { made++; Counter() } }, sources, WidgetCommandRegistry(), services))
+        assertIs<ModuleKeysResult.Registered>(registerModuleKeys("stranger", reader("stranger", seen), sources, WidgetCommandRegistry(), services))
+        services.standIn(Counter::class, standIn)
+        val host = services.host(hostWith(), Dispatchers.Unconfined)
+        val app = WidgetScope.app(sources, host, Dispatchers.Unconfined)
+        app.current(SourceKey<String>("test.stranger"))
+
+        assertSame(standIn, services.viewOf(host, "owner").find<Counter>())
+        assertSame(standIn, host.hostServices.find<Counter>())
+        assertNull(seen["stranger.counter"], "a stand-in is seen where the module's is, and no further")
+        assertEquals(0, made)
     }
 }

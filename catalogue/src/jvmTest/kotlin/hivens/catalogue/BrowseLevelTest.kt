@@ -5,6 +5,7 @@ import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.launcher.platform.PlatformPaths
 import hivens.widget.api.ContributedServices
+import hivens.widget.api.HostAccess
 import hivens.widget.api.HostApi
 import hivens.widget.api.LevelServices
 import hivens.widget.api.LevelServicesHost
@@ -79,20 +80,25 @@ class BrowseLevelTest {
         val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
         val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services)
         assertIs<ModuleKeysResult.Registered>(result)
-        return WidgetScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
+        return WidgetScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = access)
     }
+
+    private val access = HostAccess()
+
+    /** What [this] holds as the host sees it, the catalogue's own services among it, which no widget reads. */
+    private val WidgetScope.own: LevelServices get() = assertNotNull(access.servicesOf(this))
 
     @Test
     fun `two windows get two controllers, and everything in a window gets its own`() {
         val app = app()
         val first = app.child(ScopeLevel.Window)
         val second = app.child(ScopeLevel.Window)
-        val browse = first.services.get<BrowseState>()
-        assertSame(browse, first.services.get<BrowseState>())
-        assertNotSame(browse, second.services.get<BrowseState>())
+        val browse = first.own.get<BrowseState>()
+        assertSame(browse, first.own.get<BrowseState>())
+        assertNotSame(browse, second.own.get<BrowseState>())
         val page = first.child(ScopeLevel.Composition).child(ScopeLevel.Page)
-        assertSame(browse, page.services.get<BrowseState>())
-        assertNull(app.services.find<BrowseState>(), "no window, no browse")
+        assertSame(browse, page.own.get<BrowseState>())
+        assertNull(app.own.find<BrowseState>(), "no window, no browse")
         app.close()
     }
 
@@ -106,7 +112,7 @@ class BrowseLevelTest {
         val inFirstPage = first.child(ScopeLevel.Composition).child(ScopeLevel.Page).find(CatalogueKeys.Browse)
         assertSame(inFirst, inFirstPage)
         assertNotSame(inFirst, second.find(CatalogueKeys.Browse))
-        assertSame(first.services.get<BrowseState>().view, inFirst.state)
+        assertSame(first.own.get<BrowseState>().view, inFirst.state)
         assertNull(app.find(CatalogueKeys.Browse), "a window key has no answer above every window")
         app.close()
     }
@@ -117,7 +123,7 @@ class BrowseLevelTest {
         val app = app()
         val first = app.child(ScopeLevel.Window)
         val second = app.child(ScopeLevel.Window)
-        first.services.get<OpenProjects>().name("pack:Shelf:Industrial", "Industrial")
+        first.own.get<OpenProjects>().name("pack:Shelf:Industrial", "Industrial")
 
         assertEquals("Industrial", second.current(CatalogueKeys.Names)?.get("pack:Shelf:Industrial"))
         assertEquals("Industrial", app.current(CatalogueKeys.Names)?.get("pack:Shelf:Industrial"))

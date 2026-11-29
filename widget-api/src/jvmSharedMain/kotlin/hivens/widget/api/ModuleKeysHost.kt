@@ -61,9 +61,10 @@ fun registerModuleKeys(
  * a failing factory does. Only the errors after which the VM cannot go on are passed
  * through.
  *
- Every module, compiled in or a jar, sees the same: the services modules declared and the
- * host types the host offers to all (see [ContributedServices.expose]), and nothing of the
- * host's own graph.
+ * Every module, compiled in or a jar, is held to the same rule: it sees its own services,
+ * those of the modules it declared it depends on and the host types offered to it (see
+ * [ContributedServices.see] and [ContributedServices.expose]), and nothing of the host's
+ * own graph.
  *
  * Whoever the module is, the [SettingsStores] its factories and service makers find
  * answer only the settings domains it declared itself (see [ContributedServices.claimDomain]),
@@ -257,6 +258,8 @@ private class Declaration(val loader: ClassLoader?) : ModuleKeys {
             ?.let { return "the command '$it' is already answered elsewhere" }
         this.services.keys.firstNotNullOfOrNull { type -> services.ownerOf(type)?.let { type to it } }
             ?.let { (type, owner) -> return "the service ${type.qualifiedName} is already declared by '$owner'" }
+        this.services.keys.firstOrNull(services::offersItself)
+            ?.let { return "the host offers the service ${it.qualifiedName} itself" }
         domains.keys.firstNotNullOfOrNull { id -> services.ownerOfDomain(id)?.let { id to it } }
             ?.let { (id, owner) -> return "the settings domain '$id' is already declared by '$owner'" }
         files.firstOrNull { !services.handsOver(it) }
@@ -407,8 +410,9 @@ private class OwnedStores(
  * finds nothing of another's, a secret among it.
  *
  * The host lays these over its own services with [host], which gives every level three
- * views: a module's, the one above; a level's `services`, which a widget reads, which is
- * a module's that depends on nothing; and its `hostServices`, the host's alone, which
+ * views: a module's, the one above; a level's `services`, which a widget reads, which
+ * answers the host types offered to every module and no module's service; and its
+ * `hostServices`, the host's alone, which
  * answers the host's own services first and then every declared one. A module's service
  * is made lazily, once per level of its kind, and closed with that level's services.
  */
@@ -429,40 +433,37 @@ class ContributedServices {
 
     private val exposedUnder = HashMap<KClass<*>, String>()
 
-    // What each module depends on and what it offers, by id: the host's answer, or every module seeing every other's
-    // where the host gives none, a test of the kernel say.
-    private var dependsOn: ((String) -> Set<String>)? = null
-    private var offers: (String) -> Set<String> = { setOf(it) }
+    // What each module depends on, and which module answers a name: the host's answer.
+    private var dependsOn: (String) -> Set<String> = { emptySet() }
+    private var providerOf: (String) -> String? = { null }
 
     /**
      * How the host tells what a module sees: [dependsOn] answers the API and module ids a module declared it depends
-     * on, and [offers] the ids a module answers for, its own and its APIs'. A module sees another's services where it
-     * depends on something that module offers.
+     * on, and [providerOf] the module that answers a name, by its API or its id. A module sees another's services where
+     * it depends on that module, by its id or an API it provides. Until the host says, a module sees no other's.
      */
-    fun see(dependsOn: (moduleId: String) -> Set<String>, offers: (moduleId: String) -> Set<String>) {
+    fun see(dependsOn: (moduleId: String) -> Set<String>, providerOf: (name: String) -> String?) {
         synchronized(declared) {
             this.dependsOn = dependsOn
-            this.offers = offers
+            this.providerOf = providerOf
         }
     }
 
     /** Whether [reader], a module or null for a widget, sees what the module [owner] declared. */
     private fun sees(reader: String?, owner: String): Boolean {
-        val rule = synchronized(declared) { dependsOn } ?: return true
         if (reader == null) return false
         if (reader == owner) return true
-        val wanted = rule(reader)
-        return offers(owner).any { it in wanted }
+        val (wanted, provider) = synchronized(declared) { dependsOn to providerOf }
+        return wanted(reader).any { it == owner || provider(it) == owner }
     }
 
     /** Whether [reader] reaches the host's own service of [type]. */
     private fun reaches(type: KClass<*>, reader: String?): Boolean {
-        val api = synchronized(declared) {
+        val (api, wanted) = synchronized(declared) {
             if (type in exposed) return true
-            exposedUnder[type]
-        } ?: return false
-        val rule = synchronized(declared) { dependsOn } ?: return true
-        return reader != null && api in rule(reader)
+            (exposedUnder[type] ?: return false) to dependsOn
+        }
+        return reader != null && api in wanted(reader)
     }
 
     /**
@@ -470,8 +471,30 @@ class ContributedServices {
      * to no other: what a module has to ask for to be handed, the engine's or the credentials' say.
      */
     fun exposeUnder(api: String, types: Collection<KClass<*>>) {
-        synchronized(declared) { types.forEach { exposedUnder[it] = api } }
+        synchronized(declared) {
+            types.forEach { type ->
+                require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+                exposedUnder[type] = api
+            }
+        }
     }
+
+    /** Whether the host offers a service of [type] of its own, which no module may then declare. */
+    internal fun offersItself(type: KClass<*>): Boolean = synchronized(declared) { type in exposed || type in exposedUnder || type in exposedPerModule }
+
+    // What the host stands in for a module's own service, by type.
+    private val standIns = HashMap<KClass<*>, Any>()
+
+    /**
+     * Stands [value] in for the service of [type] a module declares, wherever that module's service would be made: for
+     * a host that runs a module over a stand-in of its own, a test of the host say. Every reader that sees the module's
+     * service gets [value] instead, and the module's maker never runs.
+     */
+    fun <T : Any> standIn(type: KClass<T>, value: T) {
+        synchronized(declared) { standIns[type] = value }
+    }
+
+    private fun standInFor(type: KClass<*>): Any? = synchronized(declared) { standIns[type] }
 
     /** Declares [type] as made by [make] once per level of kind [level], on behalf of module [owner]. */
     fun <T : Any> declare(
@@ -491,7 +514,10 @@ class ContributedServices {
      * A type left off this list is the host's alone, whatever a module asks.
      */
     fun expose(type: KClass<*>) {
-        synchronized(declared) { exposed += type }
+        synchronized(declared) {
+            require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+            exposed += type
+        }
     }
 
     /**
@@ -500,7 +526,10 @@ class ContributedServices {
      * widget, which is no module, is handed none.
      */
     fun <T : Any> exposeFor(type: KClass<T>, make: (moduleId: String) -> T) {
-        synchronized(declared) { exposedPerModule[type] = make }
+        synchronized(declared) {
+            require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+            exposedPerModule[type] = make
+        }
     }
 
     private fun perModule(type: KClass<*>): ((String) -> Any)? = synchronized(declared) { exposedPerModule[type] }
@@ -627,6 +656,7 @@ class ContributedServices {
         fun contributed(type: KClass<*>, reader: String?, host: Boolean = false): Any? {
             val declaration = declaredFor(type) ?: return null
             if (!host && !sees(reader, declaration.owner)) return null
+            standInFor(type)?.let { return it }
             if (declaration.level != level) return parent?.contributed(type, reader, host)
             val gate = synchronized(lock) {
                 if (closed) return null

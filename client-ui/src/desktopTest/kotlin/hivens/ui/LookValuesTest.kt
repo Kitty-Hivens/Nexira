@@ -297,6 +297,7 @@ class LookValuesTest {
     private object TintModule : CompiledModule {
         override val id = "test.look.tint"
         override val name = id
+        override val uses = mapOf(LookApi.ID to LookApi.VERSION)
         override val contributions: List<ModuleContribution> = listOf(TintAxis, WarmTint, object : LookPack {
             override val id = "warm"
             override val label = id
@@ -330,8 +331,8 @@ class LookValuesTest {
         assertEquals(Tint("warm"), atBoot.of(TintAxis))
         ModuleAppLevel(dir, compiled, scope, named = named).use { shell ->
             assertEquals(atBoot, eventually(atBoot) { shell.value(LookKeys.Answers) }, "the live snapshot is the boot one")
-            // What every module's services see, not the host's own view.
-            val view = shell.app.services.get<LookView>()
+            // What a module that depends on the look sees, not the host's own view.
+            val view = shell.moduleView(TintModule.id).get<LookView>()
             assertEquals(atBoot, view.answers.value)
             assertEquals(shell.value(LookKeys.State), view.state.value)
             assertEquals(drawnTint(shell.value(LookKeys.Provide)), view.answers.value.of(TintAxis).name, "and is what the shell is provided")
