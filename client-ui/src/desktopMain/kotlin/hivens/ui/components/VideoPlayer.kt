@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -205,7 +205,7 @@ fun VideoPlayer(
 
         when (state) {
             SkinemaPlayer.State.Opening, SkinemaPlayer.State.Seeking ->
-                CircularProgressIndicator(Modifier.align(Alignment.Center).size(36.dp), color = NxMedia.ink)
+                NxSpinner(Modifier.align(Alignment.Center).size(36.dp), color = NxMedia.ink)
             is SkinemaPlayer.State.Failed -> VideoUnavailable(Modifier.fillMaxSize())
             else -> {}
         }

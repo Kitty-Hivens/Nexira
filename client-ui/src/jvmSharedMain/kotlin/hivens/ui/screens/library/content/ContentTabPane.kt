@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -37,7 +38,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -260,7 +260,7 @@ internal fun ContentTabPane(
         NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxSize()) {
         when {
             state.items == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
             }
             visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 NxText(s.text("contentEmpty"), style = NxType.bodyMedium, color = NxInk.quiet)
@@ -569,7 +569,7 @@ private fun UpdateControls(
             verticalAlignment     = Alignment.CenterVertically,
             modifier              = Modifier.padding(horizontal = 6.dp),
         ) {
-            CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+            NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             NxText(
                 text     = s.text("contentUpdateRunning", active.done, active.total),
                 style    = NxType.labelLarge,

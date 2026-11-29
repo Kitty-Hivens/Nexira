@@ -1,5 +1,6 @@
 package hivens.ui.legacy
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -130,7 +130,7 @@ internal fun RetiredClientsBody(
 @Composable
 private fun Loading() {
     Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp)
+        NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp)
     }
 }
 
@@ -262,7 +262,7 @@ private fun Chooser(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (running) {
-            CircularProgressIndicator(
+            NxSpinner(
                 color = NxColor.lead(),
                 strokeWidth = 2.dp,
                 modifier = Modifier.width(16.dp).height(16.dp),

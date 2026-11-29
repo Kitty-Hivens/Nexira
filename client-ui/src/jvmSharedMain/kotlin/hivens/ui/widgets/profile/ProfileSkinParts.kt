@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +105,7 @@ fun SkinHero(
                 state = state,
             )
         } else if (!resolved) {
-            CircularProgressIndicator(
+            NxSpinner(
                 color = NxColor.lead(),
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(28.dp),

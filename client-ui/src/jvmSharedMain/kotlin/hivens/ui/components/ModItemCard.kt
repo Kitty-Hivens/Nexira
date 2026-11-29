@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.*
@@ -100,7 +101,7 @@ fun ModItemCard(
 
         if (expanded) {
             Spacer(Modifier.height(8.dp))
-            HorizontalDivider(color = NxInk.line.copy(alpha = 0.15f))
+            NxDivider(color = NxInk.line.copy(alpha = 0.15f))
             Spacer(Modifier.height(8.dp))
             Column(Modifier.padding(start = 40.dp)) {
                 if (hasDescription) {

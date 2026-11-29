@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -297,7 +297,7 @@ fun ProjectLinksWidget(instance: WidgetInstance) {
             if (donations in 1 until p.links.size && link.kind == ProjectLinkKind.Donate &&
                 p.links.getOrNull(index - 1)?.kind != ProjectLinkKind.Donate
             ) {
-                HorizontalDivider(color = NxInk.line.copy(alpha = 0.25f))
+                NxDivider(color = NxInk.line.copy(alpha = 0.25f))
             }
             // Underline on hover, no plate behind it. A link is text, and a filled
             // rectangle appearing under a line of text reads as a row in a list

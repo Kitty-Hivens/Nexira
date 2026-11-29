@@ -1,5 +1,7 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxDivider
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -27,8 +29,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -152,7 +152,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                 } else {
                     Spacer(Modifier.height(14.dp))
                 }
-                HorizontalDivider(color = NxInk.line)
+                NxDivider(color = NxInk.line)
                 val fade = Motion.fade
                 AnimatedContent(
                     targetState = tab,
@@ -165,7 +165,7 @@ internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                         InstallTab.New -> NewPack(model)
                     }
                 }
-                HorizontalDivider(color = NxInk.line)
+                NxDivider(color = NxInk.line)
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -342,7 +342,7 @@ private fun ExistingPacks(model: InstallDialogModel) {
         val list = model.candidates
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
             }
             model.unsupported -> Note(s.text("installSourceCannotInstall"))
             model.failed -> Note(s.text("installPickerFailed"), retry = model.retry)
@@ -557,7 +557,7 @@ private fun CreatingNote(state: NewPackState) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+        NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
         NxText(
             if (state is NewPackState.Creating) s.text("installDialogCreating") else s.text("modPageInstalling"),
             style = NxType.titleSmall,

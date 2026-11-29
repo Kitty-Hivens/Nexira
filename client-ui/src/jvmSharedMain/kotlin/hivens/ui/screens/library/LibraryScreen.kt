@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ContentMaxWidth
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -241,7 +241,7 @@ fun LibraryScreen(
                 contentColor = onLead,
             ) {
                 if (importing || creating) {
-                    CircularProgressIndicator(color = onLead, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    NxSpinner(color = onLead, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
                     Symbol(NxIcon.Add, contentDescription = s.text("libraryAddAction"))
                 }

@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -396,7 +396,7 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
                 onSelectGeneral = { selectedFile = null },
                 onSelectFile    = { selectedFile = it },
             )
-            HorizontalDivider(color = NxColor.wash(NxInk.line, 0.3f))
+            NxDivider(color = NxColor.wash(NxInk.line, 0.3f))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (source == null) {
                     // A file is selected but still reading -- show the spinner

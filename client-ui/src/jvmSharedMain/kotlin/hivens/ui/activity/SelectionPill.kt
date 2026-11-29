@@ -1,5 +1,6 @@
 package hivens.ui.activity
 
+import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.animateContentSize
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -114,7 +114,7 @@ private fun Body(selection: Selection, s: Strings, props: PillProps, labelled: B
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        VerticalDivider(Modifier.height(20.dp), color = NxInk.line)
+        NxVerticalDivider(Modifier.height(20.dp), color = NxInk.line)
         if (labelled) {
             NxButton(
                 label = s.text("selectionClear"),
@@ -129,7 +129,7 @@ private fun Body(selection: Selection, s: Strings, props: PillProps, labelled: B
         }
         if (props.showActions && selection.actions.isNotEmpty()) {
             Spacer(Modifier.width(if (labelled) CLUSTER_GAP else 4.dp))
-            VerticalDivider(Modifier.height(26.dp), color = NxInk.line)
+            NxVerticalDivider(Modifier.height(26.dp), color = NxInk.line)
             Verbs(selection, s, labelled)
         }
     }

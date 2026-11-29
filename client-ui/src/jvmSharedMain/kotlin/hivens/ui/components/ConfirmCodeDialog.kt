@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -19,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.byValue
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -178,7 +178,7 @@ fun ConfirmCodeDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (isSubmitting) {
-                        CircularProgressIndicator(
+                        NxSpinner(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = NxColor.lead(),

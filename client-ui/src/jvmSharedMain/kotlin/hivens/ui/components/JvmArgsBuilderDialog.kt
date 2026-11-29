@@ -1,4 +1,5 @@
 package hivens.ui.components
+import hivens.ui.nx.NxDivider
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.runtime.mutableIntStateOf
@@ -113,7 +114,7 @@ fun JvmArgsBuilderDialog(
                     }
                 }
 
-                HorizontalDivider(color = NxInk.line)
+                NxDivider(color = NxInk.line)
 
                 // ── Preset picker ──────────────────────────────────────
                 PresetPickerRow(
@@ -124,7 +125,7 @@ fun JvmArgsBuilderDialog(
                     },
                 )
 
-                HorizontalDivider(color = NxInk.line)
+                NxDivider(color = NxInk.line)
 
                 // ── Tab row ────────────────────────────────────────────
                 PrimaryScrollableTabRow(

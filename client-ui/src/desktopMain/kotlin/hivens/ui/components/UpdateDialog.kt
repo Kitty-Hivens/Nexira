@@ -1,5 +1,7 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxDivider
+import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.nx.ReleaseNotes
@@ -269,7 +271,7 @@ fun UpdateDialog(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    HorizontalDivider(color = NxInk.line)
+                    NxDivider(color = NxInk.line)
                     Spacer(Modifier.height(16.dp))
 
                     // ── Player notes, or the engineering log behind them ──────────
@@ -410,7 +412,7 @@ fun UpdateDialog(
                                     colors   = ButtonDefaults.buttonColors(disabledContainerColor = fill),
                                     shape = NxShapes.control
                                 ) {
-                                    CircularProgressIndicator(
+                                    NxSpinner(
                                         modifier    = Modifier.size(16.dp),
                                         color       = NxColor.on(fill),
                                         strokeWidth = 2.dp

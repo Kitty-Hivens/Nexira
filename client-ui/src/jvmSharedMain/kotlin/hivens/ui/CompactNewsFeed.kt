@@ -1,5 +1,7 @@
 package hivens.ui
 
+import hivens.ui.nx.NxDivider
+import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -245,14 +247,14 @@ private fun CompactNewsFeedOf(
                 color      = NxInk.quiet,
                 modifier   = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
-            HorizontalDivider(color = NxInk.line)
+            NxDivider(color = NxInk.line)
         }
 
         // Filter field -- only once a loaded, non-empty feed gives something to
         // filter; the search narrows by title.
         if (!loading && news.isNotEmpty()) {
             NewsFilterField(query = query, onQueryChange = { query = it })
-            HorizontalDivider(color = NxInk.line)
+            NxDivider(color = NxInk.line)
         }
 
         // Weighted so the list owns the remaining height and scrolls within it,
@@ -315,7 +317,7 @@ private fun CompactNewsFeedOf(
                                     opensSource = policy.opensSource,
                                     openUrl     = openUrl,
                                 )
-                                HorizontalDivider(
+                                NxDivider(
                                     color    = NxInk.line,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
@@ -363,7 +365,7 @@ private fun FeedTail() {
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(
+        NxSpinner(
             color       = NxColor.wash(NxColor.lead(), 0.6f),
             strokeWidth = 2.dp,
             modifier    = Modifier.size(16.dp),
@@ -469,7 +471,7 @@ private fun NewsSkeleton() {
     Column(modifier = Modifier.fillMaxWidth()) {
         repeat(4) {
             SkeletonNewsItem(brush)
-            HorizontalDivider(
+            NxDivider(
                 color    = NxInk.line,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
