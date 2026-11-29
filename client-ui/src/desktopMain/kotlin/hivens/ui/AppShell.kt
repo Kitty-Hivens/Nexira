@@ -3,6 +3,7 @@
 
 package hivens.ui
 
+import hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,7 +89,6 @@ import hivens.ui.screens.MigrationScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.system.SystemNotifier
 import hivens.ui.theme.NxColor
-import hivens.ui.theme.NxTheme
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
@@ -550,7 +550,7 @@ private fun FrameWindowScope.ShellContent(
         }
         // Customization extension: persisted choices for whether surfaces blur
         // and how the nav rail draws its selection. Provided via
-        // [LocalCustomization] so NxTheme and the surfaces can read them
+        // [LocalCustomization] so the surfaces can read them
         // without prop-drilling.
         // coerceInputValues is the half that was missing, and it is the half that
         // matters: every field of the record already has a default, so an unknown
@@ -767,7 +767,7 @@ private fun FrameWindowScope.ShellContent(
             LayerHost(windowLayers, Modifier.fillMaxSize()) {
             val themeReveal = rememberThemeReveal()
             // The bridge from the look the manager answers above to Compose and Material.
-            NxTheme(interfaceText = interfaceText) {
+            ProvideInterfaceText(interfaceText) {
                 // What shows where Skia has not drawn yet while the window grows:
                 // the page colour, so a resize shows the theme and not light grey.
                 val page = NxColor.page
@@ -800,9 +800,9 @@ private fun FrameWindowScope.ShellContent(
                 } // end ThemeRevealHost
             }
             // Dev UI-debug overlay: top of the shell Box z-order (above AppRoot and
-            // NotificationStack), its own NxTheme wrap so it draws in the active theme.
+            // NotificationStack).
             // Inert unless a non-release build has the master toggle on.
-            NxTheme(interfaceText = interfaceText) {
+            ProvideInterfaceText(interfaceText) {
                 DebugOverlay(debugOverlay)
                 // Inside the theme on purpose: the question is a dialog on the window's
                 // layers, which takes its composition locals from where it is opened,

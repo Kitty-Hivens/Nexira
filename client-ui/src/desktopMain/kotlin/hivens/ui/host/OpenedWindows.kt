@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,7 +40,6 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.read
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.NxTheme
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.Composition
 import hivens.widget.model.CompositionName
@@ -223,7 +223,7 @@ private fun Apart(look: ShellLook?, content: @Composable () -> Unit) {
 /** The bridge to the look for a window apart. One a composition owns is drawn in the bridge of its owner already. */
 @Composable
 private fun Themed(look: ShellLook?, content: @Composable () -> Unit) {
-    if (look == null) content() else NxTheme(interfaceText = look.interfaceText, content = content)
+    if (look == null) content() else ProvideInterfaceText(look.interfaceText, content)
 }
 
 @Composable

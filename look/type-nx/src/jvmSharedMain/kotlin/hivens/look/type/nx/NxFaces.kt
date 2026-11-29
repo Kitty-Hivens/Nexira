@@ -28,26 +28,38 @@ import org.jetbrains.compose.resources.Font
  *   font (Google Sans Flex was Latin-only). Its variable source is sliced to
  *   four static weights (400/500/600/700), subset to those scripts, at tooling
  *   time for predictable Skia rendering.
- * - JetBrains Mono: code / hex / console, read through `LocalMonoFamily` so
- *   call sites swap the platform-generic monospace for the bundled one.
+ * - JetBrains Mono: code / hex / console, the mono face, so call sites swap
+ *   the platform-generic monospace for the bundled one.
  * - Noto Sans CJK: see [nexiraCjkFamily], for strings that come off the user's
  *   disk rather than from the app.
  */
 @Composable
-internal fun nexiraSansFamily(): FontFamily = FontFamily(
-    Font(Res.font.roboto_flex_regular,  FontWeight.Normal),
-    Font(Res.font.roboto_flex_medium,   FontWeight.Medium),
-    Font(Res.font.roboto_flex_semibold, FontWeight.SemiBold),
-    Font(Res.font.roboto_flex_bold,     FontWeight.Bold),
+internal fun nexiraSansFamily(): FontFamily = familyOf(
+    listOf(
+        Font(Res.font.roboto_flex_regular,  FontWeight.Normal),
+        Font(Res.font.roboto_flex_medium,   FontWeight.Medium),
+        Font(Res.font.roboto_flex_semibold, FontWeight.SemiBold),
+        Font(Res.font.roboto_flex_bold,     FontWeight.Bold),
+    ),
 )
 
 @Composable
-internal fun nexiraMonoFamily(): FontFamily = FontFamily(
-    Font(Res.font.jetbrains_mono_regular,  FontWeight.Normal),
-    Font(Res.font.jetbrains_mono_medium,   FontWeight.Medium),
-    Font(Res.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-    Font(Res.font.jetbrains_mono_bold,     FontWeight.Bold),
+internal fun nexiraMonoFamily(): FontFamily = familyOf(
+    listOf(
+        Font(Res.font.jetbrains_mono_regular,  FontWeight.Normal),
+        Font(Res.font.jetbrains_mono_medium,   FontWeight.Medium),
+        Font(Res.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+        Font(Res.font.jetbrains_mono_bold,     FontWeight.Bold),
+    ),
 )
+
+/**
+ * One family per set of faces however often it is asked for: the kit asks a role's family where each text is drawn,
+ * and a family per call is a font-resolver cache entry per call (see [cjkFamilies]).
+ */
+private fun familyOf(fonts: List<FontFace>): FontFamily = families.computeIfAbsent(fonts) { FontFamily(it) }
+
+private val families = ConcurrentHashMap<List<FontFace>, FontFamily>()
 
 /**
  * The bundled CJK face, for text the app did not write: track titles, pack names,

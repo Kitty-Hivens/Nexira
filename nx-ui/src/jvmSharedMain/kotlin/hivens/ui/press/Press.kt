@@ -2,7 +2,11 @@ package hivens.ui.press
 
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import hivens.look.feedback.api.Feedback
+import hivens.look.feedback.api.FeedbackTarget
 import androidx.compose.ui.semantics.Role
 import hivens.ui.cursor.CursorRole
 import hivens.ui.cursor.cursor
@@ -14,7 +18,12 @@ import androidx.compose.foundation.selection.toggleable as foundationToggleable
 // Compose's press modifiers under the pointer the look has for a press. Compose leaves the pointer to
 // whoever writes the modifier, so a press written with its own has none, and one look could never put a
 // hand over every button. These are called the same and take the same, and the project's scan refuses
-// Compose's own anywhere else.
+// Compose's own anywhere else. One given no indication shows the one the feedback axis answers for a
+// control, asked where it is pressed, so nothing set around it decides how a press looks.
+
+/** How a press on a control shows, as the feedback axis answers it here. */
+@Composable
+fun pressIndication(): Indication = Feedback.indication(FeedbackTarget.Control)
 
 /** The pointer the look has for something that is pressed, [enabled] or not. */
 fun Modifier.pressCursor(enabled: Boolean = true): Modifier = cursor(if (enabled) CursorRole.Pressable else CursorRole.Disabled)
@@ -26,7 +35,9 @@ fun Modifier.clickable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).foundationClickable(enabled, onClickLabel, role, interactionSource, onClick)
+): Modifier = pressCursor(enabled).composed {
+    foundationClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, onClick)
+}
 
 /** Compose's clickable with an indication of its own, with the look's pointer. */
 fun Modifier.clickable(
@@ -49,8 +60,9 @@ fun Modifier.combinedClickable(
     hapticFeedbackEnabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled)
-    .foundationCombinedClickable(enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, interactionSource, onClick)
+): Modifier = pressCursor(enabled).composed {
+    foundationCombinedClickable(interactionSource, pressIndication(), enabled, onClickLabel, role, onLongClickLabel, onLongClick, onDoubleClick, hapticFeedbackEnabled, onClick)
+}
 
 /** Compose's combinedClickable with an indication of its own, with the look's pointer. */
 fun Modifier.combinedClickable(
@@ -74,7 +86,9 @@ fun Modifier.selectable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit,
-): Modifier = pressCursor(enabled).foundationSelectable(selected, enabled, role, interactionSource, onClick)
+): Modifier = pressCursor(enabled).composed {
+    foundationSelectable(selected, interactionSource, pressIndication(), enabled, role, onClick)
+}
 
 /** Compose's selectable with an indication of its own, with the look's pointer. */
 fun Modifier.selectable(
@@ -93,7 +107,9 @@ fun Modifier.toggleable(
     role: Role? = null,
     interactionSource: MutableInteractionSource? = null,
     onValueChange: (Boolean) -> Unit,
-): Modifier = pressCursor(enabled).foundationToggleable(value, enabled, role, interactionSource, onValueChange)
+): Modifier = pressCursor(enabled).composed {
+    foundationToggleable(value, interactionSource, pressIndication(), enabled, role, onValueChange)
+}
 
 /** Compose's toggleable with an indication of its own, with the look's pointer. */
 fun Modifier.toggleable(

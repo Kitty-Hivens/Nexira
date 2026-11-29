@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
@@ -61,7 +60,7 @@ fun UnsupportedWidgetPlaceholder(instance: WidgetInstance) {
                 instance.kind.value,
                 color = NxInk.quiet,
                 style = NxType.labelSmall,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             )
         }
     }

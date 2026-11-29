@@ -32,7 +32,6 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
-import hivens.ui.theme.LocalMonoFamily
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -136,7 +135,7 @@ private fun UuidCard(uuid: String) {
             NxText(
                 text = dashedUuid(uuid),
                 style = NxType.bodyMedium,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 color = NxInk.main,
             )
         }

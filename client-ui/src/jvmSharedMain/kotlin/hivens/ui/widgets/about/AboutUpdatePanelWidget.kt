@@ -26,7 +26,6 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
-import hivens.ui.theme.LocalMonoFamily
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedSource
@@ -79,7 +78,7 @@ fun AboutUpdatePanelWidget(instance: WidgetInstance) {
                 color      = accent,
                 style      = NxType.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 textAlign  = TextAlign.End,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
@@ -100,7 +99,7 @@ fun AboutUpdatePanelWidget(instance: WidgetInstance) {
                     text       = current.update.version,
                     color      = availAccent,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                 )
             }
             Spacer(Modifier.height(12.dp))

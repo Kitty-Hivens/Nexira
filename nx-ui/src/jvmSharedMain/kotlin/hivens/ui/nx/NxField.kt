@@ -89,7 +89,7 @@ fun NxField(
         }
         if (secure) {
             val field = rememberFieldState(value, onValueChange)
-            BasicSecureTextField(
+            TextInputLook { BasicSecureTextField(
                 state               = field.text,
                 modifier            = Modifier.fillMaxWidth(),
                 inputTransformation = field.input,
@@ -101,7 +101,7 @@ fun NxField(
                 textObfuscationMode = TextObfuscationMode.Hidden,
                 cursorBrush         = SolidColor(NxColor.lead()),
                 decorator           = TextFieldDecorator { inner -> decoration(inner) },
-            )
+            ) }
         } else {
             NxBasicTextField(
                 value            = value,

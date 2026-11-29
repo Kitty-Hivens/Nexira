@@ -40,7 +40,6 @@ import hivens.ui.press.IconButton
 import hivens.ui.surface.NxCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
@@ -288,7 +287,7 @@ private fun PresetRow(
                     text       = formatTime(meta.createdAt),
                     style      = NxType.labelSmall,
                     color      = NxInk.quiet,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                 )
                 // Its arrangement is in a form nothing reads now, so it can be kept, sent on or deleted, not applied.
                 if (meta.older) {

@@ -3,8 +3,10 @@ package hivens.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import hivens.look.type.api.TextRole
 import hivens.look.type.api.Type
 
@@ -33,6 +35,9 @@ object NxType {
     val labelLarge: TextStyle @Composable get() = role(TextRole.Label, Scale.labelLarge)
     val labelMedium: TextStyle @Composable get() = role(TextRole.Label, Scale.labelMedium)
     val labelSmall: TextStyle @Composable get() = role(TextRole.Label, Scale.labelSmall)
+
+    /** The look's monospace family, for code, hashes and the console. */
+    val mono: FontFamily @Composable get() = Type.mono.family()
 }
 
 /** The sizes of the roles, read once off Material 3's scale and held here. */
@@ -47,6 +52,9 @@ private fun role(role: TextRole, metrics: TextStyle): TextStyle {
         metrics.copy(fontFamily = family, fontWeight = face.weight ?: metrics.fontWeight, fontStyle = face.style ?: metrics.fontStyle)
     }
 }
+
+/** The sample of the interface's own words [ProvideInterfaceText] gave, empty outside any. */
+internal val LocalInterfaceText = compositionLocalOf { "" }
 
 /**
  * A sample of the interface's own words for [content]: where the type axis has a face of its own for their script,

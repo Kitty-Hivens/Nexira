@@ -1,7 +1,6 @@
 package hivens.ui.widgets.shell
 
 import hivens.ui.theme.NxShapes
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -30,6 +29,7 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.navigation.LauncherScreens
+import hivens.ui.press.pressIndication
 import hivens.ui.press.selectable
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
@@ -218,7 +218,7 @@ internal fun NavSlot(
                 interactionSource = interaction,
                 // The hover/press state layer is user-toggleable; off leaves
                 // the active item marked only by its NavSelectionStyle.
-                indication        = if (cz.navHoverHighlight) LocalIndication.current else null,
+                indication        = if (cz.navHoverHighlight) pressIndication() else null,
                 onClick           = onClick,
             ),
         contentAlignment = Alignment.Center,

@@ -51,6 +51,11 @@ object NxInk {
  * draw a plane of their own.
  */
 object NxColor {
+    /** Whether the look is drawn dark now, the colour axis's one answer that says so. */
+    val dark: Boolean
+        @Composable @ReadOnlyComposable
+        get() = Colour.local.current.groundDark
+
     @Composable @ReadOnlyComposable
     fun lead(): Color = answers().paintLead
 

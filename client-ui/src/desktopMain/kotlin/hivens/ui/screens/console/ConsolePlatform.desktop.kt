@@ -2,7 +2,6 @@
 
 package hivens.ui.screens.console
 
-import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.HorizontalScrollbar
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.unit.dp
+import hivens.ui.nx.NxContextMenuArea
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import java.awt.datatransfer.StringSelection
@@ -27,7 +27,7 @@ import java.io.File
 
 @Composable
 internal actual fun ConsoleContextMenu(entries: () -> List<ConsoleMenuEntry>, content: @Composable () -> Unit) {
-    ContextMenuArea(
+    NxContextMenuArea(
         items = { entries().map { ContextMenuItem(it.label, it.action) } },
         content = content,
     )

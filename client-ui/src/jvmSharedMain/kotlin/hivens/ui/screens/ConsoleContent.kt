@@ -115,9 +115,7 @@ import hivens.ui.screens.console.rememberLogCanvasState
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
-import hivens.ui.theme.NxTheme
 import hivens.ui.theme.Status
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.nexiraBrailleFamily
 import hivens.ui.utils.ConsoleSettings
 import hivens.ui.utils.ConsoleSettingsStore
@@ -635,7 +633,7 @@ internal fun ConsoleContent(
             if (models.totalCount == 0) ConsoleEmptyState(settings.customArt)
 
             val baseStyle = TextStyle(
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontSize   = fontSize.sp,
                 color      = inkMain,
             )
@@ -888,7 +886,7 @@ private fun Toolbar(
             text       = strings.text("consoleHeaderCount", filtered, total),
             color      = NxInk.main,
             fontWeight = FontWeight.Bold,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
             fontSize   = 11.sp,
             modifier   = Modifier.padding(start = 4.dp),
         )
@@ -940,7 +938,7 @@ private fun Toolbar(
                     color      = NxInk.quiet,
                     fontSize   = 11.sp,
                     lineHeight = 13.sp,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                 )
             }
 
@@ -1026,7 +1024,7 @@ private fun SeverityToggle(
             style  = currentTextStyle.copy(
                 fontSize   = 11.sp,
                 lineHeight = 13.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             ),
             weight = if (active) FontWeight.Bold else FontWeight.Normal,
         )
@@ -1060,7 +1058,7 @@ private fun SearchPrompt(
         NxText(
             text       = "/",
             color      = NxInk.quiet,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
             fontWeight = FontWeight.Bold,
             fontSize   = 12.sp,
             modifier   = Modifier.padding(end = 8.dp),
@@ -1074,7 +1072,7 @@ private fun SearchPrompt(
             textStyle     = TextStyle(
                 color      = NxInk.main,
                 fontSize   = 12.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             ),
             cursorBrush   = SolidColor(NxInk.main),
             modifier      = Modifier
@@ -1087,7 +1085,7 @@ private fun SearchPrompt(
                         text       = strings.text("consoleSearchPlaceholder"),
                         color      = NxColor.wash(NxInk.quiet, 0.5f),
                         fontSize   = 12.sp,
-                        fontFamily = LocalMonoFamily.current,
+                        fontFamily = NxType.mono,
                     )
                 }
                 inner()
@@ -1104,7 +1102,7 @@ private fun SearchPrompt(
                 color      = regexTint,
                 fontSize   = 12.sp,
                 lineHeight = 14.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -1119,7 +1117,7 @@ private fun SearchPrompt(
                 color      = if (filterMode) NxColor.status(Status.Success) else NxColor.wash(NxInk.quiet, 0.4f),
                 fontSize   = 12.sp,
                 lineHeight = 14.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -1129,7 +1127,7 @@ private fun SearchPrompt(
                 color      = NxInk.quiet,
                 fontSize   = 12.sp,
                 lineHeight = 14.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             )
         }
         PromptButton(onClick = onNext) {
@@ -1138,7 +1136,7 @@ private fun SearchPrompt(
                 color      = NxInk.quiet,
                 fontSize   = 12.sp,
                 lineHeight = 14.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             )
         }
         PromptButton(onClick = onClose) {
@@ -1200,7 +1198,7 @@ private fun CommandInputRow(
         NxText(
             text       = ">",
             color      = NxColor.status(Status.Success),
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
             fontWeight = FontWeight.Bold,
             fontSize   = 12.sp,
             modifier   = Modifier.padding(end = 8.dp),
@@ -1215,7 +1213,7 @@ private fun CommandInputRow(
             textStyle     = TextStyle(
                 color      = NxInk.main,
                 fontSize   = 12.sp,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
             ),
             cursorBrush   = SolidColor(NxInk.main),
             modifier      = Modifier
@@ -1240,7 +1238,7 @@ private fun CommandInputRow(
                         text       = strings.text("consoleCommandPlaceholder"),
                         color      = NxColor.wash(NxInk.quiet, 0.45f),
                         fontSize   = 12.sp,
-                        fontFamily = LocalMonoFamily.current,
+                        fontFamily = NxType.mono,
                     )
                 }
                 inner()
@@ -1287,7 +1285,7 @@ internal fun StatusFooter(
             NxText(
                 text       = linesText,
                 color      = NxInk.quiet,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontSize   = 10.sp,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
@@ -1297,7 +1295,7 @@ internal fun StatusFooter(
             NxText(
                 text       = strings.text("consoleStatusFiltered", warnCount, errorCount),
                 color      = NxInk.quiet,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontSize   = 10.sp,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
@@ -1312,7 +1310,7 @@ internal fun StatusFooter(
             NxText(
                 text       = strings.text("consoleStatusMatch", matchCurrent, matchTotal) + if (searchCapped) "+" else "",
                 color      = NxInk.quiet,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontSize   = 10.sp,
                 maxLines   = 1,
             )
@@ -1338,7 +1336,7 @@ internal fun StatusFooter(
             NxText(
                 text       = followText,
                 color      = followColor,
-                fontFamily = LocalMonoFamily.current,
+                fontFamily = NxType.mono,
                 fontWeight = FontWeight.Bold,
                 fontSize   = 10.sp,
                 maxLines   = 1,

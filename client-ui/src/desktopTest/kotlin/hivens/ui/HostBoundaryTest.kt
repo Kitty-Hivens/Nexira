@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxColor
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -190,7 +191,7 @@ class HostBoundaryTest {
         }
         val allowed = listOf(
             "import hivens.themes.api.ThemesKeys",
-            "val dark = NxTheme.isDark",
+            "val dark = NxColor.dark",
             "import hivens.i18n.api.I18nKeys",
             "val s = nexiraStrings()",
             "val n = NexiraStrings.NAMESPACE",

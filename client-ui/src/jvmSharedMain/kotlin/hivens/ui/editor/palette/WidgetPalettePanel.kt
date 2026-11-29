@@ -62,7 +62,6 @@ import hivens.widget.api.WidgetDescriptor
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.editor.rememberDockOffset
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.editor.props.PANEL_SHADOW_DP
@@ -314,7 +313,7 @@ private fun PaletteGroupHeading(namespace: String, count: Int) {
             text       = namespace,
             style      = NxType.labelMedium,
             color      = NxInk.quiet,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
         )
         Spacer(Modifier.width(6.dp))
         NxText(

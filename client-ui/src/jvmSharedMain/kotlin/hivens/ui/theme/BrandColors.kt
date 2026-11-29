@@ -35,7 +35,7 @@ private val Github = BrandPair(Color(0xFF6E7781), Color(0xFF24292F))
 private val Local = BrandPair(Color(0xFF9CA3AF), Color(0xFF64748B))
 
 @Composable @ReadOnlyComposable
-private fun BrandPair.now(): Color = if (NxTheme.isDark) dark else light
+private fun BrandPair.now(): Color = if (NxColor.dark) dark else light
 
 /**
  * The brand colour of a pack's origin. A source with no brand here, a module's own or

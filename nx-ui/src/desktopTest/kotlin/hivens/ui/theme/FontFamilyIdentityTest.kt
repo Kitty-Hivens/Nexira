@@ -78,8 +78,15 @@ class FontFamilyIdentityTest {
 
     @Test
     fun `the mono family is one instance too`() {
-        val (first, second) = underTheme { LocalMonoFamily.current to LocalMonoFamily.current }
+        val (first, second) = underTheme { NxType.mono to NxType.mono }
         assertSame(first, second)
         assertNotNull(first as FontFamily?)
+    }
+
+    @Test
+    fun `a text role's family is one instance wherever it is read`() {
+        val (first, second) = underTheme { NxType.bodyMedium.fontFamily to NxType.labelSmall.fontFamily }
+        assertNotNull(first)
+        assertSame(first, second, "a role read where each text is drawn must not build a family per text")
     }
 }

@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -19,7 +20,6 @@ import hivens.ui.bootstrap.documentModules
 import hivens.ui.customization.CustomizationSettings
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxTheme
 import hivens.ui.widgets.modules.CompiledModules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,7 @@ class ShellLookTest {
         onEventThread {
             val scene = ImageComposeScene(100, 100, Density(1f)) {
                 shell.app.read(ShellLookValues.Look).Provide {
-                    Frame { Frame { NxTheme { ink = NxInk.main; dark = NxTheme.isDark } } }
+                    Frame { Frame { ink = NxInk.main; dark = NxColor.dark } }
                 }
             }
             try {

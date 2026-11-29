@@ -48,7 +48,6 @@ import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Files
@@ -384,7 +383,7 @@ private fun TextPreview(file: Path) {
         // A row per line, laid out as it scrolls into view. One Text over the whole
         // read was a single layout pass over up to a quarter of a megabyte on the UI
         // thread each time a large log was opened.
-        val mono = LocalMonoFamily.current
+        val mono = NxType.mono
         LazyColumn(Modifier.fillMaxSize()) {
             items(state.lines) { line ->
                 NxText(

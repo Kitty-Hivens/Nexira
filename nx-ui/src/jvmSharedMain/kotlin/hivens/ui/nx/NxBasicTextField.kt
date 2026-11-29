@@ -55,7 +55,7 @@ fun NxBasicTextField(
     decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit = { inner -> inner() },
 ) {
     val field = rememberFieldState(value, onValueChange, inputTransformation)
-    BasicTextField(
+    TextInputLook { BasicTextField(
         state               = field.text,
         modifier            = modifier,
         enabled             = enabled,
@@ -66,7 +66,7 @@ fun NxBasicTextField(
         lineLimits          = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
         cursorBrush         = cursorBrush,
         decorator           = TextFieldDecorator { inner -> decorationBox(inner) },
-    )
+    ) }
 }
 
 @Preview

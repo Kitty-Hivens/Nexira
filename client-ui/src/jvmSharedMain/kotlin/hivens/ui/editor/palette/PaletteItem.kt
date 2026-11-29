@@ -58,7 +58,6 @@ import hivens.ui.icons.Symbol
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.OnFill
-import hivens.ui.theme.LocalMonoFamily
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.model.FlowSpec
@@ -198,7 +197,7 @@ fun PaletteItem(
             text       = descriptor.sizing.footprintLabel() ?: descriptor.kind.value,
             style      = NxType.labelSmall,
             color      = NxInk.quiet,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
             maxLines   = 1,
             overflow   = TextOverflow.Ellipsis,
         )

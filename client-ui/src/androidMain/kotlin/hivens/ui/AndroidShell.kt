@@ -3,6 +3,7 @@
 
 package hivens.ui
 
+import hivens.ui.theme.ProvideInterfaceText
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
@@ -65,7 +66,6 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
-import hivens.ui.theme.NxTheme
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
@@ -214,7 +214,7 @@ private fun AndroidShellContent() {
             ) {
             LayerHost(layers, Modifier.fillMaxSize()) {
             val themeReveal = rememberThemeReveal()
-            NxTheme(interfaceText = interfaceText) {
+            ProvideInterfaceText(interfaceText) {
                 ThemeRevealHost(themeReveal) {
                     // The system bars and the caption of a freeform window are the system's, so the
                     // layout yields room to them instead of drawing under.
