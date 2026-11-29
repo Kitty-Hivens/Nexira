@@ -1,5 +1,7 @@
 package hivens.ui.screens
 
+import hivens.ui.nx.NxText
+import hivens.ui.nx.NxPaint
 import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.currentTextStyle
@@ -30,8 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -717,8 +717,8 @@ internal fun ConsoleContent(
             ) { showing ->
                 if (showing != null) {
                     val toastFill = NxColor.status(Status.Success)
-                    Surface(color = toastFill) {
-                        Text(
+                    NxPaint(color = toastFill) {
+                        NxText(
                             text     = showing,
                             // The ink is chosen against the success fill, so it
                             // reads on a light one and on a dark one alike.
@@ -884,7 +884,7 @@ private fun Toolbar(
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
+        NxText(
             text       = strings.text("consoleHeaderCount", filtered, total),
             color      = NxInk.main,
             fontWeight = FontWeight.Bold,
@@ -935,7 +935,7 @@ private fun Toolbar(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                NxText(
                     text       = "${fontSize}px",
                     color      = NxInk.quiet,
                     fontSize   = 11.sp,
@@ -988,7 +988,7 @@ private fun Toolbar(
 }
 
 // Flat severity toggle. Material3 TextButton injects its own content-color
-// CompositionLocal that overrides Text(color = ...) in this codebase's
+// CompositionLocal that overrides NxText(color = ...) in this codebase's
 // theme stack, making the labels read as monochrome at low contrast. A
 // raw Box + clickable bypasses that pipeline and gives us full control
 // over both the chip background tint (active state) and the text color.
@@ -1057,7 +1057,7 @@ private fun SearchPrompt(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        NxText(
             text       = "/",
             color      = NxInk.quiet,
             fontFamily = LocalMonoFamily.current,
@@ -1083,7 +1083,7 @@ private fun SearchPrompt(
                 .onFocusChanged { onFocusChanged(it.isFocused) },
             decorationBox = { inner ->
                 if (query.isEmpty()) {
-                    Text(
+                    NxText(
                         text       = strings.text("consoleSearchPlaceholder"),
                         color      = NxColor.wash(NxInk.quiet, 0.5f),
                         fontSize   = 12.sp,
@@ -1099,7 +1099,7 @@ private fun SearchPrompt(
             else        -> NxColor.status(Status.Success)
         }
         PromptButton(onClick = onToggleRegex) {
-            Text(
+            NxText(
                 text       = ".*",
                 color      = regexTint,
                 fontSize   = 12.sp,
@@ -1114,7 +1114,7 @@ private fun SearchPrompt(
         // icon import. Active state is the same accent as a confirmed
         // regex toggle so the two related controls share a visual.
         PromptButton(onClick = onToggleFilter) {
-            Text(
+            NxText(
                 text       = "f|",
                 color      = if (filterMode) NxColor.status(Status.Success) else NxColor.wash(NxInk.quiet, 0.4f),
                 fontSize   = 12.sp,
@@ -1124,7 +1124,7 @@ private fun SearchPrompt(
             )
         }
         PromptButton(onClick = onPrev) {
-            Text(
+            NxText(
                 text       = "<",
                 color      = NxInk.quiet,
                 fontSize   = 12.sp,
@@ -1133,7 +1133,7 @@ private fun SearchPrompt(
             )
         }
         PromptButton(onClick = onNext) {
-            Text(
+            NxText(
                 text       = ">",
                 color      = NxInk.quiet,
                 fontSize   = 12.sp,
@@ -1154,12 +1154,8 @@ private fun SearchPrompt(
 // Never focusable: a press on one used to take the focus off the search field, and
 // the next letters typed were read as the log's shortcuts rather than as the query.
 //
-// Material3 TextButton injects a contentColor CompositionLocal that
-// overrides our explicit Text(color = ...) settings in this theme stack;
-// the regex / filter / prev / next labels on the SearchPrompt rendered
-// as illegible smears the same way the severity toggles did. Bare
-// Box + clickable hands us back full control over typography colors and
-// fits the slim 24 dp footer height without TextButton's hidden minWidth.
+// A bare Box and clickable rather than a text button: a button's minimum width does not fit the slim 24 dp footer,
+// and its own label colour once drew the regex, filter, prev and next labels as illegible smears.
 @Composable
 private fun PromptButton(
     onClick: () -> Unit,
@@ -1201,7 +1197,7 @@ private fun CommandInputRow(
         // Right-arrow prompt glyph reads as "you type here, it goes
         // into the process". Mirrors the search prompt's '/' affordance
         // so the two footer rows look like a family.
-        Text(
+        NxText(
             text       = ">",
             color      = NxColor.status(Status.Success),
             fontFamily = LocalMonoFamily.current,
@@ -1240,7 +1236,7 @@ private fun CommandInputRow(
                 },
             decorationBox = { inner ->
                 if (value.isEmpty()) {
-                    Text(
+                    NxText(
                         text       = strings.text("consoleCommandPlaceholder"),
                         color      = NxColor.wash(NxInk.quiet, 0.45f),
                         fontSize   = 12.sp,
@@ -1288,7 +1284,7 @@ internal fun StatusFooter(
         // the one control on the row, and squeezed into it on a phone held upright it
         // was cut to a sliver.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            NxText(
                 text       = linesText,
                 color      = NxInk.quiet,
                 fontFamily = LocalMonoFamily.current,
@@ -1298,7 +1294,7 @@ internal fun StatusFooter(
                 modifier   = Modifier.weight(1f, fill = false),
             )
             Spacer(Modifier.width(12.dp))
-            Text(
+            NxText(
                 text       = strings.text("consoleStatusFiltered", warnCount, errorCount),
                 color      = NxInk.quiet,
                 fontFamily = LocalMonoFamily.current,
@@ -1313,7 +1309,7 @@ internal fun StatusFooter(
             Spacer(Modifier.width(12.dp))
             // "+" suffix marks that matches hit MAX_SEARCH_MATCHES and the rest
             // were not highlighted -- F3 still steps through the first cap-worth.
-            Text(
+            NxText(
                 text       = strings.text("consoleStatusMatch", matchCurrent, matchTotal) + if (searchCapped) "+" else "",
                 color      = NxInk.quiet,
                 fontFamily = LocalMonoFamily.current,
@@ -1339,7 +1335,7 @@ internal fun StatusFooter(
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            NxText(
                 text       = followText,
                 color      = followColor,
                 fontFamily = LocalMonoFamily.current,
@@ -1455,7 +1451,7 @@ private fun ConsoleEmptyState(extraArts: List<String>) {
     ) {
         // Left-aligned text, centred as a block: ASCII art keeps its shape and the
         // whole picture still sits in the middle of the panel.
-        Text(
+        NxText(
             text      = art,
             // DejaVu Sans (not the mono UI font) -- it carries Braille at a uniform
             // cell; lineHeight == fontSize so the dot rows stack without gaps.
@@ -1464,7 +1460,7 @@ private fun ConsoleEmptyState(extraArts: List<String>) {
             textAlign = TextAlign.Start,
         )
         Spacer(Modifier.height(16.dp))
-        Text(
+        NxText(
             text      = s.text("consoleEmptyHint"),
             style     = NxType.bodySmall,
             color     = NxColor.wash(NxInk.quiet, 0.7f),

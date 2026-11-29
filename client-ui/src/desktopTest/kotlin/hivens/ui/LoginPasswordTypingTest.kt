@@ -136,12 +136,15 @@ class LoginPasswordTypingTest {
     // says so. A desktop run cannot see that difference, so the call itself is read.
     @Test
     fun `the password field is set to keep every letter hidden on every platform`() {
-        val source = File("src/jvmSharedMain/kotlin/hivens/ui/LoginPanel.kt")
-        assertTrue(source.isFile, "this test reads the sign-in form's source at ${source.absolutePath}")
-        val call = source.readText().substringAfter("OutlinedSecureTextField(").substringBefore("\n        )")
+        val form = File("src/jvmSharedMain/kotlin/hivens/ui/LoginPanel.kt")
+        assertTrue(form.isFile, "this test reads the sign-in form's source at ${form.absolutePath}")
+        assertTrue(Regex("""secure\s*=\s*true""").containsMatchIn(form.readText()), "the password is not asked of the kit as a secure field")
+        val field = File("../nx-ui/src/jvmSharedMain/kotlin/hivens/ui/nx/NxField.kt")
+        assertTrue(field.isFile, "this test reads the kit's field at ${field.absolutePath}")
+        val call = field.readText().substringAfter("BasicSecureTextField(").substringBefore("\n            )")
         assertTrue(
             Regex("""textObfuscationMode\s*=\s*TextObfuscationMode\.Hidden\b""").containsMatchIn(call),
-            "the password field leaves its masking to the framework's default",
+            "the secure field leaves its masking to the framework's default",
         )
     }
 

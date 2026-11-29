@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxText
 import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxSpinner
@@ -11,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -228,13 +228,13 @@ fun UpdateDialog(
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(
+                            NxText(
                                 text       = title,
                                 style      = NxType.titleLarge,
                                 color      = if (isBlocking) NxColor.status(Status.Error) else NxInk.main,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
+                            NxText(
                                 text  = update.version,
                                 style = NxType.bodySmall,
                                 color = NxInk.quiet
@@ -261,7 +261,7 @@ fun UpdateDialog(
                                     }
                                     else -> s.text("updateCriticalBanner")
                                 }
-                                Text(
+                                NxText(
                                     bannerText,
                                     style      = NxType.bodyMedium,
                                     color      = NxColor.status(Status.Error),
@@ -287,7 +287,7 @@ fun UpdateDialog(
                         ?: update.changelog.takeIf { it.isNotBlank() }
                         ?: s.text("updateNoChangelog")
 
-                    Text(
+                    NxText(
                         if (hasHighlights) s.text("updateHighlights") else s.text("updateChangelog"),
                         style      = NxType.titleSmall,
                         color      = NxInk.main,
@@ -335,13 +335,13 @@ fun UpdateDialog(
                                     .padding(12.dp)
                             ) {
                                 Column {
-                                    Text(
+                                    NxText(
                                         s.text("updateErrorTitle"),
                                         style      = NxType.titleSmall,
                                         color      = NxColor.status(Status.Error),
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Text(error, style = NxType.bodyMedium, color = NxColor.status(Status.Error))
+                                    NxText(error, style = NxType.bodyMedium, color = NxColor.status(Status.Error))
                                 }
                             }
                         }
@@ -364,7 +364,7 @@ fun UpdateDialog(
                                     modifier           = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(s.text("updateViewOnGitHub"), color = NxInk.quiet)
+                                NxText(s.text("updateViewOnGitHub"), color = NxInk.quiet)
                             }
                         }
 
@@ -372,7 +372,7 @@ fun UpdateDialog(
 
                         if (!isBlocking && !busy) {
                             TextButton(onClick = onDismiss) {
-                                Text(s.text("updateLater"), color = NxInk.quiet)
+                                NxText(s.text("updateLater"), color = NxInk.quiet)
                             }
                             Spacer(Modifier.width(8.dp))
                         }
@@ -383,7 +383,7 @@ fun UpdateDialog(
                         // user yanking themselves out of an installation in progress.
                         if (update.isMandatory && !busy) {
                             TextButton(onClick = { exitProcess(0) }) {
-                                Text(s.text("updateExit"), color = NxInk.quiet)
+                                NxText(s.text("updateExit"), color = NxInk.quiet)
                             }
                             Spacer(Modifier.width(8.dp))
                         }
@@ -397,7 +397,7 @@ fun UpdateDialog(
                                     colors = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape  = NxShapes.control
                                 ) {
-                                    Text(
+                                    NxText(
                                         if (isBlocking) s.text("updateDownloadNow") else s.text("updateDownload"),
                                         color      = NxColor.on(fill),
                                         fontWeight = FontWeight.Bold
@@ -419,7 +419,7 @@ fun UpdateDialog(
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(s.text("updateDownloading"), color = NxColor.on(fill))
+                                    NxText(s.text("updateDownloading"), color = NxColor.on(fill))
                                 }
                             }
 
@@ -432,7 +432,7 @@ fun UpdateDialog(
                                     colors = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape  = NxShapes.control
                                 ) {
-                                    Text(s.text("updateInstall"), color = NxColor.on(fill), fontWeight = FontWeight.Bold)
+                                    NxText(s.text("updateInstall"), color = NxColor.on(fill), fontWeight = FontWeight.Bold)
                                 }
                             }
 
@@ -444,7 +444,7 @@ fun UpdateDialog(
                                     colors   = NxButtonDefaults.buttonColors(disabledContainerColor = fill),
                                     shape    = NxShapes.control
                                 ) {
-                                    Text(s.text("updateInstall"), color = NxColor.on(fill))
+                                    NxText(s.text("updateInstall"), color = NxColor.on(fill))
                                 }
                             }
 
@@ -456,7 +456,7 @@ fun UpdateDialog(
                                     colors  = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape   = NxShapes.control
                                 ) {
-                                    Text(s.text("updateRetry"), color = NxColor.on(fill))
+                                    NxText(s.text("updateRetry"), color = NxColor.on(fill))
                                 }
                             }
                         }
@@ -478,7 +478,7 @@ private fun DownloadProgress(state: DownloadState.Downloading) {
             val totalMB = state.total      / 1024.0 / 1024.0
             val speedMB = state.speed      / 1024.0 / 1024.0
 
-            Text(
+            NxText(
                 text  = if (state.total > 0) "%.1f / %.1f MB".format(dlMB, totalMB)
                 else "%.1f MB".format(dlMB),
                 style = NxType.bodySmall,
@@ -486,7 +486,7 @@ private fun DownloadProgress(state: DownloadState.Downloading) {
             )
 
             if (state.speed > 0) {
-                Text(
+                NxText(
                     "%.2f MB/s".format(speedMB),
                     style      = NxType.bodySmall,
                     color      = NxColor.lead(),
@@ -504,7 +504,7 @@ private fun DownloadProgress(state: DownloadState.Downloading) {
 
         if (progress != null) {
             Spacer(Modifier.height(4.dp))
-            Text(
+            NxText(
                 "${(progress * 100).roundToInt()}%",
                 style    = NxType.bodySmall,
                 color    = NxInk.quiet,

@@ -1,5 +1,7 @@
 package hivens.ui.editor.decoration
 
+import hivens.ui.nx.NxText
+import hivens.ui.nx.NxPaint
 import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.cursor.CursorEdge
@@ -31,8 +33,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -732,7 +732,7 @@ fun EditableWidgetChrome(
                         visual
                     }
                     val handleColour = NxColor.lead().copy(alpha = if (edge.isCorner()) 0.85f else 0.6f)
-                    Surface(
+                    NxPaint(
                         color    = if (fingerOnly) Color.Transparent else handleColour,
                         shape    = RoundedCornerShape(4.dp),
                         modifier = Modifier
@@ -922,9 +922,9 @@ fun EditableWidgetChrome(
                 containerColor    = container,
                 titleContentColor = NxInk.main,
                 textContentColor  = NxInk.quiet,
-                title             = { Text(s.text("editorForceRemoveTitle")) },
+                title             = { NxText(s.text("editorForceRemoveTitle")) },
                 text              = {
-                    Text(
+                    NxText(
                         text = s.text("editorForceRemoveBody", widgetLabel(descriptor.kind, descriptor.displayName)),
                         style = NxType.bodyMedium,
                     )
@@ -933,10 +933,10 @@ fun EditableWidgetChrome(
                     TextButton(onClick = {
                         forceRemoveOpen = false
                         onRemove()
-                    }) { Text(s.text("editorDelete"), color = NxColor.status(Status.Error)) }
+                    }) { NxText(s.text("editorDelete"), color = NxColor.status(Status.Error)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { forceRemoveOpen = false }) { Text(s.text("editorCancel")) }
+                    TextButton(onClick = { forceRemoveOpen = false }) { NxText(s.text("editorCancel")) }
                 },
             )
         }
@@ -979,7 +979,7 @@ private fun WidgetContextMenuContent(
         // Not on a map: every widget there counts from the plane's origin, so a
         // corner picked here would change nothing anybody could see.
         if (!anchorsIgnored) {
-            Text(
+            NxText(
                 text     = s.text("editorAnchorTitle"),
                 style    = NxType.labelSmall,
                 color    = NxInk.quiet,

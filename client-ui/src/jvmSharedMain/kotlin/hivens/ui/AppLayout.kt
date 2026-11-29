@@ -4,10 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import hivens.ui.chrome.LocalWindowClass
@@ -239,14 +240,11 @@ fun AppSidebar(
         PuppetClick("nav.logout") { onLogout() }
     }
 
-    NavigationRail(
-        modifier       = modifier,
-        // Transparent: the rail's NxSurface wrapper (ShellLeftRegion) owns the
-        // background now, so its own opacity and blur drive the matte.
-        containerColor = Color.Transparent,
-        contentColor   = NxInk.quiet,
-        // The rail's own system insets would stack on the ones the region already applies.
-        windowInsets   = WindowInsets(0.dp),
+    // No plane of its own: the rail's NxSurface wrapper (ShellLeftRegion) owns the background, so its own opacity and
+    // blur drive the matte, and the region applies the system insets.
+    Column(
+        modifier            = modifier.fillMaxHeight().padding(vertical = 4.dp).selectableGroup(),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Items sit flush (spacing 0) so the rail is one contiguous column
         // of clickable slots with no dead gap between buttons. Each NavSlot

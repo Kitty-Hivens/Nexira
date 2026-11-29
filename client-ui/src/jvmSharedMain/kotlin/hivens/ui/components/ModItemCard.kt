@@ -1,6 +1,8 @@
 package hivens.ui.components
 
+import hivens.ui.nx.NxCheckbox
 import hivens.ui.nx.NxDivider
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.*
@@ -8,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,27 +70,25 @@ fun ModItemCard(
             .animateContentSize(animationSpec = Motion.reveal.of())
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Checkbox(
-                checked = isChecked, onCheckedChange = null,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = if (hasConflicts) NxColor.status(Status.Error) else NxColor.lead(),
-                    uncheckedColor = NxInk.quiet.copy(alpha = 0.4f)
-                )
+            NxCheckbox(
+                checked = isChecked,
+                color   = if (hasConflicts) NxColor.status(Status.Error) else NxColor.lead(),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(mod.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    NxText(mod.name, style = NxType.bodyMedium, fontWeight = FontWeight.Medium, color = NxInk.main, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (!mod.category.isNullOrBlank()) {
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.clip(NxShapes.tooltip).background(NxColor.lead().copy(alpha = 0.15f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text(mod.category!!, style = NxType.labelSmall, color = NxColor.lead(), fontWeight = FontWeight.Bold)
+                            NxText(mod.category!!, style = NxType.labelSmall, color = NxColor.lead(), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 if (hasDescription && !expanded) {
                     Spacer(Modifier.height(2.dp))
-                    Text(mod.description!!.lines().firstOrNull()?.take(120) ?: "", style = NxType.bodySmall, color = NxInk.quiet.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NxText(mod.description!!.lines().firstOrNull()?.take(120) ?: "", style = NxType.bodySmall, color = NxInk.quiet.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (hasDescription || mod.jars.size > 1 || mod.incompatibleIds.isNotEmpty()) {
@@ -105,14 +104,14 @@ fun ModItemCard(
             Spacer(Modifier.height(8.dp))
             Column(Modifier.padding(start = 40.dp)) {
                 if (hasDescription) {
-                    Text(mod.description!!, style = NxType.bodySmall, color = NxInk.quiet, lineHeight = NxType.bodySmall.fontSize * 1.5)
+                    NxText(mod.description!!, style = NxType.bodySmall, color = NxInk.quiet, lineHeight = NxType.bodySmall.fontSize * 1.5)
                     Spacer(Modifier.height(8.dp))
                 }
                 if (mod.jars.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Symbol(NxIcon.FolderOpen, null, tint = NxInk.quiet.copy(alpha = 0.4f), modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(mod.jars.joinToString(", "), style = NxType.labelSmall, color = NxInk.quiet.copy(alpha = 0.5f))
+                        NxText(mod.jars.joinToString(", "), style = NxType.labelSmall, color = NxInk.quiet.copy(alpha = 0.5f))
                     }
                 }
                 if (hasConflicts) {
@@ -120,11 +119,11 @@ fun ModItemCard(
                     Row(Modifier.fillMaxWidth().clip(NxShapes.card).background(NxColor.status(Status.Error).copy(alpha = 0.08f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Symbol(NxIcon.Warning, null, tint = NxColor.status(Status.Error), modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(s.text("modConflictWarning", conflictingIds.joinToString(", ")), style = NxType.labelSmall, color = NxColor.status(Status.Error))
+                        NxText(s.text("modConflictWarning", conflictingIds.joinToString(", ")), style = NxType.labelSmall, color = NxColor.status(Status.Error))
                     }
                 } else if (mod.incompatibleIds.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(s.text("modIncompatibleHint", mod.incompatibleIds.joinToString(", ")), style = NxType.labelSmall, color = NxInk.quiet.copy(alpha = 0.4f))
+                    NxText(s.text("modIncompatibleHint", mod.incompatibleIds.joinToString(", ")), style = NxType.labelSmall, color = NxInk.quiet.copy(alpha = 0.4f))
                 }
             }
         }

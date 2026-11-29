@@ -9,12 +9,16 @@ import hivens.ui.nx.NxDialog
 import hivens.ui.nx.NxSectionHeader
 import hivens.ui.nx.NxSliderTrack
 import hivens.ui.nx.NxSwitch
+import hivens.ui.nx.NxChoiceChip
+import hivens.ui.nx.NxField
+import hivens.ui.nx.NxRadio
+import hivens.ui.nx.NxTabRow
+import hivens.ui.nx.NxText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +31,6 @@ import hivens.ui.icons.Symbol
 import hivens.ui.press.IconButton
 import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
-import hivens.ui.press.pressCursor
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.LocalMonoFamily
@@ -97,13 +100,13 @@ fun JvmArgsBuilderDialog(
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(
+                        NxText(
                             s.text("jvmTitle"),
                             color = NxInk.main,
                             fontWeight = FontWeight.Bold,
                             style = NxType.titleMedium,
                         )
-                        Text(
+                        NxText(
                             s.text("jvmSubtitle"),
                             color = NxInk.quiet,
                             style = NxType.bodySmall,
@@ -128,24 +131,12 @@ fun JvmArgsBuilderDialog(
                 NxDivider(color = NxInk.line)
 
                 // ── Tab row ────────────────────────────────────────────
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = selectedTabIdx,
-                    edgePadding = 16.dp,
-                    containerColor = Color.Transparent,
-                    contentColor = NxColor.lead(),
-                ) {
-                    tabs.forEachIndexed { idx, (label, icon) ->
-                        Tab(
-                            selected = selectedTabIdx == idx,
-                            onClick = { selectedTabIdx = idx },
-                            modifier = Modifier.pressCursor(),
-                            text = { Text(label, style = NxType.titleSmall) },
-                            icon = { Symbol(icon, null, modifier = Modifier.size(18.dp)) },
-                            selectedContentColor = NxColor.lead(),
-                            unselectedContentColor = NxInk.quiet,
-                        )
-                    }
-                }
+                NxTabRow(
+                    tabs     = tabs.map { it.first },
+                    selected = selectedTabIdx,
+                    onSelect = { selectedTabIdx = it },
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
 
                 // ── Tab content (scrollable) ───────────────────────────
                 Box(
@@ -177,7 +168,7 @@ fun JvmArgsBuilderDialog(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(s.text("jvmCancel"), color = NxInk.quiet)
+                        NxText(s.text("jvmCancel"), color = NxInk.quiet)
                     }
                     Spacer(Modifier.width(8.dp))
                     NxButton(
@@ -204,7 +195,7 @@ private fun PresetPickerRow(
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        Text(
+        NxText(
             s.text("jvmPresetsHeader"),
             color = NxInk.quiet,
             style = NxType.labelMedium,
@@ -214,15 +205,10 @@ private fun PresetPickerRow(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JvmArgsPresets.all.forEach { preset ->
                 val isSelected = preset.id == selectedId
-                FilterChip(
+                NxChoiceChip(
+                    label    = preset.displayName.substringBefore(" ("),
                     selected = isSelected,
-                    onClick = { onSelected(preset) },
-                    modifier = Modifier.pressCursor(),
-                    label = { Text(preset.displayName.substringBefore(" ("), style = NxType.labelMedium) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = NxColor.wash(NxColor.lead(), 0.2f),
-                        selectedLabelColor = NxColor.lead(),
-                    ),
+                    onToggle = { onSelected(preset) },
                 )
             }
         }
@@ -230,7 +216,7 @@ private fun PresetPickerRow(
         val selectedPreset = JvmArgsPresets.all.firstOrNull { it.id == selectedId }
         if (selectedPreset != null) {
             Spacer(Modifier.height(8.dp))
-            Text(
+            NxText(
                 selectedPreset.description,
                 color = NxInk.quiet,
                 style = NxType.bodySmall,
@@ -286,15 +272,11 @@ private fun GcOption(label: String, hint: String, selected: Boolean, onClick: ()
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = selected, onClick = onClick, modifier = Modifier.pressCursor(),
-                    colors = RadioButtonDefaults.colors(
-                        selectedColor = NxColor.lead(),
-                        unselectedColor = NxInk.quiet,
-                    ))
-                Spacer(Modifier.width(8.dp))
+                NxRadio(selected = selected)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(label, color = NxInk.main, fontWeight = FontWeight.Bold)
-                    Text(hint, color = NxInk.quiet,
+                    NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold)
+                    NxText(hint, color = NxInk.quiet,
                         style = NxType.bodySmall)
                 }
             }
@@ -311,7 +293,7 @@ private fun GcTuningTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit)
         GcChoice.G1 -> G1TuningPanel(config.g1) { onChange(config.copy(g1 = it)) }
         GcChoice.Z -> ZgcTuningPanel(config.zgc) { onChange(config.copy(zgc = it)) }
         GcChoice.Shenandoah -> ShenandoahTuningPanel(config.shenandoah) { onChange(config.copy(shenandoah = it)) }
-        GcChoice.Parallel, GcChoice.Serial -> Text(
+        GcChoice.Parallel, GcChoice.Serial -> NxText(
             s.text("jvmTuningNotApplicable", "${config.gc.name}GC"),
             color = NxInk.quiet,
             style = NxType.bodyMedium,
@@ -401,7 +383,7 @@ private fun CdsTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
     val s = nexiraStrings()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NxSectionHeader(s.text("jvmCdsHeader"))
-        Text(
+        NxText(
             s.text("jvmCdsIntro"),
             color = NxInk.quiet,
             style = NxType.bodySmall,
@@ -422,14 +404,11 @@ private fun CdsTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
 
         if (config.cds.mode in listOf(CdsConfig.Mode.ArchiveAtExit, CdsConfig.Mode.UseArchive)) {
             Spacer(Modifier.height(4.dp))
-            OutlinedTextField(
+            LabelledField(
+                label = s.text("jvmCdsArchivePathLabel"),
                 value = config.cds.archivePath ?: "",
-                onValueChange = { onChange(config.copy(cds = config.cds.copy(archivePath = it.ifBlank { null }))) },
-                label = { Text(s.text("jvmCdsArchivePathLabel")) },
-                placeholder = { Text("/path/to/aura.jsa") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                placeholder = "/path/to/aura.jsa",
+            ) { onChange(config.copy(cds = config.cds.copy(archivePath = it.ifBlank { null }))) }
         }
     }
 }
@@ -510,7 +489,7 @@ private fun JfrTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
     val s = nexiraStrings()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NxSectionHeader(s.text("jvmJfrHeader"))
-        Text(
+        NxText(
             s.text("jvmJfrIntro"),
             color = NxInk.quiet,
             style = NxType.bodySmall,
@@ -541,14 +520,11 @@ private fun JfrTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
                     onChange(config.copy(jfr = config.jfr.copy(settings = preset)))
                 }
             }
-            OutlinedTextField(
+            LabelledField(
+                label = s.text("jvmJfrOutputPathLabel"),
                 value = config.jfr.outputPath ?: "",
-                onValueChange = { onChange(config.copy(jfr = config.jfr.copy(outputPath = it.ifBlank { null }))) },
-                label = { Text(s.text("jvmJfrOutputPathLabel")) },
-                placeholder = { Text("/path/to/recording.jfr") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                placeholder = "/path/to/recording.jfr",
+            ) { onChange(config.copy(jfr = config.jfr.copy(outputPath = it.ifBlank { null }))) }
         }
     }
 }
@@ -561,21 +537,21 @@ private fun CustomTabContent(config: JvmConfig, onChange: (JvmConfig) -> Unit) {
     var text by remember(config.custom) { mutableStateOf(config.custom.joinToString(" ")) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NxSectionHeader(s.text("jvmCustomHeader"))
-        Text(
+        NxText(
             s.text("jvmCustomIntro"),
             color = NxInk.quiet,
             style = NxType.bodySmall,
         )
-        OutlinedTextField(
+        LabelledField(
+            label = s.text("jvmCustomLabel"),
             value = text,
-            onValueChange = {
-                text = it
-                onChange(config.copy(custom = it.trim().split(Regex("\\s+")).filter { tok -> tok.isNotBlank() }))
-            },
-            label = { Text(s.text("jvmCustomLabel")) },
-            placeholder = { Text("-Daura.weird.flag=42 -XX:+SomeNewThing") },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
-        )
+            placeholder = "-Daura.weird.flag=42 -XX:+SomeNewThing",
+            singleLine = false,
+            fieldModifier = Modifier.heightIn(min = 80.dp),
+        ) {
+            text = it
+            onChange(config.copy(custom = it.trim().split(Regex("\\s+")).filter { tok -> tok.isNotBlank() }))
+        }
     }
 }
 
@@ -594,7 +570,7 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
             Symbol(NxIcon.Code, null, tint = NxColor.lead(),
                 modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(s.text("jvmPreviewFlagsCount", args.size),
+            NxText(s.text("jvmPreviewFlagsCount", args.size),
                 color = NxInk.quiet,
                 style = NxType.labelMedium,
                 fontWeight = FontWeight.Bold)
@@ -612,7 +588,7 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
                     .verticalScroll(rememberScrollState())
                     .padding(12.dp)
             ) {
-                Text(
+                NxText(
                     args.joinToString(" "),
                     color = NxInk.main,
                     fontFamily = LocalMonoFamily.current,
@@ -637,9 +613,9 @@ private fun SliderField(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = NxInk.main, fontWeight = FontWeight.Bold,
+            NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            Text(display, color = NxColor.lead(), fontFamily = LocalMonoFamily.current)
+            NxText(display, color = NxColor.lead(), fontFamily = LocalMonoFamily.current)
         }
         NxSliderTrack(
             value = value,
@@ -647,7 +623,7 @@ private fun SliderField(
             onValueChange = { onChange(snapToSteps(it, valueRange, steps)) },
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(hint, color = NxInk.quiet,
+        NxText(hint, color = NxInk.quiet,
             style = NxType.bodySmall)
     }
 }
@@ -659,8 +635,8 @@ private fun ToggleField(label: String, hint: String, checked: Boolean, onChange:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = NxInk.main, fontWeight = FontWeight.Bold)
-            Text(hint, color = NxInk.quiet,
+            NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold)
+            NxText(hint, color = NxInk.quiet,
                 style = NxType.bodySmall)
         }
         NxSwitch(checked = checked, onCheckedChange = onChange)
@@ -677,18 +653,19 @@ private fun IntInput(
 ) {
     var text by remember(value) { mutableStateOf(value?.toString() ?: "") }
     Column {
-        Text(label, color = NxInk.main, fontWeight = FontWeight.Bold)
-        OutlinedTextField(
+        NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        NxField(
             value = text,
             onValueChange = {
                 text = it.filter { c -> c.isDigit() }
                 onChange(text.toIntOrNull())
             },
-            placeholder = { Text(placeholder) },
-            singleLine = true,
+            placeholder = placeholder,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(hint, color = NxInk.quiet,
+        Spacer(Modifier.height(4.dp))
+        NxText(hint, color = NxInk.quiet,
             style = NxType.bodySmall)
     }
 }
@@ -698,4 +675,26 @@ private fun snapToSteps(x: Float, range: ClosedFloatingPointRange<Float>, steps:
     if (steps <= 0) return x
     val gap = (range.endInclusive - range.start) / (steps + 1)
     return range.start + Math.round((x - range.start) / gap) * gap
+}
+
+/** A field with what it is for above it, in the label role. */
+@Composable
+private fun LabelledField(
+    label: String,
+    value: String,
+    placeholder: String,
+    singleLine: Boolean = true,
+    fieldModifier: Modifier = Modifier,
+    onValueChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        NxText(label, color = NxInk.quiet, style = NxType.labelMedium)
+        NxField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
+            singleLine = singleLine,
+            modifier = Modifier.fillMaxWidth().then(fieldModifier),
+        )
+    }
 }

@@ -9,7 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
@@ -59,6 +64,10 @@ fun NxField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     textStyle: TextStyle? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    /** Hides every letter as it is typed, for a password: single line, and nothing of it is shown or copied. */
+    secure: Boolean = false,
 ) {
     NxSurface(
         kind     = SurfaceKind.Field,
@@ -67,25 +76,45 @@ fun NxField(
     ) {
         // Inside the surface, so the ink is the one that reads on the field itself.
         val ts = textStyle ?: NxType.bodySmall.copy(color = NxInk.main)
-        NxBasicTextField(
-            value         = value,
-            onValueChange = onValueChange,
-            singleLine    = singleLine,
-            textStyle     = ts,
-            cursorBrush   = SolidColor(NxColor.lead()),
-            modifier      = Modifier.fillMaxWidth(),
-            // The inset is inside the field, not around it. Around it, a press on the
-            // field's own edge landed on nothing, and to the shell it was a press
-            // outside the field, which let go of the caret.
-            decorationBox = { inner ->
-                Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                    if (value.isEmpty()) {
-                        NxText(placeholder, style = ts.copy(color = NxInk.quiet))
-                    }
-                    inner()
+        // The inset is inside the field, not around it. Around it, a press on the
+        // field's own edge landed on nothing, and to the shell it was a press
+        // outside the field, which let go of the caret.
+        val decoration: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+            Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                if (value.isEmpty()) {
+                    NxText(placeholder, style = ts.copy(color = NxInk.quiet))
                 }
-            },
-        )
+                inner()
+            }
+        }
+        if (secure) {
+            val field = rememberFieldState(value, onValueChange)
+            BasicSecureTextField(
+                state               = field.text,
+                modifier            = Modifier.fillMaxWidth(),
+                inputTransformation = field.input,
+                textStyle           = ts,
+                keyboardOptions     = keyboardOptions,
+                onKeyboardAction    = onKeyboardAction,
+                // Every letter stays hidden as it is typed, on every platform. Left to its default the field may
+                // show the last one for a moment, wherever the framework or the system's setting allows it.
+                textObfuscationMode = TextObfuscationMode.Hidden,
+                cursorBrush         = SolidColor(NxColor.lead()),
+                decorator           = TextFieldDecorator { inner -> decoration(inner) },
+            )
+        } else {
+            NxBasicTextField(
+                value            = value,
+                onValueChange    = onValueChange,
+                singleLine       = singleLine,
+                textStyle        = ts,
+                keyboardOptions  = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                cursorBrush      = SolidColor(NxColor.lead()),
+                modifier         = Modifier.fillMaxWidth(),
+                decorationBox    = decoration,
+            )
+        }
     }
 }
 
