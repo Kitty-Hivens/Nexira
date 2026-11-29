@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -375,7 +375,7 @@ internal fun SearchField(
 @Composable
 internal fun BrowseLoading() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
+        NxSpinner(
             color       = NxColor.wash(NxColor.lead(), 0.55f),
             strokeWidth = 2.dp,
             modifier    = Modifier.size(28.dp),

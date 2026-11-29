@@ -1,5 +1,6 @@
 package hivens.ui.widgets.wardrobe
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.Canvas
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -439,7 +439,7 @@ private fun Wardrobe(session: SessionView) {
                         }
                     }
                     if (busy) {
-                        CircularProgressIndicator(
+                        NxSpinner(
                             color = NxColor.lead(),
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(18.dp),

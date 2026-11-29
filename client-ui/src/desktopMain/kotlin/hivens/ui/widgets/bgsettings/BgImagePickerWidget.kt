@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -106,7 +106,7 @@ fun BgImagePickerWidget() {
                 },
             )
             if (optimizing != null) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = NxColor.lead())
+                NxSpinner(Modifier.size(18.dp), strokeWidth = 2.dp, color = NxColor.lead())
                 NxIconButton(
                     NxIcon.Close, s.text("backgroundCancelOptimize"),
                     onClick = { optimizer.cancel() },

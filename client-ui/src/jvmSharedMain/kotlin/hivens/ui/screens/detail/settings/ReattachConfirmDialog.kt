@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -114,7 +114,7 @@ internal fun ReattachConfirmDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NxColor.lead())
+                            NxSpinner(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NxColor.lead())
                             NxText(s.text("packSettingsReattachComparing"), style = NxType.bodyMedium)
                         }
                         current is ReattachPreviewView.Failed -> NxText(

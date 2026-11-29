@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -27,7 +28,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -283,9 +283,9 @@ internal fun BuildsTable(
             totalCount = builds.size,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         )
-        HorizontalDivider(color = NxInk.line)
+        NxDivider(color = NxInk.line)
         HeaderRow(columns, nameWidth, count)
-        HorizontalDivider(color = NxInk.line)
+        NxDivider(color = NxInk.line)
         if (shown.isEmpty()) {
             // Filtered to nothing, which is not the same as a project with no
             // builds and must not read like one.
@@ -315,7 +315,7 @@ internal fun BuildsTable(
                         action = rowAction,
                     )
                     if (expanded == b.id) FilesRow(b, s)
-                    HorizontalDivider(color = NxColor.wash(NxInk.line, 0.5f))
+                    NxDivider(color = NxColor.wash(NxInk.line, 0.5f))
                 }
             }
             NxVerticalScrollbar(

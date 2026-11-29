@@ -1,5 +1,6 @@
 package hivens.ui.activity
 
+import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -329,7 +329,7 @@ internal fun Pill(
             // The break between what this is about and what can be done to it.
             // Without it the row reads as one undifferentiated strip.
             if (props.showActions && activity.actions.isNotEmpty()) {
-                VerticalDivider(Modifier.height(26.dp), color = NxInk.line)
+                NxVerticalDivider(Modifier.height(26.dp), color = NxInk.line)
                 Spacer(Modifier.width(2.dp))
             }
             if (props.showActions) {

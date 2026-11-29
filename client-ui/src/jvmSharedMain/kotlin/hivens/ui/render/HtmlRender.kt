@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -436,7 +436,7 @@ private fun ColumnScope.block(
                 // A rule under the top two levels. Bold alone does not separate a
                 // section from the paragraph above it once a description runs long
                 // enough to have sections at all.
-                if (ruled) HorizontalDivider(
+                if (ruled) NxDivider(
                     color = NxInk.line,
                     modifier = Modifier.padding(top = 5.dp),
                 )
@@ -508,7 +508,7 @@ private fun ColumnScope.block(
                 )
             }
         }
-        "hr" -> HorizontalDivider(
+        "hr" -> NxDivider(
             color = NxInk.line,
             modifier = Modifier.padding(vertical = 6.dp),
         )
@@ -583,7 +583,7 @@ private fun TableBlock(el: Element, ctx: InlineCtx, onLink: (String) -> Unit, de
                 ) {
                     cells.forEach { cell -> TableCell(cell, header, ctx, onLink, depth) }
                 }
-                if (rowIdx < rows.size - 1) HorizontalDivider(color = line)
+                if (rowIdx < rows.size - 1) NxDivider(color = line)
             }
         }
     }

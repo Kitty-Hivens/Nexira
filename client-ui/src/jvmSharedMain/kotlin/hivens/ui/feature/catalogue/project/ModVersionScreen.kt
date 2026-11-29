@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -145,7 +145,7 @@ internal fun ModVersionBody(
                     verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
                 ) {
                     BuildHeader(v, project)
-                    HorizontalDivider(color = NxColor.wash(NxInk.line, 0.25f))
+                    NxDivider(color = NxColor.wash(NxInk.line, 0.25f))
                     Compatibility(v, project)
                     Dependencies(build.dependencies, project.packId)
                     Changes(v)

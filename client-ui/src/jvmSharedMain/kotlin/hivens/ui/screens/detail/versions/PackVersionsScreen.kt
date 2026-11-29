@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -365,7 +365,7 @@ private fun BuildListPane(
             }
         }
         builds == null -> Box(modifier, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+            NxSpinner(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
         }
         else -> {
             val runs = remember(builds) { groupRebuildRuns(builds) }
@@ -580,7 +580,7 @@ private fun BuildDetailPane(
         when {
             isInstalled -> Unit
             preview == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             }
             preview is UpdateCheck.Available -> {
                 val p = preview as UpdateCheck.Available
@@ -691,7 +691,7 @@ private fun DiffSection(
                 }
             }
             when (val result = diff) {
-                null -> CircularProgressIndicator(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                null -> NxSpinner(color = NxColor.wash(NxColor.lead(), 0.5f), strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 else -> result.fold(
                     onSuccess = { (computed, enriched) -> DiffBody(computed, enriched, icons) },
                     onFailure = {

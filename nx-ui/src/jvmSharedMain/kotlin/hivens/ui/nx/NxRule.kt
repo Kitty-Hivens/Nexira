@@ -1,8 +1,10 @@
 package hivens.ui.nx
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +13,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import hivens.look.stroke.api.Stroke
 import hivens.look.stroke.api.drawStroke
+import hivens.ui.theme.NxInk
 
 /**
  * A rule across the width it is given, drawn by the stroke axis's divider in [color], which the
@@ -31,3 +34,20 @@ internal fun NxRule(color: Color, modifier: Modifier = Modifier) {
 
 /** The room a rule takes in a column, the height of Material's divider. */
 internal val RULE_HEIGHT = 1.dp
+
+/**
+ * A divider across the width it is given, in [color], drawn by the stroke axis's divider in the room of Material's: a
+ * line between rows of a list, under a header.
+ */
+@Composable
+fun NxDivider(modifier: Modifier = Modifier, color: Color = NxInk.line) = NxRule(color, modifier)
+
+/** A divider down the height it is given, the upright of [NxDivider]: between parts of a bar or a row. */
+@Composable
+fun NxVerticalDivider(modifier: Modifier = Modifier, color: Color = NxInk.line) {
+    val divider = Stroke.divider
+    Canvas(modifier.fillMaxHeight().width(RULE_HEIGHT)) {
+        val middle = RULE_HEIGHT.toPx() / 2
+        drawStroke(divider, Offset(middle, 0f), Offset(middle, size.height), SolidColor(color))
+    }
+}

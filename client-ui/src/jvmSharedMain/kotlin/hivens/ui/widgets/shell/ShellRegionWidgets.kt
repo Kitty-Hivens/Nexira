@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -181,7 +181,7 @@ private fun rememberEdgeInsets(): EdgeInsets {
 
 @Composable
 private fun RowScope.RegionDivider(show: Boolean) {
-    if (show) VerticalDivider(Modifier.fillMaxHeight(), color = NxInk.line)
+    if (show) NxVerticalDivider(Modifier.fillMaxHeight(), color = NxInk.line)
 }
 
 // Shown for a collapsed LEFT rail while editing: thin but visible, so its edit
@@ -741,7 +741,7 @@ private fun AppGlyph() {
  *  cluster, so the two read as distinct zones rather than one crowded row. */
 @Composable
 private fun BarDivider() {
-    VerticalDivider(
+    NxVerticalDivider(
         modifier = Modifier.height(18.dp).padding(horizontal = 4.dp),
         color = NxInk.line,
     )

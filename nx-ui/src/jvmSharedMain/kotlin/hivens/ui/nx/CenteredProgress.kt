@@ -3,7 +3,6 @@ package hivens.ui.nx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +20,7 @@ import hivens.ui.theme.Previewed
 @Composable
 fun CenteredProgress(modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
+        NxSpinner(
             color       = NxColor.lead().copy(alpha = 0.6f),
             strokeWidth = 2.dp,
             modifier    = Modifier.size(28.dp),

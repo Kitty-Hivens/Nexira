@@ -1,5 +1,7 @@
 package hivens.ui.screens.versions
 
+import hivens.ui.nx.NxDivider
+import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -31,8 +33,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -200,7 +200,7 @@ fun VersionPickerWindow(
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Header(title, packName, packIcon, onDismiss)
-                    HorizontalDivider(color = NxInk.line)
+                    NxDivider(color = NxInk.line)
                     VersionBrowser(
                         versions = versions,
                         loading = loading,
@@ -292,7 +292,7 @@ fun VersionBrowser(
         } else {
             Column(Modifier.fillMaxSize()) {
                 rail(Modifier.fillMaxWidth().weight(1f))
-                HorizontalDivider(color = NxInk.line)
+                NxDivider(color = NxInk.line)
                 DetailPane(selected, Modifier.fillMaxWidth().weight(1f), detailAction)
             }
         }
@@ -559,7 +559,7 @@ private fun DetailPane(
                 }
             }
         }
-        HorizontalDivider(color = NxInk.line)
+        NxDivider(color = NxInk.line)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val scroll = rememberScrollState()
             val notes = v.changelog?.takeIf { it.isNotBlank() }
@@ -584,7 +584,7 @@ private fun DetailPane(
         // A host with no footer of its own puts its action here, under the notes
         // it belongs to, rather than somewhere the reader has to look away to.
         if (action != null) {
-            HorizontalDivider(color = NxInk.line)
+            NxDivider(color = NxInk.line)
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) { action(v) }
         }
     }
@@ -601,7 +601,7 @@ private fun Footer(
     onDismiss: () -> Unit,
 ) {
     val s = nexiraStrings()
-    HorizontalDivider(color = NxInk.line)
+    NxDivider(color = NxInk.line)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -628,7 +628,7 @@ private fun Footer(
             compact = true,
         )
         if (busyThis) {
-            CircularProgressIndicator(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
         }
         // ONE action, and its label states the outcome including direction. The
         // build already on disk is not somewhere to go: the row says "current"

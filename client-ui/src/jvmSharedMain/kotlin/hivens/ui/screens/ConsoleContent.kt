@@ -1,5 +1,7 @@
 package hivens.ui.screens
 
+import hivens.ui.nx.NxVerticalDivider
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.currentTextStyle
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -28,10 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -627,7 +627,7 @@ internal fun ConsoleContent(
             canClear      = isLive,
         )
 
-        HorizontalDivider(thickness = 1.dp, color = NxColor.wash(NxInk.line, 0.4f))
+        NxDivider(color = NxColor.wash(NxInk.line, 0.4f))
 
         // ── Log area ────────────────────────────────────────────────────────
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -734,7 +734,7 @@ internal fun ConsoleContent(
         }
 
         // ── Footer: search prompt + status ─────────────────────────────────
-        HorizontalDivider(thickness = 1.dp, color = NxColor.wash(NxInk.line, 0.4f))
+        NxDivider(color = NxColor.wash(NxInk.line, 0.4f))
 
         if (searchOpen) {
             SearchPrompt(
@@ -901,7 +901,7 @@ private fun Toolbar(
             SeverityToggle("ERROR", filterError, NxColor.status(Status.Error),   errorCount, onFilterError)
 
             Spacer(Modifier.width(8.dp))
-            VerticalDivider(
+            NxVerticalDivider(
                 modifier = Modifier.height(20.dp).width(1.dp),
                 color    = NxColor.wash(NxInk.quiet, 0.3f),
             )
