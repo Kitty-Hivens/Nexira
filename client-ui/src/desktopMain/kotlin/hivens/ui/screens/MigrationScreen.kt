@@ -3,7 +3,6 @@ package hivens.ui.screens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.theme.LocalMonoFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -170,7 +169,7 @@ private fun ProgressContent(source: DataDirMigration.Source, state: UiState.InPr
             text = s.text("migrationCurrentFile", state.currentFile),
             style = NxType.bodySmall,
             color = NxInk.quiet,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
             textAlign = TextAlign.Center,
         )
     }
@@ -254,7 +253,7 @@ private fun PathRow(label: String, path: String) {
             text = path,
             style = NxType.bodySmall,
             color = NxInk.main,
-            fontFamily = LocalMonoFamily.current,
+            fontFamily = NxType.mono,
         )
     }
 }

@@ -51,7 +51,6 @@ import hivens.ui.nx.NxPopoverPanel
 import hivens.ui.nx.NxSlider
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxMedia
@@ -256,7 +255,7 @@ internal fun ColumnPlayerCard(
                             },
                             style      = NxType.labelSmall,
                             color      = NxInk.quiet,
-                            fontFamily = LocalMonoFamily.current,
+                            fontFamily = NxType.mono,
                             maxLines   = 1,
                             softWrap   = false,
                         )

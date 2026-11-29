@@ -4,7 +4,6 @@ import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.press.clickable
-import hivens.ui.theme.LocalMonoFamily
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -173,7 +172,7 @@ internal fun HexField(
                     singleLine    = true,
                     textStyle     = NxType.bodyMedium.copy(
                         color      = NxInk.main,
-                        fontFamily = LocalMonoFamily.current,
+                        fontFamily = NxType.mono,
                     ),
                     cursorBrush   = SolidColor(NxColor.lead()),
                     modifier      = Modifier.fillMaxWidth(),

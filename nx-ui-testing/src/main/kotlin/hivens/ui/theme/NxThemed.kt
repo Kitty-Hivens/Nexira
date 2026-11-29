@@ -34,4 +34,4 @@ fun NxThemed(
 
 @Composable
 private fun Bridged(interfaceText: String?, content: @Composable () -> Unit) =
-    if (interfaceText == null) NxTheme(content = content) else NxTheme(interfaceText = interfaceText, content = content)
+    if (interfaceText == null) content() else ProvideInterfaceText(interfaceText, content)

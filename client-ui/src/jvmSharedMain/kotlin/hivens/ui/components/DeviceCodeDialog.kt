@@ -5,7 +5,7 @@ import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.selection.SelectionContainer
+import hivens.ui.nx.NxSelectable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +28,6 @@ import hivens.ui.puppet.PuppetField
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -83,10 +82,10 @@ fun DeviceCodeDialog(
 
                 // Selectable so the code can be highlighted + copied by hand, not
                 // only via the copy button.
-                SelectionContainer {
+                NxSelectable {
                     NxText(
                         userCode,
-                        fontFamily = LocalMonoFamily.current,
+                        fontFamily = NxType.mono,
                         fontSize = 26.sp,
                         letterSpacing = 4.sp,
                         textAlign = TextAlign.Center,

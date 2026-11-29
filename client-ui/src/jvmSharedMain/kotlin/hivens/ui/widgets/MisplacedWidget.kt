@@ -22,7 +22,6 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
@@ -125,7 +124,7 @@ fun MisplacedWidgetPlaceholder(descriptor: WidgetDescriptor, missing: List<Strin
                     text = missing.joinToString(", "),
                     style = NxType.labelSmall,
                     color = NxInk.quiet,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                 )
             }
         }

@@ -1,6 +1,5 @@
 package hivens.ui.nx
 
-import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -102,7 +101,7 @@ class PointerMenuTest {
         val area = FocusRequester()
         Scene {
             Box(Modifier.offset(50.dp, 40.dp)) {
-                ContextMenuArea({ listOf(ContextMenuItem("Act") { ran++ }) }) {
+                NxContextMenuArea({ listOf(ContextMenuItem("Act") { ran++ }) }) {
                     Box(Modifier.size(200.dp).focusRequester(area).onFocusChanged { focused = it.isFocused }.focusable())
                 }
             }
@@ -126,7 +125,7 @@ class PointerMenuTest {
         var ran = 0
         var items by mutableStateOf(emptyList<ContextMenuItem>())
         Scene {
-            ContextMenuArea({ items }) { Box(Modifier.size(300.dp)) }
+            NxContextMenuArea({ items }) { Box(Modifier.size(300.dp)) }
         }.use { scene ->
             scene.settle()
             scene.rightClick(Offset(40f, 40f))

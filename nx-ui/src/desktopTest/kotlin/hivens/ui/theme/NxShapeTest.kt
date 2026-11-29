@@ -2,8 +2,6 @@ package hivens.ui.theme
 
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -20,24 +18,34 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The bridge fills Material's corners from the shape axis's roles, so a raw Material component and a
- * call site still reading `MaterialTheme.shapes` round as nx-ui rounded them before the axis: 4, 8, 12,
- * 16 and 24 under nx. A role answered in another family than corners leaves its slot at the base
- * answer, and the answers are made once.
+ * The kit's corners from the shape axis's roles, read where they are drawn: under nx, 4, 8, 12, 16
+ * and 24, as nx-ui rounded them before the axis. A role answered in another family than corners reads
+ * as the base answer, and the answers are made once.
  */
 class NxShapeTest {
 
+    /** The kit's five roles as they read where [answers] is the look. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun roles(answers: ShapeAnswers): List<Any> {
+        val seen = ArrayList<Any>()
+        val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
+            CompositionLocalProvider(Shape.local provides answers) {
+                seen.addAll(listOf(NxShapes.tooltip, NxShapes.control, NxShapes.card, NxShapes.sheet, NxShapes.dialog))
+            }
+        }
+        try {
+            scene.render(0L)
+        } finally {
+            scene.close()
+        }
+        return seen
+    }
+
     @Test
-    fun `under nx, Material's corners are the ones nx-ui set before the shape axis`() {
+    fun `under nx, the kit's corners are the ones nx-ui set before the shape axis`() {
         assertEquals(
-            Shapes(
-                extraSmall = RoundedCornerShape(4.dp),
-                small = RoundedCornerShape(8.dp),
-                medium = RoundedCornerShape(12.dp),
-                large = RoundedCornerShape(16.dp),
-                extraLarge = RoundedCornerShape(24.dp),
-            ),
-            materialShapes(nxShapeAnswers()),
+            listOf(RoundedCornerShape(4.dp), RoundedCornerShape(8.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp), RoundedCornerShape(24.dp)),
+            roles(nxShapeAnswers()),
         )
     }
 
@@ -50,12 +58,12 @@ class NxShapeTest {
             sheet = RoundedCornerShape(7.dp)
             dialog = CutCornerShape(9.dp)
         }
-        val shapes = materialShapes(answers)
-        assertSame(answers.tooltip, shapes.extraSmall)
-        assertSame(answers.control, shapes.small)
-        assertSame(answers.card, shapes.medium)
-        assertSame(answers.sheet, shapes.large)
-        assertSame(answers.dialog, shapes.extraLarge)
+        val shapes = roles(answers)
+        assertSame(answers.tooltip, shapes[0])
+        assertSame(answers.control, shapes[1])
+        assertSame(answers.card, shapes[2])
+        assertSame(answers.sheet, shapes[3])
+        assertSame(answers.dialog, shapes[4])
     }
 
     @Test
@@ -64,10 +72,10 @@ class NxShapeTest {
             card = PolygonShape(points = 6, innerRadius = 1f, rounding = 0f, smoothing = 0f)
             dialog = RectangleShape
         }
-        val shapes = materialShapes(answers)
-        assertSame(ShapeAnswers.BASE.card, shapes.medium)
-        assertSame(ShapeAnswers.BASE.dialog, shapes.extraLarge)
-        assertSame(ShapeAnswers.BASE.control, shapes.small)
+        val shapes = roles(answers)
+        assertSame(ShapeAnswers.BASE.card, shapes[2])
+        assertSame(ShapeAnswers.BASE.dialog, shapes[4])
+        assertSame(ShapeAnswers.BASE.control, shapes[1])
     }
 
     @Test
@@ -78,7 +86,7 @@ class NxShapeTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
-    fun `a component drawn in an nx theme reads nx's corners, and the bridge follows the look around it`() {
+    fun `a component drawn in an nx theme reads nx's corners, and the kit follows the look around it`() {
         val seen = LinkedHashMap<String, Any?>()
         val own = ShapeAnswers.build { card = RoundedCornerShape(3.dp) }
         val scene = ImageComposeScene(width = 8, height = 8, density = Density(1f)) {
@@ -88,9 +96,7 @@ class NxShapeTest {
                 seen["medium"] = NxShapes.card
             }
             CompositionLocalProvider(Shape.local provides own) {
-                NxTheme {
-                    seen["bridged"] = NxShapes.card
-                }
+                seen["bridged"] = NxShapes.card
             }
             seen["outside"] = Shape.card
         }

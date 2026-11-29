@@ -35,7 +35,6 @@ import hivens.ui.bootstrap.bootValues
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxTheme
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.widget.api.BootValues
 import hivens.widget.api.CompiledModule
@@ -100,7 +99,7 @@ class LookValuesTest {
         onEventThread {
             val scene = ImageComposeScene(64, 64, Density(1f)) {
                 shell.app.read(ShellLookValues.Look).Provide {
-                    NxTheme { drawn = NxInk.main to NxColor.page }
+                    run { drawn = NxInk.main to NxColor.page }
                 }
             }
             try {

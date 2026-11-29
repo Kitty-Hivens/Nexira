@@ -33,7 +33,6 @@ import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.OnFill
@@ -591,7 +590,7 @@ private fun ArgsPreviewBox(config: JvmConfig, javaMajor: Int?) {
                 NxText(
                     args.joinToString(" "),
                     color = NxInk.main,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                     style = NxType.bodySmall,
                 )
             }
@@ -615,7 +614,7 @@ private fun SliderField(
         Row(verticalAlignment = Alignment.CenterVertically) {
             NxText(label, color = NxInk.main, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            NxText(display, color = NxColor.lead(), fontFamily = LocalMonoFamily.current)
+            NxText(display, color = NxColor.lead(), fontFamily = NxType.mono)
         }
         NxSliderTrack(
             value = value,

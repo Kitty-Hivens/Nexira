@@ -26,7 +26,6 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.press.OutlinedButton
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.widget.api.SystemKeys
@@ -65,7 +64,7 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
                     color      = NxInk.main,
                     style      = NxType.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                     modifier   = Modifier.padding(start = 24.dp),
                 )
             }
@@ -83,7 +82,7 @@ internal fun InfoRow(icon: IconKey, label: String, value: String) {
                     color      = NxInk.main,
                     style      = NxType.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = LocalMonoFamily.current,
+                    fontFamily = NxType.mono,
                     textAlign  = TextAlign.End,
                     modifier   = Modifier.weight(1f),
                 )

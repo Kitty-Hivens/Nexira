@@ -11,5 +11,5 @@ import hivens.look.preview.api.PreviewLook
 @Composable
 internal fun Previewed(dark: Boolean = true, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     val preview = PreviewLook.found
-    if (preview == null) NxTheme(content = content) else preview.Provide(dark, reduceMotion) { NxTheme(content = content) }
+    if (preview == null) content() else preview.Provide(dark, reduceMotion, content)
 }

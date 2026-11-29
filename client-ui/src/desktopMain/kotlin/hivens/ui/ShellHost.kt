@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.theme.NxColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -32,7 +33,6 @@ import hivens.ui.host.OpenedWindows
 import hivens.ui.host.ownFrameAllowedBy
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.layout.DocumentStore
-import hivens.ui.theme.NxTheme
 import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.ThresholdOverlay
@@ -192,7 +192,7 @@ fun ApplicationScope.ShellHost(
         }
         bootLook.Provide {
             // Day or night for the boot screen, as the look answered it before the boot.
-            val bootDark = NxTheme.isDark
+            val bootDark = NxColor.dark
             // What shows where Skia has not drawn yet, until the shell's theme takes
             // over (see AppShell): the boot screen's own background, not white.
             LaunchedEffect(Unit) {

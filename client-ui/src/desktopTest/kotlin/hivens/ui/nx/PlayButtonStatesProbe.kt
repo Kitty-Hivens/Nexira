@@ -40,7 +40,6 @@ import hivens.ui.effects.pixelArtBackground
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.settle
-import hivens.ui.theme.NxTheme
 import hivens.ui.theme.NxThemed
 import hivens.ui.theme.decorativePair
 import org.jetbrains.skia.EncodedImageFormat
@@ -149,7 +148,7 @@ class PlayButtonStatesProbe {
 
     @Composable
     private fun inks(onSurface: Boolean): Inks {
-        val dark = NxTheme.isDark
+        val dark = NxColor.dark
         val plate = if (dark) Color(0xFF121318) else Color.White
         val onPlate = if (dark) Color.White else Color.Black
         return if (onSurface) {

@@ -40,7 +40,6 @@ import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
-import hivens.ui.theme.NxTheme
 import hivens.look.colour.api.Fill
 import hivens.look.colour.api.Ink
 import hivens.look.stroke.api.Stroke
@@ -304,7 +303,7 @@ private class PlayInks(
 
 @Composable
 private fun playInks(ground: PlayGround): PlayInks {
-    val dark = NxTheme.isDark
+    val dark = NxColor.dark
     return when (ground) {
         PlayGround.Media -> PlayInks(
             plate     = if (dark) DARK_INK else Color.White,

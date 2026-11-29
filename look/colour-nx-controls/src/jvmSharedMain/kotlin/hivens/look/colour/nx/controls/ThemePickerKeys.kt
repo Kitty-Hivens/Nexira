@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import hivens.i18n.api.strings
 import hivens.themes.api.ThemePreview
 import hivens.themes.api.ThemesApi
-import hivens.ui.theme.NxTheme
 import hivens.themes.api.Theme
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
@@ -45,6 +44,6 @@ internal fun Theme.label(): String =
 @Composable
 internal fun InTheme(theme: Theme, dark: Boolean, content: @Composable () -> Unit) {
     ThemePreview(theme, dark) {
-        NxTheme(content = content)
+        content()
     }
 }

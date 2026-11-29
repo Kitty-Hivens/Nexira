@@ -47,7 +47,6 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.theme.LocalMonoFamily
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
@@ -243,7 +242,7 @@ private fun CodeCells(code: String, hasError: Boolean, dimmed: Boolean) {
                     NxText(
                         text = if (filled) code[index].toString() else "",
                         style = NxType.headlineSmall.copy(
-                            fontFamily = LocalMonoFamily.current,
+                            fontFamily = NxType.mono,
                             textAlign = TextAlign.Center,
                             color = if (hasError) NxColor.status(Status.Error) else NxInk.main,
                         ),

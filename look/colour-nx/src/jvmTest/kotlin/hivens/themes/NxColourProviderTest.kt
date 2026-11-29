@@ -1,11 +1,8 @@
 package hivens.themes
 
+import hivens.ui.nx.NxSelectable
+import hivens.look.colour.api.currentInk
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -28,7 +25,6 @@ import hivens.ui.theme.ColorCategory
 import hivens.ui.theme.LocalPlane
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxTheme
 import hivens.ui.theme.Plane
 import hivens.themes.api.SchemeColours
 import hivens.widget.api.BootContext
@@ -163,19 +159,19 @@ class NxColourProviderTest {
                 fills.forEach { before["on $it"] = colours.on(it) }
                 (fills.filter { it.alpha == 1f } + colours.step(2)).forEach { before["line on $it"] = colours.line(it) }
 
-                // What nx-ui draws now, inside the bridge, over the provider's answers.
+                // What nx-ui draws now over the provider's answers, with nothing set around it.
                 val drawn = LinkedHashMap<String, Any>()
                 val scene = ImageComposeScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(Colour.local provides answers) {
-                        NxTheme {
+                        run {
                             drawn["main"] = NxInk.main
                             drawn["quiet"] = NxInk.quiet
                             drawn["off"] = NxInk.off
                             drawn["lead"] = NxColor.lead()
                             drawn["page"] = NxColor.page
-                            drawn["dark"] = NxTheme.isDark
+                            drawn["dark"] = NxColor.dark
                             drawn["floating"] = NxColor.floating
-                            drawn["partner"] = MaterialTheme.colorScheme.secondary
+                            drawn["partner"] = Colour.local.current.paintPartner
                             drawn["third"] = NxColor.third
                             drawn["palette"] = Paint.palette
                             drawn["inverse fill"] = Fill.inverse
@@ -227,25 +223,21 @@ class NxColourProviderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
-    fun `the bridge sets what NxTheme set from the scheme, for every theme that ships in either mode`() {
+    fun `with no bridge, text takes the main ink and a selection the lead, from the scheme, for every theme that ships in either mode`() {
         Themes.all.forEach { theme ->
             listOf(true, false).forEach { dark ->
                 val answers = NxColourProvider.open(context(manager = manager(ThemeSettings(theme = theme.id, dark = dark)))).answers.value
                 val colours = SchemeColours(theme.scheme(dark))
                 val before = LinkedHashMap<String, Any>()
-                before["colorScheme"] = schemeBefore(colours).toString()
                 before["content"] = colours.inkMain
                 before["selection"] = colours.lead to colours.lead.copy(alpha = 0.4f)
-                before["plane"] = Plane(0, colours.step(0), Backdrop.Page)
                 val drawn = LinkedHashMap<String, Any>()
                 val scene = ImageComposeScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(Colour.local provides answers) {
-                        NxTheme {
-                            drawn["colorScheme"] = MaterialTheme.colorScheme.toString()
-                            drawn["content"] = LocalContentColor.current
+                        drawn["content"] = currentInk()
+                        NxSelectable {
                             val selection = LocalTextSelectionColors.current
                             drawn["selection"] = selection.handleColor to selection.backgroundColor
-                            drawn["plane"] = LocalPlane.current as Any
                         }
                     }
                 }
@@ -256,56 +248,6 @@ class NxColourProviderTest {
                 }
                 assertEquals(before, drawn, "${theme.id}, dark $dark")
             }
-        }
-    }
-
-    /** Material's scheme as NxTheme cut it from the scheme before it read the colour axis. */
-    private fun schemeBefore(c: SchemeColours): ColorScheme {
-        val page = c.step(0)
-        val lead = c.lead
-        val second = c.scheme.colors.getOrElse(1) { lead }
-        val third = c.scheme.colors.getOrElse(2) { second }
-        val error = c.status(SchemeStatus.Error)
-        val ink = c.inkMain
-        val quiet = c.inkQuiet
-        return if (c.isDark) {
-            darkColorScheme(
-                primary = lead, onPrimary = c.on(lead),
-                primaryContainer = lerp(c.step(2), lead, 0.3f), onPrimaryContainer = ink,
-                secondary = second, onSecondary = c.on(second),
-                secondaryContainer = lerp(c.step(2), second, 0.3f), onSecondaryContainer = ink,
-                tertiary = third, onTertiary = c.on(third),
-                background = page, onBackground = ink,
-                surface = c.step(1), onSurface = ink,
-                surfaceVariant = c.step(2), onSurfaceVariant = quiet,
-                surfaceTint = lead,
-                inverseSurface = ink, inverseOnSurface = page,
-                error = error, onError = c.on(error),
-                outline = c.line(c.step(1)), outlineVariant = c.line(page),
-                scrim = page,
-                surfaceDim = page, surfaceBright = c.step(4),
-                surfaceContainerLowest = page, surfaceContainerLow = c.step(1),
-                surfaceContainer = c.step(2), surfaceContainerHigh = c.step(3), surfaceContainerHighest = c.step(4),
-            )
-        } else {
-            lightColorScheme(
-                primary = lead, onPrimary = c.on(lead),
-                primaryContainer = lerp(c.step(2), lead, 0.2f), onPrimaryContainer = ink,
-                secondary = second, onSecondary = c.on(second),
-                secondaryContainer = lerp(c.step(2), second, 0.2f), onSecondaryContainer = ink,
-                tertiary = third, onTertiary = c.on(third),
-                background = page, onBackground = ink,
-                surface = c.step(1), onSurface = ink,
-                surfaceVariant = c.step(2), onSurfaceVariant = quiet,
-                surfaceTint = lead,
-                inverseSurface = ink, inverseOnSurface = page,
-                error = error, onError = c.on(error),
-                outline = c.line(c.step(1)), outlineVariant = c.line(page),
-                scrim = ink,
-                surfaceDim = c.step(4), surfaceBright = page,
-                surfaceContainerLowest = page, surfaceContainerLow = c.step(1),
-                surfaceContainer = c.step(2), surfaceContainerHigh = c.step(3), surfaceContainerHighest = c.step(4),
-            )
         }
     }
 
