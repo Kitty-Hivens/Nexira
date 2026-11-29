@@ -230,11 +230,10 @@ val LocalWidgetStateHost: ProvidableCompositionLocal<WidgetStateHost> =
         error("LocalWidgetStateHost not provided: the host provides its WidgetStateHost at the composition root")
     }
 
-// Edit-mode slot reflow duration (ms). 0 = no animation (the production
-// default, since the only provider is the editor host). While editing, the host
-// supplies the panelSlide role's duration, so add / remove / resize reflow
-// animates in the editor only. Static is fine -- it changes only on the
-// edit-mode toggle.
+// Edit-mode slot reflow duration (ms). 0 = no animation, what anybody not
+// arranging has. While arranging, the arrangement supplies its own (see
+// Arrangement.motionMs), so add / remove / resize reflow animates for whoever
+// arranges only. Static is fine: it changes only when arranging starts or ends.
 val LocalSlotMotionMs: ProvidableCompositionLocal<Int> =
     staticCompositionLocalOf { 0 }
 
@@ -425,8 +424,8 @@ val LocalMapControls: ProvidableCompositionLocal<MapControls> = staticCompositio
 
 // Editor-only hook: SlotRenderer's placement branch reports its window bounds
 // here so a palette drop can land at the release point (converted to slot-local dp).
-// Default no-op; the editor host provides one that registers into the
-// DropTargetRegistry.
+// Default no-op; an editor's arrangement brings one that registers where its
+// drops are aimed (see Arrangement.reportSlot).
 //
 // Two rects, because a slot that scrolls has two answers. [visible] is what is on
 // screen, clipped to the viewport, and is what a pointer can be over. [content]

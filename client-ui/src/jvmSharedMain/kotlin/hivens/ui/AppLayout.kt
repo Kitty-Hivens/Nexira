@@ -13,8 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import hivens.ui.chrome.LocalWindowClass
 import hivens.ui.chrome.rememberWindowClass
-import hivens.ui.customization.CustomizationSettings
-import hivens.ui.editor.EditorSurfaceHost
 import hivens.ui.layout.DocumentStore
 import hivens.ui.host.CompositionWindows
 import hivens.ui.navigation.LauncherScreens
@@ -65,8 +63,6 @@ import hivens.pages.api.ScreenId
 fun AppLayout(
     /** The composition the window draws, by its name in the document. */
     composition: CompositionName,
-    customization: CustomizationSettings = CustomizationSettings(),
-    onCustomizationChanged: (CustomizationSettings) -> Unit = {},
 ) {
     val windowClass = rememberWindowClass()
     // The page shown and what shows one, as the pages module answers them, nothing where it is not brought in.
@@ -88,20 +84,10 @@ fun AppLayout(
     val config = document.compositions[composition]?.start ?: return
 
     // The config drawn and the windows the composition owns, put over the composition's
-    // level, which AppRoot made around everything it draws. Around the editor too, so a
-    // widget the palette draws reads the same answers as one on a surface. Everything
-    // else a widget reads here, the history and the session among it, the level makes
-    // for itself.
+    // level, which AppRoot made around everything it draws. Everything else a widget reads
+    // here, the history and the session among it, the level makes for itself. The editor
+    // is a resident of the composition, drawn by the config view with the rest.
     ProvideComposition(config) {
-    // The editor host wraps the WHOLE shell (rails included) so its decorators
-    // reach rail widgets; it puts its own chrome back over the content pane from
-    // what the centre region reports. The shell itself is the config's layout.
-    EditorSurfaceHost(
-        composition            = composition,
-        screen                 = shown?.screen,
-        customization          = customization,
-        onCustomizationChanged = onCustomizationChanged,
-    ) {
         // Links that point at a project the launcher can draw stop going out to a
         // browser from here down, and a project's tags open the catalogue. Provided
         // at the shell rather than per surface, so a markdown body, a page header and
@@ -120,7 +106,6 @@ fun AppLayout(
             )
         }
     }
-    } // end ProvideComposition
 }
 
 /**

@@ -15,8 +15,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -26,6 +24,7 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
 import hivens.ui.widgets.modules.widgetLabel
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetSurfaceRenderer
 import hivens.widget.api.MisplacedWidgetDecorator
@@ -50,7 +49,7 @@ val MisplacedWidget: MisplacedWidgetDecorator = { descriptor, instance, missing 
 
 @Composable
 private fun Misplaced(descriptor: WidgetDescriptor, instance: WidgetInstance, missing: List<String>) {
-    if (LocalEditMode.current !is EditModeState.On) return
+    if (!LocalArranging.current) return
     if (LocalScope.current?.hasSamples(missing) == true) {
         SampledWidget(descriptor, instance)
     } else {

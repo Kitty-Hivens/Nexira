@@ -1,10 +1,11 @@
 package hivens.widget.api
 
+import androidx.compose.ui.geometry.Offset
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Something a person did with a key, a button or the system's back that nothing focused in the window took and the
- * window's dismiss stack did not close anything with. What it means is not the window's business: whoever takes it from
+ * Something a person did with a key, a button or the system's back that nothing focused in the window took, nothing
+ * under the pointer took for a press, and the window's dismiss stack did not close anything with. What it means is not the window's business: whoever takes it from
  * [WindowInput] decides, an input widget mapping it to commands say.
  */
 sealed interface InputEvent {
@@ -26,8 +27,12 @@ sealed interface InputEvent {
         override val modal: Boolean = false,
     ) : InputEvent
 
-    /** A pointer button beyond the ones a pointer clicks with, pressed: `back` and `forward`, the thumb buttons. */
-    data class Button(val name: String, override val modal: Boolean = false) : InputEvent
+    /**
+     * A pointer button pressed, by its [name]: `back` and `forward`, the thumb buttons, wherever the pointer is, and
+     * `primary`, `secondary` and `middle`, a finger as `primary`, where nothing drawn under the pointer took the press.
+     * [at] is where the pointer was, in dp from the window's top left, null where the host does not know.
+     */
+    data class Button(val name: String, override val modal: Boolean = false, val at: Offset? = null) : InputEvent
 
     /** The system's back, a phone's gesture or button. */
     data class Back(override val modal: Boolean = false) : InputEvent

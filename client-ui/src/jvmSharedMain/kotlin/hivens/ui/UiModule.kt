@@ -7,7 +7,10 @@ import hivens.accounts.TwoFactorLaunchGate
 import hivens.config.Storage
 import hivens.core.activity.Activity
 import hivens.core.activity.ActivityRegistry
+import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
+import hivens.ui.customization.CustomizationManager
+import hivens.ui.customization.CustomizationStore
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.api.interfaces.ReadingLanguage
@@ -274,6 +277,16 @@ fun uiCoreModule(
     // start, off the boot path; see its KDoc for what it leaves alone.
     single(createdAtStart = true) {
         LogRetention(get<PlatformPaths>().logsDir).also { it.start(get()) }
+    }
+    // The person's customization, which the shells draw with and the editor changes.
+    // coerceInputValues is the half that matters: every field already has a default, so
+    // an unknown key was survivable while an unknown value was not. A release adding one
+    // variant to the rail's selection made an older build fail the whole record, fall
+    // back to the defaults and write those back on the next change. Coerced, one field
+    // takes its default.
+    single {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
+        CustomizationStore(CustomizationManager(get<Path>(), json, AtomicFiles::writeString), get<PreferenceWriter>()::write)
     }
     // One owner of console.json for the three surfaces that read it: the shell's
     // window, Settings > Console and the pack's Logs tab.
@@ -732,6 +745,10 @@ internal fun uiDataRegistry(
     declare(WindowKeys.Pointer) { null }
     // What the composition's backdrop publishes of what it shows.
     declare(BackdropKeys.Behind) { Backdrop.Page }
+    // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
+    // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
+    declare(CompositionKeys.Arrangement)
+    declare(ShellKeys.ContentPane)
     register(Sources.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
