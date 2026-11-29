@@ -93,9 +93,9 @@ internal fun dependsOn(compiled: List<CompiledModule>, jars: WidgetModules.Snaps
         ?: jars.dependsOn[moduleId]
         ?: emptySet()
 
-/** The names the module [moduleId] answers for: its id and the APIs it provides, where it is one of [compiled]. */
-internal fun offersOf(compiled: List<CompiledModule>, moduleId: String): Set<String> =
-    setOf(moduleId) + compiled.firstOrNull { it.id == moduleId }?.provides?.keys.orEmpty()
+/** The module that answers [name], by an API it provides or its id: one of [compiled] first, then a jar of [jars]. */
+internal fun providerOf(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, name: String): String? =
+    compiled.firstOrNull { name in it.provides || it.id == name }?.id ?: jars.graph.providerOf(name)
 
 /**
  * The modules the host brings in where the document names [named] and the jars switched on do not run without

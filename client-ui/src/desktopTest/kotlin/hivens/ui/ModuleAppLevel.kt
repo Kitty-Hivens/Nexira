@@ -3,18 +3,16 @@ package hivens.ui
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.DocumentCodec
 import hivens.config.Storage
-import hivens.ui.host.LauncherFiles
 import hivens.ui.host.LauncherHostAccess
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.modules.broughtIn
-import hivens.ui.host.HandedOver
 import hivens.ui.widgets.modules.HostTakenContributions
 import hivens.ui.widgets.modules.hostTakenWords
+import hivens.ui.widgets.modules.offerAsLauncher
 import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostFiles
 import hivens.widget.api.LevelServices
 import hivens.widget.api.LevelServicesHost
 import hivens.widget.api.SettingsStores
@@ -62,13 +60,9 @@ internal class ModuleAppLevel(
 
     private val taken = HostTakenContributions(modulesIn.ids, compiled, jars, scope) { id -> keys.moduleView(id) }
 
-    // What the host offers every module, as UiModule offers it.
-    private val keys: HostKeys = HostKeys(WidgetDataRegistry(), WidgetCommandRegistry(), ContributedServices().apply {
-        expose(TakenWords::class)
-        expose(BringIn::class)
-        handOver(HandedOver)
-        exposeFor(HostFiles::class) { moduleId -> LauncherFiles(dataDir, moduleId, { filesOf(moduleId) }) }
-        exposeFor(TakenContributions::class) { moduleId -> taken.forModule(moduleId, scope) }
+    // What the host offers every module and what each sees, as UiModule offers it.
+    private val keys: HostKeys = HostKeys(WidgetDataRegistry(), WidgetCommandRegistry(), ContributedServices().also { services ->
+        offerAsLauncher(services, compiled, { jars.value }, dataDir, takenFor = { moduleId -> taken.forModule(moduleId, scope) })
     }).also { keys ->
         moduleKeys(keys, broughtIn(named, compiled), compiled, jars = emptyList())
     }
@@ -99,6 +93,9 @@ internal class ModuleAppLevel(
         commands = keys.commands,
         access   = LauncherHostAccess,
     )
+
+    /** The app level's services as the module [moduleId] sees them. */
+    fun moduleView(moduleId: String): LevelServices = keys.moduleView(moduleId)
 
     /** What the app level answers for [key] now, failing where nothing does. */
     fun <T> value(key: SourceKey<T>): T = assertNotNull(app.current(key), "${key.id} has no answer at the app level")

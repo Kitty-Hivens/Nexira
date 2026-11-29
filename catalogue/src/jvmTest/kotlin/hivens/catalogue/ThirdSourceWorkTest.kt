@@ -54,6 +54,7 @@ import hivens.launcher.update.ReattachConfirmation
 import hivens.launcher.update.SnapshotRollback
 import hivens.test.testTransferEngine
 import hivens.widget.api.ContributedServices
+import hivens.widget.api.HostAccess
 import hivens.widget.api.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServices
@@ -315,6 +316,7 @@ class ThirdSourceWorkTest {
             exposeFor(TakenContributions::class) { handed }
         }
         private val appServices = services.host(engineServices, Dispatchers.Unconfined)
+        private val access = HostAccess()
 
         /** The catalogue module and the crate's, with the same rights as any module. */
         val app: WidgetScope = run {
@@ -322,11 +324,14 @@ class ThirdSourceWorkTest {
             val commands = WidgetCommandRegistry()
             assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
             assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CRATE_MODULE, CrateKeys(), sources, commands, services))
-            WidgetScope.app(sources, appServices, Dispatchers.Unconfined, commands).also { apps += it }
+            WidgetScope.app(sources, appServices, Dispatchers.Unconfined, commands, access = access).also { apps += it }
         }
 
+        /** The catalogue's shelf, reached the way the host reaches it: no widget reads a module's own services. */
+        val shelf: SourceShelf get() = assertNotNull(access.servicesOf(app)).get<SourceShelf>()
+
         /** Handed over as the host hands it: the work the catalogue holds for the id, if any. */
-        val works = SourceWorks { origin -> app.services.get<SourceShelf>().work(origin.id) }
+        val works = SourceWorks { origin -> shelf.work(origin.id) }
         val installs = PackInstallCoordinator(works)
         val updater = RoutingPackUpdater(works, SnapshotRollback(snapshots, repo, dataDir))
         val art = PackArtResolver(works)
@@ -347,7 +352,7 @@ class ThirdSourceWorkTest {
 
         /** Installs the crate's first build the way an install request reaches the engine: by the page the source answers. */
         suspend fun install(): PackInstance {
-            val page = assertNotNull(app.services.get<SourceShelf>().listing(CRATE)).details("box")
+            val page = assertNotNull(shelf.listing(CRATE)).details("box")
             val build = page.versions.first { it.id == "box-1" }
             return installs.install(
                 CataloguePack(PackOrigin(page.origin), page.id, page.title, page.tagline, iconUrl = page.iconUrl),
@@ -488,7 +493,7 @@ class ThirdSourceWorkTest {
         }
         val h = Harness()
         h.taken.value = listOf(TakenContribution("test.broken", Broken()))
-        val shelf = h.app.services.get<SourceShelf>()
+        val shelf = h.shelf
 
         assertNull(shelf.listing("Broken"))
         assertNull(shelf.listing("Broken"))

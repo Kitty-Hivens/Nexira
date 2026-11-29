@@ -497,10 +497,10 @@ class CoreKeysTest {
         val words = HostWords { app }
         // What the host offers the modules and what each sees, as UiModule makes it.
         val offered = launcherServices(compiled, dir, taken = { id -> only(Shelf.taken, kindsOf(compiled, id), scope) }).apply {
-            // What the test stands in for the packs module's own, offered so the module's are not made.
-            if (withActions) expose(PackActions::class)
-            expose(ReattachPreviews::class)
-            expose(PackOutcomes::class)
+            // What the test stands in for the packs module's own, so the module's are not made.
+            if (withActions) standIn(PackActions::class, actions)
+            standIn(ReattachPreviews::class, previews)
+            standIn(PackOutcomes::class, PackOutcomes(operations, scope))
         }
         val keys = HostKeys(data, commands, offered).also { keys ->
             moduleKeys(
@@ -537,9 +537,6 @@ class CoreKeysTest {
                     single<SslBypassStore> { Grants() }
                     single<CoreProblems> { reporter }
                     single<IPackRepository> { packs }
-                    if (withActions) single<PackActions> { actions }
-                    single { previews }
-                    single { PackOutcomes(operations, scope) }
                     single<PackUpdateStatusHub> { hub }
                     single<TakenContributions> { Shelf.taken }
                     single { paths }

@@ -124,8 +124,8 @@ internal fun offerAsLauncher(
 ) {
     offer(services, HostOffers + platform, HostApiOffers)
     services.see(
-        dependsOn = { moduleId -> dependsOn(compiled, jars(), moduleId) },
-        offers    = { moduleId -> offersOf(compiled, moduleId) },
+        dependsOn  = { moduleId -> dependsOn(compiled, jars(), moduleId) },
+        providerOf = { name -> providerOf(compiled, jars(), name) },
     )
     services.handOver(HandedOver)
     services.exposeFor(HostFiles::class) { moduleId -> LauncherFiles(dataDir, moduleId, { services.filesOf(moduleId) }, save) }

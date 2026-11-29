@@ -146,7 +146,7 @@ class HostedWindowTest {
     private fun Reader(seen: Seen) {
         seen.state = rememberScopedSource(WindowKeys.State).valueOrNull()
         seen.maximize = rememberScopedAction(WindowKeys.Maximize)
-        seen.openProject = LocalScope.current?.services?.get<OpenProjects>()
+        seen.openProject = LocalScope.current?.launcherServices?.get<OpenProjects>()
         seen.project = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull()
         seen.nav = koinInject<NavRequests>()
         seen.level = LocalScope.current
@@ -201,7 +201,7 @@ class HostedWindowTest {
             try {
                 val mainState = assertNotNull(inMain.openProject)
                 assertNotSame(mainState, inConsole.openProject)
-                assertSame(mainState, inMain.level?.services?.get<OpenProjects>(), "the window's widgets and its level agree")
+                assertSame(mainState, inMain.level?.launcherServices?.get<OpenProjects>(), "the window's widgets and its level agree")
 
                 val page = Any()
                 mainState.claim(page)
