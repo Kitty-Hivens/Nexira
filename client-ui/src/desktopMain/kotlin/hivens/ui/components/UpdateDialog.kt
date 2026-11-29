@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxSpinner
 import hivens.ui.theme.NxShapes
@@ -393,7 +394,7 @@ fun UpdateDialog(
                                 Button(
                                     onClick = { launchDownload() },
                                     modifier = Modifier.focusRequester(primaryFocus),
-                                    colors = ButtonDefaults.buttonColors(containerColor = fill),
+                                    colors = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape  = NxShapes.control
                                 ) {
                                     Text(
@@ -409,7 +410,7 @@ fun UpdateDialog(
                                 Button(
                                     onClick  = {},
                                     enabled  = false,
-                                    colors   = ButtonDefaults.buttonColors(disabledContainerColor = fill),
+                                    colors   = NxButtonDefaults.buttonColors(disabledContainerColor = fill),
                                     shape = NxShapes.control
                                 ) {
                                     NxSpinner(
@@ -428,7 +429,7 @@ fun UpdateDialog(
                                 Button(
                                     onClick = { installUpdate(path) },
                                     modifier = Modifier.focusRequester(primaryFocus),
-                                    colors = ButtonDefaults.buttonColors(containerColor = fill),
+                                    colors = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape  = NxShapes.control
                                 ) {
                                     Text(s.text("updateInstall"), color = NxColor.on(fill), fontWeight = FontWeight.Bold)
@@ -440,7 +441,7 @@ fun UpdateDialog(
                                 Button(
                                     onClick  = {},
                                     enabled  = false,
-                                    colors   = ButtonDefaults.buttonColors(disabledContainerColor = fill),
+                                    colors   = NxButtonDefaults.buttonColors(disabledContainerColor = fill),
                                     shape    = NxShapes.control
                                 ) {
                                     Text(s.text("updateInstall"), color = NxColor.on(fill))
@@ -452,7 +453,7 @@ fun UpdateDialog(
                                 Button(
                                     onClick = { errorMessage = null; downloadState = DownloadState.Idle },
                                     modifier = Modifier.focusRequester(primaryFocus),
-                                    colors  = ButtonDefaults.buttonColors(containerColor = fill),
+                                    colors  = NxButtonDefaults.buttonColors(containerColor = fill),
                                     shape   = NxShapes.control
                                 ) {
                                     Text(s.text("updateRetry"), color = NxColor.on(fill))

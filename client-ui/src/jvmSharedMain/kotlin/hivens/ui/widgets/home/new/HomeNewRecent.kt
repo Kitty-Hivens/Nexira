@@ -1,5 +1,6 @@
 package hivens.ui.widgets.home.new
 
+import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -41,7 +42,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -309,7 +309,7 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
         OutlinedButton(
             onClick = onBrowse,
             shape   = NxShapes.control,
-            colors  = ButtonDefaults.outlinedButtonColors(
+            colors  = NxButtonDefaults.outlinedButtonColors(
                 contentColor = NxColor.lead(),
             ),
         ) {
