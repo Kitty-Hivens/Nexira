@@ -5,14 +5,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -337,17 +335,6 @@ class DropTargetRegistry {
         return items.size
     }
 }
-
-// ── Composition locals ─────────────────────────────────────────────────────
-
-val LocalDragController: ProvidableCompositionLocal<DragController> =
-    staticCompositionLocalOf { error("LocalDragController not provided -- mount EditorSurfaceHost") }
-
-val LocalDropTargetRegistry: ProvidableCompositionLocal<DropTargetRegistry> =
-    staticCompositionLocalOf { error("LocalDropTargetRegistry not provided -- mount EditorSurfaceHost") }
-
-val LocalEditFocus: ProvidableCompositionLocal<EditFocus> =
-    staticCompositionLocalOf { error("LocalEditFocus not provided -- mount EditorSurfaceHost") }
 
 // ── Drag-source modifier ────────────────────────────────────────────────────
 

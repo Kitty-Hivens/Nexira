@@ -34,22 +34,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import hivens.core.api.interfaces.ISettingsService
-import hivens.core.io.AtomicFiles
 import hivens.core.launch.LaunchState
 import hivens.i18n.api.LocalTranslator
 import hivens.launcher.launch.LauncherController
 import hivens.ui.chrome.EscapeAsBack
 import hivens.ui.chrome.inputEventOf
+import hivens.ui.chrome.unclaimedPresses
 import hivens.widget.api.HostApi
 import hivens.widget.api.InputEvent
 import hivens.ui.chrome.LocalRightRailSheet
 import hivens.ui.chrome.keepsFocus
 import hivens.ui.console.ConsoleCommands
-import hivens.ui.customization.CustomizationManager
+import hivens.ui.customization.CustomizationStore
 import hivens.ui.customization.LocalCustomization
 import hivens.ui.debug.IdentitySlotChromeModifier
 import hivens.ui.debug.IdentityWidgetDecorator
-import hivens.ui.editor.DocumentEditor
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.HostKoin
 import hivens.ui.host.HostedWindow
@@ -69,7 +68,6 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalSlotChromeModifier
@@ -77,10 +75,8 @@ import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.json.Json
 import org.koin.compose.koinInject
 import org.koin.core.KoinApplication
-import java.nio.file.Path
 
 /**
  * The launcher on a phone: the same [AppRoot] and the same widget graph the desktop shell
@@ -113,8 +109,6 @@ private fun AndroidShellContent() {
     @Suppress("RememberReturnType")
     remember(appLevel) { appLevel.retryFailed() }
     val applicationScope: CoroutineScope = koinInject()
-    val preferences: PreferenceWriter = koinInject()
-    val dataDirectory: Path = koinInject()
     val windows: CompositionWindows = koinInject()
     val openWindows by windows.open.collectAsState()
     // The document drawn, the person's own where they have one: what the Activity's window and the compositions shown
@@ -160,9 +154,8 @@ private fun AndroidShellContent() {
         val s = nexiraStrings()
         val interfaceText = s.text("settingsTitle") + s.text("navLibrary") + s.text("aboutTitle")
 
-        val customizationJson = remember { Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true } }
-        val customizationManager = remember { CustomizationManager(dataDirectory, customizationJson, AtomicFiles::writeString) }
-        var customization by remember { mutableStateOf(customizationManager.load()) }
+        val customizations: CustomizationStore = koinInject()
+        val customization by customizations.settings.collectAsState()
 
         KernelLocals {
         CompositionLocalProvider(
@@ -210,7 +203,9 @@ private fun AndroidShellContent() {
                     // input, for whatever in the document takes it.
                     .onKeyEvent { ev ->
                         escape.onKeyEvent(ev) || inputEventOf(ev, layers.modalOpen)?.let(activity.input::deliver) == true
-                    },
+                    }
+                    // A press nothing under the finger or the pointer took is the window's input too.
+                    .unclaimedPresses(activity.input) { layers.modalOpen },
             ) {
             LayerHost(layers, Modifier.fillMaxSize()) {
             val themeReveal = rememberThemeReveal()
@@ -226,13 +221,7 @@ private fun AndroidShellContent() {
                         // back nothing took never falls through to the system, which would take the person
                         // out of the launcher.
                         BackHandler(enabled = true) { activity.input.deliver(InputEvent.Back(modal = layers.modalOpen)) }
-                        AppRoot(
-                            customization = customization,
-                            onCustomizationChanged = { updated ->
-                                customization = updated
-                                preferences.write("the customization") { customizationManager.save(updated) }
-                            },
-                        )
+                        AppRoot()
 
                         // The one Back the window's dismiss stack has, closing what Escape would.
                         // Registered after the window's input, so it is asked first.

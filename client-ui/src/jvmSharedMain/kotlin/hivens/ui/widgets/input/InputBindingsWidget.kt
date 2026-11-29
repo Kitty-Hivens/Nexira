@@ -21,7 +21,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * One thing a person can do and the command it fires. [input] is a key with the modifiers held, `ctrl+shift+z` or
- * `f9`, a pointer's thumb button, `mouse.back` or `mouse.forward`, or the system's back, `back`. [command] is the id of a
+ * `f9`, a pointer's thumb button, `mouse.back` or `mouse.forward`, a press nothing under the pointer took,
+ * `mouse.primary`, `mouse.secondary` or `mouse.middle`, or the system's back, `back`. [command] is the id of a
  * command that carries nothing, fired at the level it lives at. Left alone while a modal holds the window, where what
  * the command acts on is behind it, unless [overModal].
  */

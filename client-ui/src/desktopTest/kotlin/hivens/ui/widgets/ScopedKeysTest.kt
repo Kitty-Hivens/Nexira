@@ -3,10 +3,6 @@ package hivens.ui.widgets
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
-import hivens.widget.model.CompositionName
-import hivens.widget.model.Document
-import hivens.ui.layout.DocumentStore
-import hivens.ui.editor.DocumentEditor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,8 +14,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import hivens.themes.Themes
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.onEventThread
@@ -27,6 +21,7 @@ import hivens.ui.settle
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.profile.ProfileSelection
 import hivens.ui.widgets.profile.ProfileSelectionSource
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -55,11 +50,8 @@ import hivens.widget.model.SlotContent
 import hivens.widget.model.SourceKey
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.nio.file.Files
 import org.jetbrains.skia.Bitmap
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -238,14 +230,6 @@ class ScopedKeysTest {
 
     // ── The placeholder ───────────────────────────────────────────────
 
-    /** An editor over a document of its own, for an editor that is on. */
-    private fun editor(): DocumentEditor {
-        val dir = Files.createTempDirectory("scoped-keys-test")
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val document = Document(start = CompositionName("test"))
-        return DocumentEditor(DocumentStore(dir.resolve("interface.json"), { document }), scope)
-    }
-
     private val kind = WidgetKind("test.needy")
 
     /** A widget whose body must never run where its page is not: it throws if it does. */
@@ -309,7 +293,6 @@ class ScopedKeysTest {
 
     @Test
     fun `the launcher's warning card draws in the theme in the editor, and nothing throws`() {
-        val editing = EditModeState.On(editor())
         val inked = onEventThread {
             val scene = ImageComposeScene(240, 80, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
@@ -321,7 +304,7 @@ class ScopedKeysTest {
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides registry,
                             LocalMisplacedWidget provides MisplacedWidget,
-                            LocalEditMode provides editing,
+                            LocalArranging provides true,
                         ) {
                             Box(Modifier.fillMaxSize()) { SlotRenderer(STANDING_ROOT) }
                         }

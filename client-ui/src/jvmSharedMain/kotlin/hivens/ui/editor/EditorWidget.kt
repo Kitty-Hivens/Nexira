@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -55,19 +54,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.ui.customization.CustomizationSettings
 import hivens.ui.editor.decoration.EditableWidgetChrome
 import hivens.ui.nx.ConfirmDialog
 import hivens.ui.nx.DestructiveConfirmDialog
@@ -78,9 +77,6 @@ import hivens.ui.editor.dnd.DragController
 import hivens.ui.editor.dnd.DragPayload
 import hivens.ui.editor.dnd.DropTargetRegistry
 import hivens.ui.editor.dnd.EditFocus
-import hivens.ui.editor.dnd.LocalDragController
-import hivens.ui.editor.dnd.LocalDropTargetRegistry
-import hivens.ui.editor.dnd.LocalEditFocus
 import hivens.ui.editor.dnd.WidgetKey
 import hivens.ui.editor.palette.WidgetPalettePanel
 import hivens.ui.editor.props.SurfacePropertiesPanel
@@ -105,50 +101,44 @@ import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
 import hivens.ui.widgets.HiddenWidget
 import hivens.ui.widgets.modules.WidgetModules
-import hivens.widget.api.EmptySlotDecorator
 import hivens.widget.api.LocalDocument
-import hivens.widget.api.LocalEmptySlotDecorator
-import hivens.widget.api.LocalHiddenWidget
-import hivens.widget.api.LocalMapPanOnPrimary
-import hivens.widget.api.LocalPlacementReflow
-import hivens.widget.api.LocalSlotBoundsReporter
-import hivens.widget.api.LocalSlotBoundsWithdrawal
-import hivens.widget.api.LocalSlotChromeModifier
-import hivens.widget.api.LocalSlotMotionMs
-import hivens.widget.api.LocalUnknownWidgetDecorator
-import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.PublishCommand
-import hivens.widget.api.SlotBoundsReporter
-import hivens.widget.api.SlotChromeModifier
-import hivens.widget.api.UnknownWidgetDecorator
-import hivens.widget.api.WidgetDecorator
+import hivens.widget.api.Arrangement
+import hivens.widget.api.CompositionKeys
+import hivens.widget.api.PublishSource
+import hivens.pages.api.PagesKeys
+import hivens.ui.customization.CustomizationStore
+import hivens.ui.widgets.shell.ContentPane
+import hivens.ui.widgets.shell.ShellKeys
+import hivens.widget.model.Widget
 import hivens.widget.api.WidgetDescriptor
-import hivens.pages.api.ScreenId
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.WindowKeys
+import hivens.widget.api.InputEvent
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
 import hivens.widget.model.Frame
 import hivens.widget.model.NodePath
+import hivens.widget.model.NodeRoot
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import hivens.widget.model.contentAt
 import org.koin.compose.koinInject
-import org.slf4j.LoggerFactory
 
-// The editor over one composition's window. Everything drawn from the document is arranged at once: every widget
-// wears its chrome while it is the one the pointer is over, every slot can be selected and dropped into, and the frame
-// is arranged where it stands. There are no tabs to pick a surface by, because there are no surfaces.
+// The editor of the composition it is drawn in, a resident of it like any other: it wraps nothing. Everything drawn
+// from the document is arranged at once: every widget wears its chrome while it is the one the pointer is over, every
+// slot can be selected and dropped into, and the frame is arranged where it stands. There are no tabs to pick a surface
+// by, because there are no surfaces.
 //
-// It provides LocalEditMode and the editor's hooks into the kernel (the widget, empty-slot and unknown-widget
-// decorators, the slot chrome, the bounds reports) only while somebody is arranging and not previewing, and the
-// kernel's defaults otherwise. It paints the pill, the docked panels, the drag ghost and the vignette, asks for the
-// person's word before the first edit of the standard document, and backs out one step at a time on Escape and back
-// (see EditorBackOut). It answers [EditorKeys] for whatever in the composition asks, the input widget among them.
+// While somebody arranges and does not preview, it publishes its hooks into the kernel on the composition's level (an
+// Arrangement: the widget, empty-slot and unknown-widget decorators, the slot chrome, the bounds reports), and every
+// root of the composition is drawn with them. It paints the pill, the docked panels, the drag ghost and the vignette over
+// the window, keeps off the rails by the content pane the shell publishes, asks for the person's word before the first
+// edit of the standard document, and backs out one step at a time on Escape and back (see EditorBackOut). It answers
+// [EditorKeys] for whatever in the composition asks, the input widget among them.
 
 /** What the panel at the right edge shows: one thing at a time, so two panels never fight for the corner. */
 private sealed interface Dock {
@@ -159,28 +149,34 @@ private sealed interface Dock {
     data object Nothing : Dock
 }
 
-private val log = LoggerFactory.getLogger("EditorSurfaceHost")
-
 /** The left rail region, whose panel opens the rail's selection style. */
 private val LEFT_RAIL = WidgetKind("appshell.region.left")
 
+/** The editor's own kind, which wears none of its own chrome. */
+internal val EDITOR = WidgetKind("editor.arrange")
+
+/**
+ * The editor, a resident of the composition. Not removable, so the palette offers no second one and nothing arranged
+ * with it can take away the way to arrange.
+ */
+@Widget(id = "editor.arrange", displayName = "widget.editor.arrange", enter = "none", removable = false)
 @Composable
-fun EditorSurfaceHost(
-    composition: CompositionName,
-    /** The screen the pages host shows, the one a reset of the screen is about, or null where no pages are shown. */
-    screen: ScreenId?,
-    customization: CustomizationSettings = CustomizationSettings(),
-    onCustomizationChanged: (CustomizationSettings) -> Unit = {},
-    content: @Composable () -> Unit,
-) {
+fun EditorWidget() {
+    // The composition it arranges, which its level names, and nothing to arrange where no composition stands above.
+    val composition = rememberScopedSource(CompositionKeys.Name).valueOrNull() ?: return
+    // The screen the pages show, the one a reset of the screen is about, or null where no pages are shown.
+    val screen = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
     val editor: DocumentEditor = koinInject()
     val store: DocumentStore = koinInject()
     val standard: Document = koinInject()
     val widgetModules: WidgetModules = koinInject()
+    val customizations: CustomizationStore = koinInject()
+    val customization by customizations.settings.collectAsState()
     val document by store.document.collectAsState()
     val s = nexiraStrings()
 
-    val chromeBounds = remember { ShellChromeBounds() }
+    // Where the shell's content pane is, which the overlays keep to, and the whole window where no shell says.
+    val pane = rememberScopedSource(ShellKeys.ContentPane).valueOrNull()
     val hostRect = remember { mutableStateOf(Rect.Zero) }
 
     var editing by remember { mutableStateOf(false) }
@@ -338,272 +334,262 @@ fun EditorSurfaceHost(
             )
         }
     }
-    val parentWidgetDecorator = LocalWidgetDecorator.current
-    val chromeDecorator: WidgetDecorator = remember(arranging, parentWidgetDecorator) {
-        if (!arranging) return@remember parentWidgetDecorator
-        { path, index, descriptor, instance, content -> chrome(path, index, descriptor, instance, true, content) }
+    // The hooks the composition is drawn with while somebody arranges. One object for the editor's life, since every
+    // hook reads what changes where it runs, and a new one would draw the whole composition again.
+    val motionMs = Motion.panelSlide.durationMs
+    val arrangement = remember(registry, motionMs) {
+        Arrangement(
+            // The editor is drawn among the residents and wears none of its own chrome: framed, it would be the whole
+            // window to hover and drag.
+            widget        = { path, index, descriptor, instance, content ->
+                if (instance.kind == EDITOR) content() else chrome(path, index, descriptor, instance, true, content)
+            },
+            emptySlot     = { _ -> EmptySlotPlaceholder() },
+            unknownWidget = { path, index, instance -> chrome(path, index, UnknownWidget(instance.kind), instance, false) { UnsupportedWidgetPlaceholder(instance) } },
+            hiddenWidget  = HiddenWidget,
+            slotChrome    = { path, slotContent ->
+                val slot = slotChromeModifier(
+                    path          = path,
+                    empty         = slotContent.widgets.isEmpty(),
+                    registry      = registry,
+                    selectedSlot  = selectedSlotState,
+                    onSelect      = { selectedSlotState.value = it; handleMenuOpen = false; slotMenuCursor = null },
+                    onContextMenu = { p, off -> selectedSlotState.value = p; slotMenuCursor = off; handleMenuOpen = false },
+                    onReportRect  = { selectedSlotRect = it },
+                )
+                // The root of the config shown lies under everything the window draws of it, so it hears every move
+                // over the arrangement.
+                if (path.nested.isEmpty() && path.root is NodeRoot.Layout) slot.followsHover(registry, focus) else slot
+            },
+            reportSlot    = { path, _, contentRect -> registry.registerSlotContent(path, contentRect) },
+            withdrawSlot  = { path -> registry.withdrawSlot(path) },
+            motionMs      = motionMs,
+            // Reflow is a view-time fit, so it is off while arranging: a widget capped to its slot cannot be resized past it.
+            reflow        = false,
+            // A press on empty space selects the slot, so the middle button moves a map.
+            mapPanOnPrimary = false,
+        )
     }
-    val emptyDecorator: EmptySlotDecorator = remember(arranging) {
-        if (arranging) { _ -> EmptySlotPlaceholder() } else { _ -> }
-    }
-    val unknownDecorator: UnknownWidgetDecorator = remember(arranging) {
-        if (arranging) {
-            { path, index, instance -> chrome(path, index, UnknownWidget(instance.kind), instance, false) { UnsupportedWidgetPlaceholder(instance) } }
-        } else {
-            { _, _, _ -> }
-        }
-    }
-    val parentSlotChrome = LocalSlotChromeModifier.current
-    val slotChromeFactory: SlotChromeModifier = remember(arranging, parentSlotChrome) {
-        if (!arranging) return@remember parentSlotChrome
-        { path, slotContent ->
-            slotChromeModifier(
-                path          = path,
-                empty         = slotContent.widgets.isEmpty(),
-                registry      = registry,
-                selectedSlot  = selectedSlotState,
-                onSelect      = { selectedSlotState.value = it; handleMenuOpen = false; slotMenuCursor = null },
-                onContextMenu = { p, off -> selectedSlotState.value = p; slotMenuCursor = off; handleMenuOpen = false },
-                onReportRect  = { selectedSlotRect = it },
-            )
-        }
-    }
-    // Remembered: a static local changed on every recomposition of this host would recompose the whole shell.
-    val slotBoundsReporter: SlotBoundsReporter = remember(arranging, registry) {
-        if (arranging) { path, _, contentRect -> registry.registerSlotContent(path, contentRect) } else { _, _, _ -> }
-    }
-    val slotBoundsWithdrawal: (NodePath) -> Unit = remember(registry) { { path -> registry.withdrawSlot(path) } }
-    val state: EditModeState = remember(editing) { if (editing) EditModeState.On(editor) else EditModeState.Off }
+    if (arranging) PublishSource(CompositionKeys.Arrangement, arrangement)
 
-    CompositionLocalProvider(
-        // The panels, the palette and the slot menu stand outside the config view that provides it to the widgets.
-        LocalDocument           provides document,
-        LocalShellChromeBounds  provides chromeBounds,
-        LocalEditMode           provides state,
-        LocalDragController     provides dragController,
-        LocalDropTargetRegistry provides registry,
-        LocalEditFocus          provides focus,
-        LocalWidgetDecorator    provides chromeDecorator,
-        LocalEmptySlotDecorator provides emptyDecorator,
-        LocalUnknownWidgetDecorator provides unknownDecorator,
-        LocalSlotChromeModifier provides slotChromeFactory,
-        LocalSlotMotionMs provides if (arranging) Motion.panelSlide.durationMs else 0,
-        // Reflow is a view-time fit, so it is off while arranging: a widget capped to its slot cannot be resized past it.
-        LocalPlacementReflow provides !arranging,
-        LocalSlotBoundsReporter provides slotBoundsReporter,
-        LocalSlotBoundsWithdrawal provides slotBoundsWithdrawal,
-        LocalHiddenWidget provides if (arranging) HiddenWidget else null,
-        LocalMapPanOnPrimary provides !arranging,
+    // The way in for anyone who does not know the chord: a right click that nothing under the pointer took, which the
+    // window says. While arranging the slot chrome owns it, and a modal holds what it would arrange.
+    val input = rememberScopedSource(WindowKeys.Input).valueOrNull()
+    val isEditing by rememberUpdatedState(editing)
+    DisposableEffect(input, hostDensity) {
+        val taken = input?.take { event ->
+            val at = (event as? InputEvent.Button)?.takeIf { it.name == "secondary" && !it.modal }?.at
+            if (isEditing || at == null) return@take false
+            entryMenuAt = at * hostDensity.density
+            true
+        }
+        onDispose { taken?.close() }
+    }
+
+    // Over the whole window and taking no input of its own, so whatever it does not draw over stays the window's.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { hostRect.value = it.boundsInWindow() },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { hostRect.value = it.boundsInWindow() }
-                // The way in for anyone who does not know the chord: a right click on the background, in the final
-                // pass so a press a widget took stays the widget's. While arranging the slot chrome owns it.
-                .pointerInput(editing) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Final)
-                            if (editing || event.type != PointerEventType.Press) continue
-                            val change = event.changes.first()
-                            if (event.buttons.isSecondaryPressed && !change.isConsumed) {
-                                entryMenuAt = change.position
-                                change.consume()
-                            }
-                        }
-                    }
-                }
-                // Which widget is meant: the innermost under the pointer, one for the whole window. Observed on the
-                // first pass and never consumed, so nothing underneath loses a move.
-                .pointerInput(arranging) {
-                    if (!arranging) return@pointerInput
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull() ?: continue
-                            when (event.type) {
-                                PointerEventType.Exit -> focus.hovered = null
-                                else -> if (change.type != PointerType.Touch) {
-                                    focus.hovered = registry.widgetForPoint(hostRect.value.topLeft + change.position)
-                                }
-                            }
-                        }
-                    }
-                },
-        ) {
-            content()
-
-            entryMenuAt?.let { at ->
-                NxContextMenu(anchorInWindow = at, expanded = true, onDismissRequest = { entryMenuAt = null }) {
-                    NxMenuItem(label = nexiraStrings().text("editorEnterLayout"), icon = NxIcon.ViewQuilt, hint = "Ctrl+E") {
-                        entryMenuAt = null
-                        editing = true
-                    }
+        entryMenuAt?.let { at ->
+            NxContextMenu(anchorInWindow = at, expanded = true, onDismissRequest = { entryMenuAt = null }) {
+                NxMenuItem(label = nexiraStrings().text("editorEnterLayout"), icon = NxIcon.ViewQuilt, hint = "Ctrl+E") {
+                    entryMenuAt = null
+                    editing = true
                 }
             }
+        }
 
-            ContentPaneBox(chromeBounds, hostRect) {
-                EditModeVignette(active = editing)
+        ContentPaneBox(pane, hostRect) {
+            EditModeVignette(active = editing)
 
-                WidgetModulesPanel(
-                    visible   = arranging && modulesPanelOpen,
-                    modules   = widgetModules,
-                    onDismiss = { modulesPanelOpen = false },
-                    modifier  = Modifier.align(Alignment.TopStart).padding(start = 16.dp),
-                )
-                WidgetPalettePanel(
-                    visible   = arranging && paletteOpen && dock == Dock.Palette,
-                    onDismiss = { paletteOpen = false },
-                    controller = dragController,
-                    registry  = registry,
-                    editor    = editor,
-                    modifier  = Modifier.align(Alignment.TopEnd),
-                )
-                val props = (dock as? Dock.Props)?.key
-                // The left rail's selection style is the person's setting, not the document's, and it belongs to the rail,
-                // so the rail's own panel is where it opens from.
-                val propsKind = props?.let { key -> document.contentAt(key.path)?.widgets?.firstOrNull { it.instanceId == key.instanceId }?.kind }
-                WidgetPropPanel(
-                    visible    = arranging && props != null,
-                    path       = props?.path,
-                    instanceId = props?.instanceId,
-                    editor     = editor,
-                    onDismiss  = { dock = Dock.Palette },
-                    action     = if (propsKind == LEFT_RAIL) s.text("navSelectionTitle") to { dock = Dock.RailStyle(back = dock) } else null,
-                    modifier   = Modifier.align(Alignment.TopEnd),
-                )
-                SurfacePropertiesPanel(
-                    visible                = arranging && dock is Dock.RailStyle,
-                    title                  = s.text("editorSurfShortLeftRail"),
-                    customization          = customization,
-                    onCustomizationChanged = onCustomizationChanged,
-                    onDismiss              = { dock = (dock as? Dock.RailStyle)?.back ?: Dock.Palette },
-                    modifier               = Modifier.align(Alignment.TopEnd),
-                )
-
-                if (editing && resetScreenConfirm && screen != null) {
-                    DestructiveConfirmDialog(
-                        title        = s.text("editorResetSurfaceTitle"),
-                        body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
-                        confirmLabel = s.text("editorReset"),
-                        dismissLabel = s.text("editorCancel"),
-                        onConfirm    = { editor.resetScreen(composition, screen, standard) },
-                        onDismiss    = { resetScreenConfirm = false },
-                    )
-                }
-                if (editing && resetAllConfirm) {
-                    DestructiveConfirmDialog(
-                        title        = s.text("editorResetAllTitle"),
-                        body         = s.text("editorResetAllBody"),
-                        confirmLabel = s.text("editorResetAll"),
-                        dismissLabel = s.text("editorCancel"),
-                        onConfirm    = { editor.resetAll(standard) },
-                        onDismiss    = { resetAllConfirm = false },
-                    )
-                }
-                if (editing && standardConfirm) {
-                    DestructiveConfirmDialog(
-                        title        = s.text("editorBackToStandardTitle"),
-                        body         = s.text("editorBackToStandardBody"),
-                        confirmLabel = s.text("editorBackToStandard"),
-                        dismissLabel = s.text("editorCancel"),
-                        onConfirm    = { editor.backToStandard() },
-                        onDismiss    = { standardConfirm = false },
-                    )
-                }
-                PresetManagerPanel(
-                    visible       = arranging && presetsOpen,
-                    onDismiss     = { presetsOpen = false },
-                    onSaveCurrent = { name -> withContext(Dispatchers.IO) { presetRepo.save(name, store.document.value, customization) } },
-                    onLoad        = { meta ->
-                        presetScope.launch {
-                            val preset = withContext(Dispatchers.IO) { presetRepo.load(meta) } ?: return@launch
-                            // The look comes with the arrangement, so only once the arrangement has landed.
-                            editor.applyPreset(preset.document) { presetScope.launch { onCustomizationChanged(preset.customization) } }
-                            presetsOpen = false
-                        }
-                    },
-                    onDelete      = { meta -> withContext(Dispatchers.IO) { presetRepo.delete(meta) } },
-                    // The folder it is in, in the file manager, to copy from: there is no save dialog to hand it to.
-                    onExport      = { meta -> openFolder?.invoke(meta.sourcePath.parent.toString()) },
-                    listProvider  = { presetRepo.list() },
-                )
-                editor.consent.value?.let {
-                    ConfirmDialog(
-                        title        = s.text("editorExpertTitle"),
-                        body         = s.text("editorExpertBody"),
-                        confirmLabel = s.text("editorExpertConfirm"),
-                        dismissLabel = s.text("editorCancel"),
-                        onConfirm    = { editor.answerConsent(yes = true) },
-                        onDismiss    = { editor.answerConsent(yes = false) },
-                    )
-                }
-            }
-
-            EditModePill(
-                active             = editing,
-                paletteOpen        = paletteOpen && dock == Dock.Palette,
-                onTogglePalette    = { if (dock == Dock.Palette) paletteOpen = !paletteOpen else { dock = Dock.Palette; paletteOpen = true } },
-                previewing         = previewing,
-                onTogglePreview    = { previewing = !previewing },
-                onOpenModules      = { modulesPanelOpen = !modulesPanelOpen },
-                onOpenPresets      = { presetsOpen = true },
-                resetMenuOpen      = resetMenuOpen,
-                onResetMenu        = { resetMenuOpen = it },
-                onResetScreen      = if (screen == null) null else { { resetScreenConfirm = true } },
-                onResetAll         = { resetAllConfirm = true },
-                ownDocument        = store.own.collectAsState().value,
-                onBackToStandard   = { standardConfirm = true },
-                windowFrame        = if (!framesWindows || composition !in document.compositions) null else {
-                    WindowFrameChoice(
-                        ownTitleBar = document.compositions[composition]?.frame?.systemChrome == false,
-                        menuOpen    = windowMenuOpen,
-                        onMenu      = { windowMenuOpen = it },
-                        onChoose    = { own -> editor.frame(composition) { it.copy(chrome = if (own) Frame.NONE else Frame.SYSTEM) } },
-                    )
-                },
-                canUndo            = editor.canUndo,
-                canRedo            = editor.canRedo,
-                onUndo             = { editor.undo() },
-                onRedo             = { editor.redo() },
-                modifier           = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 16.dp),
+            WidgetModulesPanel(
+                visible   = arranging && modulesPanelOpen,
+                modules   = widgetModules,
+                onDismiss = { modulesPanelOpen = false },
+                modifier  = Modifier.align(Alignment.TopStart).padding(start = 16.dp),
+            )
+            WidgetPalettePanel(
+                visible   = arranging && paletteOpen && dock == Dock.Palette,
+                onDismiss = { paletteOpen = false },
+                controller = dragController,
+                registry  = registry,
+                editor    = editor,
+                modifier  = Modifier.align(Alignment.TopEnd),
+            )
+            val props = (dock as? Dock.Props)?.key
+            // The left rail's selection style is the person's setting, not the document's, and it belongs to the rail,
+            // so the rail's own panel is where it opens from.
+            val propsKind = props?.let { key -> document.contentAt(key.path)?.widgets?.firstOrNull { it.instanceId == key.instanceId }?.kind }
+            WidgetPropPanel(
+                visible    = arranging && props != null,
+                path       = props?.path,
+                instanceId = props?.instanceId,
+                editor     = editor,
+                onDismiss  = { dock = Dock.Palette },
+                action     = if (propsKind == LEFT_RAIL) s.text("navSelectionTitle") to { dock = Dock.RailStyle(back = dock) } else null,
+                modifier   = Modifier.align(Alignment.TopEnd),
+            )
+            SurfacePropertiesPanel(
+                visible                = arranging && dock is Dock.RailStyle,
+                title                  = s.text("editorSurfShortLeftRail"),
+                customization          = customization,
+                onCustomizationChanged = customizations::update,
+                onDismiss              = { dock = (dock as? Dock.RailStyle)?.back ?: Dock.Palette },
+                modifier               = Modifier.align(Alignment.TopEnd),
             )
 
-            if (arranging) {
-                SlotSelectionOverlay(
-                    selectedSlot     = selectedSlotState.value,
-                    selectedSlotRect = selectedSlotRect,
-                    handleMenuOpen   = handleMenuOpen,
-                    cursorAnchor     = slotMenuCursor,
-                    editor           = editor,
-                    onOpenHandleMenu = { handleMenuOpen = true },
-                    onDismiss        = { handleMenuOpen = false; slotMenuCursor = null },
+            if (editing && resetScreenConfirm && screen != null) {
+                DestructiveConfirmDialog(
+                    title        = s.text("editorResetSurfaceTitle"),
+                    body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
+                    confirmLabel = s.text("editorReset"),
+                    dismissLabel = s.text("editorCancel"),
+                    onConfirm    = { editor.resetScreen(composition, screen, standard) },
+                    onDismiss    = { resetScreenConfirm = false },
                 )
             }
-
-            DragGhostOverlay(dragController = dragController, refused = dropRefused)
+            if (editing && resetAllConfirm) {
+                DestructiveConfirmDialog(
+                    title        = s.text("editorResetAllTitle"),
+                    body         = s.text("editorResetAllBody"),
+                    confirmLabel = s.text("editorResetAll"),
+                    dismissLabel = s.text("editorCancel"),
+                    onConfirm    = { editor.resetAll(standard) },
+                    onDismiss    = { resetAllConfirm = false },
+                )
+            }
+            if (editing && standardConfirm) {
+                DestructiveConfirmDialog(
+                    title        = s.text("editorBackToStandardTitle"),
+                    body         = s.text("editorBackToStandardBody"),
+                    confirmLabel = s.text("editorBackToStandard"),
+                    dismissLabel = s.text("editorCancel"),
+                    onConfirm    = { editor.backToStandard() },
+                    onDismiss    = { standardConfirm = false },
+                )
+            }
+            PresetManagerPanel(
+                visible       = arranging && presetsOpen,
+                onDismiss     = { presetsOpen = false },
+                onSaveCurrent = { name -> withContext(Dispatchers.IO) { presetRepo.save(name, store.document.value, customization) } },
+                onLoad        = { meta ->
+                    presetScope.launch {
+                        val preset = withContext(Dispatchers.IO) { presetRepo.load(meta) } ?: return@launch
+                        // The look comes with the arrangement, so only once the arrangement has landed.
+                        editor.applyPreset(preset.document) { customizations.update(preset.customization) }
+                        presetsOpen = false
+                    }
+                },
+                onDelete      = { meta -> withContext(Dispatchers.IO) { presetRepo.delete(meta) } },
+                // The folder it is in, in the file manager, to copy from: there is no save dialog to hand it to.
+                onExport      = { meta -> openFolder?.invoke(meta.sourcePath.parent.toString()) },
+                listProvider  = { presetRepo.list() },
+            )
+            editor.consent.value?.let {
+                ConfirmDialog(
+                    title        = s.text("editorExpertTitle"),
+                    body         = s.text("editorExpertBody"),
+                    confirmLabel = s.text("editorExpertConfirm"),
+                    dismissLabel = s.text("editorCancel"),
+                    onConfirm    = { editor.answerConsent(yes = true) },
+                    onDismiss    = { editor.answerConsent(yes = false) },
+                )
+            }
         }
+
+        EditModePill(
+            active             = editing,
+            paletteOpen        = paletteOpen && dock == Dock.Palette,
+            onTogglePalette    = { if (dock == Dock.Palette) paletteOpen = !paletteOpen else { dock = Dock.Palette; paletteOpen = true } },
+            previewing         = previewing,
+            onTogglePreview    = { previewing = !previewing },
+            onOpenModules      = { modulesPanelOpen = !modulesPanelOpen },
+            onOpenPresets      = { presetsOpen = true },
+            resetMenuOpen      = resetMenuOpen,
+            onResetMenu        = { resetMenuOpen = it },
+            onResetScreen      = if (screen == null) null else { { resetScreenConfirm = true } },
+            onResetAll         = { resetAllConfirm = true },
+            ownDocument        = store.own.collectAsState().value,
+            onBackToStandard   = { standardConfirm = true },
+            windowFrame        = if (!framesWindows || composition !in document.compositions) null else {
+                WindowFrameChoice(
+                    ownTitleBar = document.compositions[composition]?.frame?.systemChrome == false,
+                    menuOpen    = windowMenuOpen,
+                    onMenu      = { windowMenuOpen = it },
+                    onChoose    = { own -> editor.frame(composition) { it.copy(chrome = if (own) Frame.NONE else Frame.SYSTEM) } },
+                )
+            },
+            canUndo            = editor.canUndo,
+            canRedo            = editor.canRedo,
+            onUndo             = { editor.undo() },
+            onRedo             = { editor.redo() },
+            modifier           = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 16.dp),
+        )
+
+        if (arranging) {
+            SlotSelectionOverlay(
+                selectedSlot     = selectedSlotState.value,
+                selectedSlotRect = selectedSlotRect,
+                handleMenuOpen   = handleMenuOpen,
+                cursorAnchor     = slotMenuCursor,
+                editor           = editor,
+                onOpenHandleMenu = { handleMenuOpen = true },
+                onDismiss        = { handleMenuOpen = false; slotMenuCursor = null },
+            )
+        }
+
+        DragGhostOverlay(dragController = dragController, refused = dropRefused)
     }
 }
 
 /**
- * The overlays' own box, sitting over the content pane.
+ * Keeps [focus] on the widget the pointer is over, the innermost [registry] names, one for the whole arrangement.
+ * Observed on the first pass and never consumed, so nothing underneath loses a move. A finger cannot hover, and the
+ * pointer gone over what is drawn above the arrangement, the editor's own panels say, leaves no widget hovered.
+ */
+private fun Modifier.followsHover(registry: DropTargetRegistry, focus: EditFocus): Modifier = composed {
+    val origin = remember { HoverOrigin() }
+    onGloballyPositioned { origin.inWindow = it.positionInWindow() }
+        .pointerInput(registry, focus) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull() ?: continue
+                    when (event.type) {
+                        PointerEventType.Exit -> focus.hovered = null
+                        else -> if (change.type != PointerType.Touch) {
+                            focus.hovered = registry.widgetForPoint(origin.inWindow + change.position)
+                        }
+                    }
+                }
+            }
+        }
+}
+
+/** Where the root slot stands in the window, in px, kept as it is laid out. */
+private class HoverOrigin {
+    var inWindow: Offset = Offset.Zero
+}
+
+/**
+ * The overlays' own box, sitting over the content pane, or over the whole window where no shell publishes one.
  *
  * A composable of its own purely for the size of its restart scope. Reading the
  * two rectangles where they were used put them in the same scope as the whole
- * shell, so dragging the window's edge or swiping the right rail re-ran the
+ * editor, so dragging the window's edge or swiping the right rail re-ran the
  * pill, the panels and all the editor's wiring on every frame of the gesture.
  * Read here, only this box re-measures.
  */
 @Composable
 private fun ContentPaneBox(
-    bounds: ShellChromeBounds,
+    pane: ContentPane?,
     host: State<Rect>,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val insets = paneInsets(bounds.center, host.value, density)
+    val insets = paneInsets(pane?.bounds, host.value, density)
     Box(
         modifier = Modifier.fillMaxSize().padding(start = insets.start, end = insets.end),
         content = content,
@@ -873,13 +859,12 @@ private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
     // overlay. pointerHoverIcon does not intercept pointer events, so
     // the underlying drag handler keeps receiving updates.
     val transparentCursor = remember { transparentPointerIcon() }
-    // graphicsLayer.translationX/Y translates relative to the host
-    // Box's natural untranslated position, NOT window (0, 0). When the
-    // EditorSurfaceHost mounts inside AppLayout after the left rail
-    // (~64dp wide), the host's local origin is at window (railWidth,
-    // topbarHeight), so applying pointer-in-window coords directly as
-    // translation drags the ghost away from the cursor by exactly that
-    // offset. Track the overlay's own window origin and subtract it so
+    // graphicsLayer.translationX/Y translates relative to the overlay's
+    // natural untranslated position, NOT window (0, 0). Wherever the editor
+    // is drawn from, a slot inset from the window's corner say, its local
+    // origin is not the window's, so applying pointer-in-window coords
+    // directly as translation drags the ghost away from the cursor by exactly
+    // that offset. Track the overlay's own window origin and subtract it so
     // the ghost lands at the real pointer position.
     var overlayOriginInWindow by remember { mutableStateOf(Offset.Zero) }
     Box(

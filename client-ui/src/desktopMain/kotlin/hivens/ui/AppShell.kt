@@ -26,7 +26,6 @@ import hivens.core.data.ReadOnlyReason
 import hivens.core.data.ReadOnlyStore
 import hivens.core.data.SessionData
 import hivens.core.diag.ActionRing
-import hivens.core.io.AtomicFiles
 import hivens.core.launch.LaunchState
 import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Strings
@@ -47,13 +46,14 @@ import hivens.ui.chrome.LocalWindowState
 import hivens.ui.chrome.ProvideDesktopWindowFrame
 import hivens.ui.chrome.WindowResizeHandles
 import hivens.ui.chrome.inputEventOf
+import hivens.ui.chrome.unclaimedPresses
 import hivens.ui.chrome.allows
 import hivens.ui.chrome.minimum
 import hivens.ui.chrome.size
 import hivens.ui.components.QuitGate
 import hivens.ui.components.QuitWithGameHost
 import hivens.ui.console.ConsoleCommands
-import hivens.ui.customization.CustomizationManager
+import hivens.ui.customization.CustomizationStore
 import hivens.ui.customization.LocalCustomization
 import hivens.ui.debug.DebugOverlay
 import hivens.ui.debug.DebugOverlayState
@@ -92,7 +92,6 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.api.HostApi
 import hivens.widget.api.LocalSlotChromeModifier
@@ -115,7 +114,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
@@ -209,7 +207,6 @@ private fun FrameWindowScope.ShellContent(
     // by AppCoroutineScopeHook on JVM shutdown). Same instance backs
     // LauncherController.appScope and any other fire-and-forget work.
     val applicationScope: CoroutineScope        = koinInject()
-    val preferences: PreferenceWriter           = koinInject()
 
     val settings = remember { settingsService.getSettings() }
 
@@ -518,7 +515,6 @@ private fun FrameWindowScope.ShellContent(
             widgetModules.consumeCrashNotice()
         }
 
-        val dataDirectory: java.nio.file.Path = koinInject()
         // What the retired SmartyCraft server path left under clients/. Announced
         // once per session and only while it is there: the files are the player's,
         // so the launcher says what it found and offers to help, and touches
@@ -551,18 +547,9 @@ private fun FrameWindowScope.ShellContent(
         // Customization extension: persisted choices for whether surfaces blur
         // and how the nav rail draws its selection. Provided via
         // [LocalCustomization] so the surfaces can read them
-        // without prop-drilling.
-        // coerceInputValues is the half that was missing, and it is the half that
-        // matters: every field of the record already has a default, so an unknown
-        // KEY was survivable, while an unknown VALUE was not. A release adding one
-        // variant to the rail's selection enum made an older build fail the whole
-        // record, fall back to defaults, and write those defaults back on the next
-        // toggle. Coercion turns that into one field taking its default.
-        val customizationJson    = remember {
-            Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
-        }
-        val customizationManager = remember { CustomizationManager(dataDirectory, customizationJson, AtomicFiles::writeString) }
-        var customization        by remember { mutableStateOf(customizationManager.load()) }
+        // without prop-drilling, and changed by the editor through the store.
+        val customizations: CustomizationStore = koinInject()
+        val customization by customizations.settings.collectAsState()
 
         // Localized tray labels, derived from the active locale's strings.
         // Strings is a data class, so its structural equality lets the
@@ -737,7 +724,7 @@ private fun FrameWindowScope.ShellContent(
                 // ONLY while a non-release build has the overlay on AND a facet needs
                 // it -- else identity, so a dev build with the overlay off runs the
                 // exact release tree (and the perf HUD then measures a clean UI).
-                // EditorSurfaceHost chains through these when not editing.
+                // An arrangement published while somebody arranges stands in for them.
                 LocalWidgetDecorator                     provides
                     if (debugOverlay.available && debugOverlay.enabled && debugOverlay.needsDecorators)
                         debugOverlay.widgetDecorator else IdentityWidgetDecorator,
@@ -764,7 +751,8 @@ private fun FrameWindowScope.ShellContent(
             MainWindowNavigation(raise = mainBackend::raise)
             // The pointer's thumb buttons, told to the window's input.
             ThumbButtons(window, windowLayers, mainInput)
-            LayerHost(windowLayers, Modifier.fillMaxSize()) {
+            // A press nothing under the pointer took is the window's input too.
+            LayerHost(windowLayers, Modifier.fillMaxSize().unclaimedPresses(mainInput) { windowLayers.modalOpen }) {
             val themeReveal = rememberThemeReveal()
             // The bridge from the look the manager answers above to Compose and Material.
             ProvideInterfaceText(interfaceText) {
@@ -789,13 +777,7 @@ private fun FrameWindowScope.ShellContent(
                         onQuit = exitApp,
                     )
                 } else {
-                    AppRoot(
-                        customization          = customization,
-                        onCustomizationChanged = { newCustomization ->
-                            customization = newCustomization
-                            preferences.write("the customization") { customizationManager.save(newCustomization) }
-                        },
-                    )
+                    AppRoot()
                 }
                 } // end ThemeRevealHost
             }

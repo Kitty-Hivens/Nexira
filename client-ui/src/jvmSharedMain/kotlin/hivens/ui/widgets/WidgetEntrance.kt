@@ -8,9 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
 import hivens.ui.theme.Motion
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.WidgetEntrance
 import hivens.widget.model.Entrance
 import kotlinx.coroutines.delay
@@ -44,7 +43,7 @@ val PlayedWidgetEntrance: WidgetEntrance = { entrance, onNode, order, delayMs, c
 
 @Composable
 private fun WidgetArrival(entrance: Entrance, onNode: Boolean, order: Int, delayMs: Int?, content: @Composable () -> Unit) {
-    val editing = LocalEditMode.current is EditModeState.On
+    val editing = LocalArranging.current
     val arrival = Motion.arrival(entrance)
     val role = when {
         arrival == null || editing -> null

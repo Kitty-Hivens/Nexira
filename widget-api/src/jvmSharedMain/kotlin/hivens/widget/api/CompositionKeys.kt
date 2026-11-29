@@ -35,6 +35,12 @@ object CompositionKeys {
      */
     val Where = SourceKey<Set<String>>("composition.where", ScopeLevel.Composition)
 
+    /**
+     * How the composition's slots are drawn while somebody arranges it, published by whoever does, an editor drawn in
+     * it. Missing while nobody arranges. See [Arrangement].
+     */
+    val Arrangement = SourceKey<Arrangement>("composition.arrangement", ScopeLevel.Composition)
+
     /** The compositions shown in a window this composition opened, which go when it goes. */
     val Windows = SourceKey<Set<CompositionName>>("nav.windows", ScopeLevel.Composition)
 

@@ -24,8 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
@@ -36,6 +34,7 @@ import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
+import hivens.widget.api.LocalArranging
 import hivens.widget.model.Widget
 import org.koin.compose.koinInject
 import java.time.Duration
@@ -56,7 +55,7 @@ fun TopBarSessionsWidget() {
     val active by registry.active.collectAsState()
     val s = nexiraStrings()
     if (active.isEmpty()) {
-        if (LocalEditMode.current is EditModeState.On) {
+        if (LocalArranging.current) {
             NxText(
                 text = s.text("sessionsActiveTitle"),
                 style = NxType.labelMedium,

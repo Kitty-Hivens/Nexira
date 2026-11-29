@@ -117,7 +117,8 @@ import hivens.widget.model.viewportMode
 // Renders every widget at the addressed slot of the document (LocalDocument). Two entry forms:
 //
 //   * Top-level: SlotRenderer(path), a root of a document: a config's
-//     layout or a composition's residents.
+//     layout or a composition's residents. Drawn with the arrangement the
+//     composition's level holds, see Arrangement.
 //
 //   * Nested: SlotRenderer(parent, slot), used by container widgets
 //     inside their @Composable body. Extends LocalSlotPath with the
@@ -138,7 +139,7 @@ import hivens.widget.model.viewportMode
 // kernel is what knows how a widget has to be measured once an axis is unbounded.
 //
 // Each widget renders through LocalWidgetDecorator. Default decorator is
-// identity, at zero cost when no editor is mounted. A widget whose kind is
+// identity, at zero cost while nobody arranges. A widget whose kind is
 // absent from the registry renders through LocalUnknownWidgetDecorator
 // instead (default nothing in production, the editor paints an "unsupported
 // widget" placeholder so the orphan is visible, movable and removable), and keeps
@@ -152,8 +153,10 @@ fun SlotRenderer(
     spacing: Dp = 0.dp,
     contentPadding: PaddingValues = NO_PADDING,
 ) {
-    CompositionLocalProvider(LocalSlotPath provides path) {
-        RenderSlotContent(path, modifier, spacing, contentPadding)
+    WithArrangement {
+        CompositionLocalProvider(LocalSlotPath provides path) {
+            RenderSlotContent(path, modifier, spacing, contentPadding)
+        }
     }
 }
 

@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.Offset
 import coil3.ComponentRegistry
 import coil3.SingletonImageLoader
 import hivens.ui.background.BackgroundSettings
-import hivens.ui.customization.CustomizationSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.layout.DocumentStore
 import hivens.ui.navigation.NavRequests
@@ -63,10 +62,7 @@ internal expect fun ComponentRegistry.Builder.addPlatformDecoders()
  * dark scheme and the wallpaper theme from it.
  */
 @Composable
-fun AppRoot(
-    customization: CustomizationSettings,
-    onCustomizationChanged: (CustomizationSettings) -> Unit,
-) {
+fun AppRoot() {
     val dataDirectory: Path                    = koinInject()
     val json: Json                             = koinInject()
     // Smartycraft-routed Call.Factory for Coil's image fetcher. The
@@ -127,7 +123,7 @@ fun AppRoot(
     // is read under the new name.
     val name = document.start
     key(name) {
-    // The composition's level, around everything it draws, the editor included.
+    // The composition's level, around everything it draws, its residents and the editor among them.
     ChildLevel(ScopeLevel.Composition) {
     // What the document says of the composition, which the pages module starts it from and
     // the history module keeps its history by for the run.
@@ -140,11 +136,7 @@ fun AppRoot(
     }
     CompositionLocalProvider(LocalWidgetLabels provides widgetLabels) {
         Box(Modifier.fillMaxSize()) {
-          AppLayout(
-              composition            = name,
-              customization          = customization,
-              onCustomizationChanged = onCustomizationChanged,
-          )
+          AppLayout(composition = name)
         }
     }
     } // end ChildLevel(Composition)

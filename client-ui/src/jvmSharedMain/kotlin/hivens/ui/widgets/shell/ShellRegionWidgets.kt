@@ -63,17 +63,15 @@ import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.WindowControlsMode
 import hivens.ui.chrome.resolved
 import hivens.ui.components.rememberSignOutRequest
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
-import hivens.ui.editor.LocalShellChromeBounds
-import hivens.ui.editor.reportsContentPane
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.DismissOnBack
 import hivens.ui.surface.NxSurface
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalSlotPath
 import hivens.widget.api.PublishCommand
+import hivens.widget.api.PublishSource
 import hivens.widget.api.WindowCapabilities
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.rememberWidgetState
@@ -218,7 +216,7 @@ private fun CollapsedRegionStrip() {
 fun ShellLeftRegion(instance: WidgetInstance) {
     val props = instance.rememberProps<ShellLeftRegionProps>()
     if (props.collapsed) {
-        if (LocalEditMode.current is EditModeState.On) CollapsedRegionStrip()
+        if (LocalArranging.current) CollapsedRegionStrip()
         return
     }
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
@@ -298,19 +296,21 @@ fun ShellCenterRegion(instance: WidgetInstance) {
     }
     val chrome = NxColor.depth(1).copy(alpha = railOpacity ?: SurfaceKind.Chrome.defaultOpacity())
     val cornerDp = 12.dp
-    // This rectangle is what the editor's overlays sit over. Reported rather than
-    // reconstructed from the rails' props: a rail animates, folds itself away on a
-    // narrow window and carries an inset, so the props do not carry the answer.
-    val chromeBounds = LocalShellChromeBounds.current
+    // This rectangle is what the editor's overlays sit over, published for whatever
+    // in the composition reads it. Reported rather than reconstructed from the rails'
+    // props: a rail animates, folds itself away on a narrow window and carries an
+    // inset, so the props do not carry the answer.
+    val pane = remember { ContentPane() }
+    PublishSource(ShellKeys.ContentPane, pane)
     // onGloballyPositioned never fires for a node that is removed, so without this
     // the holder keeps the last rectangle for good and the overlays stay inset
     // around a pane that is no longer on screen.
-    DisposableEffect(chromeBounds) {
-        onDispose { chromeBounds.center = null }
+    DisposableEffect(pane) {
+        onDispose { pane.bounds = null }
     }
     NxSurface(
         SurfaceKind.Chrome,
-        Modifier.fillMaxSize().reportsContentPane(chromeBounds),
+        Modifier.fillMaxSize().reportsContentPane(pane),
         RectangleShape,
         opacity = props.opacityPct.regionOpacity(), blurDp = props.blurDp.toFloat(),
     ) {
@@ -399,7 +399,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
     // luminance-derived bevel, so it reads as a distinct plane over any wallpaper
     // and with none. Its opacity and blur are
     // the editable pair.
-    val editing = LocalEditMode.current is EditModeState.On
+    val editing = LocalArranging.current
     // Whether the rail is folded is the rail's own state, kept for it between runs, and
     // not its arrangement: folding it is no edit of the interface. Until it is folded or
     // opened the arrangement's word stands.
@@ -428,7 +428,7 @@ fun ShellRightRegion(instance: WidgetInstance) {
     PublishCommand(ShellKeys.ToggleRightRail) { if (overlayHost) overlayOpen = !overlayOpen else toggleCollapse() }
 
     // RightPanel as a movableContentOf so the editing <-> non-editing branch swap below
-    // (driven by the static LocalEditMode) MOVES the panel, and its news SlotRenderer's
+    // (driven by the static LocalArranging) MOVES the panel, and its news SlotRenderer's
     // loaded state, instead of disposing and reloading it on every Ctrl+E.
     val rightPanelMovable = remember {
         movableContentOf { RightPanel(instance, Modifier.fillMaxSize()) }
@@ -593,7 +593,7 @@ fun ShellTopRegion(instance: WidgetInstance) {
     val showControls = props.controls.resolved(allowed, ownFrame) && frame != null
     // In edit mode the center is a widget drop-lane, not a window-drag zone.
     // Otherwise dragging there moves the window instead of rearranging widgets.
-    val editing = LocalEditMode.current is EditModeState.On
+    val editing = LocalArranging.current
 
     val corner = 12.dp
     // Hug = flush to the window's top edge, only the bottom corners curve into the

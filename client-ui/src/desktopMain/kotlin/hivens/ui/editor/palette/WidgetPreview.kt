@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import hivens.widget.api.LocalSlotPath
-import hivens.ui.editor.ShellChromeBounds
-import hivens.ui.editor.LocalShellChromeBounds
 import hivens.ui.widgets.ChildLevel
 import hivens.catalogue.api.CatalogueKeys
 import hivens.widget.api.LocalHiddenWidget
@@ -352,9 +350,7 @@ private const val MIN_INK = 0.004f
  * anywhere near the window's top-left corner lands on a surface that does not
  * exist and silently does nothing.
  *
- * So the four editor hooks are stood down and the sources are substituted. The
- * shell's own measurements get a throwaway holder for the same reason: a preview
- * is not the shell and has no business reporting where the content pane is.
+ * So the four editor hooks are stood down and the sources are substituted.
  *
  * The same argument reaches two of the kernel's own registries, and the service
  * one is the sharper of the two. provideService registers from a SideEffect, so
@@ -386,7 +382,6 @@ private const val MIN_INK = 0.004f
  */
 @Composable
 internal fun PreviewEnvironment(data: WidgetDataRegistry, content: @Composable () -> Unit) {
-    val ownBounds = remember { ShellChromeBounds() }
     val ownServices = remember { WidgetServiceRegistry() }
     CompositionLocalProvider(
         LocalWidgetDataRegistry provides data,
@@ -399,7 +394,6 @@ internal fun PreviewEnvironment(data: WidgetDataRegistry, content: @Composable (
         LocalUnknownWidgetDecorator provides { _, _, _ -> },
         LocalMisplacedWidget provides { _, _, _ -> },
         LocalHiddenWidget provides null,
-        LocalShellChromeBounds provides ownBounds,
     ) {
         ProvideScoped(CatalogueKeys.OpenProject, sampleOpenProject()) {
             ChildLevel(ScopeLevel.Page, content)

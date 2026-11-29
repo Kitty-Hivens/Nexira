@@ -3,10 +3,6 @@ package hivens.ui.widgets
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
-import hivens.widget.model.CompositionName
-import hivens.widget.model.Document
-import hivens.ui.layout.DocumentStore
-import hivens.ui.editor.DocumentEditor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.themes.Themes
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -44,13 +39,10 @@ import hivens.widget.model.SlotContent
 import hivens.widget.model.SourceKey
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import org.jetbrains.skia.Bitmap
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -89,15 +81,11 @@ class SampledWidgetTest {
 
     private val graph = documentOf(SlotContent(widgets = listOf(WidgetInstance(kind = WidgetKind("test.block"), instanceId = "b"))))
 
-    private fun editing(): EditModeState {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dir = Files.createTempDirectory("sampled-widget-test")
-        val document = Document(start = CompositionName("test"))
-        return EditModeState.On(DocumentEditor(DocumentStore(dir.resolve("interface.json"), { document }), scope))
-    }
-
-    /** Draws the slot on a surface with no page above it, and hands back what the block read and the frame's pixels. */
-    private fun draw(mode: EditModeState, data: WidgetDataRegistry = this.data, app: WidgetScope = this.app): Pair<List<String?>, Bitmap> {
+    /**
+     * Draws the slot on a surface with no page above it, [arranging] or not, and hands back what the block read and the
+     * frame's pixels.
+     */
+    private fun draw(arranging: Boolean, data: WidgetDataRegistry = this.data, app: WidgetScope = this.app): Pair<List<String?>, Bitmap> {
         val read = ArrayList<String?>()
         val block = Block(read)
         val registry = object : WidgetRegistry {
@@ -115,7 +103,7 @@ class SampledWidgetTest {
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides registry,
                             LocalMisplacedWidget provides MisplacedWidget,
-                            LocalEditMode provides mode,
+                            LocalArranging provides arranging,
                         ) {
                             ChildLevel(ScopeLevel.Composition) {
                                 Box(Modifier.fillMaxSize()) { SlotRenderer(STANDING_ROOT) }
@@ -152,7 +140,7 @@ class SampledWidgetTest {
 
     @Test
     fun `in the editor the widget is drawn on its sample, dimmed, under a mark`() {
-        val (read, frame) = draw(editing())
+        val (read, frame) = draw(arranging = true)
         try {
             assertEquals("sample", read.lastOrNull(), "the block read the declared sample")
             val dimmed = frame.alphaAt(20, 100)
@@ -167,7 +155,7 @@ class SampledWidgetTest {
 
     @Test
     fun `for use the widget is not drawn at all, and its sample is never read`() {
-        val (read, frame) = draw(EditModeState.Off)
+        val (read, frame) = draw(arranging = false)
         try {
             assertTrue(read.isEmpty(), "the block was composed: $read")
             assertEquals(0, frame.inked(), "nothing stands in its place, not even a card")
@@ -183,7 +171,7 @@ class SampledWidgetTest {
             modules(module { single { WidgetScope.app(bare, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, WidgetCommandRegistry()) } })
         }.koin.get()
         assertNull(scope.sampleOf("test.page"))
-        val (read, frame) = draw(editing(), bare, scope)
+        val (read, frame) = draw(arranging = true, bare, scope)
         try {
             assertTrue(read.isEmpty(), "with nothing to draw it on, the block is not composed: $read")
             assertTrue(frame.inked() > 200, "the card naming what is missing is drawn instead")

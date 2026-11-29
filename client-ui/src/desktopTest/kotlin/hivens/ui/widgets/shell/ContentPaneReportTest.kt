@@ -1,16 +1,16 @@
-package hivens.ui.editor
+package hivens.ui.widgets.shell
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import hivens.ui.editor.paneInsets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -21,7 +21,8 @@ import kotlin.test.assertNull
  *
  * [PaneInsetsTest] pins the arithmetic on rectangles typed into the test. That
  * leaves the part the feature actually rests on untested: a node reports where it
- * landed, a holder carries it across the tree, and the overlays read it back.
+ * landed, a holder the centre region publishes carries it across the composition,
+ * and the overlays read it back.
  * Every one of those can be deleted and the arithmetic stays correct, because
  * nothing reported reads as zero insets and zero insets is also what a first
  * frame looks like. A broken link puts the overlays over the rails and says
@@ -45,44 +46,42 @@ class ContentPaneReportTest {
 
     @Test
     fun `the pane reports the rectangle it was laid out in`() {
-        val bounds = ShellChromeBounds()
+        val pane = ContentPane()
         scene {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.padding(start = 60.dp, end = 100.dp).fillMaxSize().reportsContentPane(bounds))
+                Box(Modifier.padding(start = 60.dp, end = 100.dp).fillMaxSize().reportsContentPane(pane))
             }
         }
-        val pane = assertNotNull(bounds.center, "nothing was reported, so the overlays would cover the rails")
-        assertEquals(60f, pane.left, "the left rail's width")
-        assertEquals(300f, pane.right, "the window less the right rail")
+        val reported = assertNotNull(pane.bounds, "nothing was reported, so the overlays would cover the rails")
+        assertEquals(60f, reported.left, "the left rail's width")
+        assertEquals(300f, reported.right, "the window less the right rail")
     }
 
     @Test
     fun `what the pane reported is what the overlays are held off by`() {
         // The whole chain, end to end: reported, carried, read back as gaps.
-        val bounds = ShellChromeBounds()
+        val pane = ContentPane()
         scene {
-            CompositionLocalProvider(LocalShellChromeBounds provides bounds) {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.padding(start = 60.dp, end = 100.dp).fillMaxSize().reportsContentPane(bounds))
-                }
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.padding(start = 60.dp, end = 100.dp).fillMaxSize().reportsContentPane(pane))
             }
         }
-        val insets = paneInsets(bounds.center, Rect(0f, 0f, 400f, 200f), Density(1f))
+        val insets = paneInsets(pane.bounds, Rect(0f, 0f, 400f, 200f), Density(1f))
         assertEquals(60.dp, insets.start)
         assertEquals(100.dp, insets.end)
     }
 
     @Test
     fun `the rectangle is in pixels, so a scaled display does not halve the gaps`() {
-        val bounds = ShellChromeBounds()
+        val pane = ContentPane()
         scene(density = 2f) {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.padding(start = 60.dp).size(40.dp).reportsContentPane(bounds))
+                Box(Modifier.padding(start = 60.dp).size(40.dp).reportsContentPane(pane))
             }
         }
-        val pane = assertNotNull(bounds.center)
-        assertEquals(120f, pane.left, "60dp at 2x is 120 pixels, and the holder speaks pixels")
-        assertEquals(200f, pane.right, "and so is the width, which paneInsets converts back down")
+        val reported = assertNotNull(pane.bounds)
+        assertEquals(120f, reported.left, "60dp at 2x is 120 pixels, and the holder speaks pixels")
+        assertEquals(200f, reported.right, "and so is the width, which paneInsets converts back down")
     }
 
     @Test
@@ -90,9 +89,9 @@ class ContentPaneReportTest {
         // onGloballyPositioned never fires for a removed node, so without the
         // dispose the holder would keep the last rectangle and the overlays would
         // stay inset around a pane that is no longer drawn.
-        val bounds = ShellChromeBounds()
-        bounds.center = Rect(0f, 0f, 10f, 10f)
-        bounds.center = null
-        assertNull(bounds.center, "the holder has to be clearable, or nothing can retract a stale pane")
+        val pane = ContentPane()
+        pane.bounds = Rect(0f, 0f, 10f, 10f)
+        pane.bounds = null
+        assertNull(pane.bounds, "the holder has to be clearable, or nothing can retract a stale pane")
     }
 }

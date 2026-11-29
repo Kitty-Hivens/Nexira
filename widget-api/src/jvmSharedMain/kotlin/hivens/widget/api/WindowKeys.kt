@@ -20,7 +20,8 @@ object WindowKeys {
 
     /**
      * What the person does in the window that nothing focused took, for a widget to make something of: keys, the
-     * pointer's thumb buttons, the system's back. Missing in a window whose host feeds it nothing.
+     * pointer's thumb buttons, a press nothing under the pointer took, the system's back. Missing in a window whose host
+     * feeds it nothing.
      */
     val Input = SourceKey<WindowInput>("window.input", ScopeLevel.Window)
 

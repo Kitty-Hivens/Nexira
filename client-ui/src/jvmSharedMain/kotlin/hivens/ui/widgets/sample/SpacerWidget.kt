@@ -10,8 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
-import hivens.ui.editor.EditModeState
-import hivens.ui.editor.LocalEditMode
+import hivens.widget.api.LocalArranging
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel
 import hivens.widget.model.PropRange
@@ -32,7 +31,7 @@ data class SpacerProps(
 @Composable
 fun SpacerWidget(instance: WidgetInstance) {
     val h = instance.rememberProps<SpacerProps>().height.dp
-    val edit = LocalEditMode.current is EditModeState.On
+    val edit = LocalArranging.current
     if (!edit) {
         Spacer(Modifier.fillMaxWidth().height(h))
         return

@@ -1057,6 +1057,10 @@
                         }
                     },
                     {
+                        "kind": "editor.arrange",
+                        "instance_id": "editor-arrange-default"
+                    },
+                    {
                         "kind": "notifications.stack",
                         "instance_id": "notifications-stack-default"
                     },

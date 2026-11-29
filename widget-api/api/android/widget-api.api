@@ -6,6 +6,27 @@ public final class hivens/widget/api/AppWindowKeys {
 	public final fun getShow ()Lhivens/widget/model/CommandKey;
 }
 
+public final class hivens/widget/api/Arrangement {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function7;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;IZZ)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function7;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;IZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEmptySlot ()Lkotlin/jvm/functions/Function3;
+	public final fun getHiddenWidget ()Lkotlin/jvm/functions/Function5;
+	public final fun getMapPanOnPrimary ()Z
+	public final fun getMotionMs ()I
+	public final fun getReflow ()Z
+	public final fun getReportSlot ()Lkotlin/jvm/functions/Function3;
+	public final fun getSlotChrome ()Lkotlin/jvm/functions/Function2;
+	public final fun getUnknownWidget ()Lkotlin/jvm/functions/Function5;
+	public final fun getWidget ()Lkotlin/jvm/functions/Function7;
+	public final fun getWithdrawSlot ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class hivens/widget/api/ArrangementKt {
+	public static final fun getLocalArranging ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public abstract interface class hivens/widget/api/BootAnswers {
 	public abstract fun answer (Lhivens/widget/api/BootContext;)Lhivens/widget/api/BootValues;
 }
@@ -82,6 +103,7 @@ public final class hivens/widget/api/CompositeWidgetRegistry : hivens/widget/api
 public final class hivens/widget/api/CompositionKeys {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/widget/api/CompositionKeys;
+	public final fun getArrangement ()Lhivens/widget/model/SourceKey;
 	public final fun getCloseWindow ()Lhivens/widget/model/CommandKey;
 	public final fun getConfig ()Lhivens/widget/model/SourceKey;
 	public final fun getConfigs ()Lhivens/widget/model/SourceKey;
@@ -227,13 +249,15 @@ public final class hivens/widget/api/InputEvent$Back : hivens/widget/api/InputEv
 
 public final class hivens/widget/api/InputEvent$Button : hivens/widget/api/InputEvent {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLandroidx/compose/ui/geometry/Offset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
-	public final fun copy (Ljava/lang/String;Z)Lhivens/widget/api/InputEvent$Button;
-	public static synthetic fun copy$default (Lhivens/widget/api/InputEvent$Button;Ljava/lang/String;ZILjava/lang/Object;)Lhivens/widget/api/InputEvent$Button;
+	public final fun component3-_m7T9-E ()Landroidx/compose/ui/geometry/Offset;
+	public final fun copy-b0fnrdo (Ljava/lang/String;ZLandroidx/compose/ui/geometry/Offset;)Lhivens/widget/api/InputEvent$Button;
+	public static synthetic fun copy-b0fnrdo$default (Lhivens/widget/api/InputEvent$Button;Ljava/lang/String;ZLandroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)Lhivens/widget/api/InputEvent$Button;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-_m7T9-E ()Landroidx/compose/ui/geometry/Offset;
 	public fun getModal ()Z
 	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
