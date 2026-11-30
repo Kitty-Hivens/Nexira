@@ -8,8 +8,8 @@ import hivens.look.stroke.api.StrokeApi
 import hivens.look.stroke.api.StrokeRole
 import hivens.widget.api.BootContext
 import hivens.widget.api.BootFiles
-import hivens.widget.api.LevelServices
-import hivens.widget.api.SettingsDomain
+import hivens.services.LevelServices
+import hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

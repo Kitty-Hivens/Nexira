@@ -3,8 +3,8 @@ package hivens.themes
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
-import hivens.widget.api.ServiceContext
-import hivens.widget.api.find
+import hivens.services.ServiceContext
+import hivens.services.find
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow

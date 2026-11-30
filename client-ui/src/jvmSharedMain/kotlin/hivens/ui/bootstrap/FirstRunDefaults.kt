@@ -4,7 +4,7 @@ import hivens.config.Storage
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.SettingsDomain
+import hivens.services.SettingsDomain
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path

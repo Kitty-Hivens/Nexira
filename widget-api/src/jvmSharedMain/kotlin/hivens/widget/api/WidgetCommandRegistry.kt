@@ -1,5 +1,7 @@
 package hivens.widget.api
 
+
+import hivens.services.HostApi
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.WidgetCommand

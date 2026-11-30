@@ -18,7 +18,7 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.WidgetRegistry
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.ofKind
 import hivens.widget.model.ApiVersion
@@ -35,7 +35,7 @@ import hivens.pages.api.Opening
 import hivens.pages.api.Show
 import hivens.widget.api.command
 import hivens.widget.api.service
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

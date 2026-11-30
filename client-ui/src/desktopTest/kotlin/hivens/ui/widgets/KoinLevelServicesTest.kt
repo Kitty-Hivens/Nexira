@@ -1,11 +1,11 @@
 package hivens.ui.widgets
 
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
-import hivens.widget.api.find
-import hivens.widget.api.get
+import hivens.services.find
+import hivens.services.get
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.Koin

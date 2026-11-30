@@ -19,7 +19,7 @@ import hivens.ui.host.OwnedCompositionWindows
 import hivens.ui.layers.WindowLayers
 import hivens.ui.render.SvgImageDecoder
 import hivens.themes.api.WallpaperTone
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.InputEvent
 import hivens.widget.api.WindowInputs
 import hivens.widget.model.Document

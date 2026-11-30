@@ -1,4 +1,4 @@
-package hivens.widget.api
+package hivens.services
 
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * A module's own settings: one typed value with its defaults, kept by the host in a file of its own.
  *
- * A module declares one through [ModuleKeys.settings], which also names the app source that reads
+ * A module declares one through `ModuleKeys.settings`, which also names the app source that reads
  * the value and the command that changes it, both in the module's own API. The host keeps the file:
  * it reads it once, hands out the defaults where it is absent or cannot be read, writes every change
  * whole, and leaves a file stamped by a newer [schema] alone for the session. Nothing of the value's
@@ -104,7 +104,7 @@ interface SettingsStore<T : Any> {
 
 /**
  * Where a module reads its domain's store from, for a service or a factory that needs the value beside
- * the source [ModuleKeys.settings] already makes. Found in `services` of the context a module's factory
+ * the source `ModuleKeys.settings` already makes. Found in `services` of the context a module's factory
  * or service maker is handed, and there it answers only the domains that module declared: asked for
  * another module's, it throws. A widget holding a level finds none.
  */

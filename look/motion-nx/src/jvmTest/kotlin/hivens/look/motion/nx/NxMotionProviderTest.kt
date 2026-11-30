@@ -5,10 +5,10 @@ import hivens.look.motion.api.Motion
 import hivens.look.motion.api.MotionApi
 import hivens.widget.api.BootContext
 import hivens.widget.api.BootFiles
-import hivens.widget.api.LevelServices
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
-import hivens.widget.api.SettingsStore
+import hivens.services.LevelServices
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
+import hivens.services.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

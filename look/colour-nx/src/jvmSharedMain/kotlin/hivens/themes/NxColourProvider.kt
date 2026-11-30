@@ -8,7 +8,7 @@ import hivens.look.manager.api.LookContext
 import hivens.look.manager.api.LookProvider
 import hivens.themes.api.ThemesApi
 import hivens.themes.api.colourAnswers
-import hivens.widget.api.get
+import hivens.services.get
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine

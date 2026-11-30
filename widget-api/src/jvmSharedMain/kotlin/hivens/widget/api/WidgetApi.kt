@@ -1,5 +1,9 @@
 package hivens.widget.api
 
+import hivens.services.ContributedServices
+import hivens.services.ServiceContext
+import hivens.services.SettingsDomain
+
 /**
  * The widget ABI a build speaks.
  *
@@ -80,9 +84,14 @@ package hivens.widget.api
  *    the room a composition's content stands in ([CompositionKeys.ContentPane]) are the kernel's, the
  *    surface renderer says what opacity it draws a plane at ([WidgetSurfaceRenderer.defaultOpacity]),
  *    and a window's state says whether it can wear a frame of its own ([WindowState.framesItself]).
+ * 5: the services a level carries are the kernel's own module, `hivens.services`, apart from Compose, so the
+ *    engine declares its services there the way a module does: [hivens.services.LevelServices],
+ *    [hivens.services.LevelServicesHost], [ServiceContext], [ContributedServices], the settings domains and
+ *    their stores ([SettingsDomain], [hivens.services.SettingsStores]) and the host marker
+ *    ([hivens.services.HostApi]) moved there from this package.
  */
 object WidgetApi {
-    const val VERSION: Int = 4
+    const val VERSION: Int = 5
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

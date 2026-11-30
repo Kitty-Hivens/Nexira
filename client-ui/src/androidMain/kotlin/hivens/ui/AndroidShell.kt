@@ -40,7 +40,7 @@ import hivens.launcher.launch.LauncherController
 import hivens.ui.chrome.EscapeAsBack
 import hivens.ui.chrome.inputEventOf
 import hivens.ui.chrome.unclaimedPresses
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.InputEvent
 import hivens.ui.chrome.LocalRightRailSheet
 import hivens.ui.chrome.keepsFocus

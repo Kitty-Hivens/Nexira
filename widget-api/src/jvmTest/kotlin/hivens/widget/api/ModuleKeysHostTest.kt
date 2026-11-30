@@ -1,5 +1,12 @@
 package hivens.widget.api
 
+
+import hivens.services.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.ServiceContext
+import hivens.services.ContributedServices
+import hivens.services.get
+import hivens.services.find
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey

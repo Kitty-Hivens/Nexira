@@ -1,7 +1,7 @@
 package hivens.ui.host
 
 import hivens.widget.api.HostAccess
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.WidgetScope
 
 /**

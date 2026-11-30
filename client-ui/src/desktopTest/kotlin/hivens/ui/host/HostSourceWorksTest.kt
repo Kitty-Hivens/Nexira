@@ -14,10 +14,10 @@ import hivens.core.data.PackOrigin
 import hivens.launcher.sources.SourcePackWork
 import hivens.launcher.sources.SourceStatus
 import hivens.launcher.sources.SourceWorks
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.ContributedServices
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeysResult
 import hivens.widget.api.TakenContribution

@@ -21,9 +21,9 @@ import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsStores
+import hivens.services.ContributedServices
+import hivens.services.SettingsChange
+import hivens.services.SettingsStores
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.current
 import hivens.widget.api.flowSource

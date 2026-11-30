@@ -38,7 +38,7 @@ import hivens.ui.background.IdleWallpaperIntake
 import hivens.ui.background.WallpaperIntake
 import hivens.ui.platform.HostActions
 import hivens.ui.platform.NoHostActions
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.ui.components.LauncherUpdateState
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
@@ -126,14 +126,14 @@ import hivens.widget.api.CompositionKeys
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.InterfaceKeys
 import hivens.widget.api.InterfaceRestarts
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.FactoryFailures
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleKeysResult
 import hivens.widget.api.ModuleList
 import hivens.pages.api.PageKeys
-import hivens.widget.api.SettingsStores
+import hivens.services.SettingsStores
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.TakenWords
 import hivens.widget.api.WidgetCommandRegistry
@@ -147,7 +147,7 @@ import hivens.widget.api.WindowInputs
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.hostServices
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.model.instanceIdsIn
@@ -158,7 +158,7 @@ import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetDataSource
 import kotlinx.coroutines.CoroutineScope
 import kotlin.reflect.KClass
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

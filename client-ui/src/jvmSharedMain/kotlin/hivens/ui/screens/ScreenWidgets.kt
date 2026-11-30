@@ -31,7 +31,7 @@ import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
 import hivens.ui.widgets.themepicker.ThemePickerSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
-import hivens.widget.api.SettingsChange
+import hivens.services.SettingsChange
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource

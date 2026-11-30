@@ -32,11 +32,11 @@ import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.Sources
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull

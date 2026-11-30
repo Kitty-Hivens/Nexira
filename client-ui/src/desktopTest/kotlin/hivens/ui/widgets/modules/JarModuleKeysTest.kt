@@ -20,7 +20,7 @@ import hivens.ui.moduleKeys
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.WidgetScope

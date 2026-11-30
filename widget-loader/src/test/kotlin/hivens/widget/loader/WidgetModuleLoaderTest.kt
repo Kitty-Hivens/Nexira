@@ -3,8 +3,8 @@ package hivens.widget.loader
 import androidx.compose.runtime.Composer
 import hivens.themes.api.ThemeContribution
 import hivens.themes.api.ThemesApi
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
+import hivens.services.ContributedServices
+import hivens.services.HostApi
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeysResult

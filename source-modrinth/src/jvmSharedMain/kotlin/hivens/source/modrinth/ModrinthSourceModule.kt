@@ -23,11 +23,11 @@ import hivens.launcher.update.ArchivePackUpdater
 import hivens.launcher.update.PackSnapshotService
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel

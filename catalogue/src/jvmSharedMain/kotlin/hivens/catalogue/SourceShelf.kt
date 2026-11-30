@@ -12,7 +12,7 @@ import hivens.launcher.sources.SourceOperation
 import hivens.launcher.sources.SourcePackWork
 import hivens.launcher.sources.SourceWorks
 import hivens.launcher.sources.operations
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.ofKind

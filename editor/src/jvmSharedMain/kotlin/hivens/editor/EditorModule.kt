@@ -16,7 +16,7 @@ import hivens.widget.api.CompiledModule
 import hivens.widget.api.HostFiles
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleList
@@ -24,7 +24,7 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetStates
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey

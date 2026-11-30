@@ -3,10 +3,10 @@
 
 package hivens.ui.widgets.input
 
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.InputEvent
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope

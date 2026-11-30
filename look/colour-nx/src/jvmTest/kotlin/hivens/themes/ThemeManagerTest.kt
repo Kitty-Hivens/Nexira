@@ -10,8 +10,8 @@ import hivens.themes.api.ThemeMode
 import hivens.themes.api.ThemeScheme
 import hivens.themes.api.ThemeSettings
 import hivens.themes.api.WallpaperTone
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsStore
+import hivens.services.SettingsChange
+import hivens.services.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

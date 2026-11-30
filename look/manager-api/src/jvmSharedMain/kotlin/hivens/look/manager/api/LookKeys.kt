@@ -1,6 +1,6 @@
 package hivens.look.manager.api
 
-import hivens.widget.api.SettingsChange
+import hivens.services.SettingsChange
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey

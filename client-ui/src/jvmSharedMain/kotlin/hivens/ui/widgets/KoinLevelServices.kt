@@ -1,8 +1,8 @@
 package hivens.ui.widgets
 
 import hivens.ui.host.LauncherHostAccess
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.ScopeLevel
 import org.koin.core.error.NoDefinitionFoundException

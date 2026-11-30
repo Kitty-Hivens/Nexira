@@ -11,7 +11,7 @@ import hivens.themes.api.Scheme
 import hivens.themes.api.Theme
 import hivens.themes.api.WallpaperTone
 import hivens.widget.api.ModuleContribution
-import hivens.widget.api.SettingsStore
+import hivens.services.SettingsStore
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.ofKind
 import kotlinx.coroutines.CoroutineScope

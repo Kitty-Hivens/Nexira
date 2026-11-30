@@ -2,7 +2,7 @@ package hivens.ui.widgets.modules
 
 import hivens.widget.api.BootContext
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.NoServices
 import hivens.widget.api.TakenContribution

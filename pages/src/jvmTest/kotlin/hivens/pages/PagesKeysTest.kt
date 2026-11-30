@@ -6,11 +6,11 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenContribution
 import hivens.pages.api.ScreenId
 import hivens.pages.api.Show
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
+import hivens.services.ContributedServices
+import hivens.services.HostApi
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleKeysResult

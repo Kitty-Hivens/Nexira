@@ -53,12 +53,12 @@ import hivens.launcher.update.PackSnapshotService
 import hivens.launcher.update.ReattachConfirmation
 import hivens.launcher.update.SnapshotRollback
 import hivens.test.testTransferEngine
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.HostAccess
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleKeysResult
@@ -67,7 +67,7 @@ import hivens.widget.api.TakenContributions
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.api.service
 import hivens.widget.model.ScopeLevel

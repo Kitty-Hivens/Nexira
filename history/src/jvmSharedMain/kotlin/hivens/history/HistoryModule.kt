@@ -23,7 +23,7 @@ import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow

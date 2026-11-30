@@ -32,9 +32,9 @@ import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
 import hivens.widget.api.command
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.pages.api.pageValue
 import hivens.widget.api.service
 import hivens.pages.api.PagesApi

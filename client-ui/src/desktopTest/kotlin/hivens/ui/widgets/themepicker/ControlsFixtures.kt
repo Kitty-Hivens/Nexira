@@ -10,7 +10,7 @@ import hivens.look.manager.api.LookSource
 import hivens.look.manager.api.LookState
 import hivens.themes.api.ThemesApi
 import hivens.widget.api.CompositeWidgetRegistry
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry

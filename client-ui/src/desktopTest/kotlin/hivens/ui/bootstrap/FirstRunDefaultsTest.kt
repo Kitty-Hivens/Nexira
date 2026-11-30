@@ -14,8 +14,8 @@ import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey

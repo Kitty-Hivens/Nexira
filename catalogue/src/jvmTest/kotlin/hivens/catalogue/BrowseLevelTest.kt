@@ -4,11 +4,11 @@ import hivens.catalogue.api.CatalogueKeys
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.launcher.platform.PlatformPaths
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.HostAccess
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeysResult
 import hivens.widget.api.TakenContributions
@@ -16,8 +16,8 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.current
-import hivens.widget.api.find
-import hivens.widget.api.get
+import hivens.services.find
+import hivens.services.get
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.model.ScopeLevel

@@ -33,8 +33,8 @@ import hivens.launcher.update.PackSnapshotService
 import hivens.launcher.update.PackUpdateService
 import hivens.packs.PacksHost
 import hivens.widget.api.BringIn
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
+import hivens.services.ContributedServices
+import hivens.services.HostApi
 import hivens.widget.api.TakenWords
 import hivens.core.api.HostApis
 import hivens.widget.model.ApiVersion

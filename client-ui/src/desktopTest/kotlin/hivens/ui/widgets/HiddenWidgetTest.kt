@@ -30,9 +30,9 @@ import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.HiddenWidgetDecorator
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.LocalHiddenWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetDataRegistry

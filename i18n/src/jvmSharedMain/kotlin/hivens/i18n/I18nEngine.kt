@@ -4,7 +4,7 @@ import hivens.i18n.api.I18nSettings
 import hivens.i18n.api.LanguageInfo
 import hivens.i18n.api.Translations
 import hivens.i18n.api.Translator
-import hivens.widget.api.SettingsStore
+import hivens.services.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

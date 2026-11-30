@@ -15,12 +15,12 @@ import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
-import hivens.widget.api.SettingsStores
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
+import hivens.services.SettingsStores
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.missingNeeds
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource

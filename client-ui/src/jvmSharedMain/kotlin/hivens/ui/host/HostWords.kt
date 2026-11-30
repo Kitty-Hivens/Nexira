@@ -4,7 +4,7 @@ import hivens.i18n.api.Strings
 import hivens.i18n.api.Translations
 import hivens.i18n.api.Translator
 import hivens.widget.api.WidgetScope
-import hivens.widget.api.find
+import hivens.services.find
 import org.slf4j.LoggerFactory
 
 /**

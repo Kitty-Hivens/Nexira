@@ -19,7 +19,7 @@ import hivens.ui.widgets.LevelHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.widget.api.rememberChildScope
 import hivens.widget.model.CommandKey

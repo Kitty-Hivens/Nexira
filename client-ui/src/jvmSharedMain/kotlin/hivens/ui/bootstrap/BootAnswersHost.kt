@@ -18,12 +18,12 @@ import hivens.widget.api.BootValues
 import hivens.widget.api.CommandFactory
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
-import hivens.widget.api.ServiceContext
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
+import hivens.services.ServiceContext
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
 import hivens.widget.api.SourceFactory
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.TakenWords
