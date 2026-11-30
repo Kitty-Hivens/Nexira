@@ -64,14 +64,14 @@ class PresetRepositoryTest {
     )
 
     /** A file written by hand, for the paths that have to start from bytes on disk. */
-    private fun envelope(name: String, document: Document? = interfaceWith()) = PresetEnvelope(
+    private fun envelope(name: String, document: Document? = interfaceWith(), customization: CustomizationSettings = CustomizationSettings()) = PresetEnvelope(
         name          = name,
         createdAt     = 1_700_000_000L,
         document      = document?.let { json.parseToJsonElement(DocumentCodec.write(it)) },
-        customization = CustomizationSettings(),
+        customization = customization,
     )
 
-    private fun PresetRepository.save(name: String) = save(name, interfaceWith(), CustomizationSettings())
+    private fun PresetRepository.save(name: String) = save(name, interfaceWith())
 
     @Test
     fun `a preset written before the digest suffix is still readable`() {
@@ -95,7 +95,7 @@ class PresetRepositoryTest {
         Files.writeString(tmp.resolve("presets/____.json"), json.encodeToString(PresetEnvelope.serializer(), envelope("Ночь", before)))
         val repo = newRepo()
         val since = interfaceWith(WidgetInstance(WidgetKind("notes"), "notes-since"))
-        repo.save("Ночь", since, CustomizationSettings())
+        repo.save("Ночь", since)
 
         val rows = repo.list()
         assertEquals(listOf("Ночь", "Ночь"), rows.map { it.name })
@@ -156,8 +156,8 @@ class PresetRepositoryTest {
             instanceId = "group-1",
             children   = mapOf(SlotId("body") to SlotContent(listOf(inner))),
         )
-        repo.save("A", interfaceWith(group), CustomizationSettings())
-        repo.save("B", interfaceWith(WidgetInstance(WidgetKind("checklist"), "check-1")), CustomizationSettings())
+        repo.save("A", interfaceWith(group))
+        repo.save("B", interfaceWith(WidgetInstance(WidgetKind("checklist"), "check-1")))
 
         assertEquals(setOf("group-1", "notes-1", "check-1"), repo.referencedInstanceIds())
     }
@@ -166,7 +166,7 @@ class PresetRepositoryTest {
     fun `save round-trips through load, the whole interface but not the modules`() {
         val repo = newRepo()
         val saved = interfaceWith(WidgetInstance(WidgetKind("notes"), "notes-1"), modules = listOf("hivens.themes"))
-        repo.save("Music mode", saved, CustomizationSettings())
+        repo.save("Music mode", saved)
         val back = assertNotNull(repo.load("Music mode"))
         assertEquals("Music mode", back.name)
         assertEquals(saved.copy(modules = emptyList()), back.document, "which modules run is the launcher's, not the arrangement's")
@@ -274,5 +274,31 @@ class PresetRepositoryTest {
         Files.createDirectories(tmp.resolve("presets"))
         Files.writeString(tmp.resolve("presets/Bad.json"), "{this is not json")
         assertNull(repo.load("Bad"))
+    }
+
+    private val rail = WidgetKind("appshell.region.left")
+
+    @Test
+    fun `a preset saved with the rail's selection beside it brings that selection in the rail's props, and the rail's own win`() {
+        Files.createDirectories(tmp.resolve("presets"))
+        val dotted = CustomizationSettings(navSelectionStyleWire = "Dot", navSelectionAccent = "#FF0000")
+        val own = WidgetInstance(rail, "rail-own", props = JsonObject(mapOf("navSelectionStyle" to JsonPrimitive("Circle"))))
+        val bare = WidgetInstance(rail, "rail-bare")
+        Files.writeString(tmp.resolve("presets/Old.json"), json.encodeToString(PresetEnvelope.serializer(), envelope("Old", interfaceWith(own, bare), dotted)))
+        val widgets = assertNotNull(newRepo().load("Old")).document.compositions.getValue(launcher).configs.values.single().layouts.single().root.widgets
+        val byId = widgets.associateBy { it.instanceId }
+        assertEquals(JsonPrimitive("Dot"), byId.getValue("rail-bare").props["navSelectionStyle"])
+        assertEquals(JsonPrimitive("#FF0000"), byId.getValue("rail-bare").props["navSelectionAccent"])
+        assertEquals(JsonPrimitive("Circle"), byId.getValue("rail-own").props["navSelectionStyle"], "what the rail says of its own stays")
+    }
+
+    @Test
+    fun `a preset saved now carries no selection beside the document, and loads as it was saved`() {
+        val repo = newRepo()
+        val saved = interfaceWith(WidgetInstance(rail, "rail-1"))
+        repo.save("Now", saved)
+        assertEquals(saved, repo.load("Now")?.document, "nothing is added to a rail that keeps its own")
+        val stored = json.decodeFromString(PresetEnvelope.serializer(), Files.readString(repo.list().single().sourcePath))
+        assertEquals(CustomizationSettings(), stored.customization)
     }
 }

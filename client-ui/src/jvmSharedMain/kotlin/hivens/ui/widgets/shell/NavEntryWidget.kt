@@ -22,7 +22,6 @@ import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.catalogue.api.CataloguePages
 import hivens.ui.components.rememberSignOutRequest
-import hivens.ui.customization.LocalCustomization
 import hivens.ui.customization.NavSelectionStyle
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
@@ -167,10 +166,10 @@ fun NavEntry(instance: WidgetInstance) {
 // just like screen-nav targets. [iconTint] overrides the rail tint (logout's
 // destructive red); null keeps the default.
 //
-// The active-item highlight is user-configurable via [NavSelectionStyle]
-// (Pill is the original Material capsule). The decoration is drawn behind /
-// around the icon; the icon and decoration share the selection accent
-// ([CustomizationSettings.navSelectionAccent], else the theme primary).
+// The active-item highlight is the rail's own ([LocalNavSelection], Pill the
+// original Material capsule). The decoration is drawn behind / around the icon,
+// and the icon and decoration share the selection accent (the rail's, else the
+// theme primary).
 // [outlineSwap] marks a screen-nav entry whose idle icon switches to the
 // outlined FILL-axis form when the user enables the swap; service entries
 // stay filled in both states.
@@ -183,18 +182,17 @@ internal fun NavSlot(
     outlineSwap: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val cz = LocalCustomization.current
+    val selection = LocalNavSelection.current
 
-    // Selection accent: the user's nav override, else the theme primary -- so
-    // by default it tracks the palette / accent override. Shared by the icon
-    // tint and every decoration.
-    val accent = cz.navSelectionAccent?.toWidgetColorOrNull() ?: NxColor.lead()
+    // Selection accent: the rail's, else the theme primary, so by default it
+    // tracks the palette. Shared by the icon tint and every decoration.
+    val accent = selection.accent.toWidgetColorOrNull() ?: NxColor.lead()
     val iconColor = when {
         iconTint != null -> iconTint
         active           -> accent
         else             -> NxInk.quiet.copy(alpha = if (enabled) 0.70f else 0.20f)
     }
-    val iconFill = if (outlineSwap && !active && cz.navSelectionOutlineIcons) 0f else 1f
+    val iconFill = if (outlineSwap && !active && selection.outlineIcons) 0f else 1f
 
     // The rail sits over the wallpaper, so the backing needs more presence than
     // the original 13% Material indicator alpha to read as selected -- 22% keeps
@@ -216,15 +214,15 @@ internal fun NavSlot(
                 enabled           = enabled,
                 role              = Role.Tab,
                 interactionSource = interaction,
-                // The hover/press state layer is user-toggleable; off leaves
-                // the active item marked only by its NavSelectionStyle.
-                indication        = if (cz.navHoverHighlight) pressIndication() else null,
+                // The hover and press state layer is the rail's to switch off,
+                // which leaves the active item marked only by its style.
+                indication        = if (selection.hoverHighlight) pressIndication() else null,
                 onClick           = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (active) {
-            when (cz.navSelectionStyle) {
+            when (selection.style) {
                 NavSelectionStyle.Pill ->
                     Box(Modifier.size(width = 44.dp, height = 32.dp).clip(RoundedCornerShape(50)).background(fill))
                 NavSelectionStyle.Square ->

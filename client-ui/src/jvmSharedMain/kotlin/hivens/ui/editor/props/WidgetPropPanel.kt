@@ -8,6 +8,7 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.IconButton
 import hivens.ui.press.TextButton
 import hivens.ui.widgets.modules.widgetLabel
+import hivens.ui.widgets.modules.widgetOptionLabel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -15,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,17 +27,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.ui.editor.DocumentEditor
@@ -63,7 +60,6 @@ import hivens.ui.nx.NxSelect
 import hivens.ui.widgets.MAX_DELAY_MS
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.model.PropHidden
-import hivens.widget.model.FillSource
 import hivens.widget.model.PropLabel
 import hivens.widget.model.NodePath
 import hivens.widget.model.SurfaceCorners
@@ -95,8 +91,6 @@ fun WidgetPropPanel(
     instanceId: String?,
     editor: DocumentEditor,
     onDismiss: () -> Unit,
-    /** One more thing this widget's panel opens, its label and what it does, or null. */
-    action: Pair<String, () -> Unit>? = null,
     modifier: Modifier = Modifier,
 ) {
     val document = LocalDocument.current
@@ -147,7 +141,6 @@ fun WidgetPropPanel(
                 instanceId = resolveId,
                 editor     = editor,
                 onDismiss  = onDismiss,
-                action     = action,
             )
         }
     }
@@ -162,7 +155,6 @@ private fun PropPanelBody(
     instanceId: String,
     editor: DocumentEditor,
     onDismiss: () -> Unit,
-    action: Pair<String, () -> Unit>?,
 ) {
     val s = nexiraStrings()
     val sd = serializer?.descriptor
@@ -238,20 +230,15 @@ private fun PropPanelBody(
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            action?.let { (label, open) ->
-                TextButton(onClick = open) {
-                    Symbol(NxIcon.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    NxText(label, style = NxType.labelMedium)
-                }
-            }
             if (sd != null) {
                 for (i in 0 until sd.elementsCount) {
                     val anns = sd.getElementAnnotations(i)
                     if (anns.any { it is PropHidden }) continue
                     val name = sd.getElementName(i)
                     val cur = effective[name] ?: continue
-                    val label = widgetLabel(descriptor.kind, anns.filterIsInstance<PropLabel>().firstOrNull()?.value ?: name)
+                    val labelKey = anns.filterIsInstance<PropLabel>().firstOrNull()?.value ?: name
+                    val label = widgetLabel(descriptor.kind, labelKey)
+                    val element = sd.getElementDescriptor(i)
                     if (name in instance.props && name !in readable) {
                         NxText(
                             text  = s.text("editorPropUnreadable"),
@@ -261,9 +248,10 @@ private fun PropPanelBody(
                     }
                     PropFieldRow(
                         label       = label,
-                        element     = sd.getElementDescriptor(i),
+                        element     = element,
                         annotations = anns,
                         current     = cur,
+                        optionLabels = choicesOf(element, anns).associateWith { widgetOptionLabel(descriptor.kind, labelKey, it) },
                         onChange    = { newValue ->
                             // What differs from the declaration, not the whole
                             // effective object.
