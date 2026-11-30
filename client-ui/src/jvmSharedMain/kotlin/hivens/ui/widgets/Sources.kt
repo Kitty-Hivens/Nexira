@@ -13,6 +13,10 @@ import hivens.ui.notifications.SessionRegistry
 import hivens.core.activity.Activity
 import hivens.core.data.LauncherUpdate
 import hivens.ui.background.BackgroundSettings
+import hivens.ui.background.WallpaperIntake
+import hivens.ui.platform.HostActions
+import hivens.ui.utils.PickedCopies
+import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.notifications.PersistedNotification
 import hivens.ui.widgets.about.SystemFacts
 import hivens.widget.model.ScopeLevel
@@ -93,6 +97,18 @@ object Sources {
 
     /** The wallpaper and what is done to it. Changed through [Commands.UpdateBackground]. */
     val Background = SourceKey<BackgroundSettings>("background.settings")
+
+    /** Where a picked wallpaper is taken in, the way the platform keeps one, and whether one is being made ready. */
+    val Wallpaper = SourceKey<WallpaperIntake>("background.wallpaper")
+
+    /** What the host the launcher runs on can do for it, asked before it is offered. Nothing where the host offers nothing. */
+    val HostActions = SourceKey<HostActions>("host.actions")
+
+    /** Where the tracks a player picked with no path of their own are copied, for as long as its queue holds them. */
+    internal val PickedAudio = SourceKey<PickedCopies>("players.picked.copies")
+
+    /** The module list, for what draws and adjusts the screen effects the modules brought. */
+    internal val ScreenEffects = SourceKey<WidgetModules>("modules.effects")
 
     /** The machine's memory and processor, read once a run. */
     val SystemInfo = SourceKey<SystemFacts>("system.info")

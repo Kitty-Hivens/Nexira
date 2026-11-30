@@ -5,8 +5,7 @@ import androidx.compose.runtime.remember
 import hivens.core.data.LauncherUpdate
 import hivens.ui.components.UpdateDialog
 import hivens.ui.diag.RenderBackend
-import hivens.update.UpdateService
-import org.koin.compose.koinInject
+import hivens.ui.updateParts
 
 @Composable
 internal actual fun rememberDisplayInfo(): String = remember {
@@ -40,6 +39,5 @@ internal actual fun rememberRendererInfo(): String = remember {
 
 @Composable
 internal actual fun UpdateDialogHost(update: LauncherUpdate, onDismiss: () -> Unit) {
-    val updateService: UpdateService = koinInject()
-    UpdateDialog(update = update, updateService = updateService, onDismiss = onDismiss)
+    UpdateDialog(update = update, updateService = updateParts().updates, onDismiss = onDismiss)
 }

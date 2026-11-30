@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import dev.hivens.skinema.libav.VideoDecoder
 import hivens.ui.diag.SkinemaGate
 import hivens.themes.api.WallpaperTone
+import hivens.ui.mediaParts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Bitmap
@@ -28,11 +29,9 @@ import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.makeFromFileName
-import org.koin.compose.koinInject
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
@@ -118,7 +117,7 @@ private fun rememberBackgroundMedia(file: File): ResolvedMedia? {
     // A wallpaper re-decodes on every launch; a full-resolution source pays tens of
     // MB of Skia decode each time. Cache a display-height copy under the shared
     // background-cache dir and decode that on later launches instead.
-    val dataDir = koinInject<Path>()
+    val dataDir = mediaParts().dataDir
     val cacheDir = remember(dataDir) { dataDir.resolve("background-cache").toFile() }
     val maxHeight = remember { physicalScreenHeight() }
     var resolved by remember(file) { mutableStateOf<ResolvedMedia?>(null) }

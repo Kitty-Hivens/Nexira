@@ -3,6 +3,7 @@ package hivens.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -17,13 +18,12 @@ import hivens.i18n.ShippedLanguages
 import hivens.themes.Themes
 import hivens.ui.Standing
 import hivens.ui.containerOf
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.puppet.PuppetRegistry
 import hivens.ui.theme.NxThemed
-import org.koin.dsl.koinApplication
-import kotlin.test.AfterTest
+import hivens.widget.api.LocalWidgetDataRegistry
+import hivens.widget.api.WidgetDataRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,17 +38,15 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalComposeUiApi::class)
 class UnsupportedToggleTest {
 
-    // A host that binds no actions does not support hiding after launch.
-    private val koin = koinApplication { }
-
-    @AfterTest fun tearDown() = koin.close()
+    // A host that answers no actions does not support hiding after launch.
+    private val registry = WidgetDataRegistry()
 
     @Test
     fun `an unsupported setting stored on shows a switch that is disabled and off`() {
         val form = SettingsFormState(SettingsData(closeAfterStart = true))
         assertTrue(form.closeAfterStart, "the premise: it is stored on")
         val scene = ImageComposeScene(900, 2000, density = Density(1f)) {
-            HostKoin(koin) {
+            CompositionLocalProvider(LocalWidgetDataRegistry provides registry) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {

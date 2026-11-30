@@ -2,6 +2,8 @@ package hivens.ui
 
 import android.content.Context
 import hivens.core.io.IconProcessor
+import hivens.ui.background.CopiedWallpaperIntake
+import hivens.ui.background.WallpaperIntake
 import hivens.ui.host.WindowPolicy
 import hivens.ui.platform.AndroidIconProcessor
 import hivens.ui.widgets.modules.NoWidgetModuleHost
@@ -9,6 +11,7 @@ import hivens.ui.widgets.services.MusicPlayerService
 import hivens.widget.generated.GeneratedWidgetRegistry
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import java.nio.file.Path
 
 /**
  * What the phone adds to the shared UI bindings: its own player behind the widgets, the
@@ -27,6 +30,8 @@ fun androidUiModule(music: MusicPlayerService): Module = module {
     )
     single<IconProcessor> { AndroidIconProcessor() }
     single<MusicPlayerService> { music }
+    // Where a picked wallpaper is taken in: copied, since the document provider's handle is good only for the moment.
+    single<WallpaperIntake> { CopiedWallpaperIntake(get<Path>().resolve("background-cache"), get(), get()) }
 }
 
 /** What a request for a second window is told on a phone. */

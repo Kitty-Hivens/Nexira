@@ -5,12 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import hivens.ui.widgets.modules.ScreenEffectHost
-import hivens.ui.widgets.modules.WidgetModules
+import hivens.ui.widgets.Sources
 import hivens.widget.api.SlotRenderer
 import hivens.widget.model.SlotId
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
-import org.koin.compose.getKoin
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 
 /**
  * Draws its slot through every screen effect the person switched on, the way an effect is drawn: handed what stands in
@@ -21,7 +22,7 @@ import org.koin.compose.getKoin
 @Widget(id = "effects.screen", displayName = "widget.effects.screen", enter = "none", slots = ["content"])
 @Composable
 fun ScreenEffectsWidget(instance: WidgetInstance) {
-    val modules = getKoin().getOrNull<WidgetModules>()
+    val modules = rememberScopedSource(Sources.ScreenEffects).valueOrNull()
     val effects = modules?.state?.collectAsState()?.value?.effects.orEmpty()
     val settings = modules?.settings?.collectAsState()?.value.orEmpty()
     ScreenEffectHost(effects = effects, settings = settings) {

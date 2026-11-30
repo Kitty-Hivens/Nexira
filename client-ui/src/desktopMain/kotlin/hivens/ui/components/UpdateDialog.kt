@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.core.api.interfaces.IUpdateApplicator
+import hivens.ui.updateParts
 import hivens.core.data.LauncherUpdate
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.Button
@@ -45,7 +46,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import org.slf4j.LoggerFactory
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -69,7 +69,7 @@ fun UpdateDialog(
     val s              = nexiraStrings()
     val logger         = LoggerFactory.getLogger("UpdateDialog")
     val scope          = rememberCoroutineScope()
-    val updateApplicator: IUpdateApplicator = koinInject()
+    val updateApplicator: IUpdateApplicator = updateParts().applicator
     val hideWindow     = LocalWindowHide.current
     val openUrl        = rememberScopedCommand(SystemKeys.OpenUrl)
 

@@ -32,6 +32,7 @@ import hivens.media.MediaResolver
 import hivens.media.VideoCacheService
 import hivens.media.YtDlpService
 import hivens.ui.i18n.nexiraStrings
+import hivens.ui.mediaParts
 import hivens.ui.nx.NxProgressBar
 import hivens.ui.press.clickable
 import hivens.ui.render.rememberBrowserOpener
@@ -40,7 +41,6 @@ import hivens.ui.utils.humanSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import org.koin.compose.koinInject
 import java.nio.file.Path
 
 /** Resolution state of a remote video URL to a local cached file. */
@@ -80,8 +80,9 @@ class VideoResolution internal constructor(
  */
 @Composable
 fun rememberVideoResolution(url: String): VideoResolution {
-    val videoCache = koinInject<VideoCacheService>()
-    val ytDlp = koinInject<YtDlpService>()
+    val media = mediaParts()
+    val videoCache = media.videoCache
+    val ytDlp = media.ytDlp
     val resolver: MediaResolver = remember(url, videoCache, ytDlp) {
         if (isVideoServiceUrl(url)) ytDlp else videoCache
     }

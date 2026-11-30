@@ -1,9 +1,10 @@
 package hivens.ui.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import hivens.core.data.LauncherUpdate
-import org.koin.compose.getKoin
+import hivens.ui.widgets.Sources
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import java.nio.file.Path
 
 /**
@@ -44,9 +45,6 @@ interface HostActions {
 /** A host that supplies nothing. */
 object NoHostActions : HostActions
 
-/** The host's actions, or [NoHostActions] where the host bound none. */
+/** The host's actions, or [NoHostActions] where the host offers none or nothing answers [Sources.HostActions]. */
 @Composable
-fun rememberHostActions(): HostActions {
-    val koin = getKoin()
-    return remember(koin) { koin.getOrNull<HostActions>() ?: NoHostActions }
-}
+fun rememberHostActions(): HostActions = rememberScopedSource(Sources.HostActions).valueOrNull() ?: NoHostActions

@@ -22,7 +22,9 @@ import hivens.ui.widgets.modules.WidgetModules.Contributed
 import hivens.widget.api.ScreenEffect
 import hivens.widget.api.ModuleSetting
 import hivens.widget.api.ModuleValues
-import org.koin.compose.getKoin
+import hivens.ui.widgets.Sources
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 
 /**
  * The screen effects the modules brought, each with a switch and, once it is on, the controls its
@@ -35,7 +37,7 @@ import org.koin.compose.getKoin
  */
 @Composable
 internal fun ModuleEffectRows(modifier: Modifier = Modifier) {
-    val modules = getKoin().getOrNull<WidgetModules>() ?: return
+    val modules = rememberScopedSource(Sources.ScreenEffects).valueOrNull() ?: return
     val effects = modules.state.collectAsState().value.effects
     if (effects.isEmpty()) return
     val stored by modules.settings.collectAsState()

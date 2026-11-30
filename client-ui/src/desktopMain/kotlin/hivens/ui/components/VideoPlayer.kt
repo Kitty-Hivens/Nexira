@@ -58,13 +58,13 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.Layer
+import hivens.ui.mediaParts
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
@@ -316,7 +316,7 @@ private fun VideoUnavailable(modifier: Modifier) {
 
 @Composable
 private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean): InlineVideo {
-    val closeScope = koinInject<CoroutineScope>()
+    val closeScope = mediaParts().appScope
     return remember(path, loop, audio) { InlineVideo(path, loop, audio, closeScope) }
 }
 

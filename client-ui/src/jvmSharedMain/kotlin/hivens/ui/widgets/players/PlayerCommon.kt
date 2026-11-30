@@ -23,11 +23,12 @@ import hivens.widget.api.FileRequest
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
-import hivens.ui.utils.PickedCopies
+import hivens.ui.widgets.Sources
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 
 /**
  * What the player kinds share: the file dialog and the two strings every one of
@@ -57,7 +58,7 @@ internal val AUDIO_EXTENSIONS = listOf(
  *
  * A cancelled dialog reports nothing rather than an empty list: replacing a queue
  * with nothing because somebody pressed Escape is not what the press meant. Where
- * the window offers no dialogs the opener does nothing.
+ * the window offers no dialogs, or nothing keeps the copies, the opener does nothing.
  *
  * The queue plays its entries by path, later and after a restart too, so a file
  * handed over with no path, a phone's, is copied into the audio copies first. What
@@ -71,11 +72,10 @@ internal fun rememberAudioFilesPicker(
     val s = nexiraStrings()
     val title = s.text("audioPickTrack")
     val pick = rememberScopedCommand(WindowKeys.PickFiles)
-    val dataDir: Path = koinInject()
-    val copies = remember(dataDir) { PickedCopies.audio(dataDir) }
+    val copies = rememberScopedSource(Sources.PickedAudio).valueOrNull()
     return remember(pick, title, onPicked, copies) {
         {
-            if (pick != null) scope.launch {
+            if (pick != null && copies != null) scope.launch {
                 val request = FileRequest(title = title, extensions = AUDIO_EXTENSIONS, multiple = true)
                 val picked = pickFiles(pick, request).getOrNull()?.takeIf { it.isNotEmpty() } ?: return@launch
                 val local = copies.onDisk(picked)
