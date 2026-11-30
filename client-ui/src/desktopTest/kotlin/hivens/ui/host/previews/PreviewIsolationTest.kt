@@ -1,4 +1,4 @@
-package hivens.ui.editor.palette
+package hivens.ui.host.previews
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider

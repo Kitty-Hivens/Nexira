@@ -1,5 +1,8 @@
 package hivens.ui.editor.palette
 
+import hivens.widget.api.WidgetPreview
+import hivens.widget.api.WidgetPreviewHost
+import hivens.widget.api.previewFrameOf
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxPaint
 import hivens.ui.theme.NxType
@@ -277,11 +280,11 @@ private fun WidgetThumbnail(preview: WidgetPreview, label: String, sizing: Widge
  * declaration is the same frame the preview is drawn into, so the picture fits
  * the shape it finds and the shape never moves.
  *
- * A widget that declares nothing gets the frame [frameFor] draws it in, which is
+ * A widget that declares nothing gets the frame [previewFrameOf] draws it in, which is
  * a stable answer rather than a right one. Its picture is letterboxed inside.
  */
 internal fun thumbRatio(sizing: WidgetSizing): Float {
-    val frame = frameFor(sizing)
+    val frame = previewFrameOf(sizing)
     return (frame.width / frame.height).coerceIn(MIN_THUMB_RATIO, MAX_THUMB_RATIO)
 }
 

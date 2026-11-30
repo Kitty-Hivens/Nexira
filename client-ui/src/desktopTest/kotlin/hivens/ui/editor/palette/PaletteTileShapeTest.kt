@@ -1,5 +1,6 @@
 package hivens.ui.editor.palette
 
+import hivens.widget.api.previewFrameOf
 import hivens.widget.model.WidgetSizing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +33,7 @@ class PaletteTileShapeTest {
         // The two have to agree or the picture arrives letterboxed inside a tile
         // shaped for something else, which is the look the aspect was for.
         listOf(clock, WidgetSizing(), WidgetSizing(prefWidth = 240, prefHeight = 220)).forEach { sizing ->
-            val frame = frameFor(sizing)
+            val frame = previewFrameOf(sizing)
             assertEquals(frame.width / frame.height, thumbRatio(sizing), 0.0001f, "for $sizing")
         }
     }
