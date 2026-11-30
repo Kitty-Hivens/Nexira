@@ -38,7 +38,7 @@ import kotlin.test.assertNotNull
 /**
  * The app level the launcher makes over [dataDir], with the keys of the modules in [compiled] that
  * [named] names and the jar modules [jars] carries: what the host offers every module, made the way
- * the launcher's Koin makes it, and nothing else of the launcher.
+ * the launcher's services make it, and nothing else of the launcher.
  *
  * For the tests that read what a module answers once its keys are up, beside what it answered
  * before the boot from the same files.
@@ -74,7 +74,7 @@ internal class ModuleAppLevel(
     val commands: WidgetCommandRegistry get() = keys.commands
 
 
-    /** How a module brings in one of [compiled] that [named] leaves out, as the launcher's Koin makes it. */
+    /** How a module brings in one of [compiled] that [named] leaves out, as the launcher's services make it. */
     val bringIn = HostBringIn(keys, compiled, modulesIn, app = { app })
 
     private val host = FixedHost(
@@ -88,7 +88,7 @@ internal class ModuleAppLevel(
 
     val app: WidgetScope = WidgetScope.app(
         registry = keys.sources,
-        services = keys.appServices(host, scope.coroutineContext),
+        services = keys.appServices(keys.services.host(host, scope.coroutineContext)),
         context  = scope.coroutineContext,
         commands = keys.commands,
         access   = LauncherHostAccess,

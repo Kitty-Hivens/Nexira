@@ -239,7 +239,7 @@ class DataDirMoverTest {
         // Regression for the stale-paths bug in LauncherBootstrap.preBoot:
         // when a pending move applies, the rest of preBoot must re-resolve
         // PlatformPaths so Files.createDirectories, the bypass store,
-        // SingleInstance.acquire, and Koin singletons all see the new dir
+        // SingleInstance.acquire, and the declared services all see the new dir
         // instead of recreating + wiring against the now-empty old path.
         // This test pins the underlying contract that the re-resolve relies
         // on: applyPending commits the new dir into BootstrapConf, and a

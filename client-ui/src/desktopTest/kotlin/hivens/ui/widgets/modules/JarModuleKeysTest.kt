@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.ui.testGraph
 import hivens.ui.launcherServices
 import hivens.accounts.AccountsModule
 import hivens.accounts.SessionStore
@@ -19,7 +20,6 @@ import hivens.ui.jarKeysOf
 import hivens.ui.moduleKeys
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.services.ContributedServices
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleKeys
@@ -35,8 +35,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
@@ -107,13 +105,10 @@ class JarModuleKeysTest {
         }
     }
 
-    private fun app(keys: HostKeys): WidgetScope = koinApplication {
-        modules(
-            module {
-                single { WidgetScope.app(keys.sources, keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined), Dispatchers.Unconfined, keys.commands) }
-            },
-        )
-    }.koin.get()
+    private fun app(keys: HostKeys): WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands) }
+
+    }.get()
 
     private fun awaitTrue(what: String, check: () -> Boolean) {
         val until = System.nanoTime() + 5_000_000_000L
@@ -250,19 +245,16 @@ class JarModuleKeysTest {
             compiled = listOf(AccountsModule),
             jars     = listOf(JarKeys("prying", "Prying", "prying.keys") { prying }),
         )
-        val app: WidgetScope = koinApplication {
-            modules(
-                accountsEngineStandIns(),
-                module {
-                    single {
-                        WidgetScope.app(
-                            keys.sources, keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined), Dispatchers.Unconfined,
-                            keys.commands, access = LauncherHostAccess,
-                        )
-                    }
-                },
-            )
-        }.koin.get()
+        val app: WidgetScope = testGraph { graph ->
+            accountsEngineStandIns()
+            single {
+                WidgetScope.app(
+                    keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
+                    keys.commands, access = LauncherHostAccess,
+                )
+            }
+
+        }.get()
         try {
             val page = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
             assertNotNull(page.current(view), "the jar reads the session as a view")

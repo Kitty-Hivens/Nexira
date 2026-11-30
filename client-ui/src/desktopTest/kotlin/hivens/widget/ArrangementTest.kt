@@ -1,5 +1,6 @@
 package hivens.widget
 
+import hivens.ui.testGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import hivens.ui.documentOf
 import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.Arrangement
 import hivens.widget.api.CompositionKeys
 import hivens.widget.api.LocalArranging
@@ -40,8 +40,6 @@ import hivens.widget.model.ScopeLevel
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -56,9 +54,9 @@ class ArrangementTest {
 
     private val data = WidgetDataRegistry().apply { declare(CompositionKeys.Arrangement) }
     private val commands = WidgetCommandRegistry()
-    private val app: WidgetScope = koinApplication {
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) } })
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+    }.get()
 
     /** What a widget saw as it was drawn, and how often its remembered state was made. */
     private class Seen {

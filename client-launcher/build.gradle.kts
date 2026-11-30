@@ -11,11 +11,16 @@ plugins {
 // and Android builds. What only a desktop has (child processes, the OS keyrings, the
 // single-instance lock, self-update, other launchers to import from) sits in jvmMain;
 // everything else is in jvmSharedMain and asks the host for those through the graph
-// (see hivens.launcher.di.launcherModules).
+// (see hivens.launcher.di.launcher).
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
     jvmToolchain(27)
+
+    // The engine declares its services as the host, through the kernel's host plumbing.
+    compilerOptions {
+        optIn.add("hivens.services.HostApi")
+    }
     jvm()
     android {
         namespace = "hivens.launcher"
@@ -48,7 +53,8 @@ kotlin {
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --
                 // fits the no-native-in-launcher policy below.
                 implementation(libs.xodus.environment)
-                implementation(libs.koin.core)
+                // The kernel's services, which the engine declares its own through as the host.
+                api(project(":services"))
                 implementation(libs.slf4j.api)
                 // The secret store's contract (SecretVault, VaultConfig). The keyrings behind
                 // it are the host's: libvault on the desktop, libvault-android on a phone.

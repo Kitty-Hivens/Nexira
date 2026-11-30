@@ -56,6 +56,12 @@ class Maker(
     /** The service of [T], or null where there is none to be had. */
     inline fun <reified T : Any> find(): T? = context.services.find(T::class)
 
+    /** The service of [type], for a type named at run time. Throws [NoSuchElementException] where there is none. */
+    fun <T : Any> get(type: KClass<T>): T = context.services.get(type)
+
+    /** The service of [type], or null where there is none to be had. */
+    fun <T : Any> find(type: KClass<T>): T? = context.services.find(type)
+
     /** Cancelled when the level's services close, so the work the service starts stops with it. */
     val scope: CoroutineScope get() = context.coroutineScope
 }

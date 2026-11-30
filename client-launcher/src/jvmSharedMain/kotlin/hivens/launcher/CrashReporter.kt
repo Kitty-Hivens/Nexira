@@ -16,15 +16,15 @@ import java.time.format.DateTimeFormatter
  * of a report that needs a toolkit).
  *
  * Constructor-injected [paths] (rather than a mutable static field
- * resolved from `PlatformPaths.system()`) so all the other Koin-wired
+ * resolved from `PlatformPaths.system()`) so all the other declared
  * components and this one share one `PlatformPaths` instance --
  * a mid-session migration via [hivens.launcher.platform.DataDirMover] would
  * otherwise leave crash reports landing in the old directory while
  * everything else writes to the new one.
  *
  * The entrypoint bootstrap constructs an instance directly because it runs
- * before Koin starts; the same type is also registered as a Koin singleton
- * so future components can inject it through DI.
+ * before the services start; the same type is also declared as a service
+ * so later components can read it by type.
  */
 class CrashReporter(
     private val paths: PlatformPaths,

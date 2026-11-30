@@ -8,7 +8,7 @@ package hivens.ui.diag
  * its existing "no media" branch, so a launcher whose skinema natives are broken
  * (e.g. missing FFmpeg DLLs on Windows) starts clean instead of failing per
  * surface. A plain flag, not a settings read: the call sites are non-composable
- * and non-Koin, and the value is fixed for the process lifetime.
+ * and apart from the services, and the value is fixed for the process lifetime.
  */
 object SkinemaGate {
     @Volatile

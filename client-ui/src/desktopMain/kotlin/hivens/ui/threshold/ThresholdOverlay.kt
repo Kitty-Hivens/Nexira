@@ -102,7 +102,7 @@ private const val VEIL_LIFT_MS = 220
  * luminance transition: only darkness is removed, nothing flashes. Calls
  * [onDone] when nothing is left to draw; the host removes it.
  *
- * Tier-0 by construction: no Koin, no NxTheme, no widget kernel. Strings
+ * Tier-0 by construction: no launcher services, no NxTheme, no widget kernel. Strings
  * arrive pre-resolved from the settings peek.
  */
 @Composable

@@ -122,7 +122,7 @@ fun CoverPlayerWidget(instance: WidgetInstance) {
 
 /**
  * The card over plain data, so it renders off-screen across palettes without a
- * Koin graph or a decode thread behind it -- the same split the older player card
+ * graph of services or a decode thread behind it -- the same split the older player card
  * and the activity pill use.
  */
 @Composable

@@ -1,5 +1,8 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.host.HostGraph
 import hivens.ui.screens.packScreensFrom
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +26,6 @@ import hivens.launcher.instance.InstanceSizeService
 import hivens.launcher.sources.EngineSources
 import hivens.themes.Themes
 import hivens.ui.components.loadedSources
-import hivens.ui.host.HostKoin
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalWidgetDataRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -35,9 +37,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -55,9 +54,9 @@ import kotlin.test.assertTrue
  */
 class PackSettingsSheetRenderTest {
 
-    private var koin: KoinApplication? = null
+    private var services: LauncherGraph? = null
 
-    @AfterTest fun tearDown() { koin?.close() }
+    @AfterTest fun tearDown() { services?.close() }
 
     private class FakeRepo : IPackRepository {
         private val flow = MutableStateFlow<List<PackInstance>>(emptyList())
@@ -107,23 +106,22 @@ class PackSettingsSheetRenderTest {
 
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val app = koinApplication {
-            modules(module {
-                single<IPackRepository> { FakeRepo() }
-                single<IMirrorPackClient> { OfflineMirror }
-                single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
-                // The sheet persists an edit on the app scope, so the graph has
-                // to hold one -- a write must outlive the sheet that made it.
-                single<CoroutineScope> { scope }
-                single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
-                single<PackUpdater> { VersionedSource }
-            })
+        val app = testGraph { graph ->
+            single<IPackRepository> { FakeRepo() }
+            single<IMirrorPackClient> { OfflineMirror }
+            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
+            // The sheet persists an edit on the app scope, so the graph has
+            // to hold one -- a write must outlive the sheet that made it.
+            single<CoroutineScope> { scope }
+            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
+            single<PackUpdater> { VersionedSource }
+
         }
-        koin = app
+        services = app
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
         val scene = ImageComposeScene(width, height, density = Density(1f)) {
-            HostKoin(app) {
+            HostGraph(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
                 CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app, loadedSources())) {
                     NxThemed(Themes.default, dark = true) {

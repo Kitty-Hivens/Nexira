@@ -86,7 +86,7 @@ you really need to push WIP, but please don't make a habit of it.
 
 ## ── Stack ──
 
-Kotlin · Compose Multiplatform · Ktor · Koin · Skiko · libtray · Logback
+Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 ## ── Platform notes ──
 

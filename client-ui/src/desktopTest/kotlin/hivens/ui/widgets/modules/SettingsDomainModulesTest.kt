@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.ui.testGraph
 import hivens.ui.launcherServices
 import hivens.config.Storage
 import hivens.i18n.I18nModule
@@ -20,7 +21,6 @@ import hivens.ui.moduleKeys
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.services.ContributedServices
 import hivens.services.SettingsChange
 import hivens.services.SettingsStores
@@ -36,8 +36,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.copyTo
@@ -108,16 +106,13 @@ class SettingsDomainModulesTest {
         ).also {
             moduleKeys(it, setOf(I18nApi.ID), compiled = listOf(I18nModule), jars = jarKeysOf(modules), onCrash = modules::switchOffAfterCrash)
         }
-        val app = koinApplication {
-            modules(
-                module {
-                    single<SettingsStores> { domains }
-                    single {
-                        WidgetScope.app(keys.sources, keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined), Dispatchers.Unconfined, keys.commands)
-                    }
-                },
-            )
-        }.koin.get<WidgetScope>()
+        val app = testGraph { graph ->
+            single<SettingsStores> { domains }
+            single {
+                WidgetScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands)
+            }
+
+        }.get<WidgetScope>()
         return keys to app
     }
 

@@ -30,7 +30,6 @@ import hivens.pages.api.read
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.PackSettingsPage
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetRegistry
 import hivens.widget.api.ProvideScoped
@@ -56,8 +55,6 @@ import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -71,13 +68,13 @@ import kotlin.test.assertEquals
 class PagesHostTest {
 
     /** An app level the composition's level stands under, reading a page's entry and the pack page's note. */
-    private val app: WidgetScope = koinApplication {
+    private val app: WidgetScope = testGraph { graph ->
         val data = WidgetDataRegistry().apply {
             declare(PageKeys.Entry)
             registerFactory(PackSettingsPage.key) { page -> page.read(PackSettingsPage) }
         }
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined) } })
-    }.koin.get()
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined) }
+    }.get()
 
     /** How many times each widget was made, by name. */
     private val made = HashMap<String, Int>()

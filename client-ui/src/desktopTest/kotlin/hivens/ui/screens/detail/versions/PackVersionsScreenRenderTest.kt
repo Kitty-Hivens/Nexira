@@ -1,5 +1,8 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.host.HostGraph
 import hivens.widget.api.LocalWidgetDataRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import hivens.ui.screens.packScreensFrom
@@ -41,7 +44,6 @@ import hivens.launcher.instance.InstanceSizeService
 import hivens.launcher.launch.RunningPackSource
 import hivens.launcher.sources.EngineSources
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.theme.NxThemed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,9 +55,6 @@ import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.AfterTest
@@ -71,9 +70,9 @@ import hivens.ui.settle
  */
 class PackVersionsScreenRenderTest {
 
-    private var koin: KoinApplication? = null
+    private var services: LauncherGraph? = null
 
-    @AfterTest fun tearDown() { koin?.close() }
+    @AfterTest fun tearDown() { services?.close() }
 
     private val pack = PackInstance(
         id = "1",
@@ -185,25 +184,24 @@ class PackVersionsScreenRenderTest {
 
     private fun render(width: Int, height: Int, name: String) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val app = koinApplication {
-            modules(module {
-                single<IPackRepository> { FakeRepo(pack) }
-                single<PackUpdater> { FakeUpdater }
-                single<IMirrorPackClient> { FakeMirror }
-                single<PackUpdateStatusHub> { FakeHub }
-                single<RunningPackSource> { IdleLaunches }
-                single { ModIconResolver(resolveProjectIcon = { null }) }
-                // The screen narrates whatever operation the instance is running,
-                // its own switch included, so it reaches for the app-scoped owner.
-                single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
-                single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
-            })
+        val app = testGraph { graph ->
+            single<IPackRepository> { FakeRepo(pack) }
+            single<PackUpdater> { FakeUpdater }
+            single<IMirrorPackClient> { FakeMirror }
+            single<PackUpdateStatusHub> { FakeHub }
+            single<RunningPackSource> { IdleLaunches }
+            single { ModIconResolver(resolveProjectIcon = { null }) }
+            // The screen narrates whatever operation the instance is running,
+            // its own switch included, so it reaches for the app-scoped owner.
+            single { InstanceSizeService(dataDir = Path.of("/tmp/render"), scope = scope) }
+            single { PackOperationService(scope = scope, sizes = get(), work = InstanceWorkRegistry()) }
+
         }
-        koin = app
+        services = app
         val out = Path.of("build/render", name)
         Files.createDirectories(out.parent)
         val scene = ImageComposeScene(width, height, density = Density(1f)) {
-            HostKoin(app) {
+            HostGraph(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
                         CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }

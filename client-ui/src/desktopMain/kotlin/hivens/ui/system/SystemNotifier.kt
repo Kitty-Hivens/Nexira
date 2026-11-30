@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory
  * general manager mirroring [hivens.tray.TrayController] so future OS
  * notifications (download done, update ready) have a home.
  *
- * Lifecycle: [init] once after Koin + strings are ready; [shutdown] on exit.
+ * Lifecycle: [init] once after the services and strings are ready; [shutdown] on exit.
  * The two run against each other on a shell restart after a crash, the old
  * composition shutting down while the new one starts, and they are ordered the
  * way the tray orders its own (see [lifecycle]).

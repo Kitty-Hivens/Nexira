@@ -1,5 +1,7 @@
 package hivens.ui.screens
 
+import hivens.ui.testGraph
+import hivens.ui.host.HostGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -13,7 +15,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import hivens.launcher.platform.PlatformPaths
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.theme.NxThemed
 import hivens.ui.utils.ConsoleSettings
 import hivens.ui.utils.GameConsoleService
@@ -21,8 +22,6 @@ import hivens.ui.utils.LogEntry
 import hivens.ui.utils.LogType
 import hivens.ui.utils.releaseFocusOnPress
 import kotlinx.coroutines.runBlocking
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -57,13 +56,15 @@ class ConsoleFocusTest {
             env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
         )
         val console = GameConsoleService(paths)
-        val koin = koinApplication { modules(module { single { console } }) }
+        val services = testGraph { graph ->
+            single { console }
+        }
         try {
             SwingUtilities.invokeAndWait {
                 val probe = Probe()
                 val entries = (1..5).map { LogEntry("line $it", LogType.INFO, timestamp = "00:00:0$it") }
                 val scene = ImageComposeScene(800, 400, density = Density(1f)) {
-                    HostKoin(koin) {
+                    HostGraph(services) {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
                                 Box(Modifier.fillMaxSize().onFocusChanged { probe.hasFocus = it.hasFocus }) {
@@ -90,7 +91,7 @@ class ConsoleFocusTest {
                 }
             }
         } finally {
-            koin.close()
+            services.close()
             runBlocking { console.close() }
             dir.toFile().deleteRecursively()
         }

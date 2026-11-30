@@ -43,7 +43,7 @@ import hivens.ui.theme.Status
  * this screen again. Already-copied files are REPLACE_EXISTING'd on
  * retry.
  *
- * Restart-after-completion: Compose state (Koin singletons, cached
+ * Restart-after-completion: Compose state (the launcher's services, cached
  * settings.json contents, etc.) was instantiated against the empty
  * Nexira data dir before migration ran. Re-reading everything in-place
  * is intrusive; quitting and letting the user re-launch is the simple

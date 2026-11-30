@@ -142,7 +142,7 @@ fun SeededPlayerWidget(instance: WidgetInstance) {
 
 /**
  * The card over plain data, so it renders off-screen across palettes without a
- * Koin graph or a decode thread behind it.
+ * graph of services or a decode thread behind it.
  */
 @Composable
 internal fun SeededPlayerCard(

@@ -11,8 +11,7 @@ import hivens.core.data.SettingsData
 import hivens.core.security.SslBypassEntry
 import hivens.core.security.SslBypassStore
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.core.module.Module
-import org.koin.dsl.module
+import hivens.services.Declarations
 import java.time.Instant
 
 /** An account store holding [saved] as its one account, or nothing. */
@@ -51,7 +50,7 @@ internal class NoGrants : SslBypassStore {
  * The engine services the accounts module reads from the host, as stand-ins with
  * nobody stored, for a test that brings the module in and is not about signing in.
  */
-internal fun accountsEngineStandIns(accounts: AccountStore = MemoryAccounts()): Module = module {
+internal fun Declarations.accountsEngineStandIns(accounts: AccountStore = MemoryAccounts()) {
     single { accounts }
     single<ISettingsService> { MemorySettings() }
     single<AuthProvider> { OfflineAuthProvider() }

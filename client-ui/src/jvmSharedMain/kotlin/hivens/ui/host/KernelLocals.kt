@@ -26,7 +26,6 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.WidgetServiceRegistry
-import org.koin.compose.koinInject
 import hivens.widget.api.LocalLevelHost
 import hivens.widget.api.LevelHostDecorator
 import hivens.ui.widgets.LevelHost
@@ -39,12 +38,12 @@ import hivens.ui.widgets.LevelHost
  */
 @Composable
 fun KernelLocals(content: @Composable () -> Unit) {
-    val widgetModules: WidgetModules = koinInject()
-    val services: WidgetServiceRegistry = koinInject()
-    val data: WidgetDataRegistry = koinInject()
-    val commands: WidgetCommandRegistry = koinInject()
-    val app: WidgetScope = koinInject()
-    val state: WidgetStateStore = koinInject()
+    val widgetModules: WidgetModules = hostService()
+    val services: WidgetServiceRegistry = hostService()
+    val data: WidgetDataRegistry = hostService()
+    val commands: WidgetCommandRegistry = hostService()
+    val app: WidgetScope = hostService()
+    val state: WidgetStateStore = hostService()
     // The registry as it is now. A module switched on or off, or the folder read again,
     // is a new value here and a whole-tree recomposition, which is what a change to the
     // set of widgets that exist is.
@@ -61,11 +60,11 @@ fun KernelLocals(content: @Composable () -> Unit) {
         LocalViewportScrollbar     provides NxViewportScrollbar,
         LocalMapControls           provides NxMapControls,
         LocalWidgetPreviewer       provides HostWidgetPreviewer,
-        // A level a widget opens is drawn with its Koin scope around it, as every level the host opens is.
+        // A level a widget opens is drawn as every level the host opens is.
         LocalLevelHost             provides LauncherLevelHost,
         content = content,
     )
 }
 
-/** The host's [LocalLevelHost]: a level with what the launcher keeps per level, its Koin scope, around it. */
+/** The host's [LocalLevelHost]: a level drawn as the launcher draws its own. */
 private val LauncherLevelHost: LevelHostDecorator = { level, content -> LevelHost(level, content) }

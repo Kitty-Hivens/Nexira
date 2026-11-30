@@ -1,5 +1,8 @@
 package hivens.ui.screens.library
 
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.host.HostGraph
 import hivens.ui.screens.packScreensFrom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +35,6 @@ import hivens.packs.api.PackUpdateView
 import hivens.packs.toPackView
 import hivens.themes.Themes
 import hivens.ui.feature.catalogue.browse.BrowsePackCard
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.navigation.NavRequests
 import hivens.ui.notifications.IndicationCenter
@@ -49,9 +51,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 
 /**
  * Every card that stacks metadata chips over cover art, in one sheet.
@@ -68,9 +67,9 @@ import org.koin.dsl.module
  */
 class PackCardRenderTest {
 
-    private var koin: KoinApplication? = null
+    private var services: LauncherGraph? = null
 
-    @AfterTest fun tearDown() { koin?.close() }
+    @AfterTest fun tearDown() { services?.close() }
 
     // Art is carried on the record, so the resolver answers from it and the two
     // catalogue clients below are never reached. A blank url is enough: the image
@@ -135,32 +134,29 @@ class PackCardRenderTest {
         )
     }
 
-    private fun graph(): KoinApplication {
-        return koinApplication {
-            modules(
-                module {
-                    single<IPackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
-                    // No source is loaded, so nothing asks the network for a cover.
-                    single { PackArtResolver(SourceWorks()) }
-                    single { IndicationCenter() }
-                    single { NavRequests() }
-                    // The card asks whether the pack may be deleted right now.
-                    single<RunningPackSource> {
-                        object : RunningPackSource {
-                            override val runningPackInstanceId = MutableStateFlow<String?>(null)
-                        }
-                    }
-                    single { InstanceWorkRegistry() }
-                },
-            )
-        }.also { koin = it }
+    private fun graph(): LauncherGraph {
+        return testGraph { graph ->
+            single<IPackRepository> { FakeRepo(listOf(instance, forked, orphan)) }
+            // No source is loaded, so nothing asks the network for a cover.
+            single { PackArtResolver(SourceWorks()) }
+            single { IndicationCenter() }
+            single { NavRequests() }
+            // The card asks whether the pack may be deleted right now.
+            single<RunningPackSource> {
+                object : RunningPackSource {
+                    override val runningPackInstanceId = MutableStateFlow<String?>(null)
+                }
+            }
+            single { InstanceWorkRegistry() }
+
+        }.also { services = it }
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun sheet(name: String, graph: KoinApplication, dark: Boolean, body: @Composable () -> Unit) {
+    private fun sheet(name: String, graph: LauncherGraph, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
         val scene = ImageComposeScene((520 * d).toInt(), (480 * d).toInt(), density = Density(d)) {
-            HostKoin(graph) {
+            HostGraph(graph) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
                         CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(graph, keys)) {

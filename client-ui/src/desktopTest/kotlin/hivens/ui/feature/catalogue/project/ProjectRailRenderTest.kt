@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.testGraph
 import hivens.ui.standardRail
 import hivens.ui.DocumentSlot
 import androidx.compose.foundation.background
@@ -39,7 +40,6 @@ import hivens.ui.feature.catalogue.toView
 import hivens.ui.surface.NxSurface
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -55,8 +55,6 @@ import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
 import java.nio.file.Path
@@ -129,9 +127,9 @@ class ProjectRailRenderTest {
         val registry = WidgetDataRegistry().apply {
             registerFactory(CatalogueKeys.OpenProject) { flowSource(MutableStateFlow<OpenProject?>(project)) }
         }
-        val app: WidgetScope = koinApplication {
-            modules(module { single { WidgetScope.app(registry, KoinLevelServicesHost.app(this), Dispatchers.Unconfined) } })
-        }.koin.get()
+        val app: WidgetScope = testGraph { graph ->
+            single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
+        }.get()
         return app to registry
     }
 

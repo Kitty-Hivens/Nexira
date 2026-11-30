@@ -1,5 +1,6 @@
 package hivens.ui.widgets.themepicker
 
+import hivens.ui.testGraph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,7 +23,6 @@ import hivens.ui.onEventThread
 import hivens.ui.puppet.PuppetRegistry
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.CompositeWidgetRegistry
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WidgetDescriptor
@@ -56,8 +56,6 @@ import hivens.widget.model.WidgetKind
 import hivens.widget.model.widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import hivens.history.api.HistoryKeys
@@ -99,9 +97,9 @@ class ThemePickerApplyTest {
 
         init {
             bringInControls(data, commands)
-            app = koinApplication {
-                modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) } })
-            }.koin.get()
+            app = testGraph { graph ->
+                single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+            }.get()
         }
 
         @Composable

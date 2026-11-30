@@ -96,13 +96,11 @@ import hivens.ui.utils.PreferenceWriter
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.about.AboutUpdateSource
 import hivens.ui.widgets.about.OpenUpdateDialog
 import hivens.ui.widgets.about.sampleUpdateCheck
 import hivens.ui.widgets.about.systemFactsReadOff
-import hivens.ui.widgets.levelServices
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
@@ -165,11 +163,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.koin.core.module.Module
-import org.koin.core.module.dsl.onClose
-import org.koin.core.module.dsl.withOptions
-import org.koin.core.scope.Scope
-import org.koin.dsl.module
+import hivens.launcher.di.LauncherGraph
+import hivens.services.Declarations
+import hivens.services.Maker
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -190,27 +186,23 @@ import hivens.ui.theme.Backdrop
 
 /**
  * What each level of the scope tree makes for itself: one per level, closed with it,
- * and what anything injected under that level resolves to.
+ * and what is read of that level's own services there.
  */
-val levelServicesModule: Module = module {
+fun Declarations.levelServices() {
     // One per window each, so a second window has a state of its own and the two
-    // stay independent. Everything injected inside a window resolves to its own.
-    levelServices(ScopeLevel.Window) {
-        // What Browse searches and the project the rail describes are the catalogue
-        // module's, one of each per window, made by the window's level from its keys.
-        //
-        // A screen asked for from inside the window, by a card or a link, lands in
-        // the window's own history. One from outside every window goes through
-        // MainWindowRequests instead.
-        scoped { NavRequests() }
-        // A sign-out asked for in this window and not yet answered. Held here rather
-        // than by the widget that asked, which the answer itself can take away.
-        scoped { SignOutRequests() }
-    }
+    // stay independent.
+    //
+    // A screen asked for from inside the window, by a card or a link, lands in
+    // the window's own history. One from outside every window goes through
+    // MainWindowRequests instead.
+    at(ScopeLevel.Window) { NavRequests() }
+    // A sign-out asked for in this window and not yet answered. Held here rather
+    // than by the widget that asked, which the answer itself can take away.
+    at(ScopeLevel.Window) { SignOutRequests() }
 }
 
 /**
- * The Koin singletons the screens and widgets ask for, whatever the host.
+ * The host's services the interface is made of, whatever the host, declared into [graph] beside the engine's.
  *
  * What differs between hosts comes in as arguments: the registry of widgets compiled into
  * the build (generated per target), how modules are loaded from the widgets directory, any
@@ -221,17 +213,18 @@ val levelServicesModule: Module = module {
  * jars in the widgets directory, bring their keys in is the document's decision: see
  * [moduleKeys].
  */
-fun uiCoreModule(
+fun Declarations.uiCore(
+    graph: LauncherGraph,
     builtIn: WidgetRegistry,
     moduleHost: (widgetsDir: Path, dataDir: Path) -> WidgetModuleHost,
-    platformCommands: Scope.(WidgetCommandRegistry) -> Unit = {},
+    platformCommands: Maker.(WidgetCommandRegistry) -> Unit = {},
     /** The keys only the platform answers, registered beside the launcher's own. */
     platformSources: (WidgetDataRegistry) -> Unit = {},
     /** What of its own the platform offers every module beside [HostOffers], a phone's application context say. */
     platformOffers: List<KClass<*>> = emptyList(),
     windowPolicy: WindowPolicy = WindowPolicy.Unlimited,
     compiled: List<CompiledModule> = CompiledModules,
-): Module = module {
+) {
     // The windows the launcher has open. One for the process: it outlives a shell
     // restarted after a crash, and each window leaves it as its shell goes.
     single { WindowRegistry(windowPolicy) }
@@ -276,16 +269,16 @@ fun uiCoreModule(
     single { GameConsoleService(get()) }
     // What the process does with the launches and the packs whatever the interface draws, started with it: the
     // console's lines, the account a second factor guards, and the packs' repair and update on the way up.
-    single(createdAtStart = true) {
+    single(eager = true) {
         val words = {
             val translator = get<WidgetScope>().find(ShellLookValues.Words.key)?.state?.value ?: ShellLookValues.Words.fallback
             translator.strings(NexiraStrings.NAMESPACE)
         }
         LaunchLogCollector(get<LauncherController>().events, get(), words).also { it.start(get()) }
     }
-    single(createdAtStart = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
-    single(createdAtStart = true) { BackgroundWrites(get()).also { it.start(get()) } }
-    single(createdAtStart = true) {
+    single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
+    single(eager = true) { BackgroundWrites(get()).also { it.start(get()) } }
+    single(eager = true) {
         PackStartup(
             autoUpdate         = get<ISettingsService>().getSettings().autoUpdatePacks,
             recoverInterrupted = { get<ApplyRecovery>().recoverInterrupted() },
@@ -294,7 +287,7 @@ fun uiCoreModule(
     }
     // The one writer for what the interface saves on a click. createdAtStart, so
     // the drain on exit is armed before the first choice is made.
-    single(createdAtStart = true) {
+    single(eager = true) {
         PreferenceWriter().also { writer ->
             val drainFor = 3.seconds
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
@@ -302,7 +295,7 @@ fun uiCoreModule(
     }
     // Holds the per-session game output files to an age and a total size. Once per
     // start, off the boot path; see its KDoc for what it leaves alone.
-    single(createdAtStart = true) {
+    single(eager = true) {
         LogRetention(get<PlatformPaths>().logsDir).also { it.start(get()) }
     }
     // What a build before the rail's own selection left in the customization file, the rail's defaults of it.
@@ -319,7 +312,7 @@ fun uiCoreModule(
     // shell recomposition + the crash-restart loop; inert on release builds.
     single { DebugOverlayState() }
 
-    includes(levelServicesModule)
+    levelServices()
 
     // The modules' settings, one file per settings domain, beside the settings file they were
     // split out of, which a domain reads until it has a file and mirrors its old fields into for
@@ -345,8 +338,8 @@ fun uiCoreModule(
     // What the host says outside a composition, in the words the language module answers at the
     // app level, read there each time they are asked for, since the module makes them there.
     single {
-        val koin: Scope = this
-        HostWords { koin.get<WidgetScope>() }
+        val host: Maker = this
+        HostWords { host.get<WidgetScope>() }
     }
     // What the engine fetches in a language, the catalogue's texts and the release notes, is
     // fetched in the language the words are in now, and in the one the settings file names
@@ -412,13 +405,13 @@ fun uiCoreModule(
     // compiled modules in and the jars switched on, as either changes, each contribution with
     // what its own module sees. Every module is handed the kinds it takes, see HostKeys.
     single {
-        val koin: Scope = this
+        val host: Maker = this
         HostTakenContributions(
             brought  = get<ModulesIn>().ids,
             compiled = compiled,
             jars     = get<WidgetModules>().state,
             scope    = get(),
-            viewOf   = { id -> koin.get<HostKeys>().moduleView(id) },
+            viewOf   = { id -> host.get<HostKeys>().moduleView(id) },
         )
     }
     single<TakenContributions> { get<HostTakenContributions>() }
@@ -427,13 +420,13 @@ fun uiCoreModule(
     // offers every module alike. The levels it tells to read the new keys are the app
     // level's, there by the time any module runs.
     single<BringIn> {
-        val koin: Scope = this
+        val host: Maker = this
         val words: HostWords = get()
         HostBringIn(
             keys     = get(),
             compiled = compiled,
             modules  = get(),
-            app      = { koin.getOrNull<WidgetScope>() },
+            app      = { host.find<WidgetScope>() },
             nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
         )
     }
@@ -479,7 +472,7 @@ fun uiCoreModule(
         val archive: NotificationArchiveStore = get()
         val center: NotificationCenter = get()
         val backgrounds: BackgroundManager = get()
-        val koin: Scope = this
+        val host: Maker = this
         val keys = HostKeys(
             sources = uiDataRegistry(
                 activity         = get<ActivityRegistry>().activities,
@@ -498,18 +491,18 @@ fun uiCoreModule(
                 setDoNotDisturb    = { center.setDoNotDisturb(it) },
                 updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
-            ).apply { koin.platformCommands(this) },
-            services = ContributedServices().apply {
+            ).apply { host.platformCommands(this) },
+            services = graph.services.apply {
                 // What the host offers the modules, and what each sees, by what it declared it depends on.
-                val taken: HostTakenContributions = koin.get()
-                val scope: CoroutineScope = koin.get()
-                val modules: WidgetModules = koin.get()
-                val preferences: PreferenceWriter = koin.get()
+                val taken: HostTakenContributions = host.get()
+                val scope: CoroutineScope = host.get()
+                val modules: WidgetModules = host.get()
+                val preferences: PreferenceWriter = host.get()
                 offerAsLauncher(
                     services = this,
                     compiled = compiled,
                     jars     = { modules.state.value },
-                    dataDir  = koin.get(),
+                    dataDir  = host.get(),
                     takenFor = { moduleId -> taken.forModule(moduleId, scope) },
                     save     = preferences::write,
                     platform = platformOffers,
@@ -527,7 +520,7 @@ fun uiCoreModule(
             nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
         )
         keys
-    } withOptions { onClose { it?.close() } }
+    }
     single { get<HostKeys>().sources }
     single { get<HostKeys>().commands }
 
@@ -538,8 +531,8 @@ fun uiCoreModule(
     // not start leaves Play doing nothing and the library empty, which nobody could
     // tell from a launcher that has no packs.
     //
-    // Its services are Koin's with the services the modules declared laid over them,
-    // which close with the keys, so a module's services stop with Koin.
+    // Its services are the launcher's, the host's own and the modules' declared side by
+    // side, which close with the launcher's services, so a module's services stop with them.
     //
     // A jar module read again while the launcher runs answers its keys with its new
     // code, and what its old code made is dropped here as it does.
@@ -551,7 +544,7 @@ fun uiCoreModule(
         val keys: HostKeys = get()
         WidgetScope.app(
             registry = get(),
-            services = keys.appServices(KoinLevelServicesHost.app(this), appScope.coroutineContext),
+            services = keys.appServices(graph.app),
             context  = appScope.coroutineContext,
             commands = get(),
             // The host view under each level is the launcher's alone, see LauncherHostAccess.
@@ -574,7 +567,7 @@ fun uiCoreModule(
     // document, which the host offers under the document's API.
     single { HeldWidgetStates(get()) }
     single<WidgetStates> { get<HeldWidgetStates>() }
-    single(createdAtStart = true) {
+    single(eager = true) {
         val documents: DocumentStore = get()
         // What the modules that arrange the interface hold beside the document, which they can bring back.
         val held: HeldWidgetStates = get()
@@ -591,7 +584,7 @@ fun uiCoreModule(
             alsoReferenced = { held.held()?.plus(olderBuild) },
         )
     }
-    single(createdAtStart = true) { WidgetStateFlushHook(get()) }
+    single(eager = true) { WidgetStateFlushHook(get()) }
 
     // The wallpaper settings, one per process because the manager carries the
     // shutdown flush for its debounced writes.
@@ -599,7 +592,7 @@ fun uiCoreModule(
 
     // A preset saved with the rail's selection beside its document carries it into the rail at start, before any
     // module reads the presets, so nothing that reads them has to know the customization file.
-    single(createdAtStart = true) {
+    single(eager = true) {
         carryRailLookIntoPresets(get<Path>().resolve(Storage.PRESETS_DIR), get())
         RailLookCarriedOver
     }
@@ -671,7 +664,7 @@ fun uiCoreModule(
     // Surfaces app-scoped installs (PackInstallService) into the notification
     // center. createdAtStart so its collector is live before the first install
     // can fire; start() launches on the shared app scope.
-    single(createdAtStart = true) {
+    single(eager = true) {
         val words: HostWords = get()
         InstallDriver(
             service         = get(),
@@ -685,7 +678,7 @@ fun uiCoreModule(
     // is the only place that knows which pack a LaunchState belongs to.
     // createdAtStart for the same reason as InstallDriver: the collector must
     // be live before the first report can fire.
-    single(createdAtStart = true) {
+    single(eager = true) {
         ActivityDriver(
             registry   = get(),
             installs   = get<PackInstallService>().installs,
@@ -698,21 +691,21 @@ fun uiCoreModule(
     single { LauncherUpdateState() }
     // What the screens of packs are made from, their composition root, which they read through a key.
     single {
-        val koin: Scope = this
-        PackScreens { type -> koin.get(type) }
+        val host: Maker = this
+        PackScreens { type -> host.get(type) }
     }
     single {
-        val koin: Scope = this
-        SettingsScreens { type -> koin.get(type) }
+        val host: Maker = this
+        SettingsScreens { type -> host.get(type) }
     }
     single {
-        val koin: Scope = this
-        ProfileScreens { type -> koin.get(type) }
+        val host: Maker = this
+        ProfileScreens { type -> host.get(type) }
     }
     // Surfaces pack-update outcomes (background auto-updater + manual flows via
     // the status hub) into the notification center. Same lifecycle rationale as
     // InstallDriver.
-    single(createdAtStart = true) {
+    single(eager = true) {
         val words: HostWords = get()
         PackUpdateDriver(
             hub             = get(),
@@ -916,14 +909,14 @@ internal class ModuleOwner(val moduleId: String, val name: () -> String)
  * The app's registries and the services modules declared, made together so a module's
  * keys are in before anything reads them, with who brought each key.
  *
- * Holds the app level's handle on the services once [appServices] made it, and closes
- * it with itself, which closes what the modules made for the app.
+ * Holds the app level's handle on the services once [appServices] was handed it, which
+ * the launcher's services close with themselves.
  */
 internal class HostKeys(
     val sources: WidgetDataRegistry,
     val commands: WidgetCommandRegistry,
     val services: ContributedServices,
-) : AutoCloseable {
+) {
     private var app: LevelServicesHost? = null
 
     private val owners = HashMap<String, ModuleOwner>()
@@ -938,21 +931,22 @@ internal class HostKeys(
     @Synchronized
     internal fun own(ids: Set<String>, owner: ModuleOwner) = ids.forEach { owners[it] = owner }
 
-    /** The app level's services: [koin] with the modules' services laid over it. Made once. */
+    /** The app level's services, [app], kept for [moduleView] and [close]. */
     @Synchronized
-    fun appServices(koin: LevelServicesHost, context: CoroutineContext): LevelServicesHost =
-        app ?: services.host(koin, context).also { app = it }
+    fun appServices(app: LevelServicesHost): LevelServicesHost = app.also { this.app = it }
+
+    /** Closes the app level's services it was handed, with what the modules made for the app. */
+    @Synchronized
+    fun close() {
+        app?.close()
+        app = null
+    }
 
     /** The app level's services as the module [moduleId] sees them, which is what its contributions are opened with. */
     @Synchronized
     fun moduleView(moduleId: String): LevelServices =
         services.viewOf(checkNotNull(app) { "the app level's services are not made yet" }, moduleId)
 
-    @Synchronized
-    override fun close() {
-        app?.close()
-        app = null
-    }
 }
 
 /**

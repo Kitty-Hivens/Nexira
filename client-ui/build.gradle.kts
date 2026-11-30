@@ -225,8 +225,6 @@ kotlin {
 
                 implementation(libs.filekit.core)
                 implementation(libs.filekit.dialogs.compose)
-                implementation(libs.koin.core)
-                implementation(libs.koin.compose)
                 implementation(libs.ktor.client.core)
                 implementation(libs.jsoup)
                 implementation(libs.markdown.core)
@@ -403,7 +401,6 @@ buildConfig {
     buildConfigField("String", "APP_NAME",        "\"Nexira\"")
     buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
     buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
-    buildConfigField("String", "KOIN_VERSION",    "\"${libs.versions.koin.get()}\"")
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
 }
 

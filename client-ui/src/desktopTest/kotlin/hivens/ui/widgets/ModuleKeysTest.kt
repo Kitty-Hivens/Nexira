@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.testGraph
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
@@ -38,8 +39,6 @@ import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -71,18 +70,15 @@ class ModuleKeysTest {
         val keys = HostKeys(data, commands, ContributedServices()).also {
             moduleKeys(it, named, compiled = listOf(PacksModule, AccountsModule), jars = emptyList())
         }
-        val app: WidgetScope = koinApplication {
-            modules(
-                module {
-                    single {
-                        WidgetScope.app(
-                            data, keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined), Dispatchers.Unconfined,
-                            commands, access = LauncherHostAccess,
-                        )
-                    }
-                },
-            )
-        }.koin.get()
+        val app: WidgetScope = testGraph { graph ->
+            single {
+                WidgetScope.app(
+                    data, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
+                    commands, access = LauncherHostAccess,
+                )
+            }
+
+        }.get()
     }
 
     /** What the placeholder was handed for the pack list, or null where the pack list drew itself. */

@@ -25,7 +25,7 @@ enum class ShellRecovery {
  * panel comes back), not a frozen window.
  *
  * Persisted state (layout graph, settings, theme, session, audio) and the history
- * live in Koin singletons and files that outlive the composition, so a restart loses
+ * live in the launcher's services and files that outlive the composition, so a restart loses
  * only transient composition state, scroll say, never user data.
  *
  * [recordShellCrash] bounds restarts with TWO windows so both failure shapes

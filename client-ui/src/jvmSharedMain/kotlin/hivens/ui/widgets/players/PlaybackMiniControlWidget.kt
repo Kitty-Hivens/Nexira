@@ -112,7 +112,7 @@ fun PlaybackMiniControlWidget() {
 
 /**
  * The strip itself, over plain data, so it renders off-screen without the service
- * registry, a Koin graph or an audio device.
+ * registry, the launcher's services or an audio device.
  */
 @Composable
 internal fun PlaybackMiniControl(

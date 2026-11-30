@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Minimal, Koin-free read/modify/write of the launcher's on-disk state for the
+ * Minimal, service-free read/modify/write of the launcher's on-disk state for the
  * recovery surface -- which must not depend on SettingsService/ThemeManager/the
  * widget kernel, since those are exactly what a recovery boot distrusts. Every
  * read falls back rather than throws on a file it cannot parse. Every write preserves

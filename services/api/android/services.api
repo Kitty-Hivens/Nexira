@@ -66,6 +66,8 @@ public final class hivens/services/LevelServicesHost$DefaultImpls {
 
 public final class hivens/services/Maker {
 	public fun <init> (Lhivens/services/ServiceContext;)V
+	public final fun find (Lkotlin/reflect/KClass;)Ljava/lang/Object;
+	public final fun get (Lkotlin/reflect/KClass;)Ljava/lang/Object;
 	public final fun getContext ()Lhivens/services/ServiceContext;
 	public final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
 }

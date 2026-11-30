@@ -7,10 +7,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
-import org.koin.core.KoinApplication
-import org.koin.core.qualifier.named
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
@@ -43,14 +39,17 @@ import kotlin.test.assertTrue
 class BypassScopedTlsTest {
 
     private lateinit var dataDir: Path
-    private lateinit var koin: KoinApplication
+    private lateinit var graph: TestServices
     private lateinit var server: HttpsServer
     private var port: Int = 0
 
     @BeforeTest
     fun setup() {
         dataDir = Files.createTempDirectory("nexira-bypass-tls-test-")
-        koin = koinApplication { modules(module { single { dataDir } }, networkModule) }
+        graph = TestServices {
+            single { dataDir }
+            network()
+        }
 
         // Issued to a name we never connect to, and signed by nobody: the
         // certificate fails both the chain check and the name check, which is
@@ -75,15 +74,15 @@ class BypassScopedTlsTest {
     @AfterTest
     fun teardown() {
         server.stop(0)
-        koin.close()
+        graph.close()
         Files.walk(dataDir).use { walk ->
             walk.sorted(Comparator.reverseOrder()).forEach { entry -> Files.deleteIfExists(entry) }
         }
     }
 
-    private fun bypasses(): SslBypassStore = koin.koin.get()
-    private fun bypassClient(): OkHttpClient = koin.koin.get(named("insecure"))
-    private fun directClient(): OkHttpClient = koin.koin.get(named("direct"))
+    private fun bypasses(): SslBypassStore = graph.get()
+    private fun bypassClient(): OkHttpClient = graph.get<BypassHttp>().client
+    private fun directClient(): OkHttpClient = graph.get<DirectHttp>().client
 
     /**
      * Addressed by literal rather than by `localhost`, which resolves to both

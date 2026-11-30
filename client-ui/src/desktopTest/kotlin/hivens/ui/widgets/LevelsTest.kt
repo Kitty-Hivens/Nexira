@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.testGraph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +25,6 @@ import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,9 +52,9 @@ class LevelsTest {
         registerFactory(brokenKey) { error("this factory always fails") }
     }
 
-    private val app: WidgetScope = koinApplication {
-        modules(module { single { WidgetScope.app(registry, KoinLevelServicesHost.app(this), Dispatchers.Unconfined) } })
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
+    }.get()
 
     /** Composes [content] under the app level and draws a few frames, all on the event thread. */
     private fun draw(content: @Composable () -> Unit, between: (ImageComposeScene) -> Unit = {}) = onEventThread {

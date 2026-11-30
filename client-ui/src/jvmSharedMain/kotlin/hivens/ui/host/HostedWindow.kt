@@ -29,7 +29,6 @@ import hivens.ui.utils.answer
 import hivens.ui.utils.pick
 import hivens.ui.utils.rememberFileDialogOwner
 import kotlinx.coroutines.CoroutineScope
-import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -79,7 +78,7 @@ fun HostedWindow(
     id: WindowId,
     owner: WindowOwner,
     backend: WindowBackend,
-    registry: WindowRegistry = koinInject(),
+    registry: WindowRegistry = hostService(),
     content: @Composable () -> Unit,
 ) {
     val composition = remember(id) { CompositionId.of(id) }
@@ -200,8 +199,8 @@ private class Registered(
  */
 @Composable
 fun MainWindowNavigation(raise: () -> Unit) {
-    val requests: MainWindowRequests = koinInject()
-    val window: NavRequests = koinInject()
+    val requests: MainWindowRequests = hostService()
+    val window: NavRequests = levelService()
     val host = LocalHostWindow.current
     val currentRaise by rememberUpdatedState(raise)
     LaunchedEffect(requests, window, host) {

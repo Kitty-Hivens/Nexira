@@ -6,13 +6,12 @@ import org.slf4j.LoggerFactory
 
 /**
  * Installs a JVM shutdown hook that cancels the process-lifetime
- * [CoroutineScope] when the JVM is about to exit. Wired as
- * `single(createdAtStart = true)` in [appModule] so the hook is
- * registered while the Koin application starts.
+ * [CoroutineScope] when the JVM is about to exit. Declared eager in
+ * [desktopHost] so the hook is registered while the services start.
  *
  * Why: before unification, two scopes lived in the launcher, and only one of
  * them was registered for cancellation on shutdown. Both now resolve to the
- * same Koin-managed scope, and this hook cancels it however the process is
+ * one app scope, and this hook cancels it however the process is
  * asked to exit (window close, tray quit, SIGTERM), so launcher work in flight
  * (a download, a preparing launch) winds down with it.
  *

@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.core.api.HostApis
 import hivens.accounts.AccountsModule
 import hivens.catalogue.CatalogueModule
 import hivens.editor.EditorModule
@@ -88,7 +89,7 @@ fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
 private val HostNode = ModuleNode(HOST_ID, HostApiVersions)
 
 /** The host's id in the module graph, which no module takes. */
-internal const val HOST_ID = "nexira.host"
+internal const val HOST_ID = HostApis.HOST
 
 private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides

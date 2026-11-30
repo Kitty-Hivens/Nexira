@@ -3,6 +3,8 @@
 
 package hivens.ui
 
+import hivens.ui.host.hostService
+import hivens.ui.host.HostGraph
 import hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,7 +68,6 @@ import hivens.ui.diag.probe
 import hivens.ui.generated.resources.Res
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.DesktopWindowBackend
-import hivens.ui.host.HostKoin
 import hivens.ui.host.HostedWindow
 import hivens.ui.host.KernelLocals
 import hivens.ui.host.MainWindowNavigation
@@ -115,8 +116,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import org.koin.compose.koinInject
-import org.koin.core.qualifier.named
 import org.slf4j.LoggerFactory
 import java.awt.Color as AwtColor
 import javax.swing.SwingUtilities
@@ -136,13 +135,13 @@ private const val NEXIRA_APP_ID = "dev.hivens.nexira"
 /**
  * Compose-side shell content: tray bootstrap + raise-tick .show watcher +
  * migration / AppRoot branch. Runs INSIDE the window that [ShellHost] owns
- * -- the window is created BEFORE Koin so the boot threshold can render, so
+ * -- the window is created BEFORE the services so the boot threshold can render, so
  * the window-level callbacks this used to install directly on Window() are
  * late-bound through [chrome] instead. Receives the pre-Compose
  * [LauncherBootstrap.Result] from the boot thread; everything below this
  * is pure Compose.
  *
- * Drawn inside [HostKoin] with [boot]'s own Koin, here rather than by the caller, so
+ * Drawn inside [HostGraph] with [boot]'s own services, here rather than by the caller, so
  * no caller can draw the shell without the graph it injects from.
  */
 @Composable
@@ -157,7 +156,7 @@ fun FrameWindowScope.AppShellContent(
     look: ShellLook,
     exitApp: () -> Unit,
 ) {
-    HostKoin(boot.koin) {
+    HostGraph(boot.graph) {
         ShellContent(boot, windowState, visibleState, chrome, opening, frame, ownFrame, look, exitApp)
     }
 }
@@ -178,11 +177,11 @@ private fun FrameWindowScope.ShellContent(
     // Tray teardown is composition-scoped: the tray is re-init'd per
     // composition (see the tray LaunchedEffect below), so disposing it here
     // gives a clean shutdown -> init cycle across a shell restart. Process-
-    // lifetime teardown (puppet server, Koin) is deliberately NOT here: it
+    // lifetime teardown (puppet server, the services) is deliberately NOT here: it
     // also fires when the composition is disposed on a crash, which would stop
-    // Koin out from under the recovery restart loop. It lives in a JVM
+    // the services out from under the recovery restart loop. It lives in a JVM
     // shutdown hook in Main instead.
-    val tray: TrayController = koinInject()
+    val tray: TrayController = hostService()
 
     DisposableEffect(Unit) {
         onDispose {
@@ -191,22 +190,22 @@ private fun FrameWindowScope.ShellContent(
         }
     }
 
-    val settingsService: ISettingsService      = koinInject()
-    val controller: LauncherController         = koinInject()
-    val gameConsole: GameConsoleService        = koinInject()
-    val debugOverlay: DebugOverlayState        = koinInject()
-    val widgetRegistry: WidgetRegistry         = koinInject()
-    val widgetModules: WidgetModules           = koinInject()
-    val appLevel: WidgetScope = koinInject()
+    val settingsService: ISettingsService      = hostService()
+    val controller: LauncherController         = hostService()
+    val gameConsole: GameConsoleService        = hostService()
+    val debugOverlay: DebugOverlayState        = hostService()
+    val widgetRegistry: WidgetRegistry         = hostService()
+    val widgetModules: WidgetModules           = hostService()
+    val appLevel: WidgetScope = hostService()
     // The app level outlives this shell, and with it the record of which of its parts
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.
     remember(appLevel) { appLevel.retryFailed() }
-    val sessions: hivens.ui.notifications.SessionRegistry = koinInject()
+    val sessions: hivens.ui.notifications.SessionRegistry = hostService()
     // Shared process-lifetime scope (createdAtStart in appModule; canceled
     // by AppCoroutineScopeHook on JVM shutdown). Same instance backs
     // LauncherController.appScope and any other fire-and-forget work.
-    val applicationScope: CoroutineScope        = koinInject()
+    val applicationScope: CoroutineScope        = hostService()
 
     val settings = remember { settingsService.getSettings() }
 
@@ -250,8 +249,8 @@ private fun FrameWindowScope.ShellContent(
         ).also { host -> frame.minimum?.let(host::keepMinimumSize) }
     }
     DisposableEffect(windowHost) { onDispose { windowHost.close() } }
-    val windowRegistry: WindowRegistry = koinInject()
-    val windows: CompositionWindows = koinInject()
+    val windowRegistry: WindowRegistry = hostService()
+    val windows: CompositionWindows = hostService()
     val windowStatus by windowHost.status.collectAsState()
 
     // Remembers how the window is left, for the next start to open it that way.
@@ -433,7 +432,7 @@ private fun FrameWindowScope.ShellContent(
         // stayed up this long is kept, and its predecessor's backup goes; one that
         // dies before it is put back. In this composition's own effect, so a crash
         // reload in between cancels the confirmation with it.
-        val updateApplicator: IUpdateApplicator = koinInject()
+        val updateApplicator: IUpdateApplicator = hostService()
         LaunchedEffect(Unit) {
             delay(UiRecoverySignal.HEALTHY_SESSION_MS.milliseconds)
             UiRecoverySignal.noteShellHealthy()
@@ -443,7 +442,7 @@ private fun FrameWindowScope.ShellContent(
             }
         }
 
-        val notificationCenter: NotificationCenter = koinInject()
+        val notificationCenter: NotificationCenter = hostService()
         LaunchedEffect(Unit) {
             if (UiRecoverySignal.consumeRecovered()) {
                 notificationCenter.push(
@@ -520,8 +519,8 @@ private fun FrameWindowScope.ShellContent(
         // so the launcher says what it found and offers to help, and touches
         // nothing until asked. The check lists one directory and stops at the first
         // entry -- measuring gigabytes is the surface's job, when it is opened.
-        val retiredClients: RetiredClientScanner = koinInject()
-        val retiredGate: RetiredClientsGate = koinInject()
+        val retiredClients: RetiredClientScanner = hostService()
+        val retiredGate: RetiredClientsGate = hostService()
         LaunchedEffect(Unit) {
             val count = withContext(Dispatchers.IO) {
                 if (retiredClients.anyLeftBehind()) retiredClients.count() else 0
@@ -546,7 +545,7 @@ private fun FrameWindowScope.ShellContent(
         }
         // What a build before the rail's own selection left in the customization file,
         // provided as [LocalCustomization]: the left rail's defaults of its selection.
-        val customizations: CustomizationStore = koinInject()
+        val customizations: CustomizationStore = hostService()
         val customization = customizations.settings
 
         // Localized tray labels, derived from the active locale's strings.
@@ -664,7 +663,7 @@ private fun FrameWindowScope.ShellContent(
             }
         }
         // Window-level callbacks, late-bound: the window itself is created
-        // pre-Koin in ShellHost, so the real handlers register here once the
+        // before the services in ShellHost, so the real handlers register here once the
         // shell mounts. Plain assignments -- the window reads the hooks at
         // event time, and recomposition keeps them pointing at fresh captures.
         chrome.onCloseRequest = onCloseChrome

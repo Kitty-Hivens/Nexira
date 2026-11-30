@@ -1,5 +1,6 @@
 package hivens.widget
 
+import hivens.ui.testGraph
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
@@ -24,7 +25,6 @@ import hivens.themes.api.ThemesKeys
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.widgets.themepicker.bringInControls
 import hivens.ui.widgets.themepicker.launcherAndControls
@@ -48,8 +48,6 @@ import hivens.widget.model.WidgetKind
 import hivens.widget.model.WidgetSizing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -194,9 +192,9 @@ class UnboundedSlotTest {
         bringInControls(this, WidgetCommandRegistry())
     }
 
-    private val app: WidgetScope = koinApplication {
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined) } })
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined) }
+    }.get()
 
     private fun renderReal(kind: WidgetKind): Result<Unit> {
         val content = SlotContent(

@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.testGraph
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
@@ -41,8 +42,6 @@ import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -61,9 +60,9 @@ class SampledWidgetTest {
 
     private val data = WidgetDataRegistry().apply { declare(pageKey) { "sample" } }
 
-    private val app: WidgetScope = koinApplication {
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, WidgetCommandRegistry()) } })
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, WidgetCommandRegistry()) }
+    }.get()
 
     /** A white block that says what it was drawn on. */
     private class Block(val read: MutableList<String?>) : WidgetDescriptor {
@@ -167,9 +166,9 @@ class SampledWidgetTest {
     @Test
     fun `with no sample the editor falls back to the warning card`() {
         val bare = WidgetDataRegistry().apply { declare(pageKey) }
-        val scope: WidgetScope = koinApplication {
-            modules(module { single { WidgetScope.app(bare, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, WidgetCommandRegistry()) } })
-        }.koin.get()
+        val scope: WidgetScope = testGraph { graph ->
+            single { WidgetScope.app(bare, graph.app, Dispatchers.Unconfined, WidgetCommandRegistry()) }
+        }.get()
         assertNull(scope.sampleOf("test.page"))
         val (read, frame) = draw(arranging = true, bare, scope)
         try {

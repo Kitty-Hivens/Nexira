@@ -1,5 +1,7 @@
 package hivens.ui.host
 
+import hivens.ui.testGraph
+import hivens.ui.levelServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import hivens.widget.api.flowSource
 import hivens.ui.widgets.Sources
@@ -12,7 +14,6 @@ import hivens.themes.Themes
 import hivens.ui.CompositionContent
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.layout.DocumentStore
-import hivens.ui.levelServicesModule
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.onEventThread
 import hivens.ui.settle
@@ -20,7 +21,6 @@ import hivens.ui.theme.NxThemed
 import hivens.ui.uiCommandRegistry
 import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.GameConsoleService
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.modules.NoWidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.state.WidgetStateStore
@@ -46,8 +46,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.Bitmap
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,28 +71,25 @@ class CompositionWindowContentTest {
     private val console = GameConsoleService(paths)
 
     /** The launcher's graph as far as a window drawing widgets reaches into it. */
-    private val graph = koinApplication {
-        modules(
-            levelServicesModule,
-            module {
-                single { console }
-                single { ConsoleSettingsStore(dir.resolve("console.json"), json, scope) }
-                single<Document> { StandardDocument.load() }
-                single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
-                single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, GeneratedWidgetRegistry, scope, NoWidgetModuleHost) }
-                single { WidgetServiceRegistry() }
-                // What the console reads, answered the way the host answers it.
-                single {
-                    WidgetDataRegistry().apply {
-                        register(Sources.ConsoleSettings, flowSource(get<ConsoleSettingsStore>().settings))
-                        register(Sources.GameConsole, flowSource(MutableStateFlow(console)))
-                    }
-                }
-                single { uiCommandRegistry({}, {}, {}) }
-                single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
-                single { WidgetScope.app(get(), KoinLevelServicesHost.app(this), Dispatchers.Unconfined, get()) }
-            },
-        )
+    private val graph = testGraph { graph ->
+        levelServices()
+        single { console }
+        single { ConsoleSettingsStore(dir.resolve("console.json"), json, scope) }
+        single<Document> { StandardDocument.load() }
+        single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
+        single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, GeneratedWidgetRegistry, scope, NoWidgetModuleHost) }
+        single { WidgetServiceRegistry() }
+        // What the console reads, answered the way the host answers it.
+        single {
+            WidgetDataRegistry().apply {
+                register(Sources.ConsoleSettings, flowSource(get<ConsoleSettingsStore>().settings))
+                register(Sources.GameConsole, flowSource(MutableStateFlow(console)))
+            }
+        }
+        single { uiCommandRegistry({}, {}, {}) }
+        single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
+        single { WidgetScope.app(get(), graph.app, Dispatchers.Unconfined, get()) }
+
     }
 
     @AfterTest
@@ -110,7 +105,7 @@ class CompositionWindowContentTest {
         val seen = ArrayList<Any?>()
         onEventThread {
             val scene = ImageComposeScene(10, 10, density = Density(1f)) {
-                HostKoin(graph) {
+                HostGraph(graph) {
                     KernelLocals {
                         seen += LocalWidgetRegistry.current
                         seen += LocalWidgetDataRegistry.current
@@ -127,11 +122,10 @@ class CompositionWindowContentTest {
                 scene.close()
             }
         }
-        val koin = graph.koin
         assertEquals(
             listOf<Any?>(
-                koin.get<WidgetModules>().state.value.registry, koin.get<WidgetDataRegistry>(), koin.get<WidgetCommandRegistry>(),
-                koin.get<WidgetServiceRegistry>(), koin.get<WidgetStateStore>(), koin.get<WidgetScope>(),
+                graph.get<WidgetModules>().state.value.registry, graph.get<WidgetDataRegistry>(), graph.get<WidgetCommandRegistry>(),
+                graph.get<WidgetServiceRegistry>(), graph.get<WidgetStateStore>(), graph.get<WidgetScope>(),
             ),
             seen,
         )
@@ -144,7 +138,7 @@ class CompositionWindowContentTest {
         val start = StandardDocument.load().compositions.getValue(LauncherConfigs.ConsoleComposition).start
         onEventThread {
             val scene = ImageComposeScene(600, 400, density = Density(1f), coroutineContext = Dispatchers.Unconfined + CoroutineExceptionHandler { _, e -> errors += e }) {
-                HostKoin(graph) {
+                HostGraph(graph) {
                     KernelLocals {
                         ShippedLanguageProvider("en") {
                             NxThemed(Themes.default, dark = true) {

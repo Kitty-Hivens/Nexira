@@ -1,19 +1,18 @@
 package hivens.ui.screens
 
+import hivens.ui.testGraph
+import hivens.ui.host.HostGraph
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.input.DeleteAllCommand
 import hivens.launcher.platform.PlatformPaths
 import hivens.themes.Themes
 import hivens.ui.TypingScene
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
 import hivens.ui.theme.NxThemed
 import hivens.ui.utils.ConsoleSettings
 import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.runBlocking
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -38,11 +37,13 @@ class ConsoleCommandLineTest {
         val service = GameConsoleService(paths)
         val sent = CopyOnWriteArrayList<String>()
         service.attachCommandSink { sent += it }
-        val koin = koinApplication { modules(module { single { service } }) }
+        val services = testGraph { graph ->
+            single { service }
+        }
         try {
             onEventThread {
                 TypingScene(800, 400) {
-                    HostKoin(koin) {
+                    HostGraph(services) {
                         ShippedLanguageProvider("en") {
                             NxThemed(Themes.default, dark = true) {
                                 ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = service, source = ConsoleSource.Live)
@@ -57,7 +58,7 @@ class ConsoleCommandLineTest {
                 }
             }
         } finally {
-            koin.close()
+            services.close()
             runBlocking { service.close() }
             dir.toFile().deleteRecursively()
         }

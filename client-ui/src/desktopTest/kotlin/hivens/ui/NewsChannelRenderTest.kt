@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.host.HostGraph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +22,6 @@ import hivens.core.data.NewsPage
 import hivens.launcher.network.ServerProtocolConfig
 import hivens.launcher.news.CuratedNewsFeed
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -29,8 +29,6 @@ import hivens.widget.api.SystemKeys
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.command
 import org.jetbrains.skia.EncodedImageFormat
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -48,9 +46,11 @@ import hivens.ui.theme.NxColor
  */
 class NewsChannelRenderTest {
 
-    private val koin = koinApplication { modules(module { single { ServerProtocolConfig() } }) }
+    private val services = testGraph { graph ->
+        single { ServerProtocolConfig() }
+    }
 
-    @AfterTest fun tearDown() = koin.close()
+    @AfterTest fun tearDown() = services.close()
 
     // A host that opens links, so a row that opens at its source draws as one.
     private val commands = WidgetCommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
@@ -78,7 +78,7 @@ class NewsChannelRenderTest {
     private fun drawSheet(name: String, dark: Boolean, body: @Composable () -> Unit) {
         val d = 2f
         val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
-            HostKoin(koin) {
+            HostGraph(services) {
               CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
@@ -109,14 +109,14 @@ class NewsChannelRenderTest {
             val suffix = if (dark) "dark" else "light"
             // The launcher's own feed: dated rows that open at the site.
             sheet("upstream-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(entries, NewsChannelPolicy()),
                 )
             }
             // The alternate: the same entries as inert text, no arrow to click.
             sheet("alternate-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(
                         entries,
@@ -138,7 +138,7 @@ class NewsChannelRenderTest {
 
         // The alternate with no address: a sentence, and deliberately no retry.
         sheet("alternate-unconfigured", true) {
-            CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
+            CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
                 maxItems = 4,
                 feed = FakeFeed(emptyList(), NewsChannelPolicy(opensSource = false)),
                 unavailable = "Адрес ленты не задан",

@@ -6,7 +6,8 @@ import hivens.ui.diag.CrashDialog
 import hivens.ui.diag.ShellRecovery
 import hivens.widget.api.BootValues
 import hivens.widget.model.Document
-import org.koin.core.module.Module
+import hivens.launcher.di.LauncherGraph
+import hivens.services.Declarations
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicReference
@@ -25,16 +26,16 @@ import javax.swing.SwingUtilities
  *     AWT/toolkit init (WM_CLASS reflection, skiko cap, single-instance
  *     gate, log dir), and it starts asking the modules compiled in for what
  *     the boot window is drawn and worded in (see [PreBoot.boot]). What the
- *     window is made with before Koin exists is the document's
+ *     window is made with before the services exist is the document's
  *     ([PreBoot.document]).
- *   - [completeBoot] is the slow remainder (data move, migration, Koin),
+ *   - [completeBoot] is the slow remainder (data move, migration, the services),
  *     run by hivens.ui.runLauncher on a background thread behind the live
  *     boot-threshold window.
  */
 object GuiBootstrap {
 
     /**
-     * Values the window host needs before Koin exists. [crashReporter] is a
+     * Values the window host needs before the services exist. [crashReporter] is a
      * mutable ref: it starts wired to the initial (pre-move) paths so a
      * crash during boot still produces a report, and [completeBoot] swaps in
      * the post-move instance.
@@ -110,16 +111,17 @@ object GuiBootstrap {
 
     /**
      * Run the slow boot remainder. Called from the boot thread in
-     * hivens.ui.runLauncher; [onPhase] feeds the threshold screen's progress bar.
+     * hivens.ui.runLauncher; [extra] declares the interface's services beside the
+     * engine's, and [onPhase] feeds the threshold screen's progress bar.
      */
     fun completeBoot(
         pre: PreBoot,
-        extraModules: List<Module> = emptyList(),
+        extra: Declarations.(LauncherGraph) -> Unit,
         onPhase: (LauncherBootstrap.Phase) -> Unit = {},
     ): LauncherBootstrap.Result {
         val core = LauncherBootstrap.completeCore(pre.core, relockOnMove = true, onPhase = onPhase)
         pre.crashReporter.set(core.crashReporter)
-        return LauncherBootstrap.finishBoot(core, extraModules, onPhase)
+        return LauncherBootstrap.finishBoot(core, extra, onPhase)
     }
 
     /**

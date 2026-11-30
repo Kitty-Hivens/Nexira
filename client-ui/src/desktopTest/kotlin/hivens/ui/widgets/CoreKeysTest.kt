@@ -1,5 +1,8 @@
 package hivens.ui.widgets
 
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.levelServices
 import hivens.ui.launcherServices
 import hivens.ui.widgets.modules.only
 import hivens.ui.widgets.modules.kindsOf
@@ -107,7 +110,6 @@ import hivens.ui.host.LauncherFiles
 import hivens.ui.host.LauncherHostAccess
 import hivens.ui.host.launcherServices
 import hivens.ui.i18n.NexiraStrings
-import hivens.ui.levelServicesModule
 import hivens.ui.moduleKeys
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.notifications.CorePart
@@ -173,10 +175,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import org.koin.core.Koin
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -215,7 +213,7 @@ class CoreKeysTest {
 
     private val consoles = ArrayList<GameConsoleService>()
 
-    private val koins = ArrayList<KoinApplication>()
+    private val launcherGraphList = ArrayList<LauncherGraph>()
 
     private val hostKeys = ArrayList<HostKeys>()
 
@@ -226,7 +224,7 @@ class CoreKeysTest {
         // A test may have closed its own already. The keys go first: the modules'
         // services close with them, the startup sign-in's retries among them.
         hostKeys.forEach { keys -> val _ = runCatching { keys.close() } }
-        koins.forEach { koin -> val _ = runCatching { koin.close() } }
+        launcherGraphList.forEach { launcherGraph -> val _ = runCatching { launcherGraph.close() } }
         runBlocking { consoles.forEach { it.close() } }
         // The saves a test asked for land in the folder about to be deleted, so they land first.
         stopThenDelete(scope, dir, settle = { writers.forEach { it.drain(5.seconds) } })
@@ -434,7 +432,7 @@ class CoreKeysTest {
     )
 
     /**
-     * The launcher's Koin with stand-ins under the services the factories read, the
+     * The launcher's services with stand-ins under the services the factories read, the
      * launcher's own level module, and nothing of any shell. The packs and accounts
      * modules bring their keys the way the launcher brings them, through their key
      * contributions, for a document that names them, which [withPacks],
@@ -493,7 +491,7 @@ class CoreKeysTest {
         }
         val compiled = listOf(I18nModule, ThemesModule, PacksModule, AccountsModule, CatalogueModule)
 
-        /** What the host says outside a composition, in the words the language module answers at the app level, as the launcher's Koin makes it. */
+        /** What the host says outside a composition, in the words the language module answers at the app level, as the launcher's services make it. */
         val words = HostWords { app }
         // What the host offers the modules and what each sees, as UiModule makes it.
         val offered = launcherServices(compiled, dir, taken = { id -> only(Shelf.taken, kindsOf(compiled, id), scope) }).apply {
@@ -524,45 +522,42 @@ class CoreKeysTest {
         val console = GameConsoleService(paths).also { consoles += it }
         val windows = CompositionWindows { StandardDocument.load() }
 
-        val application: KoinApplication = koinApplication {
-            modules(
-                levelServicesModule,
-                module {
-                    single<CoroutineScope> { scope }
-                    single<ISettingsService> { this@Launcher.settings }
-                    single<AccountStore> { accounts }
-                    single<AuthProvider> { auth }
-                    single { OfflineAuthProvider() }
-                    single { AuthProviderRegistry(emptyList()) }
-                    single<SslBypassStore> { Grants() }
-                    single<CoreProblems> { reporter }
-                    single<IPackRepository> { packs }
-                    single<PackUpdateStatusHub> { hub }
-                    single<TakenContributions> { Shelf.taken }
-                    single { paths }
-                    // Stood up and never reached: whatever a page asks of the network fails.
-                    single {
-                        val offline = HttpClientProvider { error("no network in a keys test") }
-                        ModrinthClient(offline, TransferEngine(offline))
-                    }
-                    single { indications }
-                    single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
-                    single<AccountsHost> { ClientAccountsHost(reporter, preferences, CertificateTrustGate(Grants()), "smartycraft.example") }
-                    single { console }
-                    single { windows }
-                    single<SettingsStores> { domains }
-                    single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
-                    single {
-                        val services = keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined)
-                        WidgetScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
-                    }
-                },
-            )
-        }.also { koins += it }
+        val application: LauncherGraph = testGraph { graph ->
+            levelServices()
+            single<CoroutineScope> { scope }
+            single<ISettingsService> { this@Launcher.settings }
+            single<AccountStore> { accounts }
+            single<AuthProvider> { auth }
+            single { OfflineAuthProvider() }
+            single { AuthProviderRegistry(emptyList()) }
+            single<SslBypassStore> { Grants() }
+            single<CoreProblems> { reporter }
+            single<IPackRepository> { packs }
+            single<PackUpdateStatusHub> { hub }
+            single<TakenContributions> { Shelf.taken }
+            single { paths }
+            // Stood up and never reached: whatever a page asks of the network fails.
+            single {
+                val offline = HttpClientProvider { error("no network in a keys test") }
+                ModrinthClient(offline, TransferEngine(offline))
+            }
+            single { indications }
+            single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
+            single<AccountsHost> { ClientAccountsHost(reporter, preferences, CertificateTrustGate(Grants()), "smartycraft.example") }
+            single { console }
+            single { windows }
+            single<SettingsStores> { domains }
+            single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
+            single {
+                val services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined))
+                WidgetScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
+            }
 
-        val koin: Koin = application.koin
+        }.also { launcherGraphList += it }
 
-        val app: WidgetScope = koin.get()
+        val launcherGraph = application
+
+        val app: WidgetScope = launcherGraph.get()
 
         /** A window and a composition in it, the way a host opens one. */
         fun composition(): WidgetScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition)
@@ -899,7 +894,7 @@ class CoreKeysTest {
         val launcher = Launcher()
         val store = launcher.session
         settled(launcher)
-        // The app's services close with the keys, the way the launcher's Koin closes them.
+        // The app's services close with the keys, the way the launcher's services close them.
         launcher.keys.close()
         val signOut = store.signOut()
         runBlocking { withTimeout(5.seconds) { signOut.join() } }

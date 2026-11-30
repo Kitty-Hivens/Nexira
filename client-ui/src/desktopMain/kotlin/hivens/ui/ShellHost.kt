@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.painterResource
 import java.awt.Color as AwtColor
 
 /**
- * Late-bound window callbacks. The window is created BEFORE Koin exists, so
+ * Late-bound window callbacks. The window is created BEFORE the services exist, so
  * its close / key handlers cannot capture shell services at creation time;
  * the shell content assigns the real handlers once it mounts. Plain vars,
  * not State -- the window reads them at event time, not composition time.
@@ -73,14 +73,14 @@ class WindowChromeHooks(defaultClose: () -> Unit) {
  * never remaps -- the whole point on XWayland, where window recreation is
  * a visible flash.
  *
- * Window-creation-time values that normally live behind Koin come from before
+ * Window-creation-time values that normally live in the services come from before
  * it: the frame the composition asks for from the document drawn, read off the
  * disk the way the store reads it ([GuiBootstrap.PreBoot.document]) until the
  * store exists, which a shell made again after a crash reads it from instead, and
  * the words and the look from what the modules compiled in answered before the boot
  * ([GuiBootstrap.PreBoot.boot]). The boot screen is drawn day or night as that look
  * answers whether it is dark. Once the boot is ready,
- * the shell and the console each draw themselves inside the boot's own Koin,
+ * the shell and the console each draw themselves inside the boot's own services,
  * which is never registered globally.
  *
  * A composition opened in a window of its own, the console say, is a window of the
@@ -173,7 +173,7 @@ fun ApplicationScope.ShellHost(
         // manages every window itself draws no title bar to replace, and an
         // undecorated AWT window there ignores its external fullscreen state
         // (_NET_WM_STATE_FULLSCREEN), so super+F breaks.
-        // Peeked pre-Koin because flipping undecorated later recreates the
+        // Peeked before the services because flipping undecorated later recreates the
         // AWT peer -- a visible flash.
         undecorated    = undecorated,
         resizable      = frame.resizable,
@@ -231,11 +231,11 @@ fun ApplicationScope.ShellHost(
             }
         }
     }
-    // Koin is up once the boot is ready, and the windows the compositions are opened in
+    // The services are up once the boot is ready, and the windows the compositions are opened in
     // beside this one, the console among them, are drawn inside it.
-    (outcome as? BootOutcome.Ready)?.let { ready -> OpenedWindows(look, ready.result.koin) }
+    (outcome as? BootOutcome.Ready)?.let { ready -> OpenedWindows(look, ready.result.graph) }
 }
 
 /** The document drawn now: the store's once the boot made it, and before that the same read off the disk. */
 private fun drawnDocument(pre: GuiBootstrap.PreBoot, outcome: BootOutcome?): Document =
-    (outcome as? BootOutcome.Ready)?.result?.koin?.koin?.getOrNull<DocumentStore>()?.document?.value ?: pre.document()
+    (outcome as? BootOutcome.Ready)?.result?.graph?.find<DocumentStore>()?.document?.value ?: pre.document()

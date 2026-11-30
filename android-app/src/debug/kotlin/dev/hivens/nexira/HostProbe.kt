@@ -52,7 +52,7 @@ object HostProbe {
     }
 
     fun run(context: Context, scenario: String, release: String?) = runBlocking {
-        val installer = (context.applicationContext as NexiraApp).koin.koin.get<AndroidJdkInstaller>()
+        val installer = (context.applicationContext as NexiraApp).graph.get<AndroidJdkInstaller>()
         val pinned = release?.split('|')?.let { (url, sha, version) -> AndroidJdkRelease(25, version, url, sha) }
         val manager = AndroidJavaManager(installer, AndroidJdkCatalog(listOfNotNull(pinned)))
         val jar = File(context.filesDir, "hello.jar")

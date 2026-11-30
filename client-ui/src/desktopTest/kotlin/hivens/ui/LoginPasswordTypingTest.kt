@@ -14,7 +14,6 @@ import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
@@ -26,8 +25,6 @@ import hivens.widget.api.flowSource
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -56,12 +53,10 @@ class LoginPasswordTypingTest {
         register(AccountKeys.SetRemember, command { })
     }
 
-    private val app: WidgetScope = koinApplication {
-        modules(
-            levelServicesModule,
-            module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) } },
-        )
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        levelServices()
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+    }.get()
 
     private fun form(body: TypingScene.() -> Unit) = onEventThread {
         TypingScene(500, 700) {
