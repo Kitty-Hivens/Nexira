@@ -1,7 +1,10 @@
 package hivens.ui.editor
 
+import hivens.i18n.api.LanguageInfo
+import hivens.i18n.api.Strings
+import hivens.i18n.api.Translator
 import hivens.pages.api.ScreenId
-import hivens.ui.i18n.NexiraStrings
+import hivens.pages.api.ScreenView
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.widget.model.NodePath
@@ -11,6 +14,7 @@ import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetKind
 import hivens.widget.model.contentAt
 import hivens.widget.model.holdOwn
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,7 +29,6 @@ import kotlin.test.assertTrue
 class EditReachTest {
 
     private val standard = StandardDocument.load()
-    private val strings = NexiraStrings.shipped("en")
     private val launcher = standard.compositions.getValue(LauncherConfigs.Composition)
 
     private val root = NodePath(LauncherConfigs.Composition, NodeRoot.Layout(launcher.start, launcher.configs.getValue(launcher.start).layouts.first().id))
@@ -60,11 +63,26 @@ class EditReachTest {
         assertEquals(EditReach.EveryScreen, standard.reachOf(row, right))
     }
 
+    /** Words for one module: its titles by key, and every other namespace knows none. */
+    private class Words(private val owner: String, private val titles: Map<String, String>) : Translator {
+        override val language = LanguageInfo("en", "English", "one-other")
+        override fun inLanguage(tag: String): Translator = this
+        override fun strings(namespace: String): Strings = object : Strings {
+            override val namespace = namespace
+            override val language = "en"
+            override val locale: Locale = Locale.ENGLISH
+            private val own = if (namespace == owner) titles else emptyMap()
+            override fun text(key: String, vararg args: Any?): String = own[key] ?: key
+            override fun has(key: String): Boolean = key in own
+        }
+    }
+
     @Test
-    fun `a screen is called what the launcher calls it, a page that opens one thing by its kind`() {
-        assertEquals("Home", placeLabel(LauncherScreens.Home.value, strings))
-        assertEquals("Project", placeLabel(LauncherScreens.Project.value, strings))
-        assertEquals("Build", placeLabel(LauncherScreens.Build.value, strings))
-        assertEquals("unknown", placeLabel("unknown", strings), "an id with no name is shown as itself")
+    fun `a screen is called what the module that brought it calls it, and an id no screen has is shown as itself`() {
+        val screens = listOf(ScreenView(LauncherScreens.Home, "screen.home", "test.screens"), ScreenView(LauncherScreens.Project, "screen.project", "test.screens"))
+        val words = Words("test.screens", mapOf("screen.home" to "Home", "screen.project" to "Project"))
+        assertEquals("Home", placeLabel(LauncherScreens.Home.value, screens, words))
+        assertEquals("Project", placeLabel(LauncherScreens.Project.value, screens, words))
+        assertEquals("unknown", placeLabel("unknown", screens, words))
     }
 }

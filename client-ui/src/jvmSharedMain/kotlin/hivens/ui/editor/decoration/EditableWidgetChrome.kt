@@ -10,7 +10,7 @@ import hivens.ui.cursor.dragCursor
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.TextButton
 import hivens.ui.press.clickable
-import hivens.ui.widgets.modules.widgetLabel
+import hivens.widget.api.widgetLabel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

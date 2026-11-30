@@ -26,7 +26,8 @@ import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import okhttp3.Call
-import hivens.ui.widgets.modules.LocalWidgetLabels
+import hivens.ui.widgets.modules.widgetWordsOf
+import hivens.widget.api.LocalWidgetWords
 import hivens.ui.widgets.modules.WidgetLabels
 import hivens.ui.widgets.modules.WidgetModules
 import org.koin.compose.getKoin
@@ -117,7 +118,7 @@ fun AppRoot() {
     val modules = getKoin().getOrNull<WidgetModules>()
     // Names of a module's widgets in the person's language, which the editor panels read.
     val widgetModules = modules?.state?.collectAsState()?.value?.widgetModules.orEmpty()
-    val widgetLabels = remember(widgetModules) { WidgetLabels { widgetModules[it] } }
+    val widgetWords = remember(widgetModules) { widgetWordsOf(WidgetLabels { widgetModules[it] }) }
     // The composition the window draws: the one the document starts on, whatever it is named.
     // A document that starts on another one makes the level anew, so nothing of the old one
     // is read under the new name.
@@ -134,7 +135,7 @@ fun AppRoot() {
     LaunchedEffect(navRequests) {
         navRequests.requests.collect { show(it) }
     }
-    CompositionLocalProvider(LocalWidgetLabels provides widgetLabels) {
+    CompositionLocalProvider(LocalWidgetWords provides widgetWords) {
         Box(Modifier.fillMaxSize()) {
           AppLayout(composition = name)
         }

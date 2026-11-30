@@ -1254,6 +1254,22 @@ public final class hivens/widget/api/WidgetSurfaceRenderer$DefaultImpls {
 	public static fun defaultOpacity (Lhivens/widget/api/WidgetSurfaceRenderer;Lhivens/widget/model/SurfaceSpec;Landroidx/compose/runtime/Composer;I)F
 }
 
+public abstract interface class hivens/widget/api/WidgetWords {
+	public static final field Companion Lhivens/widget/api/WidgetWords$Companion;
+	public abstract fun label-J2qqqcs (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+	public abstract fun option-bjJsbPM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+}
+
+public final class hivens/widget/api/WidgetWords$Companion {
+	public final fun getKeys ()Lhivens/widget/api/WidgetWords;
+}
+
+public final class hivens/widget/api/WidgetWordsKt {
+	public static final fun getLocalWidgetWords ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun widgetLabel-J2qqqcs (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+	public static final fun widgetOptionLabel-bjJsbPM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+}
+
 public final class hivens/widget/api/WindowCapabilities {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/WindowCapabilities$Companion;

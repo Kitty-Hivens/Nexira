@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.positionChange
 import hivens.ui.editor.rememberDockSize
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,9 +53,8 @@ import androidx.compose.ui.unit.dp
 import hivens.ui.editor.DocumentEditor
 import hivens.ui.editor.dnd.DragController
 import hivens.ui.editor.dnd.DropTargetRegistry
-import hivens.i18n.api.LocalTranslator
 import hivens.ui.press.IconButton
-import hivens.ui.widgets.modules.LocalWidgetLabels
+import hivens.widget.api.widgetLabel
 import hivens.widget.api.WidgetDescriptor
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -98,21 +95,18 @@ fun WidgetPalettePanel(
     // instance, and the chrome hides the remove button for them. If
     // the palette also exposed them, the user could drop duplicates
     // into arbitrary slots and never be able to remove them.
-    val labels = LocalWidgetLabels.current
-    val words = LocalTranslator.current
-    val nameOf = { d: WidgetDescriptor -> labels.of(d.kind, d.displayName, words) }
+    val offered = remember(registry0) { registry0.all().values.filter { it.removable } }
+    // Each one's name in the person's language, read where the words are, so the list sorts and searches by it.
+    val names = offered.associate { it.kind to widgetLabel(it.kind, it.displayName) }
+    val nameOf = { d: WidgetDescriptor -> names[d.kind] ?: d.displayName }
     // Whether one can stand where it is dropped is asked of the place it is dropped on, not of the palette: the whole
     // window is arranged at once, so there is no one place to filter by.
-    val descriptors = remember(registry0, labels, words) {
-        registry0.all().values
-            .filter { it.removable }
-            .sortedBy { nameOf(it).lowercase() }
-    }
+    val descriptors = remember(offered, names) { offered.sortedBy { nameOf(it).lowercase() } }
     // Above the search branch: remembered inside it, a query matching nothing
     // takes the host out of the composition and every preview is lost to a typo.
     val previews = rememberWidgetPreviewHost()
     var query by remember { mutableStateOf("") }
-    val filtered = remember(descriptors, query, labels, words) {
+    val filtered = remember(descriptors, query, names) {
         if (query.isBlank()) descriptors
         else descriptors.filter {
             nameOf(it).contains(query, ignoreCase = true) || it.kind.value.contains(query, ignoreCase = true)

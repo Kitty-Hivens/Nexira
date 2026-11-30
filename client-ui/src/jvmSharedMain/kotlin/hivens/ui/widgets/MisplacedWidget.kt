@@ -23,7 +23,7 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
-import hivens.ui.widgets.modules.widgetLabel
+import hivens.widget.api.widgetLabel
 import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetSurfaceRenderer
