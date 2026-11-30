@@ -86,7 +86,6 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
-import hivens.ui.layout.DocumentStore
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
 import hivens.ui.platform.rememberHostActions
@@ -100,6 +99,7 @@ import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
 import hivens.ui.widgets.HiddenWidget
 import hivens.ui.widgets.modules.WidgetModules
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.PublishCommand
 import hivens.widget.api.Arrangement
@@ -116,7 +116,6 @@ import hivens.widget.api.InputEvent
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
 import hivens.widget.model.Frame
 import hivens.widget.model.NodePath
@@ -160,8 +159,7 @@ fun EditorWidget() {
     // The screen the pages show, the one a reset of the screen is about, or null where no pages are shown.
     val screen = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
     val editor: DocumentEditor = koinInject()
-    val store: DocumentStore = koinInject()
-    val standard: Document = koinInject()
+    val store: InterfaceDocument = koinInject()
     val widgetModules: WidgetModules = koinInject()
     val document by store.document.collectAsState()
     val s = nexiraStrings()
@@ -425,7 +423,7 @@ fun EditorWidget() {
                     body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
                     confirmLabel = s.text("editorReset"),
                     dismissLabel = s.text("editorCancel"),
-                    onConfirm    = { editor.resetScreen(composition, screen, standard) },
+                    onConfirm    = { editor.resetScreen(composition, screen, store.standard) },
                     onDismiss    = { resetScreenConfirm = false },
                 )
             }
@@ -435,7 +433,7 @@ fun EditorWidget() {
                     body         = s.text("editorResetAllBody"),
                     confirmLabel = s.text("editorResetAll"),
                     dismissLabel = s.text("editorCancel"),
-                    onConfirm    = { editor.resetAll(standard) },
+                    onConfirm    = { editor.resetAll(store.standard) },
                     onDismiss    = { resetAllConfirm = false },
                 )
             }
