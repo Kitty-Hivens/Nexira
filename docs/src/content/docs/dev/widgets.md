@@ -55,7 +55,7 @@ ksp {
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to 3,
+            "Nexira-Widget-Api" to 4,
             "Nexira-Module-Id" to "mymodule",
             "Nexira-Module-Name" to "My Module",
         )
@@ -94,7 +94,7 @@ dependencies {
 These always come from the launcher, and a copy in your jar is ignored. That is what keeps your composables talking to the same Compose runtime as everything else, so declare them as dependencies and do not bundle them:
 
 - the widget kernel, `widget-api` and `widget-model` (`hivens.widget.api`, `hivens.widget.model`);
-- the launcher's design system, `nx-ui`: `NxTheme`, the `Nx` components and the names it asks the look's axes by;
+- the launcher's design system, `nx-ui`: the `Nx` components and the names it asks the look's axes by;
 - `com.materialkolor`, a colour library;
 - Compose (`androidx.*`, `org.jetbrains.compose.*`) and Skia (`org.jetbrains.skia`, `org.jetbrains.skiko`);
 - the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization and SLF4J;
@@ -279,9 +279,11 @@ fun ThemeCount() {
 
 The launcher draws its windows with what modules answer, and names nothing of the modules behind it. It reads two keys at the app level, the way a widget reads any key: `LookKeys.Provide` (`look.provide`), the answers of every axis of the look as the look manager resolves them, which it wraps everything it draws in, and `I18nKeys.Words`, the words. It names no axis and no provider: an axis a module brings reaches every window through that one value, see [Axes of the look](#axes-of-the-look). Colour is such an axis, so the theme a window is drawn in, and whether it is dark, are what the colour provider answers, the themes module's for the default look. Where no look manager is brought in, every axis reads its base answers, colourless and dark, and where no language module is, every word is shown as its key.
 
-Inside the look, `NxTheme { }` is the bridge from the look to Compose and Material: it sets Material's colour scheme, the content colour, the indication, text selection and the right-click menu from the colour axis's answers, so a Material component and a foundation default draw in the look too. To draw something in one theme of the themes module on purpose, a preview of a component say, wrap it in `ThemePreview(theme, dark) { NxTheme { } }`: `ThemePreview`, of the themes module's API, provides that theme's answers for colour, and the bridge inside is set from them.
+There is no bridge from the look to Material: each component of `nx-ui` asks the axes where it is drawn. A press given no indication shows the one the feedback axis answers for a control, the kit's text inputs draw a selection in the lead and open the kit's own menu, `NxContextMenuArea` does the same for any area, `NxType.mono` gives the mono face and `NxColor.dark` says whether the look is dark. A Material component your module draws itself is drawn in Material's own defaults. To draw something in one theme of the themes module on purpose, a preview of a component say, wrap it in `ThemePreview(theme, dark) { }`: `ThemePreview`, of the themes module's API, provides that theme's answers for colour.
 
-The themes module and the language module make what answers those keys themselves, as app services: the theme manager over the module's settings and its theme file, the language engine over the person's own translations and the words every module ships. A module compiled into the launcher reaches what it needs for that through services the host keeps for the modules it trusts, and no jar sees: `HostFiles` for the data directory, the host's atomic, ordered writes inside it, and the name a file of the module's is told to the person as when a newer build wrote it, `TakenWords` for the words every owner ships, `TakenContributions` for what the modules brought in contribute, and `BringIn` to bring in a module compiled into the launcher that the document does not name, through the same checks as the ones it names.
+The themes module and the language module make what answers those keys themselves, as app services: the theme manager over the module's settings and its theme file, the language engine over the person's own translations and the words every module ships. They reach what they need for that the way every module does, compiled in or a jar, with the same rights: `HostFiles` for the module's own folder under the data directory and the files it claims there, written through the host's atomic, ordered writes, and the name a file of the module's is told to the person as when a newer build wrote it, `TakenWords` for the words every owner ships, `TakenContributions` for what the modules brought in contribute of the kinds the module takes, and `BringIn` to bring in a module compiled into the launcher that the document does not name, through the same checks as the ones it names.
+
+What a module sees of another module's services follows what it declared it depends on: its own, and those of the modules whose API or id its manifest names. A widget sees none. Some of what the host offers it hands only to a module that names the API it comes under, the way a module names another's: `kernel.document`, the document the launcher draws and the widgets' state, for a module that arranges the interface, and `kernel.modules`, the module list and its switches, for one that manages modules. The launcher's own editor is such a module, `nexira.editor`, and a document that does not name it has no editor.
 
 The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs through `CompiledModule.boot`, from the same files its keys open on:
 
@@ -439,7 +441,7 @@ and list it in `META-INF/services/hivens.catalogue.api.PackSourceContribution`. 
 
 `filters` are the ways your source splits its own list. Browse shows each as a block of switches, titled and worded by your labels, while your packs are listed, every option on until the person turns it off. A card says which option it falls under in `facets`, by the filter's id, and turning an option off hides those cards where the list is shown without asking your source again. What the person turned off is kept per window.
 
-`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack are still the launcher's own and only reach the mirror and Modrinth, so a third source lists and shows its packs but does not install them yet.
+`id` is written into every pack installed from your source, so it never changes. A pack whose source module is off or gone still lists, opens and plays, and its badge says the source is not loaded. Installing, updating and reattaching a pack go through the work a source brings with what it opens, which is the launcher engine's own type, and the engine's classes are not shared with a jar yet, so a third source from a jar lists and shows its packs but does not install them yet.
 
 The catalogue refuses a source, and says why in the log, when its id is one the launcher keeps for itself (`Local`, `Smartycraft` and `Unknown`), one that a source compiled into the launcher declares, whether or not that module is switched on, or one a module listed before yours already brought. Of two modules bringing the same id the first keeps it, and the log names both. Ids are compared exactly, so `shelf` and `Shelf` are two sources.
 
