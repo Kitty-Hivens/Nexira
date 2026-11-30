@@ -31,7 +31,7 @@ import hivens.services.SettingsDomain
  *    contribute of the kinds the compiled modules take, compiled modules' contributions
  *    among them ([TakenContributions], [TakenContribution]): the catalogue module's sources
  *    reach it that way. A trusted module's service maker gets another module's view of a
- *    level's services ([ServiceContext.servicesOf]), to run that module's code with what
+ *    level's services (`ServiceContext.servicesOf`), to run that module's code with what
  *    that module may use. A module compiled in answers some of its app sources before the
  *    host is up ([CompiledModule.boot], [BootAnswers], [BootContext], [BootValues]), and
  *    makes what it owns from the host's data directory ([HostFiles]), naming a file of its
@@ -39,8 +39,8 @@ import hivens.services.SettingsDomain
  *    ([TakenWords]), both host services. Before the host is up it is handed what the modules
  *    compiled in carry of the kinds they take as well ([BootContext.services]), for the look
  *    manager to open the window the launcher boots in with the providers the choice names,
- *    and another compiled module's view of that context ([BootContext.ofModule]), the twin of
- *    [ServiceContext.servicesOf], to run that module's code with that module's settings. Once
+ *    and another compiled module's view of that context (`BootContext.ofModule`), the twin of
+ *    `ServiceContext.servicesOf`, to run that module's code with that module's settings. Once
  *    the host is up, a trusted module brings in a compiled module the document does not name
  *    ([BringIn]), a host service, and a key registered while the levels live is read again by
  *    whoever found it missing.

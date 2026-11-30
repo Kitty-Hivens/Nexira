@@ -36,10 +36,10 @@ POINTERS = ("look/cursor-api/", "look/cursor-system/", "look/cursor-nx/")
 # A pointer that is no look's to answer, each with why.
 EXEMPT = {
     # The ghost that is dragged stands in for the pointer, which draws nothing meanwhile.
-    "client-ui/src/jvmSharedMain/kotlin/hivens/ui/editor/EditorPointerIcons.kt",
-    "client-ui/src/desktopMain/kotlin/hivens/ui/editor/EditorPointerIcons.desktop.kt",
-    "client-ui/src/androidMain/kotlin/hivens/ui/editor/EditorPointerIcons.android.kt",
-    "client-ui/src/jvmSharedMain/kotlin/hivens/ui/editor/EditorSurfaceHost.kt",
+    "editor/src/jvmSharedMain/kotlin/hivens/editor/EditorPointerIcons.kt",
+    "editor/src/jvmMain/kotlin/hivens/editor/EditorPointerIcons.jvm.kt",
+    "editor/src/androidMain/kotlin/hivens/editor/EditorPointerIcons.android.kt",
+    "editor/src/jvmSharedMain/kotlin/hivens/editor/EditorWidget.kt",
 }
 
 FOUNDATION_PRESS = re.compile(r"^import androidx\.compose\.foundation\.(?:(?:selection\.)?(?:clickable|combinedClickable|selectable|toggleable|triStateToggleable))\b")

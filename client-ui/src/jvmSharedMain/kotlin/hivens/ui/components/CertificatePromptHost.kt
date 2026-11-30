@@ -37,7 +37,7 @@ import hivens.ui.theme.Status
  * news are readable without signing in, which is what they never needed in the first
  * place.
  *
- * MUST be composed inside [hivens.ui.theme.NxTheme]: the prompt is a layer of the
+ * MUST be composed inside the window's look: the prompt is a layer of the
  * window that takes its theme from where it is opened, and one raised from outside the
  * theme finds none of what the theme sets and draws in Material's own colours.
  */

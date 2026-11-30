@@ -48,7 +48,7 @@ class QuitGate {
  * nothing in the world, so it comes first; stopping it takes the game's own
  * shutdown time.
  *
- * MUST be composed inside [hivens.ui.theme.NxTheme]: the dialog is a layer of the
+ * MUST be composed inside the window's look: the dialog is a layer of the
  * window that takes its theme from where it is opened, and one raised from outside
  * the theme finds none of what the theme sets.
  */

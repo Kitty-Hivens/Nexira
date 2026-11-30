@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.stream.Collectors
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 
@@ -30,7 +31,7 @@ private val log = LoggerFactory.getLogger("hivens.ui.customization.PresetRailLoo
  */
 internal fun carryRailLookIntoPresets(presetsDir: Path, json: Json) {
     if (!Files.isDirectory(presetsDir)) return
-    val files = Files.list(presetsDir).use { stream -> stream.filter { it.isRegularFile() && it.name.endsWith(".json") }.toList() }
+    val files = Files.list(presetsDir).use { stream -> stream.filter { it.isRegularFile() && it.name.endsWith(".json") }.collect(Collectors.toList()) }
     files.forEach { file ->
         try {
             carried(json.parseToJsonElement(readUtf8(file)) as? JsonObject ?: return@forEach, json)?.let { AtomicFiles.writeString(file, json.encodeToString(JsonElement.serializer(), it)) }

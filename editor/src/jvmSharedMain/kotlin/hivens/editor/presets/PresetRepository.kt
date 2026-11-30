@@ -18,6 +18,7 @@ import java.util.stream.Collectors
 import kotlin.io.path.copyTo
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
+import kotlin.io.path.readText
 
 // File-per-preset under <dataDir>/presets/<safe-name>-<digest>.json. Per-file
 // scheme makes share / import dead simple (just hand someone the file), written
@@ -45,7 +46,7 @@ class PresetRepository(
             stream
                 .filter { it.isRegularFile() && it.name.endsWith(".json") }
                 .map { path ->
-                    val stored = runCatching { json.decodeFromString<PresetEnvelope>(Files.readString(path)) }.getOrNull()
+                    val stored = runCatching { json.decodeFromString<PresetEnvelope>(path.readText()) }.getOrNull()
                     val mtime = runCatching { Files.getLastModifiedTime(path).toMillis() }
                         .getOrDefault(0L)
                     // Fall back to the file stem only when the envelope will not
@@ -73,7 +74,7 @@ class PresetRepository(
     private fun loadFrom(path: Path, name: String): LoadedPreset? {
         if (!Files.exists(path)) return null
         return try {
-            val envelope = json.decodeFromString<PresetEnvelope>(Files.readString(path))
+            val envelope = json.decodeFromString<PresetEnvelope>(path.readText())
             val raw = envelope.document ?: run {
                 log.warn("Preset '{}' was made before the interface was a document, and nothing reads its arrangement now", name)
                 return null
@@ -129,7 +130,7 @@ class PresetRepository(
         val ids = HashSet<String>()
         Files.list(presetsDir).use { stream ->
             stream.filter { it.isRegularFile() && it.name.endsWith(".json") }.forEach { path ->
-                runCatching { json.decodeFromString<PresetEnvelope>(Files.readString(path)) }
+                runCatching { json.decodeFromString<PresetEnvelope>(path.readText()) }
                     .onSuccess { envelope ->
                         envelope.graph?.let { ids += instanceIdsIn(it) }
                         envelope.document?.let { ids += instanceIdsIn(it) }
@@ -162,7 +163,7 @@ class PresetRepository(
      */
     fun import(source: Path): String? {
         return try {
-            val envelope = json.decodeFromString<PresetEnvelope>(Files.readString(source))
+            val envelope = json.decodeFromString<PresetEnvelope>(source.readText())
             publish(pathFor(envelope.name), json.encodeToString(envelope))
             envelope.name
         } catch (e: Exception) {

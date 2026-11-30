@@ -52,7 +52,7 @@ import hivens.ui.theme.Status
 /**
  * The surface for what the retired server path left on disk.
  *
- * MUST be composed inside [hivens.ui.theme.NxTheme]: it is a dialog on the
+ * MUST be composed inside the window's look: it is a dialog on the
  * window's layers, which takes its theme from where it is opened, and one raised
  * from outside the theme finds no colours and takes the shell down with it. Same
  * rule as the two-factor prompt beside it in the shell.
