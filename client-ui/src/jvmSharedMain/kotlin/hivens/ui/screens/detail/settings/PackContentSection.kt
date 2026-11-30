@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import hivens.core.api.dto.smrt.SmrtPackManifest
 import hivens.core.api.dto.smrt.SmrtPresence
-import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.data.OptionalContentRules
 import hivens.core.data.PackInstance
 import hivens.i18n.api.Strings
-import hivens.launcher.launch.LauncherController
-import hivens.launcher.platform.PlatformPaths
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.screens.library.content.problemReason
 import hivens.ui.nx.NxMetaChip
@@ -34,7 +32,6 @@ import hivens.ui.theme.NxColor
 import hivens.ui.icons.Symbol
 import hivens.ui.icons.NxIcon
 import kotlinx.coroutines.CancellationException
-import org.koin.compose.koinInject
 
 /**
  * Optional content for a mirror pack: the curator's optional mods and the resource
@@ -52,9 +49,9 @@ import org.koin.compose.koinInject
 @Composable
 internal fun PackContentSection(pack: PackInstance, adopt: (PackEdit) -> Unit) {
     val s = nexiraStrings()
-    val mirrorClient: IMirrorPackClient = koinInject()
-    val controller: LauncherController = koinInject()
-    val paths: PlatformPaths = koinInject()
+    val mirrorClient = packScreens().mirror
+    val controller = packScreens().controller
+    val paths = packScreens().paths
     val version = pack.pinnedPackVersion ?: pack.packRef.version
 
     var manifest by remember(pack.id) { mutableStateOf<SmrtPackManifest?>(null) }

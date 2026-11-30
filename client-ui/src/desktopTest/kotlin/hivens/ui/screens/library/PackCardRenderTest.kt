@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.screens.packScreensFrom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -162,7 +163,7 @@ class PackCardRenderTest {
             HostKoin(graph) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
-                        CompositionLocalProvider(LocalWidgetDataRegistry provides keys) {
+                        CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(graph, keys)) {
                             Box(Modifier.fillMaxSize().background(NxColor.page).padding(16.dp)) {
                                 Column(
                                     modifier = Modifier.width(488.dp),

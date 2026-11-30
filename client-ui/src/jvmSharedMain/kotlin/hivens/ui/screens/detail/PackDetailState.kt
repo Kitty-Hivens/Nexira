@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -9,13 +10,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
-import hivens.launcher.launch.LauncherController
-import hivens.launcher.platform.PlatformPaths
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import java.nio.file.Path
 
 /**
@@ -115,10 +113,10 @@ internal class PackDetailState(
 
 @Composable
 internal fun rememberPackDetailState(instanceId: String): PackDetailState {
-    val repo: IPackRepository = koinInject()
-    val paths: PlatformPaths = koinInject()
-    val controller: LauncherController = koinInject()
-    val writeScope: CoroutineScope = koinInject()
+    val repo = packScreens().repo
+    val paths = packScreens().paths
+    val controller = packScreens().controller
+    val writeScope = packScreens().appScope
     val openFolder by rememberUpdatedState(rememberScopedCommand(SystemKeys.OpenFolder))
     return remember(instanceId, repo, paths, controller, writeScope) {
         PackDetailState(

@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxFab
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxSpinner
@@ -32,10 +33,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.launcher.InstallPhase
-import hivens.launcher.PackImportService
 import hivens.launcher.PackInstallService
-import hivens.launcher.imports.LocalPackCreator
-import hivens.launcher.runtime.RuntimeProvisioner
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -56,7 +54,6 @@ import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
-import hivens.ui.theme.Dimens
 import hivens.ui.utils.PickedCopies
 import hivens.widget.api.FileRequest
 import hivens.widget.api.SlotRenderer
@@ -68,9 +65,7 @@ import hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.io.IOException
-import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.UUID
 import hivens.ui.theme.NxInk
@@ -93,10 +88,10 @@ fun LibraryScreen(
     PuppetScreen("Library")
 
     val s = nexiraStrings()
-    val importService: PackImportService = koinInject()
-    val installService: PackInstallService = koinInject()
-    val creator: LocalPackCreator = koinInject()
-    val dataDir: Path = koinInject()
+    val importService = packScreens().imports
+    val installService = packScreens().installs
+    val creator = packScreens().creator
+    val dataDir = packScreens().paths.dataDir
     val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
     val scope = rememberCoroutineScope()
 
@@ -265,7 +260,7 @@ private fun NewLocalPackDialog(
     onCreate: (name: String, mc: String, loader: String?, loaderVersion: String) -> Unit,
 ) {
     val s = nexiraStrings()
-    val provisioner: RuntimeProvisioner = koinInject()
+    val provisioner = packScreens().provisioner
 
     var name by remember { mutableStateOf("") }
     var mc by remember { mutableStateOf("") }

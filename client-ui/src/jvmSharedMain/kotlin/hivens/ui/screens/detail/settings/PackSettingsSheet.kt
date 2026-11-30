@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
@@ -42,12 +43,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.CachedManifestSnapshot
 import hivens.core.data.PackInstance
 import hivens.core.data.PackOrigin
-import hivens.core.update.PackUpdater
 import hivens.core.update.VersionChannel
 import hivens.i18n.api.Strings
 import hivens.launcher.PackOperation
@@ -75,10 +74,8 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
 import hivens.ui.theme.decorativeColor
 import hivens.ui.utils.shortNameList
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -138,8 +135,8 @@ fun PackSettingsSheet(
     initialCategory: PackSettingsCategory? = null,
 ) {
     val s = nexiraStrings()
-    val repo: IPackRepository = koinInject()
-    val appScope: CoroutineScope = koinInject()
+    val repo = packScreens().repo
+    val appScope = packScreens().appScope
     PuppetScreen("PackSettings.${pack.id}")
 
     // What the controls render: the record, plus the edit that has not come back
@@ -188,7 +185,7 @@ fun PackSettingsSheet(
     val isMirror = pack.packRef.origin == EngineSources.Mirror
     // Whether anything can offer this instance other builds, asked of the updater
     // rather than inferred from where the pack came from.
-    val updater: PackUpdater = koinInject()
+    val updater = packScreens().updater
     val hasVersionFeed = remember(pack.packRef.origin) { updater.handles(pack) }
     // A local pack has no feed and still has a version to set: its loader's.
     val isLocal = pack.packRef.origin == PackOrigin.Local
@@ -203,7 +200,7 @@ fun PackSettingsSheet(
     if (selected !in categories) selected = PackSettingsCategory.General
     var expanded by remember(pack.id) { mutableStateOf(false) }
 
-    val operations: PackOperationService = koinInject()
+    val operations = packScreens().operations
     val inFlight by operations.operations.collectAsState()
     val operation = inFlight[pack.id]
     // A check is short and belongs to the sheet, so its failure is a sheet-local
@@ -307,7 +304,7 @@ private fun SheetHeader(
     onClose: () -> Unit,
 ) {
     val s = nexiraStrings()
-    val mirror: IMirrorPackClient = koinInject()
+    val mirror = packScreens().mirror
     val installed = pack.pinnedPackVersion ?: pack.packRef.version
 
     // Best-effort: offline (or a faked client) just means no channel chip.
