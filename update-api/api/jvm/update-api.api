@@ -1,0 +1,181 @@
+public final class hivens/update/api/LayerState : java/lang/Enum {
+	public static final field Done Lhivens/update/api/LayerState;
+	public static final field Fetching Lhivens/update/api/LayerState;
+	public static final field Kept Lhivens/update/api/LayerState;
+	public static final field Unpacking Lhivens/update/api/LayerState;
+	public static final field Waiting Lhivens/update/api/LayerState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/update/api/LayerState;
+	public static fun values ()[Lhivens/update/api/LayerState;
+}
+
+public final class hivens/update/api/LayerView {
+	public fun <init> (Ljava/lang/String;Lhivens/update/api/LayerState;JJZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lhivens/update/api/LayerState;JJZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lhivens/update/api/LayerState;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lhivens/update/api/LayerState;JJZLjava/lang/String;)Lhivens/update/api/LayerView;
+	public static synthetic fun copy$default (Lhivens/update/api/LayerView;Ljava/lang/String;Lhivens/update/api/LayerState;JJZLjava/lang/String;ILjava/lang/Object;)Lhivens/update/api/LayerView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDone ()J
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPatch ()Z
+	public final fun getSize ()J
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getState ()Lhivens/update/api/LayerState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/LinkQuality : java/lang/Enum {
+	public static final field Good Lhivens/update/api/LinkQuality;
+	public static final field Offline Lhivens/update/api/LinkQuality;
+	public static final field Slow Lhivens/update/api/LinkQuality;
+	public static final field Unstable Lhivens/update/api/LinkQuality;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/update/api/LinkQuality;
+	public static fun values ()[Lhivens/update/api/LinkQuality;
+}
+
+public final class hivens/update/api/LinkView {
+	public fun <init> (JJLhivens/update/api/LinkQuality;ILjava/lang/Long;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Lhivens/update/api/LinkQuality;
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/Long;
+	public final fun copy (JJLhivens/update/api/LinkQuality;ILjava/lang/Long;)Lhivens/update/api/LinkView;
+	public static synthetic fun copy$default (Lhivens/update/api/LinkView;JJLhivens/update/api/LinkQuality;ILjava/lang/Long;ILjava/lang/Object;)Lhivens/update/api/LinkView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytesPerSecond ()J
+	public final fun getDrops ()I
+	public final fun getEtaSeconds ()Ljava/lang/Long;
+	public final fun getQuality ()Lhivens/update/api/LinkQuality;
+	public final fun getSmoothedBytesPerSecond ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdateApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/update/api/UpdateApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/update/api/UpdateKeys {
+	public static final field CHECK_ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/update/api/UpdateKeys;
+	public static final field RESTART_ID Ljava/lang/String;
+	public static final field STATE_ID Ljava/lang/String;
+	public final fun getCheck ()Lhivens/widget/model/CommandKey;
+	public final fun getRestart ()Lhivens/widget/model/CommandKey;
+	public final fun getState ()Lhivens/widget/model/SourceKey;
+}
+
+public abstract interface class hivens/update/api/UpdatePhase {
+}
+
+public final class hivens/update/api/UpdatePhase$Assembling : hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Lhivens/update/api/UpdatePhase$Assembling;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$Checking : hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Lhivens/update/api/UpdatePhase$Checking;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$Failed : hivens/update/api/UpdatePhase {
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lhivens/update/api/UpdatePhase$Failed;
+	public static synthetic fun copy$default (Lhivens/update/api/UpdatePhase$Failed;Ljava/lang/String;ZILjava/lang/Object;)Lhivens/update/api/UpdatePhase$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getRetrying ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$Fetching : hivens/update/api/UpdatePhase {
+	public fun <init> (JJ)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun copy (JJ)Lhivens/update/api/UpdatePhase$Fetching;
+	public static synthetic fun copy$default (Lhivens/update/api/UpdatePhase$Fetching;JJILjava/lang/Object;)Lhivens/update/api/UpdatePhase$Fetching;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDone ()J
+	public final fun getTotal ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$Ready : hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Lhivens/update/api/UpdatePhase$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$RolledBack : hivens/update/api/UpdatePhase {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lhivens/update/api/UpdatePhase$RolledBack;
+	public static synthetic fun copy$default (Lhivens/update/api/UpdatePhase$RolledBack;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lhivens/update/api/UpdatePhase$RolledBack;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$UpToDate : hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Lhivens/update/api/UpdatePhase$UpToDate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdatePhase$WaitingForNetwork : hivens/update/api/UpdatePhase {
+	public static final field INSTANCE Lhivens/update/api/UpdatePhase$WaitingForNetwork;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/update/api/UpdateView {
+	public fun <init> (Ljava/lang/String;Lhivens/update/api/UpdatePhase;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lhivens/update/api/LinkView;Ljava/lang/Long;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Lhivens/update/api/UpdatePhase;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lhivens/update/api/LinkView;Ljava/lang/Long;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lhivens/update/api/UpdatePhase;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Lhivens/update/api/LinkView;
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun component8 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/String;Lhivens/update/api/UpdatePhase;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lhivens/update/api/LinkView;Ljava/lang/Long;Ljava/lang/Long;)Lhivens/update/api/UpdateView;
+	public static synthetic fun copy$default (Lhivens/update/api/UpdateView;Ljava/lang/String;Lhivens/update/api/UpdatePhase;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lhivens/update/api/LinkView;Ljava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Lhivens/update/api/UpdateView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLastChecked ()Ljava/lang/Long;
+	public final fun getLayers ()Ljava/util/List;
+	public final fun getLink ()Lhivens/update/api/LinkView;
+	public final fun getNextAttempt ()Ljava/lang/Long;
+	public final fun getNotes ()Ljava/lang/String;
+	public final fun getPhase ()Lhivens/update/api/UpdatePhase;
+	public final fun getRunning ()Ljava/lang/String;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

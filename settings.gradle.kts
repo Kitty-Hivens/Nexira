@@ -170,6 +170,9 @@ include(":widget-loader")
 // that names it.
 include(":packs-api")
 include(":packs")
+// The launcher's own update: every state it passes through, as keys any visual reads.
+include(":update-api")
+include(":update")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
