@@ -1,0 +1,147 @@
+package hivens.core.update.release
+
+import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeBytes
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Sets made whole beside the running one from layers, the unchanged ones taken from it, switched to and fallen back from. */
+class SetStoreTest {
+
+    private val dir: Path = createTempDirectory("set-store")
+    private val store = SetStore(dir.resolve("app"))
+
+    @AfterTest
+    fun cleanUp() {
+        val _ = dir.toFile().deleteRecursively()
+    }
+
+    private fun sha(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
+
+    /** A layer [id] of [files], its archive as [LayerBlob] lays it out, and the archive's bytes. */
+    private fun layer(id: String, files: Map<String, String>, executable: Set<String> = emptySet()): Pair<Layer, ByteArray> {
+        val entries = files.mapValues { (path, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray()), path in executable) }
+        val blob = files.keys.sorted().joinToString("") { files.getValue(it) }.toByteArray()
+        return Layer(id, "$id.layer", blob.size.toLong(), sha(blob), entries) to blob
+    }
+
+    private class Release(val index: ReleaseIndex, val blobs: Map<String, ByteArray>) {
+        val bytes: ByteArray = ReleaseIndex.json.encodeToString(ReleaseIndex.serializer(), index).encodeToByteArray()
+    }
+
+    private fun release(version: String, vararg layers: Pair<Layer, ByteArray>) =
+        Release(ReleaseIndex(version = version, platform = "linux-x64", layers = layers.map { it.first }), layers.associate { it.first.id to it.second })
+
+    private val fetched = ArrayList<String>()
+
+    private fun assemble(release: Release, fail: String? = null): InstalledSet = runBlocking {
+        store.assemble(release.index, release.bytes, "sig".toByteArray(), fetch = { layer, _, into ->
+            fetched += layer.id
+            if (layer.id == fail) throw IOException("the network went away")
+            into.writeBytes(release.blobs.getValue(layer.id))
+        })
+    }
+
+    private val runtime = layer("runtime", mapOf("bin/java" to "jvm", "lib/modules" to "modules"), executable = setOf("bin/java"))
+    private val app1 = layer("app", mapOf("lib/nexira.jar" to "app one"))
+    private val app2 = layer("app", mapOf("lib/nexira.jar" to "app two", "lib/extra.jar" to "extra"))
+
+    @Test
+    fun `a set is made whole from its layers, every file where the index puts it`() {
+        val set = assemble(release("2.5.0", runtime, app1))
+        assertEquals("jvm", set.files.resolve("bin/java").readText())
+        assertEquals("app one", set.files.resolve("lib/nexira.jar").readText())
+        assertTrue(Files.isExecutable(set.files.resolve("bin/java")))
+        assertNull(store.current(), "made, not switched to")
+    }
+
+    @Test
+    fun `the next release takes the layers it shares with the running set from it and fetches only what changed`() {
+        store.switchTo(assemble(release("2.5.0", runtime, app1)).name)
+        fetched.clear()
+
+        val next = assemble(release("2.5.1", runtime, app2))
+
+        assertEquals(listOf("app"), fetched, "the runtime is the same archive and is not fetched")
+        assertEquals("jvm", next.files.resolve("bin/java").readText())
+        assertEquals("app two", next.files.resolve("lib/nexira.jar").readText())
+        assertEquals("app one", store.current()!!.files.resolve("lib/nexira.jar").readText(), "the running set is untouched")
+    }
+
+    @Test
+    fun `a file that does not match its digest refuses the set and leaves the running one`() {
+        store.switchTo(assemble(release("2.5.0", runtime, app1)).name)
+        val (good, _) = app2
+        val lying = Release(ReleaseIndex(version = "2.5.1", platform = "linux-x64", layers = listOf(runtime.first, good)), mapOf("app" to "app twX".toByteArray() + "extra".toByteArray()))
+
+        assertFailsWith<IOException> { assemble(lying) }
+        assertEquals("2.5.0", store.current()!!.index.version)
+    }
+
+    @Test
+    fun `an update cut off half way takes up from the layers it had finished`() {
+        val next = release("2.5.0", runtime, app1)
+        assertFailsWith<IOException> { assemble(next, fail = "app") }
+        assertNull(store.current())
+        fetched.clear()
+
+        assemble(next)
+
+        assertEquals(listOf("app"), fetched, "the runtime it finished before the cut is not fetched again")
+    }
+
+    @Test
+    fun `switching keeps the set before to fall back to, and a rollback returns to it`() {
+        val first = assemble(release("2.5.0", runtime, app1))
+        store.switchTo(first.name)
+        val second = assemble(release("2.5.1", runtime, app2))
+        store.switchTo(second.name)
+
+        assertEquals(second.name, store.current()?.name)
+        assertEquals(first.name, store.previous()?.name)
+        assertTrue(store.rollback())
+        assertEquals(first.name, store.current()?.name)
+        assertFalse(store.rollback(), "nothing older is kept to fall back to again")
+    }
+
+    @Test
+    fun `pruning keeps the running and the previous sets and drops the rest`() {
+        val sets = listOf("2.5.0", "2.5.1", "2.5.2").map { v -> assemble(release(v, runtime, layer("app", mapOf("lib/nexira.jar" to v)))).also { store.switchTo(it.name) } }
+        store.prune()
+        assertNull(store.set(sets[0].name))
+        assertNotNull(store.set(sets[1].name))
+        assertNotNull(store.set(sets[2].name))
+    }
+
+    @Test
+    fun `a set's archive is made again from its files byte for byte`() {
+        val set = assemble(release("2.5.0", runtime, app1))
+        val out = ByteArrayOutputStream()
+        LayerBlob.write(runtime.first, set.files, out)
+        assertTrue(out.toByteArray().contentEquals(runtime.second))
+        assertEquals(runtime.first.sha256, LayerBlob.sha256(runtime.first, set.files))
+    }
+
+    @Test
+    fun `an archive shorter or longer than its files is refused`() {
+        val (layer, blob) = app1
+        val into = dir.resolve("unpack")
+        assertFailsWith<IOException> { LayerBlob.unpack(layer, blob.copyOf(blob.size - 1).inputStream(), into) }
+        assertFailsWith<IOException> { LayerBlob.unpack(layer, (blob + 1).inputStream(), into) }
+        assertTrue(!into.resolve("lib/other").exists())
+    }
+}

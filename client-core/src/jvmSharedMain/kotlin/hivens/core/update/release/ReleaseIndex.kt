@@ -38,7 +38,11 @@ data class ReleaseIndex(
 
 /**
  * One layer of a release: the runtime, the libraries, the launcher's own code, the modules it ships. Published as the
- * asset [asset], an uncompressed archive of [size] bytes whose SHA-256 is [sha256], and unpacked into [files].
+ * asset [asset], an archive of [size] bytes whose SHA-256 is [sha256], unpacked into [files].
+ *
+ * The archive is the contents of [files] one after another, in the order of their paths, and nothing else (see
+ * [LayerBlob]). So a set that holds the layer holds its archive too, made again from its files whenever it is needed,
+ * which is what a patch to the next release is applied to, and no copy of it is kept on disk.
  */
 @Serializable
 data class Layer(
@@ -52,9 +56,14 @@ data class Layer(
     val files: Map<String, LayerFile>,
 )
 
-/** One file a layer unpacks to: its size and SHA-256, which the unpacked file is checked against. */
+/** One file a layer unpacks to: its size and SHA-256, which the unpacked file is checked against, and whether it is run. */
 @Serializable
-data class LayerFile(val size: Long, val sha256: String)
+data class LayerFile(
+    val size: Long,
+    val sha256: String,
+    /** Whether the file is made executable where it is unpacked: the runtime's `java`, its native libraries. */
+    val executable: Boolean = false,
+)
 
 /**
  * A patch that turns the layer [layer] whose archive is [fromSha256] into the archive of this release's layer of that id,
