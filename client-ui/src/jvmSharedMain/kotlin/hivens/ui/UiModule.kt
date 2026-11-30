@@ -34,6 +34,11 @@ import hivens.ui.activity.ActivityDriver
 import hivens.ui.activity.SelectionRegistry
 import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundSettings
+import hivens.ui.background.IdleWallpaperIntake
+import hivens.ui.background.WallpaperIntake
+import hivens.ui.platform.HostActions
+import hivens.ui.platform.NoHostActions
+import hivens.widget.api.find
 import hivens.ui.components.LauncherUpdateState
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
@@ -88,6 +93,7 @@ import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
+import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.KoinLevelServicesHost
@@ -219,6 +225,8 @@ fun uiCoreModule(
     builtIn: WidgetRegistry,
     moduleHost: (widgetsDir: Path, dataDir: Path) -> WidgetModuleHost,
     platformCommands: Scope.(WidgetCommandRegistry) -> Unit = {},
+    /** The keys only the platform answers, registered beside the launcher's own. */
+    platformSources: (WidgetDataRegistry) -> Unit = {},
     /** What of its own the platform offers every module beside [HostOffers], a phone's application context say. */
     platformOffers: List<KClass<*>> = emptyList(),
     windowPolicy: WindowPolicy = WindowPolicy.Unlimited,
@@ -480,7 +488,7 @@ fun uiCoreModule(
                 sslBypass        = sslBypassSource(get(), get<ServerProtocolConfig>().sslBypassHost, appScope),
                 background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
-            ),
+            ).apply(platformSources),
             // Reactive write side: commands widgets fire via rememberCommand /
             // rememberAction without injecting the backing service. What only some
             // hosts can do is added by the host.
@@ -813,6 +821,10 @@ internal fun uiDataRegistry(
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
+    registerFactory(Sources.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
+    registerFactory(Sources.HostActions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
+    registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
+    registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above.

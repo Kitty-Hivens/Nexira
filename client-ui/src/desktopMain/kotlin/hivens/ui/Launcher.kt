@@ -34,6 +34,8 @@ import hivens.ui.audio.WallpaperSession
 import hivens.ui.audio.decodeArtwork
 import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundOptimizer
+import hivens.ui.background.DesktopWallpaperIntake
+import hivens.ui.background.WallpaperIntake
 import hivens.ui.bootstrap.GuiBootstrap
 import hivens.ui.bootstrap.RecoveryEntry
 import hivens.ui.components.LauncherUpdateState
@@ -95,6 +97,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.koin.core.KoinApplication
 import org.koin.core.qualifier.named
+import org.koin.core.scope.Scope
 import org.koin.dsl.module
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -132,8 +135,23 @@ val uiModule = module {
                 // registration) and stays a seam until a dispatcher uses it.
                 registry.register(Commands.CheckUpdate, suspendCommand(scope) { updates.checkForUpdate() })
             },
+            platformSources = ::registerDesktopSources,
         ),
     )
+    // What the desktop's media, the launcher's update and the retired clients' reminder are made from, their
+    // composition roots, which they read through the desktop's keys.
+    single {
+        val koin: Scope = this
+        MediaParts { type -> koin.get(type) }
+    }
+    single {
+        val koin: Scope = this
+        UpdateParts { type -> koin.get(type) }
+    }
+    single {
+        val koin: Scope = this
+        RetiredParts { type -> koin.get(type) }
+    }
 
     // AWT-backed icon downscaler for the content scanner (the engine module
     // stays free of java.desktop; the seam interface lives in core).
@@ -257,6 +275,8 @@ val uiModule = module {
             scope    = get(),
         )
     }
+    // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
+    single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
     single<HostActions> { DesktopHostActions(get(), get()) }
 }
 

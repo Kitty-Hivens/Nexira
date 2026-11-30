@@ -31,10 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hivens.i18n.api.Strings
-import hivens.launcher.legacy.RetiredClientAdopter
-import hivens.launcher.legacy.RetiredClientScanner
-import hivens.launcher.legacy.RetiredDataSweeper
 import hivens.ui.i18n.nexiraStrings
+import hivens.ui.retiredParts
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxButton
@@ -46,9 +44,7 @@ import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.surface.NxCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -69,19 +65,17 @@ import hivens.ui.theme.Status
  */
 @Composable
 fun RetiredClientsHost() {
-    val gate: RetiredClientsGate = koinInject()
+    val parts = retiredParts()
+    val gate = parts.gate
     val open by gate.open.collectAsState()
     if (!open) return
 
-    val scanner: RetiredClientScanner = koinInject()
-    val adopter: RetiredClientAdopter = koinInject()
-    val sweeper: RetiredDataSweeper = koinInject()
-    val state = remember { RetiredClientsState(scanner, adopter, sweeper) }
+    val state = remember { RetiredClientsState(parts.scanner, parts.adopter, parts.sweeper) }
     // The process scope, not the composition's. This provisions a runtime, moves
     // gigabytes and then deletes trees; a shell restart after a crash must not
     // cut that in half. The install and update services take the same scope for
     // the same reason.
-    val scope: CoroutineScope = koinInject()
+    val scope = parts.appScope
 
     LaunchedEffect(Unit) { state.load() }
 

@@ -4,18 +4,15 @@ import androidx.compose.runtime.*
 import hivens.config.Branding
 import hivens.core.data.LauncherUpdate
 import hivens.ui.i18n.nexiraStrings
-import hivens.update.DesktopIntegration
-import hivens.update.UpdateService
+import hivens.ui.updateParts
 import hivens.ui.notifications.Kind
 import hivens.ui.notifications.NotifAction
 import hivens.ui.notifications.NotifGlyph
-import hivens.ui.notifications.NotificationCenter
 import hivens.ui.notifications.Severity
 import hivens.ui.puppet.PuppetClick
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 
 // Stable source key so a re-check coalesces onto the same card instead of
 // stacking, and the mandatory / puppet paths can retire it by name.
@@ -23,10 +20,11 @@ private const val UPDATE_SOURCE_KEY = "launcher.update"
 
 @Composable
 fun UpdateManager() {
-    val updateService = koinInject<UpdateService>()
-    val desktopIntegration = koinInject<DesktopIntegration>()
-    val center        = koinInject<NotificationCenter>()
-    val updateState   = koinInject<LauncherUpdateState>()
+    val parts         = updateParts()
+    val updateService = parts.updates
+    val desktopIntegration = parts.desktop
+    val center        = parts.notices
+    val updateState   = parts.state
     val s             = nexiraStrings()
 
     var availableUpdate by remember { mutableStateOf<LauncherUpdate?>(null) }

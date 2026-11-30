@@ -24,15 +24,12 @@ import dev.hivens.skinema.player.VideoPlayer
 import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
 import hivens.ui.audio.AudioOutput
-import hivens.ui.audio.PlaybackRouter
 import hivens.ui.audio.RepeatMode
-import hivens.ui.audio.WallpaperSession
+import hivens.ui.mediaParts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.Image
-import org.koin.compose.getKoin
-import org.koin.compose.koinInject
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.slf4j.LoggerFactory
@@ -250,10 +247,10 @@ internal fun rememberSkinemaFrame(
     // Optional, and read as optional, the same way the music player reads it: what
     // the named output buys is a mixer row that says Nexira rather than an
     // anonymous JVM, and losing that must never cost the sound itself. Resolved in
-    // a remember rather than through koinInject so the absence is an answer here
-    // instead of a throw out of composition.
-    val koin = getKoin()
-    val output = remember(koin) { koin.getOrNull<AudioOutput>() }
+    // the media root as optional, so the absence is an answer here instead of a throw
+    // out of composition.
+    val media = mediaParts()
+    val output = media.output
     // Outlives the player on purpose: it exists to survive the re-open that a
     // constructor argument forces, so it is keyed on the file and on nothing else.
     val resume = remember(file) { BackgroundResume() }
@@ -266,7 +263,7 @@ internal fun rememberSkinemaFrame(
     // are settable on a running player. Keying on the loop is what this used to
     // do, and skinema's own note on the property names the cost -- a consumer
     // offering a repeat button had to choose between the button and the position.
-    val closeScope = koinInject<CoroutineScope>()
+    val closeScope = media.appScope
     val video = remember(file, hardwareDecode, audio, link) {
         BackgroundVideo(
             file = file,
@@ -302,8 +299,8 @@ internal fun rememberSkinemaFrame(
     // pointed at. Attached whenever it sounds, so a linked wall has a session
     // waiting the instant the link is flipped rather than one frame later;
     // ownership is the narrower question and is asked separately.
-    val session = koinInject<WallpaperSession>()
-    val router = koinInject<PlaybackRouter>()
+    val session = media.wallpaper
+    val router = media.router
     DisposableEffect(video, audio) {
         if (audio) {
             session.attach(
