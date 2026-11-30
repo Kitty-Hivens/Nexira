@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.widget.api.CompositionKeys
 import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.theme.NxShapes
 import androidx.compose.animation.core.Animatable
@@ -38,7 +39,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -70,6 +70,8 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.DismissOnBack
 import hivens.ui.surface.NxSurface
+import hivens.widget.api.ContentPane
+import hivens.widget.api.reportsContentPane
 import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalSlotPath
@@ -315,7 +317,7 @@ fun ShellCenterRegion(instance: WidgetInstance) {
     // props: a rail animates, folds itself away on a narrow window and carries an
     // inset, so the props do not carry the answer.
     val pane = remember { ContentPane() }
-    PublishSource(ShellKeys.ContentPane, pane)
+    PublishSource(CompositionKeys.ContentPane, pane)
     // onGloballyPositioned never fires for a node that is removed, so without this
     // the holder keeps the last rectangle for good and the overlays stay inset
     // around a pane that is no longer on screen.

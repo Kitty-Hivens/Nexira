@@ -41,6 +41,13 @@ object CompositionKeys {
      */
     val Arrangement = SourceKey<Arrangement>("composition.arrangement", ScopeLevel.Composition)
 
+    /**
+     * Where the composition's content stands, published by whatever draws it, the centre between a shell's rails say,
+     * for what draws over the composition and keeps to it. Missing where nothing says, and then the whole window is
+     * the content's.
+     */
+    val ContentPane = SourceKey<ContentPane>("composition.content.pane", ScopeLevel.Composition)
+
     /** The compositions shown in a window this composition opened, which go when it goes. */
     val Windows = SourceKey<Set<CompositionName>>("nav.windows", ScopeLevel.Composition)
 

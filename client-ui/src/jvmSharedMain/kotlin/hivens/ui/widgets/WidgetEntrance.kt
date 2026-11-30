@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import hivens.ui.theme.Motion
 import hivens.widget.api.LocalArranging
 import hivens.widget.api.WidgetEntrance
+import hivens.widget.model.WidgetMotion
 import hivens.widget.model.Entrance
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -56,7 +57,7 @@ private fun WidgetArrival(entrance: Entrance, onNode: Boolean, order: Int, delay
     val progress = remember { Animatable(if (role != null) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (role == null) return@LaunchedEffect
-        val wait = delayMs?.coerceIn(0, MAX_DELAY_MS) ?: stagger
+        val wait = delayMs?.coerceIn(0, WidgetMotion.MAX_DELAY_MS) ?: stagger
         if (wait > 0) delay(wait.milliseconds)
         progress.animateTo(1f, role.of())
     }
@@ -80,6 +81,3 @@ private fun WidgetArrival(entrance: Entrance, onNode: Boolean, order: Int, delay
         content()
     }
 }
-
-/** The longest a pinned delay may hold a widget back. */
-internal const val MAX_DELAY_MS = 2_000

@@ -1,6 +1,7 @@
-package hivens.ui.widgets.shell
+package hivens.ui.editor
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,7 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import hivens.ui.editor.paneInsets
+import hivens.widget.api.ContentPane
+import hivens.widget.api.reportsContentPane
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -34,7 +36,7 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalComposeUiApi::class)
 class ContentPaneReportTest {
 
-    private fun scene(density: Float = 1f, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun scene(density: Float = 1f, content: @Composable () -> Unit) {
         val s = ImageComposeScene(width = 400, height = 200, density = Density(density))
         try {
             s.setContent(content)

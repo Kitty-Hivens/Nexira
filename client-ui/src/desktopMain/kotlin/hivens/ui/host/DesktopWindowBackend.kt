@@ -111,6 +111,7 @@ class DesktopWindowBackend(
         allowed = allowedBy(frame, platformCapabilities(actions, host.maximizeSupported)),
         ownFrame = ownFrame,
         ownFrameAllowed = ownFrameAllowed,
+        framesItself = true,
     )
 }
 

@@ -137,7 +137,6 @@ import hivens.widget.api.hostServices
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.model.instanceIdsIn
 import hivens.widget.model.Document
-import hivens.history.api.History
 import hivens.pages.api.HistoryEntry
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.StandardDocument
@@ -163,8 +162,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
-import hivens.history.api.HistoryKeys
-import hivens.pages.api.PagesKeys
 import hivens.pages.api.read
 import hivens.ui.logic.LaunchLogCollector
 import hivens.ui.logic.TwoFactorMarks
@@ -774,7 +771,7 @@ internal fun uiDataRegistry(
     // What the editor publishes while somebody arranges, and the centre region of where its pane is. No sample for
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
-    declare(ShellKeys.ContentPane)
+    declare(CompositionKeys.ContentPane)
     register(Sources.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))

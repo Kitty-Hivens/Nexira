@@ -25,7 +25,7 @@ import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.widgets.themepicker.bringInControls
 import hivens.ui.widgets.themepicker.launcherAndControls
 import hivens.widget.api.LocalScope
@@ -212,7 +212,7 @@ class UnboundedSlotTest {
                         CompositionLocalProvider(
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides launcherAndControls,
-                            LocalWidgetSurfaceRenderer provides { spec, inner -> WidgetSurface(spec, inner) },
+                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
                             LocalWidgetDataRegistry provides data,
                             LocalScope provides app,
                         ) {

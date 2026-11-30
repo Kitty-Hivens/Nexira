@@ -108,12 +108,24 @@ public final class hivens/widget/api/CompositionKeys {
 	public final fun getCloseWindow ()Lhivens/widget/model/CommandKey;
 	public final fun getConfig ()Lhivens/widget/model/SourceKey;
 	public final fun getConfigs ()Lhivens/widget/model/SourceKey;
+	public final fun getContentPane ()Lhivens/widget/model/SourceKey;
 	public final fun getName ()Lhivens/widget/model/SourceKey;
 	public final fun getRecord ()Lhivens/widget/model/SourceKey;
 	public final fun getShowWindow ()Lhivens/widget/model/CommandKey;
 	public final fun getStart ()Lhivens/widget/model/SourceKey;
 	public final fun getWhere ()Lhivens/widget/model/SourceKey;
 	public final fun getWindows ()Lhivens/widget/model/SourceKey;
+}
+
+public final class hivens/widget/api/ContentPane {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getBounds ()Landroidx/compose/ui/geometry/Rect;
+	public final fun setBounds (Landroidx/compose/ui/geometry/Rect;)V
+}
+
+public final class hivens/widget/api/ContentPaneKt {
+	public static final fun reportsContentPane (Landroidx/compose/ui/Modifier;Lhivens/widget/api/ContentPane;)Landroidx/compose/ui/Modifier;
 }
 
 public final class hivens/widget/api/ContributedLevelServices : hivens/widget/api/LevelServices {
@@ -1233,6 +1245,15 @@ public abstract interface class hivens/widget/api/WidgetStates {
 	public abstract fun hold (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 }
 
+public abstract interface class hivens/widget/api/WidgetSurfaceRenderer {
+	public fun defaultOpacity (Lhivens/widget/model/SurfaceSpec;Landroidx/compose/runtime/Composer;I)F
+	public abstract fun invoke (Lhivens/widget/model/SurfaceSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class hivens/widget/api/WidgetSurfaceRenderer$DefaultImpls {
+	public static fun defaultOpacity (Lhivens/widget/api/WidgetSurfaceRenderer;Lhivens/widget/model/SurfaceSpec;Landroidx/compose/runtime/Composer;I)F
+}
+
 public final class hivens/widget/api/WindowCapabilities {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/WindowCapabilities$Companion;
@@ -1291,8 +1312,8 @@ public final class hivens/widget/api/WindowKeysKt {
 public final class hivens/widget/api/WindowState {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/WindowState$Companion;
-	public fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZ)V
-	public synthetic fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZZ)V
+	public synthetic fun <init> (IIZZZLhivens/widget/api/WindowCapabilities;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()Z
@@ -1301,11 +1322,13 @@ public final class hivens/widget/api/WindowState {
 	public final fun component6 ()Lhivens/widget/api/WindowCapabilities;
 	public final fun component7 ()Z
 	public final fun component8 ()Z
-	public final fun copy (IIZZZLhivens/widget/api/WindowCapabilities;ZZ)Lhivens/widget/api/WindowState;
-	public static synthetic fun copy$default (Lhivens/widget/api/WindowState;IIZZZLhivens/widget/api/WindowCapabilities;ZZILjava/lang/Object;)Lhivens/widget/api/WindowState;
+	public final fun component9 ()Z
+	public final fun copy (IIZZZLhivens/widget/api/WindowCapabilities;ZZZ)Lhivens/widget/api/WindowState;
+	public static synthetic fun copy$default (Lhivens/widget/api/WindowState;IIZZZLhivens/widget/api/WindowCapabilities;ZZZILjava/lang/Object;)Lhivens/widget/api/WindowState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAllowed ()Lhivens/widget/api/WindowCapabilities;
 	public final fun getFocused ()Z
+	public final fun getFramesItself ()Z
 	public final fun getHeight ()I
 	public final fun getMaximized ()Z
 	public final fun getMinimized ()Z

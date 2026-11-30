@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.themes.Themes
 import hivens.ui.i18n.ShippedLanguageProvider
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalSlotPath
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -91,7 +91,7 @@ class WidgetPreviewCensusTest {
             LocalWidgetServiceRegistry provides WidgetServiceRegistry(),
             LocalWidgetStateHost provides NoState,
             LocalSlotPath provides NodePath(CompositionName("launcher"), NodeRoot.Layout(ConfigId("home"), LayoutId("main"))),
-            LocalWidgetSurfaceRenderer provides { spec, inner -> WidgetSurface(spec, inner) },
+            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         ) {
             content()
         }

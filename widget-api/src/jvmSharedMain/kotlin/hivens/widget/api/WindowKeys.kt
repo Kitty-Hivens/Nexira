@@ -91,7 +91,8 @@ object AppWindowKeys {
  * [ownFrameAllowed] is whether the window manager leaves the frame to the window, so a config asking for no system
  * frame would be honoured, whatever this window's config asks. [ownFrame] is whether the window wears its own: its
  * config asks for no system frame, and that is allowed. Both are fixed when the window is created, so a config changed
- * since takes hold when the window is made again.
+ * since takes hold when the window is made again. [framesItself] is whether the host makes windows that can wear a frame
+ * of their own at all, which a phone's whole-screen window cannot, so a choice of the frame means nothing there.
  */
 data class WindowState(
     val width: Int,
@@ -102,10 +103,11 @@ data class WindowState(
     val allowed: WindowCapabilities,
     val ownFrame: Boolean = false,
     val ownFrameAllowed: Boolean = false,
+    val framesItself: Boolean = false,
 ) {
     companion object {
         /** What the palette and the editor draw a widget reading the window on. */
-        val Sample = WindowState(width = 1280, height = 800, maximized = false, minimized = false, focused = true, allowed = WindowCapabilities.Everything, ownFrame = true, ownFrameAllowed = true)
+        val Sample = WindowState(width = 1280, height = 800, maximized = false, minimized = false, focused = true, allowed = WindowCapabilities.Everything, ownFrame = true, ownFrameAllowed = true, framesItself = true)
 
         /** A window the platform has not described yet. */
         val Unknown = WindowState(width = 0, height = 0, maximized = false, minimized = false, focused = false, allowed = WindowCapabilities.Nothing)

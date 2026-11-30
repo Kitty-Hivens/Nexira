@@ -55,4 +55,9 @@ data class WidgetMotion(
     @SerialName("delay_ms") val delayMs: Int? = null,
 ) {
     val isEmpty: Boolean get() = enter.isNullOrBlank() && delayMs == null
+
+    companion object {
+        /** The longest a pinned delay may hold a widget back, in milliseconds. A longer one is drawn at this. */
+        const val MAX_DELAY_MS: Int = 2_000
+    }
 }

@@ -29,7 +29,7 @@ import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.widgets.themepicker.bringInControls
 import hivens.ui.widgets.themepicker.launcherAndControls
 import hivens.widget.api.ContributedServices
@@ -133,7 +133,7 @@ class PalettePreviewSamplesTest {
                             LocalScope provides app,
                             LocalWidgetRegistry provides launcherAndControls,
                             LocalDocument provides StandardDocument.load(),
-                            LocalWidgetSurfaceRenderer provides { spec, body -> WidgetSurface(spec, body) },
+                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
                         ) {
                             ChildLevel(ScopeLevel.Composition) {
                                 host = OffscreenPreviewHost(currentCompositionLocalContext, LocalDensity.current)

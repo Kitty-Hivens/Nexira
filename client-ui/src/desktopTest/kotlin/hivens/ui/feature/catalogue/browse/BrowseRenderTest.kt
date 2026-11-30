@@ -56,7 +56,7 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
@@ -280,7 +280,7 @@ class BrowseRenderTest {
     private fun Kernel(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalWidgetRegistry provides GeneratedWidgetRegistry,
-            LocalWidgetSurfaceRenderer provides { spec, body -> WidgetSurface(spec, body) },
+            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalWidgetDataRegistry provides sources,
             LocalWidgetCommandRegistry provides commands,
             LocalScope provides window,
