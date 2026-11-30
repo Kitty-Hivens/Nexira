@@ -1,6 +1,5 @@
 package hivens.ui.editor.presets
 
-import hivens.ui.customization.CustomizationSettings
 import hivens.widget.model.Composition
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Config
@@ -64,11 +63,10 @@ class PresetRepositoryTest {
     )
 
     /** A file written by hand, for the paths that have to start from bytes on disk. */
-    private fun envelope(name: String, document: Document? = interfaceWith(), customization: CustomizationSettings = CustomizationSettings()) = PresetEnvelope(
-        name          = name,
-        createdAt     = 1_700_000_000L,
-        document      = document?.let { json.parseToJsonElement(DocumentCodec.write(it)) },
-        customization = customization,
+    private fun envelope(name: String, document: Document? = interfaceWith()) = PresetEnvelope(
+        name      = name,
+        createdAt = 1_700_000_000L,
+        document  = document?.let { json.parseToJsonElement(DocumentCodec.write(it)) },
     )
 
     private fun PresetRepository.save(name: String) = save(name, interfaceWith())
@@ -274,31 +272,5 @@ class PresetRepositoryTest {
         Files.createDirectories(tmp.resolve("presets"))
         Files.writeString(tmp.resolve("presets/Bad.json"), "{this is not json")
         assertNull(repo.load("Bad"))
-    }
-
-    private val rail = WidgetKind("appshell.region.left")
-
-    @Test
-    fun `a preset saved with the rail's selection beside it brings that selection in the rail's props, and the rail's own win`() {
-        Files.createDirectories(tmp.resolve("presets"))
-        val dotted = CustomizationSettings(navSelectionStyleWire = "Dot", navSelectionAccent = "#FF0000")
-        val own = WidgetInstance(rail, "rail-own", props = JsonObject(mapOf("navSelectionStyle" to JsonPrimitive("Circle"))))
-        val bare = WidgetInstance(rail, "rail-bare")
-        Files.writeString(tmp.resolve("presets/Old.json"), json.encodeToString(PresetEnvelope.serializer(), envelope("Old", interfaceWith(own, bare), dotted)))
-        val widgets = assertNotNull(newRepo().load("Old")).document.compositions.getValue(launcher).configs.values.single().layouts.single().root.widgets
-        val byId = widgets.associateBy { it.instanceId }
-        assertEquals(JsonPrimitive("Dot"), byId.getValue("rail-bare").props["navSelectionStyle"])
-        assertEquals(JsonPrimitive("#FF0000"), byId.getValue("rail-bare").props["navSelectionAccent"])
-        assertEquals(JsonPrimitive("Circle"), byId.getValue("rail-own").props["navSelectionStyle"], "what the rail says of its own stays")
-    }
-
-    @Test
-    fun `a preset saved now carries no selection beside the document, and loads as it was saved`() {
-        val repo = newRepo()
-        val saved = interfaceWith(WidgetInstance(rail, "rail-1"))
-        repo.save("Now", saved)
-        assertEquals(saved, repo.load("Now")?.document, "nothing is added to a rail that keeps its own")
-        val stored = json.decodeFromString(PresetEnvelope.serializer(), Files.readString(repo.list().single().sourcePath))
-        assertEquals(CustomizationSettings(), stored.customization)
     }
 }
