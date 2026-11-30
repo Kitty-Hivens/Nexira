@@ -5,11 +5,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Byte counter for one transfer that is being fetched in blocks.
- *
- * [rewind] exists because a block that ends early has to give its bytes back:
- * the block is not marked done, the retry asks for the whole range again, and a
- * progress bar that kept the partial count would drift past 100% on a bad line.
+ * Byte counter for one transfer that is being fetched in blocks. A block that ends
+ * early keeps its bytes: what arrived stays at its offsets and the retry asks only
+ * for the rest, so the count never has to go back.
  */
 internal class BlockProgress(
     base: Long,
@@ -20,10 +18,6 @@ internal class BlockProgress(
 
     fun advance(n: Long) {
         onProgress(done.addAndGet(n).coerceAtMost(total), total)
-    }
-
-    fun rewind(n: Long) {
-        if (n > 0) done.addAndGet(-n)
     }
 
     fun report() {

@@ -41,9 +41,13 @@ class TransferEngineTest {
      * failures worth reproducing: a busy period, a forced status, a body that ends
      * short of its declared length, and no range support at all.
      *
-     * [cutRangeAt] cuts the body of every request starting at that offset and only
-     * those, which is what makes a multi-block test deterministic: the blocks
-     * around the broken one behave normally.
+     * [cutRangeAt] cuts the body of the request starting at that offset, and the
+     * host answers nothing after that, which is what makes a multi-block test
+     * deterministic: the blocks before the broken one land, and the transfer dies
+     * there however it retries.
+     *
+     * [maxPerResponse] cuts every body after that many bytes, the line that is
+     * merely terrible: it never goes quiet, it just never finishes a response.
      */
     private class Host(val body: ByteArray) {
         var ignoreRanges = false
@@ -58,6 +62,8 @@ class TransferEngineTest {
         var failNext = 0
         var truncateNext = 0
         var cutRangeAt: Long? = null
+        var maxPerResponse: Int? = null
+        var dark = false
         /** Response validator, as a static host sends for a file it may republish. */
         var etag: String? = null
         val ranges = mutableListOf<String?>()
@@ -70,6 +76,7 @@ class TransferEngineTest {
         val rangeHeader = req.headers[HttpHeaders.Range]
         synchronized(host) { host.ranges += rangeHeader }
         host.forced?.let { return@MockEngine respond("forced", it) }
+        if (host.dark) return@MockEngine respond("gone", HttpStatusCode.ServiceUnavailable)
         host.rangeStatus?.let { if (rangeHeader != null) return@MockEngine respond("no ranges here", it) }
         if (host.failNext > 0) {
             host.failNext--
@@ -109,7 +116,7 @@ class TransferEngineTest {
      */
     private fun Host.takeTruncation(rangeStart: Long, size: Int): Boolean {
         if (size <= 1) return false
-        cutRangeAt?.let { return it == rangeStart }
+        cutRangeAt?.let { at -> return (at == rangeStart).also { if (it) dark = true } }
         if (truncateNext > 0) {
             truncateNext--
             return true
@@ -130,7 +137,12 @@ class TransferEngineTest {
         cut: Boolean,
     ): HttpResponseData {
         synchronized(host) { host.bodies++ }
-        val sent = if (cut && bytes.size > 1) bytes.copyOfRange(0, bytes.size / 2) else bytes
+        val cutTo = host.maxPerResponse?.takeIf { bytes.size > 1 && it < bytes.size }
+        val sent = when {
+            cut && bytes.size > 1 -> bytes.copyOfRange(0, bytes.size / 2)
+            cutTo != null -> bytes.copyOfRange(0, cutTo)
+            else -> bytes
+        }
         val headers = buildList {
             add(HttpHeaders.ContentLength to listOf(bytes.size.toString()))
             contentRange?.let { add(HttpHeaders.ContentRange to listOf(it)) }
@@ -342,6 +354,45 @@ class TransferEngineTest {
         assertFalse(Files.exists(journalOf(dest)), "the journal outlived the transfer")
     }
 
+    /**
+     * A line that never goes quiet and never finishes a response: every body stops
+     * after five bytes. Three attempts counted regardless of what they moved used to
+     * give up on it at once. Every attempt here moves bytes, so the budget is never
+     * spent, and each one asks for what is still missing.
+     */
+    @Test
+    fun `a line that cuts every response short still delivers the file, streamed or in blocks`() = runTest {
+        listOf(streaming(mapOf(URL to Host(payload).apply { maxPerResponse = 5 })), engine(mapOf(URL to Host(payload).apply { maxPerResponse = 5 }), blocksInFlight = 1))
+            .forEachIndexed { i, engine ->
+                val dest = tempDir("xfer-terrible-$i").resolve("a.bin")
+                engine.fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong()))
+                assertContentEquals(payload, Files.readAllBytes(dest))
+            }
+    }
+
+    /**
+     * A stream that cannot be resumed, no digest pinned and too small for blocks, throws away what each attempt
+     * brought: a line that cuts it every time spends the budget and fails instead of being asked forever.
+     */
+    @Test
+    fun `a stream that cannot be resumed and is cut every time is given up on`() = runTest {
+        val host = Host(payload).apply { maxPerResponse = 5 }
+        val dest = tempDir("xfer-unresumable").resolve("a.bin")
+        val failed = runCatching { streaming(mapOf(URL to host)).fetch(Transfer(URL, dest, expect = null, size = payload.size.toLong())) }
+        assertTrue(failed.isFailure)
+        assertEquals(TransferEngine.DEFAULT_ATTEMPTS, host.bodies, "a stream that kept nothing was asked more than the budget")
+    }
+
+    /** A host that answers nothing at all spends the budget and fails, rather than being asked forever. */
+    @Test
+    fun `a host that sends nothing is given up on after the attempts`() = runTest {
+        val host = Host(payload).apply { forced = HttpStatusCode.ServiceUnavailable }
+        val dest = tempDir("xfer-silent").resolve("a.bin")
+        val failed = runCatching { streaming(mapOf(URL to host)).fetch(Transfer(URL, dest, payloadSha1, payload.size.toLong())) }
+        assertTrue(failed.isFailure)
+        assertEquals(TransferEngine.DEFAULT_ATTEMPTS, host.ranges.size, "a host that sent nothing was asked more than the budget")
+    }
+
     // ── blocked transfers ─────────────────────────────────────────────────────
 
     @Test
@@ -379,7 +430,7 @@ class TransferEngineTest {
         val dest = dir.resolve("big.bin")
         val transfer = Transfer(URL, dest, payloadSha1, payload.size.toLong())
 
-        // The fourth block breaks on every attempt; the three before it land.
+        // The fourth block breaks and the host goes dark; the three before it land.
         val dying = Host(payload).apply { cutRangeAt = 48L }
         val died = runCatching { engine(mapOf(URL to dying), blocksInFlight = 1).fetch(transfer) }
         assertTrue(died.isFailure, "the transfer was expected to fail")
