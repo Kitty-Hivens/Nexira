@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -17,14 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hivens.core.api.interfaces.IJavaManager
-import hivens.core.api.interfaces.ISettingsService
 import hivens.core.data.InstanceRuntime
 import hivens.core.data.PackInstance
 import hivens.core.jvm.AutomaticHeap
 import hivens.core.jvm.JvmArgsPresets
 import hivens.core.jvm.JvmConfig
 import hivens.core.jvm.SystemMemory
-import hivens.launcher.ProfilerProfileStore
 import hivens.launcher.component.EarlyLoadingScreen
 import hivens.launcher.component.JvmHeapArgs
 import hivens.launcher.sources.EngineSources
@@ -42,7 +41,6 @@ import hivens.ui.nx.NxSwitch
 import hivens.ui.theme.NxInk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.nio.file.Path
 
 /**
@@ -64,9 +62,9 @@ internal fun PackRuntimeSection(
     save: (PackEdit) -> Unit,
 ) {
     val s = nexiraStrings()
-    val profilerStore: ProfilerProfileStore = koinInject()
-    val settingsService: ISettingsService = koinInject()
-    val javaManager: IJavaManager = koinInject()
+    val profilerStore = packScreens().profiles
+    val settingsService = packScreens().settings
+    val javaManager = packScreens().java
     val runtime = pack.runtime
 
     // One knob, not the runtime as this frame shows it: the write lands on the

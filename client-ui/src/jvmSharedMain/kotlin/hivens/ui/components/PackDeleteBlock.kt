@@ -1,12 +1,10 @@
 package hivens.ui.components
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import hivens.core.launch.InstanceWorkRegistry
-import hivens.launcher.launch.RunningPackSource
 import hivens.ui.i18n.nexiraStrings
-import org.koin.compose.koinInject
 
 /**
  * Why the pack [packId] cannot be deleted right now, in the words a delete control
@@ -21,8 +19,8 @@ import org.koin.compose.koinInject
 @Composable
 internal fun rememberPackDeleteBlock(packId: String): String? {
     val s = nexiraStrings()
-    val running: RunningPackSource = koinInject()
-    val registry: InstanceWorkRegistry = koinInject()
+    val running = packScreens().running
+    val registry = packScreens().work
     val runningId by running.runningPackInstanceId.collectAsState()
     val works by registry.current.collectAsState()
     return when {

@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreensFrom
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
 import hivens.core.launch.InstanceWorkRegistry
@@ -124,7 +125,7 @@ class PackSettingsSheetRenderTest {
         val scene = ImageComposeScene(width, height, density = Density(1f)) {
             HostKoin(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
-                CompositionLocalProvider(LocalWidgetDataRegistry provides loadedSources()) {
+                CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app, loadedSources())) {
                     NxThemed(Themes.default, dark = true) {
                         // A vivid backdrop so any bleed-through of the sheet shows up as a
                         // pink tint, which proves the sheet is opaque and the page beside it is not.

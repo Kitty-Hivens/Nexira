@@ -1,18 +1,17 @@
 package hivens.ui.screens.library
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.launcher.sources.PackArt
 import hivens.launcher.sources.PackArtResolver
 import hivens.packs.api.PackView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 
 /**
  * Native cover for an instance, resolved through [PackArtResolver]. Art captured
@@ -27,7 +26,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun rememberPackArt(instance: PackInstance): PackArt {
-    val resolver: PackArtResolver = koinInject()
+    val resolver = packScreens().art
     // Seeded with what is already known, so a pack the resolver has answered once
     // paints its cover on the first frame. It used to start from the instance's own
     // (usually absent) urls and reach the cache only after a dispatcher hop, so
@@ -61,7 +60,7 @@ fun rememberPackArt(instance: PackInstance): PackArt {
  */
 @Composable
 fun rememberPackArt(pack: PackView): PackArt {
-    val packs: IPackRepository = koinInject()
+    val packs = packScreens().repo
     val library by packs.observe().collectAsState()
     val record = remember(pack.id, library) { library.firstOrNull { it.id == pack.id } }
         ?: return PackArt(pack.iconUrl, pack.bannerUrl)

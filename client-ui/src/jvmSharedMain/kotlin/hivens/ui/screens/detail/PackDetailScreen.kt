@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.ui.screens.packScreens
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.rememberCommand
@@ -61,7 +62,6 @@ import hivens.core.data.CachedManifestSnapshot
 import hivens.core.data.PackInstance
 import hivens.core.data.PackOrigin
 import hivens.core.update.PackUpdateStatus
-import hivens.core.update.PackUpdateStatusHub
 import hivens.core.update.UpdateDirection
 import hivens.accounts.api.SessionState
 import hivens.i18n.api.Strings
@@ -115,7 +115,6 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import hivens.ui.theme.Motion
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -150,7 +149,7 @@ fun PackDetailScreen(
     PuppetClick("packDetail.back") { onBack() }
 
     val state = rememberPackDetailState(instanceId)
-    val updateHub: PackUpdateStatusHub = koinInject()
+    val updateHub = packScreens().hub
     val autoUpdateStatuses by updateHub.statuses.collectAsState()
 
     // Following the record covers every writer at once: the settings window, an

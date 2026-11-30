@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.data.PackInstance
 import hivens.core.data.PackOrigin
 import hivens.core.update.PackUpdateStatus
-import hivens.core.update.PackUpdateStatusHub
-import hivens.core.update.PackUpdater
 import hivens.core.update.UpdateCheck
 import hivens.core.update.UpdateDirection
 import hivens.core.update.VersionChannel
@@ -47,7 +45,6 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.theme.NxInk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 
 /**
  * Compact version panel for a tracked instance (a local pack gets
@@ -74,9 +71,9 @@ internal fun PackVersionSection(
         return
     }
     val s = nexiraStrings()
-    val updater: PackUpdater = koinInject()
-    val mirror: IMirrorPackClient = koinInject()
-    val hub: PackUpdateStatusHub = koinInject()
+    val updater = packScreens().updater
+    val mirror = packScreens().mirror
+    val hub = packScreens().hub
     val updatePack = rememberScopedCommand(PackKeys.UpdatePack)
     // A check is cheap and belongs to the window; an apply outlives it and is the
     // registry's. See applyLatest.

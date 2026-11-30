@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -7,7 +8,6 @@ import hivens.ui.theme.NxType
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
-import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,7 +41,6 @@ import hivens.ui.nx.NxBasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,16 +62,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.compose.LocalPlatformContext
 import hivens.core.api.dto.modrinth.ModrinthProject
-import hivens.core.api.dto.modrinth.ModrinthSearchHit
 import hivens.core.data.OptionalContentRules
 import hivens.core.data.PackInstance
 import hivens.core.api.dto.modrinth.ModrinthVersion
-import hivens.core.update.VersionChannel
 import hivens.catalogue.api.ProjectKind
 import hivens.catalogue.api.ProjectTarget
 import hivens.launcher.content.ContentKind
@@ -89,13 +85,11 @@ import hivens.ui.activity.dragSelect
 import hivens.ui.activity.SelectionAction
 import hivens.ui.activity.SelectionActionKind
 import hivens.ui.activity.SelectionItem
-import hivens.ui.activity.SelectionRegistry
 import hivens.ui.nx.ConfirmDialog
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.components.rememberRunningPackGuard
 import hivens.ui.nx.NxAnchoredCard
 import hivens.ui.nx.NxButton
-import hivens.ui.nx.RetryStateBlock
 import hivens.ui.nx.NxChoiceChip
 import hivens.ui.nx.NxIconButton
 import hivens.ui.nx.NxMetaChip
@@ -107,7 +101,6 @@ import hivens.ui.nx.NxPanelGroup
 import hivens.ui.nx.NxPopoverPanel
 import hivens.ui.nx.NxSteadyText
 import hivens.ui.nx.NxSwitch
-import hivens.ui.nx.NxToggle
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.surface.NxSurface
@@ -122,13 +115,8 @@ import hivens.ui.screens.versions.pickerVersionsOf
 import hivens.ui.screens.versions.VersionPickerWindow
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.rememberScopedCommand
-import java.nio.file.Path
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
-import kotlin.time.Duration.Companion.milliseconds
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.OnFill
@@ -163,7 +151,7 @@ internal fun ContentTabPane(
     onOpenPackSettings: () -> Unit = {},
 ) {
     val s = nexiraStrings()
-    val selections: SelectionRegistry = koinInject()
+    val selections = packScreens().selections
     // Replacing files the running game has open is the pack update's risk too, and
     // asked about the same way: on Windows the old jar cannot be removed and the
     // next start finds two builds of one mod.

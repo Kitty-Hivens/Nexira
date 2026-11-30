@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -47,28 +48,22 @@ import coil3.compose.AsyncImage
 import hivens.core.api.dto.smrt.SmrtBuildDiff
 import hivens.core.update.PackBuild
 import hivens.core.api.dto.smrt.SmrtModEntry
-import hivens.core.api.dto.smrt.SmrtPackManifest
 import hivens.core.api.interfaces.IMirrorPackClient
-import hivens.core.api.interfaces.IPackRepository
 import hivens.core.data.PackInstance
 import hivens.core.smrt.DiffEntry
 import hivens.core.smrt.DiffKind
 import hivens.core.smrt.ModIconResolver
 import hivens.core.smrt.PackVersionDiff
 import hivens.core.smrt.groupRebuildRuns
-import hivens.core.update.CompatChange
 import hivens.core.update.PackSnapshot
 import hivens.core.update.PackUpdateStatus
-import hivens.core.update.PackUpdateStatusHub
 import hivens.core.update.PackUpdater
 import hivens.core.update.UpdateCheck
 import hivens.core.update.UpdateOutcome
-import hivens.core.update.VersionChannel
 import hivens.i18n.api.Strings
 import hivens.launcher.PackOperation
 import hivens.launcher.PackOperationKind
 import hivens.launcher.PackOperationPhase
-import hivens.launcher.PackOperationService
 import hivens.ui.components.ChannelChip
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.nx.ReleaseNotes
@@ -109,7 +104,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.time.Instant
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -129,12 +123,12 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     PuppetScreen("PackVersions.$instanceId")
     PuppetClick("packVersions.back") { onBack() }
 
-    val repo: IPackRepository = koinInject()
-    val updater: PackUpdater = koinInject()
-    val mirror: IMirrorPackClient = koinInject()
-    val icons: ModIconResolver = koinInject()
-    val hub: PackUpdateStatusHub = koinInject()
-    val operations: PackOperationService = koinInject()
+    val repo = packScreens().repo
+    val updater = packScreens().updater
+    val mirror = packScreens().mirror
+    val icons = packScreens().modIcons
+    val hub = packScreens().hub
+    val operations = packScreens().operations
     val s = nexiraStrings()
 
     // Follows the registry rather than reading it once: an apply started in the

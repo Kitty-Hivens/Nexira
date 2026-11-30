@@ -1,5 +1,6 @@
 package hivens.ui.screens.library
 
+import hivens.ui.screens.packScreens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -13,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import hivens.launcher.runtime.RuntimeProvisioner
 import hivens.launcher.runtime.loader.LoaderVersionOption
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxChoiceChip
@@ -24,7 +24,6 @@ import hivens.ui.puppet.PuppetField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The loaders a local pack can be made with, as label and registry id. Null is vanilla. */
@@ -68,7 +67,7 @@ internal fun LoaderPicker(
     label: @Composable (String) -> Unit,
 ) {
     val s = nexiraStrings()
-    val provisioner: RuntimeProvisioner = koinInject()
+    val provisioner = packScreens().provisioner
 
     var loaderVersions by remember { mutableStateOf<List<LoaderVersionOption>>(emptyList()) }
     var menuOpen by remember { mutableStateOf(false) }

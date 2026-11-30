@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.screens.PackScreens
 import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.widgets.shell.NewsChannels
@@ -69,6 +70,9 @@ object Sources {
 
     /** The certificate question about the launcher's own server, which its resident asks. */
     val CertificateTrust = SourceKey<CertificateTrustGate>("net.certificate.trust")
+
+    /** What the screens of packs are made from, for them alone. */
+    internal val PackScreens = SourceKey<PackScreens>("packs.screens")
 
     /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
     val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")

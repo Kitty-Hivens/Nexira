@@ -1,5 +1,8 @@
 package hivens.ui.screens.detail.versions
 
+import hivens.widget.api.LocalWidgetDataRegistry
+import androidx.compose.runtime.CompositionLocalProvider
+import hivens.ui.screens.packScreensFrom
 import androidx.compose.foundation.background
 import hivens.core.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
@@ -203,7 +206,7 @@ class PackVersionsScreenRenderTest {
             HostKoin(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
-                        PackVersionsScreen(instanceId = "1", onBack = {})
+                        CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
                     }
                 }
             }

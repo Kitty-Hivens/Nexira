@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail.settings
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,12 +15,9 @@ import hivens.launcher.PackOperation
 import hivens.launcher.PackOperationKind
 import hivens.launcher.PackOperationPhase
 import hivens.launcher.PackOperationService
-import hivens.core.launch.InstanceWorkRegistry
 import hivens.launcher.instance.InstanceBusyException
-import hivens.launcher.instance.InstanceSizeService
 import hivens.launcher.instance.PackInstanceService
 import hivens.launcher.sources.PackRepairer
-import hivens.launcher.sources.SourceWorks
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.utils.humanSize
 import hivens.ui.nx.DestructiveConfirmDialog
@@ -35,11 +33,9 @@ import hivens.packs.api.ReattachRequest
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.ui.puppet.PuppetClick
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.nio.file.Path
 
 /**
@@ -69,18 +65,18 @@ internal fun PackDataSection(
     onNotice: (String) -> Unit = {},
 ) {
     val s = nexiraStrings()
-    val service: PackInstanceService = koinInject()
-    val sources: SourceWorks = koinInject()
-    val operations: PackOperationService = koinInject()
+    val service = packScreens().instances
+    val sources = packScreens().sources
+    val operations = packScreens().operations
     // Through the packs module's command, the same reattach any widget fires.
     val reattach = rememberScopedCommand(PackKeys.ReattachPack)
     val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
-    val sizes: InstanceSizeService = koinInject()
+    val sizes = packScreens().sizes
     // Both actions here rewrite the instance and outlive this sheet: deleting it
     // makes the screen behind resolve to a dead end, which disposes the sheet --
     // and on the composition's scope that cancelled the delete's own tail, so the
     // size entry for an instance that no longer exists was left behind.
-    val scope: CoroutineScope = koinInject()
+    val scope = packScreens().appScope
 
     // A repair rewrites whatever does not match, so it is one of the operations
     // that must not surprise a live session.
@@ -91,7 +87,7 @@ internal fun PackDataSection(
     // Everything that holds the pack, not only the operations this sheet starts: an
     // auto-update, a content install or update, a recovery at start all claim it
     // through the registry, and a detach is refused while any of them does.
-    val registry: InstanceWorkRegistry = koinInject()
+    val registry = packScreens().work
     val works by registry.current.collectAsState()
     val held = busy || works[pack.id] != null
     val deleteBlock = rememberPackDeleteBlock(pack.id)

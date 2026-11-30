@@ -1,5 +1,7 @@
 package hivens.ui.components
 
+import hivens.pages.api.PagesKeys
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -7,27 +9,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import hivens.accounts.api.SessionState
-import hivens.core.api.interfaces.ISettingsService
 import hivens.core.launch.InstanceWork
-import hivens.core.launch.InstanceWorkRegistry
 import hivens.core.launch.LaunchBlock
 import hivens.core.launch.LaunchControlMode
 import hivens.core.launch.LaunchState
 import hivens.core.launch.launchBlockFor
 import hivens.i18n.api.Strings
 import hivens.launcher.PackOperationPhase
-import hivens.launcher.PackOperationService
-import hivens.launcher.instance.InstanceContentUpdater
-import hivens.launcher.launch.LauncherController
-import hivens.launcher.platform.PlatformPaths
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.NavRequests
-import hivens.ui.notifications.IndicationCenter
 import hivens.ui.notifications.IndicationCenter.Companion.controlMode
 import hivens.ui.notifications.IndicationCenter.LaunchIndication
 import hivens.ui.nx.PlayTone
@@ -37,7 +31,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.nio.file.Files
 
 /**
@@ -105,14 +98,14 @@ fun rememberLaunchControl(
 ): LaunchControl {
     val session = (appState as? SessionState.SignedIn)?.session
     val s = nexiraStrings()
-    val controller: LauncherController = koinInject()
-    val indications: IndicationCenter = koinInject()
-    val registry: InstanceWorkRegistry = koinInject()
-    val settingsService: ISettingsService = koinInject()
-    val navRequests: NavRequests = koinInject()
-    val paths: PlatformPaths = koinInject()
-    val operations: PackOperationService = koinInject()
-    val contentUpdater: InstanceContentUpdater = koinInject()
+    val controller = packScreens().controller
+    val indications = packScreens().indications
+    val registry = packScreens().work
+    val settingsService = packScreens().settings
+    val show = rememberScopedCommand(PagesKeys.Show)
+    val paths = packScreens().paths
+    val operations = packScreens().operations
+    val contentUpdater = packScreens().contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
     val launchPack = rememberScopedCommand(PackKeys.LaunchPack)
@@ -200,7 +193,7 @@ fun rememberLaunchControl(
             },
             progress = if (block is LaunchBlock.Busy) workProgress else null,
             onClick = if (block == LaunchBlock.NoIdentity && appState != null) {
-                { navRequests.open(Show(LauncherScreens.Profile)) }
+                { show?.invoke(Show(LauncherScreens.Profile)) }
             } else {
                 {}
             },

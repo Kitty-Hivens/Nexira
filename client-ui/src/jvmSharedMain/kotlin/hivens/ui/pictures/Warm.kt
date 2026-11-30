@@ -1,5 +1,6 @@
 package hivens.ui.pictures
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
@@ -13,14 +14,11 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Scale
-import hivens.core.api.interfaces.IPackRepository
-import hivens.launcher.sources.PackArtResolver
 import hivens.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,8 +59,8 @@ internal fun ImageLoader.keep(context: PlatformContext, url: String) {
  */
 @Composable
 internal fun WarmLibrary(afterStart: Duration = 1.seconds) {
-    val packs: IPackRepository = koinInject()
-    val art: PackArtResolver = koinInject()
+    val packs = packScreens().repo
+    val art = packScreens().art
     val context = LocalPlatformContext.current
     val icon = with(LocalDensity.current) { Dimens.packAvatar.roundToPx() }
     LaunchedEffect(packs, art, context, icon) {

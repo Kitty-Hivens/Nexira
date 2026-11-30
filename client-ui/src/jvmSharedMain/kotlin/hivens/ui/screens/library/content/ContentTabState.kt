@@ -1,5 +1,6 @@
 package hivens.ui.screens.library.content
 
+import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -38,7 +39,6 @@ import hivens.launcher.instance.pathIn
 import hivens.launcher.instance.swapFor
 import hivens.launcher.launch.LauncherController
 import hivens.launcher.modrinth.ModrinthClient
-import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.sources.EngineSources
 import hivens.ui.utils.PickedCopies
 import hivens.widget.api.FilePick
@@ -54,7 +54,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -991,16 +990,16 @@ internal class ContentTabState(
 
 @Composable
 internal fun rememberContentTabState(instance: PackInstance): ContentTabState {
-    val paths: PlatformPaths = koinInject()
-    val scanner: InstanceContentScanner = koinInject()
-    val mirrorClient: IMirrorPackClient = koinInject()
-    val controller: LauncherController = koinInject()
-    val iconResolver: ModIconResolver = koinInject()
-    val modrinth: ModrinthClient = koinInject()
-    val updater: InstanceContentUpdater = koinInject()
-    val icons: ContentIconStore = koinInject()
+    val paths = packScreens().paths
+    val scanner = packScreens().scanner
+    val mirrorClient = packScreens().mirror
+    val controller = packScreens().controller
+    val iconResolver = packScreens().modIcons
+    val modrinth = packScreens().modrinth
+    val updater = packScreens().contentUpdater
+    val icons = packScreens().contentIcons
     val scope = rememberCoroutineScope()
-    val writeScope: CoroutineScope = koinInject()
+    val writeScope = packScreens().appScope
     val state = remember(instance.id) {
         ContentTabState(
             initialInstance = instance,

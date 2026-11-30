@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.ui.screens.packScreens
 import hivens.ui.nx.DestructiveConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -7,9 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
-import hivens.launcher.launch.RunningPackSource
 import hivens.ui.i18n.nexiraStrings
-import org.koin.compose.koinInject
 
 /**
  * Guards the operations that rewrite an installed pack -- update, version switch,
@@ -27,7 +26,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 internal fun rememberRunningPackGuard(packId: String): RunningPackGuard {
-    val running: RunningPackSource = koinInject()
+    val running = packScreens().running
     val runningId by running.runningPackInstanceId.collectAsState()
     val guard = remember(packId) { RunningPackGuard() }
     guard.isRunning = runningId == packId
