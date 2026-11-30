@@ -83,6 +83,7 @@ import hivens.editor.props.WidgetPropPanel
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
+import hivens.ui.layers.Layer
 import hivens.ui.layers.layerTrigger
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
@@ -380,7 +381,10 @@ fun EditorWidget() {
         onDispose { taken?.close() }
     }
 
-    // Over the whole window and taking no input of its own, so whatever it does not draw over stays the window's.
+    // In a layer of the window over everything the composition draws, its other residents among them, so a resident
+    // standing after the editor in the document never lies over its pill and panels. The layer takes the pointer only
+    // where something is drawn, so whatever the editor does not draw over stays the window's.
+    Layer(visible = true) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -522,6 +526,7 @@ fun EditorWidget() {
         }
 
         DragGhostOverlay(dragController = dragController, refused = dropRefused)
+    }
     }
 }
 
