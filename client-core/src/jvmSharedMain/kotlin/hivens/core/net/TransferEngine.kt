@@ -30,6 +30,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -44,7 +45,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * What a transfer gets here:
  *
  *  - **Retry** per unit of work -- one block, or one whole small file -- so a
- *    reset costs that unit rather than the file, and never the job.
+ *    reset costs that unit rather than the file, and never the job. An attempt
+ *    counts against the budget only where it kept nothing for the next one: a
+ *    line that is merely bad keeps adding to what is on disk and is never given
+ *    up on, and a block cut part-way is asked again from where it stopped.
  *  - **Resume** across attempts and across runs. A large transfer is a set of
  *    blocks with a journal beside it, so a killed process costs only what was in
  *    flight, and blocks may land in any order.
@@ -377,6 +381,15 @@ class TransferEngine(
      * One source, with retries. Chooses between streaming the whole body and
      * fetching blocks, and demotes to streaming when the host turns out not to
      * honour ranges.
+     *
+     * The budget of [attempts] is spent only by attempts that left nothing more on
+     * disk for the next one to resume from: whole blocks in the journal, the part of
+     * a block cut part-way ([landed]), the prefix of a stream that can be resumed.
+     * One that added to that proves the line works, however badly, so the count
+     * starts over, and a player whose connection is merely terrible gets the file in
+     * the end instead of three quick failures. Bytes that arrive and are thrown away,
+     * a stream that cannot be resumed, do not count: a line that cuts it every time
+     * is given up on after the budget rather than asked forever.
      */
     private suspend fun runAttempts(
         t: Transfer,
@@ -391,15 +404,25 @@ class TransferEngine(
                 (t.size <= 0L && (journals.read(partial)?.size ?: 0L) >= parallelThreshold)
             )
         var blocked = blockedNow()
-        repeat(attempts) { attempt ->
+        val landed = ConcurrentHashMap<Int, Long>()
+        // What is on disk for the next attempt to resume from.
+        fun kept(): Long {
+            val blocks = journals.read(partial)?.let { it.done.size.toLong() * it.blockSize } ?: 0L
+            val prefix = if (t.expect != null) runCatching { Files.size(partial) }.getOrDefault(0L) else 0L
+            return maxOf(blocks + landed.values.sum(), prefix)
+        }
+        var barren = 0
+        while (true) {
+            val before = kept()
             try {
-                return if (blocked) fetchBlocks(t, url, partial, onProgress) else streamWhole(t, url, partial, onProgress)
+                return if (blocked) fetchBlocks(t, url, partial, onProgress, landed) else streamWhole(t, url, partial, onProgress)
             } catch (e: RangeIgnoredException) {
                 // Nothing to wait for: this host serves whole bodies. Switch modes
                 // and spend the attempt on the transfer instead of on a backoff.
                 log.debug("transfer: {} ignores ranges, streaming {} whole", url, t.dest.fileName)
                 rangesIgnored = true
                 blocked = false
+                landed.clear()
                 dropPartial(partial)
                 journals.delete(partial)
                 lastError = e
@@ -412,17 +435,18 @@ class TransferEngine(
                 // and start from zero, which on a line that cuts at the same place
                 // every time is three identical failures.
                 blocked = blockedNow()
-                if (attempt < attempts - 1) {
-                    val wait = backoffMs.getOrElse(attempt) { backoffMs.last() }
-                    log.debug(
-                        "transfer: {} attempt {}/{} failed ({}), retrying in {}ms",
-                        t.dest.fileName, attempt + 1, attempts, e.message, wait,
-                    )
-                    delay(wait.milliseconds)
-                }
+                if (!blocked) landed.clear()
+                barren = if (kept() > before) 0 else barren + 1
+                if (barren >= attempts) break
+                val wait = if (barren == 0) backoffMs.first() else backoffMs.getOrElse(barren - 1) { backoffMs.last() }
+                log.debug(
+                    "transfer: {} attempt failed ({}, {} without a byte), retrying in {}ms",
+                    t.dest.fileName, e.message, barren, wait,
+                )
+                delay(wait.milliseconds)
             }
         }
-        throw lastError ?: IOException("no attempt was made for ${t.dest.fileName}")
+        throw lastError
     }
 
     /**
@@ -508,11 +532,17 @@ class TransferEngine(
      * its siblings with it -- the next attempt has no record of them, so it fetches
      * them again, and a route that breaks often enough never converges.
      */
-    private suspend fun fetchBlocks(t: Transfer, url: String, partial: Path, onProgress: (Long, Long) -> Unit): Long {
-        val journal = openJournal(t, url, partial)
+    private suspend fun fetchBlocks(
+        t: Transfer,
+        url: String,
+        partial: Path,
+        onProgress: (Long, Long) -> Unit,
+        landed: ConcurrentHashMap<Int, Long>,
+    ): Long {
+        val journal = openJournal(t, url, partial) { landed.clear() }
         val done = journal.done.toMutableSet()
         val bookkeeping = Mutex()
-        val progress = BlockProgress(done.size.toLong() * journal.blockSize, journal.size, onProgress)
+        val progress = BlockProgress(done.size.toLong() * journal.blockSize + landed.values.sum(), journal.size, onProgress)
         progress.report()
 
         var moved = 0L
@@ -520,8 +550,9 @@ class TransferEngine(
             val landed = coroutineScope {
                 group.map { index ->
                     async(Dispatchers.IO) {
-                        gate.withPermit { fetchOneBlock(t, url, partial, journal, index, progress) }
+                        gate.withPermit { fetchOneBlock(t, url, partial, journal, index, progress, landed) }
                         bookkeeping.withLock {
+                            landed.remove(index)
                             done += index
                             journals.write(partial, journal.copy(done = done.sorted()))
                         }
@@ -541,12 +572,14 @@ class TransferEngine(
         journal: TransferJournal,
         index: Int,
         progress: BlockProgress,
+        landed: ConcurrentHashMap<Int, Long>,
     ) {
         try {
-            fetchRange(t, url, partial, journal.rangeOf(index), progress)
+            fetchRange(t, url, partial, journal.rangeOf(index), progress, landed.getOrDefault(index, 0L)) { landed[index] = it }
         } catch (e: RangeNotSatisfiableException) {
             // The object is shorter than the journal says, so the whole plan is
             // stale. Drop it and let the retry re-plan against a fresh response.
+            landed.clear()
             dropPartial(partial)
             journals.delete(partial)
             throw e
@@ -554,13 +587,14 @@ class TransferEngine(
     }
 
     /**
-     * Fetches one byte range into [target] at its own offsets.
+     * Fetches one byte range into [target] at its own offsets, from [skip] bytes into it, the part an earlier attempt
+     * already wrote there.
      *
      * Positional writes, so callers may run several ranges of one file at once, and
      * so a range can be written into a file that already exists -- which is what
-     * repair does. A range that arrives short is not written off as done: the
-     * partial bytes sit at the right offsets and are simply overwritten when the
-     * range is asked for again.
+     * repair does. A range that arrives short is not written off as done: what did
+     * arrive sits at the right offsets, [onLanded] hears how far into the range it
+     * reaches, and the next attempt asks only for the rest.
      */
     private suspend fun fetchRange(
         t: Transfer,
@@ -568,27 +602,33 @@ class TransferEngine(
         target: Path,
         range: LongRange,
         progress: BlockProgress?,
+        skip: Long = 0L,
+        onLanded: (Long) -> Unit = {},
     ) {
-        val expected = range.last - range.first + 1
-        request(t, url, "bytes=${range.first}-${range.last}") { resp ->
+        val from = range.first + skip
+        val expected = range.last - from + 1
+        request(t, url, "bytes=$from-${range.last}") { resp ->
             if (resp.status == HttpStatusCode.OK) throw RangeIgnoredException(url)
             if (resp.status == HttpStatusCode.RequestedRangeNotSatisfiable) throw RangeNotSatisfiableException(url)
             if (!resp.status.isSuccess()) throw httpFailure(url, resp)
             FileChannel.open(target, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { file ->
-                var at = range.first
-                val got = drain(resp) { chunk, length ->
-                    if (at + length > range.last + 1) {
-                        throw IOException("range ${range.first}-${range.last} of ${t.dest.fileName} overran itself")
+                var at = from
+                try {
+                    val got = drain(resp) { chunk, length ->
+                        if (at + length > range.last + 1) {
+                            throw IOException("range ${range.first}-${range.last} of ${t.dest.fileName} overran itself")
+                        }
+                        val buffer = ByteBuffer.wrap(chunk, 0, length)
+                        while (buffer.hasRemaining()) at += file.write(buffer, at)
+                        progress?.advance(length.toLong())
                     }
-                    val buffer = ByteBuffer.wrap(chunk, 0, length)
-                    while (buffer.hasRemaining()) at += file.write(buffer, at)
-                    progress?.advance(length.toLong())
-                }
-                if (got != expected) {
-                    progress?.rewind(got)
-                    throw EOFException(
-                        "range ${range.first}-${range.last} of ${t.dest.fileName} ended at $got of $expected bytes"
-                    )
+                    if (got != expected) {
+                        throw EOFException(
+                            "range ${range.first}-${range.last} of ${t.dest.fileName} ended at ${skip + got} of ${range.last - range.first + 1} bytes"
+                        )
+                    }
+                } finally {
+                    onLanded(at - range.first)
                 }
             }
         }
@@ -610,7 +650,7 @@ class TransferEngine(
      * recorded when the journal was written is checked against the host, and that
      * costs the one probe request this path otherwise saves.
      */
-    private suspend fun openJournal(t: Transfer, url: String, partial: Path): TransferJournal {
+    private suspend fun openJournal(t: Transfer, url: String, partial: Path, onFresh: () -> Unit = {}): TransferJournal {
         val stored = journals.read(partial)
         val applies = stored != null && appliesTo(stored, t)
         if (applies && t.expect != null) return stored
@@ -624,6 +664,7 @@ class TransferEngine(
                 t.dest.fileName, url,
             )
         }
+        onFresh()
         dropPartial(partial)
         journals.delete(partial)
         return TransferJournal(
