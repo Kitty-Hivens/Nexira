@@ -1,5 +1,8 @@
 package hivens.ui.widgets.residents
 
+import hivens.widget.api.valueOrNull
+import hivens.widget.api.rememberScopedSource
+import hivens.ui.widgets.Sources
 import androidx.compose.runtime.Composable
 import hivens.ui.components.CertificatePromptHost
 import hivens.ui.components.SignOutPrompt
@@ -14,7 +17,10 @@ import hivens.widget.model.Widget
 /** The notices the launcher posts, stacked over the window and aged out. */
 @Widget(id = "notifications.stack", displayName = "widget.notifications.stack", enter = "none")
 @Composable
-fun NotificationStackWidget() = NotificationStack()
+fun NotificationStackWidget() {
+    val notices = rememberScopedSource(Sources.Notices).valueOrNull() ?: return
+    NotificationStack(notices)
+}
 
 /** The question whether to sign out, asked by whichever widget offered it. */
 @Widget(id = "account.signout.prompt", displayName = "widget.account.signout.prompt", enter = "none")
@@ -29,4 +35,7 @@ fun TwoFactorPromptWidget() = TwoFactorPromptHost()
 /** The certificate a server was refused for, for the person to answer once. */
 @Widget(id = "net.certificate.prompt", displayName = "widget.net.certificate.prompt", enter = "none")
 @Composable
-fun CertificatePromptWidget() = CertificatePromptHost()
+fun CertificatePromptWidget() {
+    val gate = rememberScopedSource(Sources.CertificateTrust).valueOrNull() ?: return
+    CertificatePromptHost(gate)
+}

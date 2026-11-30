@@ -21,7 +21,6 @@ import hivens.ui.nx.NxAlertDialog
 import hivens.ui.press.Button
 import hivens.ui.press.TextButton
 import hivens.ui.puppet.PuppetClick
-import org.koin.compose.koinInject
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import hivens.ui.theme.NxInk
@@ -43,8 +42,7 @@ import hivens.ui.theme.Status
  * theme finds none of what the theme sets and draws in Material's own colours.
  */
 @Composable
-fun CertificatePromptHost() {
-    val gate: CertificateTrustGate = koinInject()
+fun CertificatePromptHost(gate: CertificateTrustGate) {
     val s = nexiraStrings()
     val pending by gate.pending.collectAsState()
 
