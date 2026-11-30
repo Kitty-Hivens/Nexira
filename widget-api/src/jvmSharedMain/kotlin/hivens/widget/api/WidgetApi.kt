@@ -70,6 +70,16 @@ package hivens.widget.api
  *    sees ([TakenContribution.services], [TakenContribution.boot]), which it is opened with. Whoever arranges
  *    a composition hooks into how its slots are drawn ([Arrangement], [CompositionKeys.Arrangement],
  *    [LocalArranging]), and a press nothing took is the window's input ([InputEvent.Button.at]).
+ *    What a module sees of another's services follows what it declared it depends on
+ *    ([ContributedServices.see]), and a widget sees none. A module may not declare a service the host
+ *    offers itself, and a host that runs a module over a stand-in of its own says so
+ *    ([ContributedServices.standIn]). The kernel says what the document is to a module that arranges it
+ *    ([InterfaceDocument]) and what it may do to the widgets' state ([WidgetStates]), and what the module
+ *    list is to a module that manages the modules ([ModuleList]), each handed only to a module that
+ *    declares its API. The widgets' words ([WidgetWords]), a gallery's pictures ([WidgetPreviewer]) and
+ *    the room a composition's content stands in ([CompositionKeys.ContentPane]) are the kernel's, the
+ *    surface renderer says what opacity it draws a plane at ([WidgetSurfaceRenderer.defaultOpacity]),
+ *    and a window's state says whether it can wear a frame of its own ([WindowState.framesItself]).
  */
 object WidgetApi {
     const val VERSION: Int = 4
