@@ -1,5 +1,11 @@
 package hivens.ui.screens
 
+import hivens.ui.identity.ClanRoleProvider
+import hivens.ui.identity.DefaultSkinProvider
+import hivens.ui.identity.SkinLibrary
+import hivens.ui.identity.SkinManager
+import hivens.ui.utils.PreferenceWriter
+import hivens.core.security.SslBypassStore
 import androidx.compose.runtime.Composable
 import hivens.core.api.interfaces.IJavaManager
 import hivens.core.api.interfaces.IMirrorPackClient
@@ -41,7 +47,7 @@ import kotlin.reflect.KClass
  * made from. Each screen takes what it needs of it and no more, and each is resolved by [resolve] the first time a
  * screen takes it, so a test stands up only what the screen it draws takes.
  */
-internal class PackScreens(private val resolve: (KClass<*>) -> Any) {
+internal class PackScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val repo: IPackRepository by lazy { get<IPackRepository>() }
     val paths: PlatformPaths by lazy { get<PlatformPaths>() }
     val controller: LauncherController by lazy { get<LauncherController>() }
@@ -70,11 +76,51 @@ internal class PackScreens(private val resolve: (KClass<*>) -> Any) {
     val art: PackArtResolver by lazy { get<PackArtResolver>() }
     val indications: IndicationCenter by lazy { get<IndicationCenter>() }
     val selections: SelectionRegistry by lazy { get<SelectionRegistry>() }
-
-    private inline fun <reified T : Any> get(): T = resolve(T::class) as T
 }
 
 /** The screens of packs' root, which only the launcher's own composition answers. */
 @Composable
 internal fun packScreens(): PackScreens =
     checkNotNull(rememberScopedSource(Sources.PackScreens).valueOrNull()) { "the screens of packs are drawn where nothing answers ${Sources.PackScreens.id}" }
+
+/**
+ * What one family of the launcher's screens is made from, each member resolved by [resolve] the first time a screen
+ * takes it: the composition root of those screens, read through a host key rather than the launcher's container.
+ */
+internal abstract class ScreenRoot(private val resolve: (KClass<*>) -> Any) {
+    protected inline fun <reified T : Any> get(): T = take(T::class) as T
+
+    @PublishedApi
+    internal fun take(type: KClass<*>): Any = resolve(type)
+}
+
+/** What the settings screens are made from: the launcher's settings, the writer its choices go through, the certificates. */
+internal class SettingsScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
+    val settings: ISettingsService by lazy { get<ISettingsService>() }
+    val preferences: PreferenceWriter by lazy { get<PreferenceWriter>() }
+    val paths: PlatformPaths by lazy { get<PlatformPaths>() }
+    val bypasses: SslBypassStore by lazy { get<SslBypassStore>() }
+    /** The app's scope: work a screen starts outlives the screen. */
+    val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
+}
+
+/** What the profile and the wardrobe are made from: the skins, their library, the default skins and the clan roles. */
+internal class ProfileScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
+    val skins: SkinManager by lazy { get<SkinManager>() }
+    val library: SkinLibrary by lazy { get<SkinLibrary>() }
+    val defaultSkins: DefaultSkinProvider by lazy { get<DefaultSkinProvider>() }
+    val clanRoles: ClanRoleProvider by lazy { get<ClanRoleProvider>() }
+    val paths: PlatformPaths by lazy { get<PlatformPaths>() }
+    /** The app's scope: an upload or an apply outlives the screen that started it. */
+    val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
+}
+
+/** The settings screens' root, which only the launcher's own composition answers. */
+@Composable
+internal fun settingsScreens(): SettingsScreens =
+    checkNotNull(rememberScopedSource(Sources.SettingsScreens).valueOrNull()) { "the settings are drawn where nothing answers ${Sources.SettingsScreens.id}" }
+
+/** The profile's and the wardrobe's root, which only the launcher's own composition answers. */
+@Composable
+internal fun profileScreens(): ProfileScreens =
+    checkNotNull(rememberScopedSource(Sources.ProfileScreens).valueOrNull()) { "the profile is drawn where nothing answers ${Sources.ProfileScreens.id}" }

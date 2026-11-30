@@ -1,5 +1,7 @@
 package hivens.ui.widgets
 
+import hivens.ui.screens.ProfileScreens
+import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.PackScreens
 import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.notifications.NotificationCenter
@@ -73,6 +75,12 @@ object Sources {
 
     /** What the screens of packs are made from, for them alone. */
     internal val PackScreens = SourceKey<PackScreens>("packs.screens")
+
+    /** What the settings screens are made from, for them alone. */
+    internal val SettingsScreens = SourceKey<SettingsScreens>("settings.screens")
+
+    /** What the profile and the wardrobe are made from, for them alone. */
+    internal val ProfileScreens = SourceKey<ProfileScreens>("profile.screens")
 
     /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
     val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")

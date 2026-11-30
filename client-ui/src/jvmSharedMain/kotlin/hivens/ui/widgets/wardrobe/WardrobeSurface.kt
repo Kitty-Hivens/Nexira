@@ -1,5 +1,6 @@
 package hivens.ui.widgets.wardrobe
 
+import hivens.ui.screens.profileScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,10 +62,8 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.identity.ClanRole
-import hivens.ui.identity.ClanRoleProvider
 import hivens.ui.identity.DefaultSkinProvider
 import hivens.ui.identity.SkinLibrary
-import hivens.ui.identity.SkinManager
 import hivens.ui.identity.skinContentHash
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
@@ -85,12 +83,10 @@ import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import hivens.ui.nx.decodeRaster
-import org.koin.compose.koinInject
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
@@ -177,14 +173,14 @@ private fun WardrobePose.label(s: Strings): String = when (this) {
 @Composable
 private fun Wardrobe(session: SessionView) {
     val s = nexiraStrings()
-    val library: SkinLibrary = koinInject()
-    val skinManager: SkinManager = koinInject()
-    val defaultSkinProvider: DefaultSkinProvider = koinInject()
-    val clanRoles: ClanRoleProvider = koinInject()
+    val library = profileScreens().library
+    val skinManager = profileScreens().skins
+    val defaultSkinProvider = profileScreens().defaultSkins
+    val clanRoles = profileScreens().clanRoles
     val scope = rememberCoroutineScope()
     // The apply does not stop because the reader left the screen, the same as the
     // profile's own upload, and neither does the wait for how it ended.
-    val applyScope: CoroutineScope = koinInject()
+    val applyScope = profileScreens().appScope
     // The upload is the accounts module's, signed with the account's own session,
     // which this never holds.
     val uploadSkin = rememberScopedCommand(AccountKeys.UploadSkin)

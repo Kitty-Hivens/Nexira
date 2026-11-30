@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.screens.settingsScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.*
@@ -7,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hivens.config.Branding
-import hivens.core.api.interfaces.ISettingsService
 import hivens.launcher.diag.DiagnosticBundle
 import hivens.launcher.diag.IssueReporter
 import hivens.ui.i18n.nexiraStrings
@@ -24,11 +24,9 @@ import hivens.ui.puppet.PuppetClick
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import java.nio.file.Path
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -57,7 +55,7 @@ internal fun DiagnosticsSection(
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     // Read at bundle time rather than composition time: recovery can switch a
     // module off mid-session, and the bundle should say what is off now.
-    val settingsService: ISettingsService = koinInject()
+    val settingsService = settingsScreens().settings
     val disabledModules = { settingsService.getSettings().disabledModules }
 
     // Beacon: one-click ZIP for support -- bundles redacted logs, crash reports, action
@@ -77,7 +75,7 @@ internal fun DiagnosticsSection(
     // The app's scope, not the composition's. Writing the archive does not stop
     // because the reader switched category, and on the composition's scope that
     // switch cancelled it mid-ZIP and left a partial file with the flag raised.
-    val bundleScope: CoroutineScope = koinInject()
+    val bundleScope = settingsScreens().appScope
 
     // One implementation for the button and the automation hook. They were two,
     // and had already drifted: the hook reported no failure and revealed nothing.
