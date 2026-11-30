@@ -489,6 +489,11 @@ public abstract interface annotation class hivens/widget/model/InjectService : j
 	public abstract fun services ()[Ljava/lang/Class;
 }
 
+public final class hivens/widget/model/InstanceIdsKt {
+	public static final fun instanceIds (Lhivens/widget/model/Document;)Ljava/util/Set;
+	public static final fun instanceIdsIn (Lkotlinx/serialization/json/JsonElement;)Ljava/util/Set;
+}
+
 public final class hivens/widget/model/LayoutId {
 	public static final field Companion Lhivens/widget/model/LayoutId$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lhivens/widget/model/LayoutId;

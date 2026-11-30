@@ -61,13 +61,52 @@ class WidgetStateGcTest {
         return Document(start = launcher, compositions = mapOf(launcher to Composition(start = ConfigId("home"), configs = mapOf(ConfigId("home") to home))))
     }
 
-    /** A store holding notes for [ids], swept against [documents] after the debounce. */
-    private fun sweep(documents: DocumentStore, vararg ids: String, also: Set<String> = emptySet()): WidgetStateStore = runBlocking {
+    /** A store holding notes for [ids], swept against [documents] after the debounce, with what [holds] holds beside it. */
+    private fun sweep(
+        documents: DocumentStore,
+        vararg ids: String,
+        also: Set<String> = emptySet(),
+        holds: List<suspend () -> Set<String>> = emptyList(),
+    ): WidgetStateStore = runBlocking {
         val store = WidgetStateStore(dir.resolve("widget-state.json"), json, scope)
         ids.forEach { store.store(it, note) }
-        WidgetStateGc(documents.document, { documents.writable }, store, scope) { also }
+        val held = HeldWidgetStates(store).also { states -> holds.forEach { val _ = states.hold(it) } }
+        WidgetStateGc(documents.document, { documents.writable }, store, scope) { held.held()?.plus(also) }
         delay(1_600)
         store
+    }
+
+    @Test
+    fun `what a module holds beside the document keeps its state, and a hold let go of keeps nothing`() {
+        val documents = DocumentStore(dir.resolve("interface.json"), { holding("note-1") })
+        val store = WidgetStateStore(dir.resolve("widget-state.json"), json, scope)
+        listOf("note-1", "undone", "released").forEach { store.store(it, note) }
+        val held = HeldWidgetStates(store)
+        val _ = held.hold { setOf("undone") }
+        held.hold { setOf("released") }.close()
+        WidgetStateGc(documents.document, { documents.writable }, store, scope) { held.held() }
+        runBlocking { delay(1_600) }
+        assertEquals(note, store.load("undone"))
+        assertNull(store.load("released"))
+    }
+
+    @Test
+    fun `a module that cannot say what it holds lets nothing go`() {
+        val documents = DocumentStore(dir.resolve("interface.json"), { holding("note-1") })
+        val store = sweep(documents, "note-1", "maybe", holds = listOf({ setOf("other") }, { error("the module's code failed") }))
+        assertEquals(note, store.load("maybe"), "it may be what the failing module holds")
+    }
+
+    @Test
+    fun `a copy under a new name carries the state, and never over a state of its own`() {
+        val store = WidgetStateStore(dir.resolve("widget-state.json"), json, scope)
+        val states = HeldWidgetStates(store)
+        store.store("from", note)
+        store.store("mine", JsonObject(emptyMap()))
+        states.copy("from", "to")
+        states.copy("from", "mine")
+        assertEquals(note, store.load("to"))
+        assertEquals(JsonObject(emptyMap()), store.load("mine"))
     }
 
     @Test

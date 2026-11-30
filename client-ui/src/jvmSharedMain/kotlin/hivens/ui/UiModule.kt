@@ -103,8 +103,8 @@ import hivens.ui.widgets.profile.ProfileSelection
 import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.ui.widgets.state.WidgetStateFlushHook
 import hivens.ui.widgets.state.WidgetStateGc
+import hivens.ui.widgets.state.HeldWidgetStates
 import hivens.ui.widgets.state.WidgetStateStore
-import hivens.ui.widgets.state.instanceIdsIn
 import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.CompositionKeys
@@ -125,6 +125,7 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.WidgetServiceRegistry
+import hivens.widget.api.WidgetStates
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.WindowInputs
 import hivens.widget.api.WindowKeys
@@ -133,6 +134,7 @@ import hivens.widget.api.flowSource
 import hivens.widget.api.get
 import hivens.widget.api.hostServices
 import hivens.widget.api.registerModuleKeys
+import hivens.widget.model.instanceIdsIn
 import hivens.widget.model.Document
 import hivens.history.api.History
 import hivens.pages.api.HistoryEntry
@@ -549,10 +551,17 @@ fun uiCoreModule(
     // flush hook are createdAtStart so they wire up before any stateful widget composes
     // and before exit.
     single { WidgetStateStore(get<Path>().resolve("widget-state.json"), get(), get()) }
+    // The same state as the kernel says it to the modules that arrange the interface, with what they hold beside the
+    // document, which the host offers under the document's API.
+    single { HeldWidgetStates(get()) }
+    single<WidgetStates> { get<HeldWidgetStates>() }
     single(createdAtStart = true) {
-        val presets: PresetRepository = get()
         val documents: DocumentStore = get()
+        val held: HeldWidgetStates = get()
+        // The editor's history and the saved presets hold widgets the document may not, which it can bring back.
         val editor: DocumentEditor = get()
+        val presets: PresetRepository = get()
+        val _ = held.hold { editor.heldIds() + presets.referencedInstanceIds() }
         // The arrangement an older build saved stays on disk as it was, for that build to read, and so does the state
         // of its widgets. Nothing writes that file now, so it is read once.
         val olderFile = get<Path>().resolve(Storage.LAYOUT_GRAPH_FILE)
@@ -563,7 +572,7 @@ fun uiCoreModule(
             writable       = { documents.writable },
             store          = get(),
             scope          = get(),
-            alsoReferenced = { editor.heldIds() + presets.referencedInstanceIds() + olderBuild },
+            alsoReferenced = { held.held()?.plus(olderBuild) },
         )
     }
     single(createdAtStart = true) { WidgetStateFlushHook(get()) }
@@ -577,7 +586,7 @@ fun uiCoreModule(
     single {
         val appLevel: WidgetScope = get()
         val widgets: WidgetRegistry = get()
-        val state: WidgetStateStore = get()
+        val state: WidgetStates = get()
         DocumentEditor(
             store     = get(),
             scope     = get(),

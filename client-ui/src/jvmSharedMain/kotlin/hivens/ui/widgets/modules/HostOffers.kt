@@ -42,6 +42,7 @@ import hivens.widget.api.CompiledModule
 import hivens.widget.api.HostFiles
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.TakenContributions
+import hivens.widget.api.WidgetStates
 import hivens.ui.host.HandedOver
 import hivens.ui.host.LauncherFiles
 import java.nio.file.Path
@@ -63,7 +64,8 @@ internal val HostApiVersions: Map<String, ApiVersion>
 /**
  * What of its own the host offers under each of its APIs ([HostApis]), to the modules that declare they depend on it:
  * the engine's services the modules build packs, installs and sources on, the sign-in machinery with the credentials
- * it keeps, and the kernel's document, which a module that arranges the interface reads and changes.
+ * it keeps, and the kernel's document with its widgets' state, which a module that arranges the interface reads and
+ * changes.
  */
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
     HostApis.ENGINE to listOf(
@@ -102,7 +104,7 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         AccountsHost::class,
         TwoFactorLaunchGate::class,
     ),
-    InterfaceDocument.API to listOf(InterfaceDocument::class),
+    InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
 )
 
 /** Offers [everyone] of the host's own to every module, and [underApis] to the modules depending on each API, through [services]. */

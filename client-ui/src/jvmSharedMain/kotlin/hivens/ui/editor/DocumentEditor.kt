@@ -7,6 +7,7 @@ import hivens.pages.api.pagesHost
 import hivens.pages.api.screenContent
 import hivens.pages.api.withScreenContent
 import hivens.widget.api.InterfaceDocument
+import hivens.widget.model.instanceIds
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
@@ -45,7 +46,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-import hivens.ui.widgets.state.instanceIds
 import org.slf4j.LoggerFactory
 import java.util.UUID
 

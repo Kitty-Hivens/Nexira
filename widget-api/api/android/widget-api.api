@@ -1121,6 +1121,11 @@ public final class hivens/widget/api/WidgetStateKt {
 	public static final fun widgetStateRefused (Lhivens/widget/model/WidgetInstance;Landroidx/compose/runtime/Composer;I)Z
 }
 
+public abstract interface class hivens/widget/api/WidgetStates {
+	public abstract fun copy (Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun hold (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+
 public final class hivens/widget/api/WindowCapabilities {
 	public static final field $stable I
 	public static final field Companion Lhivens/widget/api/WindowCapabilities$Companion;
