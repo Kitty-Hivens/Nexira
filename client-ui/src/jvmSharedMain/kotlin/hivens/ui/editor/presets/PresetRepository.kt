@@ -3,7 +3,7 @@ package hivens.ui.editor.presets
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.ui.customization.CustomizationSettings
-import hivens.ui.widgets.state.instanceIdsIn
+import hivens.widget.model.instanceIdsIn
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.DocumentRead

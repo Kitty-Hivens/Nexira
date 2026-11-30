@@ -11,6 +11,7 @@ import hivens.themes.api.ThemesApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.ModuleContribution
+import hivens.widget.api.WidgetStates
 import hivens.widget.model.ApiVersion
 import java.lang.classfile.ClassFile
 import java.lang.classfile.constantpool.Utf8Entry
@@ -120,7 +121,7 @@ class ModuleRequirementsTest {
         assertEquals(emptySet(), offeredApiPackages(emptyList()).getValue(InterfaceDocument.API))
         assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(InterfaceDocument.API), "the host answers it in the graph")
         assertEquals(InterfaceDocument.VERSION, moduleGraph(emptyList()).versionOf(InterfaceDocument.API))
-        assertEquals(listOf(InterfaceDocument::class), HostApiOffers[InterfaceDocument.API], "and hands the document to the modules depending on it")
+        assertEquals(listOf(InterfaceDocument::class, WidgetStates::class), HostApiOffers[InterfaceDocument.API], "and hands the document and its widgets' state to the modules depending on it")
     }
 
     /** The APIs whose packages the classes [module] is built of name, its own contract's classes left out. */
