@@ -2,6 +2,7 @@ package hivens.ui.widgets.modules
 
 import hivens.accounts.AccountsModule
 import hivens.catalogue.CatalogueModule
+import hivens.editor.EditorModule
 import hivens.history.HistoryModule
 import hivens.i18n.I18nModule
 import hivens.look.colour.api.ColourModule
@@ -59,7 +60,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, LauncherScreensModule,
+        PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
     )
 
 /**

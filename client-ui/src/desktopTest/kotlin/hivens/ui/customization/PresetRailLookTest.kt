@@ -1,6 +1,6 @@
 package hivens.ui.customization
 
-import hivens.ui.editor.presets.PresetRepository
+import hivens.editor.presets.PresetRepository
 import hivens.ui.widgets.shell.LEFT_RAIL
 import hivens.widget.model.Composition
 import hivens.widget.model.CompositionName
@@ -66,7 +66,8 @@ class PresetRailLookTest {
 
         carryRailLookIntoPresets(dir, json)
 
-        val loaded = assertNotNull(PresetRepository(dir, json).list().singleOrNull()?.let { PresetRepository(dir, json).load(it) })
+        val presets = PresetRepository(dir, json) { at, content -> Files.writeString(at, content) }
+        val loaded = assertNotNull(presets.list().singleOrNull()?.let { presets.load(it) })
         val byId = loaded.document.compositions.getValue(launcher).configs.values.single().layouts.single().root.widgets.associateBy { it.instanceId }
         assertEquals(JsonPrimitive("Dot"), byId.getValue("rail-bare").props["navSelectionStyle"])
         assertEquals(JsonPrimitive("#FF0000"), byId.getValue("rail-bare").props["navSelectionAccent"])

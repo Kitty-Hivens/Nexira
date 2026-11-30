@@ -156,6 +156,8 @@ kotlin {
                 implementation(project(":history"))
                 // The pages module, the same way: the pages host and the screens it shows.
                 implementation(project(":pages"))
+                // The editor module, the same way: the resident that arranges a composition.
+                implementation(project(":editor"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

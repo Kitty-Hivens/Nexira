@@ -3,6 +3,7 @@
 
 package hivens.ui.widgets
 
+import hivens.editor.decoration.HiddenWidget
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
@@ -22,7 +23,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.themes.Themes
-import hivens.ui.i18n.ShippedLanguageProvider
+import hivens.editor.EditorModule
+import hivens.i18n.api.LocalTranslator
+import hivens.ui.i18n.NexiraStrings
 import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
@@ -86,6 +89,8 @@ class HiddenWidgetTest {
     private fun draw(shown: Boolean, hidden: HiddenWidgetDecorator?): Drawn {
         val composed = IntArray(1)
         val block = Block(composed)
+        // The mark is the editor's, in the editor's own words beside the launcher's.
+        val withEditorWords = NexiraStrings.engine(null, "en").apply { contribute(EditorModule.ID, mapOf(EditorModule.ID to EditorModule.strings.tables)) }.current.value
         val registry = object : WidgetRegistry {
             override fun all() = mapOf(block.kind to block)
             override fun get(kind: WidgetKind) = block.takeIf { it.kind == kind }
@@ -94,7 +99,7 @@ class HiddenWidgetTest {
         val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, WidgetCommandRegistry())
         return onEventThread {
             val scene = ImageComposeScene(300, 200, density = Density(1f)) {
-                ShippedLanguageProvider("en") {
+                CompositionLocalProvider(LocalTranslator provides withEditorWords) {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
                             LocalWidgetDataRegistry provides data,

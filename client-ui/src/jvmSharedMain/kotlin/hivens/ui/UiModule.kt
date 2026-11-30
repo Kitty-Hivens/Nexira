@@ -31,12 +31,8 @@ import hivens.ui.background.BackgroundSettings
 import hivens.ui.components.LauncherUpdateState
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
-import hivens.ui.editor.EditorKeys
 import hivens.ui.widgets.shell.ShellKeys
 import hivens.ui.widgets.shell.withCarriedRailLook
-import hivens.ui.editor.DocumentAdmission
-import hivens.ui.editor.DocumentEditor
-import hivens.ui.editor.presets.PresetRepository
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
 import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
 import hivens.ui.feature.catalogue.project.ProjectPageSource
@@ -555,11 +551,8 @@ fun uiCoreModule(
     single<WidgetStates> { get<HeldWidgetStates>() }
     single(createdAtStart = true) {
         val documents: DocumentStore = get()
+        // What the modules that arrange the interface hold beside the document, which they can bring back.
         val held: HeldWidgetStates = get()
-        // The editor's history and the saved presets hold widgets the document may not, which it can bring back.
-        val editor: DocumentEditor = get()
-        val presets: PresetRepository = get()
-        val _ = held.hold { editor.heldIds() + presets.referencedInstanceIds() }
         // The arrangement an older build saved stays on disk as it was, for that build to read, and so does the state
         // of its widgets. Nothing writes that file now, so it is read once.
         val olderFile = get<Path>().resolve(Storage.LAYOUT_GRAPH_FILE)
@@ -579,33 +572,11 @@ fun uiCoreModule(
     // shutdown flush for its debounced writes.
     single { BackgroundManager(get<Path>(), get()) }
 
-    // The editor's one way to change the document, and the presses the window hands to the editor and the rail.
-    // It refuses a widget where what it reads has no answer, asking the scope tree's registries where each key lives.
-    single {
-        val appLevel: WidgetScope = get()
-        val widgets: WidgetRegistry = get()
-        val state: WidgetStates = get()
-        DocumentEditor(
-            store     = get(),
-            scope     = get(),
-            admission = DocumentAdmission(appLevel::declarationOf, widgets::get, everyPage = setOf(PageKeys.Entry.id)),
-            copyState = state::copy,
-        )
-    }
-
-
-    // Preset storage. One file per preset under <dataDir>/presets/.
-    // Atomic write + share-by-file design lets users export to
-    // anywhere.
-    single {
-        val dataDir: Path = get()
-        // A preset saved with the rail's selection beside its document carries it into the rail first, so nothing
-        // that reads the presets has to know the customization file.
-        carryRailLookIntoPresets(dataDir.resolve(Storage.PRESETS_DIR), get())
-        PresetRepository(
-            presetsDir = dataDir.resolve(Storage.PRESETS_DIR),
-            json       = get(),
-        )
+    // A preset saved with the rail's selection beside its document carries it into the rail at start, before any
+    // module reads the presets, so nothing that reads them has to know the customization file.
+    single(createdAtStart = true) {
+        carryRailLookIntoPresets(get<Path>().resolve(Storage.PRESETS_DIR), get())
+        RailLookCarriedOver
     }
 
     // Notification subsystem: data-only state holders (Center +
@@ -846,9 +817,6 @@ internal fun uiCommandRegistry(
     declare(OpenUpdateDialog)
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
     // What the editor and the shell's regions publish while they are drawn.
-    declare(EditorKeys.Toggle)
-    declare(EditorKeys.Undo)
-    declare(EditorKeys.Redo)
     declare(ShellKeys.ToggleRightRail)
     // What each window provides of the commands it takes.
     declare(WindowKeys.Maximize)
@@ -1045,3 +1013,6 @@ internal fun followRequirements(modules: StateFlow<WidgetModules.Snapshot>, comp
 }
 
 private val moduleKeysLog = LoggerFactory.getLogger("ModuleKeys")
+
+/** That the presets' rail selections were carried into their rails, which the host does once at start. */
+internal object RailLookCarriedOver

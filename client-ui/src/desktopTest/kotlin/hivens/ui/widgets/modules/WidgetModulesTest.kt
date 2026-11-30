@@ -5,7 +5,6 @@ import hivens.i18n.I18nEngine
 import hivens.i18n.wordsOf
 import hivens.test.stopThenDelete
 import hivens.themes.api.ThemesApi
-import hivens.ui.editor.props.words
 import hivens.ui.i18n.NexiraStrings
 import hivens.widget.api.WidgetApi
 import hivens.widget.generated.GeneratedWidgetRegistry
@@ -300,14 +299,4 @@ class WidgetModulesTest {
         assertEquals(setOf(ThemesApi.ID), modules().state.value.requires)
     }
 
-    @Test
-    fun `why a module waits is said in the person's words, naming the module`() {
-        val s = NexiraStrings.translator("en").strings(NexiraStrings.NAMESPACE)
-        val name: (String) -> String = { "<$it>" }
-        assertEquals("Needs wobble 1.0, which is not here.", words(s, ModuleWait.Missing("wobble", ApiVersion(1, 0)), name))
-        assertEquals("Needs wobble 2.0, and 1.3 is here.", words(s, ModuleWait.OtherVersion("wobble", ApiVersion(2, 0), ApiVersion(1, 3), "base"), name))
-        assertTrue("<base>" in words(s, ModuleWait.Off("wobble", "base"), name))
-        assertTrue("<base>" in words(s, ModuleWait.Stopped("wobble", "base"), name))
-        assertTrue("<a>, <b>" in words(s, ModuleWait.Cycle(listOf("a", "b")), name))
-    }
 }
