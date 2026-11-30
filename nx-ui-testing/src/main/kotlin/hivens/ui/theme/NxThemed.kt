@@ -9,9 +9,9 @@ import hivens.themes.api.ThemePreview
 
 /**
  * [content] drawn in [theme], in its dark scheme or its light one by [dark]: the theme's answers provided
- * for the colour axis ([ThemePreview]), whatever the look around answers, and the bridge ([NxTheme]) set
- * from them. For a render of a component in one theme. [interfaceText] decides the interface face as it
- * does for [NxTheme], null takes the sample of the bridge around.
+ * for the colour axis ([ThemePreview]), whatever the look around answers. For a render of a component in
+ * one theme. [interfaceText] decides the interface face ([ProvideInterfaceText]), null takes the face the
+ * look around answers.
  *
  * Every other axis is drawn as the look around answers it, and where none is around as the [PreviewLook]
  * on the class path answers it, with decorative movement held still by [reduceMotion].
