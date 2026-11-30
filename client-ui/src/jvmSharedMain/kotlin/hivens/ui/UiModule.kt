@@ -116,6 +116,7 @@ import hivens.widget.api.FactoryFailures
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.LevelServicesHost
 import hivens.widget.api.ModuleKeysResult
+import hivens.widget.api.ModuleList
 import hivens.pages.api.PageKeys
 import hivens.widget.api.SettingsStores
 import hivens.widget.api.TakenContributions
@@ -379,6 +380,8 @@ fun uiCoreModule(
         )
     }
     single<WidgetRegistry> { get<WidgetModules>().registry }
+    // The same modules as the kernel lists them, which the host offers the modules that manage them.
+    single<ModuleList> { get<WidgetModules>() }
 
     // The compiled modules that are in: the ones the document names, read once, the ones those
     // and the jars switched on require, and the ones brought in since.
