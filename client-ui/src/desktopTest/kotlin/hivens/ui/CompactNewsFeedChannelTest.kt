@@ -54,7 +54,7 @@ class CompactNewsFeedChannelTest {
             ImageComposeScene(320, 300, density = Density(1f)) {
                 HostKoin(koin) {
                     CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
-                        NxThemed(Themes.default, dark = true) { CompactNewsFeed(maxItems = 4, feed = feed.value) }
+                        NxThemed(Themes.default, dark = true) { CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 4, feed = feed.value) }
                     }
                 }
             }

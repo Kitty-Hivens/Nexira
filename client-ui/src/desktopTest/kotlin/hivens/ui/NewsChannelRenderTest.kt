@@ -109,14 +109,14 @@ class NewsChannelRenderTest {
             val suffix = if (dark) "dark" else "light"
             // The launcher's own feed: dated rows that open at the site.
             sheet("upstream-$suffix", dark) {
-                CompactNewsFeed(
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
                     maxItems = 4,
                     feed = FakeFeed(entries, NewsChannelPolicy()),
                 )
             }
             // The alternate: the same entries as inert text, no arrow to click.
             sheet("alternate-$suffix", dark) {
-                CompactNewsFeed(
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
                     maxItems = 4,
                     feed = FakeFeed(
                         entries,
@@ -132,13 +132,13 @@ class NewsChannelRenderTest {
         val emptyDir = createTempDirectory("curated-render")
         for (dark in listOf(true, false)) {
             sheet("curated-${if (dark) "dark" else "light"}", dark) {
-                CompactNewsFeed(maxItems = 5, feed = CuratedNewsFeed(emptyDir))
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 5, feed = CuratedNewsFeed(emptyDir))
             }
         }
 
         // The alternate with no address: a sentence, and deliberately no retry.
         sheet("alternate-unconfigured", true) {
-            CompactNewsFeed(
+            CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, 
                 maxItems = 4,
                 feed = FakeFeed(emptyList(), NewsChannelPolicy(opensSource = false)),
                 unavailable = "Адрес ленты не задан",

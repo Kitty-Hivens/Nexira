@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.widgets.shell.NewsChannels
 import hivens.ui.utils.ConsoleSettings
 import hivens.widget.api.WindowState
 import hivens.widget.api.AppWindowKeys
@@ -783,6 +784,10 @@ internal fun uiDataRegistry(
     // gallery draws one on a player that is idle and does nothing.
     registerFactory(Sources.ConsoleSettings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(Sources.GameConsole) { app -> flowSource(MutableStateFlow(app.hostServices.get<GameConsoleService>())) }
+    registerFactory(Sources.News) { app ->
+        val host = app.hostServices
+        flowSource(MutableStateFlow(NewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
+    }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }

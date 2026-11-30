@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.widgets.shell.NewsChannels
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.ConsoleSettings
 import hivens.ui.activity.Selection
@@ -57,6 +58,9 @@ object Sources {
 
     /** The game's console: what the game running prints, and the sessions it captured. Answered where a game runs. */
     val GameConsole = SourceKey<GameConsoleService>("console.game")
+
+    /** The news channels the launcher can show, the right rail's among them. */
+    val News = SourceKey<NewsChannels>("news.channels")
 
     /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
     val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")
