@@ -2,11 +2,11 @@ package hivens.ui.editor
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import hivens.ui.layout.DocumentStore
 import hivens.pages.api.ScreenId
 import hivens.pages.api.pagesHost
 import hivens.pages.api.screenContent
 import hivens.pages.api.withScreenContent
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.CompositionName
 import hivens.widget.model.Document
 import hivens.widget.model.FlowSpec
@@ -62,7 +62,7 @@ private val log = LoggerFactory.getLogger("DocumentEditor")
  * Every write is fire and forget. The store draws an edit at once, so the caller never waits for one.
  */
 class DocumentEditor(
-    private val store: DocumentStore,
+    private val store: InterfaceDocument,
     private val scope: CoroutineScope,
     /** Where a widget may stand. A drop or a move it refuses leaves the document as it was. */
     private val admission: DocumentAdmission = DocumentAdmission.Open,

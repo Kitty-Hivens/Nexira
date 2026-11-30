@@ -108,6 +108,7 @@ import hivens.ui.widgets.state.instanceIdsIn
 import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.CompositionKeys
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.InterfaceKeys
 import hivens.widget.api.InterfaceRestarts
 import hivens.widget.api.ContributedServices
@@ -225,8 +226,10 @@ fun uiCoreModule(
     // The document drawn, the person's own where they have one.
     single {
         val preferences: PreferenceWriter = get()
-        DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standard = { get<Document>() }, save = preferences::write)
+        DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standardOf = { get<Document>() }, save = preferences::write)
     }
+    // The same document as the kernel says it, which the host offers the modules that arrange the interface.
+    single<InterfaceDocument> { get<DocumentStore>() }
     // The compositions shown in a window of their own beside the main one, of the document drawn. Kept for the
     // process, so a window stays open while the interface starts over.
     single {

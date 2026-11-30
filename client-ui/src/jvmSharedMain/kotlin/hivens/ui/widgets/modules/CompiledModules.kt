@@ -33,6 +33,7 @@ import hivens.source.mirror.MirrorSourceModule
 import hivens.source.modrinth.ModrinthSourceModule
 import hivens.themes.ThemesModule
 import hivens.widget.api.CompiledModule
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.ModuleContribution
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ModuleGraph
@@ -67,16 +68,22 @@ val CompiledModules: List<CompiledModule> =
 fun offeredContributionKinds(modules: List<CompiledModule> = CompiledModules): List<Class<out ModuleContribution>> =
     (ModuleContribution.kinds + modules.flatMap { it.contributionKinds }).distinct()
 
-/** What [modules] can be required by: the APIs they publish, which a jar may have been compiled against, and their ids where they state a version. */
+/**
+ * What a jar can require beside [modules]: the APIs they publish, which a jar may have been compiled against, their ids
+ * where they state a version, and the kernel's own APIs the host offers, whose classes every jar sees already.
+ */
 fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, ApiVersion> =
-    modules.fold(emptyMap()) { all, module -> all + offersOf(module) }
+    modules.fold(KernelApis) { all, module -> all + offersOf(module) }
+
+/** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document. */
+private val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION)
 
 /** [modules] by what they require of each other. */
 fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
     ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
 
 /** The host in the graph: what it offers under its own APIs is there for whatever requires it. */
-private val HostNode = ModuleNode(HOST_ID, HostApiOffers.keys.associateWith { HostApiVersion })
+private val HostNode = ModuleNode(HOST_ID, HostApiVersions)
 
 /** The host's id in the module graph, which no module takes. */
 internal const val HOST_ID = "nexira.host"
@@ -117,7 +124,8 @@ internal fun broughtIn(
  * The packages each module API [modules] publish lives in, by API id: what a jar that
  * names the API in its manifest is shown of the application, beside the widget kernel.
  * Each module declares them beside the API itself (see [CompiledModule.apiPackages]).
- * A module that offers itself by its id shares no classes for it.
+ * A module that offers itself by its id shares no classes for it, and nor does a kernel
+ * API, whose classes are the kernel's.
  */
 fun offeredApiPackages(modules: List<CompiledModule> = CompiledModules): Map<String, Set<String>> =
-    modules.fold(emptyMap()) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }
+    modules.fold(KernelApis.mapValues { emptySet<String>() }) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }

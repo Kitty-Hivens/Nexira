@@ -6,6 +6,7 @@ import hivens.core.data.ReadOnlyStore
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.ui.bootstrap.RecoveryIo
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.DocumentRead
@@ -20,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val log = LoggerFactory.getLogger("hivens.ui.layout.DocumentStore")
 
 /**
- * The document the launcher draws: the person's own, kept in [file], or the standard one the launcher ships where
- * they have none.
+ * The document the launcher draws, as the kernel's [InterfaceDocument] says it: the person's own, kept in [file], or
+ * the standard one the launcher ships, [standardOf], where they have none.
  *
  * Having a file of one's own is expert mode, and nothing else marks it: the standard document is replaced by every
  * update, a document of one's own never is. The first edit makes one ([takeOwn]), a copy of the standard document with
@@ -38,20 +39,18 @@ private val log = LoggerFactory.getLogger("hivens.ui.layout.DocumentStore")
  */
 class DocumentStore(
     private val file: Path,
-    private val standard: () -> Document,
+    private val standardOf: () -> Document,
     private val save: (what: String, block: () -> Unit) -> Unit = { _, block -> block() },
-) {
+) : InterfaceDocument {
     private val read: Loaded = load()
 
     private val state = MutableStateFlow(read.document)
 
-    /** The document drawn now. */
-    val document: StateFlow<Document> = state.asStateFlow()
+    override val document: StateFlow<Document> = state.asStateFlow()
 
     private val ownState = MutableStateFlow(read.own)
 
-    /** Whether the person keeps a document of their own. */
-    val own: StateFlow<Boolean> = ownState.asStateFlow()
+    override val own: StateFlow<Boolean> = ownState.asStateFlow()
 
     private val outdatedUnsaid = AtomicBoolean(read.outdated)
 
@@ -62,14 +61,16 @@ class DocumentStore(
     fun takeOutdatedNotice(): Boolean = outdatedUnsaid.getAndSet(false)
 
     /** False for a file this build left as it was, which nothing here writes over for the whole session. */
-    val writable: Boolean get() = read.reason == null
+    override val writable: Boolean get() = read.reason == null
+
+    override val standard: Document get() = standardOf()
 
     /**
      * Makes the document the person's own, a copy of the standard one with its modules, unless it is already. False
      * where the file there is one this build does not write.
      */
     @Synchronized
-    fun takeOwn(): Boolean {
+    override fun takeOwn(): Boolean {
         if (!writable) return false
         if (ownState.value) return true
         ownState.value = true
@@ -82,7 +83,7 @@ class DocumentStore(
      * is not their own yet ([takeOwn] first) or not one this build writes.
      */
     @Synchronized
-    fun update(transform: (Document) -> Document): Boolean {
+    override fun update(transform: (Document) -> Document): Boolean {
         if (!writable || !ownState.value) return false
         val next = transform(state.value)
         if (next == state.value) return true
@@ -96,17 +97,14 @@ class DocumentStore(
      * goes. False where the file there is one this build does not write.
      */
     @Synchronized
-    fun dropOwn(): Boolean {
+    override fun dropOwn(): Boolean {
         if (!writable) return false
         if (!ownState.value) return true
         ownState.value = false
-        state.value = standard()
+        state.value = standardOf()
         sync()
         return true
     }
-
-    /** Whether the document drawn is the standard one as it stands, the person's own included. */
-    val matchesStandard: Boolean get() = state.value == standard()
 
     // Whether a write is queued and has not begun. The edits made meanwhile ride on it.
     private val queued = AtomicBoolean(false)
@@ -127,7 +125,7 @@ class DocumentStore(
     private class Loaded(val document: Document, val own: Boolean, val reason: ReadOnlyReason?, val outdated: Boolean = false)
 
     private fun load(): Loaded {
-        if (!Files.isRegularFile(file)) return Loaded(standard(), own = false, reason = null)
+        if (!Files.isRegularFile(file)) return Loaded(standardOf(), own = false, reason = null)
         val text = try {
             readUtf8(file)
         } catch (e: Exception) {
@@ -158,12 +156,12 @@ class DocumentStore(
             return leftAsItIs(ReadOnlyReason.UnreadableFormat)
         }
         log.info("The interface in {} was of schema {}, which this build no longer reads: deleted, the standard one is drawn", file, schema)
-        return Loaded(standard(), own = false, reason = null, outdated = true)
+        return Loaded(standardOf(), own = false, reason = null, outdated = true)
     }
 
     private fun leftAsItIs(reason: ReadOnlyReason): Loaded {
         NewerBuildData.record(ReadOnlyStore.Layout, reason)
-        return Loaded(standard(), own = true, reason = reason)
+        return Loaded(standardOf(), own = true, reason = reason)
     }
 
     companion object {
