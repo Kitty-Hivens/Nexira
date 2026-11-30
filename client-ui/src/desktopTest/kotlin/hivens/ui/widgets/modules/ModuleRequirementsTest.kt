@@ -9,6 +9,7 @@ import hivens.look.motion.nx.MotionNxModule
 import hivens.packs.api.PacksApi
 import hivens.themes.api.ThemesApi
 import hivens.widget.api.CompiledModule
+import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.ModuleContribution
 import hivens.widget.model.ApiVersion
 import java.lang.classfile.ClassFile
@@ -109,8 +110,17 @@ class ModuleRequirementsTest {
             override val provides = mapOf("test.base.api" to ApiVersion(2, 0))
             override val contributions: List<ModuleContribution> = emptyList()
         }
-        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)))
+        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - InterfaceDocument.API)
         assertEquals(emptySet(), offeredApiPackages(listOf(module)).getValue("test.base"), "a module offered by its id shares no classes for it")
+    }
+
+    @Test
+    fun `a jar may require the kernel's document, whose classes it sees already, and the host offers it`() {
+        assertEquals(InterfaceDocument.VERSION, offeredApis(emptyList())[InterfaceDocument.API])
+        assertEquals(emptySet(), offeredApiPackages(emptyList()).getValue(InterfaceDocument.API))
+        assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(InterfaceDocument.API), "the host answers it in the graph")
+        assertEquals(InterfaceDocument.VERSION, moduleGraph(emptyList()).versionOf(InterfaceDocument.API))
+        assertEquals(listOf(InterfaceDocument::class), HostApiOffers[InterfaceDocument.API], "and hands the document to the modules depending on it")
     }
 
     /** The APIs whose packages the classes [module] is built of name, its own contract's classes left out. */
