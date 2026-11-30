@@ -1,24 +1,21 @@
 package hivens.ui.chrome
 
+import hivens.packs.api.PackKeys
+import hivens.i18n.api.LocalTranslator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.CataloguePages
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.packTargetKey
-import hivens.core.api.interfaces.IPackRepository
 import hivens.i18n.api.Strings
 import hivens.packs.api.PackPages
-import hivens.ui.host.HostWords
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.navigation.LauncherScreens
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.pages.api.HistoryEntry
-import org.koin.compose.koinInject
 import hivens.pages.api.PagesKeys
 
 /**
@@ -73,7 +70,7 @@ fun rememberCrumbLabel(entry: HistoryEntry): String {
         // A screen a module brought, in that module's own words. One whose module went
         // while it was open says so rather than naming nothing.
         else -> {
-            val words: HostWords = koinInject()
+            val words = LocalTranslator.current
             rememberScopedSource(PagesKeys.Screens).valueOrNull()?.firstOrNull { it.id == entry.screen }
                 ?.let { words.strings(it.owner).text(it.title) }?.ifBlank { null } ?: s.text("screenMissing")
         }
@@ -89,9 +86,8 @@ fun rememberCrumbLabel(entry: HistoryEntry): String {
  */
 @Composable
 private fun installedCrumb(id: String): String {
-    val repo: IPackRepository = koinInject()
-    val instances by remember { repo.observe() }.collectAsState()
-    return instances.firstOrNull { it.id == id }?.displayName ?: id
+    val packs = rememberScopedSource(PackKeys.Library).valueOrNull().orEmpty()
+    return packs.firstOrNull { it.id == id }?.name ?: id
 }
 
 /**
