@@ -1,5 +1,7 @@
 package hivens.ui.widgets
 
+import hivens.launcher.network.CertificateTrustGate
+import hivens.ui.notifications.NotificationCenter
 import hivens.ui.widgets.shell.NewsChannels
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.ConsoleSettings
@@ -61,6 +63,12 @@ object Sources {
 
     /** The news channels the launcher can show, the right rail's among them. */
     val News = SourceKey<NewsChannels>("news.channels")
+
+    /** The notices the launcher posts and their stack, which the notices' resident draws. */
+    val Notices = SourceKey<NotificationCenter>("notifications.center")
+
+    /** The certificate question about the launcher's own server, which its resident asks. */
+    val CertificateTrust = SourceKey<CertificateTrustGate>("net.certificate.trust")
 
     /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
     val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")

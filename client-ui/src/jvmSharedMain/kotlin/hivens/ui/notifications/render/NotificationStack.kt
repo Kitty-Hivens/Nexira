@@ -33,13 +33,12 @@ import hivens.ui.notifications.NotificationCenter
 import hivens.ui.press.clickable
 import hivens.ui.theme.Motion
 import kotlinx.coroutines.delay
-import org.koin.compose.koinInject
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import hivens.ui.theme.NxInk
 
 @Composable
-fun NotificationStack(center: NotificationCenter = koinInject()) {
+fun NotificationStack(center: NotificationCenter) {
     val groups by center.groups.collectAsState()
     val doNotDisturb by center.doNotDisturb.collectAsState()
 
