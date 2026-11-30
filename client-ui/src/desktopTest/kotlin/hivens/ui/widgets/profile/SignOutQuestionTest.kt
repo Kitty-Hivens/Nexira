@@ -127,10 +127,11 @@ class SignOutQuestionTest {
         register(AccountKeys.CancelSignIn, command { })
     }
 
+    // Made with the launcher's access, as the launcher makes every app level, so the window's own services are read
+    // the way the launcher reads them.
     private val app: WidgetScope = testGraph { graph ->
         levelServices()
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
-
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands, access = LauncherHostAccess) }
     }.get()
 
     /**

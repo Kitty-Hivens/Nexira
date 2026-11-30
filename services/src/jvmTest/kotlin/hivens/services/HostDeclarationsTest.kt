@@ -131,6 +131,17 @@ class HostDeclarationsTest {
     }
 
     @Test
+    fun `a type the host declares for itself it may also make for each module, and each reads its own`() {
+        services.declare(HOST) { single { Handle(mutableListOf("host")) } }
+        services.exposeFor(Handle::class) { moduleId -> Handle(mutableListOf(moduleId)) }
+        val app = services.host()
+
+        assertEquals(listOf("host"), app.hostServices.get(Handle::class).log)
+        assertEquals(listOf(PACKS), services.viewOf(app, PACKS).get(Handle::class).log)
+        assertFailsWith<IllegalArgumentException> { services.declare(MODULE) { single { Handle(mutableListOf()) } } }
+    }
+
+    @Test
     fun `a module declares no type the host offers, and the host offers no type a module declared`() {
         services.expose(Words::class)
         assertFailsWith<IllegalArgumentException> { services.declare(MODULE) { single { Words() } } }
