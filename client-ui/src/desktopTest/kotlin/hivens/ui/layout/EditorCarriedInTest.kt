@@ -1,0 +1,78 @@
+package hivens.ui.layout
+
+import hivens.editor.EditorModule
+import hivens.widget.model.Document
+import hivens.widget.model.DocumentCodec
+import hivens.widget.model.StandardDocument
+import hivens.widget.model.WidgetKind
+import hivens.widget.model.widgets
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** A person's own document saved before the editor was a module of its own gets the editor once, and keeps it out after if they take it out. */
+class EditorCarriedInTest {
+
+    private val dir: Path = Files.createTempDirectory("editor-carried-in")
+    private val standard = StandardDocument.load()
+    private val editor = WidgetKind("editor.arrange")
+
+    @OptIn(ExperimentalPathApi::class)
+    @AfterTest
+    fun tearDown() = dir.deleteRecursively()
+
+    /** The standard document as a build before the editor's module saved it: neither the module nor the resident. */
+    private fun older(): Document = standard.copy(
+        modules = standard.modules - EditorModule.ID,
+        compositions = standard.compositions.mapValues { (_, c) -> c.copy(residents = c.residents.copy(widgets = c.residents.widgets.filterNot { it.kind == editor })) },
+    )
+
+    private fun store(own: Document?): DocumentStore {
+        val file = dir.resolve("interface.json")
+        if (own != null) Files.writeString(file, DocumentCodec.write(own))
+        return DocumentStore(file, { standard })
+    }
+
+    private fun Document.hasEditor() = EditorModule.ID in modules && compositions.getValue(start).widgets().any { it.kind == editor }
+
+    @Test
+    fun `an own document without the editor gets its module and its resident, as the standard one keeps them`() {
+        val store = store(older())
+        assertFalse(store.document.value.hasEditor())
+        carryEditorIn(store, dir.resolve(INTERFACE_STEPS_FILE))
+        assertTrue(store.document.value.hasEditor())
+        val resident = store.document.value.compositions.getValue(standard.start).residents.widgets.single { it.kind == editor }
+        assertEquals(standard.compositions.getValue(standard.start).residents.widgets.single { it.kind == editor }, resident)
+    }
+
+    @Test
+    fun `it is done once, so an editor taken out afterwards stays out`() {
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(older())
+        carryEditorIn(store, steps)
+        val _ = store.update { older() }
+        carryEditorIn(store, steps)
+        assertFalse(store.document.value.hasEditor(), "the person's own choice after the step is kept")
+    }
+
+    @Test
+    fun `a document that has the editor is left as it is, and the standard one is never written`() {
+        val own = store(standard)
+        carryEditorIn(own, dir.resolve(INTERFACE_STEPS_FILE))
+        assertEquals(standard, own.document.value)
+
+        Files.delete(dir.resolve("interface.json"))
+        Files.delete(dir.resolve(INTERFACE_STEPS_FILE))
+        val none = DocumentStore(dir.resolve("interface.json"), { standard })
+        carryEditorIn(none, dir.resolve(INTERFACE_STEPS_FILE))
+        assertFalse(none.own.value)
+        assertFalse(Files.exists(dir.resolve("interface.json")))
+        assertTrue(Files.exists(dir.resolve(INTERFACE_STEPS_FILE)), "and the step is recorded, since the standard document has the editor")
+    }
+}
