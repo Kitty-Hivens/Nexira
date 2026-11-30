@@ -39,13 +39,15 @@ object AppRelauncher {
     }
 
     /**
-     * The on-disk launcher binary. AppImage first ($APPIMAGE is the real .AppImage
+     * The on-disk launcher binary. The installed launcher that handed this one over first, then the AppImage ($APPIMAGE is the real .AppImage
      * path; jpackage.app-path / proc-self-exe would resolve into the transient FUSE
      * mount that vanishes on exit). Then the jpackage launcher path (Windows exe,
      * macOS app, non-AppImage Linux). Then /proc/self/exe for a native Linux run.
      * Null on a dev/Gradle run -> the caller quits.
      */
     private fun resolveBinary(): Path? {
+        // A launcher handed over to by the installed one restarts through it, which picks the set again.
+        System.getProperty("nexira.wrapper")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
         System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
         System.getProperty("jpackage.app-path")?.takeIf { it.isNotBlank() }?.let { return Paths.get(it) }
         return runCatching { Paths.get("/proc/self/exe").toRealPath() }.getOrNull()

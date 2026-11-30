@@ -1,0 +1,138 @@
+package hivens.update
+
+import hivens.core.update.release.KEY_ALGORITHM
+import hivens.core.update.release.Layer
+import hivens.core.update.release.LayerBlob
+import hivens.core.update.release.LayerFile
+import hivens.core.update.release.ReleaseIndex
+import hivens.core.update.release.SetStore
+import hivens.core.update.release.SignedIndex
+import hivens.core.update.release.TrustedKey
+import hivens.core.update.release.encode
+import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.writeBytes
+import kotlin.io.path.writeText
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** The installed launcher hands over to a newer set that checks, waits for it to be up, and falls back from one that is not. */
+class SetHandOffTest {
+
+    private val dir: Path = createTempDirectory("hand-off")
+    private val store = SetStore(dir.resolve("app"))
+    private val keys = KeyPairGenerator.getInstance(KEY_ALGORITHM).apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private val trusted = listOf(TrustedKey("test", Base64.getEncoder().encodeToString(keys.public.encoded)))
+    private val windows = System.getProperty("os.name").startsWith("Windows")
+
+    @AfterTest
+    fun cleanUp() {
+        val _ = dir.toFile().deleteRecursively()
+    }
+
+    private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** A set of [version] whose `java` is [java], a shell script standing in for the runtime, made and switched to. */
+    private fun installSet(version: String, java: String = UP, signWith: java.security.PrivateKey = keys.private) {
+        val src = Files.createDirectories(dir.resolve("src-$version"))
+        val files = mapOf("runtime/bin/java" to java, "lib/nexira.jar" to version, "launch.args" to "-Xmx64m\n")
+        files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
+        val entries = files.mapValues { (path, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray()), executable = path == "runtime/bin/java") }
+        val probe = Layer("app", "app-$version.layer", 0, "0".repeat(64), entries)
+        val blob = ByteArrayOutputStream().also { LayerBlob.write(probe, src, it) }.toByteArray()
+        val index = ReleaseIndex(version = version, platform = "linux-x64", layers = listOf(probe.copy(size = blob.size.toLong(), sha256 = sha(blob))))
+        val bytes = index.encode()
+        val set = runBlocking { store.assemble(index, bytes, SignedIndex.sign(bytes, "test", signWith), fetch = { _, _, into -> into.writeBytes(blob) }) }
+        store.switchTo(set.name)
+    }
+
+    private fun handOff(installed: String = "2.4.8") = SetHandOff(store, installed, trusted, "linux-x64")
+
+    @Test
+    fun `a newer set that checks is handed over to`() {
+        installSet("2.5.0")
+        val decision = assertIs<SetHandOff.Decision.Run>(handOff().decide())
+        assertEquals("2.5.0", decision.set.index.version)
+    }
+
+    @Test
+    fun `an installed launcher at least as new as the set runs itself`() {
+        installSet("2.5.0")
+        assertEquals(SetHandOff.Decision.RunHere, handOff(installed = "2.5.0").decide())
+        assertEquals(SetHandOff.Decision.RunHere, handOff(installed = "2.5.1").decide())
+    }
+
+    @Test
+    fun `a set whose index no trusted key signed is not run, and the one before it is`() {
+        installSet("2.5.0")
+        val stranger = KeyPairGenerator.getInstance(KEY_ALGORITHM).apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        installSet("2.5.1", signWith = stranger.private)
+        val decision = assertIs<SetHandOff.Decision.Run>(handOff().decide())
+        assertEquals("2.5.0", decision.set.index.version)
+    }
+
+    @Test
+    fun `a set that says it is up is left running`() {
+        if (windows) return
+        installSet("2.5.0")
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        assertTrue(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+        assertEquals("2.5.0", store.current()?.index?.version)
+    }
+
+    @Test
+    fun `a set that fails before it is up is given up for the one before it, and not tried again`() {
+        if (windows) return
+        installSet("2.5.0")
+        installSet("2.5.1", java = CRASH)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        assertEquals("2.5.1", set.index.version)
+
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+
+        assertEquals("2.5.0", store.current()?.index?.version, "the pointer went back")
+        assertEquals("2.5.0", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
+    }
+
+    @Test
+    fun `a clean exit before it is up is a quit and keeps the set`() {
+        if (windows) return
+        installSet("2.5.0", java = QUIT)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        assertTrue(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+        assertEquals("2.5.0", store.current()?.index?.version)
+    }
+
+    @Test
+    fun `a set that stays silent past the wait is given up`() {
+        if (windows) return
+        installSet("2.5.0")
+        installSet("2.5.1", java = SILENT)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 1))
+        assertEquals("2.5.0", store.current()?.index?.version)
+    }
+
+    private companion object {
+        /** Finds the health file in its arguments and writes it, the way the launcher does once it is up. */
+        const val UP = """#!/bin/sh
+for a in "${'$'}@"; do case "${'$'}a" in -Dnexira.set.health=*) f="${'$'}{a#-Dnexira.set.health=}";; esac; done
+echo up > "${'$'}f"
+sleep 1
+"""
+        const val CRASH = "#!/bin/sh\nexit 1\n"
+        const val QUIT = "#!/bin/sh\nexit 0\n"
+        const val SILENT = "#!/bin/sh\nsleep 5\n"
+    }
+}
