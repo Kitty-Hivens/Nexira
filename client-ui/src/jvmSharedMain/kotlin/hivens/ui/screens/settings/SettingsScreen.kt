@@ -1,8 +1,8 @@
 package hivens.ui.screens.settings
 
+import hivens.ui.screens.settingsScreens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -13,14 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hivens.config.ExperimentalProtocolOverride
 import hivens.config.Protocol
-import hivens.core.api.interfaces.ISettingsService
-import hivens.launcher.platform.PlatformPaths
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.surface.NxCard
 import hivens.i18n.api.LanguageInfo
 import hivens.ui.puppet.PuppetScreen
-import hivens.ui.utils.PreferenceWriter
-import org.koin.compose.koinInject
 import hivens.ui.surface.NxSurface
 import hivens.ui.chrome.LocalWindowClass
 import hivens.ui.chrome.WindowClass
@@ -48,9 +43,9 @@ fun SettingsScreen(
 ) {
     PuppetScreen("Settings")
 
-    val settingsService: ISettingsService = koinInject()
-    val preferences: PreferenceWriter     = koinInject()
-    val paths: PlatformPaths              = koinInject()
+    val settingsService = settingsScreens().settings
+    val preferences = settingsScreens().preferences
+    val paths = settingsScreens().paths
     val s = nexiraStrings()
 
     val initialSettings = remember { settingsService.getSettings() }

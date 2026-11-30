@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.screens.profileScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -30,7 +31,6 @@ import hivens.ui.accounts.outcomeOf
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.identity.SkinManager
 import hivens.ui.press.IconButton
 import hivens.ui.press.OutlinedButton
 import hivens.ui.skin3d.SkinFraming
@@ -38,16 +38,13 @@ import hivens.ui.skin3d.SkinView3D
 import hivens.ui.skin3d.SkinViewState
 import hivens.ui.skin3d.rememberSkinViewState
 import hivens.ui.utils.PickedCopies
-import java.nio.file.Path
 import java.util.UUID
 import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -73,7 +70,7 @@ fun SkinHero(
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
 ) {
-    val skinManager: SkinManager = koinInject()
+    val skinManager = profileScreens().skins
     var skin by remember(playerName) { mutableStateOf<ImageBitmap?>(null) }
     // Null alone cannot say which of the two states this is. It meant both "still
     // fetching" and "there is nothing to fetch", so a player with no skin on file,
@@ -138,17 +135,17 @@ fun rememberSkinUploader(
     onSkinChanged: () -> Unit,
 ): SkinUploader {
     val s = nexiraStrings()
-    val skinManager: SkinManager = koinInject()
+    val skinManager = profileScreens().skins
     val scope = rememberCoroutineScope()
     // The picker is UI and belongs to the composition. The upload that follows it
     // does not stop because the reader left the screen mid-upload, and neither does
     // the wait for how it ended.
-    val uploadScope: CoroutineScope = koinInject()
+    val uploadScope = profileScreens().appScope
     val upload = rememberScopedCommand(AccountKeys.UploadSkin)
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
     val files = rememberScopedCommand(WindowKeys.PickFiles)
-    val dataDir: Path = koinInject()
+    val dataDir = profileScreens().paths.dataDir
     val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
 
     val pick: () -> Unit = pick@{

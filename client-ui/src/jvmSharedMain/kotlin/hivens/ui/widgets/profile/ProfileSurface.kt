@@ -1,4 +1,5 @@
 package hivens.ui.widgets.profile
+import hivens.ui.screens.profileScreens
 import hivens.ui.nx.NxSpinner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +22,6 @@ import hivens.accounts.api.SessionView
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.identity.SkinManager
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.widget.api.SlotRenderer
@@ -31,7 +31,6 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxColor
 
 /** Under this width the category list stacks above the section instead of standing beside it. */
@@ -72,7 +71,7 @@ fun ProfileSurface(
     authResolving: Boolean,
 ) {
     val s = nexiraStrings()
-    val skinManager: SkinManager = koinInject()
+    val skinManager = profileScreens().skins
     // The page's own, shared with the nav that picks it. Drawn outside any page,
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }

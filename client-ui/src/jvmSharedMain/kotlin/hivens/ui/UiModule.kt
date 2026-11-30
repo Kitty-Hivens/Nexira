@@ -1,5 +1,7 @@
 package hivens.ui
 
+import hivens.ui.screens.ProfileScreens
+import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.PackScreens
 import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.widgets.shell.NewsChannels
@@ -691,6 +693,14 @@ fun uiCoreModule(
         val koin: Scope = this
         PackScreens { type -> koin.get(type) }
     }
+    single {
+        val koin: Scope = this
+        SettingsScreens { type -> koin.get(type) }
+    }
+    single {
+        val koin: Scope = this
+        ProfileScreens { type -> koin.get(type) }
+    }
     // Surfaces pack-update outcomes (background auto-updater + manual flows via
     // the status hub) into the notification center. Same lifecycle rationale as
     // InstallDriver.
@@ -798,6 +808,8 @@ internal fun uiDataRegistry(
     registerFactory(Sources.Notices) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
     registerFactory(Sources.CertificateTrust) { app -> flowSource(MutableStateFlow(app.hostServices.get<CertificateTrustGate>())) }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
+    registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
+    registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
