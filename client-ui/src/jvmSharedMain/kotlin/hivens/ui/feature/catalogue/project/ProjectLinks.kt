@@ -1,5 +1,7 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.widget.api.rememberScopedCommand
+import hivens.pages.api.PagesKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
@@ -7,10 +9,8 @@ import androidx.compose.runtime.remember
 import hivens.catalogue.api.ProjectTarget
 import hivens.launcher.sources.EngineSources
 import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.NavRequests
 import hivens.ui.render.rememberBrowserOpener
 import hivens.pages.api.Show
-import org.koin.compose.koinInject
 
 /**
  * The catalogue's own project routes, as they appear in a URL.
@@ -122,10 +122,11 @@ fun linkTarget(url: String, intoInstanceId: String?): Show? {
 @Composable
 fun rememberNavigatingLinkFollower(): (url: String, intoInstanceId: String?) -> Unit {
     val browse = rememberBrowserOpener()
-    val nav: NavRequests = koinInject()
-    return remember(browse, nav) {
+    val show = rememberScopedCommand(PagesKeys.Show)
+    return remember(browse, show) {
         { url: String, intoInstanceId: String? ->
-            linkTarget(url, intoInstanceId)?.let(nav::open) ?: browse?.invoke(url)
+            val target = linkTarget(url, intoInstanceId)
+            if (target != null && show != null) show(target) else browse?.invoke(url)
         }
     }
 }

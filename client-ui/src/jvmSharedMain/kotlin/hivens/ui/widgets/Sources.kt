@@ -1,5 +1,7 @@
 package hivens.ui.widgets
 
+import hivens.ui.utils.GameConsoleService
+import hivens.ui.utils.ConsoleSettings
 import hivens.ui.activity.Selection
 import hivens.ui.notifications.SessionRegistry
 import hivens.core.activity.Activity
@@ -49,6 +51,12 @@ object Sources {
 
     /** What the view shown has selected, which the activity surface shows while there is one. */
     val Selection = SourceKey<Selection?>("activity.selection")
+
+    /** How the console draws what the game prints, one choice for every surface that shows it. */
+    val ConsoleSettings = SourceKey<ConsoleSettings>("console.settings")
+
+    /** The game's console: what the game running prints, and the sessions it captured. Answered where a game runs. */
+    val GameConsole = SourceKey<GameConsoleService>("console.game")
 
     /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
     val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")
