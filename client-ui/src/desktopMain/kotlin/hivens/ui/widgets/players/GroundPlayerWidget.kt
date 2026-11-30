@@ -1,5 +1,8 @@
 package hivens.ui.widgets.players
 
+import hivens.widget.api.valueOrNull
+import hivens.widget.api.rememberScopedSource
+import hivens.ui.widgets.services.PlaybackKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -56,7 +59,6 @@ import hivens.widget.model.PropLabel
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 
 /**
  * The cover is the ground, the sound is drawn on it.
@@ -98,7 +100,7 @@ data class GroundPlayerProps(
 @Composable
 fun GroundPlayerWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<GroundPlayerProps>()
-    val player: MusicPlayerService = koinInject()
+    val player = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
     val state by player.state.collectAsState()
     val volume by player.volume.collectAsState()
     val repeat by player.repeat.collectAsState()
