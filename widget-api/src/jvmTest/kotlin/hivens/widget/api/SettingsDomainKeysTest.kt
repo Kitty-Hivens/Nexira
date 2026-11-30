@@ -1,5 +1,12 @@
 package hivens.widget.api
 
+
+import hivens.services.ContributedServices
+import hivens.services.SettingsDomain
+import hivens.services.SettingsChange
+import hivens.services.SettingsStores
+import hivens.services.SettingsStore
+import hivens.services.get
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey

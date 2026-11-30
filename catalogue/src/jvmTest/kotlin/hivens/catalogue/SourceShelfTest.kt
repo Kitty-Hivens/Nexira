@@ -27,7 +27,7 @@ import hivens.launcher.instance.ContentDestination
 import hivens.launcher.instance.InstallTargets
 import hivens.launcher.instance.ModInstaller
 import hivens.launcher.modrinth.ModrinthClient
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import kotlinx.coroutines.CoroutineScope

@@ -21,7 +21,7 @@ import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry

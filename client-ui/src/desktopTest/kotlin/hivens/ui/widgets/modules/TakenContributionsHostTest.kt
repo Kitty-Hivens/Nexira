@@ -6,7 +6,7 @@ import hivens.catalogue.api.PackSourceContribution
 import hivens.ui.widgets.modules.WidgetModules.Contributed
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.WidgetDescriptor

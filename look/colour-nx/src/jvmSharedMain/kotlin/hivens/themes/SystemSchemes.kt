@@ -1,7 +1,7 @@
 package hivens.themes
 
 import hivens.themes.api.ThemeMode
-import hivens.widget.api.ServiceContext
+import hivens.services.ServiceContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest

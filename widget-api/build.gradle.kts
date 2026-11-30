@@ -31,7 +31,7 @@ kotlin {
     // The kernel is the plumbing the host marker fences off for modules, so it uses
     // its own host operations freely, in its sources and its tests alike.
     compilerOptions {
-        optIn.add("hivens.widget.api.HostApi")
+        optIn.add("hivens.services.HostApi")
     }
 
     jvm()
@@ -54,6 +54,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":widget-model"))
+                // The services a level carries, which every module reads and declares through.
+                api(project(":services"))
                 implementation(libs.compose.runtime)
                 // Color is in the signature of what a theme and a particle field declare.
                 api(libs.compose.ui)

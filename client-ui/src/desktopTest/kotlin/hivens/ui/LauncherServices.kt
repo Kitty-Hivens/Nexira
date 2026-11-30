@@ -3,7 +3,7 @@ package hivens.ui
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.modules.offerAsLauncher
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.TakenContributions

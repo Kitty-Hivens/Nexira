@@ -20,7 +20,7 @@ import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.screens.LauncherScreensModule
 import hivens.ui.widgets.modules.CompiledModules
-import hivens.widget.api.ContributedServices
+import hivens.services.ContributedServices
 import hivens.widget.api.KeyDeclaration
 import hivens.widget.api.KeyKind
 import hivens.widget.api.KeyOrigin

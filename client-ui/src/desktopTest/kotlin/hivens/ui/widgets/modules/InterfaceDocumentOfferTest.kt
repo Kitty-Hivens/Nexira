@@ -4,10 +4,10 @@ import hivens.ui.launcherServices
 import hivens.ui.layout.DocumentStore
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.InterfaceDocument
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.ModuleContribution
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.StandardDocument

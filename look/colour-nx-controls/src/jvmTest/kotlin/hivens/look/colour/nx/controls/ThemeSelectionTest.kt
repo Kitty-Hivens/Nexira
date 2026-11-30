@@ -6,10 +6,10 @@ package hivens.look.colour.nx.controls
 import hivens.themes.Themes
 import hivens.themes.api.ThemesKeys
 import hivens.look.preview.NeutralTheme
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.ContributedServices
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope

@@ -22,7 +22,7 @@ import hivens.widget.api.ParticleMote
 import hivens.widget.api.ParticlePalette
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.api.WidgetRegistry
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope

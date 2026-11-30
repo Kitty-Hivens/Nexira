@@ -3,7 +3,7 @@ package hivens.look.manager.api
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import hivens.widget.api.BootContext
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.model.ApiVersion
 import kotlinx.coroutines.CoroutineScope

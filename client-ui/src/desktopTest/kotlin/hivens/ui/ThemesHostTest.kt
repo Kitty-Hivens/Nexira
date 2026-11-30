@@ -27,7 +27,7 @@ import hivens.themes.api.Theme
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.modules.WidgetModules.Contributed
-import hivens.widget.api.get
+import hivens.services.get
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json

@@ -4,8 +4,8 @@ import hivens.i18n.api.FixedTranslations
 import hivens.i18n.api.Translator
 import hivens.themes.api.ThemeMode
 import hivens.themes.api.ThemeSettings
-import hivens.widget.api.LevelServices
-import hivens.widget.api.ServiceContext
+import hivens.services.LevelServices
+import hivens.services.ServiceContext
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

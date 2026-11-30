@@ -6,8 +6,8 @@ import hivens.look.manager.api.LookAnswers
 import hivens.look.manager.api.LookApi
 import hivens.look.manager.api.LookContext
 import hivens.look.manager.api.LookProvider
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
+import hivens.services.HostApi
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.api.TakenContributions

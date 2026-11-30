@@ -43,12 +43,12 @@ import hivens.widget.api.LocalScope
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
-import hivens.widget.api.SettingsStores
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
+import hivens.services.SettingsStores
 import hivens.widget.api.TakenWords
 import hivens.widget.api.current
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel

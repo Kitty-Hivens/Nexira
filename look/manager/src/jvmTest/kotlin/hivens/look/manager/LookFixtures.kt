@@ -11,7 +11,7 @@ import hivens.look.manager.api.LookContext
 import hivens.look.manager.api.LookPack
 import hivens.look.manager.api.LookProvider
 import hivens.widget.api.BootContext
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.model.ApiVersion

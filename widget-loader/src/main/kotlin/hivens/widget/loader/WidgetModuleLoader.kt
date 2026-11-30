@@ -112,7 +112,7 @@ data class WidgetModuleScan(
  *
  * The shared set, which is all a jar sees of the application besides the JDK:
  *
- * - the widget kernel, `hivens.widget.api` and `hivens.widget.model`;
+ * - the widget kernel, `hivens.widget.api`, `hivens.widget.model` and its services, `hivens.services`;
  * - the API artifact of each module API the jar names in its manifest's
  *   `Nexira-Module-Requires` or `Nexira-Module-Uses`, by the packages [apiPackages] gives
  *   for that API id (`hivens.packs.api` for `nexira.packs`, `hivens.accounts.api` for
@@ -698,6 +698,7 @@ class WidgetModuleLoader(
         val SHARED_PACKAGES: Set<String> = setOf(
             "hivens.widget.api",
             "hivens.widget.model",
+            "hivens.services",
             "androidx",
             "org.jetbrains.compose",
             "org.jetbrains.skia",

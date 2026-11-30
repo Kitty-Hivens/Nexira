@@ -77,7 +77,7 @@ kotlin {
     // The host wires the scope tree and the registries, which the widget kernel fences
     // off from modules behind its host marker.
     compilerOptions {
-        optIn.add("hivens.widget.api.HostApi")
+        optIn.add("hivens.services.HostApi")
     }
 
     jvm("desktop") {

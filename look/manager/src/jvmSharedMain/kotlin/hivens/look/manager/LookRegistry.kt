@@ -9,7 +9,7 @@ import hivens.look.manager.api.LookProvider
 import hivens.look.manager.api.LookProviderEntry
 import hivens.look.manager.api.LookSource
 import hivens.widget.api.BootContext
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.TakenContribution
 import hivens.widget.model.ApiVersion

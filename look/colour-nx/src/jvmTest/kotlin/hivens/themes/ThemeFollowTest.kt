@@ -7,8 +7,8 @@ import hivens.themes.api.ThemeContribution
 import hivens.themes.api.ThemeScheme
 import hivens.themes.api.ThemeSettings
 import hivens.widget.api.ModuleContribution
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsStore
+import hivens.services.SettingsChange
+import hivens.services.SettingsStore
 import hivens.widget.api.TakenContribution
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

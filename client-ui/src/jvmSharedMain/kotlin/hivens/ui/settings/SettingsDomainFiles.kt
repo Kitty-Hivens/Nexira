@@ -4,10 +4,10 @@ import hivens.core.data.NewerBuildData
 import hivens.core.data.ReadOnlyStore
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
-import hivens.widget.api.SettingsStore
-import hivens.widget.api.SettingsStores
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
+import hivens.services.SettingsStore
+import hivens.services.SettingsStores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

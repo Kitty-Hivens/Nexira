@@ -1,5 +1,10 @@
 package hivens.widget.api
 
+
+import hivens.services.HostApi
+import hivens.services.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.ContributedLevelServices
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
@@ -111,7 +116,7 @@ class HostAccess {
      * a host that keeps its own kind of service store under the levels.
      */
     fun ownServicesOf(level: WidgetScope): LevelServices? =
-        servicesOf(level)?.let { (it as? ContributedLevelServices)?.inner ?: it }
+        servicesOf(level)?.let { (it as? ContributedLevelServices)?.own ?: it }
 }
 
 /**

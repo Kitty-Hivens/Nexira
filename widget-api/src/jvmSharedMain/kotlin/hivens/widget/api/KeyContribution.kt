@@ -1,11 +1,15 @@
 package hivens.widget.api
 
+
+import hivens.services.ServiceContext
+import hivens.services.SettingsDomain
+import hivens.services.SettingsChange
+import hivens.services.SettingsStores
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.CommandKey
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 import hivens.widget.model.WidgetKind
-import kotlinx.coroutines.CoroutineScope
 import kotlin.reflect.KClass
 
 /**
@@ -84,21 +88,6 @@ interface ModuleKeys {
 /** Declares a service of type [T]. See [ModuleKeys.service]. */
 inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
     service(level, T::class, make)
-
-/** What a level hands a module's service while making it. */
-interface ServiceContext {
-    /** The kind of level the service is made for. */
-    val level: ScopeLevel
-
-    /** Cancelled when that level's services close, so the work the service started stops with it. */
-    val coroutineScope: CoroutineScope
-
-    /**
-     * The other services as every module sees them at that level: what modules declared
-     * and the host types the host offers to every module alike.
-     */
-    val services: LevelServices
-}
 
 /**
  * A module compiled into the application rather than loaded from a jar. The host is

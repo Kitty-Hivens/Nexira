@@ -14,7 +14,7 @@ import java.nio.file.Path
 /**
  * The launcher's former single settings file, `settings.json`, as the settings domains see it: read
  * for what it held of a domain before the domain had a file, and written with the few fields a domain
- * mirrors there for a build from before the move (see [hivens.widget.api.SettingsDomain.mirrored]).
+ * mirrors there for a build from before the move (see [hivens.services.SettingsDomain.mirrored]).
  */
 interface LegacySettings {
     /** The file as it is now, or null where there is none or it cannot be read. */

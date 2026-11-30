@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.ui.onEventThread
 import hivens.ui.press.clickable
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.InputEvent
 import hivens.widget.api.WindowInputs
 import kotlin.test.Test

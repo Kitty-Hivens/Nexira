@@ -18,7 +18,7 @@ import hivens.update.DesktopIntegration
 import hivens.update.UpdateService
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.flowSource
-import hivens.widget.api.get
+import hivens.services.get
 import hivens.widget.api.hostServices
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull

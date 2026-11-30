@@ -19,7 +19,7 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.InputEvent
 import hivens.widget.api.WindowInputs
 

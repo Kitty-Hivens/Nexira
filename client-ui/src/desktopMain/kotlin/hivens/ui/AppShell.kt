@@ -93,7 +93,7 @@ import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.widgets.modules.WidgetModules
-import hivens.widget.api.HostApi
+import hivens.services.HostApi
 import hivens.widget.api.LocalSlotChromeModifier
 import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetRegistry

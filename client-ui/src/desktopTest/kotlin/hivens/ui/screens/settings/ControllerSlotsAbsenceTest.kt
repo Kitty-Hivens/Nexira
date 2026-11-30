@@ -35,11 +35,11 @@ import hivens.ui.settle
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.bgsettings.AppearanceThemeIsland
 import hivens.widget.api.CompositeWidgetRegistry
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
+import hivens.services.ContributedServices
+import hivens.services.HostApi
 import hivens.widget.api.KeyContribution
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry

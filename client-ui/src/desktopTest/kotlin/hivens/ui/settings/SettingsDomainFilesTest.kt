@@ -4,8 +4,8 @@ import hivens.core.data.NewerBuildData
 import hivens.core.data.ReadOnlyStore
 import hivens.i18n.I18nSettingsDomain
 import hivens.i18n.api.I18nSettings
-import hivens.widget.api.SettingsChange
-import hivens.widget.api.SettingsDomain
+import hivens.services.SettingsChange
+import hivens.services.SettingsDomain
 import hivens.launcher.SettingsService
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

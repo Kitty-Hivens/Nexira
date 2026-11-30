@@ -41,8 +41,8 @@ import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.moduleKeys
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.get
+import hivens.services.ContributedServices
+import hivens.services.get
 import hivens.accounts.api.ProviderView
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
@@ -66,7 +66,7 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers

@@ -12,10 +12,10 @@ import hivens.ui.widgets.modules.hostTakenWords
 import hivens.ui.widgets.modules.offerAsLauncher
 import hivens.widget.api.BringIn
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
-import hivens.widget.api.SettingsStores
+import hivens.services.ContributedServices
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
+import hivens.services.SettingsStores
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.TakenWords
 import hivens.widget.api.WidgetCommandRegistry

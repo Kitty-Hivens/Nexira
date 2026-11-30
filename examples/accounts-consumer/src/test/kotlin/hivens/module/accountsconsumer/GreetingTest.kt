@@ -7,10 +7,10 @@ import androidx.compose.ui.unit.Density
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.ContributedServices
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry

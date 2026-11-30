@@ -164,6 +164,7 @@ public final class hivens/themes/api/ThemesKeys {
 	public static final field SET_DARK_ID Ljava/lang/String;
 	public static final field SET_MODE_ID Ljava/lang/String;
 	public static final field SYSTEM_SCHEME_AVAILABLE_ID Ljava/lang/String;
+	public static final field TELL_WALLPAPER_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
 	public final fun getActive ()Lhivens/widget/model/SourceKey;
 	public final fun getChoose ()Lhivens/widget/model/CommandKey;
@@ -174,6 +175,7 @@ public final class hivens/themes/api/ThemesKeys {
 	public final fun getSetMode ()Lhivens/widget/model/CommandKey;
 	public final fun getSettings ()Lhivens/widget/model/SourceKey;
 	public final fun getSystemSchemeAvailable ()Lhivens/widget/model/SourceKey;
+	public final fun getTellWallpaper ()Lhivens/widget/model/CommandKey;
 	public final fun getUpdateSettings ()Lhivens/widget/model/CommandKey;
 }
 

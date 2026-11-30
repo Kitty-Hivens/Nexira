@@ -1,4 +1,4 @@
-package hivens.widget.api
+package hivens.services
 
 import hivens.widget.model.ScopeLevel
 import kotlin.reflect.KClass
@@ -7,7 +7,7 @@ import kotlin.reflect.KClass
  * The services one level of the scope tree carries, looked up by type. Read only.
  *
  * What a level shows the factories that make its sources and commands and the owner
- * that draws it, through [LevelContext.services]. The host implements it over
+ * that draws it, through `LevelContext.services`. The host implements it over
  * whatever keeps its services, so a module compiled against this API sees a service
  * by its type and nothing of how the host made it. Making and disposing them is the
  * host's side, [LevelServicesHost], which no module is handed.
@@ -17,7 +17,7 @@ import kotlin.reflect.KClass
  * the instance of the nearest level above that has one, and the app level has none
  * of its own. A service the host keeps for the whole app is seen from every level.
  *
- * Unlike [WidgetServiceRegistry], which holds what mounted widgets provide and
+ * Unlike `WidgetServiceRegistry`, which holds what mounted widgets provide and
  * changes as they come and go, this is the host's and is fixed for the level's life.
  */
 interface LevelServices {
@@ -49,13 +49,13 @@ interface LevelServices {
  * The host's side of a level's services: makes them for the levels below and
  * disposes them with the level.
  *
- * Handed to [WidgetScope.app] for the root of a tree. The level keeps it to itself
+ * Handed to `WidgetScope.app` for the root of a tree. The level keeps it to itself
  * and shows the factories and owners below it only the read only [services], so
  * nothing outside the host can close a level's services while the level lives or
  * make a child it would never close.
  *
- * [WidgetScope.child] asks the parent's handle for the child's with [child] and
- * closes it with the child level. The handle given to [WidgetScope.app] belongs to
+ * `WidgetScope.child` asks the parent's handle for the child's with [child] and
+ * closes it with the child level. The handle given to `WidgetScope.app` belongs to
  * whoever gave it, and the app level never closes it.
  */
 interface LevelServicesHost : AutoCloseable {

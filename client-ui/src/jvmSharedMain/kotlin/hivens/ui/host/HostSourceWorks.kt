@@ -4,7 +4,7 @@ import hivens.catalogue.SourceShelf
 import hivens.core.data.PackOrigin
 import hivens.launcher.sources.SourcePackWork
 import hivens.widget.api.WidgetScope
-import hivens.widget.api.find
+import hivens.services.find
 
 /**
  * What the engine does to a pack, by the source the pack came from, as the catalogue opened

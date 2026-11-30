@@ -6,7 +6,7 @@ import hivens.look.cursor.api.CursorAnswers
 import hivens.look.cursor.api.CursorApi
 import hivens.look.manager.api.LookContext
 import hivens.widget.api.BootContext
-import hivens.widget.api.LevelServices
+import hivens.services.LevelServices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

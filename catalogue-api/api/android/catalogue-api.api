@@ -1104,7 +1104,7 @@ public abstract interface class hivens/catalogue/api/PackSourceContribution : hi
 	public fun getIcon ()Lhivens/catalogue/api/SourceIcon;
 	public fun getPackType ()Ljava/lang/String;
 	public fun getPaged ()Z
-	public abstract fun open (Lhivens/widget/api/LevelServices;)Lhivens/catalogue/api/PackListing;
+	public abstract fun open (Lhivens/services/LevelServices;)Lhivens/catalogue/api/PackListing;
 }
 
 public final class hivens/catalogue/api/PackSourceContribution$DefaultImpls {
@@ -1382,7 +1382,7 @@ public final class hivens/catalogue/api/ProjectPageView {
 
 public abstract interface class hivens/catalogue/api/ProjectSearchContribution : hivens/widget/api/ModuleContribution {
 	public abstract fun getTypes ()Ljava/util/Set;
-	public abstract fun open (Lhivens/widget/api/LevelServices;)Lhivens/catalogue/api/ProjectSearcher;
+	public abstract fun open (Lhivens/services/LevelServices;)Lhivens/catalogue/api/ProjectSearcher;
 }
 
 public final class hivens/catalogue/api/ProjectSearchContribution$DefaultImpls {

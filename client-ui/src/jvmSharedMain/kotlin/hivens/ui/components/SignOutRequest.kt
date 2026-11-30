@@ -12,7 +12,7 @@ import hivens.ui.host.launcherServices
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.puppet.PuppetClick
 import hivens.widget.api.LocalScope
-import hivens.widget.api.find
+import hivens.services.find
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull

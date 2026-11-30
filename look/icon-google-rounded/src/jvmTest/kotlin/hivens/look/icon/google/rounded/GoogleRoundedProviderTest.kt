@@ -23,8 +23,8 @@ import hivens.look.icon.api.drawIcon
 import hivens.look.manager.api.LookContext
 import hivens.widget.api.BootContext
 import hivens.widget.api.BootFiles
-import hivens.widget.api.LevelServices
-import hivens.widget.api.SettingsDomain
+import hivens.services.LevelServices
+import hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap

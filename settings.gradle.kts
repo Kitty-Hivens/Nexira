@@ -138,6 +138,9 @@ include(":client-i18n")
 // its own.
 include(":client-render3d")
 include(":widget-model")
+// The kernel's services: what a level carries, who declared it and who sees it. No
+// Compose, so the engine declares its services through it as every module does.
+include(":services")
 include(":widget-api")
 include(":widget-processor")
 // Not part of the launcher. A worked example of a widget module: it builds to an

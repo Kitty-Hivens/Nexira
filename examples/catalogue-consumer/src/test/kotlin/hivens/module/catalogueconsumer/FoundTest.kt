@@ -8,10 +8,10 @@ import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.ProjectHit
 import hivens.catalogue.api.SearchResults
 import hivens.catalogue.api.SearchStatus
-import hivens.widget.api.ContributedServices
-import hivens.widget.api.HostApi
-import hivens.widget.api.LevelServices
-import hivens.widget.api.LevelServicesHost
+import hivens.services.ContributedServices
+import hivens.services.HostApi
+import hivens.services.LevelServices
+import hivens.services.LevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
