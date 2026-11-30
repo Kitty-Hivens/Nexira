@@ -34,6 +34,7 @@ import hivens.source.modrinth.ModrinthSourceModule
 import hivens.themes.ThemesModule
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.InterfaceDocument
+import hivens.widget.api.ModuleList
 import hivens.widget.api.ModuleContribution
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ModuleGraph
@@ -75,8 +76,8 @@ fun offeredContributionKinds(modules: List<CompiledModule> = CompiledModules): L
 fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, ApiVersion> =
     modules.fold(KernelApis) { all, module -> all + offersOf(module) }
 
-/** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document. */
-private val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION)
+/** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document or the module list. */
+internal val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION, ModuleList.API to ModuleList.VERSION)
 
 /** [modules] by what they require of each other. */
 fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =

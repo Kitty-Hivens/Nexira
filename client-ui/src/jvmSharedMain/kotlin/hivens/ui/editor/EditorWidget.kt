@@ -98,9 +98,9 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
 import hivens.ui.widgets.HiddenWidget
-import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.LocalDocument
+import hivens.widget.api.ModuleList
 import hivens.widget.api.PublishCommand
 import hivens.widget.api.Arrangement
 import hivens.widget.api.CompositionKeys
@@ -160,7 +160,7 @@ fun EditorWidget() {
     val screen = rememberScopedSource(PagesKeys.Shown).valueOrNull()?.screen
     val editor: DocumentEditor = koinInject()
     val store: InterfaceDocument = koinInject()
-    val widgetModules: WidgetModules = koinInject()
+    val widgetModules: ModuleList = koinInject()
     val document by store.document.collectAsState()
     val s = nexiraStrings()
 

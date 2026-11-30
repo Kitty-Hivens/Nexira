@@ -1,5 +1,6 @@
 package hivens.ui.widgets.modules
 
+import hivens.widget.api.ModuleEntry
 import hivens.i18n.I18nEngine
 import hivens.i18n.wordsOf
 import hivens.test.stopThenDelete
@@ -83,7 +84,7 @@ class WidgetModulesTest {
         val m = modules()
         assertTrue(m.registry[fixtureKind] != null)
         assertTrue(m.registry.all().keys.containsAll(GeneratedWidgetRegistry.all().keys))
-        assertTrue(m.state.value.entries.single() is WidgetModules.Entry.Loaded)
+        assertTrue(m.state.value.entries.single() is ModuleEntry.Loaded)
     }
 
     @Test
@@ -102,7 +103,7 @@ class WidgetModulesTest {
         m.setEnabled("fixture", false)
         assertNull(m.registry[fixtureKind])
         assertTrue(fixtureKind in m.knownKinds(), "its kinds stay known while it is off")
-        assertTrue(m.state.value.entries.single() is WidgetModules.Entry.Off)
+        assertTrue(m.state.value.entries.single() is ModuleEntry.Off)
 
         m.setEnabled("fixture", true)
         assertTrue(m.registry[fixtureKind] != null)
@@ -122,7 +123,7 @@ class WidgetModulesTest {
         Files.delete(folder.resolve("fixture.jar"))
         m.reload()
         assertNull(m.registry[fixtureKind])
-        assertEquals(WidgetModules.Entry.Gone("fixture"), m.state.value.entries.single())
+        assertEquals(ModuleEntry.Gone("fixture"), m.state.value.entries.single())
         assertTrue(fixtureKind in m.knownKinds())
 
         m.forget("fixture")
@@ -139,7 +140,7 @@ class WidgetModulesTest {
         val words = modules().state.value.words.getValue(effect.moduleId)
         val english = I18nEngine(null, "en").apply { contribute(effect.moduleId, words.wordsOf(effect.moduleId)) }
         assertEquals("Fixture Effect", english.strings(effect.moduleId).text(effect.item.label))
-        assertEquals(3, (modules().state.value.entries.single() as WidgetModules.Entry.Loaded).contributions, "the fixture carries an effect, a theme and its keys")
+        assertEquals(3, (modules().state.value.entries.single() as ModuleEntry.Loaded).contributions, "the fixture carries an effect, a theme and its keys")
     }
 
     @Test
@@ -190,7 +191,7 @@ class WidgetModulesTest {
         m.switchOffAfterCrash("fixture", failure)
 
         assertNull(m.registry[fixtureKind], "switched off")
-        val off = m.state.value.entries.single() as WidgetModules.Entry.Off
+        val off = m.state.value.entries.single() as ModuleEntry.Off
         assertTrue(off.crash!!.isNotBlank(), "and the list says it crashed")
         assertEquals("Fixture Module", m.crashNotice.value?.name)
         m.consumeCrashNotice()
@@ -225,28 +226,28 @@ class WidgetModulesTest {
         }
     }
 
-    private inline fun <reified T : WidgetModules.Entry> WidgetModules.lines(): List<T> = state.value.entries.filterIsInstance<T>()
+    private inline fun <reified T : ModuleEntry> WidgetModules.lines(): List<T> = state.value.entries.filterIsInstance<T>()
 
     @Test
     fun `a module waits for one that is not there, is not taken for gone, and keeps its widgets`() {
         installAs("base")
         installAs("app", requires = "base=1.0")
         val m = modules()
-        assertEquals(listOf("base", "app"), m.lines<WidgetModules.Entry.Loaded>().map { it.id })
+        assertEquals(listOf("base", "app"), m.lines<ModuleEntry.Loaded>().map { it.id })
 
         Files.delete(folder.resolve("base.jar"))
         m.reload()
 
-        val waiting = m.lines<WidgetModules.Entry.Waiting>().single()
+        val waiting = m.lines<ModuleEntry.Waiting>().single()
         assertEquals("app" to "Module app", waiting.id to waiting.name)
         assertEquals(listOf<ModuleWait>(ModuleWait.Missing("base", ApiVersion(1, 0))), waiting.reasons)
-        assertEquals(listOf("base"), m.lines<WidgetModules.Entry.Gone>().map { it.id })
+        assertEquals(listOf("base"), m.lines<ModuleEntry.Gone>().map { it.id })
         assertNull(m.registry[fixtureKind])
         assertTrue(fixtureKind in m.knownKinds())
 
         installAs("base")
         m.reload()
-        assertEquals(listOf("base", "app"), m.lines<WidgetModules.Entry.Loaded>().map { it.id }, "it comes back by itself")
+        assertEquals(listOf("base", "app"), m.lines<ModuleEntry.Loaded>().map { it.id }, "it comes back by itself")
     }
 
     @Test
@@ -255,19 +256,19 @@ class WidgetModulesTest {
         installAs("mid", requires = "base=1.0")
         installAs("top", requires = "mid=1.0")
         val m = modules()
-        assertEquals(listOf("Module mid", "Module top"), m.lines<WidgetModules.Entry.Loaded>().single { it.id == "base" }.stops)
-        assertEquals(emptyList(), m.lines<WidgetModules.Entry.Loaded>().single { it.id == "top" }.stops)
+        assertEquals(listOf("Module mid", "Module top"), m.lines<ModuleEntry.Loaded>().single { it.id == "base" }.stops)
+        assertEquals(emptyList(), m.lines<ModuleEntry.Loaded>().single { it.id == "top" }.stops)
 
         m.setEnabled("base", false)
 
-        assertEquals(emptyList(), m.lines<WidgetModules.Entry.Loaded>())
-        val reasons = m.lines<WidgetModules.Entry.Waiting>().associate { it.id to it.reasons }
+        assertEquals(emptyList(), m.lines<ModuleEntry.Loaded>())
+        val reasons = m.lines<ModuleEntry.Waiting>().associate { it.id to it.reasons }
         assertEquals(listOf<ModuleWait>(ModuleWait.Off("base", "base")), reasons["mid"])
         assertEquals(listOf<ModuleWait>(ModuleWait.Stopped("mid", "mid")), reasons["top"])
         assertEquals("Module base", m.state.value.nameOf("base"), "the reason names it as the list does")
 
         m.setEnabled("base", true)
-        assertEquals(listOf("base", "mid", "top"), m.lines<WidgetModules.Entry.Loaded>().map { it.id })
+        assertEquals(listOf("base", "mid", "top"), m.lines<ModuleEntry.Loaded>().map { it.id })
     }
 
     @Test
@@ -278,8 +279,8 @@ class WidgetModulesTest {
 
         m.switchOffAfterCrash("base", IllegalStateException("broke"))
 
-        assertEquals("broke", m.lines<WidgetModules.Entry.Off>().single().crash)
-        assertEquals(listOf<ModuleWait>(ModuleWait.Off("base", "base")), m.lines<WidgetModules.Entry.Waiting>().single().reasons)
+        assertEquals("broke", m.lines<ModuleEntry.Off>().single().crash)
+        assertEquals(listOf<ModuleWait>(ModuleWait.Off("base", "base")), m.lines<ModuleEntry.Waiting>().single().reasons)
         assertEquals("Module base", m.crashNotice.value?.name)
     }
 
@@ -288,8 +289,8 @@ class WidgetModulesTest {
         installAs("app", requires = "base=1.0")
         val m = modules()
         m.setEnabled("app", false)
-        assertEquals(listOf("app"), m.lines<WidgetModules.Entry.Off>().map { it.id })
-        assertEquals(emptyList(), m.lines<WidgetModules.Entry.Waiting>())
+        assertEquals(listOf("app"), m.lines<ModuleEntry.Off>().map { it.id })
+        assertEquals(emptyList(), m.lines<ModuleEntry.Waiting>())
     }
 
     @Test

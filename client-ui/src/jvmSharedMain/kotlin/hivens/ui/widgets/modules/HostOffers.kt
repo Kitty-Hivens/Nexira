@@ -41,6 +41,7 @@ import hivens.widget.model.ApiVersion
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.HostFiles
 import hivens.widget.api.InterfaceDocument
+import hivens.widget.api.ModuleList
 import hivens.widget.api.TakenContributions
 import hivens.widget.api.WidgetStates
 import hivens.ui.host.HandedOver
@@ -59,13 +60,13 @@ internal val HostApiVersion: ApiVersion = ApiVersion(1, 0)
 
 /** The version each API the host offers under is at: the launcher's own at [HostApiVersion], the kernel's at its own. */
 internal val HostApiVersions: Map<String, ApiVersion>
-    get() = HostApiOffers.keys.associateWith { api -> if (api == InterfaceDocument.API) InterfaceDocument.VERSION else HostApiVersion }
+    get() = HostApiOffers.keys.associateWith { api -> KernelApis[api] ?: HostApiVersion }
 
 /**
  * What of its own the host offers under each of its APIs ([HostApis]), to the modules that declare they depend on it:
  * the engine's services the modules build packs, installs and sources on, the sign-in machinery with the credentials
- * it keeps, and the kernel's document with its widgets' state, which a module that arranges the interface reads and
- * changes.
+ * it keeps, the kernel's document with its widgets' state, which a module that arranges the interface reads and
+ * changes, and the kernel's module list, which a module that lets the person manage the modules shows and switches.
  */
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
     HostApis.ENGINE to listOf(
@@ -105,6 +106,7 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         TwoFactorLaunchGate::class,
     ),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
+    ModuleList.API to listOf(ModuleList::class),
 )
 
 /** Offers [everyone] of the host's own to every module, and [underApis] to the modules depending on each API, through [services]. */

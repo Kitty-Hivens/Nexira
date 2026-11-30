@@ -11,6 +11,7 @@ import hivens.themes.api.ThemesApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.api.ModuleContribution
+import hivens.widget.api.ModuleList
 import hivens.widget.api.WidgetStates
 import hivens.widget.model.ApiVersion
 import java.lang.classfile.ClassFile
@@ -111,8 +112,17 @@ class ModuleRequirementsTest {
             override val provides = mapOf("test.base.api" to ApiVersion(2, 0))
             override val contributions: List<ModuleContribution> = emptyList()
         }
-        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - InterfaceDocument.API)
+        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - KernelApis.keys)
         assertEquals(emptySet(), offeredApiPackages(listOf(module)).getValue("test.base"), "a module offered by its id shares no classes for it")
+    }
+
+    @Test
+    fun `a jar may require the kernel's module list, whose classes it sees already, and the host offers it`() {
+        assertEquals(ModuleList.VERSION, offeredApis(emptyList())[ModuleList.API])
+        assertEquals(emptySet(), offeredApiPackages(emptyList()).getValue(ModuleList.API))
+        assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(ModuleList.API))
+        assertEquals(ModuleList.VERSION, moduleGraph(emptyList()).versionOf(ModuleList.API))
+        assertEquals(listOf(ModuleList::class), HostApiOffers[ModuleList.API])
     }
 
     @Test

@@ -31,7 +31,9 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
-import hivens.ui.widgets.modules.WidgetModules
+import hivens.widget.api.ModuleEntry
+import hivens.widget.api.ModuleList
+import hivens.widget.api.nameOf
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.ModuleWait
@@ -52,12 +54,12 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun WidgetModulesPanel(
     visible: Boolean,
-    modules: WidgetModules,
+    modules: ModuleList,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val s = nexiraStrings()
-    val state by modules.state.collectAsState()
+    val entries by modules.entries.collectAsState()
     val scope = rememberCoroutineScope()
     val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     // Off the UI thread: a scan opens and copies jars.
@@ -65,14 +67,14 @@ internal fun WidgetModulesPanel(
         scope.launch { withContext(Dispatchers.IO) { work() } }
     }
     EditorSidePanel(visible = visible, title = s.text("modulesTitle"), icon = NxIcon.Folder, onDismiss = onDismiss, modifier = modifier) {
-        if (state.entries.isEmpty()) {
+        if (entries.isEmpty()) {
             NxText(s.text("modulesEmpty"), style = NxType.bodySmall, color = NxInk.quiet)
         }
-        state.entries.forEach { entry ->
+        entries.forEach { entry ->
             NxSurface(SurfaceKind.Field, Modifier.fillMaxWidth(), shape = NxShapes.card) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     when (entry) {
-                        is WidgetModules.Entry.Loaded -> {
+                        is ModuleEntry.Loaded -> {
                             ModuleHeader(entry.name, on = true) { inBackground { modules.setEnabled(entry.id, false) } }
                             PuppetToggle("modules.${entry.id}", true) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             Detail(s.text("moduleWidgets", entry.kinds))
@@ -80,19 +82,19 @@ internal fun WidgetModulesPanel(
                             if (entry.stops.isNotEmpty()) Detail(s.text("moduleStops", entry.stops.joinToString(", ")))
                             Detail(entry.file.fileName.toString())
                         }
-                        is WidgetModules.Entry.Waiting -> {
+                        is ModuleEntry.Waiting -> {
                             ModuleHeader(entry.name, on = true) { inBackground { modules.setEnabled(entry.id, false) } }
                             PuppetToggle("modules.${entry.id}", true) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             entry.reasons.forEach { reason ->
                                 NxText(
-                                    words(s, reason, state::nameOf),
+                                    words(s, reason, entries::nameOf),
                                     style = NxType.bodySmall,
                                     color = NxColor.status(Status.Warning),
                                 )
                             }
                             entry.reasons.filterIsInstance<ModuleWait.Off>().map { it.module }.distinct().forEach { id ->
                                 NxButton(
-                                    label   = s.text("moduleSwitchOn", state.nameOf(id)),
+                                    label   = s.text("moduleSwitchOn", entries.nameOf(id)),
                                     onClick = { inBackground { modules.setEnabled(id, true) } },
                                     style   = NxButtonStyle.Secondary,
                                     compact = true,
@@ -100,7 +102,7 @@ internal fun WidgetModulesPanel(
                                 PuppetClick("modules.switchOn.$id") { inBackground { modules.setEnabled(id, true) } }
                             }
                         }
-                        is WidgetModules.Entry.Off -> {
+                        is ModuleEntry.Off -> {
                             ModuleHeader(entry.name, on = false) { inBackground { modules.setEnabled(entry.id, true) } }
                             PuppetToggle("modules.${entry.id}", false) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             if (entry.crash != null) {
@@ -113,7 +115,7 @@ internal fun WidgetModulesPanel(
                                 Detail(s.text("moduleOff"))
                             }
                         }
-                        is WidgetModules.Entry.Refused -> {
+                        is ModuleEntry.Refused -> {
                             NxText(entry.file.fileName.toString(), color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             NxText(
                                 s.text("moduleRefused", entry.reason),
@@ -121,7 +123,7 @@ internal fun WidgetModulesPanel(
                                 color = NxColor.status(Status.Error),
                             )
                         }
-                        is WidgetModules.Entry.Gone -> {
+                        is ModuleEntry.Gone -> {
                             NxText(entry.id, color = NxInk.main, fontWeight = FontWeight.SemiBold)
                             Detail(s.text("moduleGone"))
                             NxButton(

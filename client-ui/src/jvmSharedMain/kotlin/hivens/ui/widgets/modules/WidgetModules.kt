@@ -8,6 +8,9 @@ import hivens.widget.api.ModuleSetting
 import hivens.widget.api.ModuleStrings
 import hivens.widget.api.ParticleContribution
 import hivens.widget.api.ModuleContribution
+import hivens.widget.api.ModuleEntry
+import hivens.widget.api.ModuleList
+import hivens.widget.api.nameOf
 import hivens.widget.api.ScreenEffect
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.api.WidgetRegistry
@@ -17,8 +20,11 @@ import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -64,7 +70,7 @@ class WidgetModules(
     private val scope: CoroutineScope,
     private val host: WidgetModuleHost,
     private val compiled: List<CompiledModule> = emptyList(),
-) {
+) : ModuleList {
     private val log = LoggerFactory.getLogger("Widgets")
     private val lock = Any()
 
@@ -83,39 +89,10 @@ class WidgetModules(
         val settings: Map<String, Map<String, String>> = emptyMap(),
     )
 
-    /** One line of the module list. */
-    sealed interface Entry {
-        /** Loaded and in the registry. */
-        data class Loaded(
-            val id: String,
-            val name: String,
-            val file: Path,
-            val kinds: Int,
-            val contributions: Int = 0,
-            /** The names of the modules that stop when this one is switched off, since they require it. */
-            val stops: List<String> = emptyList(),
-        ) : Entry
-
-        /**
-         * On, and waiting for what it requires, with every reason. Its widgets are kept, as those of a
-         * module that is off are.
-         */
-        data class Waiting(val id: String, val name: String, val file: Path, val reasons: List<ModuleWait>) : Entry
-
-        /** Switched off. [crash] is the failure that switched it off, null when a person did. */
-        data class Off(val id: String, val name: String, val file: Path, val crash: String?) : Entry
-
-        /** A jar in the folder that is not a module this launcher can load, and why. */
-        data class Refused(val file: Path, val reason: String) : Entry
-
-        /** Remembered, with no jar in the folder any more. Its widgets are kept until it is forgotten. */
-        data class Gone(val id: String) : Entry
-    }
-
     /** The registry and the list, together, so a reader never sees one without the other. */
     data class Snapshot(
         val registry: WidgetRegistry,
-        val entries: List<Entry>,
+        val entries: List<ModuleEntry>,
         val contributions: List<Contributed<ModuleContribution>> = emptyList(),
         /** The module each widget kind a module brought comes from, by kind: the namespace its names are looked up in. */
         val widgetModules: Map<WidgetKind, String> = emptyMap(),
@@ -129,14 +106,7 @@ class WidgetModules(
         val graph: ModuleGraph = ModuleGraph.EMPTY,
     ) {
         /** What the person knows the module [id] by, its id where the list has no line for it. */
-        fun nameOf(id: String): String = entries.firstNotNullOfOrNull { entry ->
-            when (entry) {
-                is Entry.Loaded -> entry.name.takeIf { entry.id == id }
-                is Entry.Waiting -> entry.name.takeIf { entry.id == id }
-                is Entry.Off -> entry.name.takeIf { entry.id == id }
-                is Entry.Refused, is Entry.Gone -> null
-            }
-        } ?: id
+        fun nameOf(id: String): String = entries.nameOf(id)
 
         /** The contributions of one kind, in the order the modules load. */
         inline fun <reified T : ModuleContribution> of(): List<Contributed<T>> =
@@ -164,6 +134,8 @@ class WidgetModules(
     private val _settings = MutableStateFlow(saved.settings)
 
     val state: StateFlow<Snapshot> = _state.asStateFlow()
+
+    override val entries: StateFlow<List<ModuleEntry>> = _state.map { it.entries }.stateIn(scope, SharingStarted.Eagerly, _state.value.entries)
 
     /** What is set for each screen effect, by [Contributed.scope]. Read in the composition, so a change is drawn at once. */
     val settings: StateFlow<Map<String, Map<String, String>>> = _settings.asStateFlow()
@@ -193,7 +165,7 @@ class WidgetModules(
      * at once: the composition is still drawing their widgets until it has read the
      * new registry, and code it has not loaded yet would have nowhere to come from.
      */
-    fun reload() {
+    override fun reload() {
         synchronized(lock) {
             val scan = host.scan(saved.disabled.keys)
             val known = saved.known + scan.loaded.associate { m -> m.id to m.registry.all().keys.map { it.value }.sorted() }
@@ -209,7 +181,7 @@ class WidgetModules(
     }
 
     /** Switches a module on or off, and reads the folder again so it takes effect. */
-    fun setEnabled(id: String, enabled: Boolean) {
+    override fun setEnabled(id: String, enabled: Boolean) {
         synchronized(lock) {
             saved = saved.copy(disabled = if (enabled) saved.disabled - id else saved.disabled + (id to ""))
             write()
@@ -230,7 +202,7 @@ class WidgetModules(
      * Forgets a module whose jar is gone, its line in the list and its settings. Its
      * widgets stay in the document until somebody removes them.
      */
-    fun forget(id: String) {
+    override fun forget(id: String) {
         synchronized(lock) {
             saved = saved.copy(
                 known = saved.known - id,
@@ -243,8 +215,7 @@ class WidgetModules(
         reload()
     }
 
-    /** The folder the modules are read from. */
-    val folder: Path get() = directory
+    override val folder: Path get() = directory
 
     /** Every widget kind a remembered module brings, loaded or not. */
     fun knownKinds(): Set<WidgetKind> =
@@ -303,12 +274,12 @@ class WidgetModules(
         val entries = buildList {
             scan.loaded.forEach { module ->
                 val stops = scan.graph.dependantsOf(module.id).mapNotNull(names::get)
-                add(Entry.Loaded(module.id, module.name, module.file, module.registry.all().size, module.contributions.size, stops))
+                add(ModuleEntry.Loaded(module.id, module.name, module.file, module.registry.all().size, module.contributions.size, stops))
             }
-            scan.waiting.forEach { add(Entry.Waiting(it.id, it.name, it.file, it.reasons)) }
-            scan.disabled.forEach { add(Entry.Off(it.id, it.name, it.file, saved.disabled[it.id]?.takeIf { s -> s.isNotBlank() })) }
-            scan.rejected.forEach { add(Entry.Refused(it.file, it.reason)) }
-            (saved.known.keys + saved.disabled.keys).filter { it !in present }.sorted().forEach { add(Entry.Gone(it)) }
+            scan.waiting.forEach { add(ModuleEntry.Waiting(it.id, it.name, it.file, it.reasons)) }
+            scan.disabled.forEach { add(ModuleEntry.Off(it.id, it.name, it.file, saved.disabled[it.id]?.takeIf { s -> s.isNotBlank() })) }
+            scan.rejected.forEach { add(ModuleEntry.Refused(it.file, it.reason)) }
+            (saved.known.keys + saved.disabled.keys).filter { it !in present }.sorted().forEach { add(ModuleEntry.Gone(it)) }
         }
         // A kind a jar shadows is drawn by the compiled module that holds it, so it is named by that module too.
         val widgetModules = scan.loaded.flatMap { module ->
