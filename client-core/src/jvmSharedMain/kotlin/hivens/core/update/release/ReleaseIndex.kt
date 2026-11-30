@@ -79,6 +79,9 @@ data class LayerPatch(
     val sha256: String,
 )
 
+/** This index as the bytes a release publishes and signs, for the release build and for tests. */
+fun ReleaseIndex.encode(): ByteArray = ReleaseIndex.json.encodeToString(ReleaseIndex.serializer(), this).encodeToByteArray()
+
 /** Why a [ReleaseIndex] cannot be used as it is, or null where it can. */
 fun ReleaseIndex.fault(): String? {
     if (schema > ReleaseIndex.SCHEMA) return "the index is of schema $schema, newer than ${ReleaseIndex.SCHEMA}"
