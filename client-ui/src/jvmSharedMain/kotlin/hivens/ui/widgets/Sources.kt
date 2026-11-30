@@ -1,6 +1,9 @@
 package hivens.ui.widgets
 
+import hivens.ui.activity.Selection
+import hivens.ui.notifications.SessionRegistry
 import hivens.core.activity.Activity
+import hivens.core.data.LauncherUpdate
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.notifications.PersistedNotification
 import hivens.ui.widgets.about.SystemFacts
@@ -40,6 +43,15 @@ object Sources {
      */
     val Activity = SourceKey<List<Activity>>("activity")
     val Notifications = SourceKey<List<PersistedNotification>>("notifications.archive")
+
+    /** A newer build of the launcher the host found, or null where there is none or the host replaces no launcher. */
+    val NewerLauncher = SourceKey<LauncherUpdate?>("update.available")
+
+    /** What the view shown has selected, which the activity surface shows while there is one. */
+    val Selection = SourceKey<Selection?>("activity.selection")
+
+    /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
+    val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")
     // "Do not disturb" live state -- the notification-history widget reflects it
     // on its mute toggle; NotificationStack reads the same flow to gate popups.
     val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")

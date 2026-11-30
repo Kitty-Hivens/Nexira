@@ -1,5 +1,6 @@
 package hivens.ui.widgets.library
 
+import hivens.ui.widgets.Commands
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -21,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import hivens.launcher.platform.PlatformPaths
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
 import hivens.ui.i18n.nexiraStrings
@@ -32,7 +32,6 @@ import hivens.ui.screens.library.PackCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import androidx.compose.foundation.layout.padding
-import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -41,9 +40,7 @@ import hivens.widget.model.PropLabel
 import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
-import java.nio.file.Path
 import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.pages.api.PagesKeys
 
@@ -77,9 +74,8 @@ fun LibraryBody(instance: WidgetInstance) {
     // Runs on the app's level, not this composition: leaving the Library mid-delete
     // cancelled it halfway through the tree.
     val deletePack = rememberScopedCommand(PackKeys.DeletePack) ?: return
-    val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
+    val openFolder = rememberScopedCommand(Commands.OpenPackFolder)
     val s = nexiraStrings()
-    val paths: PlatformPaths = koinInject()
     var pendingDelete by remember { mutableStateOf<PackView?>(null) }
 
     if (instances.isEmpty()) {
@@ -92,7 +88,7 @@ fun LibraryBody(instance: WidgetInstance) {
         LibraryList(
             instances    = instances,
             onOpenDetail = { show(LauncherScreens.pack(it.id)) },
-            onOpenFolder = { openFolder?.invoke(instanceDirOf(paths, it).toString()) },
+            onOpenFolder = { openFolder?.invoke(it.folder) },
             onDelete     = { pendingDelete = it },
         )
     }
@@ -112,9 +108,6 @@ fun LibraryBody(instance: WidgetInstance) {
         )
     }
 }
-
-private fun instanceDirOf(paths: PlatformPaths, instance: PackView): Path =
-    paths.dataDir.resolve("instances").resolve(instance.folder)
 
 @Composable
 private fun LibraryList(

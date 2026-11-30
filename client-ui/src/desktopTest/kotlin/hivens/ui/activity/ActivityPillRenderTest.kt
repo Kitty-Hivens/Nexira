@@ -1,5 +1,6 @@
 package hivens.ui.activity
 
+import hivens.ui.widgets.ActivityRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,9 +143,9 @@ class ActivityPillRenderTest {
 
     @Composable
     private fun Sheet(props: PillProps) {
-        val commands: ActivityCommands? = null // static sheet: nothing to click
-        Box { Pill(running, listOf(running, failed, sync, repair), {}, props, commands, NexiraStrings.shipped("en"), 720.dp) }
-        Box { Pill(failed, listOf(failed), {}, props, commands, NexiraStrings.shipped("en"), 720.dp) }
+        val nothing: (ActivityRequest) -> Unit = {} // static sheet: nothing to click
+        Box { Pill(running, listOf(running, failed, sync, repair), {}, props, nothing, NexiraStrings.shipped("en"), 720.dp) }
+        Box { Pill(failed, listOf(failed), {}, props, nothing, NexiraStrings.shipped("en"), 720.dp) }
         // Selection holds the body while the launcher's own work stays at the lead.
         Box { SelectionPill(selection, running, props, NexiraStrings.shipped("en"), 720.dp) }
     }
@@ -179,7 +180,7 @@ class ActivityPillRenderTest {
                 "install:A", ActivityKind.Install, "A", ActivityPhase.Running(done, 100),
             )
             val bmp = render(true, "measure-$done") {
-                Box { Pill(one, listOf(one), {}, PillProps(), null, NexiraStrings.shipped("en"), 720.dp) }
+                Box { Pill(one, listOf(one), {}, PillProps(), {}, NexiraStrings.shipped("en"), 720.dp) }
             }
             var hits = 0
             // Whole frame: at a low value the arc sits on the pill's lower edge,

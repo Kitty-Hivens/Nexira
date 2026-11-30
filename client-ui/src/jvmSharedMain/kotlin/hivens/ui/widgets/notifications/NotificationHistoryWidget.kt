@@ -73,7 +73,6 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 
 @Serializable
@@ -127,7 +126,7 @@ fun NotificationHistoryWidget(instance: WidgetInstance) {
     // same flow to gate popups.
     val doNotDisturb by rememberSource(Sources.DoNotDisturb)
     val setDoNotDisturb = rememberCommand(Commands.SetDoNotDisturb)
-    val store: NotificationArchiveStore = koinInject()
+    val dismiss = rememberCommand(Commands.DismissNotifications)
     var expanded by remember { mutableStateOf(false) }
     val groups = remember(log) { groupHistory(log) }
     val outline = NxInk.line
@@ -150,7 +149,7 @@ fun NotificationHistoryWidget(instance: WidgetInstance) {
     // user is not left staring at an open, empty drawer.
     val onDismissGroup: (HistoryGroup) -> Unit = { group ->
         if (groups.size <= 1) expanded = false
-        store.remove { it in group.members }
+        dismiss(group.members.toSet())
     }
 
     Column(

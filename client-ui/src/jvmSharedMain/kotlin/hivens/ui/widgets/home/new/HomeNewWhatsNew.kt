@@ -1,12 +1,15 @@
 package hivens.ui.widgets.home.new
 
+import hivens.widget.api.rememberAction
+import hivens.widget.api.rememberSource
+import hivens.ui.widgets.Commands
+import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,7 +19,6 @@ import hivens.config.Branding
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
-import hivens.ui.components.LauncherUpdateState
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -29,7 +31,6 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
-import org.koin.compose.koinInject
 import hivens.pages.api.PagesKeys
 
 // What moved since you last looked: a new launcher build, and the packs that have a
@@ -55,8 +56,8 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val s = nexiraStrings()
-    val updateState: LauncherUpdateState = koinInject()
-    val launcher by updateState.available.collectAsState()
+    val launcher by rememberSource(Sources.NewerLauncher)
+    val showUpdate = rememberAction(Commands.ShowLauncherUpdate)
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
 
     val packNews = remember(packs, statuses) { packNews(packs, statuses) }
@@ -76,7 +77,7 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
                 subtitle = s.text("homeWhatsNewLauncherHint"),
                 icon     = NxIcon.FiberNew,
                 iconTint = NxColor.lead(),
-                onClick  = { updateState.requestDetails() },
+                onClick  = showUpdate,
                 trailing = { Symbol(NxIcon.ChevronRight, null, tint = NxInk.quiet) },
             )
         }

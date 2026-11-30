@@ -82,6 +82,7 @@ import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
+import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.Sources
@@ -479,6 +480,7 @@ fun uiCoreModule(
             // hosts can do is added by the host.
             commands = uiCommandRegistry(
                 clearNotifications = { archive.clear() },
+                dismissNotifications = { dismissed -> archive.remove { it in dismissed } },
                 setDoNotDisturb    = { center.setDoNotDisturb(it) },
                 updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
@@ -778,6 +780,9 @@ internal fun uiDataRegistry(
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
     // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
     // gallery draws one on a player that is idle and does nothing.
+    registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
+    registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
+    registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above.
@@ -804,12 +809,15 @@ internal fun uiCommandRegistry(
     clearNotifications: () -> Unit,
     setDoNotDisturb: (Boolean) -> Unit,
     updateBackground: (BackgroundSettings.() -> BackgroundSettings) -> Unit,
+    /** What takes the entries named out of the notification history. */
+    dismissNotifications: (Set<PersistedNotification>) -> Unit = {},
     /** Where a link that passed the gate goes, the system's browser. */
     browse: (String) -> Unit = SystemActions::openUrl,
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
 ): WidgetCommandRegistry = WidgetCommandRegistry().apply {
     register(Commands.ClearNotifications, command { clearNotifications() })
+    register(Commands.DismissNotifications, command(dismissNotifications))
     register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
     register(Commands.UpdateBackground, command(updateBackground))
     // What the system the launcher runs on does for any widget.
@@ -823,6 +831,15 @@ internal fun uiCommandRegistry(
         val console = LauncherConfigs.ConsoleComposition
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
+    registerFactory(Commands.PerformActivity) { app ->
+        val activities = app.hostServices.get<ActivityCommands>()
+        command { request: ActivityRequest -> activities.perform(request.activity, request.action) }
+    }
+    registerFactory(Commands.OpenPackFolder) { app ->
+        val instances = app.hostServices.get<PlatformPaths>().dataDir.resolve("instances")
+        command { folder: String -> SystemActions.openFolder(instances.resolve(folder).toString()) }
+    }
+    registerFactory(Commands.ShowLauncherUpdate) { app -> command { app.hostServices.get<LauncherUpdateState>().requestDetails() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     // What the About page provides for its update panel.

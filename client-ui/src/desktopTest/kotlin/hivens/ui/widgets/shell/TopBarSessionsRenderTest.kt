@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -12,19 +13,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.notifications.SessionRegistry
 import hivens.ui.settle
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxThemed
+import hivens.ui.widgets.Sources
+import hivens.widget.api.LocalWidgetDataRegistry
+import hivens.widget.api.WidgetDataRegistry
+import hivens.widget.api.flowSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.jetbrains.skia.EncodedImageFormat
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.io.File
 import java.time.Instant
 import kotlin.test.AfterTest
@@ -39,11 +40,9 @@ import kotlin.test.assertTrue
 class TopBarSessionsRenderTest {
 
     private val scope = CoroutineScope(SupervisorJob())
-    private var koin: KoinApplication? = null
 
     @AfterTest
     fun tearDown() {
-        koin?.close()
         scope.cancel()
     }
 
@@ -55,12 +54,12 @@ class TopBarSessionsRenderTest {
         val registry = SessionRegistry(scope) { now }
         registry.register("a", "Industrial", null, {}, {})
         registry.register("b", "Create: Above and Beyond, with a long name", null, {}, {})
-        val app = koinApplication { modules(module { single { registry } }) }
-        koin = app
+        // The source the host answers, over the registry, the way the widget reads it.
+        val data = WidgetDataRegistry().apply { register(Sources.Sessions, flowSource(registry.active)) }
 
         val d = 2f
         val scene = ImageComposeScene((720 * d).toInt(), (44 * d).toInt(), density = Density(d)) {
-            HostKoin(app) {
+            CompositionLocalProvider(LocalWidgetDataRegistry provides data) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = true) {
                         Box(
