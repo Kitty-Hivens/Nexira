@@ -10,6 +10,7 @@ import hivens.core.activity.ActivityRegistry
 import hivens.core.io.readUtf8
 import hivens.ui.customization.CustomizationManager
 import hivens.ui.customization.CustomizationStore
+import hivens.ui.customization.carryRailLookIntoPresets
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.api.interfaces.ReadingLanguage
@@ -598,6 +599,9 @@ fun uiCoreModule(
     // anywhere.
     single {
         val dataDir: Path = get()
+        // A preset saved with the rail's selection beside its document carries it into the rail first, so nothing
+        // that reads the presets has to know the customization file.
+        carryRailLookIntoPresets(dataDir.resolve(Storage.PRESETS_DIR), get())
         PresetRepository(
             presetsDir = dataDir.resolve(Storage.PRESETS_DIR),
             json       = get(),

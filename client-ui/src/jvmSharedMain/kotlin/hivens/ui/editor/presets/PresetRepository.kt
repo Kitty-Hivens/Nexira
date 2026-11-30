@@ -2,15 +2,10 @@ package hivens.ui.editor.presets
 
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
-import hivens.ui.customization.CustomizationSettings
-import hivens.ui.widgets.shell.LEFT_RAIL
-import hivens.ui.widgets.shell.railProps
 import hivens.widget.model.instanceIdsIn
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.DocumentRead
-import hivens.widget.model.WidgetInstance
-import hivens.widget.model.flatMapWidgets
 import kotlinx.serialization.json.Json
 import hivens.widget.model.DOCUMENT_SCHEMA
 import kotlinx.serialization.json.JsonElement
@@ -84,7 +79,7 @@ class PresetRepository(
                 return null
             }
             when (val read = DocumentCodec.read(json.encodeToString(JsonElement.serializer(), raw))) {
-                is DocumentRead.Whole -> LoadedPreset(envelope.name, read.document.withRailLook(envelope.customization))
+                is DocumentRead.Whole -> LoadedPreset(envelope.name, read.document)
                 is DocumentRead.Newer -> {
                     log.warn("Preset '{}' was written by a newer build (schema {}), not applying it", name, read.schema)
                     null
@@ -219,18 +214,4 @@ class PresetRepository(
 internal fun PresetEnvelope.isOlder(): Boolean {
     val schema = ((document ?: return true) as? JsonObject)?.get("schema")?.jsonPrimitive?.intOrNull ?: return false
     return schema < DOCUMENT_SCHEMA
-}
-
-/**
- * [this] with the selection a preset saved before the rail's own carried, [carried], in every left rail's props where
- * the rail's record says nothing of it: the rail draws the selection the preset was saved with, whatever the rail's
- * defaults are where it is applied.
- */
-internal fun Document.withRailLook(carried: CustomizationSettings): Document {
-    if (carried == CustomizationSettings()) return this
-    val look = carried.railProps()
-    fun railed(widget: WidgetInstance) = if (widget.kind != LEFT_RAIL) widget else widget.copy(props = JsonObject(look + widget.props))
-    // A rail the composition has once keeps its record among the singles, which the rewrite of what stands leaves.
-    val records = copy(compositions = compositions.mapValues { (_, c) -> c.copy(singles = c.singles.mapValues { (_, record) -> railed(record) }) })
-    return compositions.keys.fold(records) { document, name -> document.flatMapWidgets(name) { listOf(railed(it)) } }
 }
