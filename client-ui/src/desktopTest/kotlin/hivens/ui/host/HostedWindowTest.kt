@@ -119,7 +119,7 @@ class HostedWindowTest {
 
     private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): ImageComposeScene {
         val scene = ImageComposeScene(400, 300, density = Density(1f)) {
-            CompositionLocalProvider(LocalScope provides launcherGraph.get<WidgetScope>(), content = content)
+            HostGraph(launcherGraph) { CompositionLocalProvider(LocalScope provides launcherGraph.get<WidgetScope>(), content = content) }
         }
         scene.settle(frames)
         return scene

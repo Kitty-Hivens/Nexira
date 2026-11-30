@@ -1,5 +1,6 @@
 package hivens.ui.host.previews
 
+import hivens.services.Offer
 import hivens.ui.testGraph
 import hivens.widget.api.WidgetPreview
 import hivens.ui.launcherServices
@@ -113,9 +114,9 @@ class PalettePreviewSamplesTest {
     /** What the gallery makes of [kind], drawn the way the palette draws it, under a composition like the editor's. */
     private fun previewOf(kind: String, data: WidgetDataRegistry, commands: WidgetCommandRegistry): WidgetPreview {
         val app: WidgetScope = testGraph { graph ->
-            single { themes }
+            // The themes module's manager, which its keys read, standing in where the module would make it.
+            single(offer = Offer.Everyone) { themes }
             single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
-
         }.get()
         val widget = WidgetKind(kind)
         return onEventThread {

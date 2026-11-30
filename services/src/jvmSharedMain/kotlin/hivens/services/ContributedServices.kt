@@ -167,7 +167,7 @@ class ContributedServices(
             require(type !in declared) { "the service ${type.qualifiedName} is already declared by '${declared.getValue(type).owner}'" }
             // The host offers its own declared services through expose and exposeUnder, so only a module is refused here.
             require(owner == host || (type !in exposed && type !in exposedUnder)) { "the host offers the service ${type.qualifiedName} itself" }
-            require(type !in exposedPerModule) { "the host makes the service ${type.qualifiedName} for each module itself" }
+            require(owner == host || type !in exposedPerModule) { "the host makes the service ${type.qualifiedName} for each module itself" }
             declared[type] = Declared(level, owner, offer, eager, close as ((Any) -> Unit)?, make)
         }
     }
@@ -206,11 +206,11 @@ class ContributedServices(
     /**
      * Offers every module a service of [type] of its own, which [make] makes for the module's id: the same rule for
      * each, with what each is handed depending on what it declared, the contributions of the kinds it takes say. A
-     * widget, which is no module, is handed none.
+     * widget, which is no module, is handed none. Where the host declared [type] for itself, its own view keeps that one.
      */
     fun <T : Any> exposeFor(type: KClass<T>, make: (moduleId: String) -> T) {
         synchronized(declared) {
-            require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+            requireNotAModule(type)
             exposedPerModule[type] = make
         }
     }
