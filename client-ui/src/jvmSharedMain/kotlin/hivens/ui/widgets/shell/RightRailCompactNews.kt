@@ -3,9 +3,6 @@ package hivens.ui.widgets.shell
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import hivens.core.api.interfaces.INewsFeed
-import hivens.launcher.news.CuratedNewsFeed
-import hivens.launcher.news.SyndicationNewsFeed
 import hivens.ui.CompactNewsFeed
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.widgets.Sources
@@ -17,7 +14,6 @@ import hivens.widget.model.PropRange
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 
 /**
  * Which of the two images upstream publishes for an entry the rows fetch.
@@ -66,34 +62,27 @@ data class CompactNewsProps(
     id = "appshell.rightrail.compactnews",
     displayName = "widget.appshell.rightrail.compactnews",
     propsClass = CompactNewsProps::class,
-    needs = ["ssl.bypass"],
+    needs = ["ssl.bypass", "news.channels"],
 )
 @Composable
 fun RightRailCompactNews(instance: WidgetInstance) {
     val sslBypass = rememberScopedSource(Sources.SslBypass).valueOrNull() ?: return
     val props = instance.rememberProps<CompactNewsProps>()
     val s = nexiraStrings()
-    // Each resolved by its own concrete type: registering either as a second
-    // INewsFeed would make "the news feed" ambiguous everywhere else in the graph.
-    val upstream: INewsFeed = koinInject()
-    val curated: CuratedNewsFeed = koinInject()
-    val custom: SyndicationNewsFeed = koinInject()
+    val news = rememberScopedSource(Sources.News).valueOrNull() ?: return
     CompactNewsFeed(
         sslBypass   = sslBypass,
         maxItems    = props.maxItems,
         showTitle   = props.showTitle,
         imageSource = props.imageSource,
-        feed        = when (props.channel) {
-            NewsChannelKind.Upstream -> upstream
-            NewsChannelKind.Curated  -> curated
-            NewsChannelKind.Custom   -> custom
-        },
+        feed        = news.of(props.channel),
+        baseUrl     = news.baseUrl,
         // A custom channel with no address in settings is not an empty feed, it is
         // one that was never pointed anywhere: say that instead of offering a retry
         // that cannot succeed. The curated pool needs no address, so it never lands
         // here unless the pool itself is missing from the build.
         unavailable = s.text("newsAltNoAddress").takeIf {
-            props.channel == NewsChannelKind.Custom && !custom.configured
+            props.channel == NewsChannelKind.Custom && !news.custom.configured
         },
         modifier    = Modifier.fillMaxSize(),
     )

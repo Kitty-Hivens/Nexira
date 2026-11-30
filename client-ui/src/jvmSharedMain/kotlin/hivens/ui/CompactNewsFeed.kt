@@ -34,7 +34,6 @@ import coil3.compose.AsyncImage
 import hivens.core.api.interfaces.INewsFeed
 import hivens.core.data.NewsItem
 import hivens.core.data.NewsOrder
-import hivens.launcher.network.ServerProtocolConfig
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxVerticalScrollbar
@@ -48,7 +47,6 @@ import hivens.ui.widgets.shell.NewsImageSource
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.delay
-import org.koin.compose.koinInject
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -77,12 +75,14 @@ fun CompactNewsFeed(
     maxItems: Int = 0,
     showTitle: Boolean = true,
     imageSource: NewsImageSource = NewsImageSource.Thumbnail,
-    feed: INewsFeed = koinInject(),
+    feed: INewsFeed,
+    /** The address upstream's pictures are resolved against. */
+    baseUrl: String,
     unavailable: String? = null,
     modifier: Modifier = Modifier,
 ) {
     key(feed) {
-        CompactNewsFeedOf(sslBypass, maxItems, showTitle, imageSource, feed, unavailable, modifier)
+        CompactNewsFeedOf(sslBypass, maxItems, showTitle, imageSource, feed, baseUrl, unavailable, modifier)
     }
 }
 
@@ -93,10 +93,10 @@ private fun CompactNewsFeedOf(
     showTitle: Boolean,
     imageSource: NewsImageSource,
     feed: INewsFeed,
+    baseUrl: String,
     unavailable: String?,
     modifier: Modifier,
 ) {
-    val protocolConfig: ServerProtocolConfig = koinInject()
     val s       = nexiraStrings()
     val policy  = feed.policy
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
@@ -311,7 +311,7 @@ private fun CompactNewsFeedOf(
                             items(shown, key = { it.id }, contentType = { "news" }) { item ->
                                 CompactNewsItem(
                                     item        = item,
-                                    baseUrl     = protocolConfig.baseUrl,
+                                    baseUrl     = baseUrl,
                                     imageSource = imageSource,
                                     dateFormat  = dateFormat,
                                     opensSource = policy.opensSource,
