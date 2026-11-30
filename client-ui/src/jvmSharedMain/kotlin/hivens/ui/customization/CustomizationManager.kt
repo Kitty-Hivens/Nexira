@@ -6,12 +6,8 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Reads and writes customization.json. [publish] is how a file is written whole, supplied by the app root. */
-class CustomizationManager(
-    configPath: Path,
-    private val json: Json,
-    private val publish: (file: Path, content: String) -> Unit,
-) {
+/** Reads customization.json, which a build before the rail's own selection wrote and nothing writes now. */
+class CustomizationManager(configPath: Path, private val json: Json) {
     private val log = LoggerFactory.getLogger(CustomizationManager::class.java)
     private val settingsFile = configPath.resolve("customization.json")
 
@@ -22,14 +18,6 @@ class CustomizationManager(
         } catch (e: Exception) {
             log.error("Failed to load customization settings", e)
             CustomizationSettings()
-        }
-    }
-
-    fun save(settings: CustomizationSettings) {
-        try {
-            publish(settingsFile, json.encodeToString(settings))
-        } catch (e: Exception) {
-            log.error("Failed to save customization settings", e)
         }
     }
 }

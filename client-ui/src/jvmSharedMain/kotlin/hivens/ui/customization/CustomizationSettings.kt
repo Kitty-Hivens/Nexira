@@ -4,13 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Persistent customization layer that sits on top of the active theme
- * and bg settings. Stored in {configDir}/customization.json.
+ * What {configDir}/customization.json holds, which builds before the left rail kept
+ * its selection in its own props wrote and nothing writes now: how the rail drew its
+ * selection. Read once, as the rail's defaults of it ([hivens.ui.widgets.shell.railProps]),
+ * so a choice made before stays where the rail's record says nothing of its own.
  *
- * Default state is a no-op -- every field is null / 1.0 / false so an
- * unconfigured user sees the same UI as before customization existed.
- *
- * The fields decide how the nav-rail selection is drawn.
+ * Default state is a no-op: every field is null or its plain value, so a person who
+ * never chose sees the rail as declared.
  *
  * Reduce motion is not among them: it is the nx motion provider's own setting, which
  * reads a choice an older build left in this file once and keeps it from then on.

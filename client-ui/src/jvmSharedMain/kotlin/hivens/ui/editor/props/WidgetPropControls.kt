@@ -65,6 +65,8 @@ internal fun PropFieldRow(
     annotations: List<Annotation>,
     current: JsonElement,
     onChange: (JsonElement) -> Unit,
+    /** The words for each option of a choice, by its value. An option with none shows as itself. */
+    optionLabels: Map<String, String> = emptyMap(),
 ) {
     val isColor = annotations.any { it is PropColor }
     val choice  = annotations.filterIsInstance<PropChoice>().firstOrNull()
@@ -73,11 +75,10 @@ internal fun PropFieldRow(
 
     when {
         element.kind == SerialKind.ENUM -> {
-            val options = (0 until element.elementsCount).map { element.getElementName(it) }
-            ChoiceRow(label, options, cur.content) { onChange(JsonPrimitive(it)) }
+            ChoiceRow(label, choicesOf(element, annotations), cur.content, optionLabels) { onChange(JsonPrimitive(it)) }
         }
         choice != null ->
-            ChoiceRow(label, choice.options.toList(), cur.content) { onChange(JsonPrimitive(it)) }
+            ChoiceRow(label, choicesOf(element, annotations), cur.content, optionLabels) { onChange(JsonPrimitive(it)) }
         isColor ->
             ColorRow(label, cur.content) { onChange(JsonPrimitive(it)) }
         element.kind == PrimitiveKind.BOOLEAN ->
@@ -116,6 +117,12 @@ internal fun PropFieldRow(
  * A whole-number field of any width. A Long, Short or Byte prop went past the Int
  * check to the free-text row, and the string it wrote back failed the decode.
  */
+/** The values a choice of [element] offers: an enum's constants, or what its [PropChoice] lists, and none for any other field. */
+internal fun choicesOf(element: SerialDescriptor, annotations: List<Annotation>): List<String> = when {
+    element.kind == SerialKind.ENUM -> (0 until element.elementsCount).map { element.getElementName(it) }
+    else -> annotations.filterIsInstance<PropChoice>().firstOrNull()?.options?.toList().orEmpty()
+}
+
 private fun SerialKind.isWhole(): Boolean =
     this == PrimitiveKind.INT || this == PrimitiveKind.LONG || this == PrimitiveKind.SHORT || this == PrimitiveKind.BYTE
 
@@ -291,13 +298,13 @@ internal fun StringRow(label: String, value: String, onChange: (String) -> Unit)
  * imitating.
  */
 @Composable
-private fun ChoiceRow(label: String, options: List<String>, selected: String, onChange: (String) -> Unit) {
+private fun ChoiceRow(label: String, options: List<String>, selected: String, labels: Map<String, String>, onChange: (String) -> Unit) {
     PanelRow(label) {
         NxSelect(
             options  = options,
             selected = selected,
             onSelect = onChange,
-            label    = { it },
+            label    = { labels[it] ?: it },
             modifier = Modifier.fillMaxWidth(),
         )
     }

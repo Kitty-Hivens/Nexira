@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +64,8 @@ import hivens.ui.chrome.LocalWindowFrame
 import hivens.ui.chrome.WindowControlsMode
 import hivens.ui.chrome.resolved
 import hivens.ui.components.rememberSignOutRequest
+import hivens.ui.customization.LocalCustomization
+import hivens.ui.customization.NavSelectionStyle
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.DismissOnBack
@@ -80,6 +83,7 @@ import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
+import hivens.widget.model.PropColor
 import hivens.widget.model.PropLabel
 import hivens.widget.model.PropRange
 import hivens.widget.model.SlotId
@@ -146,6 +150,10 @@ data class ShellRightRegionProps(
  * Props for the LEFT region (the navigation rail). Like the right panel it renders its
  * own [NxSurface], as chrome: solid in the step above the page by default, glass when
  * the layout names an opacity under one.
+ *
+ * The last four say how the rail marks its active entry, which it hands the entries in
+ * its slots ([LocalNavSelection]). Where the rail's record has none of its own, a choice
+ * a build before them kept in the customization file stands in ([railProps]).
  */
 @Serializable
 data class ShellLeftRegionProps(
@@ -154,6 +162,10 @@ data class ShellLeftRegionProps(
     @PropLabel("widget.appshell.region.collapsed") val collapsed: Boolean = false,
     @PropLabel("widget.appshell.region.opacityPct") @PropRange(-1.0, 100.0) val opacityPct: Int = -1,
     @PropLabel("widget.appshell.region.blurDp") @PropRange(0.0, 40.0) val blurDp: Int = 0,
+    @PropLabel("widget.appshell.region.navSelectionStyle") val navSelectionStyle: NavSelectionStyle = NavSelectionStyle.Pill,
+    @PropLabel("widget.appshell.region.navSelectionAccent") @PropColor val navSelectionAccent: String = "",
+    @PropLabel("widget.appshell.region.navSelectionOutlineIcons") val navSelectionOutlineIcons: Boolean = false,
+    @PropLabel("widget.appshell.region.navHoverHighlight") val navHoverHighlight: Boolean = true,
 )
 
 /**
@@ -214,7 +226,7 @@ private fun CollapsedRegionStrip() {
 )
 @Composable
 fun ShellLeftRegion(instance: WidgetInstance) {
-    val props = instance.rememberProps<ShellLeftRegionProps>()
+    val props = instance.withCarriedLook(LocalCustomization.current).rememberProps<ShellLeftRegionProps>()
     if (props.collapsed) {
         if (LocalArranging.current) CollapsedRegionStrip()
         return
@@ -244,13 +256,15 @@ fun ShellLeftRegion(instance: WidgetInstance) {
             SurfaceKind.Chrome, railWidth.fillMaxHeight(), RectangleShape,
             opacity = props.opacityPct.regionOpacity(), blurDp = props.blurDp.toFloat(),
         ) {
-            AppSidebar(
-                instance        = instance,
-                isAuthenticated = appState is SessionState.SignedIn && signOut != null,
-                onSection       = { show(LauncherScreens.section(it, start)) },
-                onLogout        = signOut ?: {},
-                modifier        = Modifier.fillMaxSize().padding(start = edge.start, bottom = edge.bottom),
-            )
+            CompositionLocalProvider(LocalNavSelection provides props.navSelection()) {
+                AppSidebar(
+                    instance        = instance,
+                    isAuthenticated = appState is SessionState.SignedIn && signOut != null,
+                    onSection       = { show(LauncherScreens.section(it, start)) },
+                    onLogout        = signOut ?: {},
+                    modifier        = Modifier.fillMaxSize().padding(start = edge.start, bottom = edge.bottom),
+                )
+            }
         }
         RegionDivider(props.showDivider)
     }

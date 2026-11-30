@@ -155,7 +155,7 @@ private fun AndroidShellContent() {
         val interfaceText = s.text("settingsTitle") + s.text("navLibrary") + s.text("aboutTitle")
 
         val customizations: CustomizationStore = koinInject()
-        val customization by customizations.settings.collectAsState()
+        val customization = customizations.settings
 
         KernelLocals {
         CompositionLocalProvider(

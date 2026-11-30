@@ -544,12 +544,10 @@ private fun FrameWindowScope.ShellContent(
                 ),
             )
         }
-        // Customization extension: persisted choices for whether surfaces blur
-        // and how the nav rail draws its selection. Provided via
-        // [LocalCustomization] so the surfaces can read them
-        // without prop-drilling, and changed by the editor through the store.
+        // What a build before the rail's own selection left in the customization file,
+        // provided as [LocalCustomization]: the left rail's defaults of its selection.
         val customizations: CustomizationStore = koinInject()
-        val customization by customizations.settings.collectAsState()
+        val customization = customizations.settings
 
         // Localized tray labels, derived from the active locale's strings.
         // Strings is a data class, so its structural equality lets the

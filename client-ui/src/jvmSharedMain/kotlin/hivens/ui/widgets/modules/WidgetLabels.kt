@@ -26,6 +26,20 @@ class WidgetLabels(private val moduleOf: (WidgetKind) -> String?) {
         return words.strings(NexiraStrings.NAMESPACE).text(key)
     }
 
+    /**
+     * The option [option] of the choice labelled [key], as the widget of [kind] says it: the words under `key.option`,
+     * looked up like [of], or the option itself where neither the module nor the launcher has any.
+     */
+    fun option(kind: WidgetKind, key: String, option: String, words: Translator): String {
+        val optionKey = "$key.$option"
+        moduleOf(kind)?.let { module ->
+            val own = words.strings(module)
+            if (own.has(optionKey)) return own.text(optionKey)
+        }
+        val launcher = words.strings(NexiraStrings.NAMESPACE)
+        return if (launcher.has(optionKey)) launcher.text(optionKey) else option
+    }
+
     companion object {
         /** Knows no module: every key is the launcher's own. */
         val BUILT_IN = WidgetLabels { null }
@@ -38,3 +52,8 @@ val LocalWidgetLabels = staticCompositionLocalOf { WidgetLabels.BUILT_IN }
 @Composable
 fun widgetLabel(kind: WidgetKind, key: String): String =
     LocalWidgetLabels.current.of(kind, key, LocalTranslator.current)
+
+/** The words for the option [option] of the choice labelled [key], as the widget of [kind] says it. */
+@Composable
+fun widgetOptionLabel(kind: WidgetKind, key: String, option: String): String =
+    LocalWidgetLabels.current.option(kind, key, option, LocalTranslator.current)

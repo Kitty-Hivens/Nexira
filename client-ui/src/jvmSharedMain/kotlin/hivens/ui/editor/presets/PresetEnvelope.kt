@@ -8,8 +8,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * One named preset: the whole interface as a document, with the look ([customization]) it was saved under. Saved and
- * applied whole. Persisted as one file per preset under <dataDir>/presets/.
+ * One named preset: the whole interface as a document. Saved and applied whole. Persisted as one file per preset under
+ * <dataDir>/presets/. A preset saved before the left rail kept its selection in its own props carries that selection
+ * as [customization], which goes into the rail's props when it is read.
  *
  * The document is held raw and read through the document's own codec, which knows its schema: a preset written by a
  * newer build is refused rather than decoded with what this build does not name dropped. A preset made before the
@@ -31,7 +32,6 @@ data class PresetEnvelope(
 data class LoadedPreset(
     val name: String,
     val document: Document,
-    val customization: CustomizationSettings,
 )
 
 /** What a listing needs of a preset without reading the whole of it. */

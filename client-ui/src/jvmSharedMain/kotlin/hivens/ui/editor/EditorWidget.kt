@@ -2,6 +2,8 @@ package hivens.ui.editor
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -37,8 +39,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,7 +79,6 @@ import hivens.ui.editor.dnd.DropTargetRegistry
 import hivens.ui.editor.dnd.EditFocus
 import hivens.ui.editor.dnd.WidgetKey
 import hivens.ui.editor.palette.WidgetPalettePanel
-import hivens.ui.editor.props.SurfacePropertiesPanel
 import hivens.ui.editor.props.WidgetModulesPanel
 import hivens.ui.editor.props.WidgetPropPanel
 import hivens.ui.i18n.nexiraStrings
@@ -107,7 +106,6 @@ import hivens.widget.api.Arrangement
 import hivens.widget.api.CompositionKeys
 import hivens.widget.api.PublishSource
 import hivens.pages.api.PagesKeys
-import hivens.ui.customization.CustomizationStore
 import hivens.ui.widgets.shell.ContentPane
 import hivens.ui.widgets.shell.ShellKeys
 import hivens.widget.model.Widget
@@ -144,13 +142,8 @@ import org.koin.compose.koinInject
 private sealed interface Dock {
     data object Palette : Dock
     data class Props(val key: WidgetKey) : Dock
-    /** The left rail's selection style, a setting of the person's, opened from the rail's own panel and going back to it. */
-    data class RailStyle(val back: Dock) : Dock
     data object Nothing : Dock
 }
-
-/** The left rail region, whose panel opens the rail's selection style. */
-private val LEFT_RAIL = WidgetKind("appshell.region.left")
 
 /** The editor's own kind, which wears none of its own chrome. */
 internal val EDITOR = WidgetKind("editor.arrange")
@@ -170,8 +163,6 @@ fun EditorWidget() {
     val store: DocumentStore = koinInject()
     val standard: Document = koinInject()
     val widgetModules: WidgetModules = koinInject()
-    val customizations: CustomizationStore = koinInject()
-    val customization by customizations.settings.collectAsState()
     val document by store.document.collectAsState()
     val s = nexiraStrings()
 
@@ -419,25 +410,13 @@ fun EditorWidget() {
                 modifier  = Modifier.align(Alignment.TopEnd),
             )
             val props = (dock as? Dock.Props)?.key
-            // The left rail's selection style is the person's setting, not the document's, and it belongs to the rail,
-            // so the rail's own panel is where it opens from.
-            val propsKind = props?.let { key -> document.contentAt(key.path)?.widgets?.firstOrNull { it.instanceId == key.instanceId }?.kind }
             WidgetPropPanel(
                 visible    = arranging && props != null,
                 path       = props?.path,
                 instanceId = props?.instanceId,
                 editor     = editor,
                 onDismiss  = { dock = Dock.Palette },
-                action     = if (propsKind == LEFT_RAIL) s.text("navSelectionTitle") to { dock = Dock.RailStyle(back = dock) } else null,
                 modifier   = Modifier.align(Alignment.TopEnd),
-            )
-            SurfacePropertiesPanel(
-                visible                = arranging && dock is Dock.RailStyle,
-                title                  = s.text("editorSurfShortLeftRail"),
-                customization          = customization,
-                onCustomizationChanged = customizations::update,
-                onDismiss              = { dock = (dock as? Dock.RailStyle)?.back ?: Dock.Palette },
-                modifier               = Modifier.align(Alignment.TopEnd),
             )
 
             if (editing && resetScreenConfirm && screen != null) {
@@ -473,12 +452,11 @@ fun EditorWidget() {
             PresetManagerPanel(
                 visible       = arranging && presetsOpen,
                 onDismiss     = { presetsOpen = false },
-                onSaveCurrent = { name -> withContext(Dispatchers.IO) { presetRepo.save(name, store.document.value, customization) } },
+                onSaveCurrent = { name -> withContext(Dispatchers.IO) { presetRepo.save(name, store.document.value) } },
                 onLoad        = { meta ->
                     presetScope.launch {
                         val preset = withContext(Dispatchers.IO) { presetRepo.load(meta) } ?: return@launch
-                        // The look comes with the arrangement, so only once the arrangement has landed.
-                        editor.applyPreset(preset.document) { customizations.update(preset.customization) }
+                        editor.applyPreset(preset.document)
                         presetsOpen = false
                     }
                 },

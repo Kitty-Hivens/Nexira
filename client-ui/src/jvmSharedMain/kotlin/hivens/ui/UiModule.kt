@@ -7,7 +7,6 @@ import hivens.accounts.TwoFactorLaunchGate
 import hivens.config.Storage
 import hivens.core.activity.Activity
 import hivens.core.activity.ActivityRegistry
-import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.ui.customization.CustomizationManager
 import hivens.ui.customization.CustomizationStore
@@ -33,6 +32,7 @@ import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
 import hivens.ui.editor.EditorKeys
 import hivens.ui.widgets.shell.ShellKeys
+import hivens.ui.widgets.shell.withCarriedRailLook
 import hivens.ui.editor.DocumentAdmission
 import hivens.ui.editor.DocumentEditor
 import hivens.ui.editor.presets.PresetRepository
@@ -286,15 +286,12 @@ fun uiCoreModule(
     single(createdAtStart = true) {
         LogRetention(get<PlatformPaths>().logsDir).also { it.start(get()) }
     }
-    // The person's customization, which the shells draw with and the editor changes.
-    // coerceInputValues is the half that matters: every field already has a default, so
-    // an unknown key was survivable while an unknown value was not. A release adding one
-    // variant to the rail's selection made an older build fail the whole record, fall
-    // back to the defaults and write those back on the next change. Coerced, one field
-    // takes its default.
+    // What a build before the rail's own selection left in the customization file, the rail's defaults of it.
+    // coerceInputValues is the half that matters: every field already has a default, so an unknown key was
+    // survivable while an unknown value was not. Coerced, one field takes its default.
     single {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
-        CustomizationStore(CustomizationManager(get<Path>(), json, AtomicFiles::writeString), get<PreferenceWriter>()::write)
+        CustomizationStore(CustomizationManager(get<Path>(), json))
     }
     // One owner of console.json for the three surfaces that read it: the shell's
     // window, Settings > Console and the pack's Logs tab.
@@ -375,7 +372,7 @@ fun uiCoreModule(
             directory = directory,
             stateFile = dataDir.resolve("widget-modules.json"),
             json      = get(),
-            builtIn   = builtIn,
+            builtIn   = withCarriedRailLook(builtIn, get<CustomizationStore>().settings),
             scope     = get(),
             host      = moduleHost(directory, dataDir),
             compiled  = compiled,
