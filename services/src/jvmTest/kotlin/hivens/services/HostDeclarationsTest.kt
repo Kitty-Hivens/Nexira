@@ -116,9 +116,26 @@ class HostDeclarationsTest {
     }
 
     @Test
-    fun `the host cannot both declare and offer a type of its own`() {
+    fun `what the host lists as offered is offered so whether it declares the type before or after`() {
         services.expose(Words::class)
-        assertFailsWith<IllegalArgumentException> { services.declare(HOST) { single(offer = Offer.Everyone) { Words() } } }
+        services.declare(HOST) {
+            single { Words() }
+            single { Engine() }
+        }
+        services.exposeUnder(ENGINE_API, listOf(Engine::class))
+        val app = services.host()
+
+        assertNotNull(services.viewOf(app, LONER).find(Words::class))
+        assertNull(services.viewOf(app, LONER).find(Engine::class))
+        assertNotNull(services.viewOf(app, PACKS).find(Engine::class))
+    }
+
+    @Test
+    fun `a module declares no type the host offers, and the host offers no type a module declared`() {
+        services.expose(Words::class)
+        assertFailsWith<IllegalArgumentException> { services.declare(MODULE) { single { Words() } } }
+        services.declare(MODULE) { single { Engine() } }
+        assertFailsWith<IllegalArgumentException> { services.expose(Engine::class) }
     }
 
     private companion object {

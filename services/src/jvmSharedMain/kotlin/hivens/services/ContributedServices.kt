@@ -74,11 +74,26 @@ class ContributedServices(
         }
     }
 
-    /** Whether [reader], a module or null for a widget, sees the service [declaration] declared. */
-    private fun sees(reader: String?, declaration: Declared): Boolean {
+    /**
+     * What [declaration] of [type] is offered to: what it was declared with, or for one of the host's own, what [expose]
+     * and [exposeUnder] said of its type, which is where the host lists what it offers.
+     */
+    private fun offerOf(type: KClass<*>, declaration: Declared): Offer {
+        if (declaration.owner != host) return declaration.offer
+        return synchronized(declared) {
+            when (type) {
+                in exposed -> Offer.Everyone
+                in exposedUnder -> Offer.Under(exposedUnder.getValue(type))
+                else -> declaration.offer
+            }
+        }
+    }
+
+    /** Whether [reader], a module or null for a widget, sees the service [declaration] of [type] declared. */
+    private fun sees(reader: String?, type: KClass<*>, declaration: Declared): Boolean {
         if (reader == declaration.owner) return true
         val (wanted, provider) = synchronized(declared) { dependsOn to providerOf }
-        return when (val offer = declaration.offer) {
+        return when (val offer = offerOf(type, declaration)) {
             Offer.Everyone -> true
             Offer.Owner -> false
             is Offer.Under -> reader != null && offer.api in wanted(reader)
@@ -102,10 +117,16 @@ class ContributedServices(
     fun exposeUnder(api: String, types: Collection<KClass<*>>) {
         synchronized(declared) {
             types.forEach { type ->
-                require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+                requireNotAModule(type)
                 exposedUnder[type] = api
             }
         }
+    }
+
+    /** Refuses to offer [type] as the host's where a module declared it. */
+    private fun requireNotAModule(type: KClass<*>) {
+        val owner = declared[type]?.owner ?: return
+        require(owner == host) { "the service ${type.qualifiedName} is declared by '$owner', so the host cannot offer it too" }
     }
 
     /** Whether the host offers a service of [type] of its own, which no module may then declare. */
@@ -144,7 +165,9 @@ class ContributedServices(
         require(!eager || level == ScopeLevel.App) { "the service ${type.qualifiedName} is made at start, which only an app service can be" }
         synchronized(declared) {
             require(type !in declared) { "the service ${type.qualifiedName} is already declared by '${declared.getValue(type).owner}'" }
-            require(type !in exposed && type !in exposedUnder && type !in exposedPerModule) { "the host offers the service ${type.qualifiedName} itself" }
+            // The host offers its own declared services through expose and exposeUnder, so only a module is refused here.
+            require(owner == host || (type !in exposed && type !in exposedUnder)) { "the host offers the service ${type.qualifiedName} itself" }
+            require(type !in exposedPerModule) { "the host makes the service ${type.qualifiedName} for each module itself" }
             declared[type] = Declared(level, owner, offer, eager, close as ((Any) -> Unit)?, make)
         }
     }
@@ -170,12 +193,12 @@ class ContributedServices(
     fun declaredLevels(): Map<KClass<*>, ScopeLevel> = synchronized(declared) { declared.mapValues { it.value.level } }
 
     /**
-     * Offers the host's own service of [type] to every module alike through `services`.
-     * A type left off this list is the host's alone, whatever a module asks.
+     * Offers the host's own service of [type] to every module alike through `services`, one it keeps beside these or
+     * one it declared here. A type left off this list is the host's alone, whatever a module asks.
      */
     fun expose(type: KClass<*>) {
         synchronized(declared) {
-            require(type !in declared) { "the service ${type.qualifiedName} is declared by '${declared.getValue(type).owner}', so the host cannot offer it too" }
+            requireNotAModule(type)
             exposed += type
         }
     }
@@ -327,7 +350,7 @@ class ContributedServices(
         // for a service of another type. One that asks for its own type fails.
         fun contributed(type: KClass<*>, reader: String?, host: Boolean = false): Any? {
             val declaration = declaredFor(type) ?: return null
-            if (!host && !sees(reader, declaration)) return null
+            if (!host && !sees(reader, type, declaration)) return null
             standInFor(type)?.let { return it }
             if (declaration.level != level) return parent?.contributed(type, reader, host)
             val gate = synchronized(lock) {
