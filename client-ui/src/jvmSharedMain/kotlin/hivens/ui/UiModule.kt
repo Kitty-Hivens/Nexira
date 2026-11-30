@@ -102,6 +102,9 @@ import hivens.ui.widgets.profile.ProfileSelection
 import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.ui.widgets.state.WidgetStateFlushHook
 import hivens.ui.widgets.state.WidgetStateGc
+import hivens.ui.widgets.services.IdlePlayer
+import hivens.ui.widgets.services.MusicPlayerService
+import hivens.ui.widgets.services.PlaybackKeys
 import hivens.ui.widgets.state.HeldWidgetStates
 import hivens.ui.widgets.state.WidgetStateStore
 import hivens.widget.api.BringIn
@@ -773,6 +776,9 @@ internal fun uiDataRegistry(
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
     }
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
+    // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
+    // gallery draws one on a player that is idle and does nothing.
+    registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
     // sample in the sense above.
     declare(CompositionKeys.Name) { LauncherConfigs.Composition }

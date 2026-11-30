@@ -1,5 +1,8 @@
 package hivens.ui.widgets.players
 
+import hivens.widget.api.valueOrNull
+import hivens.widget.api.rememberScopedSource
+import hivens.ui.widgets.services.PlaybackKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
@@ -58,7 +61,6 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.familyForText
 import hivens.ui.widgets.services.MusicPlayerService
 import hivens.widget.model.Widget
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -84,7 +86,7 @@ import hivens.ui.theme.Status
 )
 @Composable
 fun PlaybackMiniControlWidget() {
-    val service: MusicPlayerService = koinInject()
+    val service = rememberScopedSource(PlaybackKeys.Player).valueOrNull() ?: return
 
     val state by service.state.collectAsState()
     val volume by service.volume.collectAsState()
