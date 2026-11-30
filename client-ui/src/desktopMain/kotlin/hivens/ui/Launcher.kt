@@ -81,6 +81,7 @@ import hivens.ui.widgets.services.MusicPlayerService
 import hivens.ui.widgets.services.MusicPlayerServiceImpl
 import hivens.ui.widgets.state.WidgetStateFlushHook
 import hivens.ui.widgets.state.WidgetStateStore
+import hivens.update.SetHandOff
 import hivens.update.UpdateService
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
@@ -353,6 +354,8 @@ fun runLauncher(args: Array<String>) {
         }.onSuccess { result ->
             bootStage.value   = BootStage.Done
             bootOutcome.value = BootOutcome.Ready(result)
+            // Up: the installed launcher that handed this start over, if one did, stops waiting.
+            SetHandOff.reportUp()
             // Training run for the class archive: -Dnexira.trainAndExit=<ms> boots
             // to a rendered shell, waits for the first frames so the UI path's
             // classes are actually loaded, then exits CLEANLY. The clean exit is

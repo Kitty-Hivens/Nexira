@@ -14,5 +14,7 @@ import hivens.launcher.bootstrap.LogDirectory
  */
 fun main(args: Array<String>) {
     LogDirectory.claim()
+    // The launcher as it was installed is the wrapper: a newer set an update made runs instead of it.
+    if (handedToUpdate(args)) return
     runLauncher(args)
 }
