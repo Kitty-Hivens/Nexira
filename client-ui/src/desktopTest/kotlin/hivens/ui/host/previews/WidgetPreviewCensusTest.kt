@@ -77,7 +77,7 @@ class WidgetPreviewCensusTest {
      * The registries and the document a slot would have, and a slot path, which
      * several widgets read and which errors when absent. Everything here is cheap
      * and process-local. What is NOT here is the part that costs: live services
-     * behind Koin, any data a widget draws from, and the scope tree a widget reads
+     * behind the launcher's services, any data a widget draws from, and the scope tree a widget reads
      * its composition's and its page's keys from. A widget that needs one of those
      * declines to draw, which the census counts as blank.
      */

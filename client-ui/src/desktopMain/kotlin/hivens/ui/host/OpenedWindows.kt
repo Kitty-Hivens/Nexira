@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.launcher.di.LauncherGraph
 import hivens.ui.theme.ProvideInterfaceText
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -47,8 +48,6 @@ import hivens.widget.model.Document
 import hivens.window.WindowHost
 import hivens.window.WindowManagerProbe
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.compose.koinInject
-import org.koin.core.KoinApplication
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 
@@ -57,15 +56,15 @@ import java.awt.event.WindowEvent
  * console, say. Each is a window of the application in its own right, so it lives until it is closed or the launcher
  * quits, whatever the main window does meanwhile, and hiding the main window to the tray leaves it open.
  *
- * [koin] is the launcher's graph, which they are drawn inside (see [HostKoin]).
+ * [graph] is the launcher's services, which they are drawn inside (see [HostGraph]).
  */
 @Composable
-fun OpenedWindows(look: ShellLook, koin: KoinApplication) {
+fun OpenedWindows(look: ShellLook, graph: LauncherGraph) {
     // Inside the launcher's graph here rather than by the caller, so no caller can open
     // a window without the graph it injects from.
-    HostKoin(koin) {
-        val windows: CompositionWindows = koinInject()
-        val store: DocumentStore = koinInject()
+    HostGraph(graph) {
+        val windows: CompositionWindows = hostService()
+        val store: DocumentStore = hostService()
         val document by store.document.collectAsState()
         val open by windows.open.collectAsState()
         open.forEach { name ->
@@ -119,7 +118,7 @@ private fun CompositionWindow(
     look: ShellLook?,
 ) {
     val frame = remember { composition.frame }
-    val appLevel: WidgetScope = koinInject()
+    val appLevel: WidgetScope = hostService()
     val windowState = rememberWindowState(
         placement = if (frame.opensMaximized) WindowPlacement.Maximized else WindowPlacement.Floating,
         width     = frame.size.width.dp,

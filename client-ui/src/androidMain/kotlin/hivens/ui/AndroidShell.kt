@@ -3,6 +3,9 @@
 
 package hivens.ui
 
+import hivens.ui.host.hostService
+import hivens.ui.host.HostGraph
+import hivens.launcher.di.LauncherGraph
 import hivens.ui.theme.ProvideInterfaceText
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -50,7 +53,6 @@ import hivens.ui.customization.LocalCustomization
 import hivens.ui.debug.IdentitySlotChromeModifier
 import hivens.ui.debug.IdentityWidgetDecorator
 import hivens.ui.host.CompositionWindows
-import hivens.ui.host.HostKoin
 import hivens.ui.host.HostedWindow
 import hivens.ui.host.KernelLocals
 import hivens.ui.host.MainWindowNavigation
@@ -75,8 +77,6 @@ import hivens.widget.api.LocalWidgetDecorator
 import hivens.widget.api.WidgetScope
 import hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
-import org.koin.compose.koinInject
-import org.koin.core.KoinApplication
 
 /**
  * The launcher on a phone: the same [AppRoot] and the same widget graph the desktop shell
@@ -86,34 +86,34 @@ import org.koin.core.KoinApplication
  * game runs, the custom window chrome, the wallpaper pipeline, the console as a window of its
  * own (it is a layer here, as is any composition opened in a window of its own) and the quit question (the system owns the lifecycle).
  *
- * [koin] is the launcher's graph, which it is drawn inside (see [HostKoin]).
+ * [graph] is the launcher's services, which it is drawn inside (see [HostGraph]).
  */
 @Composable
-fun AndroidShell(koin: KoinApplication) {
+fun AndroidShell(graph: LauncherGraph) {
     // Inside the launcher's graph here rather than by the activity, so no host can draw
     // the shell without the graph it injects from.
-    HostKoin(koin) { AndroidShellContent() }
+    HostGraph(graph) { AndroidShellContent() }
 }
 
 @Composable
 private fun AndroidShellContent() {
-    val settingsService: ISettingsService = koinInject()
-    val controller: LauncherController = koinInject()
-    val gameConsole: GameConsoleService = koinInject()
-    val widgetModules: WidgetModules = koinInject()
-    val appLevel: WidgetScope = koinInject()
+    val settingsService: ISettingsService = hostService()
+    val controller: LauncherController = hostService()
+    val gameConsole: GameConsoleService = hostService()
+    val widgetModules: WidgetModules = hostService()
+    val appLevel: WidgetScope = hostService()
     // The app level outlives the Activity, and with it the record of which of its
     // parts could not be made. A shell made again for a new Activity gives them
     // another try before anything in it reads them. In the composition itself, which an
     // effect would run after: by then the parts below had already read the failure.
     @Suppress("RememberReturnType")
     remember(appLevel) { appLevel.retryFailed() }
-    val applicationScope: CoroutineScope = koinInject()
-    val windows: CompositionWindows = koinInject()
+    val applicationScope: CoroutineScope = hostService()
+    val windows: CompositionWindows = hostService()
     val openWindows by windows.open.collectAsState()
     // The document drawn, the person's own where they have one: what the Activity's window and the compositions shown
     // over it are read from.
-    val store: DocumentStore = koinInject()
+    val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
 
     val settings = remember { settingsService.getSettings() }
@@ -154,7 +154,7 @@ private fun AndroidShellContent() {
         val s = nexiraStrings()
         val interfaceText = s.text("settingsTitle") + s.text("navLibrary") + s.text("aboutTitle")
 
-        val customizations: CustomizationStore = koinInject()
+        val customizations: CustomizationStore = hostService()
         val customization = customizations.settings
 
         KernelLocals {

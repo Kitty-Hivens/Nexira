@@ -53,7 +53,7 @@ import hivens.pages.api.ScreenId
 //
 // Per-target behaviour (icon, action, active-highlight, enable/visibility,
 // tint) resolves in the composable, NOT on the
-// enum: it reads composition locals + koin and the enum must stay a plain
+// enum: it reads composition locals and keys, and the enum must stay a plain
 // serializable value.
 @Serializable
 enum class NavTarget { Home, Library, Browse, Profile, Wardrobe, Settings, About, Console, Logout }

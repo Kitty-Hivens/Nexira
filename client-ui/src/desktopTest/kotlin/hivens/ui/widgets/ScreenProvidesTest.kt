@@ -1,5 +1,9 @@
 package hivens.ui.widgets
 
+import hivens.services.Declarations
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.host.HostGraph
 import hivens.ui.feature.catalogue.project.ProjectPageSource
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
 import hivens.ui.widgets.about.OpenUpdateDialog
@@ -19,7 +23,6 @@ import hivens.ui.Standing
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
 import hivens.ui.settle
@@ -45,10 +48,6 @@ import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.core.KoinApplication
-import org.koin.core.module.Module
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -76,9 +75,10 @@ class ScreenProvidesTest {
 
     private val commands = uiCommandRegistry({}, {}, {})
 
-    /** The Koin of an app level that also holds [services], which is where a screen drawn below it injects from. */
-    private fun graph(services: Module): KoinApplication = koinApplication {
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) } }, services)
+    /** The services of an app level that also holds [services], which is where a screen drawn below it reads from. */
+    private fun graph(services: Declarations.() -> Unit): LauncherGraph = testGraph { graph ->
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+        services()
     }
 
     private class Probe(override val needs: List<String>, val drew: MutableList<String>) : WidgetDescriptor {
@@ -99,11 +99,11 @@ class ScreenProvidesTest {
     private fun probe(
         surface: String,
         kind: String,
-        services: Module = module { },
+        services: Declarations.() -> Unit = {},
         screen: @Composable (WidgetInstance) -> Unit,
     ): Pair<List<String>, Set<String>> {
-        val koin = graph(services)
-        val app: WidgetScope = koin.koin.get()
+        val graph = graph(services)
+        val app: WidgetScope = graph.get()
         val provides = GeneratedWidgetRegistry[WidgetKind(kind)]?.hands.orEmpty()
         val drew = ArrayList<String>()
         val missed = HashSet<String>()
@@ -122,7 +122,7 @@ class ScreenProvidesTest {
         )
         onEventThread {
             val scene = ImageComposeScene(1200, 800, density = Density(1f)) {
-                HostKoin(koin) {
+                HostGraph(graph) {
                     ShippedLanguageProvider("en") {
                         NxThemed(Themes.default, dark = true) {
                             CompositionLocalProvider(
@@ -144,7 +144,7 @@ class ScreenProvidesTest {
                 scene.settle(6)
             } finally {
                 scene.close()
-                koin.close()
+                graph.close()
             }
         }
         assertTrue(slots.isNotEmpty(), "$kind declares no slots, so nothing was probed")
@@ -154,7 +154,7 @@ class ScreenProvidesTest {
     @Test
     fun `the theme picker hands its widgets what it declares`() {
         // The themes on offer and the one in use are the app's values here rather than the
-        // themes module's answers, since this probe's Koin holds no manager to answer them.
+        // themes module's answers, since this probe's services hold no manager to answer them.
         data.register(ThemesKeys.Offered, flowSource(MutableStateFlow(Themes.all)))
         data.register(ThemesKeys.Active, flowSource(MutableStateFlow(Themes.default)))
         val (drew, missed) = probe("theme.picker", "screen.theme.picker") { ThemePickerSurface(it) }
@@ -164,7 +164,7 @@ class ScreenProvidesTest {
 
     @Test
     fun `the about page hands its widgets what it declares`() {
-        // The page asks the application's Koin for the host's actions, which this
+        // The page asks the host for its actions, which this
         // probe's answers with none: no update check runs.
         val (drew, missed) = probe("about", "screen.about") { AboutSurface(it, onBack = {}) }
         assertEquals(emptySet(), missed)

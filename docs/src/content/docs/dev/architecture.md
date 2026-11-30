@@ -81,7 +81,7 @@ The pipeline is split so a window is on screen before the slow work runs.
 1. `LauncherBootstrap.preWindow` -- milliseconds only. Resolve the logs directory before the first logger call, stamp a session id into a system property so every log line traces back to one process, take the single-instance lock. A duplicate launch exits here without flashing a window.
 2. The window opens and renders the boot threshold, in the theme and the words the modules compiled into the launcher answer before the boot (see [Themes](#themes)).
 3. `LauncherBootstrap.completeCore` -- on a background thread. Apply a pending data-directory move, re-resolve paths after it, restore persisted SSL bypasses before any request can be made, construct the crash reporter.
-4. `LauncherBootstrap.finishBoot` -- detect a pending migration, then start Koin.
+4. `LauncherBootstrap.finishBoot` -- detect a pending migration, then declare and start the services.
 
 Progress is reported as four phases (`Data`, `Network`, `Migration`, `Modules`) that drive the threshold's bar.
 
@@ -91,25 +91,25 @@ The toolkit-touching edge lives in `hivens.ui.bootstrap.GuiBootstrap`: the X11 w
 
 The Compose entry point runs inside a restart loop. `application` is invoked with `exitProcessOnExit = false`, so a composition crash unwinds and returns instead of killing the process; a crash on the render thread is caught by a window exception handler and routed to the same place. The loop escalates: retry with a fresh composition, latch safe mode on a crash loop, fall back to a terminal Swing dialog if safe mode itself fails.
 
-Koin and the data directories are created outside the loop, so a restart keeps data, session and audio playback. Only composition state is lost.
+The services and the data directories are created outside the loop, so a restart keeps data, session and audio playback. Only composition state is lost.
 
-A separate recovery entry (environment variable, command-line flag, or a one-shot marker file) renders a recovery surface before Koin exists at all, so a broken module cannot take the recovery path down with it.
+A separate recovery entry (environment variable, command-line flag, or a one-shot marker file) renders a recovery surface before the services exist at all, so a broken module cannot take the recovery path down with it.
 
 ## Dependency graph
 
-Koin is the real map of this project, and static analysis cannot see it: a class asks the container for an interface and never names the implementation.
+There is one system of services, the kernel's (the `services` module, `hivens.services`), for the host and the modules alike. The host is a node of the module graph, `nexira.host`, and declares its own services there by the same rules a module does: each is made the first time something asks for it, closed with its level, and read by type. What the host offers a module it lists in one place (`HostOffers`): to every module, under one of its APIs, or made for each module, and everything else stays the host's own. Static analysis still cannot see the graph: a class asks for an interface and never names the implementation.
 
-The engine registers seven modules shared with Android, listed by `launcherModules()` -- `networkModule`, `authModule`, `cacheModule`, `runtimeModule`, `mirrorModule`, `launchPipelineModule`, `appModule` -- and three that only the desktop has, listed by `desktopModules()` -- `desktopHostModule`, `updateModule`, `desktopImportModule`. Membership is grouping only; all start together.
+The engine declares its services in parts shared with Android, called from `launcher()` -- `network()`, `auth()`, `cache()`, `runtime()`, `mirror()`, `launchPipeline()`, `app()` -- and three that only the desktop has, called from `desktop()` -- `desktopHost()`, `update()`, `desktopImport()`. Membership is grouping only; all are declared together, and `launcherGraph` lays them over nothing and starts them.
 
-The UI contributes one more, `uiModule` in `hivens.ui.Main`, handed to `GuiBootstrap.completeBoot` as an extra module. That is the direction guard: the engine imports no UI type, and the UI still lands in the same container.
+The UI declares its own services through the `extra` handed to `GuiBootstrap.completeBoot`, `ui()` in `hivens.ui.Launcher`, which calls the shared `uiCore()`. That is the direction guard: the engine imports no UI type, and the UI still lands in the same graph. The host's own shell reads the graph through `HostGraph`, and a widget reads none of it, only keys.
 
-Six definitions are eager: platform paths, the data directory, the settings restore hook, the shared process-lifetime coroutine scope, the shutdown hook that cancels it, and a pass that puts back any `fml.toml` a session left changed because the launcher closed before its game did. Everything else resolves on demand.
+Some services are eager, made at start in the order declared: platform paths, the data directory, the settings restore hook, the shutdown hook that cancels the app's scope, a pass that puts back any `fml.toml` a session left changed because the launcher closed before its game did, and the interface's drivers. The app's scope itself is made before the services, so the app level's services run under it. Everything else is made on demand.
 
-Some bindings alias one instance rather than construct a second. The credential manager is bound as both the read-only credential store and the account store; the pack update service is bound as the updater contract, and the background auto-updater as the status hub the UI reads.
+Some services alias one instance rather than construct a second. The credential manager is declared as both the read-only credential store and the account store; the pack update service is declared as the updater contract, and the background auto-updater as the status hub the UI reads. The two network channels are types of their own (`DirectHttp`, `BypassHttp`, `DirectChannel`, `SmartyCraftTransfers`), not names.
 
 ## Network channels
 
-Outbound traffic is split in two, and every binding picks one explicitly.
+Outbound traffic is split in two, and every service picks one explicitly.
 
 - The SmartyCraft channel carries everything on the upstream host. It connects directly, and it is the only channel that honours an SSL bypass: while the user holds a live bypass for that host, its requests go through a trust-all client. There is no in-launcher proxy, so a user who cannot reach the host needs a VPN or a system proxy.
 - The direct channel has strict TLS and no bypass of any kind, and serves every third-party CDN: Mojang, BellSoft, Maven Central, Modrinth, the Hivens mirror, GitHub releases.

@@ -13,7 +13,7 @@ import hivens.widget.model.SourceKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.KoinApplication
+import hivens.launcher.di.LauncherGraph
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -67,7 +67,7 @@ fun WidgetScope.prepareLook(bound: Duration = LOOK_BOUND) {
 }
 
 /** [prepareLook] on the app level of the launcher's graph, [graph], for a host that holds only the graph. */
-fun prepareLook(graph: KoinApplication) = graph.koin.get<WidgetScope>().prepareLook()
+fun prepareLook(graph: LauncherGraph) = graph.get<WidgetScope>().prepareLook()
 
 /**
  * Whether the look this app level answers has its first answers: true once the look manager published

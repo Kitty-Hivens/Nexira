@@ -57,7 +57,7 @@ import hivens.ui.theme.NxColor
 /**
  * The news rail, over whichever channel it is handed.
  *
- * The channel is a parameter rather than a Koin lookup because there is more than
+ * The channel is a parameter rather than a service lookup because there is more than
  * one now, and what the reader may do with the rows is the channel's call and not
  * this renderer's: [INewsFeed.policy] decides whether a row opens at its source
  * and in what order the entries are presented. [unavailable] replaces the empty

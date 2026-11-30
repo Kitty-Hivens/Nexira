@@ -95,10 +95,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import org.koin.core.KoinApplication
-import org.koin.core.qualifier.named
-import org.koin.core.scope.Scope
-import org.koin.dsl.module
+import hivens.launcher.di.LauncherGraph
+import hivens.services.Declarations
+import hivens.services.Maker
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
@@ -110,14 +109,13 @@ import kotlin.time.Duration.Companion.seconds
 // ─── DI ──────────────────────────────────────────────────────────────────────
 
 /**
- * Compose-aware Koin singletons that the ui module owns. Passed into
- * [GuiBootstrap.completeBoot] so they land in the same Koin context as
- * the launcher's own modules without inverting the module dependency
- * direction (client-launcher must not know about client-ui types).
+ * The interface's services on the desktop, declared into [graph] beside the engine's through
+ * [GuiBootstrap.completeBoot], without inverting the module dependency direction
+ * (client-launcher must not know about client-ui types).
  */
-val uiModule = module {
-    includes(
-        uiCoreModule(
+fun Declarations.ui(graph: LauncherGraph) {
+    uiCore(
+            graph = graph,
             builtIn = GeneratedWidgetRegistry,
             moduleHost = { directory, dataDir ->
                 DesktopWidgetModuleHost(
@@ -136,21 +134,20 @@ val uiModule = module {
                 registry.register(Commands.CheckUpdate, suspendCommand(scope) { updates.checkForUpdate() })
             },
             platformSources = ::registerDesktopSources,
-        ),
     )
     // What the desktop's media, the launcher's update and the retired clients' reminder are made from, their
     // composition roots, which they read through the desktop's keys.
     single {
-        val koin: Scope = this
-        MediaParts { type -> koin.get(type) }
+        val host: Maker = this
+        MediaParts { type -> host.get(type) }
     }
     single {
-        val koin: Scope = this
-        UpdateParts { type -> koin.get(type) }
+        val host: Maker = this
+        UpdateParts { type -> host.get(type) }
     }
     single {
-        val koin: Scope = this
-        RetiredParts { type -> koin.get(type) }
+        val host: Maker = this
+        RetiredParts { type -> host.get(type) }
     }
 
     // AWT-backed icon downscaler for the content scanner (the engine module
@@ -196,7 +193,7 @@ val uiModule = module {
             // the named output must never cost the sound itself, and a get() that
             // throws is exactly that cost, paid by everything else in the process
             // as well.
-            engines       = SkinemaEngines(getOrNull()),
+            engines       = SkinemaEngines(find()),
             artworkDecoder = { decodeArtwork(it) },
             persistQueue  = { files, index ->
                 settings.updateSettings { it.copy(
@@ -236,7 +233,7 @@ val uiModule = module {
     // Bound by the interface the player asks for, not by the class that implements
     // it. Registered under the concrete type, the lookup for AudioOutput found
     // nothing and took the whole launcher down before its first frame.
-    single<AudioOutput>(createdAtStart = false) { SystemAudioOutput() }
+    single<AudioOutput> { SystemAudioOutput() }
 
     // What the desktop sees of the player: MPRIS on Linux, the platform's own
     // elsewhere. createdAtStart because nothing composes it -- a media session is
@@ -245,7 +242,7 @@ val uiModule = module {
     //
     // It claims no device, so it neither competes with the engine nor depends on
     // one being open, and a desktop with no session bus simply gets nothing.
-    single(createdAtStart = true) {
+    single(eager = true) {
         MediaSessionBridge(
             player = get(),
             scope  = get(),
@@ -284,7 +281,7 @@ val uiModule = module {
 
 /**
  * The launcher itself, started by the entry point in Main.kt once the log directory is named.
- * It lives apart from the entry so that what this file sets up as the JVM loads it, [uiModule]
+ * It lives apart from the entry so that what this file sets up as the JVM loads it, [ui]
  * and whatever that reaches, comes after that line rather than before it.
  */
 @OptIn(ExperimentalResourceApi::class)
@@ -293,22 +290,22 @@ fun runLauncher(args: Array<String>) {
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
-    // Recovery needs only the data dir, so we skip the whole boot -- Koin, vault,
+    // Recovery needs only the data dir, so we skip the whole boot -- services, vault,
     // network -- and a broken module cannot take the recovery surface down with it.
     val recovery = RecoveryEntry.resolve(pre.core.initialPaths.dataDir, args)
     if (recovery) UiRecoverySignal.requestRecovery()
 
-    // What the boot thread hands the window. The launcher's Koin is kept apart in
+    // What the boot thread hands the window. The launcher's services are kept apart in
     // [graph] from the moment the boot built it, whether or not the boot then got as
     // far as ready, and is handed down from here, never registered globally.
     val bootOutcome = MutableStateFlow<BootOutcome?>(null)
-    val graph = AtomicReference<KoinApplication?>(null)
+    val graph = AtomicReference<LauncherGraph?>(null)
 
-    // Process-lifetime teardown. Puppet + Koin come up on the boot thread but
+    // Process-lifetime teardown. Puppet and the services come up on the boot thread but
     // are torn down once here at process exit -- NOT from a composition
     // DisposableEffect, which also fires when the shell is disposed on a crash
-    // and would then stop Koin out from under the recovery restart (the next
-    // `application {}` would koinInject() into a dead context). The explicit
+    // and would then close the services under the recovery restart (the next
+    // `application {}` would read them closed). The explicit
     // exitProcess below routes every exit through this hook.
     Runtime.getRuntime().addShutdownHook(
         Thread {
@@ -319,7 +316,7 @@ fun runLauncher(args: Array<String>) {
 
     // Boot inversion: the window goes up FIRST (ShellHost renders the
     // threshold), and everything slow -- pending data-dir move, migration
-    // detect, Koin -- runs here behind the live boot
+    // detect, the services -- runs here behind the live boot
     // screen. Daemon thread so a user closing the window mid-boot is not
     // held hostage by a stuck phase.
     val bootStage   = MutableStateFlow(BootStage.Files)
@@ -328,17 +325,17 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, listOf(uiModule)) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it) }) { phase ->
                 bootStage.value = phase.toStage()
                 if (slowMs > 0) Thread.sleep(slowMs)
-            }.also { graph.set(it.koin) }
+            }.also { graph.set(it.graph) }
         }.mapCatching { result ->
             // Puppet mode: opt-in localhost HTTP control surface for automated
             // UI driving (see hivens.ui.puppet.PuppetServerLifecycle + Loader).
             // Two-layer gating: build-time SPI (RealPuppetServer ships only when
             // -PauraPuppetPort=N is on the Gradle command line) + runtime system
             // property (-Dnexira.puppet.port=N must be set to actually bind).
-            // MUST run after Koin so PuppetRegistry-using Composables can resolve
+            // MUST run after the services so PuppetRegistry-using Composables can resolve
             // their dependencies, and before Ready is published so the server is
             // already listening when the first shell Composable registers itself
             // (the threshold overlay registers nothing).
@@ -347,11 +344,11 @@ fun runLauncher(args: Array<String>) {
             // on this thread: the first screen to read it would otherwise open it on
             // the UI thread. Whatever goes wrong is the registry's to report, and it
             // is no reason to stop the boot.
-            val _ = runCatching { result.koin.koin.get<IPackRepository>().observe() }
+            val _ = runCatching { result.graph.get<IPackRepository>().observe() }
             // What the shell is drawn and worded in is made by the modules on its first read, and
             // the language module reads its tables cold for it, so that is done here too, on this
             // thread, and the shell's first composition finds it made.
-            val _ = runCatching { prepareLook(result.koin) }
+            val _ = runCatching { prepareLook(result.graph) }
             result
         }.onSuccess { result ->
             bootStage.value   = BootStage.Done
@@ -398,7 +395,7 @@ fun runLauncher(args: Array<String>) {
  * kernel), and a crash while already in safe mode falls back to the terminal
  * Swing crash dialog.
  *
- * The data dirs and the Koin singletons are created by [GuiBootstrap.preWindow] and [GuiBootstrap.completeBoot]
+ * The data dirs and the launcher's services are created by [GuiBootstrap.preWindow] and [GuiBootstrap.completeBoot]
  * -- outside this loop -- so a restart keeps the user's data, session, audio
  * playback and history, a step back from the page that was shown, or home after a
  * crash that came before the interface had stayed up. Only transient
@@ -416,7 +413,7 @@ private fun runShellWithRecovery(
         val isRestart = restarts > 0
         restarts++
         // Safe mode runs a standalone window that does NOT build the shell
-        // scaffolding (Koin inject, tray init, theme, widget kernel) -- a crash
+        // scaffolding (the services, tray init, theme, widget kernel) -- a crash
         // anywhere in that scaffolding is what latched safe mode, so re-running
         // it would just crash again. Deciding here (not inside the shell) is what
         // makes the safe surface actually reachable.
@@ -486,15 +483,15 @@ private fun runShellWithRecovery(
         // the same crash would only count down to safe mode. The crash still counts:
         // if the module was not the whole story, safe mode is still the floor.
         if (!safe) {
-            val koin = (bootOutcome.value as? BootOutcome.Ready)?.result?.koin?.koin
+            val services = (bootOutcome.value as? BootOutcome.Ready)?.result?.graph
             runCatching {
-                val modules = koin?.getOrNull<WidgetModules>()
+                val modules = services?.find<WidgetModules>()
                 modules?.culpritOf(crash)?.let { modules.switchOffAfterCrash(it, crash) }
             }.onFailure { log.warn("Could not trace the crash to a widget module", it) }
             val again = UiRecoverySignal.crashesSinceHealthy() > 0
-            runCatching { koin?.getOrNull<InterfaceRestartLog>()?.record(again) }
+            runCatching { services?.find<InterfaceRestartLog>()?.record(again) }
                 .onFailure { log.warn("Could not tell the modules the interface starts over after a crash", it) }
-            runCatching { koin?.getOrNull<CompositionWindows>()?.closeAfterCrash() }
+            runCatching { services?.find<CompositionWindows>()?.closeAfterCrash() }
                 .onFailure { log.warn("Could not close the windows opened beside the main one", it) }
         }
 

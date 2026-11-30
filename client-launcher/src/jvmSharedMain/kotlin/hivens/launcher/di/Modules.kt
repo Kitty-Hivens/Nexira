@@ -124,11 +124,8 @@ import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol as HttpProtocol
-import org.koin.core.module.dsl.singleOf
-import org.koin.core.qualifier.named
-import org.koin.core.scope.Scope
-import org.koin.dsl.bind
-import org.koin.dsl.module
+import hivens.services.Declarations
+import hivens.services.Maker
 import java.net.Socket
 import java.nio.file.Path
 import java.security.KeyStore
@@ -148,6 +145,7 @@ import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -160,9 +158,9 @@ import org.slf4j.LoggerFactory
 private const val MAX_REQUESTS_PER_HOST = 8
 
 /**
- * Module responsible for network interaction.
+ * Network interaction: the two channels, the clients on them, the downloader and the protocol of the SmartyCraft host.
  */
-val networkModule = module {
+fun Declarations.network() {
 
     single<Json> {
         Json {
@@ -212,17 +210,19 @@ val networkModule = module {
      * verification is scoped to a host the user granted, so this client
      * validates every other host exactly as the direct one does.
      */
-    single<OkHttpClient>(named("insecure")) {
+    single {
         val cfg: ServerProtocolConfig = get()
         val bypasses: SslBypassStore = get()
         val (socketFactory, trustManager) = buildBypassScopedSsl(bypasses)
 
-        OkHttpClient.Builder()
-            .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
-            .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
-            .sslSocketFactory(socketFactory, trustManager)
-            .hostnameVerifier(bypassScopedHostnameVerifier(bypasses))
-            .build()
+        BypassHttp(
+            OkHttpClient.Builder()
+                .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
+                .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
+                .sslSocketFactory(socketFactory, trustManager)
+                .hostnameVerifier(bypassScopedHostnameVerifier(bypasses))
+                .build(),
+        )
     }
 
     // ── Direct channel ────────────────────────────────────────────────────────
@@ -231,17 +231,17 @@ val networkModule = module {
 
     /**
      * Direct-channel client. Backs both the default [HttpClientProvider] and
-     * the one qualified `named("direct")`.
+     * the [DirectChannel].
      *
      * SSL bypass is intentionally not honored here: the third-party CDNs
      * we hit on this channel have rock-solid TLS, and silently widening the
      * bypass to them just because the user accepted it for smartycraft.ru
      * would be a needless trust expansion.
      */
-    single<OkHttpClient>(named("direct")) {
+    single {
         val cfg: ServerProtocolConfig = get()
         val trustGate: CertificateTrustGate = get()
-        OkHttpClient.Builder()
+        DirectHttp(OkHttpClient.Builder()
             .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
             .readTimeout(cfg.readTimeoutMs, TimeUnit.MILLISECONDS)
             // A refused certificate on the smartycraft host becomes a question the
@@ -261,7 +261,7 @@ val networkModule = module {
             // it straight back -- the engine would never be able to use what it asked
             // for. The engine, not this number, decides how many actually run.
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST })
-            .build()
+            .build())
     }
 
     /**
@@ -278,15 +278,15 @@ val networkModule = module {
     single {
         val cfg: ServerProtocolConfig = get()
         val bypasses: SslBypassStore = get()
-        val direct   = buildHttpClient(get<OkHttpClient>(named("direct")),   get())
-        val insecure = buildHttpClient(get<OkHttpClient>(named("insecure")), get())
+        val direct   = buildHttpClient(get<DirectHttp>().client,   get())
+        val insecure = buildHttpClient(get<BypassHttp>().client, get())
         HttpClientProvider {
             if (bypasses.isBypassed(cfg.sslBypassHost)) insecure else direct
         }
     }
 
     /**
-     * Direct-channel [HttpClientProvider]. Inject this (`named("direct")`)
+     * Direct-channel [HttpClientProvider], as a [DirectChannel]. Take this
      * for any outbound call that must never inherit a bypass the user
      * granted for the smartycraft host -- see routing notes in
      * [HttpClientProvider].
@@ -297,9 +297,9 @@ val networkModule = module {
     // that downgrade, then never sees one. This channel fetches whatever a pack
     // manifest names, so a redirect is one more address it did not choose. The
     // OkHttp client itself keeps following them for Coil, which asks it directly.
-    single<HttpClientProvider>(named("direct")) {
-        val direct = buildHttpClient(withoutOwnRedirects(get<OkHttpClient>(named("direct"))), get())
-        HttpClientProvider { direct }
+    single {
+        val direct = buildHttpClient(withoutOwnRedirects(get<DirectHttp>().client), get())
+        DirectChannel(HttpClientProvider { direct })
     }
 
     /**
@@ -311,7 +311,7 @@ val networkModule = module {
      * GitHub all keep strict TLS, and none of them has any business inheriting an
      * SSL bypass the user granted for the smartycraft host.
      */
-    single { TransferEngine(get<HttpClientProvider>(named("direct")), kept = get()) }
+    single { TransferEngine(get<DirectChannel>().provider, kept = get()) }
 
     /** What installs that did not finish had downloaded. Tidied once a run, off the thread that asks for it. */
     single {
@@ -329,7 +329,7 @@ val networkModule = module {
      * else. They also each keep their own concurrency controller, which is right --
      * they are measuring different hosts.
      */
-    single(named("smartycraft")) { TransferEngine(get<HttpClientProvider>()) }
+    single { SmartyCraftTransfers(TransferEngine(get<HttpClientProvider>())) }
 
     /**
      * Smartycraft-routed `okhttp3.Call.Factory` for callers that consume the
@@ -344,8 +344,8 @@ val networkModule = module {
      * adjacent registrations under one diff.
      */
     single<Call.Factory> {
-        val direct   = get<OkHttpClient>(named("direct"))
-        val insecure = get<OkHttpClient>(named("insecure"))
+        val direct   = get<DirectHttp>().client
+        val insecure = get<BypassHttp>().client
         val bypasses: SslBypassStore = get()
         Call.Factory { request ->
             // The request's own host, not the configured smartycraft one. This
@@ -396,17 +396,16 @@ val networkModule = module {
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
-// The former monolithic appModule, split into intent-named modules so the
-// auth/mirror extraction has clean seams to grab and the inline assembly
-// (LoaderRegistry, SmrtPackCaches, the dashboard cache) lives in named
-// factories below. All are registered together in LauncherBootstrap, so a
-// definition's module membership does not affect resolution -- only grouping.
+// The engine's services in intent-named parts, so the auth and mirror pieces have
+// clean seams and the inline assembly (LoaderRegistry, SmrtPackCaches, the
+// dashboard cache) lives in named factories below. All are declared together, so
+// which part a service is in does not affect resolution, only grouping.
 
 /**
  * Auth + credential storage seam. The load-bearing target of the client-auth
  * extraction: keyring, credential manager, and the SmartyCraft auth provider.
  */
-val authModule = module {
+fun Declarations.auth() {
     // Legacy keyring + AES reader, kept one release for the migration shim. Lazy
     // single: built -- and the old keyring probed -- only when CredentialsManager
     // hits a pre-v5 credentials.json and resolves the provider lambda below.
@@ -434,7 +433,7 @@ val authModule = module {
     // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
     // bypass the user granted for the SC host.
     single { OfflineAuthProvider() }
-    single { MsaAuthProvider(get<HttpClientProvider>(named("direct")), get<MsaConfig>().clientId) }
+    single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
     single {
         AuthProviderRegistry(
             buildList {
@@ -451,7 +450,7 @@ val authModule = module {
  * shares the app Json, the process-lifetime IO scope, and a system clock; the
  * per-endpoint pack-metadata namespaces live in the [smrtPackCaches] factory.
  */
-val cacheModule = module {
+fun Declarations.cache() {
     single<Clock> { SystemClock }
     single { CacheFactory(rootDir = get<Path>().resolve("cache"), json = get(), scope = get(), clock = get()) }
     // Content-scan cache (Xodus-backed) + the scanner that reads it, so re-opening a
@@ -463,7 +462,7 @@ val cacheModule = module {
     }
     // Icon processor is bound by the UI module (ImageIO lives outside the
     // headless engine); a GUI-less assembly scans without one.
-    single { InstanceContentScanner(get(), getOrNull<IconProcessor>()) }
+    single { InstanceContentScanner(get(), find<IconProcessor>()) }
     single { smrtPackCaches() }
     single { modrinthCaches() }
 }
@@ -472,14 +471,14 @@ val cacheModule = module {
  * Hivens mirror: pack client + sync, the Smarty -> open-smrt interop swap, the
  * SC-bound authlib swap, the pack installers, and the per-mod icon resolver.
  */
-val mirrorModule = module {
+fun Declarations.mirror() {
     // Hivens Mirror sync. Uses the "direct" HttpClient because
     // smrt.hivens.dev and Modrinth are public CDN-fronted endpoints
     // that must not inherit an SSL bypass granted for the SC host.
     // Always wired so toggling on at runtime requires no graph rebuild.
-    single { SmrtPackClient(get(named("direct")), caches = get()) }
+    single { SmrtPackClient(get<DirectChannel>().provider, caches = get()) }
     single<IMirrorPackClient> { get<SmrtPackClient>() }
-    single { ModrinthClient(get(named("direct")), get(), caches = get()) }
+    single { ModrinthClient(get<DirectChannel>().provider, get(), caches = get()) }
     // Per-file updates for an instance's own folders: checks Modrinth by hash and
     // swaps jars in place. App-scoped, so a batch of forty survives leaving the tab
     // that started it.
@@ -540,7 +539,7 @@ val mirrorModule = module {
     // SC-bound pack authlib swap. Default (smartycraft) channel: the patched jar
     // is pulled from the SC client distribution, the same source the pack's own
     // sync reads.
-    single { SmrtAuthlibSwapper(get(named("smartycraft")), get<ServerProtocolConfig>(), get()) }
+    single { SmrtAuthlibSwapper(get<SmartyCraftTransfers>().engine, get<ServerProtocolConfig>(), get()) }
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
     // Instance-level mutations that reach past the registry (full delete, detach,
     // reattach). A detach keeps the cover the resolver already knows, and a reattach
@@ -578,7 +577,7 @@ val mirrorModule = module {
     single { ApplyRecovery(snapshotService = get(), repository = get(), journal = get(), dataDir = get(), work = get()) }
     single {
         val settings = get<ISettingsService>()
-        val reading = getOrNull<ReadingLanguage>()
+        val reading = find<ReadingLanguage>()
         PackUpdateService(
             client = get<SmrtPackClient>(),
             syncService = get(),
@@ -609,7 +608,8 @@ val mirrorModule = module {
             work = get(),
             runningPackId = { running.runningPackInstanceId.value },
         )
-    } bind PackUpdateStatusHub::class
+    }
+    single<PackUpdateStatusHub> { get<PackAutoUpdateService>() }
     single {
         MrpackInstaller(
             transfers = get(),
@@ -648,7 +648,7 @@ val mirrorModule = module {
  * + command building, loader resolution (the [loaderRegistry] factory), vanilla /
  * loader library provisioning, and the adaptive-heap profiler.
  */
-val runtimeModule = module {
+fun Declarations.runtime() {
     // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
     single { GameCommandBuilder(get()) }
@@ -656,18 +656,18 @@ val runtimeModule = module {
     // Canonical runtime provisioner -- vanilla + loader libraries from the
     // official Mojang/Forge CDNs into the shared roots. Direct channel: these
     // CDNs keep strict TLS (same rationale as JavaManagerService).
-    single { ForgeLegacyResolver(get(named("direct")), get(), get(), cacheDir = get<Path>().resolve("loader-cache")) }
+    single { ForgeLegacyResolver(get<DirectChannel>().provider, get(), get(), cacheDir = get<Path>().resolve("loader-cache")) }
     single { loaderRegistry() }
     single {
         RuntimeProvisioner(
             librariesDir = get<PlatformPaths>().librariesDir,
             assetsDir = get<PlatformPaths>().assetsDir,
-            clientProvider = get(named("direct")),
+            clientProvider = get<DirectChannel>().provider,
             transfers = get(),
             json = get(),
             loaderRegistry = get(),
             // Only a host whose C library cannot load Mojang's natives binds one
-            hostNatives = getOrNull(),
+            hostNatives = find(),
         )
     }
 
@@ -681,12 +681,26 @@ val runtimeModule = module {
  * The launch flow: the orchestrator [LauncherController] and the
  * [ILauncherService] that spawns the process.
  */
-val launchPipelineModule = module {
+fun Declarations.launchPipeline() {
     /**
      * Launch-flow orchestrator. Consumes client-core interfaces and the shared
      * coroutine scope; no UI types (i18n strings, console service) leak in.
      */
-    singleOf(::LauncherController)
+    single {
+        LauncherController(
+            authService          = get(),
+            authProviderRegistry = get(),
+            credentialsManager   = get(),
+            settingsService      = get(),
+            launcherService      = get(),
+            packRepository       = get(),
+            smrtPackClient       = get(),
+            smrtSyncService      = get(),
+            dataDirectory        = get(),
+            appScope             = get(),
+            work                 = get(),
+        )
+    }
 
     // The slice the settings surfaces consume, so they do not pull the whole
     // orchestrator in to ask one question. Same instance, not a second one.
@@ -717,11 +731,11 @@ val launchPipelineModule = module {
  * scope and its lifecycle hooks, crash reporting, and the server-list / pack /
  * layout-graph repositories -- the pieces every other module sits on.
  */
-val appModule = module {
+fun Declarations.app(scope: CoroutineScope) {
     /**
      * Crash report generator + dialog presenter. Main.kt constructs its
-     * own instance pre-Koin for the uncaught-exception handler; this
-     * registration covers post-Koin consumers (none today, but the
+     * own instance before the services for the uncaught-exception handler; this
+     * declaration covers what comes after them (none today, but the
      * dependency contract makes it injectable for future Composables
      * that want to trigger a manual report).
      */
@@ -733,13 +747,11 @@ val appModule = module {
     }
 
     // Replays the persisted mimicVersionOverride into its global state
-    // holder on Koin start. `createdAtStart = true` makes this run during
-    // the Koin application's start so the values are live before the
-    // first protocol call.
-    single(createdAtStart = true) { SettingsRestoreHook(get()) }
+    // holder at start, so the values are live before the first protocol call.
+    single(eager = true) { SettingsRestoreHook(get()) }
 
     /**
-     * Process-lifetime coroutine scope for fire-and-forget background
+     * [scope], made by [appScope]: the process-lifetime coroutine scope for fire-and-forget background
      * work (tray-launch flow, AutoSync, `LauncherController.launch`).
      * SupervisorJob so a single failed child doesn't take down the
      * rest. Single shared scope across the whole launcher so the JVM
@@ -755,24 +767,18 @@ val appModule = module {
      * window behind a report of a crash that did not happen, and invite the
      * user to file it. Fire-and-forget work failing is a log line.
      */
-    single<CoroutineScope>(createdAtStart = true) {
-        val log = LoggerFactory.getLogger("AppScope")
-        CoroutineScope(
-            SupervisorJob() + Dispatchers.IO +
-                CoroutineExceptionHandler { context, throwable ->
-                    log.error("background job failed in {}", context[CoroutineName]?.name ?: "app scope", throwable)
-                }
-        )
-    }
+    single<CoroutineScope> { scope }
 
     // Puts back any fml.toml a session left changed because the launcher closed
     // before its game did. Once per start, off the boot path.
-    single(createdAtStart = true, qualifier = named("earlyScreenRestore")) {
+    single(eager = true) {
         val instances = get<Path>().resolve("instances")
-        get<CoroutineScope>().launch {
-            val n = EarlyLoadingScreen.restoreAll(instances)
-            if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back fml.toml in {} instance(s)", n)
-        }
+        EarlyScreenRestore(
+            get<CoroutineScope>().launch {
+                val n = EarlyLoadingScreen.restoreAll(instances)
+                if (n > 0) LoggerFactory.getLogger("EarlyLoadingScreen").info("Put back fml.toml in {} instance(s)", n)
+            },
+        )
     }
 
     // The news archive, read from the site's paginated index rather than from the
@@ -828,6 +834,39 @@ val appModule = module {
 
 }
 
+/**
+ * The process-lifetime coroutine scope for fire-and-forget background work, made by the host before its services so
+ * the app level's services run under it too. See [app].
+ *
+ * The handler is not optional: SupervisorJob isolates siblings from a failed child, it does not consume the throwable,
+ * and a failure reaching the default uncaught-exception handler would put the crash dialog over a window whose job
+ * merely failed.
+ */
+fun appScope(): CoroutineScope {
+    val log = LoggerFactory.getLogger("AppScope")
+    return CoroutineScope(
+        SupervisorJob() + Dispatchers.IO +
+            CoroutineExceptionHandler { context, throwable ->
+                log.error("background job failed in {}", context[CoroutineName]?.name ?: "app scope", throwable)
+            },
+    )
+}
+
+/** The direct channel's OkHttp client: strict TLS, no per-host exception. */
+class DirectHttp(val client: OkHttpClient)
+
+/** The bypass channel's OkHttp client, which skips verification only for a host the person granted a bypass. */
+class BypassHttp(val client: OkHttpClient)
+
+/** The direct channel as a [HttpClientProvider], for a call that must never inherit a bypass granted for the SmartyCraft host. */
+class DirectChannel(val provider: HttpClientProvider)
+
+/** The downloader on the SmartyCraft channel, which follows a bypass the person granted for that host. */
+class SmartyCraftTransfers(val engine: TransferEngine)
+
+/** The restore of the loading screens a session left changed, started once a run. */
+class EarlyScreenRestore(val job: Job)
+
 // ── Module factories ────────────────────────────────────────────────────────
 
 /**
@@ -836,7 +875,7 @@ val appModule = module {
  * served stale for a day on an outage. Manifests change on a pack release, but
  * pinned-version manifests are immutable and are served stale for a week.
  */
-private fun Scope.smrtPackCaches(): SmrtPackCaches {
+private fun Maker.smrtPackCaches(): SmrtPackCaches {
     val f: CacheFactory = get()
     val min = 60_000L
     val hour = 60 * min
@@ -883,7 +922,7 @@ private fun Scope.smrtPackCaches(): SmrtPackCaches {
  * long window stays as a fallback for a machine with no network, which is the one
  * case where an old answer beats no answer.
  */
-private fun Scope.modrinthCaches(): ModrinthCaches {
+private fun Maker.modrinthCaches(): ModrinthCaches {
     val f: CacheFactory = get()
     val min = 60_000L
     val hour = 60 * min
@@ -919,7 +958,7 @@ private fun Scope.modrinthCaches(): ModrinthCaches {
  * as its path, size and time are, so both are kept for a year. A project's icon can
  * change, so it is kept for a week and the old one is shown while it is asked again.
  */
-private fun Scope.modIconCaches(): ModIconCaches {
+private fun Maker.modIconCaches(): ModIconCaches {
     val f: CacheFactory = get()
     val day = 24 * 60 * 60_000L
     return ModIconCaches(
@@ -935,7 +974,7 @@ private fun Scope.modIconCaches(): ModIconCaches {
  * instead of asking upstream for a page it just had; a page that came back empty
  * is not stored, so a failed read retries rather than sticking.
  */
-private fun Scope.newsCache() =
+private fun Maker.newsCache() =
     get<CacheFactory>().createInMemory<NewsPage>(
         "news",
         CacheConfig(
@@ -952,7 +991,7 @@ private fun Scope.newsCache() =
  * answering for the other. Fewer entries because there is one document per
  * address rather than a page per scroll.
  */
-private fun Scope.altNewsCache() =
+private fun Maker.altNewsCache() =
     get<CacheFactory>().createInMemory<NewsPage>(
         "news-alt",
         CacheConfig(
@@ -969,7 +1008,7 @@ private fun Scope.altNewsCache() =
  * parse. Empty results are not stored -- an outage must not become the answer
  * for the next ten minutes.
  */
-private fun Scope.dashboardNewsCache() =
+private fun Maker.dashboardNewsCache() =
     get<CacheFactory>().createInMemory<List<NewsItem>>(
         "dashboard-news",
         CacheConfig(
@@ -985,24 +1024,24 @@ private fun Scope.dashboardNewsCache() =
  * installer by MC version; modern loaders run the official installer headless,
  * caching output under loader-cache/ so re-launches skip the multi-minute install.
  */
-private fun Scope.loaderRegistry(): LoaderRegistry {
+private fun Maker.loaderRegistry(): LoaderRegistry {
     val loaderCacheDir: Path = get<Path>().resolve("loader-cache")
     // The official installers run as a process, so only a host that can start one
     // supplies a runner. Without it Forge from 1.13 and NeoForge are not offered.
-    val installers = getOrNull<InstallerRunner>()
+    val installers = find<InstallerRunner>()
     return LoaderRegistry(
         listOfNotNull(
             ForgeResolver(
                 legacy = get<ForgeLegacyResolver>(),
-                modern = installers?.let { ModernInstallerResolver.forge(get(named("direct")), get(), get(), it, loaderCacheDir) },
+                modern = installers?.let { ModernInstallerResolver.forge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
             ),
-            installers?.let { ModernInstallerResolver.neoforge(get(named("direct")), get(), get(), it, loaderCacheDir) },
-            FabricLikeResolver(get(named("direct")), get(), "fabric", FabricLikeResolver.FABRIC_META, loaderCacheDir),
-            FabricLikeResolver(get(named("direct")), get(), "quilt", FabricLikeResolver.QUILT_META, loaderCacheDir),
-            FabricLikeResolver(get(named("direct")), get(), "legacy-fabric", FabricLikeResolver.LEGACY_FABRIC_META, loaderCacheDir),
-            CleanroomResolver(get(named("direct")), get(), get(), cacheDir = loaderCacheDir),
-            Lwjgl3ifyResolver(get(named("direct")), get(), cacheDir = loaderCacheDir),
-            LiteLoaderResolver(get(named("direct")), get(), cacheDir = loaderCacheDir),
+            installers?.let { ModernInstallerResolver.neoforge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
+            FabricLikeResolver(get<DirectChannel>().provider, get(), "fabric", FabricLikeResolver.FABRIC_META, loaderCacheDir),
+            FabricLikeResolver(get<DirectChannel>().provider, get(), "quilt", FabricLikeResolver.QUILT_META, loaderCacheDir),
+            FabricLikeResolver(get<DirectChannel>().provider, get(), "legacy-fabric", FabricLikeResolver.LEGACY_FABRIC_META, loaderCacheDir),
+            CleanroomResolver(get<DirectChannel>().provider, get(), get(), cacheDir = loaderCacheDir),
+            Lwjgl3ifyResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
+            LiteLoaderResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
         ),
     )
 }

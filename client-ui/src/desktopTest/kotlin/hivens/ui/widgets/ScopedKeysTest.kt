@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.ui.testGraph
 import hivens.ui.STANDING_ROOT
 import hivens.ui.documentOf
 import hivens.widget.api.LocalDocument
@@ -53,8 +54,6 @@ import hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -84,9 +83,9 @@ class ScopedKeysTest {
         declare(PagesKeys.Show)
     }
 
-    private val app: WidgetScope = koinApplication {
-        modules(module { single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) } })
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+    }.get()
 
     private fun draw(between: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) = onEventThread {
         val scene = ImageComposeScene(200, 200, density = Density(1f)) {

@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.host.hostService
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -10,7 +11,6 @@ import hivens.ui.widgets.ChildLevel
 import hivens.widget.model.CompositionName
 import hivens.widget.model.ConfigId
 import hivens.widget.model.ScopeLevel
-import org.koin.compose.koinInject
 
 /**
  * A composition of the document other than the launcher's, drawn whole: its level and the config the document starts
@@ -19,7 +19,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun CompositionContent(name: CompositionName, start: ConfigId) {
-    val store: DocumentStore = koinInject()
+    val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
     ChildLevel(ScopeLevel.Composition) {
         ProvideCompositionFacts(name, document)

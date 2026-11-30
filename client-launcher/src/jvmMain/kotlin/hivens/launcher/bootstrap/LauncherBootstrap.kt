@@ -3,15 +3,14 @@ package hivens.launcher.bootstrap
 import hivens.config.Branding
 import hivens.core.diag.ActionRing
 import hivens.launcher.CrashReporter
-import hivens.launcher.di.desktop.desktopModules
-import hivens.launcher.di.launcherModules
+import hivens.launcher.di.LauncherGraph
+import hivens.launcher.di.desktop.desktop
+import hivens.launcher.di.launcherGraph
 import hivens.launcher.platform.DataDirMigration
 import hivens.launcher.platform.DataDirMover
 import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.platform.SingleInstance
-import org.koin.core.KoinApplication
-import org.koin.core.module.Module
-import org.koin.dsl.koinApplication
+import hivens.services.Declarations
 import java.nio.file.Files
 import kotlin.system.exitProcess
 
@@ -19,7 +18,7 @@ import kotlin.system.exitProcess
  * Everything that has to happen before an entrypoint takes over the JVM:
  * the log directory and session tag (the entry point names them first,
  * see [LogDirectory]), pending data-dir migration, crash-report handler,
- * single-instance lock, Koin startup.
+ * single-instance lock, the services' start.
  *
  * The pipeline is split in two so the GUI can show a window BEFORE the
  * heavy boot work runs (the boot-threshold screen):
@@ -29,7 +28,7 @@ import kotlin.system.exitProcess
  *     the single-instance gate (so a duplicate launch never flashes a
  *     window before yielding to the running instance).
  *   - [completeCore] + [finishBoot] -- the potentially-slow remainder
- *     (data-dir move, migration detect, Koin). The
+ *     (data-dir move, migration detect, the services). The
  *     GUI runs these on a background thread behind a live window and maps
  *     the [Phase] callbacks onto its progress bar.
  *
@@ -39,10 +38,10 @@ import kotlin.system.exitProcess
  * [DataDirMigration.Source] that gates whether the first composition
  * shows MigrationScreen or AppRoot.
  *
- * Koin is started as an isolated application and never registered in Koin's
- * global context. The entrypoint holds it ([Result.koin]) and hands it to what
- * needs it, the composition through host-provided locals. A module loaded from
- * a jar therefore finds no launcher graph behind Koin's global entry points.
+ * The services are the kernel's, declared under the host's node and held by the
+ * entrypoint ([Result.graph]), which hands them to what needs them. Nothing of
+ * them is reachable from a global, so a module loaded from a jar finds only what
+ * the host offers it.
  *
  * This module is AWT-free by construction. An entry pipeline composes the
  * public pieces: the GUI's lives with the UI layer (hivens.ui.bootstrap),
@@ -51,10 +50,11 @@ import kotlin.system.exitProcess
  * The toolkit edge stays there so that this module, like the rest of the
  * engine, carries no AWT.
  *
- * Anything that should run AFTER Koin but before the Compose entry
- * (puppet server startup, UI Koin module registration) is the caller's
- * responsibility -- those have client-ui dependencies and cannot live
- * here without inverting the module direction.
+ * Anything that should run after the services start but before the Compose entry
+ * (puppet server startup) is the caller's responsibility, and so are the services
+ * of the interface, which the caller declares through [finishBoot]'s `extra`:
+ * those have client-ui dependencies and cannot live here without inverting the
+ * module direction.
  */
 object LauncherBootstrap {
 
@@ -68,12 +68,12 @@ object LauncherBootstrap {
     /**
      * Bundle of values the Compose layer needs from pre-Compose setup.
      *
-     * [crashReporter] is exposed for parity with the Koin singleton --
-     * post-Koin consumers grab their own instance via injection. The
-     * shared mutable state between the two instances is zero, so the
-     * parallel construction is functionally identical.
+     * [crashReporter] is exposed for parity with the declared one, which
+     * what comes after the services reads. The shared mutable state between
+     * the two instances is zero, so the parallel construction is functionally
+     * identical.
      *
-     * [koin] is the launcher's graph. It is held here and by whoever the
+     * [graph] is the launcher's services. It is held here and by whoever the
      * entrypoint hands it to, and nowhere global. Closing it is the
      * entrypoint's, at process exit.
      */
@@ -81,7 +81,7 @@ object LauncherBootstrap {
         val paths: PlatformPaths,
         val pendingMigration: DataDirMigration.Source?,
         val crashReporter: CrashReporter,
-        val koin: KoinApplication,
+        val graph: LauncherGraph,
     )
 
     /** Pre-window prologue values [completeCore] resumes from. */
@@ -89,7 +89,7 @@ object LauncherBootstrap {
         val initialPaths: PlatformPaths,
     )
 
-    /** Pre-Koin core values an entry pipeline composes [finishBoot] around. */
+    /** The values from before the services an entry pipeline composes [finishBoot] around. */
     data class Core(
         val paths: PlatformPaths,
         val crashReporter: CrashReporter,
@@ -186,24 +186,26 @@ object LauncherBootstrap {
 
         Files.createDirectories(paths.dataDir)
 
-        // Constructed here (pre-Koin) so uncaught-exception handlers can
-        // capture an instance with the resolved PlatformPaths. A parallel
-        // Koin singleton wires the same shape for post-Koin consumers; they
-        // share no mutable state so the parallel instances are functionally
-        // identical.
+        // Constructed here, before the services, so uncaught-exception handlers
+        // can capture an instance with the resolved PlatformPaths. A declared
+        // one of the same shape serves what comes after; they share no mutable
+        // state so the parallel instances are functionally identical.
         val crashReporter = CrashReporter(paths)
 
         return Core(paths, crashReporter)
     }
 
     /**
-     * Shared tail: migration detection, Koin startup. AWT-free. The
+     * Shared tail: migration detection, the services' start. AWT-free. The
      * single-instance gate lives in [preWindow] now -- it must precede
      * window creation, and it already precedes migration by construction.
+     *
+     * [extra] declares what the caller adds to the engine's services, the
+     * interface's, handed the graph they are declared into.
      */
     fun finishBoot(
         core: Core,
-        extraModules: List<Module>,
+        extra: Declarations.(LauncherGraph) -> Unit,
         onPhase: (Phase) -> Unit = {},
     ): Result {
         val (paths, crashReporter) = core
@@ -218,29 +220,15 @@ object LauncherBootstrap {
 
         onPhase(Phase.Modules)
 
-        // Two createdAtStart hooks registered in appModule fire here:
-        //   - SettingsRestoreHook       -- replays persisted experimental overrides.
-        //   - AppCoroutineScopeHook     -- installs JVM shutdown hook that cancels
-        //                                   the shared process-lifetime scope.
-        // The shared CoroutineScope itself is also createdAtStart so the hook above
-        // has a real instance to wire up; LauncherController and every fire-and-forget
-        // launch/sync coroutine share it, so JVM shutdown cancels them together instead
-        // of leaving a launched game process orphaned past the shutdown signal.
-        //
-        // Isolated, not startKoin: the global context is reachable from any code in
-        // the process, a widget module's jar included, and the graph holds the
-        // account store and the session tokens.
-        //
-        // The eager singletons are made apart from the declaration, so a graph whose start
-        // throws half way is closed rather than left with what it already made running.
-        val koin = koinApplication(createEagerInstances = false) { modules(launcherModules() + desktopModules() + extraModules) }
-        try {
-            koin.createEagerInstances()
-        } catch (e: Throwable) {
-            val _ = runCatching { koin.close() }
-            throw e
+        // The eager services are made here, in the order declared: the settings
+        // restore hook that replays persisted experimental overrides, the hook that
+        // cancels the app's scope at JVM shutdown, and whatever the caller declared
+        // eager. A start that throws half way closes what it already made.
+        val graph = launcherGraph { graph ->
+            desktop()
+            extra(graph)
         }
 
-        return Result(paths, pendingMigration, crashReporter, koin)
+        return Result(paths, pendingMigration, crashReporter, graph)
     }
 }

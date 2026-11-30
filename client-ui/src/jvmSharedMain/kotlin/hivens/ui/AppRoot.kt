@@ -1,5 +1,8 @@
 package hivens.ui
 
+import hivens.ui.host.hostService
+import hivens.ui.host.hostServiceOrNull
+import hivens.ui.host.levelService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -30,8 +33,6 @@ import hivens.ui.widgets.modules.widgetWordsOf
 import hivens.widget.api.LocalWidgetWords
 import hivens.ui.widgets.modules.WidgetLabels
 import hivens.ui.widgets.modules.WidgetModules
-import org.koin.compose.getKoin
-import org.koin.compose.koinInject
 import java.nio.file.Path
 
 /** The wallpaper behind the layout, which reports its tone upward. A host with no wallpaper draws nothing and reports none. */
@@ -64,15 +65,15 @@ internal expect fun ComponentRegistry.Builder.addPlatformDecoders()
  */
 @Composable
 fun AppRoot() {
-    val dataDirectory: Path                    = koinInject()
-    val json: Json                             = koinInject()
+    val dataDirectory: Path                    = hostService()
+    val json: Json                             = hostService()
     // Smartycraft-routed Call.Factory for Coil's image fetcher. The
     // bypass / direct routing rule lives in Modules.kt alongside the
     // same rule for the Ktor HttpClientProvider; both must agree or
     // news / skin images would diverge from auth and protocol traffic
     // on the same host.
-    val routingCallFactory: Call.Factory       = koinInject()
-    val appScope: CoroutineScope               = koinInject()
+    val routingCallFactory: Call.Factory       = hostService()
+    val appScope: CoroutineScope               = hostService()
 
     // Register the routing-aware Coil loader exactly once. setSafe is
     // idempotent (it no-ops once a loader exists), but allocating the factory
@@ -96,12 +97,12 @@ fun AppRoot() {
 
     WarmLibrary()
 
-    val store: DocumentStore = koinInject()
+    val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
-    val navRequests: NavRequests = koinInject()
+    val navRequests: NavRequests = levelService()
 
     // An interface of a shape this build no longer reads was deleted on the way in, and the standard one is drawn.
-    val notifications: NotificationCenter = koinInject()
+    val notifications: NotificationCenter = hostService()
     val s = nexiraStrings()
     LaunchedEffect(store) {
         if (!store.takeOutdatedNotice()) return@LaunchedEffect
@@ -115,7 +116,7 @@ fun AppRoot() {
         )
     }
 
-    val modules = getKoin().getOrNull<WidgetModules>()
+    val modules = hostServiceOrNull<WidgetModules>()
     // Names of a module's widgets in the person's language, which the editor panels read.
     val widgetModules = modules?.state?.collectAsState()?.value?.widgetModules.orEmpty()
     val widgetWords = remember(widgetModules) { widgetWordsOf(WidgetLabels { widgetModules[it] }) }

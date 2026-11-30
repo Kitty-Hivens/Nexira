@@ -62,7 +62,7 @@ data class ConsoleSnapshot(
  * [hivens.ui.host.CompositionWindows] says so.
  *
  * Constructor-injected [paths] (not a static `PlatformPaths.system()`) so the
- * singleton honors a mid-session data-dir migration. One Koin singleton shared
+ * singleton honors a mid-session data-dir migration. One service shared
  * across composables; the snapshot StateFlow + the low-rate Compose flags below
  * survive recomposition naturally.
  */
@@ -320,7 +320,7 @@ class GameConsoleService(
      * so the writer is closed by its owner thread, after every already-queued line
      * has been mirrored.
      *
-     * The Koin singleton lives as long as the process, so nothing in the shell
+     * The service lives as long as the process, so nothing in the shell
      * calls this; it exists for callers that must release the handle while the
      * process keeps running -- a test tearing down its temp dir, or a data-dir
      * migration. Windows refuses to delete or move a file that is still open.

@@ -6,24 +6,19 @@ import hivens.core.api.interfaces.ISettingsService
 import org.slf4j.LoggerFactory
 
 /**
- * On Koin start, pushes persisted user preferences from [ISettingsService]
- * into the global state holders that consume them from non-DI sites.
+ * At start, pushes persisted user preferences from [ISettingsService]
+ * into the global state holders that consume them from places no service reaches.
  *
  * One such holder today: [Protocol.setMimicLauncherVersion], backed by a JVM
  * system property that `Protocol.MIMIC_LAUNCHER_VERSION` re-reads on every
  * access.
  *
- * Wired as `single(createdAtStart = true)` in [appModule] so Koin
- * instantiates this hook while the Koin application starts and the
- * `init {}` side-effects land before the first network call. Replaces
- * the prior `KoinJavaComponent.get<ISettingsService>(...)` escape hatch
- * that ran after Koin start: the new shape makes the dependency
- * explicit and removes the Java-interop call from `Main.kt`.
+ * Declared eager in [app], so it is made while the services start and the
+ * `init {}` side-effects land before the first network call.
  *
  * Side-effects are wrapped in `runCatching` so a corrupt settings file
- * never prevents Koin from booting -- the legacy code had the same
- * defensive shape and the rationale (warn + continue, don't crash the
- * launcher) is unchanged.
+ * never prevents the start: warn and continue, a launcher that does not
+ * start over an override is worse than one that runs without it.
  */
 class SettingsRestoreHook(
     settingsService: ISettingsService,

@@ -6,7 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Pre-Koin resolution of "boot straight into recovery instead of the shell",
+ * Resolution, before the services, of "boot straight into recovery instead of the shell",
  * for the case where the launcher starts wrong but does not crash (a corrupt
  * layout, a module that hangs a surface) -- so the crash-loop latch never fires.
  * Any of three signals enters recovery:

@@ -32,31 +32,30 @@ import hivens.launcher.security.KeyringStorageFactory
 import hivens.update.DesktopIntegration
 import hivens.update.UpdateApplicators
 import hivens.update.UpdateService
-import org.koin.core.module.Module
-import org.koin.core.qualifier.named
-import org.koin.dsl.module
+import hivens.launcher.di.DirectChannel
+import hivens.services.Declarations
 import java.nio.file.Path
 
 /**
  * What the desktop supplies to the shared modules: where the files are, how a secret
  * is kept, which Java runs the game and how a game process is started.
  *
- * The shared modules ask for these by type and own none of them, which is what lets
+ * The shared services ask for these by type and own none of them, which is what lets
  * another host (a phone) satisfy the same requests differently without the rest of
  * the graph being aware.
  */
-val desktopHostModule = module {
+fun Declarations.desktopHost() {
     /**
      * Per-OS application paths. See [PlatformPaths] for layout.
      */
-    single(createdAtStart = true) { PlatformPaths.system() }
+    single(eager = true) { PlatformPaths.system() }
 
     /**
      * Application data directory. Resolved via [PlatformPaths] so that all
      * subsystems (settings, profiles, credentials, downloaded clients,
      * skin cache, logs, crash reports) share one platform-correct root.
      */
-    single<Path>(createdAtStart = true) { get<PlatformPaths>().dataDir }
+    single<Path>(eager = true) { get<PlatformPaths>().dataDir }
 
     // Secret storage via libvault: OS keyring (Secret Service / Credential
     // Manager / Keychain) with an encrypted-file fallback, opened once for the
@@ -95,10 +94,9 @@ val desktopHostModule = module {
     single { ProcessLogHandler() }
     single<GameHost> { ProcessGameHost(javaManager = get(), logHandler = get()) }
 
-    // Installs the shutdown hook that cancels the scope above. Separated
-    // from the scope's own factory so the factory stays a one-liner and
-    // the hook can be tested independently if needed.
-    single(createdAtStart = true) { AppCoroutineScopeHook(get()) }
+    // Installs the shutdown hook that cancels the app's scope. Separated
+    // from where the scope is made so the hook can be tested on its own.
+    single(eager = true) { AppCoroutineScopeHook(get()) }
 }
 
 /**
@@ -106,12 +104,12 @@ val desktopHostModule = module {
  * releases must stay reachable however the SmartyCraft host is behaving,
  * otherwise the auto-updater cannot ship the fix that restores connectivity.
  */
-val updateModule = module {
+fun Declarations.update() {
     single {
         val settings = get<ISettingsService>()
-        val reading = getOrNull<ReadingLanguage>()
+        val reading = find<ReadingLanguage>()
         UpdateService(
-            clientProvider  = get(named("direct")),
+            clientProvider  = get<DirectChannel>().provider,
             transfers       = get(),
             json            = get(),
             dataDirectory   = get(),
@@ -134,7 +132,7 @@ val updateModule = module {
  * Reading what other launchers left behind, and adopting the clients the retired
  * SmartyCraft server path wrote. Both look in directories that exist on a desktop.
  */
-val desktopImportModule = module {
+fun Declarations.desktopImport() {
     // Foreign-launcher import (phase 1: discovery). Candidate-root locator spans
     // native XDG / Flatpak / Snap; one source per supported launcher.
     single { LauncherRootLocator() }
@@ -176,5 +174,9 @@ val desktopImportModule = module {
     }
 }
 
-/** Everything the desktop adds to [hivens.launcher.di.launcherModules]. */
-fun desktopModules(): List<Module> = listOf(desktopHostModule, updateModule, desktopImportModule)
+/** Everything the desktop adds to [hivens.launcher.di.launcher]. */
+fun Declarations.desktop() {
+    desktopHost()
+    update()
+    desktopImport()
+}

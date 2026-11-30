@@ -99,7 +99,6 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
             "Kotlin ${KotlinVersion.CURRENT}"      to s.text("techKotlinDesc"),
             "Compose ${BuildConfig.COMPOSE_VERSION}" to s.text("techComposeDesc"),
             "Ktor ${BuildConfig.KTOR_VERSION}"     to s.text("techKtorDesc"),
-            "Koin ${BuildConfig.KOIN_VERSION}"     to s.text("techKoinDesc"),
             "Coil ${BuildConfig.COIL_VERSION}"     to s.text("techCoilDesc"),
             "Skia (Skiko)"                          to s.text("techSkiaDesc"),
         )

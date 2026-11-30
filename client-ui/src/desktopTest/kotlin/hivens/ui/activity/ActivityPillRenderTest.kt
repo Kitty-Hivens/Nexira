@@ -43,7 +43,7 @@ import hivens.ui.theme.Status
  * measurements worth pinning: the body separates from whatever it floats over,
  * and the perimeter measure actually advances with the value.
  *
- * The widget itself pulls its subject from the registry through Koin, so what is
+ * The widget itself pulls its subject from the registry through a key, so what is
  * exercised here is the presentation -- the same [Pill] the widget composes,
  * handed activities directly. A PNG lands under build/render for eyeballing.
  */

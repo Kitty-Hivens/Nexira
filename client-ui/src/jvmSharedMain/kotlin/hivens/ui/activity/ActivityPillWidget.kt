@@ -206,7 +206,7 @@ fun ActivityPillWidget(instance: WidgetInstance) {
     }
 }
 
-/** Internal so a render sheet can exercise the presentation without Koin. */
+/** Internal so a render sheet can exercise the presentation without the launcher's services. */
 @Composable
 internal fun Pill(
     activity: Activity,

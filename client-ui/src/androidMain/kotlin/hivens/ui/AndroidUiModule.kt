@@ -9,24 +9,23 @@ import hivens.ui.platform.AndroidIconProcessor
 import hivens.ui.widgets.modules.NoWidgetModuleHost
 import hivens.ui.widgets.services.MusicPlayerService
 import hivens.widget.generated.GeneratedWidgetRegistry
-import org.koin.core.module.Module
-import org.koin.dsl.module
+import hivens.launcher.di.LauncherGraph
+import hivens.services.Declarations
 import java.nio.file.Path
 
 /**
- * What the phone adds to the shared UI bindings: its own player behind the widgets, the
+ * What the phone adds to the interface's services, declared into [graph]: its own player behind the widgets, the
  * icon downscaler, a module host that lists nothing until widget modules ship as dex, and
  * a window registry that holds the Activity and refuses a second window.
  */
-fun androidUiModule(music: MusicPlayerService): Module = module {
-    includes(
-        uiCoreModule(
-            builtIn = GeneratedWidgetRegistry,
-            moduleHost = { _, _ -> NoWidgetModuleHost },
-            windowPolicy = WindowPolicy.Single(ONE_WINDOW),
-            // The application's context, which a module reads the system's configuration from.
-            platformOffers = listOf(Context::class),
-        ),
+fun Declarations.androidUi(graph: LauncherGraph, music: MusicPlayerService) {
+    uiCore(
+        graph = graph,
+        builtIn = GeneratedWidgetRegistry,
+        moduleHost = { _, _ -> NoWidgetModuleHost },
+        windowPolicy = WindowPolicy.Single(ONE_WINDOW),
+        // The application's context, which a module reads the system's configuration from.
+        platformOffers = listOf(Context::class),
     )
     single<IconProcessor> { AndroidIconProcessor() }
     single<MusicPlayerService> { music }

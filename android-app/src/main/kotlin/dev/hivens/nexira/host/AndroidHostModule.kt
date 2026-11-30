@@ -15,25 +15,24 @@ import hivens.launcher.runtime.AndroidNativesCatalog
 import hivens.launcher.runtime.AndroidNativesInstaller
 import hivens.launcher.runtime.HostNativeSource
 import hivens.launcher.security.NoOpKeyringStorage
-import org.koin.core.module.Module
-import org.koin.dsl.module
+import hivens.services.Declarations
 import java.nio.file.Path
 
 /**
- * What a phone supplies to the shared launcher modules: where the files are, how a
+ * What a phone supplies to the engine's services: where the files are, how a
  * secret is kept, how a game process is started, and the application's context.
  *
  * The counterpart of the desktop's host module. The Java manager is the one that
  * fetches the pinned runtime for a major, there is no installer runner (the
  * loaders that need an installer are left out of the registry) and no old OS keyring
- * to migrate from, so the shared modules get what they ask for and nothing more.
+ * to migrate from, so the shared services get what they ask for and nothing more.
  */
-fun androidHostModule(context: Context): Module = module {
+fun Declarations.androidHost(context: Context) {
     val app = context.applicationContext
 
     // The paths class takes its environment as a function, which is how a data
     // directory is named on a host with no home directory to speak of.
-    single<PlatformPaths>(createdAtStart = true) {
+    single<PlatformPaths>(eager = true) {
         PlatformPaths(
             osName = "Linux",
             home = app.filesDir.toPath(),
@@ -41,7 +40,7 @@ fun androidHostModule(context: Context): Module = module {
             env = { name -> if (name == "NEXIRA_DATA_DIR") app.filesDir.absolutePath else null },
         )
     }
-    single<Path>(createdAtStart = true) { get<PlatformPaths>().dataDir }
+    single<Path>(eager = true) { get<PlatformPaths>().dataDir }
 
     // The application's context, one of the host's own services, which reaches the modules the host
     // trusts and no jar: what the system says outside any activity, its night mode among it.

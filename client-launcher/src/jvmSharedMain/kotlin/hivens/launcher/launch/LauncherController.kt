@@ -49,13 +49,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.slf4j.MDCContext
 
 /**
- * Constructor injection (not `KoinComponent` + `by inject()`) so the
- * controller is testable without bootstrapping Koin. `singleOf(::LauncherController)`
- * in [hivens.launcher.di.launchPipelineModule] resolves every parameter from the
- * graph automatically; production wiring stays a one-liner.
+ * Every collaborator comes through the constructor, so the controller is
+ * testable without the launcher's services. [hivens.launcher.di.launchPipeline]
+ * declares it with each parameter read from the services by type.
  *
- * Note: [appScope] is the shared `single<CoroutineScope>(createdAtStart)`
- * registered alongside `AppCoroutineScopeHook`, whose JVM shutdown hook cancels
+ * Note: [appScope] is the app's scope (see [hivens.launcher.di.appScope]),
+ * made alongside `AppCoroutineScopeHook`, whose JVM shutdown hook cancels
  * the launcher's own work in flight. A running game is not part of that work and
  * survives it; see the hook for why, and [settleSessionForQuit] for how its
  * session is still recorded when the launcher quits around it.

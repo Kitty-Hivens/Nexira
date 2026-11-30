@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.ui.testGraph
 import hivens.ui.standardSlot
 import hivens.ui.standardRail
 import hivens.ui.DocumentSlot
@@ -53,7 +54,6 @@ import hivens.ui.feature.catalogue.toTags
 import hivens.ui.feature.catalogue.toView
 import hivens.ui.surface.NxSurface
 import hivens.ui.theme.NxThemed
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -67,8 +67,6 @@ import hivens.widget.api.flowSource
 import hivens.widget.api.ProvideScoped
 import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import org.jetbrains.skia.EncodedImageFormat
@@ -262,9 +260,9 @@ class ModPageRenderTest {
 
     /** A window level under an app level of its own: the rail reads its window, the page's widgets climb through it. */
     private fun windowLevel(registry: WidgetDataRegistry): WidgetScope =
-        koinApplication {
-            modules(module { single { WidgetScope.app(registry, KoinLevelServicesHost.app(this), Dispatchers.Unconfined) } })
-        }.koin.get<WidgetScope>().child(ScopeLevel.Window)
+        testGraph { graph ->
+            single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
+        }.get<WidgetScope>().child(ScopeLevel.Window)
 
     private fun sheet(slug: String, name: String, local: Boolean = false) {
         val out = Path.of("build/render", name)

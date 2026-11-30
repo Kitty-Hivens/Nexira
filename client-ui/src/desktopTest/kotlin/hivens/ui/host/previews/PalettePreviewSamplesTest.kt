@@ -1,5 +1,6 @@
 package hivens.ui.host.previews
 
+import hivens.ui.testGraph
 import hivens.widget.api.WidgetPreview
 import hivens.ui.launcherServices
 import hivens.widget.model.StandardDocument
@@ -29,7 +30,6 @@ import hivens.ui.theme.NxThemed
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.widgets.themepicker.bringInControls
 import hivens.ui.widgets.themepicker.launcherAndControls
@@ -51,8 +51,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -114,14 +112,11 @@ class PalettePreviewSamplesTest {
 
     /** What the gallery makes of [kind], drawn the way the palette draws it, under a composition like the editor's. */
     private fun previewOf(kind: String, data: WidgetDataRegistry, commands: WidgetCommandRegistry): WidgetPreview {
-        val app: WidgetScope = koinApplication {
-            modules(
-                module {
-                    single { themes }
-                    single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) }
-                },
-            )
-        }.koin.get()
+        val app: WidgetScope = testGraph { graph ->
+            single { themes }
+            single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+
+        }.get()
         val widget = WidgetKind(kind)
         return onEventThread {
             var host: OffscreenPreviewHost? = null

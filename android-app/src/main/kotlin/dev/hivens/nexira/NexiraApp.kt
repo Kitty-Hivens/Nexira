@@ -4,9 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
-import dev.hivens.nexira.host.androidHostModule
-import hivens.launcher.di.launcherModules
-import hivens.ui.androidUiModule
+import dev.hivens.nexira.host.androidHost
+import hivens.launcher.di.LauncherGraph
+import hivens.launcher.di.launcherGraph
+import hivens.ui.androidUi
 import hivens.ui.audio.AudioPlayer
 import hivens.ui.platform.AndroidAppContext
 import hivens.ui.prepareLook
@@ -16,8 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.asCoroutineDispatcher
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
 import kotlin.concurrent.thread
 
 /** Owns the one player for the process, so playback outlives any screen that shows it. */
@@ -27,10 +26,10 @@ class NexiraApp : Application() {
     val playback: PlaybackHost by lazy { PlaybackHost(this) }
 
     /**
-     * The launcher's graph, in the launcher's own process only. Held here and handed
-     * to the activity's composition, never registered in Koin's global context.
+     * The launcher's services, in the launcher's own process only. Held here and handed
+     * to the activity's composition, never kept anywhere global.
      */
-    lateinit var koin: KoinApplication
+    lateinit var graph: LauncherGraph
         private set
 
     override fun onCreate() {
@@ -39,11 +38,14 @@ class NexiraApp : Application() {
         // for the launcher's graph: it would only pay for the databases it opens.
         if (Application.getProcessName() == packageName) {
             AndroidAppContext.install(this)
-            koin = koinApplication { modules(launcherModules() + androidHostModule(this@NexiraApp) + androidUiModule(playback.service)) }
+            graph = launcherGraph { launcher ->
+                androidHost(this@NexiraApp)
+                androidUi(launcher, playback.service)
+            }
             // What the shell is drawn and worded in is made by the modules on its first read, the
             // language module reading its tables cold for it. Made here, off the main thread, so the
             // first frame finds it made, or waits on it rather than making it there.
-            val graph = koin
+            val graph = graph
             thread(name = "nexira-look", isDaemon = true) {
                 val _ = runCatching { prepareLook(graph) }
             }

@@ -93,6 +93,8 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
+        // The phone declares its part of the host's services through the kernel's host plumbing.
+        optIn.add("hivens.services.HostApi")
     }
 }
 
@@ -114,7 +116,8 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.koin.core)
+    // The kernel's services, which the phone declares its host part through.
+    implementation(project(":services"))
     implementation(libs.slf4j.api)
     // The probe wants the shared code's own logging in logcat: slf4j has no binding on
     // Android, and this one writes to System.err, which logcat carries.

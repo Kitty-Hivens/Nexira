@@ -4,7 +4,7 @@ import java.nio.file.Path
 
 /**
  * Schedules a downloaded update installer to apply at JVM exit via
- * [Runtime.addShutdownHook]. Wired through Koin in
+ * [Runtime.addShutdownHook]. Declared as a service in
  * `client-launcher/.../di/Modules.kt`, implementation picked per
  * [hivens.core.platform.OS]. Lives in `client-core` so UI can
  * inject without seeing platform-specific classes.

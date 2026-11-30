@@ -8,7 +8,7 @@ import java.nio.file.Path
  * Factory entry point for [IUpdateApplicator] selection.
  *
  * Picks the right platform implementation based on [OS]; falls back to
- * [NoOpUpdateApplicator] on anything unrecognized. The Koin module wires
+ * [NoOpUpdateApplicator] on anything unrecognized. The desktop's services declare
  * the result of [forCurrentPlatform] as a singleton so callers (notably
  * `UpdateDialog` in `client-ui`) get the right concrete via injection.
  *
@@ -29,7 +29,7 @@ object UpdateApplicators {
  * Stand-in for unsupported platforms. Throws on [scheduleUpdate]; callers
  * should treat the exception as "ask the user to download and install
  * manually". Splitting this out keeps the factory branch logic exhaustive
- * and gives Koin something to bind even when [OS] reports `Unknown`.
+ * and gives the services something to declare even when [OS] reports `Unknown`.
  */
 class NoOpUpdateApplicator : IUpdateApplicator {
     override fun scheduleUpdate(installerPath: Path) {

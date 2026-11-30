@@ -48,7 +48,7 @@ import java.util.Locale
  * either a user asked for it (env / --recovery / marker / hold-key) or the crash
  * loop latched it.
  *
- * Deliberately self-contained: it touches NO Koin, NxTheme, widget kernel, or
+ * Deliberately self-contained: it touches NO launcher services, NxTheme, widget kernel, or
  * settings service -- those are exactly what a recovery boot distrusts (and, on a
  * user-requested recovery, boot is skipped entirely so none of them exist). It
  * reads and writes settings.json through the raw [RecoveryIo], and is worded in

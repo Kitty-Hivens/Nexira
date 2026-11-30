@@ -1,5 +1,8 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.ui.testGraph
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.host.HostGraph
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import hivens.ui.standardSlot
@@ -48,14 +51,12 @@ import hivens.source.mirror.MirrorSourceModule
 import hivens.source.modrinth.ModrinthPackSource
 import hivens.source.modrinth.ModrinthSourceModule
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.settle
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxThemed
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -80,9 +81,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 
 /**
  * Browse drawn off-screen: a project card in each state its install can be in, and
@@ -98,9 +96,9 @@ import org.koin.dsl.module
 class BrowseRenderTest {
 
     /** What the sheets inject from: nothing until a test builds its [graph]. */
-    private var koin: KoinApplication = koinApplication { }
+    private var services: LauncherGraph = testGraph()
 
-    @AfterTest fun tearDown() = koin.close()
+    @AfterTest fun tearDown() = services.close()
 
     private val now = Instant.now()
 
@@ -251,23 +249,20 @@ class BrowseRenderTest {
         register(CatalogueKeys.LoadTags, command { })
     }
 
-    /** The window the widgets are drawn in, under an app level over [koin]. */
+    /** The window the widgets are drawn in, under an app level over [services]. */
     private var window: WidgetScope? = null
 
     private fun graph() {
         val data: Path = Files.createTempDirectory("nexira-browse-render")
-        koin.close()
-        koin = koinApplication {
-            modules(
-                module {
-                    single<IPackRepository> { FakeRepo(listOf(local)) }
-                    single { data }
-                    single { PackArtResolver(SourceWorks()) }
-                    single { WidgetScope.app(sources, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) }
-                },
-            )
+        services.close()
+        services = testGraph { graph ->
+            single<IPackRepository> { FakeRepo(listOf(local)) }
+            single { data }
+            single { PackArtResolver(SourceWorks()) }
+            single { WidgetScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }
+
         }
-        window = koin.koin.get<WidgetScope>().child(ScopeLevel.Window)
+        window = services.get<WidgetScope>().child(ScopeLevel.Window)
     }
 
     /** What the pack decides for a kind it takes: its game version, and for mods the loaders it runs. */
@@ -363,7 +358,7 @@ class BrowseRenderTest {
     private fun sheet(name: String, width: Int, height: Int, padded: Boolean = true, body: @Composable () -> Unit) {
         val d = 2f
         val scene = ImageComposeScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
-            HostKoin(koin) {
+            HostGraph(services) {
                 // A pack card's badge names its source among the ones brought in.
                 CompositionLocalProvider(LocalWidgetDataRegistry provides sources) {
                     ModuleLanguageProvider("ru", listOf(MirrorSourceModule, ModrinthSourceModule)) {

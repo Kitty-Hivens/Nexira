@@ -1,5 +1,8 @@
 package hivens.ui.host
 
+import hivens.launcher.di.LauncherGraph
+import hivens.ui.testGraph
+import hivens.ui.levelServices
 import hivens.widget.api.WindowState
 import hivens.widget.api.WindowKeys
 import androidx.compose.runtime.Composable
@@ -19,7 +22,6 @@ import hivens.catalogue.api.ProjectSource
 import hivens.ui.HostKeys
 import hivens.ui.background.BackgroundSettings
 import hivens.widget.api.WindowCapabilities
-import hivens.ui.levelServicesModule
 import hivens.ui.moduleKeys
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
@@ -30,7 +32,6 @@ import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.ui.widgets.Sources
 import hivens.services.ContributedServices
 import hivens.widget.api.LocalScope
@@ -48,10 +49,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import org.koin.core.Koin
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -94,39 +91,35 @@ class HostedWindowTest {
      * the shell has them, with the catalogue module's keys brought in, whose project is
      * the one the rail of each window describes.
      */
-    private fun koin(): Koin = koinApplication {
-        modules(
-            levelServicesModule,
-            module {
-                single {
-                    val keys = HostKeys(
-                        sources = uiDataRegistry(
-                            activity         = MutableStateFlow(emptyList()),
-                            notifications    = MutableStateFlow(emptyList()),
-                            doNotDisturb     = MutableStateFlow(false),
-                            sslBypass        = flowSource(MutableStateFlow(false)),
-                            background       = MutableStateFlow(BackgroundSettings()),
-                        ),
-                        commands = uiCommandRegistry({}, {}, {}),
-                        services = ContributedServices(),
-                    )
-                    moduleKeys(keys, named = setOf(CatalogueApi.ID), compiled = listOf(CatalogueModule), jars = emptyList())
-                    WidgetScope.app(
-                        registry = keys.sources,
-                        services = keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined),
-                        context  = Dispatchers.Unconfined,
-                        commands = keys.commands,
-                        access   = LauncherHostAccess,
-                    )
-                }
-                single { MainWindowRequests() }
-            },
-        )
-    }.koin
+    private fun launcherGraph(): LauncherGraph = testGraph { graph ->
+        levelServices()
+        single {
+            val keys = HostKeys(
+                sources = uiDataRegistry(
+                    activity         = MutableStateFlow(emptyList()),
+                    notifications    = MutableStateFlow(emptyList()),
+                    doNotDisturb     = MutableStateFlow(false),
+                    sslBypass        = flowSource(MutableStateFlow(false)),
+                    background       = MutableStateFlow(BackgroundSettings()),
+                ),
+                commands = uiCommandRegistry({}, {}, {}),
+                services = ContributedServices(),
+            )
+            moduleKeys(keys, named = setOf(CatalogueApi.ID), compiled = listOf(CatalogueModule), jars = emptyList())
+            WidgetScope.app(
+                registry = keys.sources,
+                services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)),
+                context  = Dispatchers.Unconfined,
+                commands = keys.commands,
+                access   = LauncherHostAccess,
+            )
+        }
+        single { MainWindowRequests() }
+    }
 
-    private fun draw(koin: Koin, frames: Int = 4, content: @Composable () -> Unit): ImageComposeScene {
+    private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): ImageComposeScene {
         val scene = ImageComposeScene(400, 300, density = Density(1f)) {
-            CompositionLocalProvider(LocalScope provides koin.get<WidgetScope>(), content = content)
+            CompositionLocalProvider(LocalScope provides launcherGraph.get<WidgetScope>(), content = content)
         }
         scene.settle(frames)
         return scene
@@ -148,20 +141,20 @@ class HostedWindowTest {
         seen.maximize = rememberScopedAction(WindowKeys.Maximize)
         seen.openProject = LocalScope.current?.launcherServices?.get<OpenProjects>()
         seen.project = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull()
-        seen.nav = koinInject<NavRequests>()
+        seen.nav = LocalScope.current?.launcherServices?.get<NavRequests>()
         seen.level = LocalScope.current
     }
 
     @Test
     fun `each window's widgets read the state of their own window`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
         val main = FakeWindow(width = 1000)
         val console = FakeWindow(width = 640)
         val inMain = Seen()
         val inConsole = Seen()
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, main, registry) { Reader(inMain) }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, console, registry) { Reader(inConsole) }
             }
@@ -189,12 +182,12 @@ class HostedWindowTest {
 
     @Test
     fun `two windows do not share the open project, the surface families or the navigation`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
         val inMain = Seen()
         val inConsole = Seen()
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { Reader(inMain) }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { Reader(inConsole) }
             }
@@ -219,7 +212,7 @@ class HostedWindowTest {
 
     @Test
     fun `a notification action lands in the main window and raises it when it is not in front`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
         val main = FakeWindow(1000)
         val inMain = Seen()
@@ -229,7 +222,7 @@ class HostedWindowTest {
         val toMain = ArrayList<Show>()
         val toConsole = ArrayList<Show>()
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, main, registry) {
                     MainWindowNavigation(raise = { raised++ })
                     Reader(inMain)
@@ -240,7 +233,7 @@ class HostedWindowTest {
                 collected.launch { assertNotNull(inMain.nav).requests.collect { toMain += it } }
                 collected.launch { assertNotNull(inConsole.nav).requests.collect { toConsole += it } }
 
-                koin.get<MainWindowRequests>().open(LauncherScreens.packVersions("industrial"))
+                launcherGraph.get<MainWindowRequests>().open(LauncherScreens.packVersions("industrial"))
                 scene.settle(2)
                 assertEquals(listOf(LauncherScreens.packVersions("industrial")), toMain)
                 assertTrue(toConsole.isEmpty(), "the console never takes what was meant for the main window")
@@ -248,7 +241,7 @@ class HostedWindowTest {
 
                 main.live.value = main.live.value.copy(focused = true)
                 scene.settle(2)
-                koin.get<MainWindowRequests>().open(Show(LauncherScreens.Home))
+                launcherGraph.get<MainWindowRequests>().open(Show(LauncherScreens.Home))
                 scene.settle(2)
                 assertEquals(2, toMain.size)
                 assertEquals(1, raised, "a window already in front is not raised again")
@@ -261,9 +254,9 @@ class HostedWindowTest {
 
     @Test
     fun `a request made while no main window listens waits for one, and the raise comes after it is handed over`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
-        val requests = koin.get<MainWindowRequests>()
+        val requests = launcherGraph.get<MainWindowRequests>()
         // Made before any shell is up, as a notification action during a restart is.
         requests.open(LauncherScreens.packVersions("industrial"))
         val inMain = Seen()
@@ -271,7 +264,7 @@ class HostedWindowTest {
         val collected = CoroutineScope(Dispatchers.Unconfined)
         val toMain = ArrayList<Show>()
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
                     MainWindowNavigation(raise = { raised++ })
                     Reader(inMain)
@@ -293,12 +286,12 @@ class HostedWindowTest {
 
     @Test
     fun `a window the registry refuses has no host to hold anything against`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry(WindowPolicy.Single("one window"))
         var inMain: HostWindow? = null
         var inSecond: HostWindow? = HostWindow(WindowId("unset"), WindowOwner.Launcher, CompositionId("unset"), registry)
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { inMain = LocalHostWindow.current }
                 HostedWindow(WindowId.Console, WindowOwner.Launcher, FakeWindow(640), registry) { inSecond = LocalHostWindow.current }
             }
@@ -315,14 +308,14 @@ class HostedWindowTest {
     /** Whoever draws the window, a widget on a page of the main window here, its level stands under its owner. */
     @Test
     fun `a window stands under its owner and not where it was opened from`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
         val inMain = Seen()
         val inPicker = Seen()
         val inConsole = Seen()
         var opener: WidgetScope? = null
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
                     Reader(inMain)
                     val main = assertNotNull(LocalHostWindow.current).composition
@@ -340,7 +333,7 @@ class HostedWindowTest {
                 val console = assertNotNull(inConsole.level)
                 assertSame(opener, picker.parent, "the picker stands under the composition that opened it")
                 assertNull(picker.nearest(ScopeLevel.Page), "and not under the page it was opened from")
-                assertSame(koin.get<WidgetScope>(), console.parent, "the console stands under the app")
+                assertSame(launcherGraph.get<WidgetScope>(), console.parent, "the console stands under the app")
 
                 assertEquals(3, registry.windows.value.size, "none of them was refused")
                 assertEquals(1000, inMain.state?.width)
@@ -362,14 +355,14 @@ class HostedWindowTest {
      */
     @Test
     fun `the console is a sibling of the main window and outlives its composition, what the main window owned does not`() {
-        val koin = koin()
+        val launcherGraph = launcherGraph()
         val registry = WindowRegistry()
         val console = FakeWindow(640)
         val picker = FakeWindow(500)
         var mainShown by mutableStateOf(true)
         var mainHost: HostWindow? = null
         onEventThread {
-            val scene = draw(koin) {
+            val scene = draw(launcherGraph) {
                 if (mainShown) {
                     HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) { mainHost = LocalHostWindow.current }
                 }

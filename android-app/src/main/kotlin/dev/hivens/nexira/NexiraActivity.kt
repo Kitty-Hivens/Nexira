@@ -18,7 +18,7 @@ class NexiraActivity : ComponentActivity() {
         holdBackAtRoot(onBackPressedDispatcher)
         // The system file picker is opened through the activity.
         FileKit.init(this)
-        val koin = (application as NexiraApp).koin
-        setContent { AndroidShell(koin) }
+        val graph = (application as NexiraApp).graph
+        setContent { AndroidShell(graph) }
     }
 }

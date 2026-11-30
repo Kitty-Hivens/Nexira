@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.host.hostService
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -53,7 +54,6 @@ import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
-import org.koin.compose.koinInject
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenId
 
@@ -77,7 +77,7 @@ fun AppLayout(
     val page = Plane(step = 0, color = NxColor.page, over = if (overWallpaper) Backdrop.Wallpaper else Backdrop.Page)
 
     // The interface as a document: the person's own where they have one, the standard one where not.
-    val store: DocumentStore = koinInject()
+    val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
 
     // The config the composition draws: the one the document starts it on.
@@ -121,7 +121,7 @@ fun AppLayout(
  */
 @Composable
 internal fun ProvideComposition(config: ConfigId, content: @Composable () -> Unit) {
-    val store: DocumentStore = koinInject()
+    val store: DocumentStore = hostService()
     val document by store.document.collectAsState()
     // The document is read as it is when a window is asked for, so a document changed by an edit does not make the
     // windows anew and close the ones open.

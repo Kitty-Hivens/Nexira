@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.ui.testGraph
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,6 @@ import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.CompositionKeys
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetDataRegistry
@@ -30,8 +30,6 @@ import hivens.widget.model.StandardDocument
 import kotlinx.coroutines.Dispatchers
 import java.nio.file.Path
 import java.util.UUID
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,15 +42,12 @@ import kotlin.test.assertNotNull
 @OptIn(ExperimentalComposeUiApi::class)
 class OwnedWindowsTest {
 
-    private val graph = koinApplication {
-        modules(
-            module {
-                single<Document> { StandardDocument.load() }
-                // Nobody here edits, so the person's own file is never written and never there.
-                single { DocumentStore(Path.of(System.getProperty("java.io.tmpdir"), "owned-windows-${UUID.randomUUID()}", "interface.json"), { get<Document>() }) }
-                single { WidgetScope.app(WidgetDataRegistry(), KoinLevelServicesHost.app(this), Dispatchers.Unconfined) }
-            },
-        )
+    private val graph = testGraph { graph ->
+        single<Document> { StandardDocument.load() }
+        // Nobody here edits, so the person's own file is never written and never there.
+        single { DocumentStore(Path.of(System.getProperty("java.io.tmpdir"), "owned-windows-${UUID.randomUUID()}", "interface.json"), { get<Document>() }) }
+        single { WidgetScope.app(WidgetDataRegistry(), graph.app, Dispatchers.Unconfined) }
+
     }
 
     @AfterTest
@@ -73,8 +68,8 @@ class OwnedWindowsTest {
         var drawn by mutableStateOf(true)
         onEventThread {
             val scene = ImageComposeScene(100, 100, density = Density(1f)) {
-                HostKoin(graph) {
-                    CompositionLocalProvider(LocalScope provides graph.koin.get<WidgetScope>()) {
+                HostGraph(graph) {
+                    CompositionLocalProvider(LocalScope provides graph.get<WidgetScope>()) {
                         listOf(first, second).forEach { seen ->
                             if (seen === second || drawn) {
                                 ChildLevel(ScopeLevel.Composition) {

@@ -138,7 +138,7 @@ data class WidgetModuleScan(
  * Not visible: the launcher itself (`hivens.ui` outside the kernel and the design
  * system, `hivens.auth`, `hivens.accounts` and `hivens.packs` outside their API
  * packages, `hivens.launcher`, `hivens.core` and the rest), ui-layers, which no public
- * API a module compiles against names, this loader, and Koin, so a jar can neither name
+ * API a module compiles against names and this loader, so a jar can neither name
  * the launcher's services nor reach its dependency graph. Resources follow the same
  * rule by the package of their path. One loader per module also keeps modules from
  * seeing each other beyond what one publishes as an API and the other names, so a name

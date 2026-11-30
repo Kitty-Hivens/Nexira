@@ -9,7 +9,7 @@ import hivens.widget.api.SlotChromeModifier
 import hivens.widget.api.WidgetDecorator
 
 /**
- * Switchboard for the dev UI-debug overlay. A process-lifetime Koin singleton so
+ * Switchboard for the dev UI-debug overlay. A process-lifetime service so
  * the toggle survives shell recomposition and the crash-restart loop.
  *
  * [available] gates the whole feature on build identity: a clean release tag

@@ -13,10 +13,7 @@ import hivens.launcher.PackInstallService
 import hivens.launcher.bootstrap.LauncherBootstrap
 import hivens.launcher.launch.LauncherController
 import hivens.launcher.platform.PlatformPaths
-import org.koin.core.Koin
-import org.koin.core.KoinApplication
-import org.koin.core.context.GlobalContext
-import org.koin.dsl.module
+import hivens.services.HostApi
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.AfterTest
@@ -28,19 +25,19 @@ import kotlin.test.assertSame
 
 /**
  * The assembled graph, the way the entry points start it: through the bootstrap's own
- * last step, which is also what keeps the graph out of Koin's global context.
+ * last step.
  *
- * The per-module tests prove a module resolves with stand-ins for everything around
- * it. None of them proves that the modules, put together, leave nothing unbound, and
- * that is the property that breaks when a registration moves from one module to
- * another. So this loads the lot, with the paths pointed at a temporary directory,
+ * The per-part tests prove a part resolves with stand-ins for everything around it.
+ * None of them proves that the parts, put together, leave nothing undeclared, and
+ * that is the property that breaks when a declaration moves from one part to
+ * another. So this declares the lot, with the paths pointed at a temporary directory,
  * and asks for the things the application is entered through.
  */
+@OptIn(HostApi::class)
 class LauncherGraphTest {
 
     private lateinit var dir: Path
-    private lateinit var application: KoinApplication
-    private val koin: Koin get() = application.koin
+    private lateinit var graph: LauncherGraph
 
     @BeforeTest
     fun start() {
@@ -53,47 +50,53 @@ class LauncherGraphTest {
         )
         val boot = LauncherBootstrap.finishBoot(
             LauncherBootstrap.Core(paths, CrashReporter(paths)),
-            listOf(
-                module {
-                    // The real registrations resolve the per-user paths of the machine
-                    // the test runs on; these replace them.
-                    single<PlatformPaths> { paths }
-                    single<Path> { paths.dataDir }
-                },
-            ),
+            { graph ->
+                // The real declarations resolve the per-user paths of the machine
+                // the test runs on; these stand in for them.
+                graph.services.standIn(PlatformPaths::class, paths)
+                graph.services.standIn(Path::class, paths.dataDir)
+            },
         )
-        application = boot.koin
+        graph = boot.graph
     }
 
     @AfterTest
     fun stop() {
-        val _ = runCatching { koin.get<IPackRepository>().let { (it as? AutoCloseable)?.close() } }
-        application.close()
+        val _ = runCatching { graph.get<IPackRepository>().let { (it as? AutoCloseable)?.close() } }
+        graph.close()
         dir.toFile().deleteRecursively()
     }
 
     @Test
     fun `the entry points of the launcher resolve`() {
-        assertNotNull(koin.get<ISettingsService>())
-        assertNotNull(koin.get<ILauncherService>())
-        assertNotNull(koin.get<LauncherController>())
-        assertNotNull(koin.get<IJavaManager>())
-        assertNotNull(koin.get<PackUpdater>())
-        assertNotNull(koin.get<PackInstallService>())
-        assertNotNull(koin.get<AuthProviderRegistry>())
+        assertNotNull(graph.get<ISettingsService>())
+        assertNotNull(graph.get<ILauncherService>())
+        assertNotNull(graph.get<LauncherController>())
+        assertNotNull(graph.get<IJavaManager>())
+        assertNotNull(graph.get<PackUpdater>())
+        assertNotNull(graph.get<PackInstallService>())
+        assertNotNull(graph.get<AuthProviderRegistry>())
     }
 
     @Test
-    fun `the graph is the entry point's alone and not in Koin's global context`() {
-        // Anything in the process can ask the global context, a widget module's jar
-        // included, and this graph holds the account store and the session tokens.
-        assertNull(GlobalContext.getOrNull(), "the launcher's graph was registered globally")
-        assertNotNull(koin.get<AccountStore>())
+    fun `the account store is the host's alone until the host offers it`() {
+        // A module would read it only where the host offers it under the API it declared,
+        // and this graph holds the account store and the session tokens.
+        assertNotNull(graph.get<AccountStore>())
+        assertNull(graph.services.viewOf(graph.app, "a.module").find(AccountStore::class), "a module reached the account store unasked")
+    }
+
+    @Test
+    fun `every service declared can be made`() {
+        // A maker that asks for a type nothing declares fails here rather than when the launcher first reads it.
+        graph.services.declaredLevels().filterValues { it == hivens.widget.model.ScopeLevel.App }.keys.forEach { type ->
+            assertNotNull(graph.app.hostServices.find(type), "${type.qualifiedName} could not be made")
+        }
     }
 
     @Test
     fun `the account store and the credential store are one object`() {
         // Two instances would mean a login saved through one is invisible to the other.
-        assertSame(koin.get<AccountStore>(), koin.get<ICredentialStore>())
+        assertSame(graph.get<AccountStore>(), graph.get<ICredentialStore>())
     }
 }

@@ -6,28 +6,19 @@ import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.rememberChildScope
 import hivens.widget.model.ScopeLevel
-import org.koin.compose.scope.UnboundKoinScope
-import org.koin.core.annotation.KoinDelicateAPI
-import org.koin.core.annotation.KoinExperimentalAPI
 
 /**
- * Draws [content] inside [scope]: the widgets below read their sources from it,
- * and whatever is injected below resolves from its Koin scope first. With no scope
- * the content is drawn outside any level, which is where a screen rendered on its
- * own in a test stands.
+ * Draws [content] inside [scope]: the widgets below read their sources from it, and the
+ * host's shell reads the level's own services from it. With no scope the content is drawn
+ * outside any level, which is where a screen rendered on its own in a test stands.
  */
-@OptIn(KoinExperimentalAPI::class, KoinDelicateAPI::class)
 @Composable
 fun LevelHost(scope: WidgetScope?, content: @Composable () -> Unit) {
     if (scope == null) {
         content()
         return
     }
-    CompositionLocalProvider(LocalScope provides scope) {
-        // Unbound because the level owns its Koin scope and closes it with itself,
-        // where Koin's own scope composable would close it when this call leaves.
-        UnboundKoinScope(scope.koinScope, content)
-    }
+    CompositionLocalProvider(LocalScope provides scope, content = content)
 }
 
 /**

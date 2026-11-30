@@ -28,8 +28,6 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.skia.Image
 import org.jetbrains.skiko.SkiaLayer
-import org.koin.core.Koin
-import org.koin.core.context.GlobalContext
 import org.slf4j.Logger
 import java.io.DataInputStream
 import java.nio.file.Files
@@ -50,7 +48,7 @@ import kotlin.test.assertTrue
  * What a jar module's class loader answers, opened the way the launcher opens it:
  * the kernel, the design system and the shared libraries are the launcher's own
  * classes, a module API is there for a jar that names it, every class an example
- * module names is there for it, and the launcher itself and its Koin are not there at
+ * module names is there for it, and the launcher itself and its services are not there at
  * all, though every one of them is on this test's class path.
  */
 class JarModuleIsolationTest {
@@ -101,21 +99,19 @@ class JarModuleIsolationTest {
         return scan.loaded.single().also { opened += it }
     }
 
-    /** What holds a token or the cached password, the launcher's internals and its Koin, by name. */
+    /** What holds a token or the cached password and the launcher's internals, by name. */
     private val hidden = listOf(
         SessionStore::class.java.name,
         AccountStore::class.java.name,
         ICredentialStore::class.java.name,
         "hivens.ui.host.LauncherHostAccessKt",
-        "hivens.ui.host.HostKoinKt",
+        "hivens.ui.host.HostGraphKt",
+        "hivens.launcher.di.LauncherGraph",
         WidgetModuleLoader::class.java.name,
-        GlobalContext::class.java.name,
-        "org.koin.compose.KoinApplicationKt",
-        Koin::class.java.name,
     )
 
     @Test
-    fun `the launcher's internals and its Koin are not found through a jar`() {
+    fun `the launcher's internals and its services are not found through a jar`() {
         val loader = load(fixtureJar).loader
         hidden.forEach { name ->
             // The launcher carries each one, so only the jar's view can be what hides it.

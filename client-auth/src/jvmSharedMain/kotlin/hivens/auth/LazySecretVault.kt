@@ -8,7 +8,7 @@ import dev.hivens.libvault.VaultTier
  *
  * Opening the OS keyring is a ~1.4s D-Bus / Secret Service probe. When the vault is
  * resolved eagerly during Compose's first composition (the account store is pulled
- * via koinInject in the shell), that cost lands on the UI thread and lengthens the
+ * by the shell), that cost lands on the UI thread and lengthens the
  * boot-threshold reveal -- a longer black screen. Every real consumer (auto-login,
  * save, logout) already runs off the UI thread, so deferring the open moves it
  * there. [lazy] is thread-safe: concurrent first touches open exactly once and the

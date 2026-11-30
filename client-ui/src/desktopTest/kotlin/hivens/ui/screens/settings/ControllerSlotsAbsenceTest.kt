@@ -3,6 +3,8 @@
 
 package hivens.ui.screens.settings
 
+import hivens.ui.testGraph
+import hivens.ui.host.HostGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,6 @@ import hivens.i18n.ShippedLanguages
 import hivens.look.colour.nx.controls.ColourNxControls
 import hivens.look.motion.nx.controls.MotionNxControls
 import hivens.themes.Themes
-import hivens.ui.host.HostKoin
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.Standing
@@ -57,7 +58,6 @@ import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import hivens.widget.model.widgets
 import kotlinx.coroutines.Dispatchers
-import org.koin.dsl.koinApplication
 import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -76,9 +76,9 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalComposeUiApi::class)
 class ControllerSlotsAbsenceTest {
 
-    private val koin = koinApplication { }
+    private val launcherGraph = testGraph()
 
-    @AfterTest fun tearDown() = koin.close()
+    @AfterTest fun tearDown() = launcherGraph.close()
 
     /** A block of [PROBE] across the width, standing in for what a slot could hold. */
     private object Probe : WidgetDescriptor {
@@ -131,7 +131,7 @@ class ControllerSlotsAbsenceTest {
     /** Draws [content] for [screen] and hands back the scene to read, closed by [read]. */
     private fun <T> drawn(screen: WidgetInstance, content: @Composable (WidgetInstance) -> Unit, read: (ImageComposeScene) -> T): T = onEventThread {
         val scene = ImageComposeScene(900, 2000, density = Density(1f)) {
-            HostKoin(koin) {
+            HostGraph(launcherGraph) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(

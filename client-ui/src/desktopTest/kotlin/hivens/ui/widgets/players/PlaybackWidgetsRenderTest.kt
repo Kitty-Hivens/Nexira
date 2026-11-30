@@ -36,7 +36,7 @@ import hivens.ui.theme.Status
  * styles and both palettes. Sheets land under build/render for eyeballing; the
  * assertions pin the three things the surfaces were reported wrong on.
  *
- * The widgets pull their subject from Koin and the service registry, so what is
+ * The widgets pull their subject from the keys and the service registry, so what is
  * exercised here is the presentation -- [ReadoutPlayerCard] and
  * [PlaybackMiniControl] handed state directly.
  */

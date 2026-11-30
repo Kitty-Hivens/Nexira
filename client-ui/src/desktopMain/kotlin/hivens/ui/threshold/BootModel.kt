@@ -14,7 +14,7 @@ sealed class BootOutcome {
  * The threshold bar's honest stage map. [floor] is the fraction the bar
  * targets when the stage starts; [ceiling] is how far creep may crawl while
  * the stage runs -- the bar never claims a stage it hasn't entered. Weights
- * reflect observed cost: Koin module startup dominates a steady-state boot.
+ * reflect observed cost: the services' start dominates a steady-state boot.
  */
 enum class BootStage(val floor: Float, val ceiling: Float) {
     Files(0.02f, 0.20f),

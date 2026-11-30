@@ -32,7 +32,6 @@ ktor              = "3.6.1"
 # Test-only. Pinned to whatever ktor-client-okhttp resolves, so the
 # certificate helper matches the TLS stack under test.
 okhttp            = "5.5.1"
-koin              = "4.2.2"
 xodus             = "2.0.1"
 serialization     = "1.13.0"
 coroutines        = "1.11.0"
@@ -192,8 +191,6 @@ kotlinx-coroutines-android      = { group = "org.jetbrains.kotlinx", name = "kot
 kotlinx-coroutines-slf4j        = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j",   version.ref = "coroutines" }
 
 # DI
-koin-core                       = { group = "io.insert-koin", name = "koin-core",    version.ref = "koin" }
-koin-compose                    = { group = "io.insert-koin", name = "koin-compose", version.ref = "koin" }
 
 # Compose (explicit refs in addition to plugin DSL accessors)
 compose-runtime                 = { group = "org.jetbrains.compose.runtime",    name = "runtime",             version.ref = "compose" }

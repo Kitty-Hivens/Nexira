@@ -1,5 +1,7 @@
 package hivens.ui.widgets.profile
 
+import hivens.ui.testGraph
+import hivens.ui.levelServices
 import hivens.ui.launcherServices
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -52,13 +54,11 @@ import hivens.ui.components.SignOutRequests
 import hivens.ui.components.rememberSignOutRequest
 import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
-import hivens.ui.levelServicesModule
 import hivens.ui.onEventThread
 import hivens.ui.puppet.PuppetRegistry
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
-import hivens.ui.widgets.KoinLevelServicesHost
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
@@ -71,8 +71,6 @@ import hivens.widget.api.flowSource
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -129,14 +127,11 @@ class SignOutQuestionTest {
         register(AccountKeys.CancelSignIn, command { })
     }
 
-    private val app: WidgetScope = koinApplication {
-        modules(
-            levelServicesModule,
-            module {
-                single { WidgetScope.app(data, KoinLevelServicesHost.app(this), Dispatchers.Unconfined, commands) }
-            },
-        )
-    }.koin.get()
+    private val app: WidgetScope = testGraph { graph ->
+        levelServices()
+        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+
+    }.get()
 
     /**
      * Draws [content] in a window and a composition with the window's question over it,
@@ -279,20 +274,17 @@ class SignOutQuestionTest {
             launcherServices(listOf(AccountsModule)),
         )
         moduleKeys(keys, named = setOf(AccountsApi.ID), compiled = listOf(AccountsModule), jars = emptyList())
-        val real: WidgetScope = koinApplication {
-            modules(
-                levelServicesModule,
-                accountsEngineStandIns(store),
-                module {
-                    single {
-                        WidgetScope.app(
-                            keys.sources, keys.appServices(KoinLevelServicesHost.app(this), Dispatchers.Unconfined), Dispatchers.Unconfined,
-                            keys.commands, access = LauncherHostAccess,
-                        )
-                    }
-                },
-            )
-        }.koin.get()
+        val real: WidgetScope = testGraph { graph ->
+            levelServices()
+            accountsEngineStandIns(store)
+            single {
+                WidgetScope.app(
+                    keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
+                    keys.commands, access = LauncherHostAccess,
+                )
+            }
+
+        }.get()
         try {
             val sessions = assertNotNull(LauncherHostAccess.servicesOf(real)).get<SessionStore>()
             val start = System.nanoTime()
