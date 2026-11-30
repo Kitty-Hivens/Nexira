@@ -14,9 +14,9 @@ import java.nio.file.Path
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
  * that claims each ([hivens.widget.api.ModuleKeys.files]): what a build from before the module still reads, the theme
- * file and a person's own translations. Data history, so it names files and no module.
+ * file, a person's own translations and the presets. Data history, so it names files and no module.
  */
-internal val HandedOver: Set<String> = setOf("themes.json", Storage.TRANSLATIONS_DIR)
+internal val HandedOver: Set<String> = setOf("themes.json", Storage.TRANSLATIONS_DIR, Storage.PRESETS_DIR)
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

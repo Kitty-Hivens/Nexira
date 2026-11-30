@@ -14,7 +14,7 @@ import hivens.themes.api.ThemesApi
 import hivens.ui.HostKeys
 import androidx.compose.runtime.Composable
 import hivens.ui.background.BackgroundSettings
-import hivens.ui.editor.DocumentAdmission
+import hivens.editor.DocumentAdmission
 import hivens.ui.moduleKeys
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
@@ -42,6 +42,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import hivens.history.api.HistoryApi
+import hivens.editor.EditorModule
 import hivens.pages.api.PagesApi
 
 /**
@@ -96,9 +97,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the history and the launcher's screens, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history and the launcher's screens, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, HistoryApi.ID, LauncherScreensModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")

@@ -12,6 +12,7 @@
         "nexira.source.mirror",
         "nexira.source.modrinth",
         "nexira.pages",
+        "nexira.editor",
         "nexira.history",
         "nexira.launcher.screens"
     ],

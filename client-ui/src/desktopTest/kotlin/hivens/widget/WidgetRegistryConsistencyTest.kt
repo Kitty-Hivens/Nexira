@@ -116,8 +116,6 @@ class WidgetRegistryConsistencyTest {
             "nav.screen",
             // what the person's keys, buttons and the system's back fire, a resident drawing nothing
             "input.bindings",
-            // the editor, a resident that publishes its arrangement while somebody arranges
-            "editor.arrange",
             // the wallpaper on the composition's first plane, and the layout the rest stands in over it
             "backdrop.wallpaper",
             "container.fill",
@@ -286,7 +284,6 @@ class WidgetRegistryConsistencyTest {
                 "appshell.region.right",
                 "appshell.region.top",           // title bar: hosts window controls + breadcrumb
                 "appshell.region.body",          // carries the whole app body
-                "editor.arrange",                // the editor: arranging must not take away the way to arrange
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +
