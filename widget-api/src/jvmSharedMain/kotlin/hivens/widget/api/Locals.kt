@@ -78,15 +78,25 @@ val LocalWidgetDecorator: ProvidableCompositionLocal<WidgetDecorator> =
         { _, _, _, _, content -> content() }
     }
 
-// Paints the optional per-instance surface around a widget --
-// PRODUCTION styling, applied whenever instance.surface != null, not just in
-// edit mode. Default = identity so the kernel stays Compose-token-agnostic;
-// :client-ui provides the real renderer, so the plane follows the active palette
-// rather than anything the kernel knows about.
-typealias WidgetSurfaceRenderer = @Composable (surface: SurfaceSpec, content: @Composable () -> Unit) -> Unit
+/**
+ * Paints the optional per-instance plane around a widget, whenever its record has one, not only while somebody
+ * arranges. The kernel's own draws none, so it stays free of any look, and the host provides the one that follows its
+ * look rather than anything the kernel knows about.
+ */
+fun interface WidgetSurfaceRenderer {
+    @Composable
+    operator fun invoke(surface: SurfaceSpec, content: @Composable () -> Unit)
+
+    /**
+     * The opacity [surface]'s plane is drawn at where it names none, which an editor shows a plane's opacity at before
+     * anybody sets it. A renderer that draws no plane draws its content whole.
+     */
+    @Composable
+    fun defaultOpacity(surface: SurfaceSpec): Float = 1f
+}
 
 val LocalWidgetSurfaceRenderer: ProvidableCompositionLocal<WidgetSurfaceRenderer> =
-    staticCompositionLocalOf { { _, content -> content() } }
+    staticCompositionLocalOf { WidgetSurfaceRenderer { _, content -> content() } }
 
 /**
  * Plays a widget's arrival. [entrance] is the character it arrives by, [onNode] whether

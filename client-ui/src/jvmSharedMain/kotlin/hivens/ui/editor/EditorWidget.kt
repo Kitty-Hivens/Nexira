@@ -88,7 +88,6 @@ import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.nx.NxContextMenu
 import hivens.ui.nx.NxMenuItem
-import hivens.ui.platform.rememberHostActions
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -106,8 +105,7 @@ import hivens.widget.api.Arrangement
 import hivens.widget.api.CompositionKeys
 import hivens.widget.api.PublishSource
 import hivens.pages.api.PagesKeys
-import hivens.ui.widgets.shell.ContentPane
-import hivens.ui.widgets.shell.ShellKeys
+import hivens.widget.api.ContentPane
 import hivens.widget.model.Widget
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.api.SystemKeys
@@ -165,7 +163,7 @@ fun EditorWidget() {
     val s = nexiraStrings()
 
     // Where the shell's content pane is, which the overlays keep to, and the whole window where no shell says.
-    val pane = rememberScopedSource(ShellKeys.ContentPane).valueOrNull()
+    val pane = rememberScopedSource(CompositionKeys.ContentPane).valueOrNull()
     val hostRect = remember { mutableStateOf(Rect.Zero) }
 
     var editing by remember { mutableStateOf(false) }
@@ -183,8 +181,8 @@ fun EditorWidget() {
     var standardConfirm by remember { mutableStateOf(false) }
     var resetMenuOpen by remember { mutableStateOf(false) }
     var windowMenuOpen by remember { mutableStateOf(false) }
-    // Only a host that makes windows of its own has a frame for the window to wear.
-    val framesWindows = rememberHostActions().customChromeSupported
+    // Only a window that can wear a frame of its own has one to choose.
+    val framesWindows = rememberScopedSource(WindowKeys.State).valueOrNull()?.framesItself == true
 
     val selectedSlotState = remember { mutableStateOf<NodePath?>(null) }
     var selectedSlotRect by remember { mutableStateOf<Rect?>(null) }

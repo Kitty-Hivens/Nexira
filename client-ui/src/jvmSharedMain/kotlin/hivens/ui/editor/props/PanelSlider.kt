@@ -1,4 +1,4 @@
-package hivens.ui.widgets.customization
+package hivens.ui.editor.props
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType

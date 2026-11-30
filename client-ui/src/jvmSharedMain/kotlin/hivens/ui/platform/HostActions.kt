@@ -34,9 +34,6 @@ interface HostActions {
 
     val restartSupported: Boolean get() = false
 
-    /** The window's own title bar, drawn by the launcher instead of the system. */
-    val customChromeSupported: Boolean get() = false
-
     /** Hiding the launcher into the tray once the game is up. */
     val hideAfterLaunchSupported: Boolean get() = false
 

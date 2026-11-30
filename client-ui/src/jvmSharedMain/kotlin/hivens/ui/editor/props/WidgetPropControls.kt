@@ -36,8 +36,6 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
-import hivens.ui.widgets.customization.LabeledSlider
-import hivens.ui.widgets.customization.panelLabelWidth
 import hivens.widget.model.PropChoice
 import hivens.widget.model.PropColor
 import hivens.widget.model.PropRange

@@ -1293,6 +1293,7 @@ public final class hivens/widget/model/WidgetKind$Companion {
 
 public final class hivens/widget/model/WidgetMotion {
 	public static final field Companion Lhivens/widget/model/WidgetMotion$Companion;
+	public static final field MAX_DELAY_MS I
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

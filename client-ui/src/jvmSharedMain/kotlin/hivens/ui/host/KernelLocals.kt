@@ -4,11 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import hivens.ui.widgets.NxMapControls
 import hivens.ui.widgets.NxViewportScrollbar
 import hivens.ui.widgets.PlayedWidgetEntrance
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.widgets.state.WidgetStateStore
 import hivens.widget.api.LocalMapControls
@@ -25,7 +24,6 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.WidgetServiceRegistry
-import hivens.widget.api.WidgetSurfaceRenderer
 import org.koin.compose.koinInject
 import hivens.widget.api.LocalLevelHost
 import hivens.widget.api.LevelHostDecorator
@@ -49,10 +47,6 @@ fun KernelLocals(content: @Composable () -> Unit) {
     // is a new value here and a whole-tree recomposition, which is what a change to the
     // set of widgets that exist is.
     val modules by widgetModules.state.collectAsState()
-    // Remembered so its identity stays stable: it is provided through a static local, and
-    // a fresh identity would invalidate the whole subtree rather than the widgets that
-    // have a plane.
-    val surfaceRenderer: WidgetSurfaceRenderer = remember { { spec, body -> WidgetSurface(spec, body) } }
     CompositionLocalProvider(
         LocalWidgetRegistry        provides modules.registry,
         LocalWidgetServiceRegistry provides services,
@@ -60,7 +54,7 @@ fun KernelLocals(content: @Composable () -> Unit) {
         LocalScope                 provides app,
         LocalWidgetCommandRegistry provides commands,
         LocalWidgetStateHost       provides state,
-        LocalWidgetSurfaceRenderer provides surfaceRenderer,
+        LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         LocalWidgetEntrance        provides PlayedWidgetEntrance,
         LocalViewportScrollbar     provides NxViewportScrollbar,
         LocalMapControls           provides NxMapControls,

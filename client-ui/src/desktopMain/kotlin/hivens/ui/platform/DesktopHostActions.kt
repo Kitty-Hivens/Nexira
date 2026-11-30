@@ -28,7 +28,6 @@ class DesktopHostActions(
     override fun scheduleDataDirMove(source: Path, target: Path): Boolean = DataDirMover.schedule(source = source, target = target)
 
     override val restartSupported: Boolean = true
-    override val customChromeSupported: Boolean = true
     override val hideAfterLaunchSupported: Boolean = true
 
     override fun restartIntoRecovery(dataDir: Path) {

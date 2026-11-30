@@ -11,6 +11,8 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.PolygonShape
 import hivens.ui.surface.SmoothedRectShape
 import hivens.ui.surface.SurfaceKind
+import hivens.ui.surface.defaultOpacity
+import hivens.widget.api.WidgetSurfaceRenderer
 import hivens.widget.model.FillSource
 import hivens.widget.model.SurfaceShape
 import hivens.widget.model.SurfaceSpec
@@ -62,11 +64,21 @@ fun WidgetSurface(spec: SurfaceSpec, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** How the launcher draws a widget's plane, [WidgetSurface], as the kernel asks for it. */
+object WidgetSurfaces : WidgetSurfaceRenderer {
+    @Composable
+    override fun invoke(surface: SurfaceSpec, content: @Composable () -> Unit) = WidgetSurface(surface, content)
+
+    /** The plate's opacity, or else the kind's the fill names. */
+    @Composable
+    override fun defaultOpacity(surface: SurfaceSpec): Float = plateSurface.opacity ?: parseFill(surface.fill).kind().defaultOpacity()
+}
+
 /**
  * Which surface a fill names. A literal colour still passes a kind, because the kind
  * still decides the step its content reads against and the edge and shadow it gets.
  */
-internal fun FillSource.kind(): SurfaceKind = when (this) {
+private fun FillSource.kind(): SurfaceKind = when (this) {
     is FillSource.Named -> when (name) {
         "field" -> SurfaceKind.Field
         "panel" -> SurfaceKind.Panel

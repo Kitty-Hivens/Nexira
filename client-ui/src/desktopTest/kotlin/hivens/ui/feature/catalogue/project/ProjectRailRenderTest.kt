@@ -40,7 +40,7 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
@@ -155,7 +155,7 @@ class ProjectRailRenderTest {
     private fun RailInWindow() {
         CompositionLocalProvider(
             LocalWidgetRegistry provides GeneratedWidgetRegistry,
-            LocalWidgetSurfaceRenderer provides { spec, content -> WidgetSurface(spec, content) },
+            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         ) {
             // The rail as the shell sits it: 300 wide, its own plane, rounded only
             // on the edge that faces the page.

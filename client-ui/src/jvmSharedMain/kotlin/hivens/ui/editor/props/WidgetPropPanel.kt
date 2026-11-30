@@ -47,9 +47,8 @@ import hivens.ui.theme.Motion
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.surface.defaultOpacity
-import hivens.ui.widgets.kind
-import hivens.ui.widgets.customization.LabeledSlider
 import hivens.widget.api.LocalDocument
+import hivens.widget.api.LocalWidgetSurfaceRenderer
 import hivens.widget.api.LocalWidgetRegistry
 import hivens.widget.api.resolveSurface
 import hivens.widget.api.resolveEntrance
@@ -57,7 +56,6 @@ import hivens.widget.api.readableProps
 import hivens.widget.model.Entrance
 import hivens.widget.model.WidgetMotion
 import hivens.ui.nx.NxSelect
-import hivens.ui.widgets.MAX_DELAY_MS
 import hivens.widget.api.WidgetDescriptor
 import hivens.widget.model.PropHidden
 import hivens.widget.model.PropLabel
@@ -66,7 +64,6 @@ import hivens.widget.model.SurfaceCorners
 import hivens.widget.model.SurfaceInsets
 import hivens.widget.model.SurfaceSpec
 import hivens.widget.model.propsWith
-import hivens.widget.model.parseFill
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.contentAt
 import kotlin.math.roundToInt
@@ -357,9 +354,9 @@ private fun ScopeLine(text: String) {
  */
 internal const val PANEL_SHADOW_DP = 18f
 
-/** The opacity the renderer draws a spec's plane at when the spec names none: the plate's, or else its kind's. */
+/** The opacity the renderer draws a spec's plane at when the spec names none, as the renderer says it. */
 @Composable
-private fun defaultOpacityOf(spec: SurfaceSpec): Float = plateSurface.opacity ?: parseFill(spec.fill).kind().defaultOpacity()
+private fun defaultOpacityOf(spec: SurfaceSpec): Float = LocalWidgetSurfaceRenderer.current.defaultOpacity(spec)
 
 /**
  * The seven values a plane has, one row each.
@@ -588,7 +585,7 @@ private fun MotionSection(entrance: Entrance, delayMs: Int, write: (key: String,
     LabeledSlider(
         label         = s.text("editorMotionDelay"),
         value         = delayMs.toFloat(),
-        range         = 0f..MAX_DELAY_MS.toFloat(),
+        range         = 0f..WidgetMotion.MAX_DELAY_MS.toFloat(),
         format        = "%.0f",
         keyStep       = 10f,
         onValueChange = { write("delayMs") { cur -> cur.copy(delayMs = it.roundToInt()) } },

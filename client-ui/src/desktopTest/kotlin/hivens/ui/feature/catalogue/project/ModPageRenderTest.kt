@@ -54,7 +54,7 @@ import hivens.ui.feature.catalogue.toView
 import hivens.ui.surface.NxSurface
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.KoinLevelServicesHost
-import hivens.ui.widgets.WidgetSurface
+import hivens.ui.widgets.WidgetSurfaces
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
@@ -203,7 +203,7 @@ class ModPageRenderTest {
             LocalWidgetRegistry provides GeneratedWidgetRegistry,
             LocalWidgetDataRegistry provides registry,
             LocalWidgetCommandRegistry provides remember { WidgetCommandRegistry() },
-            LocalWidgetSurfaceRenderer provides { spec, content -> WidgetSurface(spec, content) },
+            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalScope provides window,
         ) {
             Row(Modifier.fillMaxSize().background(NxColor.page)) {
