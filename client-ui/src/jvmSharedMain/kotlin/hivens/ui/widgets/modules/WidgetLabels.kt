@@ -1,10 +1,10 @@
 package hivens.ui.widgets.modules
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
 import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Translator
 import hivens.ui.i18n.NexiraStrings
+import hivens.widget.api.WidgetWords
 import hivens.widget.model.WidgetKind
 
 /**
@@ -46,14 +46,11 @@ class WidgetLabels(private val moduleOf: (WidgetKind) -> String?) {
     }
 }
 
-val LocalWidgetLabels = staticCompositionLocalOf { WidgetLabels.BUILT_IN }
+/** [labels] as the kernel's widget words, in the language the person reads where they are asked. */
+fun widgetWordsOf(labels: WidgetLabels): WidgetWords = object : WidgetWords {
+    @Composable
+    override fun label(kind: WidgetKind, key: String): String = labels.of(kind, key, LocalTranslator.current)
 
-/** The words for [key], a widget name or a property label, as the widget of [kind] says it. */
-@Composable
-fun widgetLabel(kind: WidgetKind, key: String): String =
-    LocalWidgetLabels.current.of(kind, key, LocalTranslator.current)
-
-/** The words for the option [option] of the choice labelled [key], as the widget of [kind] says it. */
-@Composable
-fun widgetOptionLabel(kind: WidgetKind, key: String, option: String): String =
-    LocalWidgetLabels.current.option(kind, key, option, LocalTranslator.current)
+    @Composable
+    override fun option(kind: WidgetKind, key: String, option: String): String = labels.option(kind, key, option, LocalTranslator.current)
+}

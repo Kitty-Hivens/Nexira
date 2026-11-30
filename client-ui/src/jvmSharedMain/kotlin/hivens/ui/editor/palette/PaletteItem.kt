@@ -7,7 +7,7 @@ import hivens.i18n.api.Strings
 import hivens.ui.cursor.CursorRole
 import hivens.ui.cursor.cursor
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.widgets.modules.widgetLabel
+import hivens.widget.api.widgetLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border

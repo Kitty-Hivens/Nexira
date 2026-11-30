@@ -161,6 +161,7 @@ fun EditorWidget() {
     val widgetModules: ModuleList = koinInject()
     val document by store.document.collectAsState()
     val s = nexiraStrings()
+    val placeLabelOf = rememberPlaceLabels()
 
     // Where the shell's content pane is, which the overlays keep to, and the whole window where no shell says.
     val pane = rememberScopedSource(CompositionKeys.ContentPane).valueOrNull()
@@ -418,7 +419,7 @@ fun EditorWidget() {
             if (editing && resetScreenConfirm && screen != null) {
                 DestructiveConfirmDialog(
                     title        = s.text("editorResetSurfaceTitle"),
-                    body         = s.text("editorResetSurfaceBody", placeLabel(screen.value, s)),
+                    body         = s.text("editorResetSurfaceBody", placeLabelOf(screen.value)),
                     confirmLabel = s.text("editorReset"),
                     dismissLabel = s.text("editorCancel"),
                     onConfirm    = { editor.resetScreen(composition, screen, store.standard) },

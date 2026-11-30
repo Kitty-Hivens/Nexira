@@ -7,8 +7,8 @@ import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.IconButton
 import hivens.ui.press.TextButton
-import hivens.ui.widgets.modules.widgetLabel
-import hivens.ui.widgets.modules.widgetOptionLabel
+import hivens.widget.api.widgetLabel
+import hivens.widget.api.widgetOptionLabel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.ui.editor.DocumentEditor
 import hivens.ui.editor.EditReach
-import hivens.ui.editor.placeLabel
+import hivens.ui.editor.rememberPlaceLabels
 import hivens.ui.editor.reachOf
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -154,6 +154,7 @@ private fun PropPanelBody(
     onDismiss: () -> Unit,
 ) {
     val s = nexiraStrings()
+    val placeLabelOf = rememberPlaceLabels()
     val sd = serializer?.descriptor
     // Effective values: the encoded default baseline overlaid with the
     // instance's stored overrides, the ones the widget can read. Every key is
@@ -214,8 +215,8 @@ private fun PropPanelBody(
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 6.dp)) {
                 val reach = document.reachOf(path, instance)
                 ScopeLine(s.text(if (reach == EditReach.EveryScreen) "editorReachEveryScreen" else "editorReachThisScreen"))
-                instance.shownOn?.let { ScopeLine(s.text("editorShownOn", it.joinToString { id -> placeLabel(id, s) })) }
-                if (instance.hiddenOn.isNotEmpty()) ScopeLine(s.text("editorHiddenOn", instance.hiddenOn.joinToString { id -> placeLabel(id, s) }))
+                instance.shownOn?.let { ScopeLine(s.text("editorShownOn", it.joinToString(transform = placeLabelOf))) }
+                if (instance.hiddenOn.isNotEmpty()) ScopeLine(s.text("editorHiddenOn", instance.hiddenOn.joinToString(transform = placeLabelOf)))
             }
         }
 

@@ -1,11 +1,13 @@
 package hivens.ui.editor
 
-import hivens.i18n.api.Strings
-import hivens.pages.api.HistoryEntry
+import androidx.compose.runtime.Composable
+import hivens.i18n.api.LocalTranslator
+import hivens.i18n.api.Translator
 import hivens.pages.api.PagesHost
-import hivens.pages.api.ScreenId
-import hivens.ui.chrome.staticCrumbLabel
-import hivens.ui.navigation.LauncherScreens
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.ScreenView
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import hivens.widget.model.Document
 import hivens.widget.model.NodePath
 import hivens.widget.model.WidgetInstance
@@ -50,16 +52,16 @@ private fun Document.containerOf(path: NodePath): WidgetInstance? {
 }
 
 /**
- * What a screen of the launcher is called where a widget says where it shows: what the top bar calls it, the pages that
- * open one thing by the kind of thing they open. An id no screen has is shown as itself.
+ * What the screen [id] is called where a widget says where it shows: the title the module that brought it gives it
+ * among [screens], in [words]. An id no screen has is shown as itself.
  */
-fun placeLabel(id: String, s: Strings): String {
-    val screen = ScreenId(id)
-    return when (screen) {
-        LauncherScreens.Pack -> s.text("configPack")
-        LauncherScreens.CataloguePack -> s.text("configCataloguePack")
-        LauncherScreens.Project -> s.text("configProject")
-        LauncherScreens.Build -> s.text("configBuild")
-        else -> staticCrumbLabel(HistoryEntry(screen), s)?.takeIf { it.isNotBlank() } ?: id
-    }
+fun placeLabel(id: String, screens: List<ScreenView>, words: Translator): String =
+    screens.firstOrNull { it.id.value == id }?.let { words.strings(it.owner).text(it.title) }?.takeIf { it.isNotBlank() } ?: id
+
+/** [placeLabel] over the screens the composition's pages list, in the person's language. */
+@Composable
+fun rememberPlaceLabels(): (String) -> String {
+    val screens = rememberScopedSource(PagesKeys.Screens).valueOrNull().orEmpty()
+    val words = LocalTranslator.current
+    return { id -> placeLabel(id, screens, words) }
 }
