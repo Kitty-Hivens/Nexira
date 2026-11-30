@@ -1,5 +1,8 @@
 package hivens.ui.screens.library
 
+import hivens.packs.api.PackLaunch
+import hivens.widget.api.rememberScopedCommand
+import hivens.pages.api.PagesKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +42,6 @@ import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.NavRequests
-import hivens.ui.notifications.IndicationCenter
 import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxKebabButton
 import hivens.ui.nx.NxMenuItem
@@ -57,7 +57,6 @@ import hivens.widget.api.valueOrNull
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
 import hivens.ui.theme.Status
@@ -88,8 +87,7 @@ fun PackCard(
     val (hueA, hueB) = decorativePair(instance.id)
     val art = rememberPackArt(instance)
     PuppetClick("library.pack.${instance.id}") { onOpenDetail() }
-    val indications: IndicationCenter = koinInject()
-    val indication by indications.launchIndication(instance.id).collectAsState()
+    val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(instance.id)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -234,12 +232,12 @@ internal fun PendingUpdateBadge(
     /** Over a picture by default; a row on a plane passes [NxMetaChipTone.Surface]. */
     tone: NxMetaChipTone = NxMetaChipTone.OnMedia,
 ) {
-    val nav: NavRequests = koinInject()
+    val show = rememberScopedCommand(PagesKeys.Show)
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
     val pending = statuses[packId] as? PackUpdateView.Pending ?: return
     UpdateBadgePill(
         isRollback = pending.direction == PackUpdateView.Pending.OLDER,
-        onClick    = { nav.open(LauncherScreens.packVersions(packId)) },
+        onClick    = { show?.invoke(LauncherScreens.packVersions(packId)) },
         modifier   = modifier,
         tone       = tone,
     )
@@ -265,15 +263,15 @@ private fun UpdateBadgePill(
 
 /** Compact launch-state pill overlaid on the card while a launch of this pack is in flight. */
 @Composable
-private fun LaunchStatusPill(indication: IndicationCenter.LaunchIndication, modifier: Modifier = Modifier) {
+private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifier) {
     val s = nexiraStrings()
     val (dotColor, label) = when (indication) {
-        IndicationCenter.LaunchIndication.Preparing -> NxColor.status(Status.Info) to s.text("launchPreparing")
-        is IndicationCenter.LaunchIndication.Downloading ->
+        PackLaunch.Preparing -> NxColor.status(Status.Info) to s.text("launchPreparing")
+        is PackLaunch.Downloading ->
             NxColor.status(Status.Info) to (indication.progress?.let { "${(it * 100).roundToInt()}%" } ?: s.text("launchDownloading").removeSuffix(":"))
-        IndicationCenter.LaunchIndication.Running -> NxColor.status(Status.Success) to s.text("launchRunning")
-        IndicationCenter.LaunchIndication.Stopping -> NxColor.status(Status.Info) to s.text("launchStopping")
-        IndicationCenter.LaunchIndication.Failed  -> NxColor.status(Status.Error) to s.text("launchFailed")
+        PackLaunch.Running -> NxColor.status(Status.Success) to s.text("launchRunning")
+        PackLaunch.Stopping -> NxColor.status(Status.Info) to s.text("launchStopping")
+        PackLaunch.Failed  -> NxColor.status(Status.Error) to s.text("launchFailed")
     }
     NxMetaChip(text = label, modifier = modifier, tone = NxMetaChipTone.OnMedia, dot = dotColor)
 }

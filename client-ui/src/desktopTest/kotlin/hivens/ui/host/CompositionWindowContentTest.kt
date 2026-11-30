@@ -1,5 +1,8 @@
 package hivens.ui.host
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import hivens.widget.api.flowSource
+import hivens.ui.widgets.Sources
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -80,7 +83,13 @@ class CompositionWindowContentTest {
                 single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
                 single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, GeneratedWidgetRegistry, scope, NoWidgetModuleHost) }
                 single { WidgetServiceRegistry() }
-                single { WidgetDataRegistry() }
+                // What the console reads, answered the way the host answers it.
+                single {
+                    WidgetDataRegistry().apply {
+                        register(Sources.ConsoleSettings, flowSource(get<ConsoleSettingsStore>().settings))
+                        register(Sources.GameConsole, flowSource(MutableStateFlow(console)))
+                    }
+                }
                 single { uiCommandRegistry({}, {}, {}) }
                 single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
                 single { WidgetScope.app(get(), KoinLevelServicesHost.app(this), Dispatchers.Unconfined, get()) }

@@ -1,5 +1,11 @@
 package hivens.ui.screens.detail
 
+import hivens.widget.api.valueOrNull
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.rememberCommand
+import hivens.widget.api.rememberSource
+import hivens.ui.widgets.Commands
+import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -26,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -75,13 +79,11 @@ import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxButton
-import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.CalloutBanner
 import hivens.ui.nx.CalloutTone
 import hivens.ui.nx.NxChoiceDivider
 import hivens.ui.nx.NxChoiceItem
 import hivens.ui.nx.NxChoiceMenu
-import hivens.ui.nx.NxRow
 import hivens.ui.nx.NxSteadyText
 import hivens.ui.nx.PlayButton
 import hivens.ui.nx.PlayGround
@@ -106,8 +108,6 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.familyForText
 import hivens.ui.theme.decorativePair
-import hivens.ui.utils.ConsoleSettingsStore
-import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogEntry
 import java.io.File
 import java.nio.file.Path
@@ -342,9 +342,9 @@ internal fun rememberSettingsPanel(packId: String, entryOpen: Boolean, entrySect
  */
 @Composable
 private fun PackLogsTab(packId: String, instanceDir: Path) {
-    val gameConsole: GameConsoleService = koinInject()
-    val consoleSettingsStore: ConsoleSettingsStore = koinInject()
-    val consoleSettings by consoleSettingsStore.settings.collectAsState()
+    val gameConsole = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
+    val consoleSettings by rememberSource(Sources.ConsoleSettings)
+    val updateConsoleSettings = rememberCommand(Commands.UpdateConsoleSettings)
 
     // Re-list when a session starts: a new captured file appears and the
     // instance's latest.log gets rewritten. Keyed on the monotonic
@@ -405,7 +405,8 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
                 } else {
                     ConsoleContent(
                         settings = consoleSettings,
-                        onSettingsChange = consoleSettingsStore::update,
+                        onSettingsChange = updateConsoleSettings,
+                        gameConsole = gameConsole,
                         source = source,
                     )
                 }

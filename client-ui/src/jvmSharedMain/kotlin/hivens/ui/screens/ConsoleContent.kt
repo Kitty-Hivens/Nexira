@@ -8,7 +8,6 @@ import hivens.ui.nx.currentTextStyle
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -21,19 +20,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,15 +45,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -70,7 +63,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,13 +104,10 @@ import hivens.ui.screens.console.LogCanvas
 import hivens.ui.screens.console.LogSelection
 import hivens.ui.screens.console.buildLineModels
 import hivens.ui.screens.console.rememberLogCanvasState
-import hivens.ui.surface.NxSurface
-import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.Status
 import hivens.ui.theme.nexiraBrailleFamily
 import hivens.ui.utils.ConsoleSettings
-import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.holdFocusOnPress
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogEntry
@@ -132,7 +121,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 
@@ -204,13 +192,14 @@ private enum class ConsoleFocus { Log, Search, Command }
 internal fun ConsoleContent(
     settings: ConsoleSettings,
     onSettingsChange: (ConsoleSettings) -> Unit,
+    /** The game's console, whose output a live view shows and whose commands it sends. */
+    gameConsole: GameConsoleService,
     source: ConsoleSource = ConsoleSource.Live,
 ) {
     val isLive = source is ConsoleSource.Live
     val s = nexiraStrings()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val gameConsole: GameConsoleService = koinInject()
     val inkMain = NxInk.main
     val inkQuiet = NxInk.quiet
     val inkLine = NxInk.line

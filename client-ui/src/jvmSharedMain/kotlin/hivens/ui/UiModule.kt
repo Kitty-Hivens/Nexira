@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.ui.utils.ConsoleSettings
 import hivens.widget.api.WindowState
 import hivens.widget.api.AppWindowKeys
 import hivens.accounts.AccountsHost
@@ -780,6 +781,8 @@ internal fun uiDataRegistry(
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
     // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
     // gallery draws one on a player that is idle and does nothing.
+    registerFactory(Sources.ConsoleSettings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
+    registerFactory(Sources.GameConsole) { app -> flowSource(MutableStateFlow(app.hostServices.get<GameConsoleService>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
@@ -831,6 +834,7 @@ internal fun uiCommandRegistry(
         val console = LauncherConfigs.ConsoleComposition
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
+    registerFactory(Commands.UpdateConsoleSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
     registerFactory(Commands.PerformActivity) { app ->
         val activities = app.hostServices.get<ActivityCommands>()
         command { request: ActivityRequest -> activities.perform(request.activity, request.action) }

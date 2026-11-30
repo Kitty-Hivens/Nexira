@@ -67,7 +67,7 @@ class ConsoleFocusTest {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
                                 Box(Modifier.fillMaxSize().onFocusChanged { probe.hasFocus = it.hasFocus }) {
-                                    ConsoleContent(ConsoleSettings(), onSettingsChange = {}, source = ConsoleSource.FileBacked(entries))
+                                    ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = console, source = ConsoleSource.FileBacked(entries))
                                 }
                             }
                         }

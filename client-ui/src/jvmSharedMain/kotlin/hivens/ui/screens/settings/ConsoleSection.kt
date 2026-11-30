@@ -1,5 +1,9 @@
 package hivens.ui.screens.settings
 
+import hivens.widget.api.rememberCommand
+import hivens.widget.api.rememberSource
+import hivens.ui.widgets.Commands
+import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.horizontalScroll
@@ -12,10 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +45,6 @@ import hivens.ui.utils.ConsoleSettings
 import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.FilterRule
 import hivens.ui.utils.HighlightRule
-import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -62,10 +63,10 @@ import hivens.ui.theme.Status
 @Composable
 internal fun ConsoleSection() {
     val s = nexiraStrings()
-    val store: ConsoleSettingsStore = koinInject()
-    val settings by store.settings.collectAsState()
+    val settings by rememberSource(Sources.ConsoleSettings)
+    val store = rememberCommand(Commands.UpdateConsoleSettings)
     var artDraft by rememberSaveable { mutableStateOf("") }
-    fun update(next: ConsoleSettings) = store.update(next)
+    fun update(next: ConsoleSettings) = store(next)
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         NxSection(s.text("consoleSecDisplay")) {

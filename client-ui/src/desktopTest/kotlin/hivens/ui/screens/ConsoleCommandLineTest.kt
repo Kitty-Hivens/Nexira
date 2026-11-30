@@ -45,7 +45,7 @@ class ConsoleCommandLineTest {
                     HostKoin(koin) {
                         ShippedLanguageProvider("en") {
                             NxThemed(Themes.default, dark = true) {
-                                ConsoleContent(ConsoleSettings(), onSettingsChange = {}, source = ConsoleSource.Live)
+                                ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = service, source = ConsoleSource.Live)
                             }
                         }
                     }

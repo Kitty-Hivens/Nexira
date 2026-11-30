@@ -1,7 +1,8 @@
 package hivens.ui.screens
 
+import hivens.widget.api.rememberCommand
+import hivens.widget.api.rememberSource
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
@@ -23,7 +24,6 @@ import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
-import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.about.AboutSurface
@@ -41,7 +41,6 @@ import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
-import org.koin.compose.koinInject
 import hivens.history.api.HistoryKeys
 import hivens.pages.api.PagesKeys
 
@@ -199,7 +198,8 @@ fun BuildScreenWidget() {
 @Widget(id = "screen.console", enter = "none", removable = false)
 @Composable
 fun ConsoleScreenWidget() {
-    val store: ConsoleSettingsStore = koinInject()
-    val settings by store.settings.collectAsState()
-    ConsoleContent(settings = settings, onSettingsChange = store::update)
+    val settings by rememberSource(Sources.ConsoleSettings)
+    val update = rememberCommand(Commands.UpdateConsoleSettings)
+    val console = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
+    ConsoleContent(settings = settings, onSettingsChange = update, gameConsole = console)
 }
