@@ -1,5 +1,6 @@
-package hivens.ui.editor.palette
+package hivens.ui.host.previews
 
+import hivens.widget.api.WidgetPreview
 import hivens.ui.launcherServices
 import hivens.widget.model.StandardDocument
 import hivens.widget.api.LocalDocument

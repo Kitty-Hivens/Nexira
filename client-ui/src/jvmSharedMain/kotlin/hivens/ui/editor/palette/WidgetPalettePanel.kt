@@ -54,6 +54,7 @@ import hivens.ui.editor.DocumentEditor
 import hivens.ui.editor.dnd.DragController
 import hivens.ui.editor.dnd.DropTargetRegistry
 import hivens.ui.press.IconButton
+import hivens.widget.api.LocalWidgetPreviewer
 import hivens.widget.api.widgetLabel
 import hivens.widget.api.WidgetDescriptor
 import hivens.ui.icons.NxIcon
@@ -104,7 +105,7 @@ fun WidgetPalettePanel(
     val descriptors = remember(offered, names) { offered.sortedBy { nameOf(it).lowercase() } }
     // Above the search branch: remembered inside it, a query matching nothing
     // takes the host out of the composition and every preview is lost to a typo.
-    val previews = rememberWidgetPreviewHost()
+    val previews = LocalWidgetPreviewer.current.rememberHost()
     var query by remember { mutableStateOf("") }
     val filtered = remember(descriptors, query, names) {
         if (query.isBlank()) descriptors

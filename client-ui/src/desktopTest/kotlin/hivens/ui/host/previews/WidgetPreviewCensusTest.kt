@@ -1,4 +1,4 @@
-package hivens.ui.editor.palette
+package hivens.ui.host.previews
 
 import hivens.widget.model.LayoutId
 import hivens.widget.model.ConfigId

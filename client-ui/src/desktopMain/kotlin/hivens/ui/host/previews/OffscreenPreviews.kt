@@ -1,4 +1,4 @@
-package hivens.ui.editor.palette
+package hivens.ui.host.previews
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -46,6 +46,10 @@ import hivens.widget.api.LocalWidgetSizing
 import hivens.widget.api.LocalWidgetStateHost
 import hivens.widget.api.LocalWidgetSurfaceRenderer
 import hivens.widget.api.WidgetDescriptor
+import hivens.widget.api.WidgetPreview
+import hivens.widget.api.WidgetPreviewHost
+import hivens.widget.api.WidgetPreviewer
+import hivens.widget.api.previewFrameOf
 import hivens.widget.api.WidgetServiceRegistry
 import hivens.widget.api.WidgetStateHost
 import hivens.widget.api.resolveSurface
@@ -150,7 +154,7 @@ class OffscreenPreviewHost internal constructor(
         // widget declaring a 900-point preferred size composing at 900 inside a
         // scene 1024 pixels across, which on a 2x display is a preview of its left
         // half with nothing saying so.
-        val box = fitToRaster(frameFor(descriptor.sizing), density.density)
+        val box = fitToRaster(previewFrameOf(descriptor.sizing), density.density)
         val w = (box.width * density.density).roundToInt().coerceAtLeast(1)
         val h = (box.height * density.density).roundToInt().coerceAtLeast(1)
         return runCatching {
@@ -467,19 +471,14 @@ private const val MAX_PX = 1024
 private val PREVIEW_PATH = NodePath(CompositionName("preview"), NodeRoot.Residents)
 
 /**
- * One host per palette, holding its cache for as long as the palette is open.
- *
- * Call it ABOVE whatever branches on the search: remembered inside a branch, a
- * query that matches nothing takes the host out of the composition and clearing
- * the field builds a new one, so every preview is lost to a typo.
+ * The launcher's previewer on a desktop: one [OffscreenPreviewHost] per gallery, holding its cache for as long as the
+ * gallery is open, built anew on a theme change, which retires the one it replaced.
  */
-@Composable
-actual fun rememberWidgetPreviewHost(): WidgetPreviewHost {
+actual val HostWidgetPreviewer: WidgetPreviewer = WidgetPreviewer {
     val locals = currentCompositionLocalContext
     val density = LocalDensity.current
     val host = remember(locals, density) { OffscreenPreviewHost(locals, density) }
-    // The scenes hold native surfaces and a global snapshot observer each. A
-    // theme change builds a new host, and this retires the one it replaced.
+    // The scenes hold native surfaces and a global snapshot observer each.
     DisposableEffect(host) { onDispose { host.close() } }
-    return host
+    host
 }

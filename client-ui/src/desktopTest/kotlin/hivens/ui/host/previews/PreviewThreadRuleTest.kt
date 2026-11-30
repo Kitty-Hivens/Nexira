@@ -1,4 +1,4 @@
-package hivens.ui.editor.palette
+package hivens.ui.host.previews
 
 import java.io.File
 import kotlin.test.Test

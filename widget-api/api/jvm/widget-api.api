@@ -1147,6 +1147,52 @@ public final class hivens/widget/api/WidgetDescriptor$DefaultImpls {
 	public static fun getSlots (Lhivens/widget/api/WidgetDescriptor;)Ljava/util/List;
 }
 
+public abstract interface class hivens/widget/api/WidgetPreview {
+}
+
+public final class hivens/widget/api/WidgetPreview$Drawn : hivens/widget/api/WidgetPreview {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;)V
+	public final fun component1 ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun copy (Landroidx/compose/ui/graphics/ImageBitmap;)Lhivens/widget/api/WidgetPreview$Drawn;
+	public static synthetic fun copy$default (Lhivens/widget/api/WidgetPreview$Drawn;Landroidx/compose/ui/graphics/ImageBitmap;ILjava/lang/Object;)Lhivens/widget/api/WidgetPreview$Drawn;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getImage ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/WidgetPreview$Pending : hivens/widget/api/WidgetPreview {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/widget/api/WidgetPreview$Pending;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/WidgetPreview$Refused : hivens/widget/api/WidgetPreview {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/widget/api/WidgetPreview$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class hivens/widget/api/WidgetPreviewHost {
+	public abstract fun close ()V
+	public abstract fun draw-NIN1XU8 (Ljava/lang/String;Lhivens/widget/api/WidgetDescriptor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun peek-GE_qCgk (Ljava/lang/String;)Lhivens/widget/api/WidgetPreview;
+}
+
+public abstract interface class hivens/widget/api/WidgetPreviewer {
+	public abstract fun rememberHost (Landroidx/compose/runtime/Composer;I)Lhivens/widget/api/WidgetPreviewHost;
+}
+
+public final class hivens/widget/api/WidgetPreviewsKt {
+	public static final fun getLocalWidgetPreviewer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun previewFrameOf (Lhivens/widget/model/WidgetSizing;)J
+}
+
 public final class hivens/widget/api/WidgetPropsKt {
 	public static final fun getWidgetPropsJson ()Lkotlinx/serialization/json/Json;
 	public static final fun readableProps (Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/json/JsonObject;)Lkotlinx/serialization/json/JsonObject;
