@@ -1,5 +1,8 @@
 package hivens.ui.widgets
 
+import hivens.core.activity.ActivityAction
+import hivens.core.activity.Activity
+import hivens.ui.notifications.PersistedNotification
 import hivens.ui.background.BackgroundSettings
 import hivens.widget.model.CommandKey
 
@@ -29,6 +32,18 @@ import hivens.widget.model.CommandKey
 object Commands {
     val ClearNotifications = CommandKey<Unit>("notifications.clear")
 
+    /** Does what an entry of the activity feed offers: cancels it, retries it, dismisses it. */
+    val PerformActivity = CommandKey<ActivityRequest>("activity.perform")
+
+    /** Opens the folder of the pack whose instance folder is named this, in the system's file manager. */
+    val OpenPackFolder = CommandKey<String>("pack.folder.open")
+
+    /** Shows what the newer build of the launcher brings, where [Sources.NewerLauncher] names one. */
+    val ShowLauncherUpdate = CommandKey<Unit>("update.details")
+
+    /** Takes the entries named out of the notification history, the others staying as they are. */
+    val DismissNotifications = CommandKey<Set<PersistedNotification>>("notifications.dismiss")
+
     /**
      * Checks for a newer build of the launcher. Answered only by a host that can
      * replace the launcher itself, the desktop. Absent on a phone, whose launcher is
@@ -48,3 +63,6 @@ object Commands {
     /** Puts the console on screen or takes it off. Paired with [Sources.ConsoleVisible]. */
     val SetConsoleVisible = CommandKey<Boolean>("console.visible.set")
 }
+
+/** What [Commands.PerformActivity] is asked: the [action] an [activity] offers. */
+data class ActivityRequest(val activity: Activity, val action: ActivityAction)

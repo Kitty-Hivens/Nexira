@@ -1,17 +1,19 @@
 package hivens.ui.activity
 
+import hivens.widget.api.rememberSource
+import hivens.widget.api.rememberCommand
+import hivens.ui.widgets.Sources
+import hivens.ui.widgets.Commands
+import hivens.ui.widgets.ActivityRequest
 import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +59,6 @@ import hivens.core.activity.Activity
 import hivens.core.activity.ActivityAction
 import hivens.core.activity.ActivityPhase
 import hivens.core.activity.isTerminal
-import hivens.core.activity.ActivityRegistry
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
@@ -78,7 +78,6 @@ import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 import hivens.ui.theme.NxInk
 
@@ -129,11 +128,9 @@ data class PillProps(
 @Composable
 fun ActivityPillWidget(instance: WidgetInstance) {
     val props = instance.rememberProps<PillProps>()
-    val registry: ActivityRegistry = koinInject()
-    val commands: ActivityCommands = koinInject()
-    val selections: SelectionRegistry = koinInject()
-    val selection by selections.selection.collectAsState()
-    val activities by registry.activities.collectAsState()
+    val perform = rememberCommand(Commands.PerformActivity)
+    val selection by rememberSource(Sources.Selection)
+    val activities by rememberSource(Sources.Activity)
     val s = nexiraStrings()
 
     // One line, so one subject. A failure outranks live work -- it is the only
@@ -201,7 +198,7 @@ fun ActivityPillWidget(instance: WidgetInstance) {
                     if (sel != null) {
                         SelectionPill(sel, shown, props, s, cap, open)
                     } else if (subject != null) {
-                        Pill(shown ?: subject, activities, { picked = it.key }, props, commands, s, cap, open)
+                        Pill(shown ?: subject, activities, { picked = it.key }, props, perform, s, cap, open)
                     }
                 }
             }
@@ -216,7 +213,7 @@ internal fun Pill(
     all: List<Activity> = listOf(activity),
     onPick: (Activity) -> Unit = {},
     props: PillProps,
-    commands: ActivityCommands?,
+    perform: (ActivityRequest) -> Unit,
     s: Strings,
     maxWidth: Dp,
     open: Boolean = true,
@@ -342,7 +339,7 @@ internal fun Pill(
                 controls.forEach { action ->
                     NxButton(
                         label = action.label(s),
-                        onClick = { commands?.perform(activity, action) },
+                        onClick = { perform(ActivityRequest(activity, action)) },
                         style = NxButtonStyle.Tertiary,
                         icon = action.icon(),
                         compact = true,

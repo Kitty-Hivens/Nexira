@@ -1,5 +1,7 @@
 package hivens.ui.widgets.shell
 
+import hivens.widget.api.rememberSource
+import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -28,7 +30,6 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.notifications.SessionRegistry
 import hivens.ui.notifications.SessionRegistry.ActiveSession
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
@@ -36,7 +37,6 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
 import hivens.widget.api.LocalArranging
 import hivens.widget.model.Widget
-import org.koin.compose.koinInject
 import java.time.Duration
 
 /**
@@ -51,8 +51,7 @@ import java.time.Duration
 @Widget(id = "appshell.topbar.sessions", displayName = "widget.appshell.topbar.sessions")
 @Composable
 fun TopBarSessionsWidget() {
-    val registry: SessionRegistry = koinInject()
-    val active by registry.active.collectAsState()
+    val active by rememberSource(Sources.Sessions)
     val s = nexiraStrings()
     if (active.isEmpty()) {
         if (LocalArranging.current) {
