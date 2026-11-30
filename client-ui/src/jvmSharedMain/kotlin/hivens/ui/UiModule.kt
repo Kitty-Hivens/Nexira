@@ -50,6 +50,8 @@ import hivens.ui.identity.DefaultSkinProvider
 import hivens.ui.identity.SkinLibrary
 import hivens.ui.identity.SkinManager
 import hivens.ui.layout.DocumentStore
+import hivens.ui.layout.INTERFACE_STEPS_FILE
+import hivens.ui.layout.carryEditorIn
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
@@ -223,7 +225,11 @@ fun uiCoreModule(
     // The document drawn, the person's own where they have one.
     single {
         val preferences: PreferenceWriter = get()
-        DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standardOf = { get<Document>() }, save = preferences::write)
+        DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standardOf = { get<Document>() }, save = preferences::write).also { store ->
+            // Before anything reads which modules the document names: a document saved before the editor was a module
+            // of its own names none, and gets it once.
+            carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+        }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.
     single<InterfaceDocument> { get<DocumentStore>() }
