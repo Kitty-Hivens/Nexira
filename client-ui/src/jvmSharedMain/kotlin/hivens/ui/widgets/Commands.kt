@@ -14,7 +14,7 @@ import hivens.widget.model.CommandKey
  * string id alone.
  *
  * Every key listed is registered, made by a factory or declared on every host, except
- * the ones that say which host answers them, such as [CheckUpdate]. A key nothing
+ * the ones that say which host answers them, such as [ToggleDebugOverlay]. A key nothing
  * answers is missing where it is read, which keeps a widget that needs it off the
  * surface, and fired anyway it does nothing. A key need not have a consumer in the
  * launcher's own widgets: these are what any widget, a module's among them, can
@@ -42,19 +42,11 @@ object Commands {
     /** Opens the folder of the pack whose instance folder is named this, in the system's file manager. */
     val OpenPackFolder = CommandKey<String>("pack.folder.open")
 
-    /** Shows what the newer build of the launcher brings, where [Sources.NewerLauncher] names one. */
+    /** Opens the launcher update's dialog, where the update has a newer version to tell of (`hivens.update.api.UpdateKeys.State`). */
     val ShowLauncherUpdate = CommandKey<Unit>("update.details")
 
     /** Takes the entries named out of the notification history, the others staying as they are. */
     val DismissNotifications = CommandKey<Set<PersistedNotification>>("notifications.dismiss")
-
-    /**
-     * Checks for a newer build of the launcher. Answered only by a host that can
-     * replace the launcher itself, the desktop. Absent on a phone, whose launcher is
-     * updated through its package, so a widget that needs it is kept off the surface
-     * there rather than drawn with a button that does nothing.
-     */
-    val CheckUpdate = CommandKey<Unit>("update.check")
 
     /** Shows or hides the developer overlay. Answered only on a build that has one. */
     val ToggleDebugOverlay = CommandKey<Unit>("debug.overlay.toggle")

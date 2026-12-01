@@ -14,7 +14,8 @@
         "nexira.pages",
         "nexira.editor",
         "nexira.history",
-        "nexira.launcher.screens"
+        "nexira.launcher.screens",
+        "nexira.update"
     ],
     "start": "launcher",
     "compositions": {

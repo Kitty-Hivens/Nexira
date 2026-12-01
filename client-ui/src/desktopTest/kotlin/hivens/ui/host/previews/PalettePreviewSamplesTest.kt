@@ -58,6 +58,10 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import hivens.update.api.UpdateKeys
+import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateView
+import hivens.ui.update.UpdateDialogRequests
 import kotlin.test.assertIs
 
 /**
@@ -86,6 +90,8 @@ class PalettePreviewSamplesTest {
         // The colour provider's controls, whose page key the picker's widgets read, and the look's
         // state with nx drawing the colour, which they draw under.
         bringInControls(sampled, commands)
+        // The launcher update's state, which the update panel reads, standing in where the update module answers it.
+        sampled.register(UpdateKeys.State, flowSource(MutableStateFlow(UpdateView(running = "2.5.0", phase = UpdatePhase.UpToDate))))
     }
 
     /** Where the themes module's manager, which those keys are answered over, keeps its files. */
@@ -116,6 +122,8 @@ class PalettePreviewSamplesTest {
         val app: WidgetScope = testGraph { graph ->
             // The themes module's manager, which its keys read, standing in where the module would make it.
             single(offer = Offer.Everyone) { themes }
+            // Where the update panel's button asks for the update's dialog.
+            single { UpdateDialogRequests() }
             single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
         }.get()
         val widget = WidgetKind(kind)

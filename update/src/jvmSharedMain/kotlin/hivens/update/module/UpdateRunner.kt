@@ -13,6 +13,7 @@ import hivens.core.update.release.TrustedKey
 import hivens.update.api.LayerState
 import hivens.update.api.LayerView
 import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateUrgency
 import hivens.update.api.UpdateView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -40,9 +41,16 @@ private val log = LoggerFactory.getLogger("hivens.update.module.UpdateRunner")
 
 /**
  * Where the newest release the person's channel may take is published: its [version], the [bases] its assets are
- * fetched from, one per source and tried in order, and its release [notes].
+ * fetched from, one per source and tried in order, its release [notes], how pressing it is ([urgency]) and the [page]
+ * a person reads it on.
  */
-data class ReleaseLocation(val version: String, val bases: List<String>, val notes: String? = null)
+data class ReleaseLocation(
+    val version: String,
+    val bases: List<String>,
+    val notes: String? = null,
+    val urgency: UpdateUrgency = UpdateUrgency.Normal,
+    val page: String? = null,
+)
 
 /** Waits until there is a network to try, for an update that found none rather than spending its attempts on nothing. */
 fun interface NetworkWatch {
@@ -62,6 +70,9 @@ fun interface NetworkWatch {
  * [locate] answers the newest release the person's channel may take, or null where the running version is the newest:
  * the channel rule is the host's. What it names is fetched only as far as a key in [trusted] signed its index for
  * [platform].
+ *
+ * Where [fetchWithoutAsking] says no, a newer release stops at [UpdatePhase.Available] until the person asks for it
+ * ([fetch]), and from then on it is fetched like any other, across restarts, until it is made.
  */
 class UpdateRunner(
     private val store: SetStore,
@@ -75,8 +86,14 @@ class UpdateRunner(
     private val clock: () -> Long = System::currentTimeMillis,
     private val checkEvery: Duration = 6.hours,
     private val retryAfter: List<Duration> = listOf(1.minutes, 5.minutes, 15.minutes, 30.minutes),
+    private val fetchWithoutAsking: () -> Boolean = { true },
 ) {
-    private val mutable = MutableStateFlow(restored())
+    private val restoredKept = kept()
+    private val mutable = MutableStateFlow(restored(restoredKept))
+
+    /** The version the person asked to fetch, kept across restarts. */
+    @Volatile
+    private var approved: String? = restoredKept?.approved
 
     /** The update as it is now. */
     val state: StateFlow<UpdateView> = mutable.asStateFlow()
@@ -86,6 +103,14 @@ class UpdateRunner(
     /** Asks now instead of at the planned time, and tries a failed update again at once. */
     fun checkNow() {
         val _ = wake.trySend(Unit)
+    }
+
+    /** Fetches the release that is [UpdatePhase.Available], now and on every attempt after until it is made. */
+    fun fetch() {
+        val target = state.value.target ?: return
+        approved = target
+        save(state.value)
+        checkNow()
     }
 
     /** Runs the update for as long as the caller's scope lives. */
@@ -136,18 +161,24 @@ class UpdateRunner(
         val location = locate()
         val checked = clock()
         if (location == null || location.version == running) {
-            publish { it.copy(phase = UpdatePhase.UpToDate, target = null, notes = null, layers = emptyList(), link = null, lastChecked = checked) }
+            publish {
+                it.copy(phase = UpdatePhase.UpToDate, target = null, notes = null, urgency = UpdateUrgency.Normal, page = null, layers = emptyList(), link = null, lastChecked = checked)
+            }
             return Outcome.Done
         }
         val current = store.current()
         if (current?.index?.version == location.version) {
-            publish { it.copy(phase = UpdatePhase.Ready, target = location.version, notes = location.notes, lastChecked = checked) }
+            publish { it.copy(phase = UpdatePhase.Ready, target = location.version, notes = location.notes, urgency = location.urgency, page = location.page, lastChecked = checked) }
             return Outcome.Done
         }
-        publish { it.copy(target = location.version, notes = location.notes, lastChecked = checked) }
+        publish { it.copy(target = location.version, notes = location.notes, urgency = location.urgency, page = location.page, lastChecked = checked) }
+        if (approved != location.version && !fetchWithoutAsking()) {
+            publish { it.copy(phase = UpdatePhase.Available, layers = emptyList(), link = null) }
+            return Outcome.Done
+        }
 
-        val indexBytes = fetchSmall(location, indexName(platform))
-        val signature = fetchSmall(location, "${indexName(platform)}.sig")
+        val indexBytes = fetchSmall(location, GitHubReleases.indexName(platform))
+        val signature = fetchSmall(location, "${GitHubReleases.indexName(platform)}.sig")
         val index = when (val opened = SignedIndex.open(indexBytes, signature, trusted, platform)) {
             is SignedIndex.Opened.Valid -> opened.index
             is SignedIndex.Opened.Refused -> {
@@ -237,27 +268,55 @@ class UpdateRunner(
         if (before?.let(::kept) != kept(after)) save(after)
     }
 
-    private fun kept(view: UpdateView) = Kept(view.target, view.notes, phaseName(view.phase), (view.phase as? UpdatePhase.Failed)?.reason, view.lastChecked, view.nextAttempt)
+    private fun kept(view: UpdateView) = Kept(
+        target = view.target,
+        notes = view.notes,
+        phase = phaseName(view.phase),
+        reason = (view.phase as? UpdatePhase.Failed)?.reason,
+        lastChecked = view.lastChecked,
+        nextAttempt = view.nextAttempt,
+        approved = approved,
+        urgency = when (view.urgency) {
+            UpdateUrgency.Normal -> null
+            UpdateUrgency.Critical -> CRITICAL
+            is UpdateUrgency.Mandatory -> MANDATORY
+        },
+        mandatoryReason = (view.urgency as? UpdateUrgency.Mandatory)?.reason,
+        page = view.page,
+    )
 
     private fun save(view: UpdateView) {
         runCatching { AtomicFiles.writeString(stateFile, json.encodeToString(Kept.serializer(), kept(view))) }
             .onFailure { log.warn("update: could not keep the update's state in {}", stateFile, it) }
     }
 
-    /** What [stateFile] says, as the state a launcher starts with: a fetch cut by a restart resumes, so it reads as asking again. */
-    private fun restored(): UpdateView {
-        val kept = if (stateFile.exists()) runCatching { json.decodeFromString(Kept.serializer(), stateFile.readText()) }.getOrNull() else null
-        val readyAndKept = kept?.phase == "Ready" && kept.target != null && store.current()?.index?.version == kept.target && kept.target != running
+    private fun kept(): Kept? =
+        if (stateFile.exists()) runCatching { json.decodeFromString(Kept.serializer(), stateFile.readText()) }.getOrNull() else null
+
+    /**
+     * What [kept] says, as the state a launcher starts with: a fetch cut by a restart resumes, so it reads as asking
+     * again, and a release still waiting for the person's word is shown as waiting at once.
+     */
+    private fun restored(kept: Kept?): UpdateView {
+        val target = kept?.target?.takeIf { it != running }
+        val readyAndKept = kept?.phase == "Ready" && target != null && store.current()?.index?.version == target
         val phase = when {
             readyAndKept -> UpdatePhase.Ready
+            kept?.phase == "Available" && target != null -> UpdatePhase.Available
             kept?.phase == "Failed" -> UpdatePhase.Failed(kept.reason.orEmpty(), retrying = true)
             else -> UpdatePhase.Checking
         }
         return UpdateView(
             running = running,
             phase = phase,
-            target = kept?.target?.takeIf { it != running },
-            notes = kept?.notes,
+            target = target,
+            notes = kept?.notes?.takeIf { target != null },
+            urgency = when (kept?.urgency?.takeIf { target != null }) {
+                CRITICAL -> UpdateUrgency.Critical
+                MANDATORY -> UpdateUrgency.Mandatory(kept.mandatoryReason)
+                else -> UpdateUrgency.Normal
+            },
+            page = kept?.page?.takeIf { target != null },
             lastChecked = kept?.lastChecked,
             nextAttempt = kept?.nextAttempt,
         )
@@ -271,13 +330,16 @@ class UpdateRunner(
         val reason: String? = null,
         val lastChecked: Long? = null,
         val nextAttempt: Long? = null,
+        val approved: String? = null,
+        val urgency: String? = null,
+        val mandatoryReason: String? = null,
+        val page: String? = null,
     )
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-
-        /** The name of a release's index for [platform]. Its signature is the same name with `.sig`. */
-        fun indexName(platform: String): String = "release-index-$platform.json"
+        private const val CRITICAL = "critical"
+        private const val MANDATORY = "mandatory"
 
         private fun phaseName(phase: UpdatePhase): String = phase::class.simpleName.orEmpty()
 

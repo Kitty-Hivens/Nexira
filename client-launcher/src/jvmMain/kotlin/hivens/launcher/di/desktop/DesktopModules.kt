@@ -7,8 +7,6 @@ import dev.hivens.libvault.VaultTier
 import hivens.auth.LazySecretVault
 import hivens.core.api.interfaces.IJavaManager
 import hivens.core.api.interfaces.ISettingsService
-import hivens.core.api.interfaces.ReadingLanguage
-import hivens.core.api.interfaces.IUpdateApplicator
 import hivens.core.data.ModuleId
 import hivens.core.security.IKeyringStorage
 import hivens.launcher.JavaManagerService
@@ -30,9 +28,6 @@ import hivens.launcher.runtime.loader.InstallerRunner
 import hivens.launcher.runtime.loader.ProcessInstallerRunner
 import hivens.launcher.security.KeyringStorageFactory
 import hivens.update.DesktopIntegration
-import hivens.update.UpdateApplicators
-import hivens.update.UpdateService
-import hivens.launcher.di.DirectChannel
 import hivens.services.Declarations
 import java.nio.file.Path
 
@@ -100,31 +95,11 @@ fun Declarations.desktopHost() {
 }
 
 /**
- * In-app update + build-from-source stack. Direct channel only -- GitHub
- * releases must stay reachable however the SmartyCraft host is behaving,
- * otherwise the auto-updater cannot ship the fix that restores connectivity.
+ * The desktop's own place in the system: the menu entry of a Linux AppImage, which the .desktop button in Advanced
+ * installs and the launcher points back at itself where it was moved. Reports unsupported off Linux. The launcher's own
+ * update is the update module's, over the host's sets.
  */
-fun Declarations.update() {
-    single {
-        val settings = get<ISettingsService>()
-        val reading = find<ReadingLanguage>()
-        UpdateService(
-            clientProvider  = get<DirectChannel>().provider,
-            transfers       = get(),
-            json            = get(),
-            dataDirectory   = get(),
-            settingsService = settings,
-            applicator      = get(),
-            languages       = { reading?.tags() ?: listOf(settings.getSettings().locale) },
-        )
-    }
-
-    // Per-platform update applicator selected at startup. Kept as a singleton
-    // so the shutdown hook each implementation registers fires exactly once.
-    single<IUpdateApplicator> { UpdateApplicators.forCurrentPlatform() }
-
-    // Desktop-entry install (Linux/AppImage); the .desktop button in Advanced
-    // backs this. No-op / reports unsupported off Linux.
+fun Declarations.desktopEntry() {
     single { DesktopIntegration() }
 }
 
@@ -177,6 +152,6 @@ fun Declarations.desktopImport() {
 /** Everything the desktop adds to [hivens.launcher.di.launcher]. */
 fun Declarations.desktop() {
     desktopHost()
-    update()
+    desktopEntry()
     desktopImport()
 }

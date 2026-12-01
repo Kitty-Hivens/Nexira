@@ -14,6 +14,7 @@ import hivens.core.update.release.TrustedKey
 import hivens.core.update.release.encode
 import hivens.update.api.LayerState
 import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateUrgency
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -67,8 +68,8 @@ class UpdateRunnerTest {
         val index = ReleaseIndex(version = version, platform = "linux-x64", layers = built.map { it.first })
         val bytes = index.encode()
         return mapOf(
-            UpdateRunner.indexName("linux-x64") to bytes,
-            "${UpdateRunner.indexName("linux-x64")}.sig" to SignedIndex.sign(bytes, "test", keys.private),
+            GitHubReleases.indexName("linux-x64") to bytes,
+            "${GitHubReleases.indexName("linux-x64")}.sig" to SignedIndex.sign(bytes, "test", keys.private),
         ) + built.associate { (layer, blob) -> layer.asset to blob }
     }
 
@@ -85,7 +86,7 @@ class UpdateRunnerTest {
         return TransferEngine(HttpClientProvider { client }, gate = AdaptiveGate(initial = 2, min = 1, max = 2), backoffMs = listOf(0L, 0L, 0L))
     }
 
-    private fun runner(running: String, location: () -> ReleaseLocation?, assets: () -> Map<String, ByteArray>) = UpdateRunner(
+    private fun runner(running: String, location: () -> ReleaseLocation?, assets: () -> Map<String, ByteArray>, ask: Boolean = false) = UpdateRunner(
         store = store,
         engine = engine(assets),
         trusted = trusted,
@@ -94,6 +95,7 @@ class UpdateRunnerTest {
         locate = { location() },
         network = { },
         stateFile = dir.resolve("update-state.json"),
+        fetchWithoutAsking = { !ask },
     )
 
     private val v250 = release("2.5.0", mapOf("runtime" to mapOf("bin/java" to "jvm"), "app" to mapOf("lib/nexira.jar" to "one")))
@@ -143,9 +145,9 @@ class UpdateRunnerTest {
     @Test
     fun `an index signed by no trusted key is refused and nothing of it is fetched`() = runBlocking {
         val forged = v250.toMutableMap().apply {
-            val bytes = getValue(UpdateRunner.indexName("linux-x64"))
+            val bytes = getValue(GitHubReleases.indexName("linux-x64"))
             val stranger = KeyPairGenerator.getInstance(KEY_ALGORITHM).apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
-            put("${UpdateRunner.indexName("linux-x64")}.sig", SignedIndex.sign(bytes, "test", stranger.private))
+            put("${GitHubReleases.indexName("linux-x64")}.sig", SignedIndex.sign(bytes, "test", stranger.private))
         }
         val runner = runner("2.4.8", { ReleaseLocation("2.5.0", listOf("https://example.test/r")) }, { forged })
 
@@ -162,6 +164,28 @@ class UpdateRunnerTest {
         val again = runner("2.4.8", { null }, { v250 })
         assertEquals(UpdatePhase.Ready, again.state.value.phase)
         assertEquals("2.5.0", again.state.value.target)
+    }
+
+    @Test
+    fun `where the person is asked first a release waits for their word, and the word holds across a restart`() = runBlocking {
+        val at = { ReleaseLocation("2.5.0", listOf("https://example.test/r"), notes = "What is new.", urgency = UpdateUrgency.Critical, page = "https://example.test/page") }
+        val first = runner("2.4.8", at, { v250 }, ask = true)
+
+        first.once()
+
+        assertEquals(UpdatePhase.Available, first.state.value.phase)
+        assertEquals("2.5.0", first.state.value.target)
+        assertEquals(UpdateUrgency.Critical, first.state.value.urgency)
+        assertTrue(served.isEmpty(), "nothing is fetched before the person asks: $served")
+        assertEquals(UpdatePhase.Available, runner("2.4.8", at, { v250 }, ask = true).state.value.phase, "a launcher started again says it is waiting")
+
+        first.fetch()
+        val restarted = runner("2.4.8", at, { v250 }, ask = true)
+        restarted.once()
+
+        assertEquals(UpdatePhase.Ready, restarted.state.value.phase, "the word given before the restart still holds")
+        assertEquals("https://example.test/page", restarted.state.value.page)
+        assertEquals("2.5.0", store.current()?.index?.version)
     }
 
     @Test

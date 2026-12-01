@@ -158,6 +158,9 @@ kotlin {
                 implementation(project(":pages"))
                 // The editor module, the same way: the resident that arranges a composition.
                 implementation(project(":editor"))
+                // The launcher's own update, the same way: its API for the widgets that draw it.
+                implementation(project(":update-api"))
+                implementation(project(":update"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

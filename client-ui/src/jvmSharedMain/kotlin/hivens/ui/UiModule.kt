@@ -39,7 +39,7 @@ import hivens.ui.background.WallpaperIntake
 import hivens.ui.platform.HostActions
 import hivens.ui.platform.NoHostActions
 import hivens.services.find
-import hivens.ui.components.LauncherUpdateState
+import hivens.ui.update.UpdateDialogRequests
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
 import hivens.ui.widgets.shell.ShellKeys
@@ -63,6 +63,7 @@ import hivens.ui.identity.SkinManager
 import hivens.ui.layout.DocumentStore
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
+import hivens.ui.layout.carryUpdateIn
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
@@ -97,9 +98,6 @@ import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
-import hivens.ui.widgets.about.AboutUpdateSource
-import hivens.ui.widgets.about.OpenUpdateDialog
-import hivens.ui.widgets.about.sampleUpdateCheck
 import hivens.ui.widgets.about.systemFactsReadOff
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModuleHost
@@ -240,6 +238,7 @@ fun Declarations.uiCore(
             // Before anything reads which modules the document names: a document saved before the editor was a module
             // of its own names none, and gets it once.
             carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryUpdateIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.
@@ -688,7 +687,7 @@ fun Declarations.uiCore(
             appScope   = get(),
         ).also { it.start() }
     }
-    single { LauncherUpdateState() }
+    single { UpdateDialogRequests() }
     // What the screens of packs are made from, their composition root, which they read through a key.
     single {
         val host: Maker = this
@@ -812,7 +811,7 @@ internal fun uiDataRegistry(
     registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
-    registerFactory(Sources.NewerLauncher, sample = { null }) { app -> flowSource(app.hostServices.get<LauncherUpdateState>().available) }
+    registerFactory(Sources.UpdateDialog) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateDialogRequests>())) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
     registerFactory(Sources.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(Sources.HostActions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
@@ -833,7 +832,6 @@ internal fun uiDataRegistry(
     // What a page provides for its own widgets, on that page and nowhere else.
     declare(ProjectPageSource, ::sampleProjectPage)
     declare(CataloguePackPageSource, ::sampleCataloguePackPage)
-    declare(AboutUpdateSource, ::sampleUpdateCheck)
 }
 
 /**
@@ -875,11 +873,9 @@ internal fun uiCommandRegistry(
         val instances = app.hostServices.get<PlatformPaths>().dataDir.resolve("instances")
         command { folder: String -> SystemActions.openFolder(instances.resolve(folder).toString()) }
     }
-    registerFactory(Commands.ShowLauncherUpdate) { app -> command { app.hostServices.get<LauncherUpdateState>().requestDetails() } }
+    registerFactory(Commands.ShowLauncherUpdate) { app -> command { app.hostServices.get<UpdateDialogRequests>().request() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
-    // What the About page provides for its update panel.
-    declare(OpenUpdateDialog)
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }
     // What the editor and the shell's regions publish while they are drawn.
     declare(ShellKeys.ToggleRightRail)

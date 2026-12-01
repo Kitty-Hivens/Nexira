@@ -20,6 +20,7 @@ class UpdateApiTest {
         val pairs = listOf<Pair<String, Any>>(
             UpdateKeys.STATE_ID to UpdateKeys.State,
             UpdateKeys.CHECK_ID to UpdateKeys.Check,
+            UpdateKeys.FETCH_ID to UpdateKeys.Fetch,
             UpdateKeys.RESTART_ID to UpdateKeys.Restart,
         )
         pairs.forEach { (id, key) ->

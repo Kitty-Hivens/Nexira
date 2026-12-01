@@ -4,14 +4,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Machine-readable description of a GitHub release. Published by CI as
- * `release-manifest.json` alongside the binaries; `UpdateService`
- * REQUIRES it -- refuses to auto-install when the manifest is missing
- * or does not list the selected asset, and treats an empty checksum as
- * a hard error rather than a silent skip.
- *
- * Releases without a manifest cannot be auto-updated to and require
- * manual reinstallation.
+ * Machine-readable description of a GitHub release, published by CI as `release-manifest.json` beside the installers
+ * and listing their checksums. A launcher from before the update by sets refuses to install a release without one, so
+ * every release keeps publishing it for them. The update by sets reads only its [highlights].
  */
 @Serializable
 data class ReleaseManifest(

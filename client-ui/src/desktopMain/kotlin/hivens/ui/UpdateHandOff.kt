@@ -6,6 +6,7 @@ import hivens.core.update.release.ReleasePlatform
 import hivens.core.update.release.SetStore
 import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.platform.SingleInstance
+import hivens.ui.update.LauncherUpdateHost
 import hivens.update.SetHandOff
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -23,7 +24,7 @@ internal fun handedToUpdate(args: Array<String>): Boolean {
     val trusted = ReleaseKeys.trusted
     if (trusted.isEmpty()) return false
     val dataDir = PlatformPaths.system().dataDir
-    val handOff = SetHandOff(SetStore(dataDir.resolve("app")), Branding.VERSION.removePrefix("v"), trusted, ReleasePlatform.current())
+    val handOff = SetHandOff(SetStore(dataDir.resolve(LauncherUpdateHost.SETS_DIR)), Branding.VERSION.removePrefix("v"), trusted, ReleasePlatform.current())
     val set = (handOff.decide() as? SetHandOff.Decision.Run)?.set ?: return false
     if (!SingleInstance.acquire(dataDir)) exitProcess(0)
     SingleInstance.release()

@@ -6,6 +6,9 @@ import hivens.ui.background.CopiedWallpaperIntake
 import hivens.ui.background.WallpaperIntake
 import hivens.ui.host.WindowPolicy
 import hivens.ui.platform.AndroidIconProcessor
+import hivens.ui.update.LauncherUpdateHost
+import hivens.update.module.UpdateHost
+import hivens.launcher.di.DirectChannel
 import hivens.ui.widgets.modules.NoWidgetModuleHost
 import hivens.ui.widgets.services.MusicPlayerService
 import hivens.widget.generated.GeneratedWidgetRegistry
@@ -31,7 +34,20 @@ fun Declarations.androidUi(graph: LauncherGraph, music: MusicPlayerService) {
     single<MusicPlayerService> { music }
     // Where a picked wallpaper is taken in: copied, since the document provider's handle is good only for the moment.
     single<WallpaperIntake> { CopiedWallpaperIntake(get<Path>().resolve("background-cache"), get(), get()) }
+    // The phone is updated through its package until the app starts the launcher from its data directory as well.
+    single<UpdateHost> {
+        LauncherUpdateHost(
+            dataDir = get<Path>(),
+            transfers = get(),
+            http = get<DirectChannel>().provider,
+            platform = ANDROID_PLATFORM,
+            platformReason = "the app is updated through its package",
+        )
+    }
 }
+
+/** The platform a release index names a phone's build by: the launcher runs on 64-bit ARM phones only. */
+private const val ANDROID_PLATFORM = "android-arm64"
 
 /** What a request for a second window is told on a phone. */
 internal const val ONE_WINDOW = "the launcher on a phone is drawn in its one Activity window, and a second window cannot open"

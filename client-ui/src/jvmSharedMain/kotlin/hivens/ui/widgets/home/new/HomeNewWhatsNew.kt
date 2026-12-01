@@ -1,16 +1,13 @@
 package hivens.ui.widgets.home.new
 
-import hivens.widget.api.rememberAction
-import hivens.widget.api.rememberSource
+import hivens.widget.api.rememberScopedAction
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +29,8 @@ import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import hivens.pages.api.PagesKeys
+import hivens.update.api.UpdateKeys
+import hivens.update.api.UpdatePhase
 
 // What moved since you last looked: a new launcher build, and the packs that have a
 // build waiting or have just taken one. Each line goes where that thing is acted on,
@@ -56,8 +55,8 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val s = nexiraStrings()
-    val launcher by rememberSource(Sources.NewerLauncher)
-    val showUpdate = rememberAction(Commands.ShowLauncherUpdate)
+    val launcher = rememberScopedSource(UpdateKeys.State).valueOrNull()?.takeIf { isNews(it.phase) }?.target
+    val showUpdate = rememberScopedAction(Commands.ShowLauncherUpdate) ?: {}
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
 
     val packNews = remember(packs, statuses) { packNews(packs, statuses) }
@@ -71,9 +70,9 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
             fontWeight = FontWeight.SemiBold,
             modifier   = Modifier.padding(bottom = 4.dp),
         )
-        launcher?.let { update ->
+        launcher?.let { version ->
             NxRow(
-                title    = s.text("homeWhatsNewLauncher", Branding.TITLE, update.version),
+                title    = s.text("homeWhatsNewLauncher", Branding.TITLE, "v$version"),
                 subtitle = s.text("homeWhatsNewLauncherHint"),
                 icon     = NxIcon.FiberNew,
                 iconTint = NxColor.lead(),
@@ -122,3 +121,7 @@ internal fun packNews(
                 else -> null
             }
         }
+
+/** Whether the launcher has a newer version worth a line in [phase]: waiting for the word, coming, or ready. */
+private fun isNews(phase: UpdatePhase): Boolean =
+    phase == UpdatePhase.Available || phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.Ready

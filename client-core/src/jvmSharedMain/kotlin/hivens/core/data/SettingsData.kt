@@ -128,6 +128,13 @@ data class SettingsData(
     val nightlyChannel: Boolean = false,
 
     /**
+     * Fetch a newer launcher in the background as soon as one is published, rather than asking first. Either way it is
+     * made beside the running one and taken at the next start. Off by default: a launcher update is tens of megabytes,
+     * which the person decides to spend.
+     */
+    val launcherUpdatesInBackground: Boolean = false,
+
+    /**
      * Auto-update installed mirror packs to the latest build in the background.
      * A green (safe re-sync) update applies silently; an amber (MC/loader change)
      * update follows [amberUpdatePolicy]. On by default -- a stale pack desyncs

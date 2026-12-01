@@ -6,8 +6,6 @@ import hivens.launcher.di.LauncherGraph
 import hivens.ui.host.HostGraph
 import hivens.ui.feature.catalogue.project.ProjectPageSource
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
-import hivens.ui.widgets.about.OpenUpdateDialog
-import hivens.ui.widgets.about.AboutUpdateSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -164,8 +162,7 @@ class ScreenProvidesTest {
 
     @Test
     fun `the about page hands its widgets what it declares`() {
-        // The page asks the host for its actions, which this
-        // probe's answers with none: no update check runs.
+        // The page keeps no update of its own: its panel reads the update module's keys.
         val (drew, missed) = probe("about", "screen.about") { AboutSurface(it, onBack = {}) }
         assertEquals(emptySet(), missed)
         assertTrue(drew.isNotEmpty())
@@ -192,7 +189,7 @@ class ScreenProvidesTest {
     @Test
     fun `each screen declares the keys it hands, under the ids its keys have`() {
         fun hands(kind: String) = GeneratedWidgetRegistry[WidgetKind(kind)]?.hands.orEmpty()
-        assertEquals(listOf(AboutUpdateSource.id, OpenUpdateDialog.id), hands("screen.about"))
+        assertEquals(emptyList(), hands("screen.about"), "the update panel reads the update module's keys, the page hands none")
         assertEquals(listOf(CataloguePackPageSource.id), hands("screen.catalogue.pack"))
         assertEquals(listOf(ProjectPageSource.id), hands("screen.project"))
         assertEquals(emptyList(), hands("screen.theme.picker"))

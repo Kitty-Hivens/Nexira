@@ -47,8 +47,8 @@ ARCH="${ARCH:-x86_64}"
 # update replaces the file the user already has, so a version in the name would
 # soon describe a build the file no longer holds. Release and beta are one
 # install and share a name. A nightly is kept beside a release, so it has its
-# own. The suffix is read the way ReleaseChannel.classify reads it, and
-# UpdateService.linuxAssetName asks for the same names.
+# own. The suffix is read the way ReleaseChannel.classify reads it, and a
+# launcher before 2.5.0 asks for the same names when it replaces itself.
 CHANNEL_PART=""
 VERSION_SUFFIX="${APP_VERSION#*-}"
 if [ "$VERSION_SUFFIX" != "$APP_VERSION" ]; then

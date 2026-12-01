@@ -1,4 +1,4 @@
-package hivens.update
+package hivens.core.update.release
 
 /**
  * How two versions of the launcher order: the numeric base first, then the prerelease tier and its number, so the

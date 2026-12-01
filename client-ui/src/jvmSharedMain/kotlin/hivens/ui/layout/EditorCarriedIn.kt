@@ -3,6 +3,7 @@ package hivens.ui.layout
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.editor.EditorModule
+import hivens.update.api.UpdateApi
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
 import hivens.widget.model.WidgetKind
@@ -26,24 +27,40 @@ private val log = LoggerFactory.getLogger("hivens.ui.layout.EditorCarriedIn")
  * and the step waits for a start where it does. The standard document has the editor already, so where the person
  * keeps none of their own the step is recorded and nothing changed.
  */
-internal fun carryEditorIn(document: InterfaceDocument, steps: Path) {
+internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, EDITOR_STEP) { withEditor(it, document.standard) }
+
+/**
+ * Puts the launcher's own update into the person's own document once, among the modules it names: a document saved
+ * before the update was a module of its own names none, and without it the launcher would never update again. Done
+ * and recorded the way [carryEditorIn] is, so a person who takes the update out afterwards keeps it out.
+ */
+internal fun carryUpdateIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, UPDATE_STEP) { withModule(it, UpdateApi.ID) }
+
+/** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
+private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
     if (!document.writable) return
     val done = readDone(steps)
-    if (STEP in done) return
+    if (name in done) return
     if (document.own.value) {
-        val carried = withEditor(document.document.value, document.standard)
-        if (carried != document.document.value && !document.update { withEditor(it, document.standard) }) return
+        val changed = change(document.document.value)
+        if (changed != document.document.value && !document.update(change)) return
     }
     try {
-        AtomicFiles.writeString(steps, Steps.json.encodeToString(Steps.serializer(), Steps(done + STEP)))
+        AtomicFiles.writeString(steps, Steps.json.encodeToString(Steps.serializer(), Steps(readDone(steps) + name)))
     } catch (e: Exception) {
-        log.warn("Could not record that the editor was put into the interface, it is looked at again next start", e)
+        log.warn("Could not record the interface's step '{}', it is looked at again next start", name, e)
     }
 }
 
+/** [document] naming the module [id] among its modules. */
+internal fun withModule(document: Document, id: String): Document =
+    if (id in document.modules) document else document.copy(modules = document.modules + id)
+
 /** [document] with the editor's module and, where its start composition has none, the editor's resident as [standard] has it. */
 internal fun withEditor(document: Document, standard: Document): Document {
-    val modules = if (EditorModule.ID in document.modules) document.modules else document.modules + EditorModule.ID
+    val modules = withModule(document, EditorModule.ID).modules
     val name = document.start
     val composition = document.compositions[name] ?: return document.copy(modules = modules)
     val record = standard.compositions.values.flatMap { it.residents.widgets }.firstOrNull { it.kind == EDITOR } ?: return document.copy(modules = modules)
@@ -57,7 +74,7 @@ private fun readDone(steps: Path): Set<String> {
     return try {
         Steps.json.decodeFromString(Steps.serializer(), readUtf8(steps)).done
     } catch (e: Exception) {
-        log.warn("The record of the interface's steps in {} could not be read, the editor's step is looked at again", steps, e)
+        log.warn("The record of the interface's steps in {} could not be read, every step is looked at again", steps, e)
         emptySet()
     }
 }
@@ -70,7 +87,8 @@ private data class Steps(val done: Set<String> = emptySet()) {
     }
 }
 
-private const val STEP = "editor"
+private const val EDITOR_STEP = "editor"
+private const val UPDATE_STEP = "update"
 
 /** Where under the data directory the steps done to the person's document are recorded, beside the document. */
 internal const val INTERFACE_STEPS_FILE = "interface-steps.json"

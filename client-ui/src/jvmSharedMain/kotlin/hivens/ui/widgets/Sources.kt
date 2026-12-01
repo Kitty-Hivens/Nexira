@@ -11,13 +11,13 @@ import hivens.ui.utils.ConsoleSettings
 import hivens.ui.activity.Selection
 import hivens.ui.notifications.SessionRegistry
 import hivens.core.activity.Activity
-import hivens.core.data.LauncherUpdate
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.background.WallpaperIntake
 import hivens.ui.platform.HostActions
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.notifications.PersistedNotification
+import hivens.ui.update.UpdateDialogRequests
 import hivens.ui.widgets.about.SystemFacts
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
@@ -56,8 +56,8 @@ object Sources {
     val Activity = SourceKey<List<Activity>>("activity")
     val Notifications = SourceKey<List<PersistedNotification>>("notifications.archive")
 
-    /** A newer build of the launcher the host found, or null where there is none or the host replaces no launcher. */
-    val NewerLauncher = SourceKey<LauncherUpdate?>("update.available")
+    /** Where the launcher update's dialog is asked for, which its resident draws. Asked through [Commands.ShowLauncherUpdate]. */
+    val UpdateDialog = SourceKey<UpdateDialogRequests>("update.dialog")
 
     /** What the view shown has selected, which the activity surface shows while there is one. */
     val Selection = SourceKey<Selection?>("activity.selection")

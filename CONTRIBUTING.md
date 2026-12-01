@@ -58,11 +58,13 @@ The checks the project turns off are in `lint.xml`, each with its reason.
 ./gradlew :client-core:test :client-launcher:test
 ```
 
-Tests live in:
-- `client-core/src/test/` — `AuthServiceTest`, `ServerRepositoryTest`
-- `client-launcher/src/test/` — `UpdateServiceTest`, `GameCommandBuilderTest`
+Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
+module and `src/jvmTest/` (or `src/desktopTest/` for client-ui) for a
+multiplatform one: `client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
+`update/src/jvmTest/` the launcher's own update. The full list the pull requests
+run is in `.github/workflows/tests.yml`.
 
-Shared test fixtures are in `client-core/src/testFixtures/` via `java-test-fixtures`.
+Shared test fixtures are in the `client-core-testing` module.
 
 After cloning, install the pre-push hook so failing tests block your push
 before they hit CI:
