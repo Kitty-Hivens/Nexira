@@ -42,6 +42,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.nio.file.Files
+import kotlin.math.roundToInt
 import hivens.config.Branding
 import hivens.i18n.api.Strings
 import hivens.ui.generated.resources.Res
@@ -81,8 +98,8 @@ private const val VEIL_LIFT_MS = 260
 private val TRACK_WIDTH = 300.dp
 private val TRACK_HEIGHT = 3.dp
 
-/** How wide the panel of a failed boot is. */
-private val FAILURE_WIDTH = 540.dp
+/** How tall the mark and the name are with the gap under them, where the failure's desktop begins. */
+private val HEAD_HEIGHT = 56.dp + 18.dp + 32.dp + 32.dp
 
 /**
  * Where the mark's top sits, as a share of the window's height. Fixed, and the column hangs from it, so the mark, the
@@ -214,9 +231,18 @@ fun ThresholdOverlay(
                     label = coming?.let { updateLabel(strings, it) } ?: sentence(stageLabel(strings, stage)),
                 )
                 coming?.let { view -> Coming(view, strings, onStartNow) }
-            } else {
-                Failure(failed.error, strings, logsDir, onQuit, onRecovery)
             }
+        }
+        if (failed != null) {
+            FailureDesktop(
+                error = failed.error,
+                strings = strings,
+                logsDir = logsDir,
+                onQuit = onQuit,
+                onRecovery = onRecovery,
+                top = maxHeight * HEAD_TOP + HEAD_HEIGHT,
+                alpha = contentAlpha,
+            )
         }
     }
 }
@@ -249,75 +275,151 @@ private fun Progress(fraction: Float, label: String) {
     }
 }
 
-/** Beneath the line while a newer version comes in: what the connection is doing, what happens next, and starting now. */
+/** Beneath the line while a newer version comes in: one line of what the connection is doing, and starting now. */
 @Composable
 private fun Coming(view: UpdateView, strings: Strings, onStartNow: () -> Unit) {
-    Spacer(Modifier.height(20.dp))
-    NxText(updateLine(strings, view), style = NxType.bodySmall, color = NxInk.quiet, fontFamily = NxType.mono, textAlign = TextAlign.Center)
-    Spacer(Modifier.height(8.dp))
-    NxText(
-        strings.text("thresholdUpdateHint"),
-        style = NxType.bodySmall,
-        color = NxInk.quiet,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(max = 380.dp),
-    )
-    Spacer(Modifier.height(24.dp))
-    BootButton(sentence(strings.text("thresholdUpdateSkip")), onClick = onStartNow)
+    Column(Modifier.width(TRACK_WIDTH)) {
+        Spacer(Modifier.height(6.dp))
+        NxText(updateLine(strings, view), style = NxType.bodySmall, color = NxInk.quiet.copy(alpha = 0.7f), fontFamily = NxType.mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Spacer(Modifier.height(36.dp))
+    QuietLink(sentence(strings.text("thresholdUpdateSkip")), onClick = onStartNow)
 }
 
 /**
- * Where the line would be when the boot failed: a panel of its own under the name, so what failed reads as a message
- * rather than as a second heading, with the error as code and the ways out of it beneath.
+ * A failed boot as a small desktop under the name: what failed, the end of the log, and what can be done, each a
+ * window of its own that can be moved by its title and comes to the front when touched. Spread over windows the way a
+ * game lays out an interface as a desktop, so no one of them carries everything and the screen reads at a glance.
  */
 @Composable
-private fun Failure(error: Throwable, strings: Strings, logsDir: Path, onQuit: () -> Unit, onRecovery: () -> Boolean) {
+private fun FailureDesktop(
+    error: Throwable,
+    strings: Strings,
+    logsDir: Path,
+    onQuit: () -> Unit,
+    onRecovery: () -> Boolean,
+    top: Dp,
+    alpha: Float,
+) {
     var recoveryArmed by remember { mutableStateOf(false) }
-    val panel = RoundedCornerShape(14.dp)
-    Column(
-        modifier = Modifier
-            .width(FAILURE_WIDTH)
-            .clip(panel)
-            .background(NxColor.depth(1))
-            .border(1.dp, NxInk.line, panel)
-            .padding(20.dp),
-    ) {
-        NxText(sentence(strings.text("thresholdErrorTitle")), style = NxType.titleSmall, color = NxColor.status(Status.Error), fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
-        NxText(
-            text = (error::class.simpleName ?: "error") + (error.message?.let { ": ${it.take(240)}" } ?: ""),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-            fontFamily = NxType.mono,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(NxColor.page)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-        Spacer(Modifier.height(18.dp))
-        // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that has
-        // started, and this one did not, so quitting and starting again met the same failure for ever.
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BootButton(sentence(strings.text("thresholdRecovery")), primary = true) {
+    // Front to back as the person last touched them.
+    var order by remember { mutableStateOf(listOf(LOG, ERROR, ACTIONS)) }
+    val raise = { id: String -> order = order - id + id }
+    var log by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(logsDir) { log = withContext(Dispatchers.IO) { lastLines(logsDir, LOG_LINES) } }
+    val failure = NxColor.status(Status.Error)
+
+    Box(Modifier.fillMaxSize().padding(top = top).alpha(alpha), contentAlignment = Alignment.TopCenter) {
+        BootWindow(strings.text("thresholdWindowLog"), DpOffset(190.dp, 40.dp), 440.dp, order.indexOf(LOG), { raise(LOG) }) {
+            // One line a record, cut at the window's edge: the end of each is what a person scans for.
+            log.ifEmpty { listOf("...") }.forEach { line ->
+                NxText(line, style = NxType.labelSmall, color = NxInk.quiet, fontFamily = NxType.mono, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        BootWindow(error::class.simpleName ?: "Error", DpOffset((-180).dp, 0.dp), 380.dp, order.indexOf(ERROR), { raise(ERROR) }) {
+            NxText(error.message ?: error.toString(), style = NxType.bodySmall, color = NxInk.quiet, fontFamily = NxType.mono, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        }
+        // The dialog a system raises for a failure: what happened in a line, and the ways out.
+        BootWindow(strings.text("thresholdWindowError"), DpOffset((-110).dp, 140.dp), 300.dp, order.indexOf(ACTIONS), { raise(ACTIONS) }, accent = failure) {
+            NxText(sentence(strings.text("thresholdErrorTitle")), style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(8.dp))
+            // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that
+            // has started, and this one did not, so quitting and starting again met the same failure for ever.
+            ActionRow(sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecovery")), lead = true) {
                 if (!onRecovery()) recoveryArmed = true
             }
-            BootButton(sentence(strings.text("thresholdOpenLogs"))) {
+            ActionRow(sentence(strings.text("thresholdOpenLogs"))) {
                 thread(isDaemon = true) {
                     val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
                 }
             }
-            BootButton(sentence(strings.text("thresholdQuit")), onClick = onQuit)
+            ActionRow(sentence(strings.text("thresholdQuit")), onClick = onQuit)
         }
-        Spacer(Modifier.height(14.dp))
-        NxText(
-            text = sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecoveryHint")),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-        )
     }
+}
+
+/**
+ * One window of the failure's desktop: a title bar it is dragged by, its body under it, a shadow that lifts it off the
+ * page, at [initial] from the middle of the desktop's top and stacked at [depth].
+ */
+@Composable
+private fun BootWindow(
+    title: String,
+    initial: DpOffset,
+    width: Dp,
+    depth: Int,
+    onRaise: () -> Unit,
+    accent: Color? = null,
+    content: @Composable () -> Unit,
+) {
+    var moved by remember { mutableStateOf(Offset.Zero) }
+    val density = LocalDensity.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .zIndex(depth.toFloat())
+            .offset { IntOffset((initial.x.roundToPx() + moved.x).roundToInt(), (initial.y.roundToPx() + moved.y).roundToInt()) }
+            .width(width)
+            .shadow(18.dp, shape, clip = false)
+            .clip(shape)
+            .background(NxColor.depth(1))
+            .border(1.dp, NxInk.line, shape)
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial); onRaise() } },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(NxColor.depth(2))
+                .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); moved += drag } }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(accent ?: NxInk.line))
+            Spacer(Modifier.width(8.dp))
+            NxText(title, style = NxType.bodySmall, color = accent ?: NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.fillMaxWidth().height(with(density) { 1.toDp() }).background(NxInk.line))
+        Column(Modifier.padding(14.dp)) { content() }
+    }
+}
+
+/** An action of the failure's desktop: one line across its window, the way forward in the lead colour. */
+@Composable
+private fun ActionRow(label: String, lead: Boolean = false, onClick: () -> Unit) {
+    NxText(
+        label,
+        style = NxType.bodyMedium,
+        color = if (lead) NxColor.lead() else NxInk.main,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+    )
+}
+
+/** The last [count] lines of the launcher's log in [logsDir], none where it cannot be read. */
+private fun lastLines(logsDir: Path, count: Int): List<String> = runCatching {
+    Files.readAllLines(logsDir.resolve(LOG_FILE)).takeLast(count).map { it.take(160) }
+}.getOrDefault(emptyList())
+
+private const val LOG = "log"
+private const val ERROR = "error"
+private const val ACTIONS = "actions"
+private const val LOG_LINES = 10
+private const val LOG_FILE = "launcher.log"
+
+/** An action as quiet text, for a screen that should read as calm even when it asks something of the person. */
+@Composable
+private fun QuietLink(label: String, onClick: () -> Unit) {
+    NxText(
+        label,
+        style = NxType.bodySmall,
+        color = NxInk.main,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
+    )
 }
 
 /** A quiet rounded button, filled with the lead colour where it is the way forward. */
@@ -365,10 +467,10 @@ private fun updateLine(s: Strings, view: UpdateView): String {
         when (link?.quality) {
             LinkQuality.Unstable -> add(s.text("updateLinkUnstable"))
             LinkQuality.Slow -> add(s.text("updateLinkSlow"))
-            else -> link?.etaSeconds?.let { add(if (it >= 90) s.text("updateEtaMinutes", (it + 30) / 60) else s.text("updateEtaSeconds", it)) }
+            else -> link?.etaSeconds?.let { add(if (it >= 90) s.text("thresholdEtaMinutes", (it + 30) / 60) else s.text("thresholdEtaSeconds", it)) }
         }
     }
-    return parts.joinToString("   ")
+    return parts.joinToString("  ·  ")
 }
 
 private fun stageLabel(s: Strings, stage: BootStage): String = when (stage) {
