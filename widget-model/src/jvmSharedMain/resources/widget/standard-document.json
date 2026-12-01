@@ -15,7 +15,8 @@
         "nexira.editor",
         "nexira.history",
         "nexira.launcher.screens",
-        "nexira.update"
+        "nexira.update",
+        "nexira.boot.screen"
     ],
     "start": "launcher",
     "compositions": {

@@ -18,6 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import hivens.boot.api.BootIdentity
+import hivens.boot.api.BootProgress
+import hivens.boot.api.BootScreen
+import hivens.config.Branding
+import hivens.ui.generated.resources.Res
+import hivens.ui.generated.resources.icon
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,27 +73,16 @@ private const val HOLD_COLD_MS = 180f
 private const val EXIT_FADE_MS = 160
 private const val VEIL_LIFT_MS = 260
 
-/** How wide the progress line is drawn, and the column of text under it. */
-private val TRACK_WIDTH = 300.dp
-private val TRACK_HEIGHT = 3.dp
-
 /**
- * The boot screen, composed OVER the (not-yet or just-mounted) shell inside the same
- * window: the launcher's mark, one thin line that fills as the boot goes, and what it
- * is doing in a word beneath. Opaque while boot runs, which also masks the shell's
- * expensive first composition, then the content settles out and the page fades,
- * revealing the live shell beneath on the same colour. Calls [onDone] when nothing is
- * left to draw, and the host removes it.
+ * The boot, composed OVER the (not-yet or just-mounted) shell inside the same window: the page of the look the boot
+ * opens in, and on it the boot screen a module answered before the boot ([screen], see `hivens.boot.api`), handed how
+ * far the boot has come. Opaque while boot runs, which also masks the shell's expensive first composition, then the
+ * screen settles out and the page fades, revealing the live shell beneath on the same colour. Calls [onDone] when
+ * nothing is left to draw, and the host removes it. A document that names no boot screen boots behind the page alone.
  *
- * Drawn in the look the boot window opens in, which the modules compiled in answered
- * before the boot: the theme's page, its inks and its lead colour, so the screen is
- * already the launcher the person chose rather than a stage before it. No launcher
- * services and no widget kernel. Strings arrive pre-resolved.
- *
- * While the launcher waits at start for a newer version of itself to come in
- * ([update]), the line is that version's download instead, with what the connection is
- * doing beneath it and a way to start the launcher at once ([onStartNow]), which leaves
- * the download going.
+ * The host keeps what a screen must not be able to lose: the timing of the exit, an update the start waits for
+ * ([update], left at once by [onStartNow]), and a failed boot, which it draws itself as the recovery desktop whatever
+ * screen was drawn before. No launcher services and no widget kernel. Strings arrive pre-resolved.
  */
 @Composable
 fun ThresholdOverlay(
@@ -100,6 +97,8 @@ fun ThresholdOverlay(
     onRestart: () -> Boolean = { false },
     update: StateFlow<UpdateView?> = MutableStateFlow(null),
     onStartNow: () -> Unit = {},
+    // The screen a module answered before the boot, null where the document names none and the boot shows the page.
+    screen: BootScreen? = null,
 ) {
     val stage by stageFlow.collectAsState()
     val coming by update.collectAsState()
@@ -167,31 +166,36 @@ fun ThresholdOverlay(
         onDone()
     }
 
-    val shownBar = if (coming != null) updateBar else bar
     val contentAlpha = entry.value * exitFade.value
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(NxColor.page.copy(alpha = veil.value)),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .padding(top = maxHeight * HEAD_TOP)
-                .alpha(contentAlpha)
-                // Rises the last few points into place as it fades in, and settles a little as it leaves.
-                .graphicsLayer { translationY = (1f - entry.value) * 10.dp.toPx() - (1f - exitFade.value) * 6.dp.toPx() },
-        ) {
-            BootHead()
-            if (failed == null) {
-                Progress(
-                    fraction = shownBar,
-                    label = coming?.let { updateLabel(strings, it) } ?: sentence(stageLabel(strings, stage)),
+        if (failed == null && screen != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .alpha(contentAlpha)
+                    // Rises the last few points into place as it fades in, and settles a little as it leaves.
+                    .graphicsLayer { translationY = (1f - entry.value) * 10.dp.toPx() - (1f - exitFade.value) * 6.dp.toPx() },
+            ) {
+                screen.Draw(
+                    BootProgress(
+                        fraction = bar,
+                        step = sentence(stageLabel(strings, stage)),
+                        update = coming,
+                        updateFraction = updateBar,
+                        startNow = onStartNow,
+                    ),
+                    BootIdentity(painterResource(Res.drawable.icon), Branding.TITLE),
                 )
-                coming?.let { view -> Coming(view, strings, onStartNow) }
             }
         }
         if (failed != null) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = maxHeight * HEAD_TOP).alpha(contentAlpha)) {
+                BootHead()
+            }
             // What recovery offers, offered here: the switches and resets work on the files, and a restart applies them.
             RecoveryDesktop(
                 strings = strings,
@@ -212,86 +216,11 @@ fun ThresholdOverlay(
     }
 }
 
-/** The line and what it stands for: the step under way at the start, how far along at the end. */
-@Composable
-private fun Progress(fraction: Float, label: String) {
-    Column(Modifier.width(TRACK_WIDTH)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(TRACK_HEIGHT)
-                .clip(RoundedCornerShape(50))
-                .background(NxInk.line),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .clip(RoundedCornerShape(50))
-                    .background(NxColor.lead()),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            NxText(label, style = NxType.bodySmall, color = NxInk.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            NxText("${(fraction * 100).toInt()}%", style = NxType.bodySmall, color = NxInk.quiet, fontFamily = NxType.mono)
-        }
-    }
-}
-
-/** Beneath the line while a newer version comes in: one line of what the connection is doing, and starting now. */
-@Composable
-private fun Coming(view: UpdateView, strings: Strings, onStartNow: () -> Unit) {
-    Column(Modifier.width(TRACK_WIDTH)) {
-        Spacer(Modifier.height(6.dp))
-        NxText(updateLine(strings, view), style = NxType.bodySmall, color = NxInk.quiet.copy(alpha = 0.7f), fontFamily = NxType.mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    Spacer(Modifier.height(36.dp))
-    QuietLink(sentence(strings.text("thresholdUpdateSkip")), onClick = onStartNow)
-}
-
-/** An action as quiet text, for a screen that should read as calm even when it asks something of the person. */
-@Composable
-private fun QuietLink(label: String, onClick: () -> Unit) {
-    NxText(
-        label,
-        style = NxType.bodySmall,
-        color = NxInk.main,
-        fontWeight = FontWeight.Medium,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
-    )
-}
-
 /** How far the update at start has come, as the line shows it. */
 private fun updateFraction(view: UpdateView): Float = when (val phase = view.phase) {
     is UpdatePhase.Fetching -> if (phase.total > 0) (phase.done.toFloat() / phase.total).coerceIn(0f, 1f) else 0f
     UpdatePhase.Assembling, UpdatePhase.Ready -> 1f
     else -> 0f
-}
-
-private fun updateLabel(s: Strings, view: UpdateView): String = sentence(
-    when (view.phase) {
-        is UpdatePhase.Fetching -> s.text("thresholdStageUpdate", "v" + view.target.orEmpty())
-        else -> s.text("thresholdStageUpdateCheck")
-    },
-)
-
-/** The line under the progress while an update comes in: how much, how fast, how long, or why it is slow. */
-private fun updateLine(s: Strings, view: UpdateView): String {
-    val phase = view.phase as? UpdatePhase.Fetching ?: return s.text("updateAssembling")
-    val link = view.link
-    val mb = { bytes: Long -> "%.1f".format(bytes / 1024.0 / 1024.0) }
-    val parts = buildList {
-        add(if (phase.total > 0) "${mb(phase.done)} / ${mb(phase.total)} MB" else "${mb(phase.done)} MB")
-        link?.takeIf { it.smoothedBytesPerSecond > 0 }?.let { add("%.2f MB/s".format(it.smoothedBytesPerSecond / 1024.0 / 1024.0)) }
-        when (link?.quality) {
-            LinkQuality.Unstable -> add(s.text("updateLinkUnstable"))
-            LinkQuality.Slow -> add(s.text("updateLinkSlow"))
-            else -> link?.etaSeconds?.let { add(if (it >= 90) s.text("thresholdEtaMinutes", (it + 30) / 60) else s.text("thresholdEtaSeconds", it)) }
-        }
-    }
-    return parts.joinToString("  ·  ")
 }
 
 private fun stageLabel(s: Strings, stage: BootStage): String = when (stage) {
