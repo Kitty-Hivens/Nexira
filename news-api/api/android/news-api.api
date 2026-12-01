@@ -1,0 +1,114 @@
+public final class hivens/news/api/NewsApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/news/api/NewsApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/news/api/NewsChannel : java/lang/Enum {
+	public static final field Companion Lhivens/news/api/NewsChannel$Companion;
+	public static final field Curated Lhivens/news/api/NewsChannel;
+	public static final field Custom Lhivens/news/api/NewsChannel;
+	public static final field Upstream Lhivens/news/api/NewsChannel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/news/api/NewsChannel;
+	public static fun values ()[Lhivens/news/api/NewsChannel;
+}
+
+public final class hivens/news/api/NewsChannel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/news/api/NewsChannels {
+	public fun <init> (Lhivens/news/api/NewsFeed;Lhivens/news/api/NewsFeed;Lhivens/news/api/NewsFeed;Ljava/lang/String;)V
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getCurated ()Lhivens/news/api/NewsFeed;
+	public final fun getCustom ()Lhivens/news/api/NewsFeed;
+	public final fun getUpstream ()Lhivens/news/api/NewsFeed;
+	public final fun of (Lhivens/news/api/NewsChannel;)Lhivens/news/api/NewsFeed;
+}
+
+public abstract interface class hivens/news/api/NewsFeed {
+	public fun getConfigured ()Z
+	public fun getPolicy ()Lhivens/news/api/NewsPolicy;
+	public abstract fun page (IZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun page$default (Lhivens/news/api/NewsFeed;IZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class hivens/news/api/NewsFeed$DefaultImpls {
+	public static fun getConfigured (Lhivens/news/api/NewsFeed;)Z
+	public static fun getPolicy (Lhivens/news/api/NewsFeed;)Lhivens/news/api/NewsPolicy;
+	public static synthetic fun page$default (Lhivens/news/api/NewsFeed;IZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class hivens/news/api/NewsItem {
+	public fun <init> ()V
+	public fun <init> (ILjava/lang/String;IJLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;IJLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;IJLjava/lang/String;Ljava/lang/String;)Lhivens/news/api/NewsItem;
+	public static synthetic fun copy$default (Lhivens/news/api/NewsItem;ILjava/lang/String;IJLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lhivens/news/api/NewsItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDateEpochSeconds ()J
+	public final fun getId ()I
+	public final fun getImageUrl ()Ljava/lang/String;
+	public final fun getThumbnailUrl ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getViews ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/news/api/NewsKeys {
+	public static final field CHANNELS_ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/news/api/NewsKeys;
+	public final fun getChannels ()Lhivens/widget/model/SourceKey;
+}
+
+public final class hivens/news/api/NewsOrder : java/lang/Enum {
+	public static final field Feed Lhivens/news/api/NewsOrder;
+	public static final field Sample Lhivens/news/api/NewsOrder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/news/api/NewsOrder;
+	public static fun values ()[Lhivens/news/api/NewsOrder;
+}
+
+public final class hivens/news/api/NewsPage {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;IIZ)V
+	public synthetic fun <init> (Ljava/util/List;IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun copy (Ljava/util/List;IIZ)Lhivens/news/api/NewsPage;
+	public static synthetic fun copy$default (Lhivens/news/api/NewsPage;Ljava/util/List;IIZILjava/lang/Object;)Lhivens/news/api/NewsPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallback ()Z
+	public final fun getHasMore ()Z
+	public final fun getItems ()Ljava/util/List;
+	public final fun getPage ()I
+	public final fun getTotalPages ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/news/api/NewsPolicy {
+	public fun <init> ()V
+	public fun <init> (ZLhivens/news/api/NewsOrder;)V
+	public synthetic fun <init> (ZLhivens/news/api/NewsOrder;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lhivens/news/api/NewsOrder;
+	public final fun copy (ZLhivens/news/api/NewsOrder;)Lhivens/news/api/NewsPolicy;
+	public static synthetic fun copy$default (Lhivens/news/api/NewsPolicy;ZLhivens/news/api/NewsOrder;ILjava/lang/Object;)Lhivens/news/api/NewsPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpensSource ()Z
+	public final fun getOrder ()Lhivens/news/api/NewsOrder;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

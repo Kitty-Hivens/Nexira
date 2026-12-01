@@ -2,6 +2,9 @@ package hivens.ui.widgets.residents
 
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.ScopedSource
+import hivens.net.api.NetKeys
 import hivens.ui.widgets.Sources
 import androidx.compose.runtime.Composable
 import hivens.ui.components.CertificatePromptHost
@@ -36,6 +39,8 @@ fun TwoFactorPromptWidget() = TwoFactorPromptHost()
 @Widget(id = "net.certificate.prompt", displayName = "widget.net.certificate.prompt", enter = "none")
 @Composable
 fun CertificatePromptWidget() {
-    val gate = rememberScopedSource(Sources.CertificateTrust).valueOrNull() ?: return
-    CertificatePromptHost(gate)
+    val question = rememberScopedSource(NetKeys.CertificateQuestion) as? ScopedSource.Present ?: return
+    val trust = rememberScopedCommand(NetKeys.TrustCertificate) ?: return
+    val decline = rememberScopedCommand(NetKeys.DeclineCertificate) ?: return
+    CertificatePromptHost(question.value, { until -> trust(until.toEpochMilli()) }, { decline(Unit) })
 }

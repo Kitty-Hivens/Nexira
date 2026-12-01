@@ -3,9 +3,7 @@ package hivens.ui.widgets
 import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.PackScreens
-import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.widgets.shell.NewsChannels
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.activity.Selection
 import hivens.core.activity.Activity
@@ -64,14 +62,8 @@ object Sources {
      */
     internal val GameConsole = SourceKey<GameConsoleService>("console.game")
 
-    /** The news channels the launcher can show, the right rail's among them. */
-    val News = SourceKey<NewsChannels>("news.channels")
-
     /** The notices the launcher posts and their stack, which the notices' resident draws. */
     val Notices = SourceKey<NotificationCenter>("notifications.center")
-
-    /** The certificate question about the launcher's own server, which its resident asks. */
-    val CertificateTrust = SourceKey<CertificateTrustGate>("net.certificate.trust")
 
     /** What the screens of packs are made from, for them alone. */
     internal val PackScreens = SourceKey<PackScreens>("packs.screens")
@@ -86,8 +78,6 @@ object Sources {
     // on its mute toggle; NotificationStack reads the same flow to gate popups.
     val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")
 
-    /** Whether the user let the launcher reach its own server past a certificate it does not trust. */
-    val SslBypass = SourceKey<Boolean>("ssl.bypass")
 
     /** The wallpaper and what is done to it. Changed through [Commands.UpdateBackground]. */
     val Background = SourceKey<BackgroundSettings>("background.settings")

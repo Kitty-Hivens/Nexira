@@ -1,0 +1,18 @@
+public final class hivens/net/api/NetApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/net/api/NetApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/net/api/NetKeys {
+	public static final field CERTIFICATE_QUESTION_ID Ljava/lang/String;
+	public static final field DECLINE_CERTIFICATE_ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/net/api/NetKeys;
+	public static final field SSL_BYPASS_ID Ljava/lang/String;
+	public static final field TRUST_CERTIFICATE_ID Ljava/lang/String;
+	public final fun getCertificateQuestion ()Lhivens/widget/model/SourceKey;
+	public final fun getDeclineCertificate ()Lhivens/widget/model/CommandKey;
+	public final fun getSslBypass ()Lhivens/widget/model/SourceKey;
+	public final fun getTrustCertificate ()Lhivens/widget/model/CommandKey;
+}
+

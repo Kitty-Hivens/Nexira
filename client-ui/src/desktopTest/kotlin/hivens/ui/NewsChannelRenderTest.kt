@@ -14,13 +14,14 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import hivens.core.api.interfaces.INewsFeed
-import hivens.core.data.NewsChannelPolicy
-import hivens.core.data.NewsItem
-import hivens.core.data.NewsOrder
-import hivens.core.data.NewsPage
+import hivens.news.api.NewsFeed
+import hivens.news.api.NewsPolicy
+import hivens.news.api.NewsItem
+import hivens.news.api.NewsOrder
+import hivens.news.api.NewsPage
 import hivens.launcher.network.ServerProtocolConfig
 import hivens.launcher.news.CuratedNewsFeed
+import hivens.ui.news.EngineNewsFeed
 import hivens.themes.Themes
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.theme.NxThemed
@@ -64,8 +65,8 @@ class NewsChannelRenderTest {
 
     private class FakeFeed(
         private val items: List<NewsItem>,
-        override val policy: NewsChannelPolicy,
-    ) : INewsFeed {
+        override val policy: NewsPolicy,
+    ) : NewsFeed {
         override suspend fun page(page: Int, forceRefresh: Boolean): NewsPage =
             if (page > 1) NewsPage(page = page, totalPages = 1)
             else NewsPage(items = items, page = 1, totalPages = 1)
@@ -111,7 +112,7 @@ class NewsChannelRenderTest {
             sheet("upstream-$suffix", dark) {
                 CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
                     maxItems = 4,
-                    feed = FakeFeed(entries, NewsChannelPolicy()),
+                    feed = FakeFeed(entries, NewsPolicy()),
                 )
             }
             // The alternate: the same entries as inert text, no arrow to click.
@@ -120,7 +121,7 @@ class NewsChannelRenderTest {
                     maxItems = 4,
                     feed = FakeFeed(
                         entries,
-                        NewsChannelPolicy(opensSource = false, order = NewsOrder.Sample),
+                        NewsPolicy(opensSource = false, order = NewsOrder.Sample),
                     ),
                 )
             }
@@ -132,7 +133,7 @@ class NewsChannelRenderTest {
         val emptyDir = createTempDirectory("curated-render")
         for (dark in listOf(true, false)) {
             sheet("curated-${if (dark) "dark" else "light"}", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 5, feed = CuratedNewsFeed(emptyDir))
+                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 5, feed = EngineNewsFeed(CuratedNewsFeed(emptyDir)))
             }
         }
 
@@ -140,7 +141,7 @@ class NewsChannelRenderTest {
         sheet("alternate-unconfigured", true) {
             CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
                 maxItems = 4,
-                feed = FakeFeed(emptyList(), NewsChannelPolicy(opensSource = false)),
+                feed = FakeFeed(emptyList(), NewsPolicy(opensSource = false)),
                 unavailable = "Адрес ленты не задан",
             )
         }

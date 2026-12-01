@@ -31,9 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import hivens.core.api.interfaces.INewsFeed
-import hivens.core.data.NewsItem
-import hivens.core.data.NewsOrder
+import hivens.news.api.NewsFeed
+import hivens.news.api.NewsItem
+import hivens.news.api.NewsOrder
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxVerticalScrollbar
@@ -59,7 +59,7 @@ import hivens.ui.theme.NxColor
  *
  * The channel is a parameter rather than a service lookup because there is more than
  * one now, and what the reader may do with the rows is the channel's call and not
- * this renderer's: [INewsFeed.policy] decides whether a row opens at its source
+ * this renderer's: [NewsFeed.policy] decides whether a row opens at its source
  * and in what order the entries are presented. [unavailable] replaces the empty
  * state and its retry for a channel that cannot work as configured -- a retry that
  * can never succeed is worse than a sentence saying what is missing.
@@ -75,7 +75,7 @@ fun CompactNewsFeed(
     maxItems: Int = 0,
     showTitle: Boolean = true,
     imageSource: NewsImageSource = NewsImageSource.Thumbnail,
-    feed: INewsFeed,
+    feed: NewsFeed,
     /** The address upstream's pictures are resolved against. */
     baseUrl: String,
     unavailable: String? = null,
@@ -92,7 +92,7 @@ private fun CompactNewsFeedOf(
     maxItems: Int,
     showTitle: Boolean,
     imageSource: NewsImageSource,
-    feed: INewsFeed,
+    feed: NewsFeed,
     baseUrl: String,
     unavailable: String?,
     modifier: Modifier,

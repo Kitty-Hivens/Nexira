@@ -5,7 +5,10 @@ import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.PackScreens
 import hivens.launcher.network.CertificateTrustGate
-import hivens.ui.widgets.shell.NewsChannels
+import hivens.ui.news.hostNewsChannels
+import hivens.net.api.NetKeys
+import hivens.news.api.NewsKeys
+import java.time.Instant
 import hivens.console.api.ConsoleSettings
 import hivens.widget.api.WindowState
 import hivens.widget.api.AppWindowKeys
@@ -775,7 +778,7 @@ internal fun uiDataRegistry(
     // either: a sampled arrangement would say somebody arranges, and a sampled pane would hold the editor off nothing.
     declare(CompositionKeys.Arrangement)
     declare(CompositionKeys.ContentPane)
-    register(Sources.SslBypass, sslBypass)
+    register(NetKeys.SslBypass, sslBypass)
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
@@ -795,12 +798,15 @@ internal fun uiDataRegistry(
     // gallery draws one on a player that is idle and does nothing.
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(Sources.GameConsole) { app -> flowSource(MutableStateFlow(app.hostServices.get<GameConsoleService>())) }
-    registerFactory(Sources.News) { app ->
+    registerFactory(NewsKeys.Channels) { app ->
         val host = app.hostServices
-        flowSource(MutableStateFlow(NewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
+        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
     }
     registerFactory(Sources.Notices) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
-    registerFactory(Sources.CertificateTrust) { app -> flowSource(MutableStateFlow(app.hostServices.get<CertificateTrustGate>())) }
+    registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->
+        val pending = app.hostServices.get<CertificateTrustGate>().pending
+        flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
+    }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
@@ -866,6 +872,11 @@ internal fun uiCommandRegistry(
         val instances = app.hostServices.get<PlatformPaths>().dataDir.resolve("instances")
         command { folder: String -> SystemActions.openFolder(instances.resolve(folder).toString()) }
     }
+    registerFactory(NetKeys.TrustCertificate) { app ->
+        val gate = app.hostServices.get<CertificateTrustGate>()
+        command { until: Long -> gate.accept(Instant.ofEpochMilli(until)) }
+    }
+    registerFactory(NetKeys.DeclineCertificate) { app -> command { app.hostServices.get<CertificateTrustGate>().dismiss() } }
     registerFactory(Commands.ShowLauncherUpdate) { app -> command { app.hostServices.get<UpdateDialogRequests>().request() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }

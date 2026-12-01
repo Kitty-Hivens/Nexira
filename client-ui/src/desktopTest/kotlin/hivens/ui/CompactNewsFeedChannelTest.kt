@@ -6,10 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import hivens.core.api.interfaces.INewsFeed
-import hivens.core.data.NewsChannelPolicy
-import hivens.core.data.NewsItem
-import hivens.core.data.NewsPage
+import hivens.news.api.NewsFeed
+import hivens.news.api.NewsPolicy
+import hivens.news.api.NewsItem
+import hivens.news.api.NewsPage
 import hivens.launcher.network.ServerProtocolConfig
 import hivens.themes.Themes
 import hivens.ui.theme.NxThemed
@@ -34,9 +34,9 @@ class CompactNewsFeedChannelTest {
 
     @AfterTest fun tearDown() = services.close()
 
-    private class CountingFeed(private val title: String) : INewsFeed {
+    private class CountingFeed(private val title: String) : NewsFeed {
         val firstPages = AtomicInteger()
-        override val policy = NewsChannelPolicy()
+        override val policy = NewsPolicy()
         override suspend fun page(page: Int, forceRefresh: Boolean): NewsPage {
             if (page == 1) firstPages.incrementAndGet()
             return NewsPage(items = listOf(NewsItem(id = 1, title = title)), page = page, totalPages = 1)
@@ -48,7 +48,7 @@ class CompactNewsFeedChannelTest {
     fun `a new channel loads its own first page`() {
         val upstream = CountingFeed("upstream")
         val curated = CountingFeed("curated")
-        val feed = mutableStateOf<INewsFeed>(upstream)
+        val feed = mutableStateOf<NewsFeed>(upstream)
         // Built and drawn on the event thread: the rail subscribes a snapshotFlow.
         val scene = onEventThread {
             ImageComposeScene(320, 300, density = Density(1f)) {

@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import hivens.ui.CompactNewsFeed
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.widgets.Sources
+import hivens.net.api.NetKeys
+import hivens.news.api.NewsChannel
+import hivens.news.api.NewsKeys
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
@@ -24,25 +26,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class NewsImageSource { Thumbnail, Full }
 
-/**
- * Which feed the rail reads.
- *
- * [Upstream] is the launcher's own: a site it is a client of, whose entries open
- * there. The other two are channels the launcher makes no claim about, so both
- * carry the same narrow policy -- rows that open nowhere, nothing but their text
- * fetched, and a handful drawn at random rather than a fixed newest-first order.
- * That policy belongs to the channel and not to this widget; see
- * [hivens.core.data.NewsChannelPolicy].
- *
- * [Curated] is a pool of lines that ships with the launcher, so it works with
- * nothing configured and shows a deliberate selection rather than whatever a site
- * published this morning. [Custom] is an RSS or Atom address the reader put in
- * settings, which is the one that needs configuring and says so when it has not
- * been.
- */
-@Serializable
-enum class NewsChannelKind { Upstream, Curated, Custom }
-
 @Serializable
 data class CompactNewsProps(
     // 0 = show the whole feed; > 0 caps it (after the title filter). The default is a
@@ -55,7 +38,7 @@ data class CompactNewsProps(
     @PropLabel("widget.appshell.rightrail.compactnews.imageSource")
     val imageSource: NewsImageSource = NewsImageSource.Thumbnail,
     @PropLabel("widget.appshell.rightrail.compactnews.channel")
-    val channel: NewsChannelKind = NewsChannelKind.Upstream,
+    val channel: NewsChannel = NewsChannel.Upstream,
 )
 
 @Widget(
@@ -66,10 +49,10 @@ data class CompactNewsProps(
 )
 @Composable
 fun RightRailCompactNews(instance: WidgetInstance) {
-    val sslBypass = rememberScopedSource(Sources.SslBypass).valueOrNull() ?: return
+    val sslBypass = rememberScopedSource(NetKeys.SslBypass).valueOrNull() ?: return
     val props = instance.rememberProps<CompactNewsProps>()
     val s = nexiraStrings()
-    val news = rememberScopedSource(Sources.News).valueOrNull() ?: return
+    val news = rememberScopedSource(NewsKeys.Channels).valueOrNull() ?: return
     CompactNewsFeed(
         sslBypass   = sslBypass,
         maxItems    = props.maxItems,
@@ -82,7 +65,7 @@ fun RightRailCompactNews(instance: WidgetInstance) {
         // that cannot succeed. The curated pool needs no address, so it never lands
         // here unless the pool itself is missing from the build.
         unavailable = s.text("newsAltNoAddress").takeIf {
-            props.channel == NewsChannelKind.Custom && !news.custom.configured
+            props.channel == NewsChannel.Custom && !news.custom.configured
         },
         modifier    = Modifier.fillMaxSize(),
     )

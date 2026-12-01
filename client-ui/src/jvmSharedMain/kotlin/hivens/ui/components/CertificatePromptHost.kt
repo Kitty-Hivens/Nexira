@@ -9,13 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.core.diag.ActionRing
-import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxAlertDialog
 import hivens.ui.press.Button
@@ -37,40 +34,42 @@ import hivens.ui.theme.Status
  * news are readable without signing in, which is what they never needed in the first
  * place.
  *
+ * [question] is the host waiting for an answer, null while none waits. [trust] trusts it until the time it is handed,
+ * [decline] turns it down.
+ *
  * MUST be composed inside the window's look: the prompt is a layer of the
  * window that takes its theme from where it is opened, and one raised from outside the
  * theme finds none of what the theme sets and draws in Material's own colours.
  */
 @Composable
-fun CertificatePromptHost(gate: CertificateTrustGate) {
+fun CertificatePromptHost(question: String?, trust: (Instant) -> Unit, decline: () -> Unit) {
     val s = nexiraStrings()
-    val pending by gate.pending.collectAsState()
 
     fun accept(unit: ChronoUnit, amount: Long, label: String) {
         ActionRing.record("SSL bypass accepted by user -- granted: $label")
-        gate.accept(Instant.now().plus(amount, unit))
+        trust(Instant.now().plus(amount, unit))
     }
 
     // Automation reaches the decision without the dialog: a scenario that cannot get
     // past an untrusted certificate cannot check anything behind it.
-    PuppetClick("certificate.trust.always", enabled = pending != null) {
+    PuppetClick("certificate.trust.always", enabled = question != null) {
         accept(ChronoUnit.DAYS, ALWAYS_DAYS, "always (100y)")
     }
-    PuppetClick("certificate.trust.dismiss", enabled = pending != null) { gate.dismiss() }
+    PuppetClick("certificate.trust.dismiss", enabled = question != null) { decline() }
 
-    val request = pending ?: return
+    val host = question ?: return
     // Material draws the dialog body, so the plane its words sit on is named by hand: the
     // dialog step of the ladder, which is what a modal is anywhere else in the app.
     val body = NxColor.depth(NxColor.floating)
     NxAlertDialog(
-        onDismissRequest = { gate.dismiss() },
+        onDismissRequest = decline,
         paneTitle        = s.text("sslWarningTitle"),
         title = { OnFill(body) { NxText(s.text("sslWarningTitle"), color = NxInk.main, fontWeight = FontWeight.Bold) } },
         text = {
             OnFill(body) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     NxText(s.text("sslWarningBody"), style = NxType.bodyMedium, color = NxInk.quiet)
-                    NxText(request.host, style = NxType.labelMedium, color = NxInk.main)
+                    NxText(host, style = NxType.labelMedium, color = NxInk.main)
                     NxText(s.text("sslWarningTrustPrompt"), style = NxType.bodySmall, color = NxInk.quiet)
                 }
             }
@@ -110,7 +109,7 @@ fun CertificatePromptHost(gate: CertificateTrustGate) {
         },
         dismissButton = {
             OnFill(body) {
-                TextButton(onClick = { gate.dismiss() }) {
+                TextButton(onClick = decline) {
                     NxText(s.text("sslWarningCancel"), color = NxInk.quiet)
                 }
             }

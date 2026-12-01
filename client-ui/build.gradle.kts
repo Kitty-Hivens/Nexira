@@ -171,6 +171,9 @@ kotlin {
                 implementation(project(":console-api"))
                 implementation(project(":sessions-api"))
                 implementation(project(":sessions"))
+                // The network's and the news' APIs, which the host answers.
+                implementation(project(":net-api"))
+                implementation(project(":news-api"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))
