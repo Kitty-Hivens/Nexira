@@ -2,6 +2,7 @@ package hivens.packaging
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.jvm.tasks.Jar
 import org.gradle.kotlin.dsl.named
@@ -147,6 +148,27 @@ class PackagingPlugin : Plugin<Project> {
             outputDir.convention(project.layout.buildDirectory.dir("customJpackageImage"))
         }
 
+        // The launcher as a set an update installs. Its runtime is the one the
+        // platform's own package ships: on macOS the copy inside the bundle, which
+        // jpackage signs and which is the one known to start there, elsewhere the
+        // jlink image itself, which the package takes unchanged.
+        val onMacHost = OperatingSystem.current().isMacOsX
+        val releaseSet = project.tasks.register<ReleaseSetTask>("releaseSet") {
+            group = "packaging"
+            description = "Lays out the launcher as an update's set: runtime, separate jars, launch options, the layer map."
+
+            runtimeImage.convention(
+                if (onMacHost) {
+                    ext.appName.flatMap { name -> customJpackageImage.flatMap { it.outputDir.dir("$name.app/Contents/runtime/Contents/Home") } }
+                } else {
+                    customRuntime.flatMap { it.outputDir }
+                },
+            )
+            launchArgs.convention(ext.setJvmArgs)
+            cdsDumpArgs.convention(cdsDump)
+            outputDir.convention(project.layout.buildDirectory.dir("releaseSet"))
+        }
+
         project.afterEvaluate {
             // packageReleaseUberJarForCurrentOS extends Jar, so flatMap
             // through its archiveFile gives us a Provider<RegularFile>
@@ -155,6 +177,16 @@ class PackagingPlugin : Plugin<Project> {
             val composeReleaseUberJar = project.tasks.named<Jar>("packageReleaseUberJarForCurrentOS")
             customJpackageImage.configure {
                 mainJar.convention(composeReleaseUberJar.flatMap { it.archiveFile })
+            }
+
+            // The jars the merged one is made of: the desktop target's own jar and
+            // its runtime classpath, resolved here so the provider carries the
+            // dependency on every project jar it names.
+            val artifacts = project.configurations.named(DESKTOP_RUNTIME_CLASSPATH).flatMap { it.incoming.artifacts.resolvedArtifacts }
+            releaseSet.configure {
+                appJar.convention(project.tasks.named<Jar>(DESKTOP_JAR).flatMap { it.archiveFile })
+                classpath.from(artifacts.map { all -> all.map { it.file } })
+                ownJars.from(artifacts.map { all -> all.filter { it.id.componentIdentifier is ProjectComponentIdentifier }.map { it.file } })
             }
         }
 
@@ -192,5 +224,10 @@ class PackagingPlugin : Plugin<Project> {
             javaHome.convention(resolvedJavaHome)
             outputDir.convention(project.layout.buildDirectory.dir("customDmg"))
         }
+    }
+
+    private companion object {
+        const val DESKTOP_RUNTIME_CLASSPATH = "desktopRuntimeClasspath"
+        const val DESKTOP_JAR = "desktopJar"
     }
 }

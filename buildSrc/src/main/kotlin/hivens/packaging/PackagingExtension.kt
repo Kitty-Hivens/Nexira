@@ -63,6 +63,13 @@ abstract class PackagingExtension @Inject constructor(objects: ObjectFactory) {
      */
     abstract val appImageJvmArgs: ListProperty<String>
 
+    /**
+     * JVM arguments a set an update installed is started with, written to its `launch.args`. `$SETDIR` stands for the
+     * set's files directory. Its module-system flags must be those of [jvmArgs], which the runtime's base class-data
+     * archive is dumped under, and `releaseSet` fails where they are not.
+     */
+    abstract val setJvmArgs: ListProperty<String>
+
     /** Icon for the Windows jpackage app image (`.ico`). */
     abstract val windowsIcon: RegularFileProperty
 

@@ -70,7 +70,7 @@ class SetStore(val root: Path) {
     /**
      * Makes the set [index] describes, from its signed bytes [indexBytes] and [signature], and returns it without
      * switching to it. Each layer the [current] set holds unchanged is taken from it, and every other is fetched by
-     * [fetch] into the file it is handed, which the fetcher fills with the layer's archive and may resume, then
+     * [fetch] into the file it is handed, which the fetcher fills with the layer's asset and may resume, then
      * unpacked and checked file by file. [onLayer] hears each layer as it is done.
      *
      * Throws where a layer cannot be had, leaving the running set untouched and the layers already made for the next
@@ -106,11 +106,11 @@ class SetStore(val root: Path) {
                 val archive = downloads.resolve("${layer.sha256}.layer")
                 fetch(layer, running, archive)
                 val sha = sha256Of(archive)
-                if (sha != layer.sha256) {
+                if (sha != layer.assetSha256) {
                     Files.deleteIfExists(archive)
-                    throw IOException("the archive of '${layer.id}' is $sha, the index says ${layer.sha256}")
+                    throw IOException("the asset of '${layer.id}' is $sha, the index says ${layer.assetSha256}")
                 }
-                Files.newInputStream(archive).use { LayerBlob.unpack(layer, it, files) }
+                LayerBlob.open(layer, archive).use { LayerBlob.unpack(layer, it, files) }
                 Files.deleteIfExists(archive)
                 onLayer(layer, false)
             }

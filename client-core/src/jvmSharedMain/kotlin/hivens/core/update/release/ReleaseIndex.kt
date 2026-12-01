@@ -37,12 +37,14 @@ data class ReleaseIndex(
 }
 
 /**
- * One layer of a release: the runtime, the libraries, the launcher's own code, the modules it ships. Published as the
- * asset [asset], an archive of [size] bytes whose SHA-256 is [sha256], unpacked into [files].
+ * One layer of a release: the runtime, the libraries, the launcher's own code, the modules it ships. Its archive is
+ * [size] bytes whose SHA-256 is [sha256], published as the asset [asset], packed where [packed] says so, and unpacked
+ * into [files].
  *
  * The archive is the contents of [files] one after another, in the order of their paths, and nothing else (see
  * [LayerBlob]). So a set that holds the layer holds its archive too, made again from its files whenever it is needed,
- * which is what a patch to the next release is applied to, and no copy of it is kept on disk.
+ * which is what a patch to the next release is applied to, and no copy of it is kept on disk. Its [sha256] is what the
+ * layer is: two releases whose layer has the same one have the same files, however each was published.
  */
 @Serializable
 data class Layer(
@@ -50,11 +52,38 @@ data class Layer(
     val id: String,
     /** The release asset holding the layer, by its name within the release. */
     val asset: String,
+    /** The size of the archive. */
     val size: Long,
+    /** The SHA-256 of the archive. */
     val sha256: String,
     /** Every file the layer unpacks to, by its path within the set. */
     val files: Map<String, LayerFile>,
-)
+    /** How [asset] is packed, where it is not the archive as it is. */
+    val packed: Packed? = null,
+) {
+    /** The size of [asset] as it is fetched. */
+    val assetSize: Long get() = packed?.size ?: size
+
+    /** The SHA-256 of [asset] as it is fetched. */
+    val assetSha256: String get() = packed?.sha256 ?: sha256
+}
+
+/**
+ * A layer's asset packed as [encoding], [size] bytes whose SHA-256 is [sha256]. Only `gzip` is read. A layer is packed
+ * where that saves enough to be worth it, which is the runtime: its class image is stored as it is and packs to a
+ * third, while jars are compressed already.
+ */
+@Serializable
+data class Packed(
+    val encoding: String,
+    val size: Long,
+    val sha256: String,
+) {
+    companion object {
+        /** gzip, RFC 1952, which every JVM and Android reads without a library. */
+        const val GZIP: String = "gzip"
+    }
+}
 
 /** One file a layer unpacks to: its size and SHA-256, which the unpacked file is checked against, and whether it is run. */
 @Serializable
@@ -96,6 +125,11 @@ fun ReleaseIndex.fault(): String? {
         assetFault(layer.asset)?.let { return it }
         digestFault(layer.sha256)?.let { return "the layer '${layer.id}': $it" }
         if (layer.size < 0) return "the layer '${layer.id}' has a negative size"
+        layer.packed?.let { packed ->
+            if (packed.encoding != Packed.GZIP) return "the layer '${layer.id}' is packed as '${packed.encoding}', which this launcher does not read"
+            digestFault(packed.sha256)?.let { return "the layer '${layer.id}': $it" }
+            if (packed.size < 0) return "the layer '${layer.id}' has a negative packed size"
+        }
         for ((path, file) in layer.files) {
             pathFault(path)?.let { return "the layer '${layer.id}': $it" }
             paths.put(path, layer.id)?.let { other -> return "'$path' is in both '$other' and '${layer.id}'" }
