@@ -167,8 +167,8 @@ class ThresholdOverlayRenderTest {
         assertTrue(shot.paintedIn(height * 55 / 100 until height * 75 / 100) > 0, "nothing is drawn beneath the line while the update comes in")
     }
 
-    /** The first row from the top with anything drawn on it: where the mark begins. */
-    private fun Shot.markTop(): Int = (0 until height).first { y -> (0 until width).any { x -> !close(image.colorAt(x, y), page) } }
+    /** The first row from the top with anything drawn in the middle band: where the mark begins, clear of a corner notice. */
+    private fun Shot.markTop(): Int = (0 until height).first { y -> (width / 3 until width * 2 / 3).any { x -> !close(image.colorAt(x, y), page) } }
 
     @Test
     fun `the mark stands in one place whatever is drawn beneath it`() {
