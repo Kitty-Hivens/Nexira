@@ -24,6 +24,10 @@ import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.test.Test
+import hivens.update.api.LinkQuality
+import hivens.update.api.LinkView
+import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateView
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -129,20 +133,41 @@ class ThresholdOverlayRenderTest {
         return out[0]!!.getOrThrow()
     }
 
-    private fun renderFailed(): java.awt.image.BufferedImage {
-        val tmp = Files.createTempDirectory("threshold-render-failed")
+    private fun renderFailed(): java.awt.image.BufferedImage =
+        renderStill("threshold-failed.png", BootOutcome.Failed(IllegalStateException("no definition found for a thing")))
+
+    /** The screen while it waits at start for a newer version coming in. */
+    private fun updateFrame(): java.awt.image.BufferedImage {
+        val out = arrayOfNulls<Result<java.awt.image.BufferedImage>>(1)
+        val coming = UpdateView(
+            running = "2.5.0",
+            phase = UpdatePhase.Fetching(48L * 1024 * 1024, 96L * 1024 * 1024),
+            target = "2.5.1",
+            link = LinkView(900_000, 850_000, LinkQuality.Good, drops = 0, etaSeconds = 59),
+        )
+        SwingUtilities.invokeAndWait { out[0] = runCatching { renderStill("threshold-update.png", null, MutableStateFlow(coming)) } }
+        return out[0]!!.getOrThrow()
+    }
+
+    private fun renderStill(
+        name: String,
+        outcome: BootOutcome?,
+        update: MutableStateFlow<UpdateView?> = MutableStateFlow(null),
+    ): java.awt.image.BufferedImage {
+        val tmp = Files.createTempDirectory("threshold-render-still")
         val scene = ImageComposeScene(FAIL_W, FAIL_H, density = Density(1f)) {
             // Drawn in the look the boot window opens in, nx's motion where nx answers it.
             CompositionLocalProvider(Motion.local provides nxMotionAnswers(reduceMotion = false)) {
                 Box(Modifier.fillMaxSize().background(backdrop)) {
                     ThresholdOverlay(
                         stageFlow = MutableStateFlow(BootStage.Modules),
-                        outcome   = BootOutcome.Failed(IllegalStateException("no definition found for a thing")),
+                        outcome   = outcome,
                         strings   = NexiraStrings.shipped("ru"),
                         logsDir   = tmp,
                         dark      = true,
                         onQuit    = {},
                         onDone    = {},
+                        update    = update,
                     )
                 }
             }
@@ -157,7 +182,7 @@ class ThresholdOverlayRenderTest {
             val png = scene.render(200L * 1_000_000L).encodeToData(EncodedImageFormat.PNG)
                 ?: error("PNG encode failed")
             Files.createDirectories(Path.of("build/render"))
-            Files.write(Path.of("build/render", "threshold-failed.png"), png.bytes)
+            Files.write(Path.of("build/render", name), png.bytes)
             return ImageIO.read(ByteArrayInputStream(png.bytes))
         } finally {
             scene.close()
@@ -204,6 +229,24 @@ class ThresholdOverlayRenderTest {
             }
         }
         assertTrue(painted > 0, "nothing is drawn where the error panel belongs")
+    }
+
+    @Test
+    fun `waiting at start for an update shows its download and a way to start now beneath the bar`() {
+        val img = updateFrame()
+        // Below the bar: the line it comes over, the hint and the button.
+        var painted = 0
+        for (y in FAIL_H * 70 / 100 until FAIL_H * 95 / 100) {
+            for (x in 0 until FAIL_W) {
+                if (!close(img.colorAt(x, y), FIELD_DARK)) painted++
+            }
+        }
+        assertTrue(painted > 0, "nothing is drawn beneath the bar while the update comes in")
+        // The bar shows the download, half of it, not the boot's stage.
+        val barCentreY = (FAIL_H * 0.62f).toInt()
+        var lit = 0
+        for (x in 0 until FAIL_W) if (close(img.colorAt(x, barCentreY), Color.White)) lit++
+        assertTrue(lit > 0, "the bar is empty while half the update is in")
     }
 
     private fun java.awt.image.BufferedImage.colorAt(x: Int, y: Int): Color = Color(getRGB(x, y))

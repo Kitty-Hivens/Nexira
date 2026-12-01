@@ -4,6 +4,7 @@ import hivens.core.api.HostApis
 import hivens.core.api.HttpClientProvider
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.api.interfaces.ReadingLanguage
+import hivens.core.data.LauncherUpdateMode
 import hivens.core.data.ReleaseChannel
 import hivens.core.net.TransferEngine
 import hivens.core.update.release.ReleaseKeys
@@ -132,7 +133,7 @@ internal class LauncherUpdate(
             locate = { feed.locate(host.running, host.platform, policy()) },
             network = host.network,
             stateFile = host.store.root.resolve(STATE_FILE),
-            fetchWithoutAsking = { settings.getSettings().launcherUpdatesInBackground },
+            fetchWithoutAsking = { settings.getSettings().launcherUpdates != LauncherUpdateMode.Ask },
         )
     }
 

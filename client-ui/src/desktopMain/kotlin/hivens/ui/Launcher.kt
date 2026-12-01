@@ -82,6 +82,10 @@ import hivens.ui.widgets.state.WidgetStateStore
 import hivens.update.DesktopIntegration
 import hivens.update.SetHandOff
 import hivens.update.module.UpdateHost
+import hivens.update.api.UpdateKeys
+import hivens.ui.update.StartupUpdate
+import hivens.widget.api.WidgetScope
+import kotlinx.coroutines.runBlocking
 import hivens.ui.update.LauncherUpdateHost
 import hivens.core.update.release.ReleasePlatform
 import hivens.launcher.di.DirectChannel
@@ -300,6 +304,8 @@ fun runLauncher(args: Array<String>) {
     // [graph] from the moment the boot built it, whether or not the boot then got as
     // far as ready, and is handed down from here, never registered globally.
     val bootOutcome = MutableStateFlow<BootOutcome?>(null)
+    // The update a launcher set to update at start waits for on the loading screen.
+    val startupUpdate = StartupUpdate()
     val graph = AtomicReference<LauncherGraph?>(null)
 
     // Process-lifetime teardown. Puppet and the services come up on the boot thread but
@@ -352,12 +358,14 @@ fun runLauncher(args: Array<String>) {
             // the language module reads its tables cold for it, so that is done here too, on this
             // thread, and the shell's first composition finds it made.
             val _ = runCatching { prepareLook(result.graph) }
+            // Up: the installed launcher that handed this start over, if one did, stops waiting. Before the wait for
+            // an update below, which can take longer than the installed launcher waits.
+            SetHandOff.reportUp()
+            awaitStartupUpdate(startupUpdate, result.graph)
             result
         }.onSuccess { result ->
             bootStage.value   = BootStage.Done
             bootOutcome.value = BootOutcome.Ready(result)
-            // Up: the installed launcher that handed this start over, if one did, stops waiting.
-            SetHandOff.reportUp()
             // Training run for the class archive: -Dnexira.trainAndExit=<ms> boots
             // to a rendered shell, waits for the first frames so the UI path's
             // classes are actually loaded, then exits CLEANLY. The clean exit is
@@ -382,13 +390,25 @@ fun runLauncher(args: Array<String>) {
         }
     }
 
-    runShellWithRecovery(pre, bootOutcome, bootStage)
+    runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate)
 
     // The recovery loop runs `application(exitProcessOnExit = false)`, so a
     // normal quit RETURNS here instead of the framework killing the JVM.
     // Exit explicitly: lingering non-daemon threads (tray, HTTP pools, AWT)
     // must not keep a quit launcher alive as a zombie process.
     exitProcess(0)
+}
+
+/**
+ * Waits on the loading screen for the update a launcher set to update at start finds coming, and starts the launcher
+ * again in it once it is made. Whatever goes wrong here costs the wait and nothing else.
+ */
+private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGraph) {
+    runCatching {
+        val mode = graph.get<ISettingsService>().getSettings().launcherUpdates
+        val outcome = runBlocking { startupUpdate.await(graph.get<WidgetScope>(), mode) }
+        if (outcome == StartupUpdate.Outcome.Restart) graph.get<WidgetScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
+    }.onFailure { LoggerFactory.getLogger("Main").warn("The update at start could not be waited for, the launcher starts as it is", it) }
 }
 
 /**
@@ -411,6 +431,7 @@ private fun runShellWithRecovery(
     pre: GuiBootstrap.PreBoot,
     bootOutcome: MutableStateFlow<BootOutcome?>,
     bootStage: MutableStateFlow<BootStage>,
+    startupUpdate: StartupUpdate,
 ) {
     val log = LoggerFactory.getLogger("ShellRecovery")
     var restarts = 0
@@ -466,7 +487,7 @@ private fun runShellWithRecovery(
                         // on a genuine recovery re-entry with boot done -- a first
                         // boot that finished before the window composed still
                         // plays it.
-                        ShellHost(pre, bootOutcome, bootStage, isRestart = isRestart)
+                        ShellHost(pre, bootOutcome, bootStage, startupUpdate, isRestart = isRestart)
                     }
                 }
             }

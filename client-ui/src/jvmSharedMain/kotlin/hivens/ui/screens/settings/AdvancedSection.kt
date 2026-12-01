@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import hivens.config.ExperimentalProtocolOverride
 import hivens.config.Protocol
 import hivens.core.data.AmberUpdatePolicy
+import hivens.core.data.LauncherUpdateMode
 import hivens.core.diag.ActionRing
 import hivens.launcher.platform.PlatformPaths
 import hivens.ui.i18n.nexiraStrings
@@ -103,10 +104,20 @@ internal fun AdvancedSection(
             form.preReleasesEnabled = it; save()
         }
 
-        NxToggle(s.text("settingsLauncherUpdatesInBackground"), form.launcherUpdatesInBackground, description = s.text("settingsLauncherUpdatesInBackgroundDesc"), icon = NxIcon.CloudDownload) {
-            form.launcherUpdatesInBackground = it; save()
+        PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
+            NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), form.launcherUpdates == LauncherUpdateMode.Ask) {
+                form.launcherUpdates = LauncherUpdateMode.Ask; save()
+            }
+            NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), form.launcherUpdates == LauncherUpdateMode.Background) {
+                form.launcherUpdates = LauncherUpdateMode.Background; save()
+            }
+            NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), form.launcherUpdates == LauncherUpdateMode.AtStart) {
+                form.launcherUpdates = LauncherUpdateMode.AtStart; save()
+            }
         }
-        PuppetToggle("settings.launcherUpdatesInBackground", form.launcherUpdatesInBackground) { form.launcherUpdatesInBackground = it; save() }
+        LauncherUpdateMode.entries.forEach { mode ->
+            PuppetClick("settings.launcherUpdates.${mode.name}") { form.launcherUpdates = mode; save() }
+        }
 
         NxToggle(s.text("settingsMandatoryUpdates"), form.mandatoryUpdates, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) {
             form.mandatoryUpdates = it; save()
