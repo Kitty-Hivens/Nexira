@@ -398,7 +398,7 @@ private fun BootWindow(
             .shadow(24.dp, shape, clip = false)
             .clip(shape)
             .background(NxColor.depth(1))
-            .border(1.dp, accent?.copy(alpha = 0.55f) ?: NxInk.line, shape)
+            .border(Dp.Hairline, NxInk.line.copy(alpha = 0.6f), shape)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial); onRaise() } },
     ) {
         Box(
