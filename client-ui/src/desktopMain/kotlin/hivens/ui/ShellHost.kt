@@ -36,7 +36,6 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.ThresholdOverlay
-import hivens.ui.threshold.ThresholdPalette
 import hivens.ui.update.StartupUpdate
 import hivens.widget.model.Document
 import hivens.widget.model.Frame
@@ -193,13 +192,11 @@ fun ApplicationScope.ShellHost(
             }
         }
         bootLook.Provide {
-            // Day or night for the boot screen, as the look answered it before the boot.
-            val bootDark = NxColor.dark
             // What shows where Skia has not drawn yet, until the shell's theme takes
-            // over (see AppShell): the boot screen's own background, not white.
+            // over (see AppShell): the boot screen's own page, not white.
+            val bootPage = NxColor.page
             LaunchedEffect(Unit) {
-                val field = (if (bootDark) ThresholdPalette.Dark else ThresholdPalette.Light).field
-                window.fillUnpainted(AwtColor(field.toArgb(), false))
+                window.fillUnpainted(AwtColor(bootPage.toArgb(), false))
             }
             Box(Modifier.fillMaxSize()) {
                 (outcome as? BootOutcome.Ready)?.let { ready ->
@@ -223,7 +220,6 @@ fun ApplicationScope.ShellHost(
                         outcome   = outcome,
                         strings   = thresholdStrings,
                         logsDir   = pre.core.initialPaths.logsDir,
-                        dark      = bootDark,
                         onQuit    = { exitApplication() },
                         onDone    = { thresholdDone = true },
                         onRecovery = {
