@@ -1,11 +1,12 @@
 package hivens.ui
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.PackScreens
 import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.widgets.shell.NewsChannels
-import hivens.ui.utils.ConsoleSettings
+import hivens.console.api.ConsoleSettings
 import hivens.widget.api.WindowState
 import hivens.widget.api.AppWindowKeys
 import hivens.accounts.AccountsHost
@@ -82,7 +83,6 @@ import hivens.ui.notifications.NotificationArchiveStore
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.notifications.NotifiedCoreProblems
 import hivens.ui.notifications.PersistedNotification
-import hivens.ui.notifications.SessionRegistry
 import hivens.ui.notifications.drivers.InstallDriver
 import hivens.ui.notifications.drivers.LaunchDriver
 import hivens.ui.notifications.drivers.PackUpdateDriver
@@ -637,7 +637,6 @@ fun Declarations.uiCore(
     // without knowing which screen published it; the view clears it on the way out.
     single { SelectionRegistry() }
     single { ContentIconStore() }
-    single { SessionRegistry(appScope = get()) }
     // One-slot handoff: the launch driver parks "needs a code", the accounts module answers.
     single { TwoFactorLaunchGate() }
     single {
@@ -649,7 +648,6 @@ fun Declarations.uiCore(
             notifications   = get(),
             indications     = get(),
             activities      = get(),
-            sessions        = get(),
             gameConsole     = get(),
             showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
             appScope        = get(),
@@ -748,7 +746,7 @@ internal fun reportedTo(problems: CoreProblems, keys: HostKeys? = null): Factory
 internal fun corePartOf(id: String): CorePart = CORE_PARTS[id] ?: CorePart.Other
 
 private val CORE_PARTS: Map<String, CorePart> = buildMap {
-    listOf(Sources.ConsoleVisible.id, Commands.SetConsoleVisible.id).forEach { put(it, CorePart.Console) }
+    listOf(ConsoleKeys.Visible.id, ConsoleKeys.SetVisible.id).forEach { put(it, CorePart.Console) }
 }
 
 /**
@@ -787,7 +785,7 @@ internal fun uiDataRegistry(
     // Every key here carries the sample the palette and the editor show a widget on
     // where no level of its kind is above: display data, never handed to a widget
     // drawn for use. How the launcher looks is the themes module's keys.
-    registerFactory(Sources.ConsoleVisible, sample = { false }) { app ->
+    registerFactory(ConsoleKeys.Visible, sample = { false }) { app ->
         val open = app.hostServices.get<CompositionWindows>().open
         val console = LauncherConfigs.ConsoleComposition
         flowSource(open.map { console in it }.stateIn(app.coroutineScope, SharingStarted.Eagerly, console in open.value))
@@ -795,7 +793,7 @@ internal fun uiDataRegistry(
     registerFactory(AppWindowKeys.Open, sample = { emptySet() }) { app -> flowSource(app.hostServices.get<CompositionWindows>().open) }
     // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
     // gallery draws one on a player that is idle and does nothing.
-    registerFactory(Sources.ConsoleSettings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
+    registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(Sources.GameConsole) { app -> flowSource(MutableStateFlow(app.hostServices.get<GameConsoleService>())) }
     registerFactory(Sources.News) { app ->
         val host = app.hostServices
@@ -808,7 +806,6 @@ internal fun uiDataRegistry(
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.UpdateDialog) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateDialogRequests>())) }
-    registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
     registerFactory(Sources.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
@@ -855,12 +852,12 @@ internal fun uiCommandRegistry(
     register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
     register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
     register(SystemKeys.CopyText, command(SystemActions::copyToClipboard))
-    registerFactory(Commands.SetConsoleVisible) { app ->
+    registerFactory(ConsoleKeys.SetVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
-    registerFactory(Commands.UpdateConsoleSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
+    registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
     registerFactory(Commands.PerformActivity) { app ->
         val activities = app.hostServices.get<ActivityCommands>()
         command { request: ActivityRequest -> activities.perform(request.activity, request.action) }

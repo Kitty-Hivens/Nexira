@@ -1,5 +1,7 @@
 package hivens.ui.utils
 
+import hivens.console.api.ConsoleSettings
+import hivens.console.api.HighlightRule
 import hivens.ui.bootstrap.RecoveryIo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

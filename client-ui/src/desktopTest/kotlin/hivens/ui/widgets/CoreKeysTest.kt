@@ -1,5 +1,6 @@
 package hivens.ui.widgets
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.testGraph
 import hivens.launcher.di.LauncherGraph
 import hivens.ui.levelServices
@@ -657,13 +658,13 @@ class CoreKeysTest {
     private val appWide: List<SourceKey<*>> = listOf(
         PackKeys.Library, PackKeys.Launches,
         PackKeys.Launch, PackKeys.Installs, PackKeys.Updates, PackKeys.Operations, PackKeys.ReattachPreviews,
-        Sources.ConsoleVisible, I18nKeys.Settings, I18nKeys.Language, I18nKeys.Languages, I18nKeys.Words,
+        ConsoleKeys.Visible, I18nKeys.Settings, I18nKeys.Language, I18nKeys.Languages, I18nKeys.Words,
     ) + accountSources + themeSources
 
     private val appCommands: List<CommandKey<*>> = listOf(
         PackKeys.LaunchPack, PackKeys.StopPack, PackKeys.InstallPack,
         PackKeys.DismissInstall, PackKeys.CancelInstall, PackKeys.UpdatePack, PackKeys.DeletePack, PackKeys.PreviewReattach,
-        PackKeys.ReattachPack, Commands.SetConsoleVisible, I18nKeys.UpdateSettings,
+        PackKeys.ReattachPack, ConsoleKeys.SetVisible, I18nKeys.UpdateSettings,
     ) + accountCommands + themeCommands
 
     /** Every key the packs module brings, by id. */
@@ -1081,7 +1082,7 @@ class CoreKeysTest {
         packIds.forEach { id -> assertNull(launcher.app.declarationOf(id), "$id is declared without the module") }
         assertNull(page.find(PackKeys.Library))
         assertNull(page.findCommand(PackKeys.LaunchPack))
-        assertNotNull(page.find(Sources.ConsoleVisible), "the host's own keys are there all the same")
+        assertNotNull(page.find(ConsoleKeys.Visible), "the host's own keys are there all the same")
         assertNotNull(page.find(AccountKeys.Session), "and the accounts module's, which it names")
         assertTrue(launcher.center.groups.value.isEmpty(), "a module left out is not a part that failed: ${launcher.center.groups.value}")
     }
@@ -1137,7 +1138,7 @@ class CoreKeysTest {
         assertNull(page.findCommand(CatalogueKeys.SetQuery))
         assertNull(page.findCommand(CatalogueKeys.ShowProject))
         assertNotNull(page.find(PackKeys.Library), "the modules it names are there all the same")
-        assertNotNull(page.find(Sources.ConsoleVisible), "and the host's own keys")
+        assertNotNull(page.find(ConsoleKeys.Visible), "and the host's own keys")
         assertTrue(launcher.center.groups.value.isEmpty(), "a module left out is not a part that failed: ${launcher.center.groups.value}")
     }
 
@@ -1369,14 +1370,14 @@ class CoreKeysTest {
     fun `the console source follows the window of the console, and the command opens and closes it`() {
         val launcher = Launcher()
         val console = LauncherConfigs.ConsoleComposition
-        assertFalse(launcher.source(launcher.app, Sources.ConsoleVisible))
-        launcher.fire(launcher.app, Commands.SetConsoleVisible, true)
+        assertFalse(launcher.source(launcher.app, ConsoleKeys.Visible))
+        launcher.fire(launcher.app, ConsoleKeys.SetVisible, true)
         assertEquals(setOf(console), launcher.windows.open.value)
-        assertTrue(launcher.source(launcher.app, Sources.ConsoleVisible))
+        assertTrue(launcher.source(launcher.app, ConsoleKeys.Visible))
         launcher.windows.close(console)
-        assertFalse(launcher.source(launcher.app, Sources.ConsoleVisible))
-        launcher.fire(launcher.app, Commands.SetConsoleVisible, true)
-        launcher.fire(launcher.app, Commands.SetConsoleVisible, false)
+        assertFalse(launcher.source(launcher.app, ConsoleKeys.Visible))
+        launcher.fire(launcher.app, ConsoleKeys.SetVisible, true)
+        launcher.fire(launcher.app, ConsoleKeys.SetVisible, false)
         assertEquals(emptySet(), launcher.windows.open.value)
     }
 
@@ -1387,7 +1388,7 @@ class CoreKeysTest {
         assertEquals(emptySet(), launcher.source(launcher.app, AppWindowKeys.Open))
         launcher.fire(launcher.app, AppWindowKeys.Show, console)
         assertEquals(setOf(console), launcher.source(launcher.app, AppWindowKeys.Open))
-        assertTrue(launcher.source(launcher.app, Sources.ConsoleVisible), "the console's own key reads the same window")
+        assertTrue(launcher.source(launcher.app, ConsoleKeys.Visible), "the console's own key reads the same window")
         launcher.fire(launcher.app, AppWindowKeys.Show, CompositionName("nowhere"))
         assertEquals(setOf(console), launcher.source(launcher.app, AppWindowKeys.Open), "a composition the document lacks opens nothing")
         launcher.fire(launcher.app, AppWindowKeys.Close, console)
@@ -1420,7 +1421,7 @@ class CoreKeysTest {
                             launch = rememberScopedCommand(PackKeys.LaunchPack)
                             // The plain app read, which a command a factory makes answers too.
                             stop = rememberCommand(PackKeys.StopPack)
-                            val setConsole = rememberCommand(Commands.SetConsoleVisible)
+                            val setConsole = rememberCommand(ConsoleKeys.SetVisible)
                             show = { setConsole(true) }
                         }
                     }

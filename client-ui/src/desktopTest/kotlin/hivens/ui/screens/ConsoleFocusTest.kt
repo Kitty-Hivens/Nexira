@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Density
 import hivens.launcher.platform.PlatformPaths
 import hivens.themes.Themes
 import hivens.ui.theme.NxThemed
-import hivens.ui.utils.ConsoleSettings
+import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogEntry
 import hivens.ui.utils.LogType

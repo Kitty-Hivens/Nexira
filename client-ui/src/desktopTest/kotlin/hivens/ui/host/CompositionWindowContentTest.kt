@@ -1,5 +1,6 @@
 package hivens.ui.host
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.testGraph
 import hivens.ui.levelServices
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,7 +83,7 @@ class CompositionWindowContentTest {
         // What the console reads, answered the way the host answers it.
         single {
             WidgetDataRegistry().apply {
-                register(Sources.ConsoleSettings, flowSource(get<ConsoleSettingsStore>().settings))
+                register(ConsoleKeys.Settings, flowSource(get<ConsoleSettingsStore>().settings))
                 register(Sources.GameConsole, flowSource(MutableStateFlow(console)))
             }
         }

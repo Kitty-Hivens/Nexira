@@ -1,5 +1,6 @@
 package hivens.ui.widgets.shell
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -135,8 +136,8 @@ fun NavEntry(instance: WidgetInstance) {
             onClick      = { section(LauncherScreens.About) },
         )
         NavTarget.Console -> {
-            val visible = rememberScopedSource(Sources.ConsoleVisible).valueOrNull() ?: return
-            val setVisible = rememberScopedCommand(Commands.SetConsoleVisible) ?: return
+            val visible = rememberScopedSource(ConsoleKeys.Visible).valueOrNull() ?: return
+            val setVisible = rememberScopedCommand(ConsoleKeys.SetVisible) ?: return
             NavSlot(
                 icon    = NxIcon.Build,
                 active  = visible,

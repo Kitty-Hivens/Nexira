@@ -19,6 +19,7 @@ import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowState
 import coil3.disk.directory
 import hivens.config.Branding
+import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.data.ModuleId
 import java.nio.file.Path
@@ -202,7 +203,7 @@ private fun FrameWindowScope.ShellContent(
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.
     remember(appLevel) { appLevel.retryFailed() }
-    val sessions: hivens.ui.notifications.SessionRegistry = hostService()
+    val packRepository: IPackRepository = hostService()
     // Shared process-lifetime scope (createdAtStart in appModule; canceled
     // by AppCoroutineScopeHook on JVM shutdown). Same instance backs
     // LauncherController.appScope and any other fire-and-forget work.
@@ -356,13 +357,12 @@ private fun FrameWindowScope.ShellContent(
         PostLaunchGate(runningAtMount = (controller.state.value as? LaunchState.GameRunning)?.handle)
     }
 
-    // What the tray tooltip names: the session that is actually running. The
-    // registration lands from the launch driver, so the effect keys on it too and
-    // the name settles a moment after the state.
-    val activeSessions by sessions.active.collectAsState()
+    // What the tray tooltip and the quit question name: the pack whose game the controller runs.
+    val runningPackId by controller.runningPackInstanceId.collectAsState()
+    val installedPacks by packRepository.observe().collectAsState()
+    val runningName = runningPackId?.let { id -> installedPacks.firstOrNull { it.id == id }?.displayName }
 
-    LaunchedEffect(launchState, activeSessions) {
-        val runningName = activeSessions.values.firstOrNull()?.packDisplayName
+    LaunchedEffect(launchState, runningName) {
         when (launchState) {
             is LaunchState.GameRunning, is LaunchState.Stopping -> tray.setGameStatus(true, runningName)
             is LaunchState.Error -> {
@@ -790,7 +790,7 @@ private fun FrameWindowScope.ShellContent(
                 // launcher open.
                 QuitWithGameHost(
                     gate = quitGate,
-                    packName = activeSessions.values.firstOrNull()?.packDisplayName,
+                    packName = runningName,
                     onLeaveRunning = {
                         applicationScope.launch {
                             controller.settleSessionForQuit()

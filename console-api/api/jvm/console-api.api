@@ -1,0 +1,142 @@
+public final class hivens/console/api/ConsoleApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/console/api/ConsoleApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/console/api/ConsoleKeys {
+	public static final field INSTANCE Lhivens/console/api/ConsoleKeys;
+	public static final field SETTINGS_ID Ljava/lang/String;
+	public static final field SET_VISIBLE_ID Ljava/lang/String;
+	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
+	public static final field VISIBLE_ID Ljava/lang/String;
+	public final fun getSetVisible ()Lhivens/widget/model/CommandKey;
+	public final fun getSettings ()Lhivens/widget/model/SourceKey;
+	public final fun getUpdateSettings ()Lhivens/widget/model/CommandKey;
+	public final fun getVisible ()Lhivens/widget/model/SourceKey;
+}
+
+public final class hivens/console/api/ConsoleSettings {
+	public static final field Companion Lhivens/console/api/ConsoleSettings$Companion;
+	public static final field MAX_FONT_SIZE I
+	public static final field MAX_IN_MEMORY_LINES I
+	public static final field MIN_FONT_SIZE I
+	public static final field MIN_IN_MEMORY_LINES I
+	public fun <init> ()V
+	public fun <init> (IZZZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (IZZZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun coerced ()Lhivens/console/api/ConsoleSettings;
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (IZZZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lhivens/console/api/ConsoleSettings;
+	public static synthetic fun copy$default (Lhivens/console/api/ConsoleSettings;IZZZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lhivens/console/api/ConsoleSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCustomArt ()Ljava/util/List;
+	public final fun getErrorColor ()Ljava/lang/String;
+	public final fun getFilterRules ()Ljava/util/List;
+	public final fun getFontSize ()I
+	public final fun getHighlightRules ()Ljava/util/List;
+	public final fun getInfoColor ()Ljava/lang/String;
+	public final fun getMaxInMemoryLines ()I
+	public final fun getShowGutterStrip ()Z
+	public final fun getShowTimestamps ()Z
+	public final fun getWarnColor ()Ljava/lang/String;
+	public final fun getWrapText ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class hivens/console/api/ConsoleSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lhivens/console/api/ConsoleSettings$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/console/api/ConsoleSettings;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/console/api/ConsoleSettings;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/ConsoleSettings$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/FilterRule {
+	public static final field Companion Lhivens/console/api/FilterRule$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;ZZ)Lhivens/console/api/FilterRule;
+	public static synthetic fun copy$default (Lhivens/console/api/FilterRule;Ljava/lang/String;ZZILjava/lang/Object;)Lhivens/console/api/FilterRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getPattern ()Ljava/lang/String;
+	public final fun getRegex ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class hivens/console/api/FilterRule$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lhivens/console/api/FilterRule$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/console/api/FilterRule;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/console/api/FilterRule;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/FilterRule$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/HighlightRule {
+	public static final field Companion Lhivens/console/api/HighlightRule$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;ZZ)Lhivens/console/api/HighlightRule;
+	public static synthetic fun copy$default (Lhivens/console/api/HighlightRule;Ljava/lang/String;ZLjava/lang/String;ZZILjava/lang/Object;)Lhivens/console/api/HighlightRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Z
+	public final fun getColorHex ()Ljava/lang/String;
+	public final fun getEnabled ()Z
+	public final fun getPattern ()Ljava/lang/String;
+	public final fun getRegex ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class hivens/console/api/HighlightRule$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lhivens/console/api/HighlightRule$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/console/api/HighlightRule;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/console/api/HighlightRule;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/HighlightRule$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

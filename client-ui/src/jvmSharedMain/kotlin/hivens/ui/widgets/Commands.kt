@@ -1,6 +1,5 @@
 package hivens.ui.widgets
 
-import hivens.ui.utils.ConsoleSettings
 import hivens.core.activity.ActivityAction
 import hivens.core.activity.Activity
 import hivens.ui.notifications.PersistedNotification
@@ -36,9 +35,6 @@ object Commands {
     /** Does what an entry of the activity feed offers: cancels it, retries it, dismisses it. */
     val PerformActivity = CommandKey<ActivityRequest>("activity.perform")
 
-    /** Makes this how the console draws, on every surface that shows it. */
-    val UpdateConsoleSettings = CommandKey<ConsoleSettings>("console.settings.update")
-
     /** Opens the folder of the pack whose instance folder is named this, in the system's file manager. */
     val OpenPackFolder = CommandKey<String>("pack.folder.open")
 
@@ -55,9 +51,6 @@ object Commands {
 
     /** Changes the wallpaper settings by one change applied to what they are when it lands. */
     val UpdateBackground = CommandKey<BackgroundSettings.() -> BackgroundSettings>("background.update")
-
-    /** Puts the console on screen or takes it off. Paired with [Sources.ConsoleVisible]. */
-    val SetConsoleVisible = CommandKey<Boolean>("console.visible.set")
 }
 
 /** What [Commands.PerformActivity] is asked: the [action] an [activity] offers. */

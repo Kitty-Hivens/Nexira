@@ -107,7 +107,7 @@ import hivens.ui.screens.console.rememberLogCanvasState
 import hivens.ui.theme.Motion
 import hivens.ui.theme.Status
 import hivens.ui.theme.nexiraBrailleFamily
-import hivens.ui.utils.ConsoleSettings
+import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.holdFocusOnPress
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogEntry

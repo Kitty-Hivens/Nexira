@@ -47,6 +47,8 @@ import hivens.update.module.UpdateModule
 import hivens.boot.screen.BootScreenModule
 import hivens.system.api.SystemApi
 import hivens.system.info.SystemInfoModule
+import hivens.console.api.ConsoleApi
+import hivens.sessions.SessionsModule
 
 /**
  * The modules compiled into this build. Carrying one is not using it: the host brings
@@ -66,7 +68,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
-        UpdateModule, BootScreenModule, SystemInfoModule,
+        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule,
     )
 
 /**
@@ -100,6 +102,7 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 /** The domain APIs the host answers. */
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(ConsoleApi.ID, ConsoleApi.VERSION, ConsoleApi::class.java.name.substringBeforeLast('.')),
 )
 
 /** The host in the graph: what it offers under its own APIs and the domain APIs it answers are there for whatever requires them. */

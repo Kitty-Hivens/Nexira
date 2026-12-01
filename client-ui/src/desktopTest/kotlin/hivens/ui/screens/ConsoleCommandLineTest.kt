@@ -10,7 +10,7 @@ import hivens.ui.TypingScene
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
 import hivens.ui.theme.NxThemed
-import hivens.ui.utils.ConsoleSettings
+import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files

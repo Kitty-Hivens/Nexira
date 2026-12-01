@@ -1,5 +1,6 @@
 package hivens.ui.screens.settings
 
+import hivens.console.api.ConsoleKeys
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
 import hivens.ui.widgets.Commands
@@ -41,10 +42,10 @@ import hivens.ui.nx.NxToggle
 import hivens.ui.surface.NxCard
 import hivens.ui.icons.NxIcon
 import hivens.ui.theme.nexiraBrailleFamily
-import hivens.ui.utils.ConsoleSettings
+import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.ConsoleSettingsStore
-import hivens.ui.utils.FilterRule
-import hivens.ui.utils.HighlightRule
+import hivens.console.api.FilterRule
+import hivens.console.api.HighlightRule
 import kotlin.math.roundToInt
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -63,8 +64,8 @@ import hivens.ui.theme.Status
 @Composable
 internal fun ConsoleSection() {
     val s = nexiraStrings()
-    val settings by rememberSource(Sources.ConsoleSettings)
-    val store = rememberCommand(Commands.UpdateConsoleSettings)
+    val settings by rememberSource(ConsoleKeys.Settings)
+    val store = rememberCommand(ConsoleKeys.UpdateSettings)
     var artDraft by rememberSaveable { mutableStateOf("") }
     fun update(next: ConsoleSettings) = store(next)
 

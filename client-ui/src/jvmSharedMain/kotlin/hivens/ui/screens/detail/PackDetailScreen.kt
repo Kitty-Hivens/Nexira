@@ -1,5 +1,6 @@
 package hivens.ui.screens.detail
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.screens.packScreens
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
@@ -342,8 +343,8 @@ internal fun rememberSettingsPanel(packId: String, entryOpen: Boolean, entrySect
 @Composable
 private fun PackLogsTab(packId: String, instanceDir: Path) {
     val gameConsole = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
-    val consoleSettings by rememberSource(Sources.ConsoleSettings)
-    val updateConsoleSettings = rememberCommand(Commands.UpdateConsoleSettings)
+    val consoleSettings by rememberSource(ConsoleKeys.Settings)
+    val updateConsoleSettings = rememberCommand(ConsoleKeys.UpdateSettings)
 
     // Re-list when a session starts: a new captured file appears and the
     // instance's latest.log gets rewritten. Keyed on the monotonic

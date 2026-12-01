@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.console.api.ConsoleKeys
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
 import androidx.compose.runtime.Composable
@@ -198,8 +199,8 @@ fun BuildScreenWidget() {
 @Widget(id = "screen.console", enter = "none", removable = false)
 @Composable
 fun ConsoleScreenWidget() {
-    val settings by rememberSource(Sources.ConsoleSettings)
-    val update = rememberCommand(Commands.UpdateConsoleSettings)
+    val settings by rememberSource(ConsoleKeys.Settings)
+    val update = rememberCommand(ConsoleKeys.UpdateSettings)
     val console = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
     ConsoleContent(settings = settings, onSettingsChange = update, gameConsole = console)
 }

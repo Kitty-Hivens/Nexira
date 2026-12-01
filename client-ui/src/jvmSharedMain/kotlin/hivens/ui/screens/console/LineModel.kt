@@ -4,8 +4,8 @@ import hivens.ui.screens.ERROR_MARKERS
 import hivens.ui.screens.MAX_SEARCH_MATCHES
 import hivens.ui.screens.SpanRole
 import hivens.ui.screens.findAllSubstring
-import hivens.ui.utils.FilterRule
-import hivens.ui.utils.HighlightRule
+import hivens.console.api.FilterRule
+import hivens.console.api.HighlightRule
 import hivens.ui.utils.LogEntry
 import hivens.ui.utils.LogType
 

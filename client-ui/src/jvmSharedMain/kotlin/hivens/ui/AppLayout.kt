@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.console.api.ConsoleKeys
 import hivens.ui.host.hostService
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -209,8 +210,8 @@ fun AppSidebar(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier.width(64.dp).fillMaxHeight(),
 ) {
-    val consoleVisible = rememberScopedSource(Sources.ConsoleVisible).valueOrNull() == true
-    val setConsoleVisible = rememberScopedCommand(Commands.SetConsoleVisible)
+    val consoleVisible = rememberScopedSource(ConsoleKeys.Visible).valueOrNull() == true
+    val setConsoleVisible = rememberScopedCommand(ConsoleKeys.SetVisible)
 
     // Puppet: sidebar navigation.
     PuppetClick("nav.home")     { onSection(LauncherScreens.Home) }

@@ -167,6 +167,10 @@ kotlin {
                 // The system's API, which the host answers in part, and the machine's facts as a module.
                 implementation(project(":system-api"))
                 implementation(project(":system-info"))
+                // The console's API, which the host answers, and the running games as a module over the packs.
+                implementation(project(":console-api"))
+                implementation(project(":sessions-api"))
+                implementation(project(":sessions"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

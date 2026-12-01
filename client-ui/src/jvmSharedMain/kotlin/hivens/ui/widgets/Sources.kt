@@ -7,9 +7,7 @@ import hivens.launcher.network.CertificateTrustGate
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.widgets.shell.NewsChannels
 import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.ConsoleSettings
 import hivens.ui.activity.Selection
-import hivens.ui.notifications.SessionRegistry
 import hivens.core.activity.Activity
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.background.WallpaperIntake
@@ -60,11 +58,11 @@ object Sources {
     /** What the view shown has selected, which the activity surface shows while there is one. */
     val Selection = SourceKey<Selection?>("activity.selection")
 
-    /** How the console draws what the game prints, one choice for every surface that shows it. */
-    val ConsoleSettings = SourceKey<ConsoleSettings>("console.settings")
-
-    /** The game's console: what the game running prints, and the sessions it captured. Answered where a game runs. */
-    val GameConsole = SourceKey<GameConsoleService>("console.game")
+    /**
+     * The game's console: what the game running prints, and the sessions it captured, for the launcher's own console
+     * surfaces. Whether it is on screen and how it draws are the console API's, in `hivens.console.api.ConsoleKeys`.
+     */
+    internal val GameConsole = SourceKey<GameConsoleService>("console.game")
 
     /** The news channels the launcher can show, the right rail's among them. */
     val News = SourceKey<NewsChannels>("news.channels")
@@ -84,8 +82,6 @@ object Sources {
     /** What the profile and the wardrobe are made from, for them alone. */
     internal val ProfileScreens = SourceKey<ProfileScreens>("profile.screens")
 
-    /** The games running now, by the pack's instance id, each with its uptime and what stops it or shows its console. */
-    val Sessions = SourceKey<Map<String, SessionRegistry.ActiveSession>>("sessions.active")
     // "Do not disturb" live state -- the notification-history widget reflects it
     // on its mute toggle; NotificationStack reads the same flow to gate popups.
     val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")
@@ -106,7 +102,4 @@ object Sources {
     /** The module list, for what draws and adjusts the screen effects the modules brought. */
     internal val ScreenEffects = SourceKey<WidgetModules>("modules.effects")
 
-
-    /** Whether the console is asked to be on screen. Changed through [Commands.SetConsoleVisible]. */
-    val ConsoleVisible = SourceKey<Boolean>("console.visible")
 }

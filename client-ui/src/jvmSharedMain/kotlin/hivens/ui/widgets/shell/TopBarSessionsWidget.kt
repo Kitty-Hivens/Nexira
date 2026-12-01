@@ -1,7 +1,11 @@
 package hivens.ui.widgets.shell
 
+import hivens.console.api.ConsoleKeys
+import hivens.packs.api.PackKeys
+import hivens.sessions.api.SessionKeys
+import hivens.sessions.api.SessionView
+import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
-import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -16,8 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,19 +34,21 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.notifications.SessionRegistry.ActiveSession
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
 import hivens.widget.api.LocalArranging
 import hivens.widget.model.Widget
+import kotlinx.coroutines.delay
 import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The games that are running, one compact entry each, for the title bar: the pack,
  * how long it has been up, and the two things a running game is asked for, its
- * console and a stop.
+ * console and a stop. Read from the sessions module, stopped through the packs
+ * module and shown in the console the host answers.
  *
  * Nothing at all while no game runs, so a bar that carries it looks no different
  * the rest of the time. While arranging it shows its title instead, or it would
@@ -51,7 +57,9 @@ import java.time.Duration
 @Widget(id = "appshell.topbar.sessions", displayName = "widget.appshell.topbar.sessions")
 @Composable
 fun TopBarSessionsWidget() {
-    val active by rememberSource(Sources.Sessions)
+    val active by rememberSource(SessionKeys.Active)
+    val stop = rememberCommand(PackKeys.StopPack)
+    val setConsoleVisible = rememberCommand(ConsoleKeys.SetVisible)
     val s = nexiraStrings()
     if (active.isEmpty()) {
         if (LocalArranging.current) {
@@ -65,25 +73,32 @@ fun TopBarSessionsWidget() {
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        active.values.forEach { SessionEntry(it) }
+        active.values.forEach { session ->
+            SessionEntry(session, showConsole = { setConsoleVisible(true) }, stop = { stop(session.packId) })
+        }
     }
 }
 
 @Composable
-private fun SessionEntry(session: ActiveSession) {
-    val uptime by session.uptime.collectAsState()
+private fun SessionEntry(session: SessionView, showConsole: () -> Unit, stop: () -> Unit) {
+    val uptime by produceState(uptimeOf(session), session.startedAtEpochMillis) {
+        while (true) {
+            value = uptimeOf(session)
+            delay(1.seconds)
+        }
+    }
     val s = nexiraStrings()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(NxShapes.control)
-            .clickable { session.showConsole() }
+            .clickable(onClick = showConsole)
             .padding(start = 8.dp, end = 2.dp),
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(NxColor.status(Status.Success)))
         Spacer(Modifier.width(6.dp))
         NxText(
-            text = session.packDisplayName,
+            text = session.name,
             style = NxType.labelMedium,
             fontWeight = FontWeight.Medium,
             color = NxInk.main,
@@ -98,8 +113,8 @@ private fun SessionEntry(session: ActiveSession) {
             color = NxInk.quiet,
         )
         Spacer(Modifier.width(2.dp))
-        BarAction(NxIcon.MenuOpen, s.text("notifActionShowConsole"), NxInk.quiet, session.showConsole)
-        BarAction(NxIcon.Stop, s.text("notifActionStop"), NxColor.status(Status.Error), session.abort)
+        BarAction(NxIcon.MenuOpen, s.text("notifActionShowConsole"), NxInk.quiet, showConsole)
+        BarAction(NxIcon.Stop, s.text("notifActionStop"), NxColor.status(Status.Error), stop)
     }
 }
 
@@ -116,6 +131,10 @@ private fun BarAction(icon: IconKey, label: String, tint: Color, onClick: () -> 
 
 /** A pack name past this gives way to an ellipsis, so two sessions do not push the bar's other lanes off. */
 private val NAME_MAX: Dp = 160.dp
+
+/** How long [session] has been up now, never less than nothing on a clock set back. */
+private fun uptimeOf(session: SessionView): Duration =
+    Duration.ofMillis((System.currentTimeMillis() - session.startedAtEpochMillis).coerceAtLeast(0))
 
 internal fun formatUptime(d: Duration): String {
     val totalSeconds = d.seconds

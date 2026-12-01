@@ -22,7 +22,6 @@ import hivens.ui.notifications.Kind
 import hivens.ui.notifications.LaunchTarget
 import hivens.ui.notifications.NotifAction
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.SessionRegistry
 import hivens.ui.notifications.Severity
 import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.CancellationException
@@ -50,7 +49,6 @@ class LaunchDriver(
     // only place that knows which pack a LaunchState belongs to, so launch
     // and game entries are reported from here rather than from ActivityDriver.
     private val activities: ActivityRegistry,
-    private val sessions: SessionRegistry,
     private val gameConsole: GameConsoleService,
     /** Puts the console on screen. */
     private val showConsole: () -> Unit,
@@ -139,8 +137,7 @@ class LaunchDriver(
                 // evicted by age, and the surface only offers Dismiss once a phase
                 // is terminal, so nothing could ever remove it.
                 activities.dismiss(launchKey(target))
-                // The indication and the session go too, the same three the failure
-                // arm clears. A new launch is only accepted once the previous one has
+                // The indication goes too, as the failure arm clears it. A new launch is only accepted once the previous one has
                 // ended, so a cancelled observer's launch is over even when the
                 // observer never saw it end (the state is conflated). Left behind,
                 // its pack kept showing Exit, and that Exit stopped whichever game
@@ -150,13 +147,11 @@ class LaunchDriver(
                 val current = observerJobs[target.id]
                 if (current == null || current === self) {
                     indications.setLaunchIndication(target.id, null)
-                    sessions.unregister(target.id)
                 }
                 throw e
             } catch (e: Exception) {
                 log.warn("LaunchDriver observation aborted for ${target.id}", e)
                 indications.setLaunchIndication(target.id, null)
-                sessions.unregister(target.id)
                 // The observer died, not the work. Whatever the registry is
                 // narrating for this target is no longer being updated, so
                 // drop it rather than leave a frozen measure on screen.
@@ -262,13 +257,6 @@ class LaunchDriver(
         // and it already has its places -- the pack hero's control, the session
         // list, the console. The activity surface narrates work in progress.
         activities.dismiss(launchKey(target))
-        sessions.register(
-            packInstanceId  = target.id,
-            packDisplayName = target.displayName,
-            packIconUrl     = target.iconUrl,
-            abort           = { controller.abort(target.id) },
-            showConsole     = showConsole,
-        )
         // Wire command-input -> process stdin while the game is alive.
         // The console UI surfaces an input row once canSendCommands is
         // true; each Enter routes here, writes utf-8 + newline, flushes.
@@ -319,7 +307,6 @@ class LaunchDriver(
         }
         indications.setLaunchIndication(target.id, LaunchIndication.Failed)
         reportActivity(target, ActivityKind.Launch, ActivityPhase.Failed(humanReason(reason, stringsProvider())))
-        sessions.unregister(target.id)
         gameConsole.detachCommandSink()
         notifications.push(
             sourceKey = target.sourceKey,
@@ -374,7 +361,6 @@ class LaunchDriver(
         // so the user can scroll back through the run.
         indications.setLaunchIndication(target.id, null)
         activities.dismiss(launchKey(target))
-        sessions.unregister(target.id)
         gameConsole.detachCommandSink()
         notifications.push(
             sourceKey = target.sourceKey,
