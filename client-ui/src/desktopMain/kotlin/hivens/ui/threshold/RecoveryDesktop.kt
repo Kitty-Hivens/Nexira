@@ -72,7 +72,7 @@ import kotlin.math.roundToInt
  * Where the mark's top sits, as a share of the window's height. Fixed, and the column hangs from it, so the mark, the
  * name and the line stay where they are whatever is drawn beneath them: the download of an update, a failure.
  */
-internal const val HEAD_TOP = 0.30f
+internal const val HEAD_TOP = 0.38f
 
 /** The launcher's mark, tinted in the ink so the line art reads on a dark page as on a light one, and its name. */
 @Composable
