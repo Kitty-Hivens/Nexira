@@ -22,6 +22,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import hivens.boot.screen.BootScreenModule
 import kotlin.test.assertEquals
 
 /**
@@ -97,5 +98,7 @@ class BootLanguageTest {
         assertEquals(after.strings(NexiraStrings.NAMESPACE).text("navBack"), before.strings(NexiraStrings.NAMESPACE).text("navBack"))
         assertEquals("Темы", before.strings(ThemesModule.id).text(ThemesModule.name))
         assertEquals("Темы", after.strings(ThemesModule.id).text(ThemesModule.name))
+        // The boot screen speaks only before the boot, so its words have to be there then.
+        assertEquals("Запустить сейчас", before.strings(BootScreenModule.ID).text("boot.screen.startNow"))
     }
 }

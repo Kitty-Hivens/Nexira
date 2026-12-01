@@ -44,6 +44,7 @@ import hivens.widget.model.ModuleNode
 import hivens.pages.PagesModule
 import hivens.ui.screens.LauncherScreensModule
 import hivens.update.module.UpdateModule
+import hivens.boot.screen.BootScreenModule
 
 /**
  * The modules compiled into this build. Carrying one is not using it: the host brings
@@ -63,7 +64,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
-        UpdateModule,
+        UpdateModule, BootScreenModule,
     )
 
 /**

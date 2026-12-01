@@ -161,6 +161,9 @@ kotlin {
                 // The launcher's own update, the same way: its API for the widgets that draw it.
                 implementation(project(":update-api"))
                 implementation(project(":update"))
+                // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
+                implementation(project(":boot-api"))
+                implementation(project(":boot-screen"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

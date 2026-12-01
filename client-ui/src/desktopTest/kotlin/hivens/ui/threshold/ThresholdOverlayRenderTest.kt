@@ -16,6 +16,7 @@ import hivens.look.motion.nx.nxMotionAnswers
 import hivens.themes.Themes
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.testGraph
+import hivens.boot.screen.LauncherBootScreen
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxThemed
 import hivens.update.api.LinkQuality
@@ -93,6 +94,7 @@ class ThresholdOverlayRenderTest {
                             onQuit    = {},
                             onDone    = {},
                             update    = MutableStateFlow(update),
+                            screen    = LauncherBootScreen,
                         )
                     }
                 }

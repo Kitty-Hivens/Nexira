@@ -36,6 +36,9 @@ import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.ThresholdOverlay
 import hivens.ui.update.StartupUpdate
+import hivens.boot.api.BootKeys
+import hivens.i18n.api.LocalTranslator
+import androidx.compose.runtime.CompositionLocalProvider
 import hivens.widget.model.Document
 import hivens.widget.model.Frame
 import hivens.window.SavedWindow
@@ -153,6 +156,8 @@ fun ApplicationScope.ShellHost(
     // The look the boot window opens in, the person's choice as the look manager answered it before
     // the boot. The shell's own look takes its place inside once it mounts.
     val bootLook = remember(boot) { ShellLookValues.Look.atBoot(boot) }
+    // The screen the boot is drawn behind, as a module answered it, none where the document names no such module.
+    val bootScreen = remember(boot) { boot[BootKeys.Screen] }
 
     // A recovery restart with boot already done skips the threshold entirely
     // (no black frame). The restart flag is EXPLICIT, not inferred from the
@@ -211,11 +216,12 @@ fun ApplicationScope.ShellHost(
                         exitApp         = { exitApplication() },
                     )
                 }
-                if (!thresholdDone) {
+                if (!thresholdDone) CompositionLocalProvider(LocalTranslator provides bootWords) {
                     ThresholdOverlay(
                         stageFlow = stageFlow,
                         update    = startupUpdate.coming,
                         onStartNow = startupUpdate::skip,
+                        screen    = bootScreen,
                         outcome   = outcome,
                         strings   = thresholdStrings,
                         dataDir   = pre.core.initialPaths.dataDir,

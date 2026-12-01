@@ -64,6 +64,7 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
 import hivens.ui.layout.carryUpdateIn
+import hivens.ui.layout.carryBootScreenIn
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
@@ -239,6 +240,7 @@ fun Declarations.uiCore(
             // of its own names none, and gets it once.
             carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryUpdateIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryBootScreenIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.

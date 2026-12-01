@@ -4,6 +4,7 @@ import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.editor.EditorModule
 import hivens.update.api.UpdateApi
+import hivens.boot.screen.BootScreenModule
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
 import hivens.widget.model.WidgetKind
@@ -37,6 +38,10 @@ internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
  */
 internal fun carryUpdateIn(document: InterfaceDocument, steps: Path) =
     takeStep(document, steps, UPDATE_STEP) { withModule(it, UpdateApi.ID) }
+
+/** Puts the launcher's boot screen into the person's own document once, the way [carryUpdateIn] does the update. */
+internal fun carryBootScreenIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, BOOT_SCREEN_STEP) { withModule(it, BootScreenModule.ID) }
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
@@ -89,6 +94,7 @@ private data class Steps(val done: Set<String> = emptySet()) {
 
 private const val EDITOR_STEP = "editor"
 private const val UPDATE_STEP = "update"
+private const val BOOT_SCREEN_STEP = "boot-screen"
 
 /** Where under the data directory the steps done to the person's document are recorded, beside the document. */
 internal const val INTERFACE_STEPS_FILE = "interface-steps.json"
