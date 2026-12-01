@@ -83,6 +83,11 @@ data class BackgroundSettings(
      * Nobody should meet that without having asked for it.
      */
     val linkToPlayers: Boolean = false,
+    /**
+     * The id of the background source drawn when no picture of the person's own is on ([enabled]), or null for the
+     * launcher's default source. A source no module brings any more draws as the default.
+     */
+    val source: String? = null,
 ) {
     /** The scale this build understands, or the default when the file names one it does not. */
     val scaleMode: ScaleMode get() = parseScaleMode(scaleModeWire)

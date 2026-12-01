@@ -123,7 +123,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.sessions`      | `:sessions-api`       | `hivens.sessions.api`      | The games running now                                                                     |
 | `nexira.net`           | `:net-api`            | `hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one |
 | `nexira.news`          | `:news-api`           | `hivens.news.api`          | The news channels, each a feed read a page at a time                                      |
-| `nexira.background`    | `:background-api`     | `hivens.background.api`    | The wallpaper, its settings and taking a picked one in                                    |
+| `nexira.background`    | `:background-api`     | `hivens.background.api`    | The wallpaper, its settings, taking a picked one in, and bringing a background            |
 | `nexira.notices`       | `:notices-api`        | `hivens.notices.api`       | Posting notices, their history, and muting the popups                                     |
 | `nexira.activity`      | `:activity-api`       | `hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected            |
 | `nexira.look.manager`  | `:look:manager-api`   | `hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                        |

@@ -186,6 +186,8 @@ include(":sessions")
 include(":net-api")
 include(":news-api")
 include(":background-api")
+include(":backgrounds")
+include(":village")
 include(":notices-api")
 include(":activity-api")
 // The accounts and sign-in module: the keys a widget reads and fires for who the

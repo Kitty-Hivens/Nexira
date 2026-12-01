@@ -19,7 +19,9 @@
         "nexira.boot.screen",
         "nexira.system.info",
         "nexira.sessions",
-        "nexira.console"
+        "nexira.console",
+        "nexira.backgrounds",
+        "nexira.village"
     ],
     "start": "launcher",
     "compositions": {

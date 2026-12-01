@@ -19,7 +19,8 @@ class BackgroundApiTest {
         assertEquals(BackgroundKeys.SETTINGS_ID, BackgroundKeys.Settings.id)
         assertEquals(BackgroundKeys.UPDATE_ID, BackgroundKeys.Update.id)
         assertEquals(BackgroundKeys.WALLPAPER_ID, BackgroundKeys.Wallpaper.id)
-        listOf(BackgroundKeys.Settings.level, BackgroundKeys.Update.level, BackgroundKeys.Wallpaper.level).forEach { assertEquals(ScopeLevel.App, it) }
+        assertEquals(BackgroundKeys.SOURCES_ID, BackgroundKeys.Sources.id)
+        listOf(BackgroundKeys.Settings.level, BackgroundKeys.Update.level, BackgroundKeys.Wallpaper.level, BackgroundKeys.Sources.level).forEach { assertEquals(ScopeLevel.App, it) }
     }
 
     @Test

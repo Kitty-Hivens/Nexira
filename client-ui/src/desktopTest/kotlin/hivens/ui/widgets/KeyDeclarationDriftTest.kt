@@ -47,6 +47,8 @@ import hivens.boot.screen.BootScreenModule
 import hivens.system.info.SystemInfoModule
 import hivens.sessions.api.SessionsApi
 import hivens.console.api.ConsoleApi
+import hivens.backgrounds.BackgroundsModule
+import hivens.village.VillageModule
 import hivens.editor.EditorModule
 import hivens.pages.api.PagesApi
 
@@ -102,9 +104,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, its update, its boot screen, the machine's facts, the running games and the console, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, its update, its boot screen, the machine's facts, the running games, the console, the backgrounds and the village, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, BackgroundsModule.ID, VillageModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")

@@ -9,6 +9,7 @@ object BackgroundKeys {
     const val SETTINGS_ID: String = "background.settings"
     const val UPDATE_ID: String = "background.update"
     const val WALLPAPER_ID: String = "background.wallpaper"
+    const val SOURCES_ID: String = "background.sources"
 
     /** The wallpaper and what is done to it. Changed through [Update]. */
     val Settings: SourceKey<BackgroundSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
@@ -18,4 +19,10 @@ object BackgroundKeys {
 
     /** Where a picked wallpaper is taken in, the way the platform keeps one, and whether one is being made ready. */
     val Wallpaper: SourceKey<WallpaperIntake> = SourceKey(WALLPAPER_ID, ScopeLevel.App)
+
+    /**
+     * Every background source the modules brought in, the launcher's default first. Answered by the backgrounds module,
+     * which takes [BackgroundSource] contributions, and missing where the document does not bring it in.
+     */
+    val Sources: SourceKey<List<BackgroundSource>> = SourceKey(SOURCES_ID, ScopeLevel.App)
 }

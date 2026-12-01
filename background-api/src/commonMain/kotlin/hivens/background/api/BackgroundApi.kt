@@ -13,6 +13,9 @@ object BackgroundApi {
     /**
      * The version of this API. A minor step only adds. A major step removes or changes a key or a value type. Module
      * builds stamp their manifests from the `nexira.backgroundApi` Gradle property, which a test holds equal to this.
+     *
+     * 1.1: [BackgroundSettings.source], the background source chosen, and in the JVM source set `BackgroundSource`, the
+     * kind of contribution that brings one, with `BackgroundKeys.Sources`, every source brought in.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

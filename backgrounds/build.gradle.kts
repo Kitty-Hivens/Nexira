@@ -1,0 +1,54 @@
+import hivens.android.launcherApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.android.kmp.library)
+}
+
+// The backgrounds as a module: it takes the background sources the modules bring and answers the list of them, the
+// launcher's default first, for the host's backdrop and for whatever lets the person choose. A document that does
+// not bring it in has no sources, and the backdrop draws the person's picture or the page.
+kotlin {
+    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
+    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
+    jvmToolchain(27)
+
+    jvm()
+    android {
+        namespace = "hivens.backgrounds"
+        compileSdk { launcherApi(providers) }
+        minSdk = 31
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":background-api"))
+                api(project(":widget-api"))
+            }
+        }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+            }
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

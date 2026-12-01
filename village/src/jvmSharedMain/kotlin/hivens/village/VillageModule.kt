@@ -1,0 +1,36 @@
+package hivens.village
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import hivens.background.api.BackgroundApi
+import hivens.background.api.BackgroundFrame
+import hivens.background.api.BackgroundSource
+import hivens.widget.api.CompiledModule
+import hivens.widget.api.ModuleContribution
+import hivens.widget.api.ModuleStrings
+import hivens.widget.model.ApiVersion
+
+/**
+ * The village as the application carries it: compiled in, brought in by a document that names [ID], bringing one
+ * background source, the launcher's default.
+ */
+object VillageModule : CompiledModule {
+    const val ID: String = "nexira.village"
+
+    override val id: String = ID
+    override val name: String = NAME
+    override val strings: ModuleStrings = ModuleStrings.resources(VillageModule::class.java, ID)
+    override val requires: Map<String, ApiVersion> = mapOf(BackgroundApi.ID to BackgroundApi.VERSION)
+    override val contributions: List<ModuleContribution> = listOf(VillageSource)
+
+    private const val NAME = "village.name"
+}
+
+/** A village at dusk, lit by a sun and a moon that keep the local time, in winter dress from December to February. */
+object VillageSource : BackgroundSource {
+    override val id: String = "village"
+    override val label: String = "village.name"
+
+    @Composable
+    override fun Draw(frame: BackgroundFrame, modifier: Modifier) = VillageScene(frame, modifier)
+}

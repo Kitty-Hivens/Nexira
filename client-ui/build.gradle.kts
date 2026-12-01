@@ -177,6 +177,9 @@ kotlin {
                 implementation(project(":news-api"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":background-api"))
+                // The backgrounds that take the modules' background sources, and the village, the default one.
+                implementation(project(":backgrounds"))
+                implementation(project(":village"))
                 // The notices' and the activity's APIs, which the host answers.
                 implementation(project(":notices-api"))
                 implementation(project(":activity-api"))

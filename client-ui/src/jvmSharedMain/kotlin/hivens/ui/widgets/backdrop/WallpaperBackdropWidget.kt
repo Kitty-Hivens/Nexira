@@ -12,6 +12,10 @@ import androidx.compose.ui.geometry.Offset
 import hivens.themes.api.ThemesKeys
 import hivens.ui.WallpaperLayer
 import hivens.background.api.BackgroundSettings
+import hivens.background.api.BackgroundFrame
+import hivens.themes.api.WallpaperTone
+import hivens.ui.theme.Motion
+import androidx.compose.runtime.LaunchedEffect
 import hivens.ui.background.hasUsableImage
 import hivens.ui.theme.Backdrop
 import hivens.ui.theme.NxColor
@@ -34,10 +38,13 @@ object BackdropKeys {
 }
 
 /**
- * The person's wallpaper behind everything the composition draws, set by the background settings: a picture or a video,
- * moved with the pointer over the window, over the page's own colour while it decodes or where there is none. What it
- * shows it tells the themes module, which decides the dark scheme and the wallpaper theme from it, and the composition,
- * whose planes are glass over it. Placed first on the composition's first plane, so everything else stands over it.
+ * What stands behind everything the composition draws, set by the background settings: the person's own picture or
+ * video while it is on, moved with the pointer over the window, and otherwise the background source chosen, or the
+ * launcher's default source where none is chosen or the chosen one is gone, over the page's own colour while either is
+ * being made ready or where there is neither. What it shows it tells the themes module, which decides the dark scheme
+ * and the wallpaper theme from a picture, and the composition, whose planes are glass over it. A source holds still
+ * while the look holds ambient movement still and while the window is minimised or out of focus. Placed first on the
+ * composition's first plane, so everything else stands over it.
  */
 @Widget(id = "backdrop.wallpaper", displayName = "widget.backdrop.wallpaper", enter = "none")
 @Composable
@@ -47,9 +54,18 @@ fun WallpaperBackdropWidget() {
     val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
     val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
     val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)
-    PublishSource(BackdropKeys.Behind, if (settings.hasUsableImage()) Backdrop.Wallpaper else Backdrop.Page)
+    val sources = rememberScopedSource(BackgroundKeys.Sources).valueOrNull().orEmpty()
+    val picture = settings.hasUsableImage()
+    val source = if (picture) null else sources.firstOrNull { it.id == settings.source } ?: sources.firstOrNull()
+    PublishSource(BackdropKeys.Behind, if (picture || source != null) Backdrop.Wallpaper else Backdrop.Page)
     // The page's colour under it: while a picture decodes, or its first video frame arrives, the wallpaper paints nothing.
     Box(Modifier.fillMaxSize().background(NxColor.page)) {
+        if (source != null) {
+            val still = Motion.drift == null || window?.minimized == true || window?.focused == false
+            source.Draw(BackgroundFrame(pointer = { normalized(pointer, window) }, still = still), Modifier.fillMaxSize())
+            LaunchedEffect(source.id) { tell?.invoke(WallpaperTone.NONE) }
+            return@Box
+        }
         WallpaperLayer(
             settings         = settings,
             mousePosProvider = { normalized(pointer, window) },

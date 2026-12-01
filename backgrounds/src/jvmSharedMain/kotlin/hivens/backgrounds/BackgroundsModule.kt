@@ -1,0 +1,63 @@
+package hivens.backgrounds
+
+import hivens.background.api.BackgroundApi
+import hivens.background.api.BackgroundKeys
+import hivens.background.api.BackgroundSource
+import hivens.services.find
+import hivens.widget.api.CompiledModule
+import hivens.widget.api.KeyContribution
+import hivens.widget.api.ModuleContribution
+import hivens.widget.api.ModuleKeys
+import hivens.widget.api.ModuleStrings
+import hivens.widget.api.TakenContribution
+import hivens.widget.api.TakenContributions
+import hivens.widget.api.flowSource
+import hivens.widget.api.ofKind
+import hivens.widget.model.ApiVersion
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * The backgrounds as the application carries them: compiled in, brought in by a document that names [ID], taking the
+ * [BackgroundSource] contributions of every module brought in and answering them as [BackgroundKeys.Sources].
+ */
+object BackgroundsModule : CompiledModule {
+    const val ID: String = "nexira.backgrounds"
+
+    override val id: String = ID
+    override val name: String = NAME
+    override val strings: ModuleStrings = ModuleStrings.resources(BackgroundsModule::class.java, ID)
+    override val requires: Map<String, ApiVersion> = mapOf(BackgroundApi.ID to BackgroundApi.VERSION)
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(BackgroundSource::class.java)
+    override val contributions: List<ModuleContribution> = listOf(BackgroundsKeys)
+
+    private const val NAME = "backgrounds.name"
+}
+
+/** [BackgroundKeys.Sources], from what the host hands over of the kind this module takes. */
+object BackgroundsKeys : KeyContribution {
+    override val id: String = "backgrounds.keys"
+    override val label: String = "Backgrounds"
+
+    override fun declare(keys: ModuleKeys) {
+        keys.source(BackgroundKeys.Sources, sample = { emptyList() }) { app ->
+            // A host that hands over no contributions has no sources, and the backdrop draws the picture or the page.
+            val taken = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
+            flowSource(sourcesOf(taken, app.coroutineScope))
+        }
+    }
+}
+
+/**
+ * The sources among [taken], in the order the host hands them over, the compiled modules' first, which puts the
+ * launcher's own default first. A second source of an id already listed is left out, so a jar cannot take the place of
+ * a source the person chose by its id.
+ */
+internal fun sourcesOf(taken: StateFlow<List<TakenContribution<ModuleContribution>>>, scope: CoroutineScope): StateFlow<List<BackgroundSource>> {
+    fun read(all: List<TakenContribution<ModuleContribution>>) = all.ofKind<BackgroundSource>().map { it.item }.distinctBy { it.id }
+    return taken.map(::read).stateIn(scope, SharingStarted.Eagerly, read(taken.value))
+}

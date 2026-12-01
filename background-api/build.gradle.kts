@@ -5,6 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -47,6 +49,9 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":widget-api"))
+                // A background source draws itself, so the contract names Compose.
+                api(libs.compose.runtime)
+                api(libs.compose.ui)
             }
         }
 
