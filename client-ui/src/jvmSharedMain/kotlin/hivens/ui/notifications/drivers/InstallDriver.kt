@@ -4,10 +4,10 @@ import hivens.i18n.api.Strings
 import hivens.launcher.InstallPhase
 import hivens.launcher.InstallSnapshot
 import hivens.launcher.PackInstallService
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifAction
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifAction
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

@@ -6,11 +6,11 @@ import hivens.core.update.PackUpdateStatusHub
 import hivens.i18n.api.Strings
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifAction
-import hivens.ui.notifications.NotifGlyph
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifAction
+import hivens.notices.api.NotifGlyph
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

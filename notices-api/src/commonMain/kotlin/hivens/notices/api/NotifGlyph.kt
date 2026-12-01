@@ -1,4 +1,4 @@
-package hivens.ui.notifications
+package hivens.notices.api
 
 // Stable icon identifier for notifications that carry no source-avatar URL --
 // launcher-generated events (an available update, and future system messages)

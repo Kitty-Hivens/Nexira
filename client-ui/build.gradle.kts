@@ -176,6 +176,9 @@ kotlin {
                 implementation(project(":news-api"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":background-api"))
+                // The notices' and the activity's APIs, which the host answers.
+                implementation(project(":notices-api"))
+                implementation(project(":activity-api"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

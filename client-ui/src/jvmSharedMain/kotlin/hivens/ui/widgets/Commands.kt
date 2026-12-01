@@ -1,47 +1,12 @@
 package hivens.ui.widgets
 
-import hivens.core.activity.ActivityAction
-import hivens.core.activity.Activity
-import hivens.ui.notifications.PersistedNotification
 import hivens.widget.model.CommandKey
 
 /**
- * Catalog of commands widgets fire via `rememberCommand(...)` / `rememberAction(...)`
- * -- the write counterpart of [Sources]. Lives in client-ui for the same reason:
- * the backing services are named here, while the WidgetCommandRegistry keys on the
- * string id alone.
- *
- * Every key listed is registered, made by a factory or declared on every host, except
- * the ones that say which host answers them, such as [ToggleDebugOverlay]. A key nothing
- * answers is missing where it is read, which keeps a widget that needs it off the
- * surface, and fired anyway it does nothing. A key need not have a consumer in the
- * launcher's own widgets: these are what any widget, a module's among them, can
- * fire, so a key is listed for what the launcher can do, not for who uses it today.
- *
- * A command below the app level is fired through `rememberScopedCommand(...)`. Most
- * are made by each level of their kind from the registry's factory, so they are there
- * wherever such a level is, whoever draws it. The ones that move a composition's history
- * are the kernel's, in `hivens.widget.api.CompositionKeys`.
- *
- * The pack commands are the packs module's, in `hivens.packs.api.PackKeys`, the
- * sign-in and sign-out commands the accounts module's, in `hivens.accounts.api.AccountKeys`,
- * and choosing a theme and what decides dark and light the themes module's, in
- * `hivens.themes.api.ThemesKeys`.
+ * The host's own commands, the write side of [Sources]: what only the host's own surfaces fire. Every command a module
+ * may fire is in an API, see [Sources].
  */
-object Commands {
-    val ClearNotifications = CommandKey<Unit>("notifications.clear")
-
-    /** Does what an entry of the activity feed offers: cancels it, retries it, dismisses it. */
-    val PerformActivity = CommandKey<ActivityRequest>("activity.perform")
-
-    /** Takes the entries named out of the notification history, the others staying as they are. */
-    val DismissNotifications = CommandKey<Set<PersistedNotification>>("notifications.dismiss")
-
+internal object Commands {
     /** Shows or hides the developer overlay. Answered only on a build that has one. */
     val ToggleDebugOverlay = CommandKey<Unit>("debug.overlay.toggle")
-    // Sets the "do not disturb" popup mute; paired with [Sources.DoNotDisturb].
-    val SetDoNotDisturb = CommandKey<Boolean>("notifications.dnd.set")
 }
-
-/** What [Commands.PerformActivity] is asked: the [action] an [activity] offers. */
-data class ActivityRequest(val activity: Activity, val action: ActivityAction)

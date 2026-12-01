@@ -1,6 +1,10 @@
 package hivens.ui.activity
 
-import hivens.ui.widgets.ActivityRequest
+import hivens.activity.api.Selection
+import hivens.activity.api.SelectionItem
+import hivens.activity.api.SelectionAction
+import hivens.activity.api.SelectionActionKind
+import hivens.activity.api.ActivityRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import hivens.core.activity.Activity
-import hivens.core.activity.ActivityAction
-import hivens.core.activity.ActivityKind
-import hivens.core.activity.ActivityPhase
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityAction
+import hivens.activity.api.ActivityKind
+import hivens.activity.api.ActivityPhase
 import hivens.i18n.api.LocalTranslator
 import hivens.themes.Themes
 import hivens.ui.i18n.NexiraStrings

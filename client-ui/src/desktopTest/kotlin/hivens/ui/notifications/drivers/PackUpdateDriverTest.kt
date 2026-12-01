@@ -10,7 +10,7 @@ import hivens.core.update.UpdateDirection
 import hivens.launcher.sources.EngineSources
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.navigation.MainWindowRequests
-import hivens.ui.notifications.Kind
+import hivens.notices.api.Kind
 import hivens.ui.notifications.NotificationCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

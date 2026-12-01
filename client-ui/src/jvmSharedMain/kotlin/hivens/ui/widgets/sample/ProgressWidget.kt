@@ -18,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hivens.core.activity.Activity
-import hivens.core.activity.ActivityPhase
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityKeys
+import hivens.activity.api.ActivityPhase
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxProgressBar
-import hivens.ui.widgets.Sources
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberSource
 import hivens.widget.model.PropLabel
@@ -54,7 +54,7 @@ fun ProgressWidget(instance: WidgetInstance) {
     val s = nexiraStrings()
     // Bound declaratively to the activity source -- the widget no longer knows
     // which service backs it (the SourceKey is wired in Sources + Main DI).
-    val activities by rememberSource(Sources.Activity)
+    val activities by rememberSource(ActivityKeys.Feed)
     // The oldest one still running. A card this size can name one thing, and the
     // one that has been waiting longest is the one a reader is wondering about;
     // the activity pill is where the whole list lives.

@@ -9,5 +9,7 @@ import java.io.File
  * [BackgroundSettings.enabled] alone -- a deleted image left the app transparent
  * over a blank (white) window.
  */
-fun BackgroundSettings.hasUsableImage(): Boolean =
-    enabled && !imagePath.isNullOrBlank() && File(imagePath).exists()
+fun BackgroundSettings.hasUsableImage(): Boolean {
+    val path = imagePath
+    return enabled && !path.isNullOrBlank() && File(path).exists()
+}

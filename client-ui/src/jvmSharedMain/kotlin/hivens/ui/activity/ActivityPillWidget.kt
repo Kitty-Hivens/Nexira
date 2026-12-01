@@ -1,10 +1,10 @@
 package hivens.ui.activity
 
+import hivens.activity.api.Selection
 import hivens.widget.api.rememberSource
 import hivens.widget.api.rememberCommand
-import hivens.ui.widgets.Sources
-import hivens.ui.widgets.Commands
-import hivens.ui.widgets.ActivityRequest
+import hivens.activity.api.ActivityKeys
+import hivens.activity.api.ActivityRequest
 import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -55,10 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.core.activity.Activity
-import hivens.core.activity.ActivityAction
-import hivens.core.activity.ActivityPhase
-import hivens.core.activity.isTerminal
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityAction
+import hivens.activity.api.ActivityPhase
+import hivens.activity.api.isTerminal
 import hivens.i18n.api.Strings
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
@@ -128,9 +128,9 @@ data class PillProps(
 @Composable
 fun ActivityPillWidget(instance: WidgetInstance) {
     val props = instance.rememberProps<PillProps>()
-    val perform = rememberCommand(Commands.PerformActivity)
-    val selection by rememberSource(Sources.Selection)
-    val activities by rememberSource(Sources.Activity)
+    val perform = rememberCommand(ActivityKeys.Perform)
+    val selection by rememberSource(ActivityKeys.Selection)
+    val activities by rememberSource(ActivityKeys.Feed)
     val s = nexiraStrings()
 
     // One line, so one subject. A failure outranks live work -- it is the only
@@ -339,7 +339,7 @@ internal fun Pill(
                 controls.forEach { action ->
                     NxButton(
                         label = action.label(s),
-                        onClick = { perform(ActivityRequest(activity, action)) },
+                        onClick = { perform(ActivityRequest(activity.key, action)) },
                         style = NxButtonStyle.Tertiary,
                         icon = action.icon(),
                         compact = true,

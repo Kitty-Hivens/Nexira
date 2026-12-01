@@ -1,5 +1,7 @@
 package hivens.ui.notifications
 
+import hivens.notices.api.Severity
+import hivens.notices.api.Kind
 import hivens.config.Branding
 import hivens.i18n.api.Strings
 import kotlinx.coroutines.CoroutineDispatcher

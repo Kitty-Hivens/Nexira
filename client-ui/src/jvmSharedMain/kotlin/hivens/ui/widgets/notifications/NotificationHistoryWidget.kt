@@ -1,5 +1,6 @@
 package hivens.ui.widgets.notifications
 
+import hivens.notices.api.NoticesKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -50,15 +51,13 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.notifications.NotificationArchiveStore
-import hivens.ui.notifications.PersistedNotification
-import hivens.ui.notifications.Severity
+import hivens.notices.api.PersistedNotification
+import hivens.notices.api.Severity
 import hivens.ui.notifications.render.NotificationAvatar
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
-import hivens.ui.widgets.Commands
-import hivens.ui.widgets.Sources
 import hivens.widget.api.rememberAction
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberProps
@@ -119,14 +118,14 @@ fun NotificationHistoryWidget(instance: WidgetInstance) {
     val props = instance.rememberProps<NotificationHistoryProps>()
     // Bound declaratively to the notifications source for the read and the clear
     // command for the write; the store is injected for per-message removal.
-    val log by rememberSource(Sources.Notifications)
-    val clearLog = rememberAction(Commands.ClearNotifications)
+    val log by rememberSource(NoticesKeys.History)
+    val clearLog = rememberAction(NoticesKeys.ClearHistory)
     // "Do not disturb" lives in the NotificationCenter; the widget reflects it on
     // the mute toggle and flips it through the command -- the live stack reads the
     // same flow to gate popups.
-    val doNotDisturb by rememberSource(Sources.DoNotDisturb)
-    val setDoNotDisturb = rememberCommand(Commands.SetDoNotDisturb)
-    val dismiss = rememberCommand(Commands.DismissNotifications)
+    val doNotDisturb by rememberSource(NoticesKeys.DoNotDisturb)
+    val setDoNotDisturb = rememberCommand(NoticesKeys.SetDoNotDisturb)
+    val dismiss = rememberCommand(NoticesKeys.DismissHistory)
     var expanded by remember { mutableStateOf(false) }
     val groups = remember(log) { groupHistory(log) }
     val outline = NxInk.line

@@ -1,4 +1,4 @@
-package hivens.ui.notifications
+package hivens.notices.api
 
 import java.time.Instant
 import java.util.UUID

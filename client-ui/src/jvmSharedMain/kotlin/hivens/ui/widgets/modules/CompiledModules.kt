@@ -51,6 +51,8 @@ import hivens.console.api.ConsoleApi
 import hivens.net.api.NetApi
 import hivens.news.api.NewsApi
 import hivens.background.api.BackgroundApi
+import hivens.notices.api.NoticesApi
+import hivens.activity.api.ActivityApi
 import hivens.sessions.SessionsModule
 
 /**
@@ -109,6 +111,8 @@ internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(NetApi.ID, NetApi.VERSION, NetApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NewsApi.ID, NewsApi.VERSION, NewsApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(NoticesApi.ID, NoticesApi.VERSION, NoticesApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(ActivityApi.ID, ActivityApi.VERSION, ActivityApi::class.java.name.substringBeforeLast('.')),
 )
 
 /** The host in the graph: what it offers under its own APIs and the domain APIs it answers are there for whatever requires them. */

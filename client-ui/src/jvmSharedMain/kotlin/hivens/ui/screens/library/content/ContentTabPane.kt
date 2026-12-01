@@ -80,11 +80,11 @@ import hivens.launcher.instance.InstanceContentUpdater
 import hivens.launcher.instance.ModUpdate
 import hivens.launcher.instance.loadersFor
 import androidx.compose.runtime.DisposableEffect
-import hivens.ui.activity.Selection
+import hivens.activity.api.Selection
 import hivens.ui.activity.dragSelect
-import hivens.ui.activity.SelectionAction
-import hivens.ui.activity.SelectionActionKind
-import hivens.ui.activity.SelectionItem
+import hivens.activity.api.SelectionAction
+import hivens.activity.api.SelectionActionKind
+import hivens.activity.api.SelectionItem
 import hivens.ui.nx.ConfirmDialog
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.components.rememberRunningPackGuard

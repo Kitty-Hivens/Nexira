@@ -1,5 +1,9 @@
 package hivens.ui.activity
 
+import hivens.activity.api.Selection
+import hivens.activity.api.SelectionItem
+import hivens.activity.api.SelectionAction
+import hivens.activity.api.SelectionActionKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import hivens.i18n.api.LocalTranslator
 import hivens.themes.Themes
 import hivens.ui.i18n.NexiraStrings
-import hivens.core.activity.Activity
-import hivens.core.activity.ActivityKind
-import hivens.core.activity.ActivityPhase
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityKind
+import hivens.activity.api.ActivityPhase
 import hivens.ui.theme.NxThemed
 import org.jetbrains.skia.Bitmap
 import kotlin.math.abs

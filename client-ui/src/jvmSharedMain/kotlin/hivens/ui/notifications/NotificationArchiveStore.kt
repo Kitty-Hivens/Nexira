@@ -1,5 +1,7 @@
 package hivens.ui.notifications
 
+import hivens.notices.api.Kind
+import hivens.notices.api.PersistedNotification
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import kotlinx.coroutines.CoroutineScope

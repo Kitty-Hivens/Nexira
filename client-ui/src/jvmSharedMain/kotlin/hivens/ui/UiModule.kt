@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.notices.api.NoticesKeys
 import hivens.background.api.BackgroundKeys
 import hivens.console.api.ConsoleKeys
 import hivens.ui.screens.ProfileScreens
@@ -16,7 +17,10 @@ import hivens.widget.api.AppWindowKeys
 import hivens.accounts.AccountsHost
 import hivens.accounts.TwoFactorLaunchGate
 import hivens.config.Storage
-import hivens.core.activity.Activity
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityKeys
+import hivens.ui.activity.activityFeed
+import hivens.ui.activity.perform
 import hivens.core.activity.ActivityRegistry
 import hivens.core.io.readUtf8
 import hivens.ui.customization.CustomizationManager
@@ -85,7 +89,7 @@ import hivens.ui.notifications.LaunchTarget
 import hivens.ui.notifications.NotificationArchiveStore
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.notifications.NotifiedCoreProblems
-import hivens.ui.notifications.PersistedNotification
+import hivens.notices.api.PersistedNotification
 import hivens.ui.notifications.drivers.InstallDriver
 import hivens.ui.notifications.drivers.LaunchDriver
 import hivens.ui.notifications.drivers.PackUpdateDriver
@@ -99,7 +103,6 @@ import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.utils.PickedCopies
-import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.modules.CompiledModules
@@ -477,7 +480,7 @@ fun Declarations.uiCore(
         val host: Maker = this
         val keys = HostKeys(
             sources = uiDataRegistry(
-                activity         = get<ActivityRegistry>().activities,
+                activity         = activityFeed(get<ActivityRegistry>().activities, appScope),
                 notifications    = archive.log,
                 doNotDisturb     = center.doNotDisturb,
                 sslBypass        = sslBypassSource(get(), get<ServerProtocolConfig>().sslBypassHost, appScope),
@@ -764,9 +767,9 @@ internal fun uiDataRegistry(
     background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
 ): WidgetDataRegistry = WidgetDataRegistry().apply {
-    register(Sources.Activity, flowSource(activity))
-    register(Sources.Notifications, flowSource(notifications))
-    register(Sources.DoNotDisturb, flowSource(doNotDisturb))
+    register(ActivityKeys.Feed, flowSource(activity))
+    register(NoticesKeys.History, flowSource(notifications))
+    register(NoticesKeys.DoNotDisturb, flowSource(doNotDisturb))
     // What the window's owner provides when it opens the window: its state as the host reads it.
     declare(WindowKeys.State) { WindowState.Sample }
     declare(WindowKeys.Input) { WindowInputs() }
@@ -801,7 +804,7 @@ internal fun uiDataRegistry(
         val host = app.hostServices
         flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
     }
-    registerFactory(Sources.Notices) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
+    registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
     registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->
         val pending = app.hostServices.get<CertificateTrustGate>().pending
         flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
@@ -809,7 +812,7 @@ internal fun uiDataRegistry(
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
-    registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
+    registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
@@ -846,9 +849,9 @@ internal fun uiCommandRegistry(
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
 ): WidgetCommandRegistry = WidgetCommandRegistry().apply {
-    register(Commands.ClearNotifications, command { clearNotifications() })
-    register(Commands.DismissNotifications, command(dismissNotifications))
-    register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
+    register(NoticesKeys.ClearHistory, command { clearNotifications() })
+    register(NoticesKeys.DismissHistory, command(dismissNotifications))
+    register(NoticesKeys.SetDoNotDisturb, command(setDoNotDisturb))
     register(BackgroundKeys.Update, command(updateBackground))
     // What the system the launcher runs on does for any widget.
     // Gated here, where every opener passes, since a link can come from a third party's description or the network.
@@ -862,9 +865,10 @@ internal fun uiCommandRegistry(
         command { visible -> if (visible) windows.show(console) else windows.close(console) }
     }
     registerFactory(ConsoleKeys.UpdateSettings) { app -> command(app.hostServices.get<ConsoleSettingsStore>()::update) }
-    registerFactory(Commands.PerformActivity) { app ->
+    registerFactory(ActivityKeys.Perform) { app ->
         val activities = app.hostServices.get<ActivityCommands>()
-        command { request: ActivityRequest -> activities.perform(request.activity, request.action) }
+        val registry = app.hostServices.get<ActivityRegistry>()
+        command { request -> perform(request, registry, activities) }
     }
     registerFactory(NetKeys.TrustCertificate) { app ->
         val gate = app.hostServices.get<CertificateTrustGate>()

@@ -18,11 +18,11 @@ import hivens.i18n.api.Strings
 import hivens.launcher.launch.LauncherController
 import hivens.ui.notifications.IndicationCenter
 import hivens.ui.notifications.IndicationCenter.LaunchIndication
-import hivens.ui.notifications.Kind
+import hivens.notices.api.Kind
 import hivens.ui.notifications.LaunchTarget
-import hivens.ui.notifications.NotifAction
+import hivens.notices.api.NotifAction
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

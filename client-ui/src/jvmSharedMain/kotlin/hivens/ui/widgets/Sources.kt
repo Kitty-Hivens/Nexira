@@ -1,82 +1,39 @@
 package hivens.ui.widgets
 
+import hivens.ui.screens.PackScreens
 import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
-import hivens.ui.screens.PackScreens
-import hivens.ui.notifications.NotificationCenter
 import hivens.ui.utils.GameConsoleService
-import hivens.ui.activity.Selection
-import hivens.core.activity.Activity
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
-import hivens.ui.notifications.PersistedNotification
-import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 
 /**
- * Catalog of reactive data sources widgets bind to via `rememberSource(...)`.
- * Lives in client-ui because only this module can name the source value types
- * (Activity is client-core, PersistedNotification is client-ui); the low-level
- * WidgetDataRegistry keys on the string id alone, so a rule-engine / editor
- * references a source without seeing these types.
+ * The host's own sources, for its own screens and surfaces alone: what they are made from, which no module could
+ * name, so none of them leaves the host.
  *
- * A key below the app level is read with `rememberScopedSource(...)`. Most are made
- * by each level of their kind from a factory the registry holds, out of the level's
- * services, so they exist wherever such a level does, whoever draws it. What only
- * a level's owner has, its window, is declared in the registry so the editor knows
- * where it lives, and the owner provides it. A composition's history is the kernel's
- * key, in `hivens.widget.api.CompositionKeys`.
- *
- * The packs and what is done to them are not here: they are the packs module's keys,
- * in `hivens.packs.api.PackKeys`, and exist only where the document names that module.
- * Nor are the session and the accounts, which are the accounts module's, in
- * `hivens.accounts.api.AccountKeys`, nor the catalogue and the project the rail
- * describes, which are the catalogue module's, in `hivens.catalogue.api.CatalogueKeys`,
- * nor the theme in use and what decides dark and light, which are the themes module's,
- * in `hivens.themes.api.ThemesKeys`.
+ * Every key a module may read is in an API of its own: the system, the console, the running games, the network, the
+ * news, the wallpaper, the notices and the activity (`hivens.system.api`, `hivens.console.api`, `hivens.sessions.api`,
+ * `hivens.net.api`, `hivens.news.api`, `hivens.background.api`, `hivens.notices.api`, `hivens.activity.api`), which
+ * the host answers and offers, and the modules' own, the packs, the accounts, the catalogue, the themes, the update.
+ * A composition's history is the kernel's key, in `hivens.widget.api.CompositionKeys`.
  */
-object Sources {
-    /**
-     * Everything the launcher is currently doing, as the activity registry has
-     * it: installs, pack updates, per-file content updates.
-     *
-     * One feed rather than one per service, because a widget showing "what is
-     * happening" has no business knowing which subsystem is behind it -- that is
-     * the registry's whole reason to exist.
-     */
-    val Activity = SourceKey<List<Activity>>("activity")
-    val Notifications = SourceKey<List<PersistedNotification>>("notifications.archive")
-
-    /** What the view shown has selected, which the activity surface shows while there is one. */
-    val Selection = SourceKey<Selection?>("activity.selection")
-
-    /**
-     * The game's console: what the game running prints, and the sessions it captured, for the launcher's own console
-     * surfaces. Whether it is on screen and how it draws are the console API's, in `hivens.console.api.ConsoleKeys`.
-     */
-    internal val GameConsole = SourceKey<GameConsoleService>("console.game")
-
-    /** The notices the launcher posts and their stack, which the notices' resident draws. */
-    val Notices = SourceKey<NotificationCenter>("notifications.center")
+internal object Sources {
+    /** The game's console: what the game running prints, and the sessions it captured, for the launcher's own console surfaces. */
+    val GameConsole = SourceKey<GameConsoleService>("console.game")
 
     /** What the screens of packs are made from, for them alone. */
-    internal val PackScreens = SourceKey<PackScreens>("packs.screens")
+    val PackScreens = SourceKey<PackScreens>("packs.screens")
 
     /** What the settings screens are made from, for them alone. */
-    internal val SettingsScreens = SourceKey<SettingsScreens>("settings.screens")
+    val SettingsScreens = SourceKey<SettingsScreens>("settings.screens")
 
     /** What the profile and the wardrobe are made from, for them alone. */
-    internal val ProfileScreens = SourceKey<ProfileScreens>("profile.screens")
-
-    // "Do not disturb" live state -- the notification-history widget reflects it
-    // on its mute toggle; NotificationStack reads the same flow to gate popups.
-    val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")
-
+    val ProfileScreens = SourceKey<ProfileScreens>("profile.screens")
 
     /** Where the tracks a player picked with no path of their own are copied, for as long as its queue holds them. */
-    internal val PickedAudio = SourceKey<PickedCopies>("players.picked.copies")
+    val PickedAudio = SourceKey<PickedCopies>("players.picked.copies")
 
     /** The module list, for what draws and adjusts the screen effects the modules brought. */
-    internal val ScreenEffects = SourceKey<WidgetModules>("modules.effects")
-
+    val ScreenEffects = SourceKey<WidgetModules>("modules.effects")
 }

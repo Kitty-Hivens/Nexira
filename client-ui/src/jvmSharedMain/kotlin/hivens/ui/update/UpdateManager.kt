@@ -1,5 +1,6 @@
 package hivens.ui.update
 
+import hivens.notices.api.NoticesKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,12 +10,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import hivens.config.Branding
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifAction
-import hivens.ui.notifications.NotifGlyph
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifAction
+import hivens.notices.api.NotifGlyph
+import hivens.notices.api.Severity
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.widgets.Sources
 import hivens.update.api.UpdateKeys
 import hivens.update.api.UpdatePhase
 import hivens.update.api.UpdateUrgency
@@ -44,7 +44,7 @@ fun UpdateManagerWidget() = UpdateManager()
 fun UpdateManager() {
     val view = rememberScopedSource(UpdateKeys.State).valueOrNull() ?: return
     if (view.phase is UpdatePhase.Unavailable) return
-    val center = rememberScopedSource(Sources.Notices).valueOrNull()
+    val center = rememberScopedSource(NoticesKeys.Board).valueOrNull()
     val asked = rememberScopedSource(UpdateKeys.DetailsAsked).valueOrNull()
     val restart = rememberScopedAction(UpdateKeys.Restart)
     val s = nexiraStrings()

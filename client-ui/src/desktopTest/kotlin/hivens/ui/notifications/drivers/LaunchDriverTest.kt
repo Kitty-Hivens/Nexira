@@ -6,7 +6,7 @@ import hivens.core.launch.LaunchLogEvent
 import hivens.core.launch.LaunchState
 import hivens.core.launch.PrepareStage
 import hivens.ui.i18n.NexiraStrings
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.dropWhile

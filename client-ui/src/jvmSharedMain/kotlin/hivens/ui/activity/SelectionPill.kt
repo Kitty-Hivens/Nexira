@@ -1,5 +1,8 @@
 package hivens.ui.activity
 
+import hivens.activity.api.Selection
+import hivens.activity.api.SelectionItem
+import hivens.activity.api.SelectionActionKind
 import hivens.ui.nx.NxVerticalDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -25,7 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.core.activity.Activity
+import hivens.activity.api.Activity
 import hivens.i18n.api.Strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton

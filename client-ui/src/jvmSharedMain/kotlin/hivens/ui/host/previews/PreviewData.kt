@@ -1,20 +1,21 @@
 package hivens.ui.host.previews
 
-import hivens.core.activity.Activity
-import hivens.core.activity.ActivityAction
-import hivens.core.activity.ActivityKind
-import hivens.core.activity.ActivityPhase
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifGlyph
-import hivens.ui.notifications.PersistedNotification
-import hivens.ui.notifications.Severity
+import hivens.notices.api.NoticesKeys
+import hivens.activity.api.Activity
+import hivens.activity.api.ActivityKeys
+import hivens.activity.api.ActivityAction
+import hivens.activity.api.ActivityKind
+import hivens.activity.api.ActivityPhase
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifGlyph
+import hivens.notices.api.PersistedNotification
+import hivens.notices.api.Severity
 import hivens.catalogue.api.GameVersionGroup
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectCreator
 import hivens.catalogue.api.ProjectLink
 import hivens.catalogue.api.ProjectLinkKind
 import hivens.catalogue.api.ProjectSource
-import hivens.ui.widgets.Sources
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,9 +50,9 @@ import java.time.Instant
  * gallery puts [sampleOpenProject] over the window it is drawn in instead.
  */
 internal fun previewDataRegistry(): WidgetDataRegistry = WidgetDataRegistry().apply {
-    register(Sources.Activity, flowSource(MutableStateFlow(SAMPLE_ACTIVITY)))
-    register(Sources.Notifications, flowSource(MutableStateFlow(SAMPLE_NOTIFICATIONS)))
-    register(Sources.DoNotDisturb, flowSource(MutableStateFlow(false)))
+    register(ActivityKeys.Feed, flowSource(MutableStateFlow(SAMPLE_ACTIVITY)))
+    register(NoticesKeys.History, flowSource(MutableStateFlow(SAMPLE_NOTIFICATIONS)))
+    register(NoticesKeys.DoNotDisturb, flowSource(MutableStateFlow(false)))
 }
 
 /** The project the gallery and the editor draw the project rail's widgets on. */

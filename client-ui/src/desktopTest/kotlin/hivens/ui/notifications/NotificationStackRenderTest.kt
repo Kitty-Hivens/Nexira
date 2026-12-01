@@ -1,5 +1,7 @@
 package hivens.ui.notifications
 
+import hivens.notices.api.Severity
+import hivens.notices.api.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

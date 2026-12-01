@@ -3,6 +3,7 @@
 
 package hivens.ui
 
+import hivens.notices.api.NotifAction
 import hivens.ui.host.hostService
 import hivens.ui.host.HostGraph
 import hivens.ui.theme.ProvideInterfaceText
@@ -84,9 +85,9 @@ import hivens.ui.legacy.RetiredClientsGate
 import hivens.ui.logic.PostLaunchGate
 import hivens.ui.logic.PostLaunchMove
 import hivens.ui.navigation.LauncherConfigs
-import hivens.ui.notifications.Kind
+import hivens.notices.api.Kind
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import hivens.ui.notifications.render.NotificationStack
 import hivens.ui.screens.MigrationScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
@@ -533,7 +534,7 @@ private fun FrameWindowScope.ShellContent(
                 title     = s.text("retiredTitle"),
                 body      = s.text("retiredNoticeBody", count),
                 actions   = listOf(
-                    hivens.ui.notifications.NotifAction(
+                    NotifAction(
                         id = "retired-clients-open",
                         label = s.text("retiredNoticeAction"),
                         onClick = { retiredGate.show() },

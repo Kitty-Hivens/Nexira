@@ -16,9 +16,9 @@ import hivens.ui.layout.DocumentStore
 import hivens.ui.navigation.NavRequests
 import hivens.config.Branding
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.notifications.Kind
+import hivens.notices.api.Kind
 import hivens.ui.notifications.NotificationCenter
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Severity
 import hivens.ui.pictures.PictureRechecks
 import hivens.ui.pictures.WarmLibrary
 import hivens.ui.pictures.pictureLoader

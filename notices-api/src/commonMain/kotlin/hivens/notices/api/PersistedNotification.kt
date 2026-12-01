@@ -1,4 +1,4 @@
-package hivens.ui.notifications
+package hivens.notices.api
 
 import kotlinx.serialization.Serializable
 

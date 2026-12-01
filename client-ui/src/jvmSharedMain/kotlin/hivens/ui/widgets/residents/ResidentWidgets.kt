@@ -1,11 +1,11 @@
 package hivens.ui.widgets.residents
 
+import hivens.notices.api.NoticesKeys
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.ScopedSource
 import hivens.net.api.NetKeys
-import hivens.ui.widgets.Sources
 import androidx.compose.runtime.Composable
 import hivens.ui.components.CertificatePromptHost
 import hivens.ui.components.SignOutPrompt
@@ -21,7 +21,7 @@ import hivens.widget.model.Widget
 @Widget(id = "notifications.stack", displayName = "widget.notifications.stack", enter = "none")
 @Composable
 fun NotificationStackWidget() {
-    val notices = rememberScopedSource(Sources.Notices).valueOrNull() ?: return
+    val notices = rememberScopedSource(NoticesKeys.Board).valueOrNull() ?: return
     NotificationStack(notices)
 }
 

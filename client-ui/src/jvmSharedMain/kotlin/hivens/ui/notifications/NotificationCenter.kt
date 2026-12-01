@@ -1,6 +1,14 @@
 package hivens.ui.notifications
 
+import hivens.notices.api.Severity
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifGlyph
+import hivens.notices.api.PersistedNotification
+import hivens.notices.api.NotifAction
+import hivens.notices.api.NotificationEvent
+import hivens.notices.api.NotificationGroup
 import hivens.core.logging.Redactor
+import hivens.notices.api.Notices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -21,15 +29,15 @@ class NotificationCenter(
     // seed from settings and persists the flip back.
     initialDoNotDisturb: Boolean = false,
     private val persistDoNotDisturb: (Boolean) -> Unit = {},
-) {
+) : Notices {
     private val _groups = MutableStateFlow<List<NotificationGroup>>(emptyList())
-    val groups: StateFlow<List<NotificationGroup>> = _groups
+    override val groups: StateFlow<List<NotificationGroup>> = _groups
 
     // When true, the live popup stack is muted -- pushes still record to the
     // archive (history keeps filling) and still auto-dismiss; only the toast
     // rendering is suppressed (gated in NotificationStack).
     private val _doNotDisturb = MutableStateFlow(initialDoNotDisturb)
-    val doNotDisturb: StateFlow<Boolean> = _doNotDisturb
+    override val doNotDisturb: StateFlow<Boolean> = _doNotDisturb
 
     fun setDoNotDisturb(value: Boolean) {
         if (_doNotDisturb.value == value) return
@@ -37,17 +45,17 @@ class NotificationCenter(
         persistDoNotDisturb(value)
     }
 
-    fun push(
+    override fun push(
         sourceKey: String,
         sender: String,
         iconUrl: String?,
         severity: Severity,
         kind: Kind,
         title: String,
-        body: String? = null,
-        progress: Float? = null,
-        actions: List<NotifAction> = emptyList(),
-        glyph: NotifGlyph? = null,
+        body: String?,
+        progress: Float?,
+        actions: List<NotifAction>,
+        glyph: NotifGlyph?,
     ): String {
         // The body is where a failure's reason lands, an exception message that
         // the HTTP layer may have filled with a response body. The activity surface
@@ -120,7 +128,7 @@ class NotificationCenter(
         return sourceKey
     }
 
-    fun dismiss(sourceKey: String) {
+    override fun dismiss(sourceKey: String) {
         _groups.update { current -> current.filterNot { it.sourceKey == sourceKey } }
     }
 

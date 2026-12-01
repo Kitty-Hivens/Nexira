@@ -12,7 +12,7 @@ import coil3.compose.AsyncImage
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.notifications.NotifGlyph
+import hivens.notices.api.NotifGlyph
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxInk

@@ -120,7 +120,7 @@ import hivens.ui.notifications.IndicationCenter
 import hivens.ui.notifications.IndicationCenter.LaunchIndication
 import hivens.ui.notifications.NotificationCenter
 import hivens.ui.notifications.NotifiedCoreProblems
-import hivens.ui.notifications.PersistedNotification
+import hivens.notices.api.PersistedNotification
 import hivens.ui.onEventThread
 import hivens.ui.packs.ClientPacksHost
 import hivens.ui.packs.withdrawNoticesOfInstalledPacks

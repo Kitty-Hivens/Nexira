@@ -1,5 +1,9 @@
 package hivens.ui.notifications
 
+import hivens.notices.api.Severity
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifGlyph
+import hivens.notices.api.PersistedNotification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest

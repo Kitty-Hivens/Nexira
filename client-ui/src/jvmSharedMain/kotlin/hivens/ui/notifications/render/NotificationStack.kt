@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.notifications.NotificationCenter
+import hivens.notices.api.Notices
 import hivens.ui.press.clickable
 import hivens.ui.theme.Motion
 import kotlinx.coroutines.delay
@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import hivens.ui.theme.NxInk
 
 @Composable
-fun NotificationStack(center: NotificationCenter) {
+fun NotificationStack(center: Notices) {
     val groups by center.groups.collectAsState()
     val doNotDisturb by center.doNotDisturb.collectAsState()
 

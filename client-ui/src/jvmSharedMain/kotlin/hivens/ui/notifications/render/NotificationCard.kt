@@ -53,11 +53,11 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.i18n.notificationAbsoluteTime
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.notifications.Kind
-import hivens.ui.notifications.NotifAction
-import hivens.ui.notifications.NotificationEvent
-import hivens.ui.notifications.NotificationGroup
-import hivens.ui.notifications.Severity
+import hivens.notices.api.Kind
+import hivens.notices.api.NotifAction
+import hivens.notices.api.NotificationEvent
+import hivens.notices.api.NotificationGroup
+import hivens.notices.api.Severity
 import hivens.ui.press.IconButton
 import hivens.ui.press.TextButton
 import hivens.ui.theme.Motion
