@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -51,6 +51,7 @@ import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxType
+import hivens.ui.theme.Status
 import hivens.ui.theme.Motion
 import hivens.update.api.LinkQuality
 import hivens.update.api.UpdatePhase
@@ -80,8 +81,14 @@ private const val VEIL_LIFT_MS = 260
 private val TRACK_WIDTH = 300.dp
 private val TRACK_HEIGHT = 3.dp
 
-/** Where the column sits: a little above the middle, where the eye lands. */
-private const val COLUMN_BIAS = -0.12f
+/** How wide the panel of a failed boot is. */
+private val FAILURE_WIDTH = 540.dp
+
+/**
+ * Where the mark's top sits, as a share of the window's height. Fixed, and the column hangs from it, so the mark, the
+ * name and the line stay where they are whatever is drawn beneath them: the download of an update, a failure.
+ */
+private const val HEAD_TOP = 0.30f
 
 /**
  * The boot screen, composed OVER the (not-yet or just-mounted) shell inside the same
@@ -184,13 +191,14 @@ fun ThresholdOverlay(
     val shownBar = if (coming != null) updateBar else bar
     val contentAlpha = entry.value * exitFade.value
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(NxColor.page.copy(alpha = veil.value)),
-        contentAlignment = BiasAlignment(0f, COLUMN_BIAS),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
+                .padding(top = maxHeight * HEAD_TOP)
                 .alpha(contentAlpha)
                 // Rises the last few points into place as it fades in, and settles a little as it leaves.
                 .graphicsLayer { translationY = (1f - entry.value) * 10.dp.toPx() - (1f - exitFade.value) * 6.dp.toPx() },
@@ -258,44 +266,58 @@ private fun Coming(view: UpdateView, strings: Strings, onStartNow: () -> Unit) {
     BootButton(sentence(strings.text("thresholdUpdateSkip")), onClick = onStartNow)
 }
 
-/** Where the line would be when the boot failed: what failed, and the ways out of it. */
+/**
+ * Where the line would be when the boot failed: a panel of its own under the name, so what failed reads as a message
+ * rather than as a second heading, with the error as code and the ways out of it beneath.
+ */
 @Composable
 private fun Failure(error: Throwable, strings: Strings, logsDir: Path, onQuit: () -> Unit, onRecovery: () -> Boolean) {
     var recoveryArmed by remember { mutableStateOf(false) }
-    NxText(sentence(strings.text("thresholdErrorTitle")), style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
-    Spacer(Modifier.height(10.dp))
-    NxText(
-        text = (error::class.simpleName ?: "error") + (error.message?.let { ": ${it.take(160)}" } ?: ""),
-        style = NxType.bodySmall,
-        color = NxInk.quiet,
-        fontFamily = NxType.mono,
-        textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = 520.dp),
-    )
-    Spacer(Modifier.height(28.dp))
-    // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that has
-    // started, and this one did not, so quitting and starting again met the same failure for ever.
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BootButton(sentence(strings.text("thresholdRecovery")), primary = true) {
-            if (!onRecovery()) recoveryArmed = true
-        }
-        BootButton(sentence(strings.text("thresholdOpenLogs"))) {
-            thread(isDaemon = true) {
-                val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
+    val panel = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .width(FAILURE_WIDTH)
+            .clip(panel)
+            .background(NxColor.depth(1))
+            .border(1.dp, NxInk.line, panel)
+            .padding(20.dp),
+    ) {
+        NxText(sentence(strings.text("thresholdErrorTitle")), style = NxType.titleSmall, color = NxColor.status(Status.Error), fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        NxText(
+            text = (error::class.simpleName ?: "error") + (error.message?.let { ": ${it.take(240)}" } ?: ""),
+            style = NxType.bodySmall,
+            color = NxInk.quiet,
+            fontFamily = NxType.mono,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(NxColor.page)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+        Spacer(Modifier.height(18.dp))
+        // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that has
+        // started, and this one did not, so quitting and starting again met the same failure for ever.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BootButton(sentence(strings.text("thresholdRecovery")), primary = true) {
+                if (!onRecovery()) recoveryArmed = true
             }
+            BootButton(sentence(strings.text("thresholdOpenLogs"))) {
+                thread(isDaemon = true) {
+                    val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
+                }
+            }
+            BootButton(sentence(strings.text("thresholdQuit")), onClick = onQuit)
         }
-        BootButton(sentence(strings.text("thresholdQuit")), onClick = onQuit)
+        Spacer(Modifier.height(14.dp))
+        NxText(
+            text = sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecoveryHint")),
+            style = NxType.bodySmall,
+            color = NxInk.quiet,
+        )
     }
-    Spacer(Modifier.height(16.dp))
-    NxText(
-        text = sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecoveryHint")),
-        style = NxType.bodySmall,
-        color = NxInk.quiet,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(max = 520.dp),
-    )
 }
 
 /** A quiet rounded button, filled with the lead colour where it is the way forward. */
