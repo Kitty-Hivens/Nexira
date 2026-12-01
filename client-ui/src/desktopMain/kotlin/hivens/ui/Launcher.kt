@@ -435,6 +435,8 @@ private fun runShellWithRecovery(
 ) {
     val log = LoggerFactory.getLogger("ShellRecovery")
     var restarts = 0
+    // The last crash of the interface, which the recovery a crash loop latches shows.
+    var lastCrash: Throwable? = null
     while (true) {
         val isRestart = restarts > 0
         restarts++
@@ -478,9 +480,12 @@ private fun runShellWithRecovery(
                         // when boot itself is broken (or skipped).
                         RecoveryWindow(
                             dataDir = pre.core.initialPaths.dataDir,
+                            logsDir = pre.core.initialPaths.logsDir,
                             reason = reason,
+                            crash = lastCrash,
                             onExit = { exitApplication() },
                             words = recoveryWords(pre.boot.join()),
+                            boot = pre.boot.join(),
                         )
                     } else {
                         // The restart flag lets ShellHost skip the threshold only
@@ -499,6 +504,7 @@ private fun runShellWithRecovery(
         // stashed crash never leaks into the next iteration.
         val pending = UiRecoverySignal.consumePendingCrash()
         val crash = outcome.exceptionOrNull() ?: pending ?: return
+        lastCrash = crash
         log.error(
             if (safe) "Safe-mode window crashed -- giving up" else "Shell composition crashed -- attempting recovery",
             crash,

@@ -88,6 +88,7 @@ class ThresholdOverlayRenderTest {
                             stageFlow = MutableStateFlow(BootStage.Modules),
                             outcome   = decided,
                             strings   = NexiraStrings.shipped("ru"),
+                            dataDir   = tmp,
                             logsDir   = tmp,
                             onQuit    = {},
                             onDone    = {},

@@ -23,7 +23,6 @@ import androidx.compose.ui.window.rememberWindowState
 import hivens.core.platform.OS
 import hivens.launcher.platform.AppRelauncher
 import hivens.ui.bootstrap.GuiBootstrap
-import hivens.ui.bootstrap.RecoveryEntry
 import hivens.ui.chrome.OPENING_FLOOR
 import hivens.ui.chrome.size
 import hivens.ui.chrome.titleIn
@@ -219,13 +218,11 @@ fun ApplicationScope.ShellHost(
                         onStartNow = startupUpdate::skip,
                         outcome   = outcome,
                         strings   = thresholdStrings,
+                        dataDir   = pre.core.initialPaths.dataDir,
                         logsDir   = pre.core.initialPaths.logsDir,
                         onQuit    = { exitApplication() },
                         onDone    = { thresholdDone = true },
-                        onRecovery = {
-                            RecoveryEntry.requestOnNextBoot(pre.core.initialPaths.dataDir)
-                            AppRelauncher.relaunch().also { relaunched -> if (relaunched) exitApplication() }
-                        },
+                        onRestart = { AppRelauncher.relaunch().also { relaunched -> if (relaunched) exitApplication() } },
                     )
                 }
             }
