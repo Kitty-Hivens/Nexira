@@ -44,9 +44,14 @@ class SetHandOffTest {
     private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** A set of [version] whose `java` is [java], a shell script standing in for the runtime, made and switched to. */
-    private fun installSet(version: String, java: String = UP, signWith: java.security.PrivateKey = keys.private) {
+    private fun installSet(
+        version: String,
+        java: String = UP,
+        signWith: java.security.PrivateKey = keys.private,
+        extra: Map<String, String> = emptyMap(),
+    ) {
         val src = Files.createDirectories(dir.resolve("src-$version"))
-        val files = mapOf("runtime/bin/java" to java, "lib/nexira.jar" to version, "launch.args" to "-Xmx64m\n")
+        val files = mapOf("runtime/bin/java" to java, "lib/nexira.jar" to version, "launch.args" to "-Xmx64m\n") + extra
         files.forEach { (path, text) -> Files.createDirectories(src.resolve(path).parent); src.resolve(path).writeText(text) }
         val entries = files.mapValues { (path, text) -> LayerFile(text.length.toLong(), sha(text.toByteArray()), executable = path == "runtime/bin/java") }
         val probe = Layer("app", "app-$version.layer", 0, "0".repeat(64), entries)
@@ -124,7 +129,38 @@ class SetHandOffTest {
         assertEquals("2.5.0", store.current()?.index?.version)
     }
 
+    @Test
+    fun `a set is started on its own runtime with its options and its classpath in the order it names`() {
+        if (windows) return
+        val seen = dir.resolve("argv")
+        installSet(
+            "2.5.0",
+            java = RECORD.replace("@OUT@", seen.toString()),
+            extra = mapOf(
+                "lib/b.jar" to "b",
+                "classpath" to "lib/nexira.jar\nlib/b.jar\n",
+                "launch.args" to "# the heap\n-Xmx64m\n-XX:SharedArchiveFile=\$SETDIR/../app.jsa\n",
+            ),
+        )
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        assertTrue(handOff().start(set, arrayOf("--flag"), wrapper = Path.of("/opt/Nexira.AppImage"), wait = 10))
+
+        val argv = Files.readAllLines(seen)
+        val files = set.files.toString()
+        assertEquals("-Xmx64m", argv[0])
+        assertEquals("-XX:SharedArchiveFile=$files/../app.jsa", argv[1])
+        assertEquals("-Dnexira.wrapper=/opt/Nexira.AppImage", argv[3])
+        assertEquals(listOf("-cp", "$files/lib/nexira.jar:$files/lib/b.jar", "hivens.ui.MainKt", "--flag"), argv.drop(4))
+    }
+
     private companion object {
+        /** Writes its arguments one per line to @OUT@, then says it is up. */
+        const val RECORD = """#!/bin/sh
+for a in "${'$'}@"; do echo "${'$'}a"; done > @OUT@
+for a in "${'$'}@"; do case "${'$'}a" in -Dnexira.set.health=*) f="${'$'}{a#-Dnexira.set.health=}";; esac; done
+echo up > "${'$'}f"
+"""
+
         /** Finds the health file in its arguments and writes it, the way the launcher does once it is up. */
         const val UP = """#!/bin/sh
 for a in "${'$'}@"; do case "${'$'}a" in -Dnexira.set.health=*) f="${'$'}{a#-Dnexira.set.health=}";; esac; done

@@ -81,6 +81,14 @@ class SignedIndexTest {
     }
 
     @Test
+    fun `a layer packed in a way this launcher does not read refuses the index`() {
+        val layer = Layer("runtime", "runtime.layer.xz", 10, sha, mapOf("lib/modules" to LayerFile(10, sha)), packed = Packed("xz", 4, sha))
+        val refused = assertIs<SignedIndex.Opened.Refused>(open(bytes(index(layers = listOf(layer)))))
+        assertTrue("xz" in refused.reason, refused.reason)
+        assertIs<SignedIndex.Opened.Valid>(open(bytes(index(layers = listOf(layer.copy(packed = Packed(Packed.GZIP, 4, sha)))))))
+    }
+
+    @Test
     fun `an index of a newer shape is refused rather than half read`() {
         assertIs<SignedIndex.Opened.Refused>(open(bytes(index().copy(schema = ReleaseIndex.SCHEMA + 1))))
     }

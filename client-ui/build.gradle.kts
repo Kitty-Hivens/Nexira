@@ -719,6 +719,17 @@ packaging {
     // mounted read-only.
     appImageJvmArgs.set(launcherJvmBase + appImageHeap)
 
+    // A set an update installed in the data dir: the profile the platform's own
+    // package starts with, and the class-data archive beside the set's files,
+    // which the user can write on every platform. The archive is the set's own,
+    // so a new set starts a new one and an old one goes with its set.
+    setJvmArgs.set(buildList {
+        addAll(launcherJvmBase)
+        addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
+        add("-XX:+AutoCreateSharedArchive")
+        add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
+    })
+
     windowsIcon.set(rootProject.file("resources/icons/icon.ico"))
     macosIcon.set(rootProject.file("resources/icons/icon.icns"))
     macosPackageIdentifier.set("dev.hivens.nexira")

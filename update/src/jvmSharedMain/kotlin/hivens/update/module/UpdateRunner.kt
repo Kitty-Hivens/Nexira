@@ -158,14 +158,14 @@ class UpdateRunner(
 
         val kept = index.layers.filter { layer -> current?.layer(layer.id)?.sha256 == layer.sha256 }.map { it.id }.toSet()
         val owed = index.layers.filter { it.id !in kept }
-        val total = owed.sumOf { it.size }
+        val total = owed.sumOf { it.assetSize }
         val doneByLayer = HashMap<String, Long>()
         val meter = LinkMeter(clock)
         publish {
             it.copy(
                 phase = UpdatePhase.Fetching(0L, total),
                 layers = index.layers.map { layer ->
-                    LayerView(layer.id, if (layer.id in kept) LayerState.Kept else LayerState.Waiting, if (layer.id in kept) 0L else layer.size, 0L, patch = false)
+                    LayerView(layer.id, if (layer.id in kept) LayerState.Kept else LayerState.Waiting, if (layer.id in kept) 0L else layer.assetSize, 0L, patch = false)
                 },
             )
         }
@@ -193,8 +193,8 @@ class UpdateRunner(
             Transfer(
                 url = "${location.bases.first()}/${layer.asset}",
                 dest = into,
-                expect = Digest(DigestAlgorithm.SHA256, layer.sha256),
-                size = layer.size,
+                expect = Digest(DigestAlgorithm.SHA256, layer.assetSha256),
+                size = layer.assetSize,
                 mirrors = location.bases.drop(1).map { "$it/${layer.asset}" },
                 skip = SkipIfPresent.ByDigest,
             ),

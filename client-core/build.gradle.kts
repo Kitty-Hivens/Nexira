@@ -69,4 +69,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // ReleaseSetScriptTest runs the release build's script against the launcher's own reader of what it writes.
+    val releaseScript = rootProject.layout.projectDirectory.file("scripts/make-release-set.py")
+    inputs.file(releaseScript).withPropertyName("releaseSetScript").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("nexira.test.releaseSetScript", releaseScript.asFile.absolutePath)
 }

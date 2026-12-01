@@ -1,10 +1,12 @@
 package hivens.update
 
+import hivens.core.io.resolveWithinRoot
 import hivens.core.update.release.InstalledSet
 import hivens.core.update.release.SetStore
 import hivens.core.update.release.SignedIndex
 import hivens.core.update.release.TrustedKey
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -124,11 +126,21 @@ class SetHandOff(
             add("-D$HEALTH_PROPERTY=$healthy")
             wrapper?.let { add("-D$WRAPPER_PROPERTY=$it") }
             add("-cp")
-            add(files.resolve("lib").resolve("*").toString())
+            add(classpath(files))
             add(MAIN_CLASS)
             addAll(args)
         }
         return ProcessBuilder(command).inheritIO().apply { environment()[IN_SET_ENV] = set.name }
+    }
+
+    /**
+     * The set's classpath: the jars its `classpath` file names, in that order, or every jar of `lib` where it has none.
+     * The order is the one the release was built with, so where two jars hold one class the same one wins.
+     */
+    private fun classpath(files: Path): String {
+        val listed = files.resolve(CLASSPATH).takeIf { it.exists() }?.readLines()?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (listed.isNullOrEmpty()) return files.resolve("lib").resolve("*").toString()
+        return listed.joinToString(File.pathSeparator) { resolveWithinRoot(files, it).toString() }
     }
 
     companion object {
@@ -153,6 +165,7 @@ class SetHandOff(
 
         private const val RUNTIME_JAVA = "runtime/bin/java"
         private const val LAUNCH_ARGS = "launch.args"
+        private const val CLASSPATH = "classpath"
         private const val MAIN_CLASS = "hivens.ui.MainKt"
         private const val WAIT_SECONDS = 90L
         private const val POLL_MS = 200L

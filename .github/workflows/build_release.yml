@@ -204,15 +204,24 @@ jobs:
       - name: Run unit tests
         run: >-
           ./gradlew
-          :client-config:test :client-core:test :client-launcher:test :client-update:test
+          :client-config:test :client-core:test :client-core-testing:test :client-launcher:test :client-update:test
           :client-auth:test :client-auth-smartycraft:test :client-auth-microsoft:test
           :client-media:test :client-playback:test :client-tray:test :client-window:test
           :client-ui:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
-          :nx-ui:desktopTest :ui-layers:test
-          :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
+          :nx-ui:desktopTest :ui-layers:test :ui-puppet:test
+          :services:test :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
+          :packs-api:test :packs:test :update-api:test :update:test :accounts-api:test :accounts:test
+          :pages-api:test :pages:test :history-api:test :history:test :editor:test
+          :catalogue-api:test :catalogue:test :source-mirror:test :source-modrinth:test :i18n-api:test :i18n:test
+          :look:allTests
           :authlib-agent:test :profiler-agent:test
           :experimental:client-boot:test :examples:widget-pixelplayer:test :examples:widget-screenfx:test :examples:widget-looks:test
+          :examples:packs-consumer:test :examples:accounts-consumer:test :examples:catalogue-consumer:test
           --continue
+
+      # The packaging logic, including the layout of the set an update installs.
+      - name: Run build logic tests
+        run: ./gradlew -p buildSrc test
 
       # Gradle's daemon keeps the .lock files under ~/.gradle/caches open for as
       # long as it lives. On Windows another process cannot read an open file, so
@@ -420,6 +429,20 @@ jobs:
             Nexira-${{ env.APP_VERSION }}-Setup.exe
             Nexira-${{ env.APP_VERSION }}-Windows-Portable.zip
 
+      # The launcher as an update installs it: the same runtime, the jars apart,
+      # cut into layers with an index the release job signs. See the release job.
+      - name: Lay out the update set
+        shell: bash
+        run: |
+          ./gradlew :client-ui:releaseSet -PappVersion="$APP_VERSION"
+          python scripts/make-release-set.py layers --set client-ui/build/releaseSet \
+            --version "$APP_VERSION" --platform windows-x64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-windows-x64
+          path: release-set/
+
   # ─────────────────────────────────────────────────────────────────────────
   # LINUX — AppImage only
   # ─────────────────────────────────────────────────────────────────────────
@@ -521,6 +544,19 @@ jobs:
             ${{ steps.appimage.outputs.path }}
             ${{ steps.appimage.outputs.zsync }}
 
+      # The set takes the jars apart, where the AppImage carries one merged jar,
+      # so the libraries are a layer of their own. See the release job.
+      - name: Lay out the update set
+        run: |
+          ./gradlew :client-ui:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set client-ui/build/releaseSet \
+            --version "$APP_VERSION" --platform linux-x64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-linux-x64
+          path: release-set/
+
   # ─────────────────────────────────────────────────────────────────────────
   # MACOS — DMG (Apple Silicon only in the release pipeline)
   #
@@ -579,6 +615,19 @@ jobs:
         with:
           name: macos-artifacts-aarch64
           path: Nexira-${{ env.APP_VERSION }}-aarch64.dmg
+
+      # The runtime comes from the bundle customDmg just wrapped, the copy jpackage
+      # signed. See the release job.
+      - name: Lay out the update set
+        run: |
+          ./gradlew :client-ui:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set client-ui/build/releaseSet \
+            --version "$APP_VERSION" --platform macos-arm64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-macos-arm64
+          path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
   # ANDROID: APK, arm64, beta
@@ -717,6 +766,24 @@ jobs:
           name: release-notes
           path: release-notes/
 
+      # The update sets, beside dist/ too: they are what the launcher fetches by
+      # itself, checked against the signed index rather than a checksum list, and
+      # a person downloading by hand never needs them.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: 'set-*'
+          merge-multiple: true
+          path: sets/
+
+      # The launcher runs what an index names only where a key it trusts signed
+      # the index (ReleaseKeys), so an unsigned index would be an update nobody
+      # takes. The key never touches the disk past openssl's private temporary
+      # file, which the script removes.
+      - name: Sign the update indexes
+        env:
+          NEXIRA_RELEASE_KEY: ${{ secrets.NEXIRA_RELEASE_KEY }}
+        run: python3 scripts/make-release-set.py sign --key-id release-1 sets/release-index-*.json
+
       # The redirection creates SHA256SUMS.txt before find enumerates the
       # directory, so without the exclusion find hashed the file while it was
       # still empty and shipped a self-entry of e3b0c442... -- the digest of no
@@ -794,7 +861,9 @@ jobs:
         with:
           name: Nexira v${{ env.APP_VERSION }}
           body_path: release-body.md
-          files: dist/*
+          files: |
+            dist/*
+            sets/*
           draft: false
           # generate_release_notes intentionally OFF: GitHub's auto section is also
           # titled "What's Changed" and duplicated our curated CHANGELOG section of

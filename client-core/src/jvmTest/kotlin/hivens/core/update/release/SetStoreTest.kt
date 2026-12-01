@@ -6,6 +6,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -134,6 +135,29 @@ class SetStoreTest {
         LayerBlob.write(runtime.first, set.files, out)
         assertTrue(out.toByteArray().contentEquals(runtime.second))
         assertEquals(runtime.first.sha256, LayerBlob.sha256(runtime.first, set.files))
+    }
+
+    @Test
+    fun `a layer published packed is unpacked, and a later release that publishes it unpacked still keeps it`() {
+        val (layer, blob) = runtime
+        val gz = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(blob) } }.toByteArray()
+        val packed = layer.copy(asset = "runtime.layer.gz", packed = Packed(Packed.GZIP, gz.size.toLong(), sha(gz)))
+        val set = assemble(release("2.5.0", packed to gz, app1))
+        assertEquals("modules", set.files.resolve("lib/modules").readText())
+        store.switchTo(set.name)
+        fetched.clear()
+
+        assemble(release("2.5.1", runtime, app2))
+
+        assertEquals(listOf("app"), fetched, "the layer is its archive, however it was published")
+    }
+
+    @Test
+    fun `a packed asset that does not match its digest is refused before it is unpacked`() {
+        val (layer, blob) = runtime
+        val gz = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(blob) } }.toByteArray()
+        val packed = layer.copy(asset = "runtime.layer.gz", packed = Packed(Packed.GZIP, gz.size.toLong(), sha(blob)))
+        assertFailsWith<IOException> { assemble(release("2.5.0", packed to gz, app1)) }
     }
 
     @Test

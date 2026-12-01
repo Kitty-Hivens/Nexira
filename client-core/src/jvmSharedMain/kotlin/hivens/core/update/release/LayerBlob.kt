@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.Enumeration
+import java.util.zip.GZIPInputStream
 
 /**
  * The archive of a [Layer]: the contents of its files one after another, in the order of their paths, with no header,
@@ -19,6 +20,19 @@ import java.util.Enumeration
  * patch to the next release applies to, and unpacking is cutting the stream at the sizes the index gives.
  */
 object LayerBlob {
+
+    /** The archive of [layer] from its fetched asset [asset], unpacked from what [Layer.packed] says it was packed as. The caller closes it. */
+    fun open(layer: Layer, asset: Path): InputStream {
+        val raw = Files.newInputStream(asset)
+        return when (layer.packed?.encoding) {
+            null -> raw
+            Packed.GZIP -> GZIPInputStream(raw, 1 shl 16)
+            else -> {
+                raw.close()
+                throw IOException("the layer '${layer.id}' is packed as '${layer.packed.encoding}', which this launcher does not read")
+            }
+        }
+    }
 
     /** The paths of [layer] in the order their contents follow each other in its archive. */
     fun order(layer: Layer): List<String> = layer.files.keys.sorted()
