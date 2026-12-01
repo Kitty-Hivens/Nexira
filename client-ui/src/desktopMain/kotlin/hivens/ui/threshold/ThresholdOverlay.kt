@@ -309,6 +309,8 @@ private fun FailureDesktop(
     LaunchedEffect(logsDir) { log = withContext(Dispatchers.IO) { lastLines(logsDir, LOG_LINES) } }
     val failure = NxColor.status(Status.Error)
 
+    // The failure itself as a desktop notification in the top right corner, the way a compositor reports an error.
+    Notice(sentence(strings.text("thresholdErrorTitle")), failure, Modifier.fillMaxSize().padding(16.dp).alpha(alpha))
     Box(Modifier.fillMaxSize().padding(top = top).alpha(alpha), contentAlignment = Alignment.TopCenter) {
         BootWindow(strings.text("thresholdWindowLog"), DpOffset(190.dp, 40.dp), 440.dp, order.indexOf(LOG), { raise(LOG) }) {
             // One line a record, cut at the window's edge: the end of each is what a person scans for.
@@ -321,8 +323,6 @@ private fun FailureDesktop(
         }
         // The dialog a system raises for a failure: what happened in a line, and the ways out.
         BootWindow(strings.text("thresholdWindowError"), DpOffset((-110).dp, 140.dp), 300.dp, order.indexOf(ACTIONS), { raise(ACTIONS) }, accent = failure) {
-            NxText(sentence(strings.text("thresholdErrorTitle")), style = NxType.bodyMedium, color = NxInk.main, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(8.dp))
             // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that
             // has started, and this one did not, so quitting and starting again met the same failure for ever.
             ActionRow(sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecovery")), lead = true) {
@@ -380,6 +380,28 @@ private fun BootWindow(
         }
         Box(Modifier.fillMaxWidth().height(with(density) { 1.toDp() }).background(NxInk.line))
         Column(Modifier.padding(14.dp)) { content() }
+    }
+}
+
+/** A notification in the top right corner of [modifier]'s area: a stripe and a mark in [accent], and [text]. */
+@Composable
+private fun Notice(text: String, accent: Color, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.TopEnd) {
+        val shape = RoundedCornerShape(8.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .shadow(12.dp, shape, clip = false)
+                .clip(shape)
+                .background(NxColor.depth(2))
+                .border(1.dp, NxInk.line, shape),
+        ) {
+            Box(Modifier.width(3.dp).height(40.dp).background(accent))
+            Box(Modifier.padding(start = 12.dp).size(18.dp).clip(RoundedCornerShape(50)).background(accent), contentAlignment = Alignment.Center) {
+                NxText("!", style = NxType.labelSmall, color = NxColor.on(accent), fontWeight = FontWeight.Bold)
+            }
+            NxText(text, style = NxType.bodySmall, color = NxInk.main, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 10.dp, end = 16.dp))
+        }
     }
 }
 
