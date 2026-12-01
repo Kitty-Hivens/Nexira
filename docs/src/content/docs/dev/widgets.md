@@ -117,6 +117,15 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.packs`         | `:packs-api`          | `hivens.packs.api`         | Listing, launching, installing and updating packs                                         |
 | `nexira.accounts`      | `:accounts-api`       | `hivens.accounts.api`      | Who is signed in, the stored accounts, signing in and out                                 |
 | `nexira.catalogue`     | `:catalogue-api`      | `hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                    |
+| `nexira.update`        | `:update-api`         | `hivens.update.api`        | The launcher's own update, asking for it now, its details and the restart into it         |
+| `nexira.system`        | `:system-api`         | `hivens.system.api`        | What the host can do for the launcher, and the machine's facts                            |
+| `nexira.console`       | `:console-api`        | `hivens.console.api`       | Showing the console, and how it draws what the game prints                                |
+| `nexira.sessions`      | `:sessions-api`       | `hivens.sessions.api`      | The games running now                                                                     |
+| `nexira.net`           | `:net-api`            | `hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one |
+| `nexira.news`          | `:news-api`           | `hivens.news.api`          | The news channels, each a feed read a page at a time                                      |
+| `nexira.background`    | `:background-api`     | `hivens.background.api`    | The wallpaper, its settings and taking a picked one in                                    |
+| `nexira.notices`       | `:notices-api`        | `hivens.notices.api`       | Posting notices, their history, and muting the popups                                     |
+| `nexira.activity`      | `:activity-api`       | `hivens.activity.api`      | What the launcher is doing, acting on it, and what the view shown has selected            |
 | `nexira.look.manager`  | `:look:manager-api`   | `hivens.look.manager.api`  | Bringing an axis of the look, a provider or a pack, and the choice                        |
 | `nexira.look.colour`   | `:look:colour-api`    | `hivens.look.colour.api`   | Asking colour by role, and answering the colour axis                                      |
 | `nexira.look.motion`   | `:look:motion-api`    | `hivens.look.motion.api`   | Asking movement by role, and answering the motion axis                                    |
