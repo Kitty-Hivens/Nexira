@@ -141,8 +141,16 @@ class ThresholdOverlayRenderTest {
 
     @Test
     fun `a failed boot says what went wrong and stays`() {
-        val failed: (Path) -> BootOutcome = { BootOutcome.Failed(IllegalStateException("no definition found for a thing")) }
-        val (early, late) = walk("failed", dark = true, outcome = failed, at = listOf(400, 2000))
+        val failed: (Path) -> BootOutcome = { logs ->
+            Files.writeString(
+                logs.resolve("launcher.log"),
+                (1..14).joinToString("\n") { "02:14:${10 + it}.512 INFO  hivens.launcher.bootstrap.LauncherBootstrap - boot step $it" } +
+                    "\n02:14:25.004 ERROR hivens.ui.Main - Boot failed before the shell could start",
+            )
+            BootOutcome.Failed(IllegalStateException("no definition found for a thing"))
+        }
+        // Past the moment the log is read, which comes in off the drawing thread.
+        val (early, late) = walk("failed", dark = true, outcome = failed, at = listOf(1000, 2000))
         assertTrue(early.paintedIn(height / 2 until height) > 0, "nothing is drawn where the failure belongs")
         assertEquals(early.paintedIn(0 until height), late.paintedIn(0 until height), "a failed boot is a still screen, not one that leaves")
     }
@@ -156,7 +164,7 @@ class ThresholdOverlayRenderTest {
             link = LinkView(900_000, 850_000, LinkQuality.Good, drops = 0, etaSeconds = 59),
         )
         val (shot) = walk("update", dark = true, outcome = { null }, update = coming, at = listOf(1500))
-        assertTrue(shot.paintedIn(height * 62 / 100 until height * 90 / 100) > 0, "nothing is drawn beneath the line while the update comes in")
+        assertTrue(shot.paintedIn(height * 55 / 100 until height * 75 / 100) > 0, "nothing is drawn beneath the line while the update comes in")
     }
 
     /** The first row from the top with anything drawn on it: where the mark begins. */
