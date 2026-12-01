@@ -37,6 +37,7 @@ kotlin {
                 api(project(":update-api"))
                 api(project(":widget-api"))
                 implementation(project(":client-core"))
+                implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }
@@ -47,6 +48,7 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.client.mock)
+                implementation(project(":client-core-testing"))
             }
         }
     }

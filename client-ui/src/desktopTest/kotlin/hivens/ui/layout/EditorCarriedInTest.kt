@@ -1,6 +1,7 @@
 package hivens.ui.layout
 
 import hivens.editor.EditorModule
+import hivens.update.api.UpdateApi
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.StandardDocument
@@ -74,5 +75,19 @@ class EditorCarriedInTest {
         assertFalse(none.own.value)
         assertFalse(Files.exists(dir.resolve("interface.json")))
         assertTrue(Files.exists(dir.resolve(INTERFACE_STEPS_FILE)), "and the step is recorded, since the standard document has the editor")
+    }
+
+    @Test
+    fun `an own document without the update gets its module once, beside the editor's step`() {
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(older().copy(modules = older().modules - UpdateApi.ID))
+        carryEditorIn(store, steps)
+        carryUpdateIn(store, steps)
+        assertTrue(UpdateApi.ID in store.document.value.modules)
+        assertTrue(store.document.value.hasEditor(), "one step does not undo the other")
+
+        val _ = store.update { it.copy(modules = it.modules - UpdateApi.ID) }
+        carryUpdateIn(store, steps)
+        assertFalse(UpdateApi.ID in store.document.value.modules, "the person's own choice after the step is kept")
     }
 }

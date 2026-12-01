@@ -2,10 +2,7 @@ package hivens.ui.widgets.about
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import hivens.core.data.LauncherUpdate
-import hivens.ui.components.UpdateDialog
 import hivens.ui.diag.RenderBackend
-import hivens.ui.updateParts
 
 @Composable
 internal actual fun rememberDisplayInfo(): String = remember {
@@ -35,9 +32,4 @@ internal actual fun rememberRendererInfo(): String = remember {
     // `skiko.renderApi`, so reading that property said "default" on every
     // machine, including one that had fallen back to software.
     "$windowing · ${RenderBackend.current}"
-}
-
-@Composable
-internal actual fun UpdateDialogHost(update: LauncherUpdate, onDismiss: () -> Unit) {
-    UpdateDialog(update = update, updateService = updateParts().updates, onDismiss = onDismiss)
 }

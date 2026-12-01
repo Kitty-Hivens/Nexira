@@ -113,7 +113,7 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
 @Composable
 fun ThemesScreenWidget(instance: WidgetInstance) = ThemePickerSurface(instance)
 
-@Widget(id = "screen.about", enter = "none", removable = false, slots = ["left", "right"], hands = ["about.update", "about.update.open"])
+@Widget(id = "screen.about", enter = "none", removable = false, slots = ["left", "right"])
 @Composable
 fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack = rememberBack())
 

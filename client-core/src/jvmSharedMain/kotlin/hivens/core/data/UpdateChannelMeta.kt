@@ -9,9 +9,8 @@ import kotlinx.serialization.Serializable
  * without re-publishing them. Lives at
  * `https://raw.githubusercontent.com/Kitty-Hivens/Nexira/stable/meta/update-channel.json`.
  *
- * Both fields are optional; an absent file or absent fields mean "no floor",
- * which is the safe default for `UpdateService` to treat as a normal
- * (non-mandatory) update path.
+ * Both fields are optional. An absent file or absent fields mean no floor, which the
+ * update treats as an ordinary release.
  */
 @Serializable
 data class UpdateChannelMeta(

@@ -15,7 +15,9 @@ The launcher is made of Gradle modules. The dependency direction is one-way and 
 | `client-auth-smartycraft`  | SmartyCraft provider.                                                                                                                                                                                                          |
 | `client-auth-microsoft`    | Microsoft (MSA) provider.                                                                                                                                                                                                      |
 | `client-launcher`          | The engine: DI wiring, mirror client and sync, runtime provisioning, loader resolution, the launch flow, pack update apply and rollback.                                                                                       |
-| `client-update`            | The launcher updating itself: release check, delta bundle, binary patch, and the per-platform applicators.                                                                                                                     |
+| `client-update`            | What the launcher as installed does around its update: hands a start to the newest set an update made, and keeps the AppImage menu entry.                                                                                      |
+| `update-api`               | The launcher update's API: its keys and every state it passes through, for whatever draws it.                                                                                                                                  |
+| `update`                   | The launcher's own update: finds the release for the channel, makes its set from the layers that changed, never gives up on a bad line.                                                                                        |
 | `client-media`             | Video cache and yt-dlp resolution for the media surfaces.                                                                                                                                                                      |
 | `client-playback`          | How sound plays: the queue, the repeat modes and the state machine over an engine. Shared by the desktop and Android builds, the engines are handed in.                                                                        |
 | `client-tray`              | System tray behind one interface, backed by libtray (Panama bindings).                                                                                                                                                         |
@@ -99,7 +101,7 @@ A separate recovery entry (environment variable, command-line flag, or a one-sho
 
 There is one system of services, the kernel's (the `services` module, `hivens.services`), for the host and the modules alike. The host is a node of the module graph, `nexira.host`, and declares its own services there by the same rules a module does: each is made the first time something asks for it, closed with its level, and read by type. What the host offers a module it lists in one place (`HostOffers`): to every module, under one of its APIs, or made for each module, and everything else stays the host's own. Static analysis still cannot see the graph: a class asks for an interface and never names the implementation.
 
-The engine declares its services in parts shared with Android, called from `launcher()` -- `network()`, `auth()`, `cache()`, `runtime()`, `mirror()`, `launchPipeline()`, `app()` -- and three that only the desktop has, called from `desktop()` -- `desktopHost()`, `update()`, `desktopImport()`. Membership is grouping only; all are declared together, and `launcherGraph` lays them over nothing and starts them.
+The engine declares its services in parts shared with Android, called from `launcher()` -- `network()`, `auth()`, `cache()`, `runtime()`, `mirror()`, `launchPipeline()`, `app()` -- and three that only the desktop has, called from `desktop()` -- `desktopHost()`, `desktopEntry()`, `desktopImport()`. Membership is grouping only; all are declared together, and `launcherGraph` lays them over nothing and starts them.
 
 The UI declares its own services through the `extra` handed to `GuiBootstrap.completeBoot`, `ui()` in `hivens.ui.Launcher`, which calls the shared `uiCore()`. That is the direction guard: the engine imports no UI type, and the UI still lands in the same graph. The host's own shell reads the graph through `HostGraph`, and a widget reads none of it, only keys.
 
@@ -140,6 +142,7 @@ cache/          TTL cache namespaces for pack and Modrinth metadata
 loader-cache/   headless loader-installer output
 snapshots/      pre-apply snapshots for update rollback
 presets/        interface presets
+app/            the launcher's own sets an update made, the pointer to the one that runs, the update's state
 logs/  crash-reports/  skin-cache/  video-cache/  tools/
 ```
 
@@ -228,6 +231,8 @@ Five custom scanners run strictly on every pull request: one fails on a user-fac
 Distribution is assembled by custom Gradle plugins in `buildSrc` rather than by the Compose plugin's defaults: a jlink runtime trimmed to a measured module set, a jpackage image, a macOS disk image, and an AppImage profile assembled by script with desktop-entry and AppStream metadata injected.
 
 A verification task fails the build if the trimmed module set omits a module the runtime actually reads, since the failure it prevents is silent rather than loud.
+
+The launcher updates itself by sets rather than by replacing what was installed. Each desktop release job lays the launcher out as a set (`:client-ui:releaseSet`: the same runtime, every jar apart, the classpath in a fixed order, the launch options), and `scripts/make-release-set.py` cuts it into three layers, the runtime, the libraries and the launcher's own code, packing a layer with gzip where that saves enough, which is the runtime. It writes the release index, every file of every layer with its size and SHA-256, and the publish job signs the index with the release key. The update fetches only the layers whose digest changed, makes the new set beside the running one in the data directory, checks every file, and switches a pointer. The installed launcher is the wrapper: it starts the newest set whose index still checks against a key it trusts, and goes back to the set before it where the new one does not come up.
 
 jlink takes the runtime's native files from the JDK's jmods, where they are unsigned, while the JDK vendor signs only the finished JDK. On Windows each of the runtime's binaries is therefore replaced by the vendor's signed copy from the same JDK, after checking that the two are the same image apart from the signature. Windows' Smart App Control blocks an unsigned binary it has no reputation for, whoever loads it.
 

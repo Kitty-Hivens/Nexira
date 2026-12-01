@@ -1,23 +1,16 @@
 package hivens.ui.platform
 
-import hivens.core.data.LauncherUpdate
 import hivens.launcher.platform.AppRelauncher
 import hivens.launcher.platform.DataDirMover
 import hivens.ui.bootstrap.RecoveryEntry
 import hivens.update.DesktopIntegration
-import hivens.update.UpdateService
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-/** What a desktop can do: the launcher replaces itself, adds a menu entry, moves its data and restarts. */
+/** What a desktop can do: add a menu entry, move its data and restart. */
 class DesktopHostActions(
-    private val updateService: UpdateService,
     private val desktop: DesktopIntegration,
 ) : HostActions {
-
-    override val updatesSupported: Boolean = true
-
-    override suspend fun checkForUpdate(): LauncherUpdate? = updateService.checkForUpdate()
 
     override val menuEntrySupported: Boolean get() = desktop.isSupported()
 

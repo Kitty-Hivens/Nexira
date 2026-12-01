@@ -46,6 +46,7 @@ import hivens.widget.api.TakenContributions
 import hivens.widget.api.WidgetStates
 import hivens.ui.host.HandedOver
 import hivens.ui.host.LauncherFiles
+import hivens.update.module.UpdateHost
 import java.nio.file.Path
 import kotlin.reflect.KClass
 
@@ -65,7 +66,7 @@ internal val HostApiVersions: Map<String, ApiVersion>
 /**
  * What of its own the host offers under each of its APIs ([HostApis]), to the modules that declare they depend on it:
  * the engine's services the modules build packs, installs and sources on, the sign-in machinery with the credentials
- * it keeps, the kernel's document with its widgets' state, which a module that arranges the interface reads and
+ * it keeps, what the launcher's own update needs of the host, the kernel's document with its widgets' state, which a module that arranges the interface reads and
  * changes, and the kernel's module list, which a module that lets the person manage the modules shows and switches.
  */
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
@@ -105,6 +106,7 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         AccountsHost::class,
         TwoFactorLaunchGate::class,
     ),
+    HostApis.UPDATE to listOf(UpdateHost::class),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),
 )

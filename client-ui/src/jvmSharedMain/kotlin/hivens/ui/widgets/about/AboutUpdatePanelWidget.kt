@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hivens.config.Branding
 import hivens.core.data.ReleaseChannel
 import hivens.ui.components.channelColor
 import hivens.ui.i18n.nexiraStrings
@@ -28,6 +27,10 @@ import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedAction
+import hivens.ui.widgets.Commands
+import hivens.update.api.UpdateKeys
+import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateUrgency
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.PropLabel
@@ -43,33 +46,31 @@ data class AboutUpdateProps(
     @PropLabel("widget.about.update.panel.title") val title: String = "",
 )
 
-// Update panel. The surface auto-checks in the background, so there is no manual
-// "check" button and no "up to date" line: the panel shows the current version
-// (channel-coloured) and a download card only when an update is actually
-// available.
+// Update panel: the version that runs, channel-coloured, and the newer one the
+// launcher's own update knows of, with the one action that moves it on. The
+// update checks by itself, so there is no manual check here and no "up to date"
+// line. Anything more, the notes and the progress, is the update's dialog.
 @Widget(
     id = "about.update.panel",
     displayName = "widget.about.update.panel",
     propsClass = AboutUpdateProps::class,
     surface = """{"fill":"card","border":{"widthDp":1.0}}""",
-    needs = ["about.update", "about.update.open"],
+    needs = ["update.state", "update.details"],
 )
 @Composable
 fun AboutUpdatePanelWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutUpdateProps>()
-    val state = rememberScopedSource(AboutUpdateSource).valueOrNull() ?: return
-    val openDialog = rememberScopedAction(OpenUpdateDialog) ?: return
+    val view = rememberScopedSource(UpdateKeys.State).valueOrNull() ?: return
+    val openDialog = rememberScopedAction(Commands.ShowLauncherUpdate) ?: return
     val s = nexiraStrings()
 
-    val versionText = remember { "v${Branding.VERSION.removePrefix("v")}" }
-    val channel = remember { ReleaseChannel.classify(Branding.VERSION.removePrefix("v")) }
-    val accent = channelColor(channel)
+    val versionText = remember(view.running) { "v${view.running}" }
+    val accent = channelColor(remember(view.running) { ReleaseChannel.classify(view.running) })
 
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionUpdates") })
         Spacer(Modifier.height(16.dp))
 
-        // Current version.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             NxText(s.text("aboutCurrentVersion"), color = NxInk.quiet, style = NxType.bodyMedium)
             Spacer(Modifier.width(12.dp))
@@ -86,29 +87,28 @@ fun AboutUpdatePanelWidget(instance: WidgetInstance) {
             )
         }
 
-        // Only an actual available update renders below; up-to-date stays silent.
-        (state as? UpdateCheckState.Available)?.let { current ->
-            val availChannel = ReleaseChannel.classify(current.update.version.removePrefix("v"))
-            val availAccent = if (current.update.isCritical) NxColor.status(Status.Error) else channelColor(availChannel)
+        val target = view.target ?: return@Column
+        if (view.phase is UpdatePhase.UpToDate || view.phase is UpdatePhase.Unavailable) return@Column
+        val critical = view.urgency != UpdateUrgency.Normal
+        val targetAccent = if (critical) NxColor.status(Status.Error) else channelColor(ReleaseChannel.classify(target))
 
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Symbol(NxIcon.FiberNew, null, tint = availAccent, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                NxText(
-                    text       = current.update.version,
-                    color      = availAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = NxType.mono,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            NxButton(
-                label = if (current.update.isCritical) s.text("updateDownloadNow") else s.text("updateDownload"),
-                onClick = openDialog,
-                modifier = Modifier.fillMaxWidth(),
-                style = if (current.update.isCritical) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
-            )
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Symbol(NxIcon.FiberNew, null, tint = targetAccent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            NxText(text = "v$target", color = targetAccent, fontWeight = FontWeight.Bold, fontFamily = NxType.mono)
         }
+        Spacer(Modifier.height(12.dp))
+        NxButton(
+            label = when {
+                view.phase == UpdatePhase.Ready -> s.text("updateInstall")
+                view.phase == UpdatePhase.Available && critical -> s.text("updateDownloadNow")
+                view.phase == UpdatePhase.Available -> s.text("updateDownload")
+                else -> s.text("updateDetails")
+            },
+            onClick = openDialog,
+            modifier = Modifier.fillMaxWidth(),
+            style = if (critical) NxButtonStyle.Destructive else NxButtonStyle.Secondary,
+        )
     }
 }

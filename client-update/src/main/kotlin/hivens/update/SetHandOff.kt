@@ -2,6 +2,7 @@ package hivens.update
 
 import hivens.core.io.resolveWithinRoot
 import hivens.core.update.release.InstalledSet
+import hivens.core.update.release.LauncherVersions
 import hivens.core.update.release.SetStore
 import hivens.core.update.release.SignedIndex
 import hivens.core.update.release.TrustedKey

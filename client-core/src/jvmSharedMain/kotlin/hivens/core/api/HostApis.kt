@@ -14,4 +14,7 @@ object HostApis {
 
     /** The sign-in machinery and the credentials it keeps, which carry secrets. */
     const val AUTH: String = "nexira.host.auth"
+
+    /** What the launcher's own update needs of the host: where sets are kept, how files come, how it starts again. */
+    const val UPDATE: String = "nexira.host.update"
 }

@@ -12,8 +12,11 @@
 #   1. Fetches release metadata from GitHub API
 #   2. Verifies all expected assets exist and follow naming conventions
 #   3. Downloads each installer asset and verifies SHA256 (unless DRY_RUN)
-#   4. Simulates what UpdateService.findAssetForCurrentOS() would select
-#   5. Reports pass/fail for each check
+#   4. Simulates which installer a launcher before 2.5.0 picks when it
+#      replaces itself as a whole file
+#   5. Checks each platform's update set: the index, its signature, and every
+#      layer the index names published beside them
+#   6. Reports pass/fail for each check
 #
 # Requires: curl, jq, sha256sum (or shasum on macOS)
 # ============================================================================
@@ -167,16 +170,16 @@ fi
 
 echo ""
 
-# ── 2. Verify UpdateService asset detection ───────────────────────────────
+# ── 2. The installer a launcher before 2.5.0 picks ───────────────────────
 
-echo "── UpdateService.findAssetForCurrentOS() simulation ──────"
+echo "── Whole-file update of older launchers ──────────────────"
 
 # Windows: must select Setup.exe (NOT Portable.zip or SHA256SUMS.txt)
 WIN_ASSET=$(echo "$RELEASE_JSON" | jq -r '[.assets[] | select(.name | test("Setup.*\\.exe$"))] | first | .name // "NONE"')
 if [[ "$WIN_ASSET" != "NONE" ]]; then
     ok "Windows → $WIN_ASSET"
 else
-    fail "Windows → no Setup.exe found (UpdateService will return null!)"
+    fail "Windows → no Setup.exe found (an older launcher finds no update!)"
 fi
 
 # Verify it does NOT contain "Portable" (the old .msi bug variant)
@@ -184,7 +187,7 @@ MSI_ASSET=$(echo "$RELEASE_JSON" | jq -r '[.assets[] | select(.name | test("\\.m
 if [[ "$MSI_ASSET" == "NONE" ]]; then
     ok "No .msi artifact (correct — we use Inno Setup .exe)"
 else
-    warn ".msi artifact found ($MSI_ASSET) — UpdateService ignores this"
+    warn ".msi artifact found ($MSI_ASSET) — older launchers ignore this"
 fi
 
 MAC_ASSET=$(echo "$RELEASE_JSON" | jq -r '[.assets[] | select(.name | test("\\.dmg$"))] | first | .name // "NONE"')
@@ -194,8 +197,8 @@ else
     fail "macOS  → no .dmg found"
 fi
 
-# UpdateService.linuxAssetName: the channel's name, never the version. A release
-# from before those names is served its single AppImage instead.
+# The name an older launcher asks for: the channel's, never the version. A
+# release from before those names is served its single AppImage instead.
 LIN_EXPECTED="Nexira-x86_64.AppImage"
 if [[ "$VER_NUM" == *-* && "${VER_NUM#*-}" == nightly* ]]; then
     LIN_EXPECTED="Nexira-nightly-x86_64.AppImage"
@@ -214,14 +217,58 @@ fi
 
 echo ""
 
-# ── 3. Check release body has checksums ───────────────────────────────────
+# ── 3. Update sets ────────────────────────────────────────────────────────
+
+echo "── Update sets (signed index and layers) ─────────────────"
+
+ASSET_NAMES=$(echo "$RELEASE_JSON" | jq -r '.assets[].name')
+
+check_set() {
+    local platform="$1"
+    local required="$2"
+    local index="release-index-$platform.json"
+    if ! grep -qxF "$index" <<<"$ASSET_NAMES"; then
+        if [[ "$required" == "1" ]]; then fail "$platform → no $index"; else warn "$platform → no $index yet (community build)"; fi
+        return
+    fi
+    if grep -qxF "$index.sig" <<<"$ASSET_NAMES"; then
+        ok "$platform → $index and its signature"
+    else
+        fail "$platform → $index is not signed (no $index.sig), no launcher takes it"
+    fi
+    local url
+    url=$(echo "$RELEASE_JSON" | jq -r --arg n "$index" '.assets[] | select(.name == $n) | .browser_download_url')
+    local named
+    named=$(curl -sfL "$url" | jq -r '.layers[].asset, (.patches // [])[].asset') || {
+        fail "$platform → $index could not be read"
+        return
+    }
+    local missing=0
+    while IFS= read -r asset; do
+        [[ -z "$asset" ]] && continue
+        if ! grep -qxF "$asset" <<<"$ASSET_NAMES"; then
+            fail "$platform → $index names $asset, which the release does not carry"
+            missing=1
+        fi
+    done <<<"$named"
+    [[ "$missing" == "0" ]] && ok "$platform → every layer the index names is published"
+}
+
+check_set linux-x64 1
+check_set windows-x64 1
+check_set macos-arm64 1
+check_set macos-x64 0
+
+echo ""
+
+# ── 4. Check release body has checksums ───────────────────────────────────
 
 echo "── Checksum section in release body ──────────────────────"
 
 if echo "$BODY" | grep -qi "SHA256"; then
     ok "Release body contains SHA256 section"
 else
-    warn "Release body does not mention SHA256 — checksums won't be verified by UpdateService"
+    warn "Release body does not mention SHA256"
 fi
 
 # Try to extract checksums for each installer
@@ -244,7 +291,7 @@ done
 
 echo ""
 
-# ── 4. Download and verify (unless DRY_RUN) ──────────────────────────────
+# ── 5. Download and verify (unless DRY_RUN) ──────────────────────────────
 
 if [[ "$DRY_RUN" == "1" ]]; then
     info "DRY_RUN=1 — skipping downloads"
@@ -302,7 +349,7 @@ fi
 
 echo ""
 
-# ── 5. Version sanity ────────────────────────────────────────────────────
+# ── 6. Version sanity ────────────────────────────────────────────────────
 
 echo "── Version sanity checks ─────────────────────────────────"
 

@@ -42,6 +42,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import hivens.history.api.HistoryApi
+import hivens.update.api.UpdateApi
 import hivens.editor.EditorModule
 import hivens.pages.api.PagesApi
 
@@ -97,9 +98,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history and the launcher's screens, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens and its update, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, UpdateApi.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")
@@ -114,6 +115,7 @@ class KeyDeclarationDriftTest {
         assertTrue(CompiledModules.any { it.id == ModrinthSourceModule.ID }, "and the Modrinth source")
         assertTrue(CompiledModules.any { it.id == PagesApi.ID }, "and the pages module")
         assertTrue(CompiledModules.any { it.id == HistoryApi.ID }, "and the history module")
+        assertTrue(CompiledModules.any { it.id == UpdateApi.ID }, "and the launcher's own update")
     }
 
     @Test
@@ -127,11 +129,9 @@ class KeyDeclarationDriftTest {
         assertEquals(emptyList(), bare, "the palette would show these as a letter, and the editor as a warning card")
     }
 
-    // The launcher update check is the desktop's own, added by its host. A phone adds
-    // nothing, so there the key is absent, and a widget that needs it is kept off
-    // rather than drawn with a button that does nothing. The developer overlay's toggle
-    // is answered only by a build that has the overlay, so a key bound to it is left to
-    // whoever else wants it on one that has not.
+    // The developer overlay's toggle is answered only by a build that has the overlay,
+    // so on one that has not the key is absent, and a widget that needs it is kept off
+    // rather than drawn with a button that does nothing.
     @Test
     fun `every app command in the catalog is answered by the shared registry, except the host's own`() {
         val catalog = Commands::class.java.declaredMethods
@@ -139,13 +139,13 @@ class KeyDeclarationDriftTest {
             .map { it.invoke(Commands) as CommandKey<*> }
         assertTrue(catalog.isNotEmpty())
         val unanswered = catalog.filter { it.level == ScopeLevel.App && it.id !in commands.keys() }.map { it.id }
-        assertEquals(setOf(Commands.CheckUpdate.id, Commands.ToggleDebugOverlay.id), unanswered.toSet())
-        assertEquals(null, commands.declarationOf(Commands.CheckUpdate.id), "absent, not answered by something that does nothing")
+        assertEquals(setOf(Commands.ToggleDebugOverlay.id), unanswered.toSet())
+        assertEquals(null, commands.declarationOf(Commands.ToggleDebugOverlay.id), "absent, not answered by something that does nothing")
         val needy = GeneratedWidgetRegistry.all().keys.first()
-        val admission = DocumentAdmission(::declarationOf, { kind -> if (kind == needy) Needs(listOf(Commands.CheckUpdate.id)) else GeneratedWidgetRegistry[kind] })
+        val admission = DocumentAdmission(::declarationOf, { kind -> if (kind == needy) Needs(listOf(Commands.ToggleDebugOverlay.id)) else GeneratedWidgetRegistry[kind] })
         val standard = StandardDocument.load()
         val anywhere = NodePath(standard.start, NodeRoot.Layout(standard.compositions.getValue(standard.start).start, standard.compositions.getValue(standard.start).startConfig!!.layouts.first().id))
-        assertEquals(listOf(Commands.CheckUpdate.id), admission.missing(needy, anywhere, standard), "a widget that needs it is kept off where no host answers it")
+        assertEquals(listOf(Commands.ToggleDebugOverlay.id), admission.missing(needy, anywhere, standard), "a widget that needs it is kept off where no host answers it")
     }
 
     @Test

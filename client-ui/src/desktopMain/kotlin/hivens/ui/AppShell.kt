@@ -20,8 +20,9 @@ import androidx.compose.ui.window.WindowState
 import coil3.disk.directory
 import hivens.config.Branding
 import hivens.core.api.interfaces.ISettingsService
-import hivens.core.api.interfaces.IUpdateApplicator
 import hivens.core.data.ModuleId
+import java.nio.file.Path
+import hivens.update.WholeFileUpdateLeftovers
 import hivens.core.data.NewerBuildData
 import hivens.core.data.PackOrigin
 import hivens.core.data.ReadOnlyReason
@@ -428,18 +429,15 @@ private fun FrameWindowScope.ShellContent(
         // point by construction. Staying up is the evidence, so the crash guard
         // hears about it only once the session has lasted.
         //
-        // The launcher's own updater waits on the same evidence. A build that has
-        // stayed up this long is kept, and its predecessor's backup goes; one that
-        // dies before it is put back. In this composition's own effect, so a crash
-        // reload in between cancels the confirmation with it.
-        val updateApplicator: IUpdateApplicator = hostService()
+        // An older launcher that replaced itself with this one as a whole file waits
+        // on the same evidence. A build that has stayed up this long is kept, and its
+        // predecessor's backup goes; one that dies before it is put back. In this
+        // composition's own effect, so a crash reload in between cancels it.
+        val dataDir: Path = hostService()
         LaunchedEffect(Unit) {
             delay(UiRecoverySignal.HEALTHY_SESSION_MS.milliseconds)
             UiRecoverySignal.noteShellHealthy()
-            withContext(Dispatchers.IO) {
-                runCatching { updateApplicator.confirmStarted() }
-                    .onFailure { LoggerFactory.getLogger("AppShell").warn("Could not confirm the launcher update", it) }
-            }
+            withContext(Dispatchers.IO) { WholeFileUpdateLeftovers.tidy(dataDir) }
         }
 
         val notificationCenter: NotificationCenter = hostService()

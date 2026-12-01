@@ -47,6 +47,7 @@ internal class SettingsFormState(initial: SettingsData) {
     // OFF to Release. The old 5-channel picker is gone; nightly is a separate config
     // flag (SettingsData.nightlyChannel), never surfaced here.
     var preReleasesEnabled     by mutableStateOf(initial.updateChannel != ReleaseChannel.Release)
+    var launcherUpdatesInBackground by mutableStateOf(initial.launcherUpdatesInBackground)
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -78,6 +79,7 @@ internal class SettingsFormState(initial: SettingsData) {
             // fails every validation downstream.
             altNewsFeedUrl              = altNewsFeedUrl.trim().ifBlank { null },
             updateChannel               = if (preReleasesEnabled) ReleaseChannel.Beta else ReleaseChannel.Release,
+            launcherUpdatesInBackground = launcherUpdatesInBackground,
         )
     }
 }

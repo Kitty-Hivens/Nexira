@@ -103,6 +103,11 @@ internal fun AdvancedSection(
             form.preReleasesEnabled = it; save()
         }
 
+        NxToggle(s.text("settingsLauncherUpdatesInBackground"), form.launcherUpdatesInBackground, description = s.text("settingsLauncherUpdatesInBackgroundDesc"), icon = NxIcon.CloudDownload) {
+            form.launcherUpdatesInBackground = it; save()
+        }
+        PuppetToggle("settings.launcherUpdatesInBackground", form.launcherUpdatesInBackground) { form.launcherUpdatesInBackground = it; save() }
+
         NxToggle(s.text("settingsMandatoryUpdates"), form.mandatoryUpdates, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) {
             form.mandatoryUpdates = it; save()
         }

@@ -38,7 +38,6 @@ import hivens.ui.background.DesktopWallpaperIntake
 import hivens.ui.background.WallpaperIntake
 import hivens.ui.bootstrap.GuiBootstrap
 import hivens.ui.bootstrap.RecoveryEntry
-import hivens.ui.components.LauncherUpdateState
 import hivens.ui.debug.DebugOverlayState
 import hivens.ui.diag.CrashDialog
 import hivens.ui.diag.ShellRecovery
@@ -70,7 +69,6 @@ import hivens.ui.utils.ConsoleSettingsStore
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
-import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
@@ -81,17 +79,20 @@ import hivens.ui.widgets.services.MusicPlayerService
 import hivens.ui.widgets.services.MusicPlayerServiceImpl
 import hivens.ui.widgets.state.WidgetStateFlushHook
 import hivens.ui.widgets.state.WidgetStateStore
+import hivens.update.DesktopIntegration
 import hivens.update.SetHandOff
-import hivens.update.UpdateService
+import hivens.update.module.UpdateHost
+import hivens.ui.update.LauncherUpdateHost
+import hivens.core.update.release.ReleasePlatform
+import hivens.launcher.di.DirectChannel
+import hivens.launcher.platform.AppRelauncher
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetServiceRegistry
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.api.suspendCommand
 import hivens.widget.generated.GeneratedWidgetRegistry
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -127,24 +128,23 @@ fun Declarations.ui(graph: LauncherGraph) {
                     contributionKinds = offeredContributionKinds(),
                 )
             },
-            platformCommands = { registry ->
-                val updates: UpdateService = get()
-                val scope: CoroutineScope = get()
-                // Exercises the suspend adapter in the real graph (scope captured at
-                // registration) and stays a seam until a dispatcher uses it.
-                registry.register(Commands.CheckUpdate, suspendCommand(scope) { updates.checkForUpdate() })
-            },
             platformSources = ::registerDesktopSources,
     )
-    // What the desktop's media, the launcher's update and the retired clients' reminder are made from, their
-    // composition roots, which they read through the desktop's keys.
+    // What the desktop's media and the retired clients' reminder are made from, their composition roots, which they
+    // read through the desktop's keys.
     single {
         val host: Maker = this
         MediaParts { type -> host.get(type) }
     }
-    single {
-        val host: Maker = this
-        UpdateParts { type -> host.get(type) }
+    // What the launcher's own update is handed: a restart goes through the installed launcher, which runs the newest set.
+    single<UpdateHost> {
+        LauncherUpdateHost(
+            dataDir = get<Path>(),
+            transfers = get(),
+            http = get<DirectChannel>().provider,
+            platform = ReleasePlatform.current(),
+            restartWith = { if (AppRelauncher.relaunch()) exitProcess(0) },
+        )
     }
     single {
         val host: Maker = this
@@ -275,7 +275,7 @@ fun Declarations.ui(graph: LauncherGraph) {
     }
     // Where a picked wallpaper is taken in: set where it lies, transcoded once where it is video taller than the screen.
     single<WallpaperIntake> { DesktopWallpaperIntake(get(), get(), get<Path>().resolve("background-cache"), get()) }
-    single<HostActions> { DesktopHostActions(get(), get()) }
+    single<HostActions> { DesktopHostActions(get()) }
 }
 
 // ─── Launcher ────────────────────────────────────────────────────────────────
@@ -346,6 +346,8 @@ fun runLauncher(args: Array<String>) {
             // the UI thread. Whatever goes wrong is the registry's to report, and it
             // is no reason to stop the boot.
             val _ = runCatching { result.graph.get<IPackRepository>().observe() }
+            // A menu entry left naming an AppImage that was reinstalled or moved points at this one again.
+            val _ = result.graph.get<DesktopIntegration>().healEntry()
             // What the shell is drawn and worded in is made by the modules on its first read, and
             // the language module reads its tables cold for it, so that is done here too, on this
             // thread, and the shell's first composition finds it made.

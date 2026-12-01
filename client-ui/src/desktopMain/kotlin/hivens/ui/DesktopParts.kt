@@ -1,7 +1,6 @@
 package hivens.ui
 
 import androidx.compose.runtime.Composable
-import hivens.core.api.interfaces.IUpdateApplicator
 import hivens.launcher.legacy.RetiredClientAdopter
 import hivens.launcher.legacy.RetiredClientScanner
 import hivens.launcher.legacy.RetiredDataSweeper
@@ -10,12 +9,8 @@ import hivens.media.YtDlpService
 import hivens.ui.audio.AudioOutput
 import hivens.ui.audio.PlaybackRouter
 import hivens.ui.audio.WallpaperSession
-import hivens.ui.components.LauncherUpdateState
 import hivens.ui.legacy.RetiredClientsGate
-import hivens.ui.notifications.NotificationCenter
 import hivens.ui.screens.ScreenRoot
-import hivens.update.DesktopIntegration
-import hivens.update.UpdateService
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.flowSource
 import hivens.services.get
@@ -51,15 +46,6 @@ internal class MediaParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val dataDir: Path by lazy { get<Path>() }
 }
 
-/** What the launcher's own update is made from: the check, the download and its applying, and the notice that offers it. */
-internal class UpdateParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val updates: UpdateService by lazy { get<UpdateService>() }
-    val desktop: DesktopIntegration by lazy { get<DesktopIntegration>() }
-    val applicator: IUpdateApplicator by lazy { get<IUpdateApplicator>() }
-    val notices: NotificationCenter by lazy { get<NotificationCenter>() }
-    val state: LauncherUpdateState by lazy { get<LauncherUpdateState>() }
-}
-
 /** What the reminder about the retired server path's clients is made from: what it finds, adopts and sweeps. */
 internal class RetiredParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val gate: RetiredClientsGate by lazy { get<RetiredClientsGate>() }
@@ -74,14 +60,12 @@ internal class RetiredParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
 /** The keys only the desktop answers, which its host registers beside the launcher's own. */
 internal object DesktopSources {
     val Media = SourceKey<MediaParts>("desktop.media")
-    val Updates = SourceKey<UpdateParts>("desktop.updates")
     val Retired = SourceKey<RetiredParts>("desktop.retired")
 }
 
 /** Registers the desktop's keys into [registry], each answered by the root of its kind the app level's services hold. */
 internal fun registerDesktopSources(registry: WidgetDataRegistry) {
     registry.registerFactory(DesktopSources.Media) { app -> flowSource(MutableStateFlow(app.hostServices.get<MediaParts>())) }
-    registry.registerFactory(DesktopSources.Updates) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateParts>())) }
     registry.registerFactory(DesktopSources.Retired) { app -> flowSource(MutableStateFlow(app.hostServices.get<RetiredParts>())) }
 }
 
@@ -89,11 +73,6 @@ internal fun registerDesktopSources(registry: WidgetDataRegistry) {
 @Composable
 internal fun mediaParts(): MediaParts =
     checkNotNull(rememberScopedSource(DesktopSources.Media).valueOrNull()) { "media is drawn where nothing answers ${DesktopSources.Media.id}" }
-
-/** The launcher's update root, which only the launcher's own composition answers. */
-@Composable
-internal fun updateParts(): UpdateParts =
-    checkNotNull(rememberScopedSource(DesktopSources.Updates).valueOrNull()) { "the update is drawn where nothing answers ${DesktopSources.Updates.id}" }
 
 /** The retired clients' root, which only the launcher's own composition answers. */
 @Composable
