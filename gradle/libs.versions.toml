@@ -9,7 +9,7 @@
 # A beta on purpose: 2.5.0-Beta1 is the first Kotlin line with JvmTarget.JVM_27,
 # and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
 # 2.5.0 when it ships stable.
-kotlin            = "2.5.0-RC"
+kotlin            = "2.5.0-RC2"
 compose           = "1.13.0-rc01"
 buildconfigPlugin = "6.1.2"
 versionsPlugin    = "0.67.0"
