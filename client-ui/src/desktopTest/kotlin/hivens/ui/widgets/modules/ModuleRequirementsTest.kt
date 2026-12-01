@@ -24,6 +24,8 @@ import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.readBytes
 import kotlin.test.Test
+import hivens.system.api.SystemApi
+import hivens.system.info.SystemInfoModule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import hivens.ui.screens.LauncherScreensModule
@@ -112,7 +114,7 @@ class ModuleRequirementsTest {
             override val provides = mapOf("test.base.api" to ApiVersion(2, 0))
             override val contributions: List<ModuleContribution> = emptyList()
         }
-        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - KernelApis.keys)
+        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - KernelApis.keys - HostDomainApis.map { it.id }.toSet())
         assertEquals(emptySet(), offeredApiPackages(listOf(module)).getValue("test.base"), "a module offered by its id shares no classes for it")
     }
 
@@ -155,5 +157,13 @@ class ModuleRequirementsTest {
 
         /** Where the host's own classes come from, read off a module that is one of them. */
         val HOST = LauncherScreensModule::class.java.protectionDomain.codeSource
+    }
+
+    @Test
+    fun `a domain API the host answers is offered by the host, with the package a jar naming it is shown`() {
+        val system = HostDomainApis.single { it.id == SystemApi.ID }
+        assertEquals(SystemApi.VERSION, offeredApis(emptyList())[SystemApi.ID])
+        assertEquals(setOf(system.packageName), offeredApiPackages(emptyList())[SystemApi.ID])
+        assertEquals(setOf(SystemInfoModule.ID), broughtIn(setOf(SystemInfoModule.ID), CompiledModules), "a module requiring it needs nothing but the host")
     }
 }

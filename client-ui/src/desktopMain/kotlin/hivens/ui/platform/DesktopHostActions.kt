@@ -1,5 +1,7 @@
 package hivens.ui.platform
 
+import hivens.system.api.HostActions
+
 import hivens.launcher.platform.AppRelauncher
 import hivens.launcher.platform.DataDirMover
 import hivens.ui.bootstrap.RecoveryEntry
@@ -14,17 +16,17 @@ class DesktopHostActions(
 
     override val menuEntrySupported: Boolean get() = desktop.isSupported()
 
-    override fun installMenuEntry(): Result<Path> = desktop.installEntry()
+    override fun installMenuEntry(): Result<String> = desktop.installEntry().map { it.toString() }
 
     override val dataDirMoveSupported: Boolean = true
 
-    override fun scheduleDataDirMove(source: Path, target: Path): Boolean = DataDirMover.schedule(source = source, target = target)
+    override fun scheduleDataDirMove(source: String, target: String): Boolean = DataDirMover.schedule(source = Path.of(source), target = Path.of(target))
 
     override val restartSupported: Boolean = true
     override val hideAfterLaunchSupported: Boolean = true
 
-    override fun restartIntoRecovery(dataDir: Path) {
-        RecoveryEntry.requestOnNextBoot(dataDir)
+    override fun restartIntoRecovery(dataDir: String) {
+        RecoveryEntry.requestOnNextBoot(Path.of(dataDir))
         if (AppRelauncher.relaunch()) exitProcess(0)
     }
 }

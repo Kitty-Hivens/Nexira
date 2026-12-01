@@ -164,6 +164,9 @@ kotlin {
                 // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
                 implementation(project(":boot-api"))
                 implementation(project(":boot-screen"))
+                // The system's API, which the host answers in part, and the machine's facts as a module.
+                implementation(project(":system-api"))
+                implementation(project(":system-info"))
                 // The packs module: its API is what the built-in widgets read, and the
                 // module itself is compiled in and handed to the host as a CompiledModule.
                 implementation(project(":packs-api"))

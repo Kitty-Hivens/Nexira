@@ -180,11 +180,11 @@ internal fun DiagnosticsSection(
         if (host.restartSupported) {
             NxButton(
                 label    = s.text("recoveryRestartInApp"),
-                onClick  = { host.restartIntoRecovery(paths.dataDir) },
+                onClick  = { host.restartIntoRecovery(paths.dataDir.toString()) },
                 modifier = Modifier.fillMaxWidth(),
                 style    = NxButtonStyle.Secondary,
             )
-            PuppetClick("settings.restartRecovery") { host.restartIntoRecovery(paths.dataDir) }
+            PuppetClick("settings.restartRecovery") { host.restartIntoRecovery(paths.dataDir.toString()) }
         }
     }
 

@@ -58,7 +58,7 @@ import hivens.ui.notifications.drivers.InstallDriver
 import hivens.ui.notifications.drivers.LaunchDriver
 import hivens.ui.notifications.drivers.PackUpdateDriver
 import hivens.ui.platform.DesktopHostActions
-import hivens.ui.platform.HostActions
+import hivens.system.api.HostActions
 import hivens.ui.platform.ImageIoIconProcessor
 import hivens.ui.puppet.PuppetServerLoader
 import hivens.ui.screens.library.content.ContentIconStore

@@ -1,6 +1,7 @@
-package hivens.ui.widgets.about
+package hivens.system.info
 
-import hivens.core.jvm.SystemHardware
+import hivens.system.api.MachineFacts
+import hivens.system.api.ProcessorFacts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The About card's facts are read off the thread that asks for them, which is the
+ * The machine's facts are read off the thread that asks for them, which is the
  * one laying the page out. Reading /proc there stalled it, and on a phone the read
  * of the swap table is denied every time.
  */
@@ -31,11 +32,11 @@ class SystemFactsTest {
         var readOn: Thread? = null
         val answer = CountDownLatch(1)
         try {
-            val facts = systemFactsReadOff(scope, Dispatchers.IO) {
+            val facts = factsReadOff(scope, Dispatchers.IO) {
                 readOn = Thread.currentThread()
                 // Bounded, so a read run on the asking thread fails the test instead of hanging it.
                 answer.await(5, TimeUnit.SECONDS)
-                SystemFacts(ramMb = 8192, swapMb = 4096, cpu = SystemHardware.CpuInfo(4, 8, null, null))
+                MachineFacts("Linux", "27", "BellSoft", ramMb = 8192, swapMb = 4096, cpu = ProcessorFacts(4, 8, null, null))
             }
             assertEquals(0, facts.value.ramMb, "nothing is known before the read answers")
             assertNull(facts.value.swapMb)
@@ -54,7 +55,7 @@ class SystemFactsTest {
         val scope = CoroutineScope(SupervisorJob())
         val done = CountDownLatch(1)
         try {
-            val facts = systemFactsReadOff(scope, Dispatchers.IO) {
+            val facts = factsReadOff(scope, Dispatchers.IO) {
                 done.countDown()
                 throw IOException("denied")
             }

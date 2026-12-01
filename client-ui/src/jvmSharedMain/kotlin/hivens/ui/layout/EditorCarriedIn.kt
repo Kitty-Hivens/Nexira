@@ -5,6 +5,7 @@ import hivens.core.io.readUtf8
 import hivens.editor.EditorModule
 import hivens.update.api.UpdateApi
 import hivens.boot.screen.BootScreenModule
+import hivens.system.info.SystemInfoModule
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
 import hivens.widget.model.WidgetKind
@@ -32,16 +33,21 @@ internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
     takeStep(document, steps, EDITOR_STEP) { withEditor(it, document.standard) }
 
 /**
- * Puts the launcher's own update into the person's own document once, among the modules it names: a document saved
- * before the update was a module of its own names none, and without it the launcher would never update again. Done
- * and recorded the way [carryEditorIn] is, so a person who takes the update out afterwards keeps it out.
+ * Puts each module that became one of its own after the person's document was saved into it once, among the modules it
+ * names: the launcher's own update, its boot screen, the machine's facts. A document saved before one of them was a
+ * module names none, and without it the launcher would lose what the module now does. Done and recorded the way
+ * [carryEditorIn] is, one step a module, so a person who takes one out afterwards keeps it out.
  */
-internal fun carryUpdateIn(document: InterfaceDocument, steps: Path) =
-    takeStep(document, steps, UPDATE_STEP) { withModule(it, UpdateApi.ID) }
+internal fun carryModulesIn(document: InterfaceDocument, steps: Path) {
+    ModuleSteps.forEach { (step, id) -> takeStep(document, steps, step) { withModule(it, id) } }
+}
 
-/** Puts the launcher's boot screen into the person's own document once, the way [carryUpdateIn] does the update. */
-internal fun carryBootScreenIn(document: InterfaceDocument, steps: Path) =
-    takeStep(document, steps, BOOT_SCREEN_STEP) { withModule(it, BootScreenModule.ID) }
+/** The modules [carryModulesIn] puts in, each by the name of its step. */
+internal val ModuleSteps: List<Pair<String, String>> = listOf(
+    "update" to UpdateApi.ID,
+    "boot-screen" to BootScreenModule.ID,
+    "system-info" to SystemInfoModule.ID,
+)
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
@@ -93,8 +99,6 @@ private data class Steps(val done: Set<String> = emptySet()) {
 }
 
 private const val EDITOR_STEP = "editor"
-private const val UPDATE_STEP = "update"
-private const val BOOT_SCREEN_STEP = "boot-screen"
 
 /** Where under the data directory the steps done to the person's document are recorded, beside the document. */
 internal const val INTERFACE_STEPS_FILE = "interface-steps.json"

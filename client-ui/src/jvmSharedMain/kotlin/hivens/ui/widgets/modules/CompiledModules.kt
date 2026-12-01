@@ -45,6 +45,8 @@ import hivens.pages.PagesModule
 import hivens.ui.screens.LauncherScreensModule
 import hivens.update.module.UpdateModule
 import hivens.boot.screen.BootScreenModule
+import hivens.system.api.SystemApi
+import hivens.system.info.SystemInfoModule
 
 /**
  * The modules compiled into this build. Carrying one is not using it: the host brings
@@ -64,7 +66,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
-        UpdateModule, BootScreenModule,
+        UpdateModule, BootScreenModule, SystemInfoModule,
     )
 
 /**
@@ -79,7 +81,7 @@ fun offeredContributionKinds(modules: List<CompiledModule> = CompiledModules): L
  * where they state a version, and the kernel's own APIs the host offers, whose classes every jar sees already.
  */
 fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, ApiVersion> =
-    modules.fold(KernelApis) { all, module -> all + offersOf(module) }
+    modules.fold(KernelApis + HostDomainApis.associate { it.id to it.version }) { all, module -> all + offersOf(module) }
 
 /** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document or the module list. */
 internal val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION, ModuleList.API to ModuleList.VERSION)
@@ -88,8 +90,20 @@ internal val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API t
 fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
     ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
 
-/** The host in the graph: what it offers under its own APIs is there for whatever requires it. */
-private val HostNode = ModuleNode(HOST_ID, HostApiVersions)
+/**
+ * An API of a domain whose keys the host answers itself, the system's say: by [id] at [version], its classes in
+ * [packageName], which a jar that names it is shown. The host offers it in the module graph, so a module that requires
+ * it is brought in beside the host.
+ */
+internal class HostDomainApi(val id: String, val version: ApiVersion, val packageName: String)
+
+/** The domain APIs the host answers. */
+internal val HostDomainApis: List<HostDomainApi> = listOf(
+    HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
+)
+
+/** The host in the graph: what it offers under its own APIs and the domain APIs it answers are there for whatever requires them. */
+private val HostNode = ModuleNode(HOST_ID, HostApiVersions + HostDomainApis.associate { it.id to it.version })
 
 /** The host's id in the module graph, which no module takes. */
 internal const val HOST_ID = HostApis.HOST
@@ -134,4 +148,4 @@ internal fun broughtIn(
  * API, whose classes are the kernel's.
  */
 fun offeredApiPackages(modules: List<CompiledModule> = CompiledModules): Map<String, Set<String>> =
-    modules.fold(KernelApis.mapValues { emptySet<String>() }) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }
+    modules.fold(KernelApis.mapValues { emptySet<String>() } + HostDomainApis.associate { it.id to setOf(it.packageName) }) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }

@@ -36,8 +36,9 @@ import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundSettings
 import hivens.ui.background.IdleWallpaperIntake
 import hivens.ui.background.WallpaperIntake
-import hivens.ui.platform.HostActions
-import hivens.ui.platform.NoHostActions
+import hivens.system.api.HostActions
+import hivens.system.api.HostSystemKeys
+import hivens.system.api.NoHostActions
 import hivens.services.find
 import hivens.ui.update.UpdateDialogRequests
 import hivens.ui.components.SignOutRequests
@@ -63,8 +64,7 @@ import hivens.ui.identity.SkinManager
 import hivens.ui.layout.DocumentStore
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
-import hivens.ui.layout.carryUpdateIn
-import hivens.ui.layout.carryBootScreenIn
+import hivens.ui.layout.carryModulesIn
 import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
@@ -99,7 +99,6 @@ import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.ActivityRequest
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
-import hivens.ui.widgets.about.systemFactsReadOff
 import hivens.ui.widgets.modules.CompiledModules
 import hivens.ui.widgets.modules.WidgetModuleHost
 import hivens.ui.widgets.modules.WidgetModules
@@ -239,8 +238,7 @@ fun Declarations.uiCore(
             // Before anything reads which modules the document names: a document saved before the editor was a module
             // of its own names none, and gets it once.
             carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-            carryUpdateIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
-            carryBootScreenIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryModulesIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.
@@ -783,10 +781,6 @@ internal fun uiDataRegistry(
     register(Sources.Background, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
-    // Read the first time a card asks rather than at startup: asking the OS is slow,
-    // and most runs never open the page that shows it. The card asks while the page
-    // is laid out, so the files are read off that thread.
-    registerFactory(Sources.SystemInfo) { app -> flowSource(systemFactsReadOff(app.coroutineScope)) }
     // One per page, so a profile page kept in the history comes back on the section
     // it was left on.
     registerFactory(ProfileSelectionSource, sample = ::ProfileSelection) { flowSource(MutableStateFlow(ProfileSelection())) }
@@ -816,7 +810,7 @@ internal fun uiDataRegistry(
     registerFactory(Sources.UpdateDialog) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateDialogRequests>())) }
     registerFactory(Sources.Sessions, sample = { emptyMap() }) { app -> flowSource(app.hostServices.get<SessionRegistry>().active) }
     registerFactory(Sources.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
-    registerFactory(Sources.HostActions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
+    registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }

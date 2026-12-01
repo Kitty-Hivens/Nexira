@@ -176,6 +176,9 @@ include(":update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
 include(":boot-api")
 include(":boot-screen")
+// The system the launcher runs on: what its host can do, and the machine's facts as a module.
+include(":system-api")
+include(":system-info")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.

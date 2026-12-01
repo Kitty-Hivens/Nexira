@@ -1,0 +1,54 @@
+import hivens.android.launcherApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kmp.library)
+}
+
+// The machine's facts as a module: the system and the runtime the launcher runs on, the processor and
+// the memory, read once a run off the thread that asks, answered as the system API's facts key. Brought
+// in by a document that names it, so a document that leaves it out shows no machine facts.
+kotlin {
+    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
+    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
+    jvmToolchain(27)
+
+    jvm()
+    android {
+        namespace = "hivens.system.info"
+        compileSdk { launcherApi(providers) }
+        minSdk = 31
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":system-api"))
+                api(project(":widget-api"))
+                implementation(project(":client-core"))
+                implementation(libs.slf4j.api)
+            }
+        }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+            }
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

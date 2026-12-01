@@ -325,7 +325,7 @@ internal fun AdvancedSection(
                 },
                 confirmButton = {
                     NxButton(label = s.text("settingsDataDirQuitNow"), onClick = {
-                        val ok = host.scheduleDataDirMove(paths.dataDir, target)
+                        val ok = host.scheduleDataDirMove(paths.dataDir.toString(), target.toString())
                         if (ok) {
                             ActionRing.record("Data-dir move scheduled: ${paths.dataDir} -> $target -- quitting for restart")
                             // Hard exit: the user explicitly clicked "Quit now". The pending move

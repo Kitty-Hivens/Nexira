@@ -1,0 +1,88 @@
+public abstract interface class hivens/system/api/HostActions {
+	public fun getDataDirMoveSupported ()Z
+	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntrySupported ()Z
+	public fun getRestartSupported ()Z
+	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;
+	public fun restartIntoRecovery (Ljava/lang/String;)V
+	public fun scheduleDataDirMove (Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public final class hivens/system/api/HostActions$DefaultImpls {
+	public static fun getDataDirMoveSupported (Lhivens/system/api/HostActions;)Z
+	public static fun getHideAfterLaunchSupported (Lhivens/system/api/HostActions;)Z
+	public static fun getMenuEntrySupported (Lhivens/system/api/HostActions;)Z
+	public static fun getRestartSupported (Lhivens/system/api/HostActions;)Z
+	public static fun installMenuEntry-d1pmJ48 (Lhivens/system/api/HostActions;)Ljava/lang/Object;
+	public static fun restartIntoRecovery (Lhivens/system/api/HostActions;Ljava/lang/String;)V
+	public static fun scheduleDataDirMove (Lhivens/system/api/HostActions;Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public final class hivens/system/api/HostSystemKeys {
+	public static final field ACTIONS_ID Ljava/lang/String;
+	public static final field FACTS_ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/system/api/HostSystemKeys;
+	public final fun getActions ()Lhivens/widget/model/SourceKey;
+	public final fun getFacts ()Lhivens/widget/model/SourceKey;
+}
+
+public final class hivens/system/api/MachineFacts {
+	public static final field Companion Lhivens/system/api/MachineFacts$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lhivens/system/api/ProcessorFacts;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Lhivens/system/api/ProcessorFacts;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lhivens/system/api/ProcessorFacts;)Lhivens/system/api/MachineFacts;
+	public static synthetic fun copy$default (Lhivens/system/api/MachineFacts;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Lhivens/system/api/ProcessorFacts;ILjava/lang/Object;)Lhivens/system/api/MachineFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCpu ()Lhivens/system/api/ProcessorFacts;
+	public final fun getJavaVendor ()Ljava/lang/String;
+	public final fun getJavaVersion ()Ljava/lang/String;
+	public final fun getOs ()Ljava/lang/String;
+	public final fun getRamMb ()I
+	public final fun getSwapMb ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/system/api/MachineFacts$Companion {
+	public final fun unknown (I)Lhivens/system/api/MachineFacts;
+}
+
+public final class hivens/system/api/NoHostActions : hivens/system/api/HostActions {
+	public static final field INSTANCE Lhivens/system/api/NoHostActions;
+	public fun getDataDirMoveSupported ()Z
+	public fun getHideAfterLaunchSupported ()Z
+	public fun getMenuEntrySupported ()Z
+	public fun getRestartSupported ()Z
+	public fun installMenuEntry-d1pmJ48 ()Ljava/lang/Object;
+	public fun restartIntoRecovery (Ljava/lang/String;)V
+	public fun scheduleDataDirMove (Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public final class hivens/system/api/ProcessorFacts {
+	public fun <init> (Ljava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Integer;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Integer;)Lhivens/system/api/ProcessorFacts;
+	public static synthetic fun copy$default (Lhivens/system/api/ProcessorFacts;Ljava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lhivens/system/api/ProcessorFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLogicalThreads ()I
+	public final fun getMaxMhz ()Ljava/lang/Integer;
+	public final fun getMinMhz ()Ljava/lang/Integer;
+	public final fun getPhysicalCores ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/system/api/SystemApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/system/api/SystemApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+

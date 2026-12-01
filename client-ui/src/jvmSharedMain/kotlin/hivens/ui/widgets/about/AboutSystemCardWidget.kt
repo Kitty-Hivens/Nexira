@@ -1,6 +1,5 @@
 package hivens.ui.widgets.about
 
-import hivens.core.jvm.HostSystem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
-import hivens.ui.widgets.Sources
+import hivens.system.api.HostSystemKeys
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
@@ -44,7 +43,7 @@ data class AboutSystemProps(
 @Composable
 fun AboutSystemCardWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutSystemProps>()
-    val facts = rememberScopedSource(Sources.SystemInfo).valueOrNull() ?: return
+    val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return
     val displayInfo = rememberDisplayInfo()
     val renderer = rememberRendererInfo()
     val s = nexiraStrings()
@@ -52,8 +51,6 @@ fun AboutSystemCardWidget(instance: WidgetInstance) {
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionSystem") })
         Spacer(Modifier.height(12.dp))
-
-        val host = HostSystem.info
 
         val c        = facts.cpu
         val physical = c.physicalCores
@@ -73,10 +70,10 @@ fun AboutSystemCardWidget(instance: WidgetInstance) {
             facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
         }
 
-        InfoRow(NxIcon.Computer, s.text("aboutOs"), host.os)
+        InfoRow(NxIcon.Computer, s.text("aboutOs"), facts.os)
         InfoRow(NxIcon.Memory,   "CPU",     cpuValue)
         InfoRow(NxIcon.Storage,  "RAM",     ramValue)
-        InfoRow(NxIcon.Code,     "Java",    "${host.javaVersion} (${host.javaVendor})")
+        InfoRow(NxIcon.Code,     "Java",    "${facts.javaVersion} (${facts.javaVendor})")
         InfoRow(NxIcon.Tv,       "Display", displayInfo)
         InfoRow(NxIcon.Layers,   s.text("aboutRenderer"), renderer)
     }
