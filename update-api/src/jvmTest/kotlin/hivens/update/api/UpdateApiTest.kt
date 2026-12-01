@@ -22,6 +22,8 @@ class UpdateApiTest {
             UpdateKeys.CHECK_ID to UpdateKeys.Check,
             UpdateKeys.FETCH_ID to UpdateKeys.Fetch,
             UpdateKeys.RESTART_ID to UpdateKeys.Restart,
+            UpdateKeys.DETAILS_ID to UpdateKeys.ShowDetails,
+            UpdateKeys.DETAILS_ASKED_ID to UpdateKeys.DetailsAsked,
         )
         pairs.forEach { (id, key) ->
             val (keyId, level) = when (key) {

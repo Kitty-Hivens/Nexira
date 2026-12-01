@@ -20,6 +20,7 @@ import hivens.core.update.VersionChannel
 import hivens.launcher.PackInstallService
 import hivens.launcher.PackOperationService
 import hivens.launcher.instance.PackInstanceService
+import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.launch.LauncherController
 import hivens.packs.api.InstallRequest
 import hivens.packs.api.LaunchView
@@ -31,6 +32,7 @@ import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
+import hivens.widget.api.SystemKeys
 import hivens.widget.api.command
 import hivens.services.find
 import hivens.widget.api.flowSource
@@ -187,6 +189,15 @@ object PackKeysContribution : KeyContribution {
             val packs = app.services.get<IPackRepository>()
             val actions = app.services.get<PackActions>()
             command { request -> reattachPack(request.packId, request.confirmation.toEngine(), packs, actions) }
+        }
+        // Opened by the system the launcher runs on, which the host answers for every module.
+        keys.command(PackKeys.OpenFolder) { app ->
+            val packs = app.services.get<IPackRepository>()
+            val instances = app.services.get<PlatformPaths>().dataDir.resolve("instances")
+            command { id ->
+                val pack = packs.observe().value.firstOrNull { it.id == id } ?: return@command
+                app.findCommand(SystemKeys.OpenFolder)?.run(instances.resolve(pack.instanceDirName).toString())
+            }
         }
     }
 }

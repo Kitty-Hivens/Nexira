@@ -10,6 +10,8 @@ object UpdateKeys {
     const val CHECK_ID: String = "update.check.now"
     const val FETCH_ID: String = "update.fetch"
     const val RESTART_ID: String = "update.restart"
+    const val DETAILS_ID: String = "update.details"
+    const val DETAILS_ASKED_ID: String = "update.details.asked"
 
     /** The update as it is now, [UpdatePhase.Unavailable] where this launcher takes no update of its own. */
     val State: SourceKey<UpdateView> = SourceKey(STATE_ID, ScopeLevel.App)
@@ -22,4 +24,13 @@ object UpdateKeys {
 
     /** Starts the launcher again on the set that is [UpdatePhase.Ready]. Does nothing in any other phase. */
     val Restart: CommandKey<Unit> = CommandKey(RESTART_ID, ScopeLevel.App)
+
+    /** Asks for the update's details, which whatever draws the update shows: a line on a home screen, a notice, a panel. */
+    val ShowDetails: CommandKey<Unit> = CommandKey(DETAILS_ID, ScopeLevel.App)
+
+    /**
+     * How many times [ShowDetails] was fired this run, which whatever draws the update follows: each step up is one ask,
+     * and the count a drawer first reads is asks it did not see.
+     */
+    val DetailsAsked: SourceKey<Int> = SourceKey(DETAILS_ASKED_ID, ScopeLevel.App)
 }

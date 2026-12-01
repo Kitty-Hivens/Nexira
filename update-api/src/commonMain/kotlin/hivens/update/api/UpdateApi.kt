@@ -18,6 +18,8 @@ object UpdateApi {
      *
      * The module builds stamp their manifests from the `nexira.updateApi` Gradle property, which a test holds equal to
      * this.
+     *
+     * 1.1: [UpdateKeys.ShowDetails] and [UpdateKeys.DetailsAsked], the ask for the update's details and its count.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

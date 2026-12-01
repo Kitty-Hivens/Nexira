@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration
@@ -99,12 +100,24 @@ object UpdateKeysContribution : KeyContribution {
         keys.command(UpdateKeys.Check) { app -> command { app.update().check() } }
         keys.command(UpdateKeys.Fetch) { app -> command { app.update().fetch() } }
         keys.command(UpdateKeys.Restart) { app -> command { app.update().restart() } }
+        // One count for the app, so an ask from any window reaches whatever draws the update in each.
+        keys.service(ScopeLevel.App) { DetailsAsks() }
+        keys.source(UpdateKeys.DetailsAsked, sample = { 0 }) { app -> flowSource(app.services.get<DetailsAsks>().count) }
+        keys.command(UpdateKeys.ShowDetails) { app -> command { app.services.get<DetailsAsks>().ask() } }
     }
 
     private const val SAMPLE_VERSION = "2.5.0"
 }
 
 private fun LevelContext.update(): LauncherUpdate = services.get<LauncherUpdate>()
+
+/** How many times the update's details were asked for this run. */
+internal class DetailsAsks {
+    private val asks = MutableStateFlow(0)
+    val count: StateFlow<Int> = asks.asStateFlow()
+
+    fun ask() = asks.update { it + 1 }
+}
 
 /**
  * The update while the app runs: an [UpdateRunner] over the host's sets, asking [GitHubReleases] with what the person

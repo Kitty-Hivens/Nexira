@@ -1,6 +1,5 @@
 package hivens.ui.widgets.library
 
-import hivens.ui.widgets.Commands
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -74,7 +73,7 @@ fun LibraryBody(instance: WidgetInstance) {
     // Runs on the app's level, not this composition: leaving the Library mid-delete
     // cancelled it halfway through the tree.
     val deletePack = rememberScopedCommand(PackKeys.DeletePack) ?: return
-    val openFolder = rememberScopedCommand(Commands.OpenPackFolder)
+    val openFolder = rememberScopedCommand(PackKeys.OpenFolder)
     val s = nexiraStrings()
     var pendingDelete by remember { mutableStateOf<PackView?>(null) }
 
@@ -88,7 +87,7 @@ fun LibraryBody(instance: WidgetInstance) {
         LibraryList(
             instances    = instances,
             onOpenDetail = { show(LauncherScreens.pack(it.id)) },
-            onOpenFolder = { openFolder?.invoke(it.folder) },
+            onOpenFolder = { openFolder?.invoke(it.id) },
             onDelete     = { pendingDelete = it },
         )
     }

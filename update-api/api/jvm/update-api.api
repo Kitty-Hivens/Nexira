@@ -68,13 +68,17 @@ public final class hivens/update/api/UpdateApi {
 
 public final class hivens/update/api/UpdateKeys {
 	public static final field CHECK_ID Ljava/lang/String;
+	public static final field DETAILS_ASKED_ID Ljava/lang/String;
+	public static final field DETAILS_ID Ljava/lang/String;
 	public static final field FETCH_ID Ljava/lang/String;
 	public static final field INSTANCE Lhivens/update/api/UpdateKeys;
 	public static final field RESTART_ID Ljava/lang/String;
 	public static final field STATE_ID Ljava/lang/String;
 	public final fun getCheck ()Lhivens/widget/model/CommandKey;
+	public final fun getDetailsAsked ()Lhivens/widget/model/SourceKey;
 	public final fun getFetch ()Lhivens/widget/model/CommandKey;
 	public final fun getRestart ()Lhivens/widget/model/CommandKey;
+	public final fun getShowDetails ()Lhivens/widget/model/CommandKey;
 	public final fun getState ()Lhivens/widget/model/SourceKey;
 }
 

@@ -35,8 +35,8 @@ fun UpdateManagerWidget() = UpdateManager()
 /**
  * Says what the update has for the person, from [UpdateKeys.State]: a newer version that waits for their word, and a
  * version made and ready for the next start, each once per version as a notification that opens the dialog or acts at
- * once. A critical or mandatory update skips the card and opens the dialog. Anything that asks for the dialog through
- * [UpdateDialogRequests] opens the same one.
+ * once. A critical or mandatory update skips the card and opens the dialog. Anything that asks for the details through
+ * [UpdateKeys.ShowDetails] opens the same one.
  *
  * Draws nothing where the update module is not brought in, or the launcher takes no update of its own.
  */
@@ -45,7 +45,7 @@ fun UpdateManager() {
     val view = rememberScopedSource(UpdateKeys.State).valueOrNull() ?: return
     if (view.phase is UpdatePhase.Unavailable) return
     val center = rememberScopedSource(Sources.Notices).valueOrNull()
-    val requests = rememberScopedSource(Sources.UpdateDialog).valueOrNull()
+    val asked = rememberScopedSource(UpdateKeys.DetailsAsked).valueOrNull()
     val restart = rememberScopedAction(UpdateKeys.Restart)
     val s = nexiraStrings()
 
@@ -94,12 +94,15 @@ fun UpdateManager() {
         }
     }
 
-    LaunchedEffect(requests) {
-        requests?.requests?.collect {
-            if (current.target != null) {
-                center?.dismiss(UPDATE_SOURCE_KEY)
-                showDialog = true
-            }
+    // Each step of the count is one ask. The count as this first reads it is asks made before it was drawn, which are
+    // not answered now.
+    var seenAsks by remember { mutableStateOf(asked) }
+    LaunchedEffect(asked) {
+        val before = seenAsks
+        seenAsks = asked
+        if (asked != null && before != null && asked > before && current.target != null) {
+            center?.dismiss(UPDATE_SOURCE_KEY)
+            showDialog = true
         }
     }
 

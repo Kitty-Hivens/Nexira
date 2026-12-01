@@ -16,7 +16,6 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.rememberScopedAction
-import hivens.ui.widgets.Commands
 import hivens.update.api.UpdateKeys
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
@@ -36,7 +35,7 @@ import hivens.widget.model.WidgetInstance
 @Composable
 fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
     val check = rememberScopedAction(UpdateKeys.Check)
-    val details = rememberScopedAction(Commands.ShowLauncherUpdate)
+    val details = rememberScopedAction(UpdateKeys.ShowDetails)
 
     PuppetScreen("About")
     PuppetClick("about.back") { onBack() }

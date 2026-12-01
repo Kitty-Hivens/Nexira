@@ -29,6 +29,8 @@ object PacksApi {
      *
      * 3.0: [PackPages.Pack] is a value of the pages API (`hivens.pages.api.PageValue`), which left
      * the widget kernel.
+     *
+     * 3.1: [PackKeys.OpenFolder], which opens a pack's folder.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 1)
 }

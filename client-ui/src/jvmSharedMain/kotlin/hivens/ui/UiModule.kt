@@ -45,7 +45,6 @@ import hivens.system.api.HostActions
 import hivens.system.api.HostSystemKeys
 import hivens.system.api.NoHostActions
 import hivens.services.find
-import hivens.ui.update.UpdateDialogRequests
 import hivens.ui.components.SignOutRequests
 import hivens.ui.debug.DebugOverlayState
 import hivens.ui.widgets.shell.ShellKeys
@@ -689,7 +688,6 @@ fun Declarations.uiCore(
             appScope   = get(),
         ).also { it.start() }
     }
-    single { UpdateDialogRequests() }
     // What the screens of packs are made from, their composition root, which they read through a key.
     single {
         val host: Maker = this
@@ -812,7 +810,6 @@ internal fun uiDataRegistry(
     registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
-    registerFactory(Sources.UpdateDialog) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateDialogRequests>())) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
@@ -869,16 +866,11 @@ internal fun uiCommandRegistry(
         val activities = app.hostServices.get<ActivityCommands>()
         command { request: ActivityRequest -> activities.perform(request.activity, request.action) }
     }
-    registerFactory(Commands.OpenPackFolder) { app ->
-        val instances = app.hostServices.get<PlatformPaths>().dataDir.resolve("instances")
-        command { folder: String -> SystemActions.openFolder(instances.resolve(folder).toString()) }
-    }
     registerFactory(NetKeys.TrustCertificate) { app ->
         val gate = app.hostServices.get<CertificateTrustGate>()
         command { until: Long -> gate.accept(Instant.ofEpochMilli(until)) }
     }
     registerFactory(NetKeys.DeclineCertificate) { app -> command { app.hostServices.get<CertificateTrustGate>().dismiss() } }
-    registerFactory(Commands.ShowLauncherUpdate) { app -> command { app.hostServices.get<UpdateDialogRequests>().request() } }
     registerFactory(AppWindowKeys.Show) { app -> command(app.hostServices.get<CompositionWindows>()::show) }
     registerFactory(AppWindowKeys.Close) { app -> command(app.hostServices.get<CompositionWindows>()::close) }
     toggleDebugOverlay?.let { toggle -> register(Commands.ToggleDebugOverlay, command { toggle() }) }

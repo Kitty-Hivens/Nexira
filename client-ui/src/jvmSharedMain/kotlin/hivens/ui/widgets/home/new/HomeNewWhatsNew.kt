@@ -1,7 +1,6 @@
 package hivens.ui.widgets.home.new
 
 import hivens.widget.api.rememberScopedAction
-import hivens.ui.widgets.Commands
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
@@ -56,7 +55,7 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val s = nexiraStrings()
     val launcher = rememberScopedSource(UpdateKeys.State).valueOrNull()?.takeIf { isNews(it.phase) }?.target
-    val showUpdate = rememberScopedAction(Commands.ShowLauncherUpdate) ?: {}
+    val showUpdate = rememberScopedAction(UpdateKeys.ShowDetails) ?: {}
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
 
     val packNews = remember(packs, statuses) { packNews(packs, statuses) }

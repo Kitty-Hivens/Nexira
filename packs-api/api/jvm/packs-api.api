@@ -209,6 +209,7 @@ public final class hivens/packs/api/PackKeys {
 	public static final field LAUNCH_ID Ljava/lang/String;
 	public static final field LAUNCH_PACK_ID Ljava/lang/String;
 	public static final field LIBRARY_ID Ljava/lang/String;
+	public static final field OPEN_FOLDER_ID Ljava/lang/String;
 	public static final field OPERATIONS_ID Ljava/lang/String;
 	public static final field PREVIEW_REATTACH_ID Ljava/lang/String;
 	public static final field REATTACH_PACK_ID Ljava/lang/String;
@@ -226,6 +227,7 @@ public final class hivens/packs/api/PackKeys {
 	public final fun getLaunchPack ()Lhivens/widget/model/CommandKey;
 	public final fun getLaunches ()Lhivens/widget/model/SourceKey;
 	public final fun getLibrary ()Lhivens/widget/model/SourceKey;
+	public final fun getOpenFolder ()Lhivens/widget/model/CommandKey;
 	public final fun getOperations ()Lhivens/widget/model/SourceKey;
 	public final fun getPreviewReattach ()Lhivens/widget/model/CommandKey;
 	public final fun getReattachPack ()Lhivens/widget/model/CommandKey;

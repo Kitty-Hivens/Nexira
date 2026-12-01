@@ -34,12 +34,6 @@ object Commands {
     /** Does what an entry of the activity feed offers: cancels it, retries it, dismisses it. */
     val PerformActivity = CommandKey<ActivityRequest>("activity.perform")
 
-    /** Opens the folder of the pack whose instance folder is named this, in the system's file manager. */
-    val OpenPackFolder = CommandKey<String>("pack.folder.open")
-
-    /** Opens the launcher update's dialog, where the update has a newer version to tell of (`hivens.update.api.UpdateKeys.State`). */
-    val ShowLauncherUpdate = CommandKey<Unit>("update.details")
-
     /** Takes the entries named out of the notification history, the others staying as they are. */
     val DismissNotifications = CommandKey<Set<PersistedNotification>>("notifications.dismiss")
 

@@ -27,7 +27,6 @@ import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedAction
-import hivens.ui.widgets.Commands
 import hivens.update.api.UpdateKeys
 import hivens.update.api.UpdatePhase
 import hivens.update.api.UpdateUrgency
@@ -61,7 +60,7 @@ data class AboutUpdateProps(
 fun AboutUpdatePanelWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutUpdateProps>()
     val view = rememberScopedSource(UpdateKeys.State).valueOrNull() ?: return
-    val openDialog = rememberScopedAction(Commands.ShowLauncherUpdate) ?: return
+    val openDialog = rememberScopedAction(UpdateKeys.ShowDetails) ?: return
     val s = nexiraStrings()
 
     val versionText = remember(view.running) { "v${view.running}" }

@@ -34,6 +34,7 @@ object PackKeys {
     const val PREVIEW_REATTACH_ID: String = "pack.reattach.preview"
     const val FORGET_REATTACH_PREVIEW_ID: String = "pack.reattach.preview.forget"
     const val REATTACH_PACK_ID: String = "pack.reattach"
+    const val OPEN_FOLDER_ID: String = "pack.folder.open"
 
     /** Every pack installed, in the order the store keeps them. */
     val Library: SourceKey<List<PackView>> = SourceKey(LIBRARY_ID)
@@ -136,4 +137,7 @@ object PackKeys {
      * the list before they ask, and a widget is the player's own choice to install.
      */
     val ReattachPack: CommandKey<ReattachRequest> = CommandKey(REATTACH_PACK_ID)
+
+    /** Opens the folder of the pack with this id in the system's file manager. Does nothing for a pack not installed. */
+    val OpenFolder: CommandKey<String> = CommandKey(OPEN_FOLDER_ID)
 }
