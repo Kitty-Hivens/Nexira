@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,9 +68,6 @@ import java.nio.file.Path
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
-/** How tall the mark and the name are with the gap under them, where a desktop under them begins. */
-internal val HEAD_HEIGHT: Dp = 56.dp + 18.dp + 32.dp + 32.dp
-
 /**
  * Where the mark's top sits, as a share of the window's height. Fixed, and the column hangs from it, so the mark, the
  * name and the line stay where they are whatever is drawn beneath them: the download of an update, a failure.
@@ -112,7 +110,6 @@ internal fun RecoveryDesktop(
     error: Throwable?,
     onProceed: () -> Boolean,
     onQuit: () -> Unit,
-    top: Dp,
     alpha: Float = 1f,
 ) {
     var order by remember { mutableStateOf(listOf(RESETS, MODULES, LOG, ERROR, DIALOG)) }
@@ -122,22 +119,24 @@ internal fun RecoveryDesktop(
     LaunchedEffect(logsDir) { log = withContext(Dispatchers.IO) { lastLines(logsDir, LOG_LINES) } }
     var relaunchFailed by remember { mutableStateOf(false) }
 
-    @Composable
-    fun window(id: String, title: String, icon: IconKey, at: DpOffset, width: Dp, accent: Color? = null, content: @Composable () -> Unit) {
-        if (id !in closed) BootWindow(title, icon, at, width, order.indexOf(id), { raise(id) }, { closed = closed + id }, accent, content)
-    }
-
     Notice(words.notice, words.noticeAccent, Modifier.fillMaxSize().padding(16.dp).alpha(alpha)) { closed = emptySet() }
-    Box(Modifier.fillMaxSize().padding(top = top).alpha(alpha), contentAlignment = Alignment.TopCenter) {
-        window(LOG, strings.text("thresholdWindowLog"), NxIcon.Description, DpOffset(390.dp, 20.dp), 420.dp) { Terminal(log) }
+    BoxWithConstraints(Modifier.fillMaxSize().alpha(alpha)) {
+        // Spread over the whole window around the mark, each at a share of its width from the middle and of its height
+        // from the top, so the desktop keeps its arrangement at any window size.
+        @Composable
+        fun window(id: String, title: String, across: Float, down: Float, width: Dp, accent: Color? = null, content: @Composable () -> Unit) {
+            val at = DpOffset(maxWidth / 2 + maxWidth * across - width / 2, maxHeight * down)
+            if (id !in closed) BootWindow(title, at, width, order.indexOf(id), { raise(id) }, { closed = closed + id }, accent, content)
+        }
         error?.let {
-            window(ERROR, it::class.simpleName ?: "Error", NxIcon.BugReport, DpOffset((-20).dp, 0.dp), 340.dp) {
+            window(ERROR, it::class.simpleName ?: "Error", -0.27f, 0.17f, 340.dp) {
                 NxText(it.message ?: it.toString(), style = NxType.bodySmall, color = NxInk.main, fontFamily = NxType.mono, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
-        window(MODULES, strings.text("recoveryModulesHeading"), NxIcon.Tune, DpOffset((-330).dp, 175.dp), 300.dp) { Modules(strings, dataDir) }
-        window(RESETS, strings.text("recoveryResetsHeading"), NxIcon.History, DpOffset(0.dp, 160.dp), 360.dp) { Resets(strings, dataDir) }
-        window(DIALOG, words.dialog, NxIcon.Warning, DpOffset((-330).dp, 0.dp), 260.dp, accent = words.noticeAccent) {
+        window(LOG, strings.text("thresholdWindowLog"), 0.26f, 0.15f, 420.dp) { Terminal(log) }
+        window(MODULES, strings.text("recoveryModulesHeading"), 0f, 0.56f, 300.dp) { Modules(strings, dataDir) }
+        window(RESETS, strings.text("recoveryResetsHeading"), 0.28f, 0.54f, 340.dp) { Resets(strings, dataDir) }
+        window(DIALOG, words.dialog, -0.29f, 0.52f, 260.dp, accent = words.noticeAccent) {
             ActionRow(NxIcon.RestartAlt, words.proceed, lead = true) { relaunchFailed = !onProceed() }
             if (relaunchFailed) {
                 NxText(strings.text("recoveryRelaunchFailed"), style = NxType.bodySmall, color = NxColor.status(Status.Error), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
@@ -157,11 +156,11 @@ internal fun RecoveryDesktop(
 private fun Modules(strings: Strings, dataDir: Path) {
     var disabled by remember { mutableStateOf(RecoveryIo.readDisabledModules(dataDir)) }
     ModuleId.entries.forEach { module ->
-        val label = when (module) {
-            ModuleId.Tray -> strings.text("recoveryModuleTray")
-            ModuleId.Notify -> strings.text("recoveryModuleNotify")
-            ModuleId.Skinema -> strings.text("recoveryModuleSkinema")
-            ModuleId.Keyring -> strings.text("recoveryModuleKeyring")
+        val (icon, label) = when (module) {
+            ModuleId.Tray -> NxIcon.MoveToInbox to strings.text("recoveryModuleTray")
+            ModuleId.Notify -> NxIcon.Campaign to strings.text("recoveryModuleNotify")
+            ModuleId.Skinema -> NxIcon.Wallpaper to strings.text("recoveryModuleSkinema")
+            ModuleId.Keyring -> NxIcon.VpnKey to strings.text("recoveryModuleKeyring")
         }
         val off = module.id in disabled
         Row(
@@ -175,6 +174,8 @@ private fun Modules(strings: Strings, dataDir: Path) {
                 }
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
+            Symbol(icon, tint = NxInk.quiet, size = 18.dp)
+            Spacer(Modifier.width(10.dp))
             NxText(label, style = NxType.bodyMedium, color = NxInk.main, modifier = Modifier.weight(1f))
             Toggle(off)
         }
@@ -189,10 +190,10 @@ private fun Modules(strings: Strings, dataDir: Path) {
 private fun Resets(strings: Strings, dataDir: Path) {
     val resets = remember(strings) {
         listOf(
-            Reset(strings.text("recoveryResetLayout"), strings.text("recoveryResetLayoutBody")) { RecoveryIo.resetLayout(dataDir) },
-            Reset(strings.text("recoveryResetCustomization"), strings.text("recoveryResetCustomizationBody")) { RecoveryIo.resetCustomization(dataDir) },
-            Reset(strings.text("recoveryResetWidgetState"), strings.text("recoveryResetWidgetStateBody")) { RecoveryIo.resetWidgetState(dataDir) },
-            Reset(strings.text("recoveryResetSettings"), strings.text("recoveryResetSettingsBody")) { RecoveryIo.resetSettings(dataDir) },
+            Reset(NxIcon.ViewQuilt, strings.text("recoveryResetLayout"), strings.text("recoveryResetLayoutBody")) { RecoveryIo.resetLayout(dataDir) },
+            Reset(NxIcon.Palette, strings.text("recoveryResetCustomization"), strings.text("recoveryResetCustomizationBody")) { RecoveryIo.resetCustomization(dataDir) },
+            Reset(NxIcon.Widgets, strings.text("recoveryResetWidgetState"), strings.text("recoveryResetWidgetStateBody")) { RecoveryIo.resetWidgetState(dataDir) },
+            Reset(NxIcon.Settings, strings.text("recoveryResetSettings"), strings.text("recoveryResetSettingsBody")) { RecoveryIo.resetSettings(dataDir) },
         )
     }
     var asking by remember { mutableStateOf<Reset?>(null) }
@@ -208,12 +209,14 @@ private fun Resets(strings: Strings, dataDir: Path) {
                 .then(if (finished) Modifier else Modifier.clickable { asking = if (asking == reset) null else reset })
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
+            Symbol(reset.icon, tint = NxInk.quiet, size = 18.dp)
+            Spacer(Modifier.width(10.dp))
             NxText(reset.label, style = NxType.bodyMedium, color = if (finished) NxInk.quiet else NxInk.main, modifier = Modifier.weight(1f))
             if (finished) Symbol(NxIcon.Check, tint = NxColor.status(Status.Success), size = 18.dp)
         }
         if (asking == reset) {
             Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
-                NxText(reset.body, style = NxType.bodySmall, color = NxInk.quiet)
+                NxText(reset.body, style = NxType.bodySmall, color = NxInk.quiet, modifier = Modifier.padding(start = 28.dp))
                 Spacer(Modifier.height(10.dp))
                 // The way back on the left, the deletion on the right in the error colour.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
@@ -229,8 +232,8 @@ private fun Resets(strings: Strings, dataDir: Path) {
     }
 }
 
-/** A reset: what it is called, what it deletes, and the call that does it, kept together so one never goes without the others. */
-private class Reset(val label: String, val body: String, val run: () -> Unit)
+/** A reset: its icon, what it is called, what it deletes, and the call that does it, kept together so one never goes without the others. */
+private class Reset(val icon: IconKey, val label: String, val body: String, val run: () -> Unit)
 
 /** A switch drawn small: on in the lead colour. */
 @Composable
@@ -285,14 +288,13 @@ private fun Terminal(lines: List<String>) {
 }
 
 /**
- * One window of a desktop, with a title bar the way a Mac draws one: close, fold and zoom on the left, the title with
- * its [icon] in the middle. Dragged by the title bar, at [initial] from the middle of the desktop's top, stacked at
- * [depth]. Folded it keeps only its title bar, zoomed it is drawn wider.
+ * One window of a desktop, with a title bar the way a Mac draws one: close, fold and zoom on the left, the title in the
+ * middle. Dragged by the title bar, at [initial] from the desktop's top left, stacked at [depth]. Folded it keeps only
+ * its title bar, zoomed it is drawn wider.
  */
 @Composable
 private fun BootWindow(
     title: String,
-    icon: IconKey,
     initial: DpOffset,
     width: Dp,
     depth: Int,
@@ -328,11 +330,15 @@ private fun BootWindow(
                 TitleButton(NxColor.status(Status.Warning)) { folded = !folded }
                 TitleButton(NxColor.status(Status.Success)) { zoomed = !zoomed }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp)) {
-                Symbol(icon, tint = accent ?: NxInk.quiet, size = 14.dp)
-                Spacer(Modifier.width(6.dp))
-                NxText(title, style = NxType.bodySmall, color = accent ?: NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            NxText(
+                title,
+                style = NxType.bodySmall,
+                color = accent ?: NxInk.main,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp),
+            )
         }
         if (!folded) Column(Modifier.padding(12.dp)) { content() }
     }
