@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.console
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

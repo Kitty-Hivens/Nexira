@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import hivens.ui.screens.ConsolePalette
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 import androidx.compose.ui.ImageComposeScene
 import kotlin.test.BeforeTest
 import kotlin.test.Test

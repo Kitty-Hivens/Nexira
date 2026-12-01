@@ -1,7 +1,7 @@
 package hivens.ui.screens.console
 
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 
 /**
  * The console's non-visual decisions, out of the composable that used to hold

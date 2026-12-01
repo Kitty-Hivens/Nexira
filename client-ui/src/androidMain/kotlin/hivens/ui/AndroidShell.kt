@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,7 +70,7 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
-import hivens.ui.utils.GameConsoleService
+import hivens.console.api.ConsoleKeys
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalSlotChromeModifier
@@ -99,7 +100,6 @@ fun AndroidShell(graph: LauncherGraph) {
 private fun AndroidShellContent() {
     val settingsService: ISettingsService = hostService()
     val controller: LauncherController = hostService()
-    val gameConsole: GameConsoleService = hostService()
     val widgetModules: WidgetModules = hostService()
     val appLevel: WidgetScope = hostService()
     // The app level outlives the Activity, and with it the record of which of its
@@ -118,17 +118,22 @@ private fun AndroidShellContent() {
 
     val settings = remember { settingsService.getSettings() }
 
-    LaunchedEffect(Unit) {
-        ConsoleCommands.registerAll(
-            console = gameConsole,
-            scope = applicationScope,
-            debugOverlayToggle = null,
-            launcherIsBusy = {
-                val state = controller.state.value
-                state !is LaunchState.Idle && state !is LaunchState.Error
-            },
-            restartWorld = { false },
-        )
+    // The console, where the document brings it in, takes the host's commands while the shell is up. Asking for it is
+    // also what starts it writing the launches, before anything can be launched.
+    val console = remember(appLevel) { appLevel.find(ConsoleKeys.Console)?.state?.value }
+    DisposableEffect(console) {
+        val commands = console?.let {
+            ConsoleCommands.addTo(
+                console = it,
+                debugOverlayToggle = null,
+                launcherIsBusy = {
+                    val state = controller.state.value
+                    state !is LaunchState.Idle && state !is LaunchState.Error
+                },
+                restartWorld = { false },
+            )
+        }
+        onDispose { commands?.close() }
     }
 
     // How the launcher looks and speaks is the modules'. The shell draws in the look the manager

@@ -169,6 +169,7 @@ kotlin {
                 implementation(project(":system-info"))
                 // The console's API, which the host answers, and the running games as a module over the packs.
                 implementation(project(":console-api"))
+                implementation(project(":console"))
                 implementation(project(":sessions-api"))
                 implementation(project(":sessions"))
                 // The network's and the news' APIs, which the host answers.

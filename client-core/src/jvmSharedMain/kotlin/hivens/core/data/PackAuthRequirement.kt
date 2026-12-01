@@ -55,7 +55,7 @@ sealed interface PackAuthRequirement {
             /**
              * Stable provider identifier shared by the launcher and
              * the UI. Carried on `LaunchError.MissingAuthProvider`;
-             * each locale's `stateMissingAuthProvider(providerKey)`
+             * each locale's `console.missing.auth.provider(providerKey)` of the console module
              * and `notifReasonMissingAuthProvider(providerKey)` keys
              * the localized string off this constant. Lives here so
              * the three sites (launcher controller, UI rendering,

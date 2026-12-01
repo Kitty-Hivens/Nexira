@@ -23,7 +23,6 @@ import hivens.ui.notifications.LaunchTarget
 import hivens.notices.api.NotifAction
 import hivens.ui.notifications.NotificationCenter
 import hivens.notices.api.Severity
-import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,7 +48,6 @@ class LaunchDriver(
     // only place that knows which pack a LaunchState belongs to, so launch
     // and game entries are reported from here rather than from ActivityDriver.
     private val activities: ActivityRegistry,
-    private val gameConsole: GameConsoleService,
     /** Puts the console on screen. */
     private val showConsole: () -> Unit,
     private val appScope: CoroutineScope,
@@ -120,7 +118,7 @@ class LaunchDriver(
                         when (state) {
                             is LaunchState.Prepare     -> onPrepare(target, state)
                             is LaunchState.Downloading -> onDownloading(target, state)
-                            is LaunchState.GameRunning -> onRunning(target, state)
+                            is LaunchState.GameRunning -> onRunning(target)
                             // Still this pack's session: its files are in use until
                             // the process goes, and the control waits rather than
                             // offering Play or a second Stop.
@@ -249,7 +247,7 @@ class LaunchDriver(
         // centre keeps outcomes, which are what its history is for.
     }
 
-    private fun onRunning(target: LaunchTarget, state: LaunchState.GameRunning) {
+    private fun onRunning(target: LaunchTarget) {
         val s = stringsProvider()
         indications.setLaunchIndication(target.id, LaunchIndication.Running)
         // The launch is over, so its entry goes. A running game is not this
@@ -257,21 +255,6 @@ class LaunchDriver(
         // and it already has its places -- the pack hero's control, the session
         // list, the console. The activity surface narrates work in progress.
         activities.dismiss(launchKey(target))
-        // Wire command-input -> process stdin while the game is alive.
-        // The console UI surfaces an input row once canSendCommands is
-        // true; each Enter routes here, writes utf-8 + newline, flushes.
-        // Best-effort: IOExceptions on a dead process surface as warn
-        // logs without halting the driver. onError / onIdle both
-        // detach so a stale sink doesn't outlive the process.
-        val stdin = state.handle.stdin
-        gameConsole.attachCommandSink { text ->
-            try {
-                stdin.write((text + "\n").toByteArray(Charsets.UTF_8))
-                stdin.flush()
-            } catch (e: Exception) {
-                log.warn("Failed to send command to game process for ${target.id}", e)
-            }
-        }
         // Informational only, and it auto-dismisses: the game just appeared on
         // screen, the toast has nothing to ask. Control (console, abort) lives
         // on the session surfaces, not as buttons racing the game for attention.
@@ -307,7 +290,6 @@ class LaunchDriver(
         }
         indications.setLaunchIndication(target.id, LaunchIndication.Failed)
         reportActivity(target, ActivityKind.Launch, ActivityPhase.Failed(humanReason(reason, stringsProvider())))
-        gameConsole.detachCommandSink()
         notifications.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,
@@ -361,7 +343,6 @@ class LaunchDriver(
         // so the user can scroll back through the run.
         indications.setLaunchIndication(target.id, null)
         activities.dismiss(launchKey(target))
-        gameConsole.detachCommandSink()
         notifications.push(
             sourceKey = target.sourceKey,
             sender    = target.displayName,

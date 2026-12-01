@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.console
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +15,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 
 /**
- * Keeps the logs directory from growing without end, once, at startup.
+ * Keeps the logs directory from growing without end, once a run, as the console starts.
  *
  * The four logback channels rotate themselves. What did not was the per-session
  * copy of a game's output that [GameConsoleService] writes for the Logs tab, one
@@ -28,7 +28,7 @@ import kotlin.io.path.name
  * A file touched in the last minute is never removed, in case a session is
  * already being written.
  */
-class LogRetention(
+internal class LogRetention(
     private val logsDir: Path,
     private val maxAge: Duration = MAX_AGE,
     private val maxTotalBytes: Long = MAX_TOTAL_BYTES,

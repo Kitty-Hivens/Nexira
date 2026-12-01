@@ -27,7 +27,6 @@ import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.Sources
 import hivens.ui.widgets.about.AboutSurface
 import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
@@ -202,6 +201,6 @@ fun BuildScreenWidget() {
 fun ConsoleScreenWidget() {
     val settings by rememberSource(ConsoleKeys.Settings)
     val update = rememberCommand(ConsoleKeys.UpdateSettings)
-    val console = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
+    val console = rememberScopedSource(ConsoleKeys.Console).valueOrNull() ?: return
     ConsoleContent(settings = settings, onSettingsChange = update, gameConsole = console)
 }

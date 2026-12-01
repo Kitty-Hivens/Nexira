@@ -1,10 +1,9 @@
-package hivens.ui.logic
+package hivens.console
 
 import hivens.core.data.LauncherLogType
 import hivens.core.launch.LaunchLogEvent
 import hivens.i18n.api.Translator
 import hivens.launcher.platform.PlatformPaths
-import hivens.ui.utils.GameConsoleService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,15 +40,15 @@ class LaunchLogCollectorTest {
 
     @Test
     fun `a launch is written to the console in the words in use, with no interface drawn`() {
-        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira") }.start(scope)
+        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira.console") }.start(scope)
         runBlocking { events.subscriptionCount.first { it > 0 } }
         events.tryEmit(LaunchLogEvent.Launching)
-        assertEquals(listOf("stateLaunching"), lines(1))
+        assertEquals(listOf("console.launching"), lines(1))
     }
 
     @Test
     fun `the launcher's own progress folds into one line`() {
-        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira") }.start(scope)
+        LaunchLogCollector(events, console) { Translator.KEYS.strings("nexira.console") }.start(scope)
         runBlocking { events.subscriptionCount.first { it > 0 } }
         events.tryEmit(LaunchLogEvent.ProcessOutput("Runtime 1/3", LauncherLogType.INFO))
         events.tryEmit(LaunchLogEvent.ProcessOutput("Runtime 2/3", LauncherLogType.INFO))

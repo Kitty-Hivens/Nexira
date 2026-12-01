@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.console
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files

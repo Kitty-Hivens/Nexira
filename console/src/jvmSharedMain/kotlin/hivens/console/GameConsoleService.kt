@@ -1,9 +1,10 @@
-package hivens.ui.utils
+package hivens.console
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import hivens.console.api.ConsoleCommand
+import hivens.console.api.ConsoleSnapshot
+import hivens.console.api.GameConsole
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 import hivens.core.logging.Redactor
 import hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
@@ -25,19 +27,10 @@ import java.io.FileWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 
 private val log = LoggerFactory.getLogger("GameConsoleService")
-
-/**
- * Immutable, UI-facing view of the console buffer. Published off the UI thread
- * by the drainer and read on Main via `collectAsState`; [entries] is already a
- * fresh copy, so the consumer never copies a snapshot-state list on the hot path.
- */
-data class ConsoleSnapshot(
-    val entries: List<LogEntry> = emptyList(),
-    val historyOffset: Int = 0,
-)
 
 /**
  * Holds the live console buffer + mirrors each entry to a per-session
@@ -57,38 +50,41 @@ data class ConsoleSnapshot(
  * are kept; older entries drop off the front but remain on disk and page back
  * via [loadHistoryBefore].
  *
- * Whether the console is on screen is not this: it is a composition of the
- * document, open in a window of its own while
- * [hivens.ui.host.CompositionWindows] says so.
+ * Whether the console is on screen is not this: it is the host's, a composition
+ * of the document open in a window of its own.
  *
  * Constructor-injected [paths] (not a static `PlatformPaths.system()`) so the
- * singleton honors a mid-session data-dir migration. One service shared
- * across composables; the snapshot StateFlow + the low-rate Compose flags below
- * survive recomposition naturally.
+ * console honors a mid-session data-dir migration. One for the app, made by the
+ * console module; everything it publishes is a StateFlow, so whatever draws it
+ * reads it the way it reads any other value.
  */
 class GameConsoleService(
     private val paths: PlatformPaths,
-) {
+) : GameConsole {
     private val _snapshot = MutableStateFlow(ConsoleSnapshot())
 
-    /** Coalesced, off-thread view of the buffer. Consumed via `collectAsState`. */
-    val snapshot: StateFlow<ConsoleSnapshot> = _snapshot.asStateFlow()
+    /** Coalesced, off-thread view of the buffer. */
+    override val snapshot: StateFlow<ConsoleSnapshot> = _snapshot.asStateFlow()
 
     /**
-     * Command sink: set by the [hivens.ui.notifications.drivers.LaunchDriver]
-     * when a game process spawns, cleared on error / clean exit. Observable so
-     * the input row shows / hides without polling. Null = no game running.
+     * Command sink: set when a game process spawns, cleared on error or a clean
+     * exit (see [followLaunches]). Null while no game runs.
      */
-    private var _commandSink by mutableStateOf<((String) -> Unit)?>(null)
-    val canSendCommands: Boolean get() = _commandSink != null
+    @Volatile
+    private var commandSink: ((String) -> Unit)? = null
 
-    /**
-     * In-launcher console commands (e.g. the dev `uidebug` toggle), matched before
-     * a typed line is forwarded to the game. UI-thread only: registered once at
-     * shell mount, read on submit -- no cross-thread access, so no synchronization.
-     */
-    private val localCommands = LinkedHashMap<String, () -> Unit>()
-    val hasLocalCommands: Boolean get() = localCommands.isNotEmpty()
+    private val accepting = MutableStateFlow(false)
+    override val acceptsInput: StateFlow<Boolean> = accepting.asStateFlow()
+
+    /** The commands the console answers itself, matched before a typed line is forwarded to the game. */
+    private val local = MutableStateFlow<List<ConsoleCommand>>(emptyList())
+    override val commands: StateFlow<List<ConsoleCommand>> = local.asStateFlow()
+
+    /** Whether the module started it: the built-in commands, the launches it writes and the limit it follows. Once. */
+    internal val started = AtomicBoolean(false)
+
+    /** Where a command that may leave the typing thread runs. */
+    private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
      * In-memory sliding-window cap. `ConsoleSettings.maxInMemoryLines` drives
@@ -101,12 +97,11 @@ class GameConsoleService(
 
     /**
      * Monotonic session-start counter, bumped on every [startSession] (on the
-     * caller thread, before the drainer opens the file) so the PackDetail Logs
-     * tab can re-list reactively. Observable Compose state -- low rate, stays on
-     * the UI side.
+     * caller thread, before the drainer opens the file) so a list of a pack's
+     * sessions can re-list as one begins.
      */
-    var sessionStartCount by mutableIntStateOf(0)
-        private set
+    private val starts = MutableStateFlow(0)
+    override val sessionStarts: StateFlow<Int> = starts.asStateFlow()
 
     // ── Drainer-owned state (touched ONLY on the drainer coroutine) ──────────
     private val buffer = ArrayDeque<LogEntry>()
@@ -274,7 +269,7 @@ class GameConsoleService(
 
     // ── Public enqueue surface (non-blocking, callable from any thread) ──────
 
-    fun append(text: String, type: LogType = LogType.INFO) {
+    override fun print(text: String, type: LogType) {
         channel.trySend(Msg.Append(text, type))
     }
 
@@ -289,13 +284,13 @@ class GameConsoleService(
      * one was.
      */
     fun startSession(packId: String? = null, packLabel: String? = null) {
-        // Bump on the caller thread (Main) so the observable Compose state write
-        // stays off the drainer; the file open happens in the drainer.
-        sessionStartCount += 1
+        // Bumped on the caller thread, before the drainer opens the file, so a
+        // reader that lists the files on the bump finds the new one soon after.
+        starts.update { it + 1 }
         channel.trySend(Msg.StartSession(packId, packLabel))
     }
 
-    fun clear() {
+    override fun clear() {
         channel.trySend(Msg.Clear)
     }
 
@@ -306,7 +301,7 @@ class GameConsoleService(
      * first) for the caller's scroll-anchor math. Empty when there is no
      * remaining history / no session file / read failure.
      */
-    suspend fun loadHistoryBefore(count: Int): List<LogEntry> {
+    override suspend fun loadHistoryBefore(count: Int): List<LogEntry> {
         if (count <= 0) return emptyList()
         val result = CompletableDeferred<List<LogEntry>>()
         if (!channel.trySend(Msg.LoadHistory(count, result)).isSuccess) return emptyList()
@@ -336,6 +331,7 @@ class GameConsoleService(
         val acked = queued && withTimeoutOrNull(CLOSE_ACK_TIMEOUT_MS.milliseconds) { done.await() } != null
         channel.close()
         scope.cancel()
+        commandScope.cancel()
         if (queued && !acked) {
             // Nothing is draining any more, so there is no writer to race with.
             log.warn("Console drainer did not acknowledge close; releasing the session file directly")
@@ -475,7 +471,9 @@ class GameConsoleService(
      * The Logs tab passes whatever it currently displays, so exporting a past
      * session writes that session -- not whatever the live buffer holds.
      */
-    fun exportEntries(entries: List<LogEntry>): File? {
+    override fun export(entries: List<LogEntry>): String? = exportEntries(entries)?.path
+
+    internal fun exportEntries(entries: List<LogEntry>): File? {
         return try {
             val fileName = "console-export-${fileDateFmt.format(Date())}.log"
             val file = File(logsDir(), fileName)
@@ -489,18 +487,40 @@ class GameConsoleService(
         } catch (_: Exception) { null }
     }
 
-    fun attachCommandSink(sink: (String) -> Unit) { _commandSink = sink }
-    fun detachCommandSink() { _commandSink = null }
+    /** Sends what is typed to [sink], the running game's input, until [detachCommandSink]. */
+    fun attachCommandSink(sink: (String) -> Unit) {
+        commandSink = sink
+        accepting.value = true
+    }
+
+    fun detachCommandSink() {
+        commandSink = null
+        accepting.value = false
+    }
 
     /** Best-effort write to the running game's stdin. No-op when none running. */
     fun sendCommand(text: String) {
         val payload = text.trimEnd('\n', '\r')
         if (payload.isEmpty()) return
-        _commandSink?.invoke(payload)
+        commandSink?.invoke(payload)
     }
 
-    fun registerLocalCommand(name: String, handler: () -> Unit) {
-        localCommands[name.trim().lowercase()] = handler
+    override fun addCommand(command: ConsoleCommand): AutoCloseable {
+        local.update { all -> all + command }
+        return AutoCloseable { local.update { all -> all.filterNot { it === command } } }
+    }
+
+    /** The command a typed key reaches, the one added last where two share it. */
+    private fun commandFor(key: String): ConsoleCommand? = local.value.lastOrNull { key in it.keys }
+
+    /**
+     * Runs [command], printing what it prints here. One that may leave the typing
+     * thread does, so reading the system or collecting never blocks whatever draws
+     * the console. A command that throws says so here rather than vanishing.
+     */
+    private fun run(command: ConsoleCommand) {
+        val print: (String, LogType) -> Unit = { text, type -> print(text, type) }
+        if (command.offThread) commandScope.launch { runReporting(command, print) } else runReporting(command, print)
     }
 
     /**
@@ -515,11 +535,11 @@ class GameConsoleService(
      * no game attached both spellings run locally, so the slash is a way to be
      * heard over the game rather than a syntax anyone has to learn.
      */
-    fun submitConsoleInput(text: String): Boolean {
+    override fun submit(text: String): Boolean {
         val trimmed = text.trim()
         val explicit = trimmed.startsWith("/")
-        val local = localCommands[trimmed.removePrefix("/").lowercase()]
-        if (local != null && (explicit || !canSendCommands)) { local(); return true }
+        val command = commandFor(trimmed.removePrefix("/").lowercase())
+        if (command != null && (explicit || commandSink == null)) { run(command); return true }
         sendCommand(text)
         return false
     }
@@ -529,7 +549,9 @@ class GameConsoleService(
      * the `game-output-<sanitized-packId>-<stamp>.log` naming from
      * [startSession]. File-backed (off the live path).
      */
-    fun capturedSessionFiles(packId: String): List<File> {
+    override fun capturedSessions(packId: String): List<String> = capturedSessionFiles(packId).map { it.path }
+
+    internal fun capturedSessionFiles(packId: String): List<File> {
         val prefix = "game-output-${sanitizeId(packId)}-"
         return runCatching {
             logsDir().listFiles { f ->
@@ -543,7 +565,9 @@ class GameConsoleService(
      * Handles both our captured format and a game's own log; every line is run
      * through [Redactor] on read and the result is tail-bounded by [limit].
      */
-    fun readLogFile(file: File, limit: Int = maxLines): List<LogEntry> {
+    override fun readLog(path: String, limit: Int): List<LogEntry> = readLogFile(File(path), limit)
+
+    internal fun readLogFile(file: File, limit: Int = maxLines): List<LogEntry> {
         if (!file.exists()) return emptyList()
         return runCatching {
             val lines = file.bufferedReader().useLines { seq -> seq.toList() }

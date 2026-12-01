@@ -1,4 +1,8 @@
-package hivens.ui.utils
+package hivens.console
+
+import hivens.console.api.ConsoleCommand
+import hivens.console.api.ConsoleSnapshot
+import hivens.console.api.LogType
 
 import hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.delay
@@ -61,9 +65,9 @@ class GameConsoleServiceTest {
     ): ConsoleSnapshot = withTimeout(3.seconds) { snapshot.first(predicate) }
 
     @Test
-    fun `append publishes the line off-thread`() = runBlocking {
+    fun `a printed line is published off-thread`() = runBlocking {
         val svc = service()
-        svc.append("hello")
+        svc.print("hello")
         val snap = svc.awaitSnapshot { s -> s.entries.any { it.text == "hello" } }
         assertTrue(snap.entries.any { it.text == "hello" })
     }
@@ -71,7 +75,7 @@ class GameConsoleServiceTest {
     @Test
     fun `sliding window keeps the last maxLines in order`() = runBlocking {
         val svc = service(maxLines = 5)
-        repeat(12) { svc.append("line-$it") }
+        repeat(12) { svc.print("line-$it") }
         val snap = svc.awaitSnapshot { it.entries.size == 5 && it.entries.last().text == "line-11" }
         assertEquals(
             listOf("line-7", "line-8", "line-9", "line-10", "line-11"),
@@ -89,12 +93,12 @@ class GameConsoleServiceTest {
     @Test
     fun `a message that throws does not stop the console`() = runBlocking {
         val svc = service(maxLines = -1)
-        svc.append("throws in the trim")
+        svc.print("throws in the trim")
         // Time for the drainer to reach the failing message before the window is
         // put back, or the message would not fail at all.
         delay(200)
         svc.maxLines = 5000
-        svc.append("after")
+        svc.print("after")
         val snap = svc.awaitSnapshot { s -> s.entries.any { it.text == "after" } }
         assertTrue(snap.entries.any { it.text == "after" })
     }
@@ -118,7 +122,7 @@ class GameConsoleServiceTest {
         val svc = service(maxLines = 4)
         svc.startSession("Test")
         svc.appendOrUpdate("prep", "preparing 1/2")
-        repeat(6) { svc.append("line-$it") }
+        repeat(6) { svc.print("line-$it") }
 
         val snap = svc.awaitSnapshot { it.entries.size == 4 && it.entries.last().text == "line-5" }
         assertEquals(listOf("line-2", "line-3", "line-4", "line-5"), snap.entries.map { it.text })
@@ -137,7 +141,7 @@ class GameConsoleServiceTest {
     fun `session file persists every appended line`() = runBlocking {
         val svc = service()
         svc.startSession("Test")
-        repeat(3) { svc.append("l$it") }
+        repeat(3) { svc.print("l$it") }
         svc.awaitSnapshot { s -> s.entries.count { it.text.startsWith("l") } == 3 }
 
         val file = assertNotNull(svc.capturedSessionFiles("Test").firstOrNull(), "a per-session file is opened")
@@ -151,7 +155,7 @@ class GameConsoleServiceTest {
     fun `close flushes the queue then releases the session file`() = runBlocking {
         val svc = service()
         svc.startSession("Test")
-        repeat(3) { svc.append("l$it") }
+        repeat(3) { svc.print("l$it") }
         svc.close()
 
         val file = assertNotNull(svc.capturedSessionFiles("Test").firstOrNull())
@@ -160,7 +164,7 @@ class GameConsoleServiceTest {
 
         // The writer is gone, so a later append cannot grow the file -- which is
         // what lets the caller delete the tree underneath it.
-        svc.append("after-close")
+        svc.print("after-close")
         assertEquals(afterClose, file.readLines(), "nothing is written once closed")
     }
 
@@ -177,14 +181,14 @@ class GameConsoleServiceTest {
         val svc = service()
         var ranLocally = 0
         val toGame = mutableListOf<String>()
-        svc.registerLocalCommand("help") { ranLocally += 1 }
+        val _ = svc.addCommand(ConsoleCommand("help", "", offThread = false) { ranLocally += 1 })
         svc.attachCommandSink { toGame += it }
 
-        assertEquals(false, svc.submitConsoleInput("help"), "a server console owns the word help")
+        assertEquals(false, svc.submit("help"), "a server console owns the word help")
         assertEquals(listOf("help"), toGame)
         assertEquals(0, ranLocally)
 
-        assertEquals(true, svc.submitConsoleInput("/help"), "the slash asks to be heard over the game")
+        assertEquals(true, svc.submit("/help"), "the slash asks to be heard over the game")
         assertEquals(1, ranLocally)
         assertEquals(listOf("help"), toGame, "the slashed line is not also forwarded")
     }
@@ -193,10 +197,10 @@ class GameConsoleServiceTest {
     fun `with no game attached both spellings run locally`() {
         val svc = service()
         var ranLocally = 0
-        svc.registerLocalCommand("mem") { ranLocally += 1 }
+        val _ = svc.addCommand(ConsoleCommand("mem", "", offThread = false) { ranLocally += 1 })
 
-        assertTrue(svc.submitConsoleInput("mem"))
-        assertTrue(svc.submitConsoleInput("/mem"))
+        assertTrue(svc.submit("mem"))
+        assertTrue(svc.submit("/mem"))
         assertEquals(2, ranLocally)
     }
 
@@ -204,17 +208,17 @@ class GameConsoleServiceTest {
     fun `an unknown line still reaches the game`() {
         val svc = service()
         val toGame = mutableListOf<String>()
-        svc.registerLocalCommand("mem") { }
+        val _ = svc.addCommand(ConsoleCommand("mem", "", offThread = false) { })
         svc.attachCommandSink { toGame += it }
 
-        assertEquals(false, svc.submitConsoleInput("/gamerule keepInventory true"))
+        assertEquals(false, svc.submit("/gamerule keepInventory true"))
         assertEquals(listOf("/gamerule keepInventory true"), toGame, "a slash is a minecraft command too")
     }
 
     @Test
     fun `clear empties the buffer`() = runBlocking {
         val svc = service()
-        svc.append("x")
+        svc.print("x")
         svc.awaitSnapshot { it.entries.isNotEmpty() }
         svc.clear()
         val snap = svc.awaitSnapshot { it.entries.isEmpty() }

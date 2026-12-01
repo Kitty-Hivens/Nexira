@@ -15,11 +15,12 @@ class ConsoleApiTest {
 
     @Test
     fun `every key carries the id its constant names, at the app level`() {
+        assertEquals(ConsoleKeys.CONSOLE_ID, ConsoleKeys.Console.id)
         assertEquals(ConsoleKeys.VISIBLE_ID, ConsoleKeys.Visible.id)
         assertEquals(ConsoleKeys.SET_VISIBLE_ID, ConsoleKeys.SetVisible.id)
         assertEquals(ConsoleKeys.SETTINGS_ID, ConsoleKeys.Settings.id)
         assertEquals(ConsoleKeys.UPDATE_SETTINGS_ID, ConsoleKeys.UpdateSettings.id)
-        listOf(ConsoleKeys.Visible.level, ConsoleKeys.SetVisible.level, ConsoleKeys.Settings.level, ConsoleKeys.UpdateSettings.level)
+        listOf(ConsoleKeys.Console.level, ConsoleKeys.Visible.level, ConsoleKeys.SetVisible.level, ConsoleKeys.Settings.level, ConsoleKeys.UpdateSettings.level)
             .forEach { assertEquals(ScopeLevel.App, it) }
     }
 
@@ -28,5 +29,11 @@ class ConsoleApiTest {
         val wild = ConsoleSettings(fontSize = 99, maxInMemoryLines = 1).coerced()
         assertEquals(ConsoleSettings.MAX_FONT_SIZE, wild.fontSize)
         assertEquals(ConsoleSettings.MIN_IN_MEMORY_LINES, wild.maxInMemoryLines)
+    }
+
+    @Test
+    fun `a command answers to its name and aliases, trimmed and in lower case`() {
+        val command = ConsoleCommand("Mem Full", "", aliases = listOf(" MF ")) {}
+        assertEquals(listOf("mem full", "mf"), command.keys)
     }
 }

@@ -65,8 +65,6 @@ import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.toStage
 import hivens.ui.utils.ConsoleSettingsStore
-import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.modules.DesktopWidgetModuleHost

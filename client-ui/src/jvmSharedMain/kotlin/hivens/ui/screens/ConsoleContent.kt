@@ -109,9 +109,10 @@ import hivens.ui.theme.Status
 import hivens.ui.theme.nexiraBrailleFamily
 import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.holdFocusOnPress
-import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.GameConsole
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
+import java.io.File
 import hivens.ui.widgets.toWidgetColorOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.runtime.snapshotFlow
@@ -169,7 +170,7 @@ internal enum class SpanRole { Divider, Info, Warn, Error, Marker, Search }
 /**
  * Where [ConsoleContent] reads its entries from.
  *
- * [Live] -- the running GameConsoleService buffer: tailing append,
+ * [Live] -- the console module's running buffer: tailing append,
  * sliding-window history paging, command input, clear / save. The
  * console window and the PackDetail Logs tab's "current
  * session" view use this.
@@ -193,7 +194,7 @@ internal fun ConsoleContent(
     settings: ConsoleSettings,
     onSettingsChange: (ConsoleSettings) -> Unit,
     /** The game's console, whose output a live view shows and whose commands it sends. */
-    gameConsole: GameConsoleService,
+    gameConsole: GameConsole,
     source: ConsoleSource = ConsoleSource.Live,
 ) {
     val isLive = source is ConsoleSource.Live
@@ -231,16 +232,6 @@ internal fun ConsoleContent(
     val wrapText        = settings.wrapText
     val showGutter      = settings.showGutterStrip
     val showTimestamps  = settings.showTimestamps
-
-    // Apply the sliding-window cap to the service eagerly so changes to
-    // the setting take effect on the next append rather than waiting for
-    // the next session start.
-    LaunchedEffect(settings.maxInMemoryLines) {
-        gameConsole.maxLines = settings.maxInMemoryLines.coerceIn(
-            ConsoleSettings.MIN_IN_MEMORY_LINES,
-            ConsoleSettings.MAX_IN_MEMORY_LINES,
-        )
-    }
 
     var searchQuery     by remember { mutableStateOf("") }
     var regexMode       by remember { mutableStateOf(false) }
@@ -499,7 +490,9 @@ internal fun ConsoleContent(
         val _ = runCatching { logFocus.requestFocus() }
     }
 
-    val commandRowShown = isLive && (gameConsole.canSendCommands || gameConsole.hasLocalCommands)
+    val gameTakesInput by gameConsole.acceptsInput.collectAsState()
+    val consoleCommands by gameConsole.commands.collectAsState()
+    val commandRowShown = isLive && (gameTakesInput || consoleCommands.isNotEmpty())
 
     fun restoreFocus() {
         val requester = when (lastFocus) {
@@ -525,7 +518,7 @@ internal fun ConsoleContent(
     PuppetToggle("console.searchOpen",  searchOpen)  { if (it) openSearch() else closeSearch() }
     PuppetField ("console.search", searchQuery)      { searchQuery = it }
     PuppetClick ("console.clearSearch", enabled = searchQuery.isNotEmpty()) { searchQuery = "" }
-    PuppetClick ("console.saveToFile")   { gameConsole.exportEntries(entries) }
+    PuppetClick ("console.saveToFile")   { val _ = gameConsole.export(entries) }
     PuppetClick ("console.copyAll")      { copyAll() }
     PuppetClick ("console.clear", enabled = isLive) { if (isLive) gameConsole.clear() }
     PuppetClick ("console.jumpToBottom", enabled = models.filteredCount > 0) {
@@ -599,12 +592,12 @@ internal fun ConsoleContent(
             onOpenSearch  = { if (searchOpen) closeSearch() else openSearch() },
             // Export what's on screen, not the live buffer: in a file-
             // backed Logs-tab view the live buffer may hold a different
-            // pack's session, so exportEntries(entries) writes the
+            // pack's session, so exporting the entries writes the
             // session the user is actually looking at.
             onSave        = {
-                val exported = gameConsole.exportEntries(entries)
+                val exported = gameConsole.export(entries)
                 if (exported != null) {
-                    scope.launch { if (deliverConsoleExport(exported)) flash(s.text("consoleSaved")) }
+                    scope.launch { if (deliverConsoleExport(File(exported))) flash(s.text("consoleSaved")) }
                 }
             },
             // Clear only acts on the live buffer; a file-backed view is
@@ -750,10 +743,9 @@ internal fun ConsoleContent(
             )
         }
 
-        // Command-input row: visible only while a game process is alive
-        // (gameConsole.canSendCommands tracks the LaunchDriver's
-        // attach / detach lifecycle). Enter sends the line to the game
-        // process's stdin via gameConsole.sendCommand, pushes it onto
+        // Command-input row: visible while a game takes input or the console
+        // answers commands of its own. Enter hands the line to the console,
+        // which runs a command it answers or sends it to the game, pushes it onto
         // cmdHistory, clears the input. Up / Down step through history
         // (most-recent first). Esc clears what is typed, and on an empty
         // line goes on to whatever the window has open: the line keeps the
@@ -765,12 +757,13 @@ internal fun ConsoleContent(
                 onSubmit         = {
                     val txt = cmdInput.trim()
                     if (txt.isNotEmpty()) {
-                        val handled = gameConsole.submitConsoleInput(txt)
                         // Echo the command into the buffer so the user sees what they
-                        // typed -- the game's stdout reply lands on its own lines.
-                        gameConsole.append("> $txt", LogType.INFO)
-                        if (!handled && !gameConsole.canSendCommands) {
-                            gameConsole.append("no game running -- command ignored", LogType.WARN)
+                        // typed, before it is handed on: a command the console answers
+                        // runs off this thread and would otherwise print its answer first.
+                        gameConsole.print("> $txt", LogType.INFO)
+                        val handled = gameConsole.submit(txt)
+                        if (!handled && !gameTakesInput) {
+                            gameConsole.print("no game running -- command ignored", LogType.WARN)
                         }
                         cmdHistory.add(0, txt)
                         if (cmdHistory.size > 200) cmdHistory.removeAt(cmdHistory.size - 1)

@@ -1,7 +1,7 @@
 package hivens.ui.screens.console
 
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -15,8 +15,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import hivens.ui.screens.ConsolePalette
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Ignore

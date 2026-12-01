@@ -99,8 +99,6 @@ import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.settings.LegacySettingsThroughService
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.utils.ConsoleSettingsStore
-import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.LogRetention
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.Commands
@@ -178,7 +176,6 @@ import java.nio.file.Path
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import hivens.pages.api.read
-import hivens.ui.logic.LaunchLogCollector
 import hivens.ui.logic.TwoFactorMarks
 import hivens.ui.bootstrap.PackStartup
 import hivens.launcher.launch.LauncherController
@@ -271,16 +268,9 @@ fun Declarations.uiCore(
     }
 
 
-    single { GameConsoleService(get()) }
     // What the process does with the launches and the packs whatever the interface draws, started with it: the
-    // console's lines, the account a second factor guards, and the packs' repair and update on the way up.
-    single(eager = true) {
-        val words = {
-            val translator = get<WidgetScope>().find(ShellLookValues.Words.key)?.state?.value ?: ShellLookValues.Words.fallback
-            translator.strings(NexiraStrings.NAMESPACE)
-        }
-        LaunchLogCollector(get<LauncherController>().events, get(), words).also { it.start(get()) }
-    }
+    // account a second factor guards, and the packs' repair and update on the way up. The console's lines are the
+    // console module's.
     single(eager = true) { TwoFactorMarks(get<LauncherController>().events, get()).also { it.start(get()) } }
     single(eager = true) { BackgroundWrites(get()).also { it.start(get()) } }
     single(eager = true) {
@@ -297,11 +287,6 @@ fun Declarations.uiCore(
             val drainFor = 3.seconds
             Runtime.getRuntime().addShutdownHook(Thread({ writer.drain(drainFor) }, "nexira-preferences-drain"))
         }
-    }
-    // Holds the per-session game output files to an age and a total size. Once per
-    // start, off the boot path; see its KDoc for what it leaves alone.
-    single(eager = true) {
-        LogRetention(get<PlatformPaths>().logsDir).also { it.start(get()) }
     }
     // What a build before the rail's own selection left in the customization file, the rail's defaults of it.
     // coerceInputValues is the half that matters: every field already has a default, so an unknown key was
@@ -654,7 +639,6 @@ fun Declarations.uiCore(
             notifications   = get(),
             indications     = get(),
             activities      = get(),
-            gameConsole     = get(),
             showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
             appScope        = get(),
             offlineProvider = get(),
@@ -799,7 +783,6 @@ internal fun uiDataRegistry(
     // The player whatever plays sound where the launcher runs answers, which every player widget reads and drives. A
     // gallery draws one on a player that is idle and does nothing.
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
-    registerFactory(Sources.GameConsole) { app -> flowSource(MutableStateFlow(app.hostServices.get<GameConsoleService>())) }
     registerFactory(NewsKeys.Channels) { app ->
         val host = app.hostServices
         flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))

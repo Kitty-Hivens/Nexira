@@ -17,9 +17,9 @@ import hivens.launcher.platform.PlatformPaths
 import hivens.themes.Themes
 import hivens.ui.theme.NxThemed
 import hivens.console.api.ConsoleSettings
-import hivens.ui.utils.GameConsoleService
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.GameConsoleService
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 import hivens.ui.utils.releaseFocusOnPress
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -57,7 +57,6 @@ class ConsoleFocusTest {
         )
         val console = GameConsoleService(paths)
         val services = testGraph { graph ->
-            single { console }
         }
         try {
             SwingUtilities.invokeAndWait {

@@ -1,20 +1,10 @@
-package hivens.ui.utils
+package hivens.console
 
-/**
- * A run of styled plain text produced by [parseAnsi]: `[start, end)` offsets into
- * the stripped text, an optional foreground colour (`#rrggbb`), and a bold flag.
- * Only runs that actually carry a colour or bold are emitted.
- */
-class AnsiRun(
-    val start: Int,
-    val end: Int,
-    val colorHex: String?,
-    val bold: Boolean,
-)
+import hivens.console.api.AnsiRun
 
 /** [text] is the input with every escape sequence removed; [runs] carry the SGR
  *  foreground colour / bold state over that text. */
-class AnsiParse(val text: String, val runs: List<AnsiRun>)
+internal class AnsiParse(val text: String, val runs: List<AnsiRun>)
 
 private const val ESC = '\u001B'
 private const val BEL = '\u0007'
@@ -46,7 +36,7 @@ private fun xterm256(n: Int): String = when {
  * sequences are dropped without affecting the run style. The common no-escape
  * line takes a fast path.
  */
-fun parseAnsi(raw: String): AnsiParse {
+internal fun parseAnsi(raw: String): AnsiParse {
     if (raw.indexOf(ESC) < 0) return AnsiParse(raw, emptyList())
 
     val out = StringBuilder(raw.length)

@@ -8,8 +8,9 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// What another module compiles against to show the game's console: whether it is on screen and how it
-// draws what the game prints, both answered by the host. Plain values, no Compose and no launcher type.
+// What another module compiles against to show the game's console and to print to it: whether it is on screen
+// and how it draws, which the host answers, and the console itself, its lines, its input and its commands,
+// which the console module answers. The console needs the JVM's time and so lives in the JVM source set.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
@@ -31,6 +32,12 @@ kotlin {
     }
 
     sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
         getByName("commonMain") {
             dependencies {
                 api(project(":widget-model"))

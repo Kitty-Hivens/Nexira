@@ -6,8 +6,8 @@ import hivens.ui.screens.SpanRole
 import hivens.ui.screens.findAllSubstring
 import hivens.console.api.FilterRule
 import hivens.console.api.HighlightRule
-import hivens.ui.utils.LogEntry
-import hivens.ui.utils.LogType
+import hivens.console.api.LogEntry
+import hivens.console.api.LogType
 
 // One displayed line, ready to lay out on its own. The text and span offsets are
 // LINE-LOCAL, so a line lays out independently and the canvas never concatenates

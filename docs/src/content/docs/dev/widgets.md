@@ -119,7 +119,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.catalogue`     | `:catalogue-api`      | `hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                    |
 | `nexira.update`        | `:update-api`         | `hivens.update.api`        | The launcher's own update, asking for it now, its details and the restart into it         |
 | `nexira.system`        | `:system-api`         | `hivens.system.api`        | What the host can do for the launcher, and the machine's facts                            |
-| `nexira.console`       | `:console-api`        | `hivens.console.api`       | Showing the console, and how it draws what the game prints                                |
+| `nexira.console`       | `:console-api`        | `hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws           |
 | `nexira.sessions`      | `:sessions-api`       | `hivens.sessions.api`      | The games running now                                                                     |
 | `nexira.net`           | `:net-api`            | `hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one |
 | `nexira.news`          | `:news-api`           | `hivens.news.api`          | The news channels, each a feed read a page at a time                                      |

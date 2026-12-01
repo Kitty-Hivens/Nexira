@@ -3,7 +3,6 @@ package hivens.ui.widgets
 import hivens.ui.screens.PackScreens
 import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
-import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.model.SourceKey
@@ -19,9 +18,6 @@ import hivens.widget.model.SourceKey
  * A composition's history is the kernel's key, in `hivens.widget.api.CompositionKeys`.
  */
 internal object Sources {
-    /** The game's console: what the game running prints, and the sessions it captured, for the launcher's own console surfaces. */
-    val GameConsole = SourceKey<GameConsoleService>("console.game")
-
     /** What the screens of packs are made from, for them alone. */
     val PackScreens = SourceKey<PackScreens>("packs.screens")
 

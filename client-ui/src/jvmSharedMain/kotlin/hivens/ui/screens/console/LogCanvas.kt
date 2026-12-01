@@ -45,7 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import hivens.ui.screens.ConsolePalette
-import hivens.ui.utils.LogType
+import hivens.console.api.LogType
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 

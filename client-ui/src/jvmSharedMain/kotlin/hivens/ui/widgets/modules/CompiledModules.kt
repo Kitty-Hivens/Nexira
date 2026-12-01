@@ -47,7 +47,7 @@ import hivens.update.module.UpdateModule
 import hivens.boot.screen.BootScreenModule
 import hivens.system.api.SystemApi
 import hivens.system.info.SystemInfoModule
-import hivens.console.api.ConsoleApi
+import hivens.console.ConsoleModule
 import hivens.net.api.NetApi
 import hivens.news.api.NewsApi
 import hivens.background.api.BackgroundApi
@@ -73,7 +73,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
-        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule,
+        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, ConsoleModule,
     )
 
 /**
@@ -107,7 +107,6 @@ internal class HostDomainApi(val id: String, val version: ApiVersion, val packag
 /** The domain APIs the host answers. */
 internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
-    HostDomainApi(ConsoleApi.ID, ConsoleApi.VERSION, ConsoleApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NetApi.ID, NetApi.VERSION, NetApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(NewsApi.ID, NewsApi.VERSION, NewsApi::class.java.name.substringBeforeLast('.')),
     HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),

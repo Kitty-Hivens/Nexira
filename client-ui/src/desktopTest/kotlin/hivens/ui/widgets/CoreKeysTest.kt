@@ -130,7 +130,6 @@ import hivens.ui.settle
 import hivens.themes.api.WallpaperTone
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.ui.utils.GameConsoleService
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.modules.fixedTakenWords
 import hivens.ui.widgets.modules.launcherWords
@@ -212,8 +211,6 @@ class CoreKeysTest {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val consoles = ArrayList<GameConsoleService>()
-
     private val launcherGraphList = ArrayList<LauncherGraph>()
 
     private val hostKeys = ArrayList<HostKeys>()
@@ -226,7 +223,6 @@ class CoreKeysTest {
         // services close with them, the startup sign-in's retries among them.
         hostKeys.forEach { keys -> val _ = runCatching { keys.close() } }
         launcherGraphList.forEach { launcherGraph -> val _ = runCatching { launcherGraph.close() } }
-        runBlocking { consoles.forEach { it.close() } }
         // The saves a test asked for land in the folder about to be deleted, so they land first.
         stopThenDelete(scope, dir, settle = { writers.forEach { it.drain(5.seconds) } })
     }
@@ -520,7 +516,6 @@ class CoreKeysTest {
             bootstrapDataDir = { null },
             env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
         )
-        val console = GameConsoleService(paths).also { consoles += it }
         val windows = CompositionWindows { StandardDocument.load() }
 
         val application: LauncherGraph = testGraph { graph ->
@@ -545,7 +540,6 @@ class CoreKeysTest {
             single { indications }
             single<PacksHost> { ClientPacksHost({}, indications, reporter, scope) }
             single<AccountsHost> { ClientAccountsHost(reporter, preferences, CertificateTrustGate(Grants()), "smartycraft.example") }
-            single { console }
             single { windows }
             single<SettingsStores> { domains }
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }

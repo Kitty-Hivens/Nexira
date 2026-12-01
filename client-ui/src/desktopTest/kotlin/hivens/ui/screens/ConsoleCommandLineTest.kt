@@ -11,7 +11,7 @@ import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
 import hivens.ui.theme.NxThemed
 import hivens.console.api.ConsoleSettings
-import hivens.ui.utils.GameConsoleService
+import hivens.console.GameConsoleService
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
@@ -38,7 +38,6 @@ class ConsoleCommandLineTest {
         val sent = CopyOnWriteArrayList<String>()
         service.attachCommandSink { sent += it }
         val services = testGraph { graph ->
-            single { service }
         }
         try {
             onEventThread {

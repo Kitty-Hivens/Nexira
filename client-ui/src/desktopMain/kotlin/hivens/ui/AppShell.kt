@@ -95,7 +95,7 @@ import hivens.ui.system.SystemNotifier
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.ThemeRevealHost
 import hivens.ui.theme.rememberThemeReveal
-import hivens.ui.utils.GameConsoleService
+import hivens.console.api.ConsoleKeys
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.services.HostApi
 import hivens.widget.api.LocalSlotChromeModifier
@@ -195,7 +195,6 @@ private fun FrameWindowScope.ShellContent(
 
     val settingsService: ISettingsService      = hostService()
     val controller: LauncherController         = hostService()
-    val gameConsole: GameConsoleService        = hostService()
     val debugOverlay: DebugOverlayState        = hostService()
     val widgetRegistry: WidgetRegistry         = hostService()
     val widgetModules: WidgetModules           = hostService()
@@ -212,16 +211,15 @@ private fun FrameWindowScope.ShellContent(
 
     val settings = remember { settingsService.getSettings() }
 
-    // The console's own commands, declared in ConsoleCommands. Registered once;
-    // the console service is a process singleton. The UI-debug toggle is among
-    // them only on a build that has the overlay (F9 stays the primary way in).
-    // The input row appears as soon as anything is registered, so from here the
-    // console takes typed commands with no game running.
-    LaunchedEffect(Unit) {
+    // The host's console commands, declared in ConsoleCommands, added to the console where the document brings it in,
+    // for as long as this shell is up. The UI-debug toggle is among them only on a build that has the overlay (F9 stays
+    // the primary way in). Asking for the console is also what starts it writing the launches, as the shell comes up and
+    // before anything can be launched.
+    val console = remember(appLevel) { appLevel.find(ConsoleKeys.Console)?.state?.value }
+    DisposableEffect(console) {
         val overlayToggle: (() -> Unit)? = if (debugOverlay.available) debugOverlay::toggle else null
-        ConsoleCommands.registerAll(
-            console = gameConsole,
-            scope = applicationScope,
+        val commands = console?.let { ConsoleCommands.addTo(
+            console = it,
             debugOverlayToggle = overlayToggle,
             // Busy from the first prepare step, not from the moment a game
             // process exists: the download and the unpack run in this process.
@@ -233,7 +231,8 @@ private fun FrameWindowScope.ShellContent(
             // and let this process go. False means there is nothing to spawn (a
             // dev run), and then nothing happens at all.
             restartWorld = { if (AppRelauncher.relaunch()) exitProcess(0) else false },
-        )
+        ) }
+        onDispose { commands?.close() }
     }
 
     // The window's state and the one way to change it: maximised and minimised as

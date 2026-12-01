@@ -10,7 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import hivens.ui.screens.ConsolePalette
 import hivens.ui.screens.spanStyleFor
-import hivens.ui.utils.LogEntry
+import hivens.console.api.LogEntry
 import hivens.ui.widgets.toWidgetColorOrNull
 
 // The colour + geometry a line lays out under. A change to ANY field means the

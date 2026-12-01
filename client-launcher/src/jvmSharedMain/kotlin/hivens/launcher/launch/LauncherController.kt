@@ -198,16 +198,16 @@ class LauncherController(
     override val runningPackInstanceId: StateFlow<String?> = _runningPackInstanceId.asStateFlow()
 
     /**
-     * Push-side log channel. UI subscribes (`LaunchLogCollector` in
-     * `Main.kt`'s application block) and routes each event to the
-     * console widget with localization done at the UI layer.
+     * Push-side log channel. The console module subscribes (its
+     * `LaunchLogCollector`) and writes each event to the console in the
+     * words of the language in use.
      *
      * Buffer: 256 entries, DROP_OLDEST on overflow. Forge / NeoForge
      * startup can emit hundreds of stdout lines per second; suspending
      * the launch coroutine on a full buffer would block the state
-     * machine. The in-memory console buffer in `GameConsoleService` is
-     * itself capped at 2000 lines, so lossy-under-pressure semantics
-     * stay consistent across the two layers.
+     * machine. The console module's in-memory buffer is itself capped,
+     * so lossy-under-pressure semantics stay consistent across the two
+     * layers.
      */
     private val _events = MutableSharedFlow<LaunchLogEvent>(
         extraBufferCapacity = 256,

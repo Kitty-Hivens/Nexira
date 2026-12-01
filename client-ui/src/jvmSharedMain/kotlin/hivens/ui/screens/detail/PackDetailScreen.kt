@@ -7,7 +7,6 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -109,7 +108,7 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.familyForText
 import hivens.ui.theme.decorativePair
-import hivens.ui.utils.LogEntry
+import hivens.console.api.LogEntry
 import java.io.File
 import java.nio.file.Path
 import java.time.Duration
@@ -342,7 +341,7 @@ internal fun rememberSettingsPanel(packId: String, entryOpen: Boolean, entrySect
  */
 @Composable
 private fun PackLogsTab(packId: String, instanceDir: Path) {
-    val gameConsole = rememberScopedSource(Sources.GameConsole).valueOrNull() ?: return
+    val gameConsole = rememberScopedSource(ConsoleKeys.Console).valueOrNull() ?: return
     val consoleSettings by rememberSource(ConsoleKeys.Settings)
     val updateConsoleSettings = rememberCommand(ConsoleKeys.UpdateSettings)
 
@@ -350,14 +349,14 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
     // instance's latest.log gets rewritten. Keyed on the monotonic
     // session counter, NOT the pack id -- relaunching the SAME pack
     // keeps the id but must still refresh the list.
-    val sessionEpoch = gameConsole.sessionStartCount
+    val sessionEpoch by gameConsole.sessionStarts.collectAsState()
     // Instance's own logs first (latest.log pinned to the top), then the
     // launcher's redacted captures for this pack. Off the composition thread:
     // two directory listings and a lastModified sort dropped frames on a cold
     // cache, and ran again on every launch.
     val logFiles by produceState(emptyList<File>(), packId, instanceDir, sessionEpoch) {
         value = withContext(Dispatchers.IO) {
-            listInstanceLogs(instanceDir) + gameConsole.capturedSessionFiles(packId)
+            listInstanceLogs(instanceDir) + gameConsole.capturedSessions(packId).map(::File)
         }
     }
 
@@ -370,7 +369,7 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
         value = null
         val f = selectedFile
         value = if (f == null) null
-                else withContext(Dispatchers.IO) { gameConsole.readLogFile(f) }
+                else withContext(Dispatchers.IO) { gameConsole.readLog(f.path, consoleSettings.maxInMemoryLines) }
     }
 
     val source: ConsoleSource? = when {

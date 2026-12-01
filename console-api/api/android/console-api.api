@@ -1,15 +1,57 @@
+public final class hivens/console/api/AnsiRun {
+	public fun <init> (IILjava/lang/String;Z)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (IILjava/lang/String;Z)Lhivens/console/api/AnsiRun;
+	public static synthetic fun copy$default (Lhivens/console/api/AnsiRun;IILjava/lang/String;ZILjava/lang/Object;)Lhivens/console/api/AnsiRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Z
+	public final fun getColorHex ()Ljava/lang/String;
+	public final fun getEnd ()I
+	public final fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class hivens/console/api/ConsoleApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Lhivens/console/api/ConsoleApi;
 	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
 }
 
+public final class hivens/console/api/ConsoleCommand {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLkotlin/jvm/functions/Function1;)Lhivens/console/api/ConsoleCommand;
+	public static synthetic fun copy$default (Lhivens/console/api/ConsoleCommand;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lhivens/console/api/ConsoleCommand;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAliases ()Ljava/util/List;
+	public final fun getKeys ()Ljava/util/List;
+	public final fun getListed ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOffThread ()Z
+	public final fun getRun ()Lkotlin/jvm/functions/Function1;
+	public final fun getSummary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class hivens/console/api/ConsoleKeys {
+	public static final field CONSOLE_ID Ljava/lang/String;
 	public static final field INSTANCE Lhivens/console/api/ConsoleKeys;
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field SET_VISIBLE_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
 	public static final field VISIBLE_ID Ljava/lang/String;
+	public final fun getConsole ()Lhivens/widget/model/SourceKey;
 	public final fun getSetVisible ()Lhivens/widget/model/CommandKey;
 	public final fun getSettings ()Lhivens/widget/model/SourceKey;
 	public final fun getUpdateSettings ()Lhivens/widget/model/CommandKey;
@@ -70,6 +112,21 @@ public final class hivens/console/api/ConsoleSettings$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class hivens/console/api/ConsoleSnapshot {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;I)V
+	public synthetic fun <init> (Ljava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun copy (Ljava/util/List;I)Lhivens/console/api/ConsoleSnapshot;
+	public static synthetic fun copy$default (Lhivens/console/api/ConsoleSnapshot;Ljava/util/List;IILjava/lang/Object;)Lhivens/console/api/ConsoleSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getHistoryOffset ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class hivens/console/api/FilterRule {
 	public static final field Companion Lhivens/console/api/FilterRule$Companion;
 	public fun <init> ()V
@@ -101,6 +158,34 @@ public final synthetic class hivens/console/api/FilterRule$$serializer : kotlinx
 
 public final class hivens/console/api/FilterRule$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class hivens/console/api/GameConsole {
+	public static final field Companion Lhivens/console/api/GameConsole$Companion;
+	public static final field DEFAULT_READ_LIMIT I
+	public abstract fun addCommand (Lhivens/console/api/ConsoleCommand;)Ljava/lang/AutoCloseable;
+	public abstract fun capturedSessions (Ljava/lang/String;)Ljava/util/List;
+	public abstract fun clear ()V
+	public abstract fun export (Ljava/util/List;)Ljava/lang/String;
+	public abstract fun getAcceptsInput ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getCommands ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getSessionStarts ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getSnapshot ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun loadHistoryBefore (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun print (Ljava/lang/String;Lhivens/console/api/LogType;)V
+	public static synthetic fun print$default (Lhivens/console/api/GameConsole;Ljava/lang/String;Lhivens/console/api/LogType;ILjava/lang/Object;)V
+	public abstract fun readLog (Ljava/lang/String;I)Ljava/util/List;
+	public static synthetic fun readLog$default (Lhivens/console/api/GameConsole;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+	public abstract fun submit (Ljava/lang/String;)Z
+}
+
+public final class hivens/console/api/GameConsole$Companion {
+	public static final field DEFAULT_READ_LIMIT I
+}
+
+public final class hivens/console/api/GameConsole$DefaultImpls {
+	public static synthetic fun print$default (Lhivens/console/api/GameConsole;Ljava/lang/String;Lhivens/console/api/LogType;ILjava/lang/Object;)V
+	public static synthetic fun readLog$default (Lhivens/console/api/GameConsole;Ljava/lang/String;IILjava/lang/Object;)Ljava/util/List;
 }
 
 public final class hivens/console/api/HighlightRule {
@@ -138,5 +223,33 @@ public final synthetic class hivens/console/api/HighlightRule$$serializer : kotl
 
 public final class hivens/console/api/HighlightRule$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class hivens/console/api/LogEntry {
+	public fun <init> (Ljava/lang/String;Lhivens/console/api/LogType;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Lhivens/console/api/LogType;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lhivens/console/api/LogType;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Lhivens/console/api/LogType;Ljava/lang/String;Ljava/util/List;)Lhivens/console/api/LogEntry;
+	public static synthetic fun copy$default (Lhivens/console/api/LogEntry;Ljava/lang/String;Lhivens/console/api/LogType;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lhivens/console/api/LogEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColors ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTimestamp ()Ljava/lang/String;
+	public final fun getType ()Lhivens/console/api/LogType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/console/api/LogType : java/lang/Enum {
+	public static final field DIVIDER Lhivens/console/api/LogType;
+	public static final field ERROR Lhivens/console/api/LogType;
+	public static final field INFO Lhivens/console/api/LogType;
+	public static final field WARN Lhivens/console/api/LogType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/console/api/LogType;
+	public static fun values ()[Lhivens/console/api/LogType;
 }
 
