@@ -120,7 +120,7 @@ libvault          = "0.3.0"
 
 # The launcher's side of the TouchController mod's protocol (LGPL-3.0): the mod
 # draws the on-screen controls and reads the fingers from this client.
-touchcontrollerProxy = "0.0.8"
+touchcontrollerProxy = "0.0.9"
 
 # Media decode/playback (Kitty-Hivens/skinema) -- FFmpeg via Panama, frames
 # out as Skia images, fail-closed/drop-late, built for looping backgrounds.
