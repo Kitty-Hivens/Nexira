@@ -1,5 +1,10 @@
 package hivens.ui.background
 
+import hivens.background.api.BackgroundSettings
+import hivens.background.api.ScaleMode
+import hivens.background.api.BackgroundLoopMode
+import hivens.background.api.parseScaleMode
+import hivens.background.api.parseLoopMode
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

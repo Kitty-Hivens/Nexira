@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.background.api.BackgroundKeys
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -7,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
@@ -20,7 +21,7 @@ import hivens.widget.model.Widget
 @Widget(id = "bg.reset", displayName = "widget.bg.reset", needs = ["background.update"])
 @Composable
 fun BgResetWidget() {
-    val update = rememberScopedCommand(Commands.UpdateBackground) ?: return
+    val update = rememberScopedCommand(BackgroundKeys.Update) ?: return
     val s = nexiraStrings()
     var confirming by remember { mutableStateOf(false) }
 

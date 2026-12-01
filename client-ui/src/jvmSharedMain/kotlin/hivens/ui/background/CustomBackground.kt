@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.BackgroundSettings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
@@ -98,11 +99,12 @@ fun CustomBackground(
         }
 
         // Color tint overlay
-        if (settings.tintColor != null && settings.tintOpacity > 0f) {
+        val tintColor = settings.tintColor
+        if (tintColor != null && settings.tintOpacity > 0f) {
             // The parser every other colour the launcher reads goes through. Prefixed
             // with FF by hand, a three-digit value parsed as a wrong colour, and an
             // eight-digit one lost its own alpha.
-            val tint = settings.tintColor.toWidgetColorOrNull()
+            val tint = tintColor.toWidgetColorOrNull()
             if (tint != null) {
                 Box(Modifier.fillMaxSize().background(tint.copy(alpha = settings.tintOpacity)))
             }

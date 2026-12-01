@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.WallpaperIntake
 import hivens.widget.api.PickedFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,30 +10,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Path
-
-/**
- * Where a wallpaper the person picked is taken in, the way the platform keeps one: copied into the launcher's own
- * storage where the platform hands over no lasting path, and made smaller once where the platform does that. The
- * wallpaper's owner does it rather than the widget that asked, on the app's scope, so leaving the screen halfway
- * drops nothing. A widget reads it through `Sources.Wallpaper`.
- */
-interface WallpaperIntake {
-    /** Whether a picked file is being made ready now, which outlives the screen that picked it. */
-    val busy: StateFlow<Boolean>
-
-    /** Takes [picked] in as the wallpaper and switches the wallpaper on, or takes the wallpaper away on null. Returns at once. */
-    fun take(picked: PickedFile?)
-
-    /** Stops making a picked file ready, the wallpaper staying as it was. Nothing where nothing is under way. */
-    fun cancel()
-}
-
-/** An intake that takes nothing in: what a gallery and an editor draw the picker on. */
-object IdleWallpaperIntake : WallpaperIntake {
-    override val busy: StateFlow<Boolean> = MutableStateFlow(false)
-    override fun take(picked: PickedFile?) = Unit
-    override fun cancel() = Unit
-}
 
 /**
  * The intake of a platform that keeps a copy of every picked file in [dir], a phone whose document provider hands over

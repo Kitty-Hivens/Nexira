@@ -20,7 +20,7 @@ import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectSource
 import hivens.ui.HostKeys
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.widget.api.WindowCapabilities
 import hivens.ui.moduleKeys
 import hivens.ui.navigation.LauncherScreens

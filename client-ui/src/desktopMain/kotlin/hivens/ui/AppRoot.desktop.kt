@@ -7,7 +7,7 @@ import java.awt.Window
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import coil3.ComponentRegistry
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.background.CustomBackground
 import hivens.ui.chrome.ExtraButton
 import hivens.ui.chrome.awtOnX11

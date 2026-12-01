@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.background.api.BackgroundKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.ui.widgets.Sources
 import hivens.widget.model.Widget
 import kotlinx.coroutines.launch
 
@@ -43,7 +43,7 @@ fun BgImagePickerWidget() {
     val s = nexiraStrings()
     val settings = bg.value
     val scope = rememberCoroutineScope()
-    val intake = rememberScopedSource(Sources.Wallpaper).valueOrNull() ?: return
+    val intake = rememberScopedSource(BackgroundKeys.Wallpaper).valueOrNull() ?: return
     val busy by intake.busy.collectAsState()
     val pick = rememberScopedCommand(WindowKeys.PickFiles) ?: return
 

@@ -3,7 +3,6 @@ package hivens.ui.widgets
 import hivens.core.activity.ActivityAction
 import hivens.core.activity.Activity
 import hivens.ui.notifications.PersistedNotification
-import hivens.ui.background.BackgroundSettings
 import hivens.widget.model.CommandKey
 
 /**
@@ -48,9 +47,6 @@ object Commands {
     val ToggleDebugOverlay = CommandKey<Unit>("debug.overlay.toggle")
     // Sets the "do not disturb" popup mute; paired with [Sources.DoNotDisturb].
     val SetDoNotDisturb = CommandKey<Boolean>("notifications.dnd.set")
-
-    /** Changes the wallpaper settings by one change applied to what they are when it lands. */
-    val UpdateBackground = CommandKey<BackgroundSettings.() -> BackgroundSettings>("background.update")
 }
 
 /** What [Commands.PerformActivity] is asked: the [action] an [activity] offers. */

@@ -8,7 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import coil3.ComponentRegistry
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.background.CustomBackground
 import hivens.ui.background.rememberDeviceTilt
 import hivens.themes.api.WallpaperTone

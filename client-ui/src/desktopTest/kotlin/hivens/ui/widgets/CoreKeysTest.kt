@@ -104,7 +104,7 @@ import hivens.themes.api.ThemesApi
 import hivens.themes.api.ThemesKeys
 import hivens.ui.HostKeys
 import hivens.ui.accounts.ClientAccountsHost
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.HostWords
 import hivens.ui.host.LauncherFiles

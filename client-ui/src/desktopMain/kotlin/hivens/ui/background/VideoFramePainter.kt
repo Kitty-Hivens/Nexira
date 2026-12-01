@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.BackgroundLoopMode
 import androidx.compose.runtime.Composable
 import hivens.ui.diag.SkinemaGate
 import androidx.compose.runtime.DisposableEffect

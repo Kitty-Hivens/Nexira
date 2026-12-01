@@ -14,7 +14,7 @@ import hivens.packs.PacksModule
 import hivens.ui.HostKeys
 import hivens.ui.JarKeys
 import hivens.ui.accounts.accountsEngineStandIns
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.followModuleReloads
 import hivens.ui.jarKeysOf
 import hivens.ui.moduleKeys

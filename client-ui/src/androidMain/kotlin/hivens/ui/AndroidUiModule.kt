@@ -3,7 +3,7 @@ package hivens.ui
 import android.content.Context
 import hivens.core.io.IconProcessor
 import hivens.ui.background.CopiedWallpaperIntake
-import hivens.ui.background.WallpaperIntake
+import hivens.background.api.WallpaperIntake
 import hivens.ui.host.WindowPolicy
 import hivens.ui.platform.AndroidIconProcessor
 import hivens.ui.update.LauncherUpdateHost

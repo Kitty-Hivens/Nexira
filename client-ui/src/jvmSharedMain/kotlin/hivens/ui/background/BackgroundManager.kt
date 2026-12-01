@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.BackgroundSettings
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.ui.bootstrap.RecoveryIo

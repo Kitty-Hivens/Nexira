@@ -1,5 +1,6 @@
 package hivens.ui.widgets.backdrop
 
+import hivens.background.api.BackgroundKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import hivens.themes.api.ThemesKeys
 import hivens.ui.WallpaperLayer
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.background.hasUsableImage
 import hivens.ui.theme.Backdrop
 import hivens.ui.theme.NxColor
@@ -41,8 +42,8 @@ object BackdropKeys {
 @Widget(id = "backdrop.wallpaper", displayName = "widget.backdrop.wallpaper", enter = "none")
 @Composable
 fun WallpaperBackdropWidget() {
-    val settings = rememberScopedSource(Sources.Background).valueOrNull() ?: BackgroundSettings()
-    val update = rememberScopedCommand(Commands.UpdateBackground)
+    val settings = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings()
+    val update = rememberScopedCommand(BackgroundKeys.Update)
     val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
     val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
     val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)

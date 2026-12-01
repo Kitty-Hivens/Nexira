@@ -18,7 +18,7 @@ import hivens.catalogue.api.ProjectTarget
 import hivens.themes.Themes
 import hivens.themes.api.ThemesKeys
 import hivens.ui.Standing
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.i18n.ShippedLanguageProvider

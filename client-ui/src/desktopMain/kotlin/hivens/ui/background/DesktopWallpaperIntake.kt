@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.WallpaperIntake
 import hivens.widget.api.PickedFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

@@ -35,7 +35,7 @@ import hivens.core.data.SessionData
 import hivens.themes.Themes
 import hivens.ui.HostKeys
 import hivens.ui.accounts.accountsEngineStandIns
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.host.LauncherHostAccess
 import hivens.ui.host.launcherServices
 import hivens.ui.i18n.NexiraStrings

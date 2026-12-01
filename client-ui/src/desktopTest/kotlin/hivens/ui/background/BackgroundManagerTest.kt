@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.BackgroundSettings
 import hivens.ui.bootstrap.RecoveryIo
 import kotlinx.serialization.json.Json
 import java.nio.file.Files

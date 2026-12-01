@@ -15,7 +15,7 @@ import hivens.packs.PacksModule
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PacksApi
 import hivens.ui.HostKeys
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.host.LauncherHostAccess
 import hivens.ui.moduleKeys
 import hivens.ui.onEventThread

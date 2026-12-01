@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.background.api.BackgroundKeys
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -7,7 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.nx.NxSectionHeader
 import hivens.ui.nx.NxSlider
 import hivens.ui.widgets.Commands
@@ -59,8 +60,8 @@ internal class BgSettings(
 /** What a background widget reads and writes, or null where either has no answer. */
 @Composable
 internal fun rememberBgSettings(): BgSettings? {
-    val value = rememberScopedSource(Sources.Background).valueOrNull() ?: return null
-    val update = rememberScopedCommand(Commands.UpdateBackground) ?: return null
+    val value = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: return null
+    val update = rememberScopedCommand(BackgroundKeys.Update) ?: return null
     return BgSettings(value, update)
 }
 

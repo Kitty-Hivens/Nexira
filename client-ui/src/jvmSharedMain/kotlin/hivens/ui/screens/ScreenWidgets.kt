@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.background.api.BackgroundKeys
 import hivens.console.api.ConsoleKeys
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
@@ -13,7 +14,7 @@ import hivens.catalogue.api.CataloguePages
 import hivens.i18n.api.I18nKeys
 import hivens.i18n.api.LocalTranslator
 import hivens.packs.api.PackPages
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
@@ -121,10 +122,10 @@ fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack 
 @Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "motion"])
 @Composable
 fun BackgroundScreenWidget(instance: WidgetInstance) {
-    val update = rememberScopedCommand(Commands.UpdateBackground)
+    val update = rememberScopedCommand(BackgroundKeys.Update)
     BgSettingsSurface(
         instance          = instance,
-        currentSettings   = rememberScopedSource(Sources.Background).valueOrNull() ?: BackgroundSettings(),
+        currentSettings   = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings(),
         onSettingsChanged = { change -> update?.invoke(change) },
         onBack            = rememberBack(),
     )

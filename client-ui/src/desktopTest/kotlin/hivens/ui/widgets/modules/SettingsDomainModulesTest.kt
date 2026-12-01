@@ -13,7 +13,7 @@ import hivens.i18n.take
 import hivens.i18n.wordsOf
 import hivens.test.stopThenDelete
 import hivens.ui.HostKeys
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.followModuleReloads
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.jarKeysOf

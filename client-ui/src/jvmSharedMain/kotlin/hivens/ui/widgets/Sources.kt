@@ -7,8 +7,6 @@ import hivens.ui.notifications.NotificationCenter
 import hivens.ui.utils.GameConsoleService
 import hivens.ui.activity.Selection
 import hivens.core.activity.Activity
-import hivens.ui.background.BackgroundSettings
-import hivens.ui.background.WallpaperIntake
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.ui.notifications.PersistedNotification
@@ -77,13 +75,6 @@ object Sources {
     // "Do not disturb" live state -- the notification-history widget reflects it
     // on its mute toggle; NotificationStack reads the same flow to gate popups.
     val DoNotDisturb = SourceKey<Boolean>("notifications.dnd")
-
-
-    /** The wallpaper and what is done to it. Changed through [Commands.UpdateBackground]. */
-    val Background = SourceKey<BackgroundSettings>("background.settings")
-
-    /** Where a picked wallpaper is taken in, the way the platform keeps one, and whether one is being made ready. */
-    val Wallpaper = SourceKey<WallpaperIntake>("background.wallpaper")
 
 
     /** Where the tracks a player picked with no path of their own are copied, for as long as its queue holds them. */

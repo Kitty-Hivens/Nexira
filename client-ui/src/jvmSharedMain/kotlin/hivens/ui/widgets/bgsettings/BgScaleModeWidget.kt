@@ -1,7 +1,7 @@
 package hivens.ui.widgets.bgsettings
 
 import androidx.compose.runtime.Composable
-import hivens.ui.background.ScaleMode
+import hivens.background.api.ScaleMode
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxChoiceChip
 import hivens.widget.model.Widget

@@ -22,7 +22,7 @@ import hivens.themes.ThemesModule
 import hivens.themes.ThemesSettingsDomain
 import hivens.themes.api.ThemesApi
 import hivens.themes.api.ThemesKeys
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread

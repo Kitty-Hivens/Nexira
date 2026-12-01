@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.background.api.ScaleMode
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter

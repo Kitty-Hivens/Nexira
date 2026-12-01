@@ -1,5 +1,6 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.background.api.BackgroundKeys
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -20,7 +21,6 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxIconButton
-import hivens.ui.widgets.Sources
 import hivens.widget.api.FileRequest
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
@@ -41,7 +41,7 @@ fun BgImagePickerWidget() {
     val settings = bg.value
     val scope = rememberCoroutineScope()
     // Where a picked wallpaper is finished, which outlives this screen, and so does a transcode it started.
-    val intake = rememberScopedSource(Sources.Wallpaper).valueOrNull() ?: return
+    val intake = rememberScopedSource(BackgroundKeys.Wallpaper).valueOrNull() ?: return
     // Read off the intake, not off local state: leaving the screen mid-transcode and
     // coming back used to show an idle picker over work that was still running.
     val busy by intake.busy.collectAsState()
@@ -96,9 +96,10 @@ fun BgImagePickerWidget() {
                 )
             }
         }
-        if (settings.imagePath != null) {
+        val imagePath = settings.imagePath
+        if (imagePath != null) {
             NxText(
-                text  = settings.imagePath.substringAfterLast("/").substringAfterLast("\\"),
+                text  = imagePath.substringAfterLast("/").substringAfterLast("\\"),
                 style = NxType.labelSmall,
                 color = NxInk.quiet.copy(alpha = 0.5f),
             )

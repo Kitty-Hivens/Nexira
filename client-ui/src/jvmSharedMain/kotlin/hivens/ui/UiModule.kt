@@ -1,5 +1,6 @@
 package hivens.ui
 
+import hivens.background.api.BackgroundKeys
 import hivens.console.api.ConsoleKeys
 import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
@@ -37,9 +38,9 @@ import hivens.ui.activity.ActivityCommands
 import hivens.ui.activity.ActivityDriver
 import hivens.ui.activity.SelectionRegistry
 import hivens.ui.background.BackgroundManager
-import hivens.ui.background.BackgroundSettings
-import hivens.ui.background.IdleWallpaperIntake
-import hivens.ui.background.WallpaperIntake
+import hivens.background.api.BackgroundSettings
+import hivens.background.api.IdleWallpaperIntake
+import hivens.background.api.WallpaperIntake
 import hivens.system.api.HostActions
 import hivens.system.api.HostSystemKeys
 import hivens.system.api.NoHostActions
@@ -779,7 +780,7 @@ internal fun uiDataRegistry(
     declare(CompositionKeys.Arrangement)
     declare(CompositionKeys.ContentPane)
     register(NetKeys.SslBypass, sslBypass)
-    register(Sources.Background, flowSource(background))
+    register(BackgroundKeys.Settings, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
     // One per page, so a profile page kept in the history comes back on the section
@@ -812,7 +813,7 @@ internal fun uiDataRegistry(
     registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(Sources.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(Sources.UpdateDialog) { app -> flowSource(MutableStateFlow(app.hostServices.get<UpdateDialogRequests>())) }
-    registerFactory(Sources.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
+    registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
     registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
@@ -851,7 +852,7 @@ internal fun uiCommandRegistry(
     register(Commands.ClearNotifications, command { clearNotifications() })
     register(Commands.DismissNotifications, command(dismissNotifications))
     register(Commands.SetDoNotDisturb, command(setDoNotDisturb))
-    register(Commands.UpdateBackground, command(updateBackground))
+    register(BackgroundKeys.Update, command(updateBackground))
     // What the system the launcher runs on does for any widget.
     // Gated here, where every opener passes, since a link can come from a third party's description or the network.
     register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })

@@ -35,7 +35,7 @@ import hivens.ui.audio.decodeArtwork
 import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundOptimizer
 import hivens.ui.background.DesktopWallpaperIntake
-import hivens.ui.background.WallpaperIntake
+import hivens.background.api.WallpaperIntake
 import hivens.ui.bootstrap.GuiBootstrap
 import hivens.ui.bootstrap.RecoveryEntry
 import hivens.ui.debug.DebugOverlayState

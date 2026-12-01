@@ -1,12 +1,10 @@
-package hivens.ui.background
+package hivens.background.api
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.io.File
 
 /**
- * Persistent settings for the custom background wallpaper.
- * Stored in {configDir}/background.json.
+ * The wallpaper's settings. The host keeps them in a file of its own, `background.json`, so they are serializable.
  */
 @Serializable
 data class BackgroundSettings(
@@ -104,15 +102,6 @@ fun parseScaleMode(value: String): ScaleMode =
 fun parseLoopMode(value: String): BackgroundLoopMode =
     BackgroundLoopMode.entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
         ?: BackgroundLoopMode.UseCodec
-
-/**
- * The custom background can actually be drawn: it is enabled, has a path, and the
- * file still exists. Gate transparency / "show the wallpaper" on this rather than
- * [BackgroundSettings.enabled] alone -- a deleted image left the app transparent
- * over a blank (white) window.
- */
-fun BackgroundSettings.hasUsableImage(): Boolean =
-    enabled && !imagePath.isNullOrBlank() && File(imagePath).exists()
 
 @Serializable
 enum class ScaleMode { COVER, CONTAIN, STRETCH, ORIGINAL, TILE }

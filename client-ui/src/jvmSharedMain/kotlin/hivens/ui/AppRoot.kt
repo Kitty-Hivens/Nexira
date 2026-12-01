@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import coil3.ComponentRegistry
 import coil3.SingletonImageLoader
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.ui.host.CompositionWindows
 import hivens.ui.layout.DocumentStore
 import hivens.ui.navigation.NavRequests

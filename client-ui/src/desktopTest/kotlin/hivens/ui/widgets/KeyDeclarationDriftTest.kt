@@ -13,7 +13,7 @@ import hivens.source.modrinth.ModrinthSourceModule
 import hivens.themes.api.ThemesApi
 import hivens.ui.HostKeys
 import androidx.compose.runtime.Composable
-import hivens.ui.background.BackgroundSettings
+import hivens.background.api.BackgroundSettings
 import hivens.editor.DocumentAdmission
 import hivens.ui.moduleKeys
 import hivens.ui.uiCommandRegistry
