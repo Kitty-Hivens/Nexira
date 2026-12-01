@@ -158,4 +158,18 @@ class ThresholdOverlayRenderTest {
         val (shot) = walk("update", dark = true, outcome = { null }, update = coming, at = listOf(1500))
         assertTrue(shot.paintedIn(height * 62 / 100 until height * 90 / 100) > 0, "nothing is drawn beneath the line while the update comes in")
     }
+
+    /** The first row from the top with anything drawn on it: where the mark begins. */
+    private fun Shot.markTop(): Int = (0 until height).first { y -> (0 until width).any { x -> !close(image.colorAt(x, y), page) } }
+
+    @Test
+    fun `the mark stands in one place whatever is drawn beneath it`() {
+        val coming = UpdateView(running = "2.5.0", phase = UpdatePhase.Fetching(1, 100), target = "2.5.1")
+        val failed: (Path) -> BootOutcome = { BootOutcome.Failed(IllegalStateException("no definition found for a thing")) }
+        val (booting) = walk("still-boot", dark = true, outcome = { null }, at = listOf(1500))
+        val (updating) = walk("still-update", dark = true, outcome = { null }, update = coming, at = listOf(1500))
+        val (failing) = walk("still-failed", dark = true, outcome = failed, at = listOf(1500))
+        assertEquals(booting.markTop(), updating.markTop(), "the download beneath the line moved the mark")
+        assertEquals(booting.markTop(), failing.markTop(), "the failure panel moved the mark")
+    }
 }
