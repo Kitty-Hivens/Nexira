@@ -37,6 +37,7 @@ import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.ThresholdOverlay
 import hivens.ui.threshold.ThresholdPalette
+import hivens.ui.update.StartupUpdate
 import hivens.widget.model.Document
 import hivens.widget.model.Frame
 import hivens.window.SavedWindow
@@ -94,6 +95,7 @@ fun ApplicationScope.ShellHost(
     pre: GuiBootstrap.PreBoot,
     outcomeFlow: StateFlow<BootOutcome?>,
     stageFlow: StateFlow<BootStage>,
+    startupUpdate: StartupUpdate,
     isRestart: Boolean = false,
 ) {
     val outcome by outcomeFlow.collectAsState()
@@ -216,6 +218,8 @@ fun ApplicationScope.ShellHost(
                 if (!thresholdDone) {
                     ThresholdOverlay(
                         stageFlow = stageFlow,
+                        update    = startupUpdate.coming,
+                        onStartNow = startupUpdate::skip,
                         outcome   = outcome,
                         strings   = thresholdStrings,
                         logsDir   = pre.core.initialPaths.logsDir,

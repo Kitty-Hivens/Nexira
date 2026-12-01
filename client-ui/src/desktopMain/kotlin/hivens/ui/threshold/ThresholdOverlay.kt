@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +41,11 @@ import hivens.ui.generated.resources.Res
 import hivens.ui.generated.resources.press_start_2p
 import hivens.ui.press.clickable
 import hivens.ui.theme.Motion
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import hivens.update.api.LinkQuality
+import hivens.update.api.UpdatePhase
+import hivens.update.api.UpdateView
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
@@ -104,6 +107,10 @@ private const val VEIL_LIFT_MS = 220
  *
  * Tier-0 by construction: no launcher services, no NxTheme, no widget kernel. Strings
  * arrive pre-resolved from the settings peek.
+ *
+ * While the launcher waits at start for a newer version of itself to come in ([update]),
+ * the bar is that version's download instead, with the line it comes over beneath it and
+ * a way to start the launcher at once ([onStartNow]), which leaves the download going.
  */
 @Composable
 fun ThresholdOverlay(
@@ -117,9 +124,13 @@ fun ThresholdOverlay(
     // Arms the next boot into recovery and restarts; false when no restart was
     // possible (a dev run), and recovery then waits for the next start.
     onRecovery: () -> Boolean = { false },
+    update: StateFlow<UpdateView?> = MutableStateFlow(null),
+    onStartNow: () -> Unit = {},
 ) {
     val pal = if (dark) ThresholdPalette.Dark else ThresholdPalette.Light
     val stage by stageFlow.collectAsState()
+    val coming by update.collectAsState()
+    val currentComing by rememberUpdatedState(coming)
     val currentOutcome by rememberUpdatedState(outcome)
     val ready  = outcome is BootOutcome.Ready
     val failed = outcome as? BootOutcome.Failed
@@ -134,6 +145,9 @@ fun ThresholdOverlay(
 
     val motion = remember { BarMotion() }
     var bar by remember { mutableStateOf(0f) }
+    // The update's own bar: it starts from empty, and the boot's never goes back.
+    val updateMotion = remember { BarMotion() }
+    var updateBar by remember { mutableStateOf(0f) }
     var overlayClockMs by remember { mutableStateOf(0f) }
     var readyAtMs by remember { mutableStateOf(-1f) }
     LaunchedEffect(Unit) {
@@ -149,6 +163,10 @@ fun ThresholdOverlay(
                 if (readyAtMs < 0 && currentOutcome is BootOutcome.Ready) readyAtMs = overlayClockMs
                 if (last >= 0) {
                     val dt = (now - last) / 1e6f
+                    currentComing?.let { view ->
+                        val fraction = updateFraction(view)
+                        updateBar = updateMotion.tick(dt, target = fraction, ceiling = fraction)
+                    }
                     bar = if (currentOutcome is BootOutcome.Ready) {
                         // Boot finished: sweep to full fast; the beat gates on a
                         // truly full bar (BarMotion snaps the tail).
@@ -188,7 +206,8 @@ fun ThresholdOverlay(
         onDone()
     }
 
-    val percent by remember { derivedStateOf { (bar * 100).toInt() } }
+    val shownBar = if (coming != null) updateBar else bar
+    val percent = (shownBar * 100).toInt()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bar geometry on the pixel grid: everything derives from UNIT.
@@ -242,7 +261,7 @@ fun ThresholdOverlay(
                 )
                 val segStride = 4 * u
                 val segCount = floor((inner.width + u) / segStride).toInt().coerceAtLeast(1)
-                val lit = floor(bar * segCount).toInt().coerceIn(0, segCount)
+                val lit = floor(shownBar * segCount).toInt().coerceIn(0, segCount)
                 for (i in 0 until lit) {
                     drawPixelSegment(
                         Rect(
@@ -271,7 +290,7 @@ fun ThresholdOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     NxText(
-                        text       = stageLabel(strings, stage).lowercase(),
+                        text       = (coming?.let { updateLabel(strings, it) } ?: stageLabel(strings, stage)).lowercase(),
                         fontFamily = pixelFont,
                         fontSize   = 16.sp,
                         color      = pal.frame.copy(alpha = textAlpha),
@@ -282,6 +301,27 @@ fun ThresholdOverlay(
                         fontSize   = 16.sp,
                         color      = pal.frame.copy(alpha = textAlpha),
                     )
+                }
+            }
+            coming?.let { view ->
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = barTop + barHeight + UNIT * 3),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    NxText(
+                        text       = updateLine(strings, view),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize   = 11.sp,
+                        color      = pal.dim,
+                    )
+                    NxText(
+                        text       = strings.text("thresholdUpdateHint"),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize   = 11.sp,
+                        color      = pal.dim,
+                        modifier   = Modifier.padding(top = 6.dp, bottom = 16.dp),
+                    )
+                    ThresholdButton(strings.text("thresholdUpdateSkip").lowercase(), pixelFont, pal, onClick = onStartNow)
                 }
             }
         } else {
@@ -371,6 +411,35 @@ private fun DrawScope.drawPixelSegment(r: Rect, step: Float, color: Color) {
     drawRect(color, Offset(r.left + step, r.top), Size((r.width - 2 * step).coerceAtLeast(0f), r.height))
     drawRect(color, Offset(r.left, r.top + step), Size(step, (r.height - 2 * step).coerceAtLeast(0f)))
     drawRect(color, Offset(r.right - step, r.top + step), Size(step, (r.height - 2 * step).coerceAtLeast(0f)))
+}
+
+/** How far the update at start has come, as the bar shows it. */
+private fun updateFraction(view: UpdateView): Float = when (val phase = view.phase) {
+    is UpdatePhase.Fetching -> if (phase.total > 0) (phase.done.toFloat() / phase.total).coerceIn(0f, 1f) else 0f
+    UpdatePhase.Assembling, UpdatePhase.Ready -> 1f
+    else -> 0f
+}
+
+private fun updateLabel(s: Strings, view: UpdateView): String = when (view.phase) {
+    is UpdatePhase.Fetching -> s.text("thresholdStageUpdate", "v" + view.target.orEmpty())
+    else -> s.text("thresholdStageUpdateCheck")
+}
+
+/** The line under the bar while an update comes in: how much, how fast, how long, or why it is slow. */
+private fun updateLine(s: Strings, view: UpdateView): String {
+    val phase = view.phase as? UpdatePhase.Fetching ?: return s.text("updateAssembling")
+    val link = view.link
+    val mb = { bytes: Long -> "%.1f".format(bytes / 1024.0 / 1024.0) }
+    val parts = buildList {
+        add(if (phase.total > 0) "${mb(phase.done)} / ${mb(phase.total)} MB" else "${mb(phase.done)} MB")
+        link?.takeIf { it.smoothedBytesPerSecond > 0 }?.let { add("%.2f MB/s".format(it.smoothedBytesPerSecond / 1024.0 / 1024.0)) }
+        when (link?.quality) {
+            LinkQuality.Unstable -> add(s.text("updateLinkUnstable"))
+            LinkQuality.Slow -> add(s.text("updateLinkSlow"))
+            else -> link?.etaSeconds?.let { add(if (it >= 90) s.text("updateEtaMinutes", (it + 30) / 60) else s.text("updateEtaSeconds", it)) }
+        }
+    }
+    return parts.joinToString("  ")
 }
 
 private fun stageLabel(s: Strings, stage: BootStage): String = when (stage) {

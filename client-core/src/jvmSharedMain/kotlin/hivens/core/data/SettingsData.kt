@@ -15,6 +15,24 @@ import kotlinx.serialization.Serializable
 enum class AmberUpdatePolicy { Ask, SnapshotThenApply, Hold }
 
 /**
+ * When a newer launcher is fetched. Either way it is made beside the running one in the data directory and runs from
+ * the next start.
+ */
+enum class LauncherUpdateMode {
+    /** Only when the person asks for it, after the update says a newer version is out. */
+    Ask,
+
+    /** As soon as a newer version is out, while the launcher runs. */
+    Background,
+
+    /**
+     * As [Background], and a launcher started while a newer version is coming waits on its loading screen until it is
+     * made, then starts again in it. The person can start the launcher at once instead, and the fetch goes on.
+     */
+    AtStart,
+}
+
+/**
  * Folds the retired experimental master into the knobs it used to suppress.
  *
  * That master was read at several launch-path sites, so a user who switched it
@@ -127,12 +145,8 @@ data class SettingsData(
      */
     val nightlyChannel: Boolean = false,
 
-    /**
-     * Fetch a newer launcher in the background as soon as one is published, rather than asking first. Either way it is
-     * made beside the running one and taken at the next start. Off by default: a launcher update is tens of megabytes,
-     * which the person decides to spend.
-     */
-    val launcherUpdatesInBackground: Boolean = false,
+    /** When a newer launcher is fetched, see [LauncherUpdateMode]. In the background by default. */
+    val launcherUpdates: LauncherUpdateMode = LauncherUpdateMode.Background,
 
     /**
      * Auto-update installed mirror packs to the latest build in the background.
