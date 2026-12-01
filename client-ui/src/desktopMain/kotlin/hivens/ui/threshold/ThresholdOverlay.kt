@@ -206,7 +206,6 @@ fun ThresholdOverlay(
                 error = failed.error,
                 onProceed = onRestart,
                 onQuit = onQuit,
-                top = maxHeight * HEAD_TOP + HEAD_HEIGHT,
                 alpha = contentAlpha,
             )
         }

@@ -24,7 +24,6 @@ import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
 import hivens.ui.threshold.BootHead
-import hivens.ui.threshold.HEAD_HEIGHT
 import hivens.ui.threshold.HEAD_TOP
 import hivens.ui.threshold.RecoveryDesktop
 import hivens.ui.threshold.RecoveryWords
@@ -84,7 +83,6 @@ fun RecoveryWindow(
                     error = crash,
                     onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
                     onQuit = onExit,
-                    top = maxHeight * HEAD_TOP + HEAD_HEIGHT,
                 )
             }
         }
