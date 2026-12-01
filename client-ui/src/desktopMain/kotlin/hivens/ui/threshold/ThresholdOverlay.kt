@@ -42,6 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
+import hivens.look.icon.api.IconKey
+import hivens.ui.icons.NxIcon
+import hivens.ui.icons.Symbol
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -50,7 +54,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -287,9 +290,11 @@ private fun Coming(view: UpdateView, strings: Strings, onStartNow: () -> Unit) {
 }
 
 /**
- * A failed boot as a small desktop under the name: what failed, the end of the log, and what can be done, each a
- * window of its own that can be moved by its title and comes to the front when touched. Spread over windows the way a
- * game lays out an interface as a desktop, so no one of them carries everything and the screen reads at a glance.
+ * A failed boot as a small desktop under the name: the exception, the end of the log, and the error dialog with what
+ * can be done, each a window of its own, with the failure itself said once as a notification in the corner. A window
+ * is moved by its title bar, comes to the front when touched, folds to its title bar and closes by the buttons on its
+ * left, and the notification brings back the ones closed. Spread over windows the way a game lays out an interface as
+ * a desktop, so no one of them carries everything.
  */
 @Composable
 private fun FailureDesktop(
@@ -302,90 +307,134 @@ private fun FailureDesktop(
     alpha: Float,
 ) {
     var recoveryArmed by remember { mutableStateOf(false) }
-    // Front to back as the person last touched them.
+    // Front to back as the person last touched them, and the ones they closed.
     var order by remember { mutableStateOf(listOf(LOG, ERROR, ACTIONS)) }
+    var closed by remember { mutableStateOf(emptySet<String>()) }
     val raise = { id: String -> order = order - id + id }
     var log by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(logsDir) { log = withContext(Dispatchers.IO) { lastLines(logsDir, LOG_LINES) } }
     val failure = NxColor.status(Status.Error)
 
-    // The failure itself as a desktop notification in the top right corner, the way a compositor reports an error.
-    Notice(sentence(strings.text("thresholdErrorTitle")), failure, Modifier.fillMaxSize().padding(16.dp).alpha(alpha))
+    Notice(sentence(strings.text("thresholdErrorTitle")), failure, Modifier.fillMaxSize().padding(16.dp).alpha(alpha)) { closed = emptySet() }
     Box(Modifier.fillMaxSize().padding(top = top).alpha(alpha), contentAlignment = Alignment.TopCenter) {
-        BootWindow(strings.text("thresholdWindowLog"), DpOffset(190.dp, 40.dp), 440.dp, order.indexOf(LOG), { raise(LOG) }) {
-            // One line a record, cut at the window's edge: the end of each is what a person scans for.
-            log.ifEmpty { listOf("...") }.forEach { line ->
-                NxText(line, style = NxType.labelSmall, color = NxInk.quiet, fontFamily = NxType.mono, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        if (LOG !in closed) {
+            BootWindow(strings.text("thresholdWindowLog"), NxIcon.Description, DpOffset(200.dp, 30.dp), 460.dp, order.indexOf(LOG), { raise(LOG) }, { closed = closed + LOG }) {
+                Terminal(log)
             }
         }
-        BootWindow(error::class.simpleName ?: "Error", DpOffset((-180).dp, 0.dp), 380.dp, order.indexOf(ERROR), { raise(ERROR) }) {
-            NxText(error.message ?: error.toString(), style = NxType.bodySmall, color = NxInk.quiet, fontFamily = NxType.mono, maxLines = 6, overflow = TextOverflow.Ellipsis)
-        }
-        // The dialog a system raises for a failure: what happened in a line, and the ways out.
-        BootWindow(strings.text("thresholdWindowError"), DpOffset((-110).dp, 140.dp), 300.dp, order.indexOf(ACTIONS), { raise(ACTIONS) }, accent = failure) {
-            // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that
-            // has started, and this one did not, so quitting and starting again met the same failure for ever.
-            ActionRow(sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecovery")), lead = true) {
-                if (!onRecovery()) recoveryArmed = true
+        if (ERROR !in closed) {
+            BootWindow(error::class.simpleName ?: "Error", NxIcon.BugReport, DpOffset((-200).dp, 0.dp), 360.dp, order.indexOf(ERROR), { raise(ERROR) }, { closed = closed + ERROR }) {
+                NxText(error.message ?: error.toString(), style = NxType.bodySmall, color = NxInk.main, fontFamily = NxType.mono, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
-            ActionRow(sentence(strings.text("thresholdOpenLogs"))) {
-                thread(isDaemon = true) {
-                    val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
+        }
+        if (ACTIONS !in closed) {
+            // The dialog a system raises for a failure, holding the ways out.
+            BootWindow(strings.text("thresholdWindowError"), NxIcon.Warning, DpOffset((-180).dp, 130.dp), 280.dp, order.indexOf(ACTIONS), { raise(ACTIONS) }, { closed = closed + ACTIONS }, accent = failure) {
+                // Recovery is offered here because nothing else can offer it: the in-app way in belongs to a shell that
+                // has started, and this one did not, so quitting and starting again met the same failure for ever.
+                ActionRow(NxIcon.RestartAlt, sentence(if (recoveryArmed) strings.text("thresholdRecoveryArmed") else strings.text("thresholdRecovery")), lead = true) {
+                    if (!onRecovery()) recoveryArmed = true
                 }
+                ActionRow(NxIcon.FolderOpen, sentence(strings.text("thresholdOpenLogs"))) {
+                    thread(isDaemon = true) {
+                        val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
+                    }
+                }
+                ActionRow(NxIcon.ExitToApp, sentence(strings.text("thresholdQuit")), onClick = onQuit)
             }
-            ActionRow(sentence(strings.text("thresholdQuit")), onClick = onQuit)
+        }
+    }
+}
+
+/** The end of the log as a terminal shows it: a darker field, one record a line, errors and warnings in their colours. */
+@Composable
+private fun Terminal(lines: List<String>) {
+    val error = NxColor.status(Status.Error)
+    val warning = NxColor.status(Status.Warning)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(lerp(NxColor.page, Color.Black, 0.35f))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        lines.ifEmpty { listOf("...") }.forEach { line ->
+            val colour = when {
+                " ERROR " in line -> error
+                " WARN " in line -> warning
+                else -> NxInk.quiet
+            }
+            NxText(line, style = NxType.labelSmall, color = colour, fontFamily = NxType.mono, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 /**
- * One window of the failure's desktop: a title bar it is dragged by, its body under it, a shadow that lifts it off the
- * page, at [initial] from the middle of the desktop's top and stacked at [depth].
+ * One window of the failure's desktop, with a title bar the way a Mac draws one: close, fold and zoom on the left, the
+ * title with its [icon] in the middle. Dragged by the title bar, at [initial] from the middle of the desktop's top,
+ * stacked at [depth]. Folded it keeps only its title bar, zoomed it is drawn wider.
  */
 @Composable
 private fun BootWindow(
     title: String,
+    icon: IconKey,
     initial: DpOffset,
     width: Dp,
     depth: Int,
     onRaise: () -> Unit,
+    onClose: () -> Unit,
     accent: Color? = null,
     content: @Composable () -> Unit,
 ) {
     var moved by remember { mutableStateOf(Offset.Zero) }
-    val density = LocalDensity.current
+    var folded by remember { mutableStateOf(false) }
+    var zoomed by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = Modifier
             .zIndex(depth.toFloat())
             .offset { IntOffset((initial.x.roundToPx() + moved.x).roundToInt(), (initial.y.roundToPx() + moved.y).roundToInt()) }
-            .width(width)
-            .shadow(18.dp, shape, clip = false)
+            .width(if (zoomed) width * ZOOM else width)
+            .shadow(24.dp, shape, clip = false)
             .clip(shape)
             .background(NxColor.depth(1))
-            .border(1.dp, NxInk.line, shape)
+            .border(1.dp, accent?.copy(alpha = 0.55f) ?: NxInk.line, shape)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial); onRaise() } },
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(NxColor.depth(2))
                 .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); moved += drag } }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
         ) {
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(accent ?: NxInk.line))
-            Spacer(Modifier.width(8.dp))
-            NxText(title, style = NxType.bodySmall, color = accent ?: NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.align(Alignment.CenterStart)) {
+                TitleButton(NxColor.status(Status.Error), onClose)
+                TitleButton(NxColor.status(Status.Warning)) { folded = !folded }
+                TitleButton(NxColor.status(Status.Success)) { zoomed = !zoomed }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp)) {
+                Symbol(icon, tint = accent ?: NxInk.quiet, size = 14.dp)
+                Spacer(Modifier.width(6.dp))
+                NxText(title, style = NxType.bodySmall, color = accent ?: NxInk.main, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Box(Modifier.fillMaxWidth().height(with(density) { 1.toDp() }).background(NxInk.line))
-        Column(Modifier.padding(14.dp)) { content() }
+        if (!folded) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(NxInk.line))
+            Column(Modifier.padding(12.dp)) { content() }
+        }
     }
 }
 
-/** A notification in the top right corner of [modifier]'s area: a stripe and a mark in [accent], and [text]. */
+/** One of the three round buttons of a title bar. */
 @Composable
-private fun Notice(text: String, accent: Color, modifier: Modifier) {
+private fun TitleButton(colour: Color, onClick: () -> Unit) {
+    Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(colour).clickable(onClick = onClick))
+}
+
+/** A notification in the top right corner of [modifier]'s area: a stripe and a mark in [accent], and [text]. Pressed, [onClick]. */
+@Composable
+private fun Notice(text: String, accent: Color, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier, contentAlignment = Alignment.TopEnd) {
         val shape = RoundedCornerShape(8.dp)
         Row(
@@ -394,7 +443,8 @@ private fun Notice(text: String, accent: Color, modifier: Modifier) {
                 .shadow(12.dp, shape, clip = false)
                 .clip(shape)
                 .background(NxColor.depth(2))
-                .border(1.dp, NxInk.line, shape),
+                .border(1.dp, NxInk.line, shape)
+                .clickable(onClick = onClick),
         ) {
             Box(Modifier.width(3.dp).height(40.dp).background(accent))
             Box(Modifier.padding(start = 12.dp).size(18.dp).clip(RoundedCornerShape(50)).background(accent), contentAlignment = Alignment.Center) {
@@ -405,20 +455,22 @@ private fun Notice(text: String, accent: Color, modifier: Modifier) {
     }
 }
 
-/** An action of the failure's desktop: one line across its window, the way forward in the lead colour. */
+/** An action of the failure's desktop: its icon and its name across the window, the way forward in the lead colour. */
 @Composable
-private fun ActionRow(label: String, lead: Boolean = false, onClick: () -> Unit) {
-    NxText(
-        label,
-        style = NxType.bodyMedium,
-        color = if (lead) NxColor.lead() else NxInk.main,
-        fontWeight = FontWeight.Medium,
+private fun ActionRow(icon: IconKey, label: String, lead: Boolean = false, onClick: () -> Unit) {
+    val colour = if (lead) NxColor.lead() else NxInk.main
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
-    )
+    ) {
+        Symbol(icon, tint = colour, size = 18.dp)
+        Spacer(Modifier.width(10.dp))
+        NxText(label, style = NxType.bodyMedium, color = colour, fontWeight = FontWeight.Medium)
+    }
 }
 
 /** The last [count] lines of the launcher's log in [logsDir], none where it cannot be read. */
@@ -431,6 +483,9 @@ private const val ERROR = "error"
 private const val ACTIONS = "actions"
 private const val LOG_LINES = 10
 private const val LOG_FILE = "launcher.log"
+
+/** How much wider a zoomed window is drawn. */
+private const val ZOOM = 1.4f
 
 /** An action as quiet text, for a screen that should read as calm even when it asks something of the person. */
 @Composable
