@@ -180,6 +180,9 @@ kotlin {
                 // The backgrounds that take the modules' background sources, and the village, the default one.
                 implementation(project(":backgrounds"))
                 implementation(project(":village"))
+                // The new interface over the village: the places a navigation leads to and the sky that leads to them.
+                implementation(project(":places"))
+                implementation(project(":sky"))
                 // The notices' and the activity's APIs, which the host answers.
                 implementation(project(":notices-api"))
                 implementation(project(":activity-api"))
@@ -238,6 +241,9 @@ kotlin {
                 implementation(project(":look:icon-google-rounded"))
                 implementation(project(":look:cursor-system"))
                 implementation(project(":look:cursor-nx"))
+                // The sound axis, and its pixel provider for a look that names it. The default pack names none.
+                implementation(project(":look:sound-api"))
+                implementation(project(":look:sound-pixel"))
                 // The nx providers' controls, compiled in like the providers: the shell names
                 // nothing of them beyond their CompiledModule, and draws their widgets by kind.
                 implementation(project(":look:colour-nx-controls"))
@@ -651,6 +657,12 @@ compose.desktop {
             // be inspected on a warm machine where real boot is sub-second.
             *(providers.gradleProperty("nexiraBootSlowMs").orNull
                 ?.let { arrayOf("-Dnexira.boot.slowMs=$it") }
+                ?: emptyArray()),
+
+            // Which standard document a run starts from where the data directory has no document of its own:
+            // `-PnexiraInterface=sky` for the new interface over the village while it is being built.
+            *(providers.gradleProperty("nexiraInterface").orNull
+                ?.let { arrayOf("-Dnexira.interface=$it") }
                 ?: emptyArray())
         )
     }

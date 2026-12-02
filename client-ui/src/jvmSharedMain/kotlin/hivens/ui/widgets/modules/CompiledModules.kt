@@ -11,6 +11,8 @@ import hivens.look.colour.nx.controls.ColourNxControls
 import hivens.look.cursor.api.CursorModule
 import hivens.look.cursor.nx.CursorNxModule
 import hivens.look.cursor.system.CursorSystemModule
+import hivens.look.sound.api.SoundModule
+import hivens.look.sound.pixel.SoundPixelModule
 import hivens.look.icon.api.IconModule
 import hivens.look.icon.google.rounded.IconGoogleRoundedModule
 import hivens.look.manager.LookManagerModule
@@ -50,6 +52,8 @@ import hivens.system.info.SystemInfoModule
 import hivens.console.ConsoleModule
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
+import hivens.places.PlacesModule
+import hivens.sky.SkyModule
 import hivens.net.api.NetApi
 import hivens.news.api.NewsApi
 import hivens.background.api.BackgroundApi
@@ -76,6 +80,7 @@ val CompiledModules: List<CompiledModule> =
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, ConsoleModule, BackgroundsModule, VillageModule,
+        SoundModule, SoundPixelModule, PlacesModule, SkyModule,
     )
 
 /**
