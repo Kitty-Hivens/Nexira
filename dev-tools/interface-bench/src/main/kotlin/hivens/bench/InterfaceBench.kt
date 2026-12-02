@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import hivens.background.api.BackgroundFrame
@@ -71,7 +72,8 @@ fun main(args: Array<String>) {
                 exitApplication()
             },
             title = "Nexira interface bench",
-            state = rememberWindowState(width = 1600.dp, height = 900.dp),
+            // Opened over the whole screen, as the interface is meant to be seen. Restored, it is a 16:9 window.
+            state = rememberWindowState(placement = WindowPlacement.Maximized, width = 1600.dp, height = 900.dp),
         ) {
             // Quiet while the window is away, as the launcher will be.
             val focused = LocalWindowInfo.current.isWindowFocused
@@ -190,9 +192,13 @@ private fun BenchContent(clock: () -> LocalDateTime, still: Boolean, openAtStart
             else -> opened
         }
         BasicText(Words["status"] + shown, style = TextStyle(color = Color(0x99FFFFFF), fontSize = 12.sp), modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        if (opened == "catalogue" || opened == "packs") {
-            // The scene dims behind the book, as a room does behind a lamp.
-            Box(Modifier.fillMaxSize().background(Color(0x99080614)))
+        val book = opened == "catalogue" || opened == "packs"
+        // The scene dims behind the book, as a room does behind a lamp.
+        if (book) Box(Modifier.fillMaxSize().background(Color(0x99080614)))
+        // The village's layer in front of the interface: falling snow and the snow on its ledges. An open book stands
+        // nearer still, over it, so nothing falls across its pages, and what lies on the panels behind it is hidden.
+        VillageSource.DrawOver(frame, Modifier.fillMaxSize())
+        if (book) {
             PixelBook(
                 title = Words["place.$opened"],
                 pageCount = (CATALOGUE.size + 3) / 4,
@@ -213,7 +219,6 @@ private fun BenchContent(clock: () -> LocalDateTime, still: Boolean, openAtStart
                 }
             }
         }
-        VillageSource.DrawOver(frame, Modifier.fillMaxSize())
     }
 }
 
