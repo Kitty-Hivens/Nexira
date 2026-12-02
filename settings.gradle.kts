@@ -204,6 +204,8 @@ include(":layout-containers")
 include(":decor")
 // What the person's keys, buttons and the system's back fire, as the document binds them.
 include(":input-bindings")
+// The games running now as a strip for a title bar.
+include(":sessions-strip")
 include(":net-api")
 include(":news-api")
 include(":background-api")

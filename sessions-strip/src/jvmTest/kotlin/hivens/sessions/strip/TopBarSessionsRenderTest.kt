@@ -1,4 +1,7 @@
-package hivens.ui.widgets.shell
+// The test answers the sessions' source the way a host would.
+@file:OptIn(HostApi::class)
+
+package hivens.sessions.strip
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,13 +15,16 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import hivens.i18n.api.LanguageInfo
+import hivens.i18n.api.LocalTranslator
+import hivens.i18n.api.Strings
+import hivens.i18n.api.Translator
 import hivens.themes.Themes
-import hivens.ui.i18n.ShippedLanguageProvider
-import hivens.ui.settle
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxThemed
 import hivens.sessions.api.SessionKeys
 import hivens.sessions.api.SessionView
+import hivens.services.HostApi
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
 import hivens.widget.api.WidgetCommandRegistry
@@ -27,6 +33,8 @@ import hivens.widget.api.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
+import java.text.MessageFormat
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -50,27 +58,54 @@ class TopBarSessionsRenderTest {
 
         val d = 2f
         val scene = ImageComposeScene((720 * d).toInt(), (44 * d).toInt(), density = Density(d)) {
-            CompositionLocalProvider(LocalWidgetDataRegistry provides data, LocalWidgetCommandRegistry provides WidgetCommandRegistry()) {
-                ShippedLanguageProvider("ru") {
-                    NxThemed(Themes.default, dark = true) {
-                        Box(
-                            Modifier.fillMaxSize().background(NxColor.page),
-                            contentAlignment = Alignment.CenterEnd,
-                        ) {
-                            Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterEnd) {
-                                TopBarSessionsWidget()
-                            }
+            CompositionLocalProvider(
+                LocalWidgetDataRegistry provides data,
+                LocalWidgetCommandRegistry provides WidgetCommandRegistry(),
+                LocalTranslator provides RussianWords,
+            ) {
+                NxThemed(Themes.default, dark = true) {
+                    Box(
+                        Modifier.fillMaxSize().background(NxColor.page),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterEnd) {
+                            TopBarSessionsWidget()
                         }
                     }
                 }
             }
         }
-        val t = scene.settle(frames = 30)
+        var t = 0L
+        repeat(30) {
+            scene.render(t).close()
+            t += FRAME_NANOS
+        }
         val img = scene.render(t)
         scene.close()
         File("build/render").mkdirs()
         val png = img.encodeToData(EncodedImageFormat.PNG)?.bytes
         png?.let { File("build/render/topbar-sessions.png").writeBytes(it) }
         assertTrue((png?.size ?: 0) > 0)
+    }
+
+    /** The module's own Russian words, the way the language module serves them, and every other namespace's keys. */
+    private object RussianWords : Translator {
+        private val table = SessionsStripModule.strings.tables.getValue("ru")
+        override val language = LanguageInfo("ru", "Russian", "slavic")
+
+        override fun strings(namespace: String): Strings = object : Strings {
+            override val namespace = namespace
+            override val language = "ru"
+            override val locale: Locale = Locale.forLanguageTag("ru")
+            private val own = if (namespace == SessionsStripModule.ID) table else emptyMap()
+            override fun text(key: String, vararg args: Any?): String = own[key]?.let { MessageFormat(it, locale).format(args) } ?: key
+            override fun has(key: String): Boolean = key in own
+        }
+
+        override fun inLanguage(tag: String): Translator = this
+    }
+
+    private companion object {
+        const val FRAME_NANOS = 16_666_667L
     }
 }

@@ -1,4 +1,4 @@
-package hivens.ui.widgets.shell
+package hivens.sessions.strip
 
 import hivens.console.api.ConsoleKeys
 import hivens.packs.api.PackKeys
@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -60,7 +60,7 @@ fun TopBarSessionsWidget() {
     val active by rememberSource(SessionKeys.Active)
     val stop = rememberCommand(PackKeys.StopPack)
     val setConsoleVisible = rememberCommand(ConsoleKeys.SetVisible)
-    val s = nexiraStrings()
+    val s = strings(SessionsStripModule.ID)
     if (active.isEmpty()) {
         if (LocalArranging.current) {
             NxText(
@@ -87,7 +87,7 @@ private fun SessionEntry(session: SessionView, showConsole: () -> Unit, stop: ()
             delay(1.seconds)
         }
     }
-    val s = nexiraStrings()
+    val s = strings(SessionsStripModule.ID)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
