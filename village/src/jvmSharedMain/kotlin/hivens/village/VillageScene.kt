@@ -590,14 +590,15 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
         add(Triple(0, 5, HAT))
         add(Triple(-w.facing, 5, HAT))
     }
-    // A soft dark line round the figure, as sprites carry, so it reads in front of a tree or a wall as on snow.
+    // A faint dark line down the sides of the coat and boots, so the figure reads in front of a tree. None round the head,
+    // where it merged with the hat into something far stranger than a hat.
     val taken = body.map { it.first to it.second }.toSet()
     val rim = HashSet<Pair<Int, Int>>()
-    for ((dx, up, _) in body) for ((ox, oy) in listOf(-1 to 0, 1 to 0, 0 to 1)) {
-        val at = dx + ox to up + oy
+    for ((dx, up, _) in body) if (up <= 3) for (ox in intArrayOf(-1, 1)) {
+        val at = dx + ox to up
         if (at !in taken) rim += at
     }
-    rim.forEach { (dx, up) -> put(x + dx, y - up, WALKER_LINE, 0.55f) }
+    rim.forEach { (dx, up) -> put(x + dx, y - up, WALKER_LINE, 0.35f) }
     body.forEach { (dx, up, c) -> put(x + dx, y - up, c, 1f) }
     if (light.dark) {
         val lx = x + w.facing

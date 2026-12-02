@@ -178,8 +178,10 @@ class Spruce(
                     val inset = 2 + (artHash(i, sideSign, seed + 13) * 2f).toInt()
                     if (outer - inset < 2) continue
                     val c = cx + (outer - inset) * sideSign
+                    // A gap where the sky shows through stays open.
+                    if (grid.at(c, r) < 0) continue
                     grid.paint[r * grid.width + c] = colours.snow[if (sideSign == lit) 0 else 2]
-                    if (sideSign == lit && d == 0) grid.paint[r * grid.width + c - sideSign] = colours.snow[1]
+                    if (sideSign == lit && d == 0 && grid.filled(c - sideSign, r)) grid.paint[r * grid.width + c - sideSign] = colours.snow[1]
                 }
             }
         }

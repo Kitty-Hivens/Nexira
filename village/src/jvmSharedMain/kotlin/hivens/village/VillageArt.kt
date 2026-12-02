@@ -72,7 +72,11 @@ internal class VillageLayers(
 /** Paints [VillageLayers]. Deterministic for a [seed]: the same light gives the same village. */
 internal class VillageArt(private val width: Int, private val height: Int, private val light: Light, private val seed: Int = 7) {
 
-    private val random = Random(seed)
+    // Each thing scattered at random draws from dice of its own, so how many stars the light shows never reshuffles the
+    // clouds or the woods: the village is laid out the same whatever the hour and wherever the sun is dragged.
+    private val starDice = Random(seed)
+    private val cloudDice = Random(seed * 31 + 1)
+    private val woodDice = Random(seed * 31 + 2)
     private val winter = light.winter
     private val bodyX = (width * light.bodyX).roundToInt()
     private val bodyY = (height * light.bodyY).roundToInt()
@@ -273,11 +277,11 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         val shown = (light.night * 1.4f + 0.25f - light.day * 2f).coerceIn(0f, 1f)
         if (shown <= 0f) return
         repeat(width * height / 260) {
-            val x = random.nextInt(width)
-            val y = random.nextInt((horizon * 0.62f).toInt())
+            val x = starDice.nextInt(width)
+            val y = starDice.nextInt((horizon * 0.62f).toInt())
+            val bright = starDice.nextFloat()
             val fade = (1f - y / (horizon * 0.62f)) * shown
             if (near(x, y, width * 0.3f) > 0.25f) return@repeat
-            val bright = random.nextFloat()
             val c = if (bright > 0.85f) rgb(255, 246, 228) else rgb(196, 190, 230)
             blend(x, y, c, (0.2f + bright * 0.6f) * fade)
             if (bright > 0.96f) {
@@ -356,12 +360,12 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     private fun clouds() {
         val bands = listOf(horizon * 0.26f to 0.8f, horizon * 0.46f to 0.9f, horizon * 0.66f to 0.75f)
         bands.forEachIndexed { band, (cy, density) ->
-            var x = random.nextInt(-40, 0)
+            var x = cloudDice.nextInt(-40, 0)
             while (x < width) {
-                val length = random.nextInt(22, 70)
-                val y0 = (cy + random.nextInt(-6, 7)).toInt()
-                if (random.nextFloat() < density) cloud(x, y0, length, band)
-                x += length + random.nextInt(14, 52)
+                val length = cloudDice.nextInt(22, 70)
+                val y0 = (cy + cloudDice.nextInt(-6, 7)).toInt()
+                if (cloudDice.nextFloat() < density) cloud(x, y0, length, band)
+                x += length + cloudDice.nextInt(14, 52)
             }
         }
     }
@@ -378,19 +382,19 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         var x = x0 + 3f
         while (x < x0 + length - 3) {
             val middle = 1f - abs((x - x0) / length - 0.5f) * 2f
-            val r = 3f + random.nextFloat() * 3f + middle * 6f
+            val r = 3f + cloudDice.nextFloat() * 3f + middle * 6f
             puffs += Puff(x, base - r * 0.55f, r)
-            x += r * (0.7f + random.nextFloat() * 0.5f)
+            x += r * (0.7f + cloudDice.nextFloat() * 0.5f)
         }
         if (puffs.isEmpty()) return
         val lobes = ArrayList<Puff>()
         x = puffs.first().x - puffs.first().r * 0.4f
         val lobesEnd = puffs.last().x + puffs.last().r * 0.4f
-        var big = random.nextBoolean()
+        var big = cloudDice.nextBoolean()
         while (x < lobesEnd) {
-            val r = if (big) 4f + random.nextFloat() * 1.8f else 2.6f + random.nextFloat() * 1.2f
+            val r = if (big) 4f + cloudDice.nextFloat() * 1.8f else 2.6f + cloudDice.nextFloat() * 1.2f
             lobes += Puff(x + r * 0.6f, base - r * 0.15f, r)
-            x += r * (1.05f + random.nextFloat() * 0.5f)
+            x += r * (1.05f + cloudDice.nextFloat() * 0.5f)
             big = !big
         }
         val left = (puffs.minOf { it.x - it.r }).toInt() - 1
@@ -796,30 +800,29 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
 
     /**
      * Trees on the middle hills, in groves rather than evenly spread: spruces in winter, broadleaves the rest of the
-     * year, none in the yards, none in front of a low sun. In winter one spruce in the festive yard is dressed up.
+     * year, none in the yards. In winter one spruce in the festive yard is dressed up.
      */
     private fun woods(tops: IntArray, homes: List<Home>, pit: Spot?): List<Planted> {
         val trees = ArrayList<Planted>()
         val spruces = spruceColours(haze = 0.12f)
         val oaks = oakColours()
-        var x = random.nextInt(2, 10)
+        var x = woodDice.nextInt(2, 10)
         while (x < width - 4) {
             val grove = (0.5f + 0.35f * sin(x / width.toFloat() * 13f + 1.3f) + 0.25f * sin(x / width.toFloat() * 31f + 4f)).coerceIn(0f, 1f)
             val inYard = homes.any { x in it.yardFrom - 3..it.yardTo + 2 } || pit != null && abs(x - pit.x) < 12
-            val inSun = light.bodyY > 0.5f && abs(x - bodyX) < 16
-            if (!inYard && !inSun && random.nextFloat() < grove * 1.1f) {
-                val tall = random.nextInt(9, 14) + (grove * 8).toInt() + random.nextInt(0, 3)
+            if (!inYard && woodDice.nextFloat() < grove * 1.1f) {
+                val tall = woodDice.nextInt(9, 14) + (grove * 8).toInt() + woodDice.nextInt(0, 3)
                 val seedHere = x * 7 + 3
                 val fromRight = bodyX > x
                 trees += if (winter) {
-                    val spruce = Spruce(tall, spruces, fromRight, snowy = true, seed = seedHere, slim = 0.32f + random.nextFloat() * 0.1f)
+                    val spruce = Spruce(tall, spruces, fromRight, snowy = true, seed = seedHere, slim = 0.32f + woodDice.nextFloat() * 0.1f)
                     Planted(x, tops[x], tall, spruce.reach) { c, px, py -> spruce.paint(c, px, py) }
                 } else {
                     val oak = Broadleaf(tall, oaks, fromRight, seedHere)
                     Planted(x, tops[x], tall, oak.reach) { c, px, py -> oak.paint(c, px, py) }
                 }
             }
-            x += if (grove > 0.55f) random.nextInt(4, 9) else random.nextInt(10, 24)
+            x += if (grove > 0.55f) woodDice.nextInt(4, 9) else woodDice.nextInt(10, 24)
         }
         homes.filter { it.festive }.forEach { home ->
             val at = home.x + HOUSE_W + 9
