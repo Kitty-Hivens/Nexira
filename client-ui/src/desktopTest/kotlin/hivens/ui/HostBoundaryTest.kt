@@ -56,6 +56,8 @@ class HostBoundaryTest {
         "import hivens.look.cursor.api.CursorModule",
         "import hivens.look.cursor.system.CursorSystemModule",
         "import hivens.look.cursor.nx.CursorNxModule",
+        "import hivens.look.sound.api.SoundModule",
+        "import hivens.look.sound.pixel.SoundPixelModule",
     )
 
     /** The recovery surface, and the one engine of the launcher's own words it may make. */

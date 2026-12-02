@@ -118,6 +118,7 @@ class WidgetRegistryConsistencyTest {
             "input.bindings",
             // the wallpaper on the composition's first plane, and the layout the rest stands in over it
             "backdrop.wallpaper",
+            "backdrop.front",
             "container.fill",
             // what the person switched on to look through, drawn over what stands in it
             "effects.screen",
