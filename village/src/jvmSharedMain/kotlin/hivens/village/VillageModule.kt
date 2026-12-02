@@ -9,6 +9,7 @@ import hivens.widget.api.CompiledModule
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleStrings
 import hivens.widget.model.ApiVersion
+import java.time.LocalDateTime
 
 /**
  * The village as the application carries it: compiled in, brought in by a document that names [ID], bringing one
@@ -34,8 +35,11 @@ object VillageSource : BackgroundSource {
     /** The scene behind and the layer in front share one world. One window draws the village at a time. */
     private val stage = Stage()
 
+    /** The moment the village is lit for: the local clock, unless a host sets its own. */
+    var clock: () -> LocalDateTime = LocalDateTime::now
+
     @Composable
-    override fun Draw(frame: BackgroundFrame, modifier: Modifier) = VillageScene(frame, modifier, stage)
+    override fun Draw(frame: BackgroundFrame, modifier: Modifier) = VillageScene(frame, modifier, stage) { clock() }
 
     @Composable
     override fun DrawOver(frame: BackgroundFrame, modifier: Modifier) = VillageOverlay(modifier, stage)

@@ -65,7 +65,7 @@ internal class SnowSim(
     val onLedges = HashMap<Any, LedgeSnow>()
 
     /**
-     * Takes the interface's ledges as they stand now. A ledge new to the sim starts bare, one that moved sheds some of
+     * Takes the interface's ledges as they stand now. A ledge new to the sim starts bare, one that jumped sheds some of
      * its snow, more the further it went, and one that is gone drops all of it.
      */
     fun ledges(now: List<Ledge>) {
@@ -80,8 +80,9 @@ internal class SnowSim(
                 continue
             }
             if (lying.snow.size != width) lying.snow = FloatArray(width) { i -> lying.snow[(i * lying.snow.size / width).coerceAtMost(lying.snow.size - 1)] }
+            // A ledge carried along a pixel at a time, as a drifting island is, keeps its snow. A jolt sheds some.
             val moved = abs(l.y - lying.y) + abs(l.x0 - lying.x0)
-            if (moved > 0) shed(lying, (moved * 0.15f).coerceAtMost(0.7f))
+            if (moved > 1) shed(lying, (moved * 0.15f).coerceAtMost(0.7f))
             lying.x0 = l.x0
             lying.y = l.y
         }

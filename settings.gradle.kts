@@ -190,6 +190,10 @@ include(":backgrounds")
 include(":village")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":pixel-art")
+// The sky as the navigation of the new interface: constellations by night, floating islands by day.
+include(":sky")
+// A window with the new interface alone over the village, for working on it live. Not shipped.
+include(":dev-tools:interface-bench")
 include(":notices-api")
 include(":activity-api")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
