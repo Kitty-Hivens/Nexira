@@ -42,6 +42,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.BackgroundFrame
+import hivens.sound.api.LocalSoundOut
+import hivens.sound.api.SoundOut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,6 +137,12 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
         }
         var time by stage.time
         var lean by remember { mutableFloatStateOf(0f) }
+        // The scene's sounds, where there is an output to hear them and the scene moves.
+        val out = LocalSoundOut.current
+        val sounds = remember(out, frame.still) { if (frame.still || out === SoundOut.Silent) null else SceneSounds(out) }
+        DisposableEffect(sounds) { onDispose { sounds?.close() } }
+        LaunchedEffect(sounds) { sounds?.let { withContext(Dispatchers.Default) { it.prepare() } } }
+        val listening by rememberUpdatedState(sounds)
         LaunchedEffect(world, frame.still) {
             if (frame.still) return@LaunchedEffect
             var last = -1L
@@ -155,6 +163,8 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                             SnowSim.Ledge(l.id, floor(l.bounds.left / scale).toInt() + MARGIN, ceil(l.bounds.right / scale).toInt() + MARGIN, (l.bounds.top / scale).roundToInt())
                         })
                         world.step(dt, SnowSim.Pointer(at.x, at.y, moved.x, moved.y), clock())
+                        val ear = listening
+                        if (ear != null) ear.hear(world, artWidth, lightNow.dark, dt) else world.forgetHeard()
                         // The lean follows the pointer with a little lag, as a head turning would.
                         lean += ((share.x - 0.5f) * 2f - lean) * min(1f, dt * 2.5f)
                         time += dt

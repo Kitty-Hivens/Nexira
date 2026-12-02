@@ -37,6 +37,8 @@ kotlin {
             dependencies {
                 api(project(":background-api"))
                 implementation(project(":pixel-art"))
+                // The scene's own sounds, the wind and the snow, played through the composition's sound output.
+                implementation(project(":sound-api"))
                 api(project(":widget-api"))
                 implementation(libs.compose.foundation)
             }

@@ -25,6 +25,12 @@ internal class Fireworks(private val width: Int, private val ground: IntArray, p
     var flashColour = 0
         private set
 
+    /** A burst that can be heard: where it went off, and whether its sparks glitter on with a crackle. */
+    class Boom(val x: Float, val y: Float, val crackles: Boolean)
+
+    /** The bursts since the scene last listened, which it takes and clears. */
+    val booms = ArrayList<Boom>()
+
     private var nextLaunch = 0f
 
     fun step(dt: Float, intensity: Float) {
@@ -69,6 +75,7 @@ internal class Fireworks(private val width: Int, private val ground: IntArray, p
 
     private fun burst(r: Rocket) {
         val count = 60 + random.nextInt(40)
+        var glitter = 0
         repeat(count) { k ->
             val angle = k * 6.2832f / count + random.nextFloat() * 0.2f
             val speed = when (r.kind) {
@@ -80,10 +87,11 @@ internal class Fireworks(private val width: Int, private val ground: IntArray, p
             sparks += Spark(
                 r.x, r.y, cos(angle) * speed, sin(angle) * speed, colour, 0f,
                 life = if (r.kind == WILLOW) 2.8f + random.nextFloat() * 1.4f else 1.4f + random.nextFloat() * 1.0f,
-                glitter = random.nextFloat() < 0.3f,
+                glitter = (random.nextFloat() < 0.3f).also { if (it) glitter++ },
                 heavy = r.kind == WILLOW,
             )
         }
+        booms += Boom(r.x, r.y, crackles = r.kind == WILLOW || glitter > count / 4)
         flash = 1f
         flashColour = if (r.kind == WILLOW) GOLD else r.colour
     }

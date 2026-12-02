@@ -64,6 +64,23 @@ internal class SnowSim(
     /** The snow on each ledge the interface shows, by the ledge's id. */
     val onLedges = HashMap<Any, LedgeSnow>()
 
+    /** Something the snow did that can be heard: [kind], at column [x], [amount] of snow in it. */
+    class Heard(val kind: Kind, val x: Float, val amount: Float)
+
+    enum class Kind {
+        /** Snow came off a ledge that jolted or went away. */
+        Shed,
+
+        /** The pointer swept snow up. */
+        Swept,
+
+        /** A clump tipped over the end of a ledge. */
+        Tipped,
+    }
+
+    /** What the snow did since the scene last listened, which it takes and clears. */
+    val heard = ArrayList<Heard>()
+
     /**
      * Takes the interface's ledges as they stand now. A ledge new to the sim starts bare, one that jumped sheds some of
      * its snow, more the further it went, and one that is gone drops all of it.
@@ -92,14 +109,19 @@ internal class SnowSim(
 
     /** Lets [share] of the snow on a ledge fall off it, as grains in front of everything. */
     private fun shed(lying: LedgeSnow, share: Float) {
+        var fell = 0f
+        var at = 0f
         for (i in lying.snow.indices) {
             val falls = lying.snow[i] * share
             if (falls <= 0.02f) continue
             lying.snow[i] -= falls
+            fell += falls
+            at += (lying.x0 + i) * falls
             repeat((falls * 3f).toInt().coerceIn(1, 4)) {
                 grains += Grain(lying.x0 + i + random.nextFloat(), lying.surface(i), (random.nextFloat() - 0.5f) * 3f, random.nextFloat() * 2f, 0f, 2.5f, Depth.OVER)
             }
         }
+        if (fell > 0f) heard += Heard(Kind.Shed, at / fell, fell)
     }
 
     /** The top of what lies on [depth]'s ground at [x]: the ground's top less the snow on it. */
@@ -249,6 +271,7 @@ internal class SnowSim(
                 if (k !in lying.snow.indices) continue
                 val taken = min(lying.snow[k], 0.35f)
                 lying.snow[k] -= taken
+                if (taken > 0f) heard += Heard(Kind.Swept, p.x, taken)
                 repeat((taken * 10f).toInt()) {
                     grains += Grain(lying.x0 + k + random.nextFloat(), lying.surface(k) - 1f, p.vx * (0.3f + random.nextFloat() * 0.4f), -2f - random.nextFloat() * 4f, 0f, 1.2f + random.nextFloat(), Depth.OVER)
                 }
@@ -259,6 +282,7 @@ internal class SnowSim(
             val x = p.x.toInt()
             if (abs(p.y - surface(depth, x)) > 3f) continue
             val lifted = take(depth, x, 0.3f) + take(depth, x - 1, 0.2f) + take(depth, x + 1, 0.2f)
+            if (lifted > 0f) heard += Heard(Kind.Swept, p.x, lifted)
             repeat((lifted * 12f).toInt()) {
                 grains += Grain(
                     p.x + random.nextFloat() * 2f - 1f, surface(depth, x) - 1f,
@@ -291,6 +315,7 @@ internal class SnowSim(
                 if (random.nextFloat() < falls * 4f) {
                     val x = lying.x0 + end + (if (end == 0) -0.5f else 1.5f)
                     grains += Grain(x, lying.surface(end), if (end == 0) -1.5f else 1.5f, 0.5f, 0f, 2.5f, Depth.OVER)
+                    heard += Heard(Kind.Tipped, x, falls)
                 }
             }
         }
