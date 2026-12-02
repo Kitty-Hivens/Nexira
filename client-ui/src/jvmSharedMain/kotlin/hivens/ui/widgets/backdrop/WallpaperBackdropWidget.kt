@@ -18,7 +18,7 @@ import androidx.compose.runtime.remember
 import hivens.themes.api.WallpaperTone
 import hivens.ui.theme.Motion
 import androidx.compose.runtime.LaunchedEffect
-import hivens.ui.background.hasUsableImage
+import hivens.background.api.hasUsableImage
 import hivens.ui.theme.Backdrop
 import hivens.ui.theme.NxColor
 import hivens.ui.widgets.Commands

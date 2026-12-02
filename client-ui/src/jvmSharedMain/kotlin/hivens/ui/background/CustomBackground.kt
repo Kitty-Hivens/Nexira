@@ -1,6 +1,7 @@
 package hivens.ui.background
 
 import hivens.background.api.BackgroundSettings
+import hivens.background.api.hasUsableImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring

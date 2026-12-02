@@ -181,6 +181,10 @@ public final class hivens/background/api/ScaleMode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class hivens/background/api/UsableImageKt {
+	public static final fun hasUsableImage (Lhivens/background/api/BackgroundSettings;)Z
+}
+
 public abstract interface class hivens/background/api/WallpaperIntake {
 	public abstract fun cancel ()V
 	public abstract fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;

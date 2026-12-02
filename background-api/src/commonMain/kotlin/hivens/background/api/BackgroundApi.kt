@@ -21,6 +21,8 @@ object BackgroundApi {
      * `BackgroundFrame.ledges` with `Ledge`, `LedgeBoard` and `Modifier.ledge`, the tops of what stands in front.
      *
      * 1.3: in the JVM source set, `BackgroundKeys.Ledges`, a composition's board of ledges.
+     *
+     * 1.4: in the JVM source set, `hasUsableImage`, whether the person's own picture can be drawn.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 3)
+    val VERSION: ApiVersion = ApiVersion(1, 4)
 }
