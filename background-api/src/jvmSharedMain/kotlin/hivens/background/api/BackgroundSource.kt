@@ -20,6 +20,14 @@ interface BackgroundSource : ModuleContribution {
      */
     @Composable
     fun Draw(frame: BackgroundFrame, modifier: Modifier)
+
+    /**
+     * Draws what the source shows in front of everything the window shows, filling [modifier]: what falls nearest the
+     * eye, what has settled on the [BackgroundFrame.ledges]. Drawn by a host that lays the source over its interface as
+     * well as under it, and taking no input. Nothing by default.
+     */
+    @Composable
+    fun DrawOver(frame: BackgroundFrame, modifier: Modifier) = Unit
 }
 
 /** What a [BackgroundSource] is drawn with. */
@@ -30,4 +38,9 @@ class BackgroundFrame(
     val still: Boolean = false,
     /** Whether it is drawn small, as a choice among others, where a source may leave out what only a full window shows. */
     val preview: Boolean = false,
+    /**
+     * The upper edges of what stands in front of the background, in the window's pixels: what the interface marks with
+     * [ledge], for a source that lets things settle on them. Read where it draws, as [pointer] is.
+     */
+    val ledges: () -> List<Ledge> = { emptyList() },
 )

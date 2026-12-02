@@ -8,8 +8,9 @@ public final class hivens/background/api/BackgroundApi {
 public final class hivens/background/api/BackgroundFrame {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Lkotlin/jvm/functions/Function0;ZZ)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLedges ()Lkotlin/jvm/functions/Function0;
 	public final fun getPointer ()Lkotlin/jvm/functions/Function0;
 	public final fun getPreview ()Z
 	public final fun getStill ()Z
@@ -122,9 +123,11 @@ public final class hivens/background/api/BackgroundSettingsKt {
 
 public abstract interface class hivens/background/api/BackgroundSource : hivens/widget/api/ModuleContribution {
 	public abstract fun Draw (Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun DrawOver (Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class hivens/background/api/BackgroundSource$DefaultImpls {
+	public static fun DrawOver (Lhivens/background/api/BackgroundSource;Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public static fun getSettings (Lhivens/background/api/BackgroundSource;)Ljava/util/List;
 }
 
@@ -134,6 +137,30 @@ public final class hivens/background/api/IdleWallpaperIntake : hivens/background
 	public fun cancel ()V
 	public fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun take (Lhivens/widget/api/PickedFile;)V
+}
+
+public final class hivens/background/api/Ledge {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Landroidx/compose/ui/geometry/Rect;
+	public final fun copy (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)Lhivens/background/api/Ledge;
+	public static synthetic fun copy$default (Lhivens/background/api/Ledge;Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;ILjava/lang/Object;)Lhivens/background/api/Ledge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Landroidx/compose/ui/geometry/Rect;
+	public final fun getId ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/background/api/LedgeBoard {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun ledges ()Ljava/util/List;
+}
+
+public final class hivens/background/api/LedgesKt {
+	public static final fun ledge (Landroidx/compose/ui/Modifier;Lhivens/background/api/LedgeBoard;Ljava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public final class hivens/background/api/ScaleMode : java/lang/Enum {

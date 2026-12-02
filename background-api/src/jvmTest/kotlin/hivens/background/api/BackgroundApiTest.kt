@@ -1,5 +1,6 @@
 package hivens.background.api
 
+import androidx.compose.ui.geometry.Rect
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import kotlin.test.Test
@@ -35,5 +36,17 @@ class BackgroundApiTest {
     fun `the idle intake takes nothing in`() {
         IdleWallpaperIntake.take(null)
         assertFalse(IdleWallpaperIntake.busy.value)
+    }
+
+    @Test
+    fun `a ledge board keeps each ledge as last placed and drops it when it goes or has no size`() {
+        val board = LedgeBoard()
+        board.place("plate", Rect(10f, 20f, 110f, 60f))
+        board.place("plate", Rect(12f, 22f, 112f, 62f))
+        board.place("island", Rect(0f, 0f, 50f, 10f))
+        assertEquals(setOf(Ledge("plate", Rect(12f, 22f, 112f, 62f)), Ledge("island", Rect(0f, 0f, 50f, 10f))), board.ledges().toSet())
+        board.remove("island")
+        board.place("plate", Rect.Zero)
+        assertEquals(emptyList(), board.ledges())
     }
 }

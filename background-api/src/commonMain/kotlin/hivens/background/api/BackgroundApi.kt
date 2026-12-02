@@ -16,6 +16,9 @@ object BackgroundApi {
      *
      * 1.1: [BackgroundSettings.source], the background source chosen, and in the JVM source set `BackgroundSource`, the
      * kind of contribution that brings one, with `BackgroundKeys.Sources`, every source brought in.
+     *
+     * 1.2: in the JVM source set, `BackgroundSource.DrawOver`, what a source draws in front of the interface, and
+     * `BackgroundFrame.ledges` with `Ledge`, `LedgeBoard` and `Modifier.ledge`, the tops of what stands in front.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 1)
+    val VERSION: ApiVersion = ApiVersion(1, 2)
 }
