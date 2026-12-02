@@ -388,15 +388,28 @@ private fun DrawScope.over(scene: Painted, snow: SnowSim, time: Float) {
     val settled = lerp(Color(scene.layers.settledSnow), LEDGE_SNOW_SETTLED, 0.5f)
     val beneath = ArrayList<Offset>()
     val surface = ArrayList<Offset>()
-    for (lying in snow.onLedges.values) for (i in lying.snow.indices) {
-        val deep = lying.snow[i]
-        if (deep < 0.15f) continue
-        val rows = deep.toInt() + (if (deep % 1f > (((lying.x0 + i) * 5) % 4) / 4f + 0.12f) 1 else 0)
-        if (rows <= 0) continue
-        val x = lying.x0 + i - MARGIN + 0.5f
-        surface += Offset(x, lying.y - rows + 0.5f)
-        for (k in 1 until rows) beneath += Offset(x, lying.y - rows + k + 0.5f)
+    val contour = ArrayList<Offset>()
+    for (lying in snow.onLedges.values) {
+        val heights = IntArray(lying.snow.size) { i ->
+            val deep = lying.snow[i]
+            if (deep < 0.15f) 0 else deep.toInt() + (if (deep % 1f > (((lying.x0 + i) * 5) % 4) / 4f + 0.12f) 1 else 0)
+        }
+        for (i in heights.indices) {
+            val rows = heights[i]
+            if (rows <= 0) continue
+            val x = lying.x0 + i - MARGIN + 0.5f
+            surface += Offset(x, lying.y - rows + 0.5f)
+            for (k in 1 until rows) beneath += Offset(x, lying.y - rows + k + 0.5f)
+            // A cool line round the heap, the way pixel art outlines a sprite, so it reads on white as on dark: along
+            // its top, and down whatever side stands above its neighbour.
+            contour += Offset(x, lying.y - rows - 0.5f)
+            val left = heights.getOrElse(i - 1) { 0 }
+            val right = heights.getOrElse(i + 1) { 0 }
+            for (k in left until rows) contour += Offset(x - 1f, lying.y - k - 0.5f)
+            for (k in right until rows) contour += Offset(x + 1f, lying.y - k - 0.5f)
+        }
     }
+    if (contour.isNotEmpty()) drawPoints(contour, PointMode.Points, LEDGE_SNOW_LINE, strokeWidth = 1f, cap = StrokeCap.Square, alpha = 0.55f)
     if (beneath.isNotEmpty()) drawPoints(beneath, PointMode.Points, settled, strokeWidth = 1f, cap = StrokeCap.Square)
     if (surface.isNotEmpty()) drawPoints(surface, PointMode.Points, fresh, strokeWidth = 1f, cap = StrokeCap.Square)
     val near = snow.flakes.filter { it.depth == Depth.NEAR }.map { Offset(it.x.toInt() - MARGIN + 1f, it.y.toInt() + 1f) }
@@ -451,6 +464,7 @@ private val SNOW = Color(0xFFECF0FF)
 private val GLINT = Color(0xFFFFFFFF)
 private val LEDGE_SNOW = Color(0xFFEEF2FF)
 private val LEDGE_SNOW_SETTLED = Color(0xFFC8D2EC)
+private val LEDGE_SNOW_LINE = Color(0xFF5A6A9A)
 private val GLINT_MOON = Color(0xFFD6E2FF)
 private val BIRD = Color(0xFF2A2A3A)
 private val COAT_WINTER = Color(0xFFB0383A)

@@ -112,9 +112,9 @@ internal fun DayIslands(
 
         val density = LocalDensity.current
         if (ledges != null) shown.forEachIndexed { i, island ->
-            // The top of the island, just above its grass or the crown of its snow, as wide as the island.
+            // The ground the landmark stands on, as wide as the island: the snow heaps at the feet of what stands there.
             val left = (at[i].x - island.half) * scale
-            val top = (at[i].y - rise[i] - 2) * scale
+            val top = (at[i].y - rise[i]) * scale
             Box(
                 Modifier
                     .offset { IntOffset(left, top) }
