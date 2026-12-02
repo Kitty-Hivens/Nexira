@@ -6,6 +6,8 @@ import hivens.launcher.di.LauncherGraph
 import hivens.ui.host.HostGraph
 import hivens.ui.feature.catalogue.project.ProjectPageSource
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
+import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
+import hivens.ui.feature.catalogue.project.sampleProjectPage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -72,6 +74,13 @@ class ScreenProvidesTest {
     )
 
     private val commands = uiCommandRegistry({}, {}, {})
+
+    init {
+        // The launcher's screens module declares what its pages hand their widgets. This probe draws the screens
+        // without bringing it in, so it declares the same here.
+        data.declare(ProjectPageSource, ::sampleProjectPage)
+        data.declare(CataloguePackPageSource, ::sampleCataloguePackPage)
+    }
 
     /** The services of an app level that also holds [services], which is where a screen drawn below it reads from. */
     private fun graph(services: Declarations.() -> Unit): LauncherGraph = testGraph { graph ->

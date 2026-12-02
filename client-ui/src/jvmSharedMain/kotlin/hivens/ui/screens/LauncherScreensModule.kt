@@ -26,6 +26,12 @@ import hivens.project.page.api.ProjectPageApi
 import hivens.settings.page.api.SettingsPageApi
 import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.ui.navigation.LauncherScreens
+import hivens.ui.widgets.profile.ProfileSelectionSource
+import hivens.ui.widgets.profile.ProfileSelection
+import hivens.ui.feature.catalogue.project.sampleProjectPage
+import hivens.ui.feature.catalogue.project.ProjectPageSource
+import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
+import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
 import hivens.wardrobe.page.api.WardrobePageApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
@@ -101,7 +107,7 @@ object LauncherScreensModule : CompiledModule {
 
     override val contributions: List<ModuleContribution> =
         LauncherScreens.all.map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +
-            PageValuesContribution
+            PageKeysContribution
 
     /** The key into this module's words that names the screen [id]. */
     internal fun screenLabel(id: String): String = "screen.$id"
@@ -109,12 +115,20 @@ object LauncherScreensModule : CompiledModule {
     private fun packageOf(api: Class<*>): Set<String> = setOf(api.name.substringBeforeLast('.'))
 }
 
-/** The values the pages are opened with, read on the page, and the packs a pack's page may still be about. */
-private object PageValuesContribution : KeyContribution {
-    override val id: String = "launcher.screens.values"
-    override val label: String = "Page values"
+/**
+ * The pages' own keys: the values they are opened with, read on the page, the packs a pack's page may still be about,
+ * and what a page provides for its own widgets, on that page and nowhere else.
+ */
+private object PageKeysContribution : KeyContribution {
+    override val id: String = "launcher.screens.keys"
+    override val label: String = "Page keys"
 
     override fun declare(keys: ModuleKeys) {
+        keys.owned(ProjectPageSource, ::sampleProjectPage)
+        keys.owned(CataloguePackPageSource, ::sampleCataloguePackPage)
+        // The profile page's open section, fresh on each visit of the page.
+        keys.source(ProfileSelectionSource, sample = ::ProfileSelection) { flowSource(MutableStateFlow(ProfileSelection())) }
+
         keys.pageValue(PackPage.Pack)
         keys.pageValue(PackPage.Settings)
         keys.pageValue(BrowsePage.Into)

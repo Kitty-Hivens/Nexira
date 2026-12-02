@@ -63,10 +63,6 @@ import hivens.ui.customization.CustomizationStore
 import hivens.ui.customization.carryRailLookIntoPresets
 import hivens.ui.debug.DebugOverlayState
 import hivens.ui.diag.RenderBackend
-import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
-import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
-import hivens.ui.feature.catalogue.project.ProjectPageSource
-import hivens.ui.feature.catalogue.project.sampleProjectPage
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.HostWords
 import hivens.ui.host.InterfaceRestartLog
@@ -124,8 +120,6 @@ import hivens.ui.widgets.modules.broughtIn
 import hivens.ui.widgets.modules.hostTakenWords
 import hivens.ui.widgets.modules.moduleGraph
 import hivens.ui.widgets.modules.offerAsLauncher
-import hivens.ui.widgets.profile.ProfileSelection
-import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.ui.widgets.services.IdlePlayer
 import hivens.ui.widgets.services.MusicPlayerService
 import hivens.ui.widgets.services.PlaybackKeys
@@ -769,7 +763,6 @@ internal fun uiDataRegistry(
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
     // One per page, so a profile page kept in the history comes back on the section
     // it was left on.
-    registerFactory(ProfileSelectionSource, sample = ::ProfileSelection) { flowSource(MutableStateFlow(ProfileSelection())) }
     // Every key here carries the sample the palette and the editor show a widget on
     // where no level of its kind is above: display data, never handed to a widget
     // drawn for use. How the launcher looks is the themes module's keys.
@@ -810,9 +803,6 @@ internal fun uiDataRegistry(
     declare(CompositionKeys.Where) { setOf(HomePage.Screen.value) }
     // What the pages host provides for the entry each page is drawn for, and the launcher's own value of one.
     declare(PageKeys.Entry) { HistoryEntry(HomePage.Screen) }
-    // What a page provides for its own widgets, on that page and nowhere else.
-    declare(ProjectPageSource, ::sampleProjectPage)
-    declare(CataloguePackPageSource, ::sampleCataloguePackPage)
 }
 
 /**
