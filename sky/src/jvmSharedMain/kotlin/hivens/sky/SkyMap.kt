@@ -66,13 +66,39 @@ internal object SkyMap {
         Island("profile", 0.58f, 0.33f, 20), Island("wardrobe", 0.69f, 0.14f, 15), Island("settings", 0.79f, 0.31f, 21),
         Island("console", 0.92f, 0.17f, 14), Island("about", 0.90f, 0.44f, 13),
     )
+
+    /**
+     * The islands on a narrow screen, 4 by 3 and the like: three staggered rows, so the names under one row fall
+     * between the landmarks of the next and not on them. Same order as [islands], each the same size.
+     */
+    val islandsNarrow: List<Island> = listOf(
+        Island("packs", 0.32f, 0.30f, 22), Island("catalogue", 0.14f, 0.47f, 18), Island("news", 0.14f, 0.12f, 14),
+        Island("profile", 0.68f, 0.30f, 20), Island("wardrobe", 0.50f, 0.12f, 15), Island("settings", 0.50f, 0.47f, 21),
+        Island("console", 0.86f, 0.12f, 14), Island("about", 0.86f, 0.47f, 13),
+    )
+
+    /**
+     * Where each constellation's figure starts on a narrow screen, as shares of the zone: two above, two below, each
+     * keeping its shape and its size in art pixels. Same order as [constellations].
+     */
+    val anchorsNarrow: List<Pair<Float, Float>> = listOf(0.06f to 0.07f, 0.62f to 0.05f, 0.52f to 0.45f, 0.10f to 0.42f)
 }
 
-/** The sky's zone in a window [width] by [height] in any unit: its left edge and its width, as tall as the window. */
+/**
+ * The sky's zone in a window [width] by [height] in any unit: its left edge and its width, as tall as the window. A
+ * window narrower than 16 by 10 is [narrow], and the sky lays itself out for it instead of squeezing the wide layout.
+ */
 internal class Zone(width: Float, val height: Float) {
     val width: Float = min(width, height * 16f / 9f)
     val left: Float = (width - this.width) / 2f
+    val narrow: Boolean = width < height * 1.6f
+
+    /** How wide a 16 by 9 zone of this height would be, the width the wide layout's shapes are measured against. */
+    val wide: Float = height * 16f / 9f
 
     fun x(share: Float): Float = left + share * width
     fun y(share: Float): Float = share * height
+
+    /** The islands as laid out for this zone. */
+    val islands: List<Island> get() = if (narrow) SkyMap.islandsNarrow else SkyMap.islands
 }

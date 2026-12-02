@@ -54,7 +54,8 @@ internal class IslandLook(val winter: Boolean, val sunRight: Boolean)
  */
 internal class IslandPainter(private val island: Island, private val look: IslandLook) {
     private val half = island.half
-    private val seed = SkyMap.islands.indexOf(island) * 11 + 5
+    // The same island looks the same in either layout.
+    private val seed = SkyMap.islands.indexOfFirst { it.place == island.place } * 11 + 5
 
     /** The painting, with the island's top at [top] and its middle at [cx] within it. */
     val top: Int = 44

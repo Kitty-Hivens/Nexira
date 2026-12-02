@@ -127,7 +127,17 @@ internal fun NightSky(places: List<SkyPlace>, ledges: LedgeBoard?, onOpen: (Stri
 
 /** Where each constellation's stars stand in art pixels for one zone, and what the pointer is near. */
 private class SkyLayout(zone: Zone) {
-    val stars: List<List<Spot>> = SkyMap.constellations.map { c -> c.stars.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) } }
+    val stars: List<List<Spot>> = SkyMap.constellations.mapIndexed { i, c ->
+        if (!zone.narrow) {
+            c.stars.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) }
+        } else {
+            // The figure keeps its shape and size from the wide layout, moved to its own corner of the narrow one.
+            val (ax, ay) = SkyMap.anchorsNarrow[i]
+            val x0 = c.stars.minOf { it.x }
+            val y0 = c.stars.minOf { it.y }
+            c.stars.map { Spot((zone.x(ax) + (it.x - x0) * zone.wide).roundToInt(), (zone.y(ay) + (it.y - y0) * zone.height).roundToInt()) }
+        }
+    }
     private val bounds = stars.map { s -> floatArrayOf(s.minOf { it.x } - 8f, s.minOf { it.y } - 8f, s.maxOf { it.x } + 8f, s.maxOf { it.y } + 14f) }
 
     /** The constellation and its place's star nearest [at], within reach of a press, among the places [known]. */

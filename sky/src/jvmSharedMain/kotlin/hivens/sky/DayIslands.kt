@@ -58,7 +58,7 @@ internal fun DayIslands(
         val scale = PixelGrid.scaleFor(heightPx)
         val zone = Zone(widthPx / scale.toFloat(), heightPx / scale.toFloat())
         val known = places.associateBy { it.id }
-        val shown = SkyMap.islands.filter { it.place in known }
+        val shown = zone.islands.filter { it.place in known }
         val at = shown.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) }
         // Each island lit from the side the sun stands on, painted off the drawing thread whenever that side changes.
         val sides = shown.map { sunShare * zone.width + zone.left > zone.x(it.x) }

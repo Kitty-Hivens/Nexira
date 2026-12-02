@@ -58,7 +58,7 @@ private val PLACES = listOf(
 
 /** The new interface over the village, with a line at the bottom saying what was last opened. */
 @Composable
-private fun Bench(clock: () -> LocalDateTime) {
+internal fun Bench(clock: () -> LocalDateTime, still: Boolean = false) {
     val board = remember { LedgeBoard() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var pointer by remember { mutableStateOf<Offset?>(null) }
@@ -71,6 +71,7 @@ private fun Bench(clock: () -> LocalDateTime) {
                 else Offset((at.x / size.width).coerceIn(0f, 1f), (at.y / size.height).coerceIn(0f, 1f))
             },
             ledges = board::ledges,
+            still = still,
         )
     }
     Box(
@@ -85,7 +86,7 @@ private fun Bench(clock: () -> LocalDateTime) {
             },
     ) {
         VillageSource.Draw(frame, Modifier.fillMaxSize())
-        SkyNavigation(PLACES, onOpen = { opened = it }, ledges = board, clock = clock)
+        SkyNavigation(PLACES, onOpen = { opened = it }, ledges = board, still = still, clock = clock)
         val margin = with(LocalDensity.current) { (size.height / 40).toDp() }
         Wordmark(size.height, Modifier.align(Alignment.TopStart).padding(margin))
         PackPlate("Demo Pack", "1.21.1 NeoForge", onPlay = { opened = "играть" }, heightPx = size.height, modifier = Modifier.align(Alignment.BottomEnd).padding(margin), ledges = board)

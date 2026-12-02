@@ -11,6 +11,12 @@ dependencies {
     implementation(project(":sky"))
     implementation(project(":background-api"))
     implementation(compose.desktop.currentOs)
+
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 compose.desktop {
