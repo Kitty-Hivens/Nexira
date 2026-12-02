@@ -1,0 +1,41 @@
+name: words-lint
+
+# A module carries its own words. The launcher's own table belongs to the host while code
+# still lives there, so a part cut out of the host has to take its keys along rather than
+# keep reading the host's table. This keeps that table inside the host.
+
+on:
+  pull_request:
+    branches: [stable, dev]
+    paths:
+      - "**/*.kt"
+      - "**/build.gradle.kts"
+      - "scripts/check-words.py"
+      - ".github/workflows/words-lint.yml"
+  push:
+    branches: [dev, stable]
+    paths:
+      - "**/*.kt"
+      - "**/build.gradle.kts"
+      - "scripts/check-words.py"
+      - ".github/workflows/words-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Host words outside the host
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Strict: the baseline is clean, so this only ever fires on a module that newly
+      # reaches the host's words.
+      - name: Scan for the host's words outside the host
+        run: python3 scripts/check-words.py --strict
