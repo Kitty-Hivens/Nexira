@@ -10,6 +10,26 @@ public final class hivens/places/api/PlaceContribution : hivens/widget/api/Modul
 	public fun getSettings ()Ljava/util/List;
 }
 
+public final class hivens/places/api/PlaceGroups {
+	public static final field INSTANCE Lhivens/places/api/PlaceGroups;
+	public static final field LAUNCHER Ljava/lang/String;
+	public static final field NEWS Ljava/lang/String;
+	public static final field PLAY Ljava/lang/String;
+	public static final field PLAYER Ljava/lang/String;
+}
+
+public final class hivens/places/api/PlaceHints {
+	public static final field COTTAGES Ljava/lang/String;
+	public static final field FLAG_HOUSE Ljava/lang/String;
+	public static final field INSTANCE Lhivens/places/api/PlaceHints;
+	public static final field LIGHTHOUSE Ljava/lang/String;
+	public static final field MANNEQUIN Ljava/lang/String;
+	public static final field MARKET Ljava/lang/String;
+	public static final field NOTICEBOARD Ljava/lang/String;
+	public static final field SMITHY Ljava/lang/String;
+	public static final field TERMINAL Ljava/lang/String;
+}
+
 public final class hivens/places/api/PlaceView {
 	public static final field Companion Lhivens/places/api/PlaceView$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

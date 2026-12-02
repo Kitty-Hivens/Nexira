@@ -1,39 +1,16 @@
 package hivens.sky
 
+import hivens.places.api.PlaceGroups
+import hivens.places.api.PlaceHints
+
 import kotlin.math.min
 
 /**
  * A place the sky leads to: [id] what opens it, [label] its name as shown, [group] the places it is gathered with into
- * one constellation (see [SkyGroups]), [hint] what its island's landmark pictures (see [SkyLandmarks]).
+ * one constellation, [hint] what its island's landmark pictures, both in the words of [PlaceGroups] and [PlaceHints]. A
+ * group the sky has no figure for stands as lone stars, a hint it has no landmark for gets a cairn.
  */
 data class SkyPlace(val id: String, val label: String, val group: String = "", val hint: String? = null)
-
-/** The groups the sky gathers places by, each drawn as a constellation of its own. A place of another group stands as a lone star. */
-object SkyGroups {
-    /** Playing: the packs and where new ones come from. The Ark. */
-    const val PLAY: String = "play"
-
-    /** The player: who they are and how they look. The Mirror. */
-    const val PLAYER: String = "player"
-
-    /** The launcher itself: its settings, its console, about it. The Anvil. */
-    const val LAUNCHER: String = "launcher"
-
-    /** What is new. The Herald. */
-    const val NEWS: String = "news"
-}
-
-/** The landmarks the sky's islands can carry, by the hint a place gives. A place with another hint, or none, gets a cairn. */
-object SkyLandmarks {
-    const val COTTAGES: String = "cottages"
-    const val MARKET: String = "market"
-    const val NOTICEBOARD: String = "noticeboard"
-    const val FLAG_HOUSE: String = "flag-house"
-    const val MANNEQUIN: String = "mannequin"
-    const val SMITHY: String = "smithy"
-    const val TERMINAL: String = "terminal"
-    const val LIGHTHOUSE: String = "lighthouse"
-}
 
 /** A star of a constellation, at [x], [y] as shares of the sky's zone, standing for the [slot]th place of its group if it has a slot. */
 internal class Star(val x: Float, val y: Float, val slot: Int? = null)
@@ -60,7 +37,7 @@ internal class Island(val x: Float, val y: Float, val half: Int)
 internal object SkyMap {
     val constellations: List<Constellation> = listOf(
         Constellation(
-            SkyGroups.PLAY, SkyWords.ARCA, "Arca",
+            PlaceGroups.PLAY, SkyWords.ARCA, "Arca",
             listOf(
                 Star(0.12f, 0.30f, 0), Star(0.27f, 0.30f, 1),
                 Star(0.08f, 0.24f), Star(0.31f, 0.23f), Star(0.19f, 0.11f), Star(0.255f, 0.22f), Star(0.19f, 0.30f),
@@ -68,7 +45,7 @@ internal object SkyMap {
             listOf(2 to 0, 0 to 1, 1 to 3, 6 to 4, 4 to 5, 5 to 6),
         ),
         Constellation(
-            SkyGroups.PLAYER, SkyWords.SPECULUM, "Speculum",
+            PlaceGroups.PLAYER, SkyWords.SPECULUM, "Speculum",
             listOf(
                 Star(0.45f, 0.13f, 0), Star(0.53f, 0.22f, 1),
                 Star(0.41f, 0.21f), Star(0.47f, 0.28f), Star(0.52f, 0.12f), Star(0.55f, 0.35f), Star(0.57f, 0.41f),
@@ -76,7 +53,7 @@ internal object SkyMap {
             listOf(0 to 4, 4 to 1, 1 to 3, 3 to 2, 2 to 0, 3 to 5, 5 to 6),
         ),
         Constellation(
-            SkyGroups.LAUNCHER, SkyWords.INCUS, "Incus",
+            PlaceGroups.LAUNCHER, SkyWords.INCUS, "Incus",
             listOf(
                 Star(0.72f, 0.16f, 0), Star(0.88f, 0.16f, 1), Star(0.80f, 0.34f, 2),
                 Star(0.66f, 0.20f), Star(0.77f, 0.24f), Star(0.83f, 0.24f), Star(0.75f, 0.34f), Star(0.85f, 0.34f),
@@ -84,7 +61,7 @@ internal object SkyMap {
             listOf(3 to 0, 0 to 1, 1 to 5, 5 to 4, 4 to 3, 4 to 6, 5 to 7, 6 to 2, 2 to 7),
         ),
         Constellation(
-            SkyGroups.NEWS, SkyWords.PRAECO, "Praeco",
+            PlaceGroups.NEWS, SkyWords.PRAECO, "Praeco",
             listOf(Star(0.36f, 0.42f, 0), Star(0.31f, 0.45f), Star(0.40f, 0.38f), Star(0.43f, 0.33f), Star(0.41f, 0.47f)),
             listOf(1 to 0, 0 to 2, 2 to 3, 0 to 4),
         ),

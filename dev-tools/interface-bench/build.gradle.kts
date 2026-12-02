@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":village"))
     implementation(project(":sky"))
     implementation(project(":pixel-ui"))
+    implementation(project(":places-api"))
     implementation(project(":background-api"))
     // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through.
     implementation(project(":sound"))

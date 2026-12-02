@@ -1,5 +1,7 @@
 package hivens.bench
 
+import hivens.places.api.PlaceHints
+import hivens.places.api.PlaceGroups
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +40,6 @@ import hivens.sound.SoundMixer
 import hivens.sound.api.LocalSoundOut
 import hivens.sound.api.SoundOut
 import hivens.sound.systemLines
-import hivens.sky.SkyGroups
-import hivens.sky.SkyLandmarks
 import hivens.sky.SkyNavigation
 import hivens.sky.SkyPlace
 import hivens.sky.SkyWords
@@ -132,14 +132,14 @@ private val SECTIONS = listOf(
 )
 
 private val PLACES = listOf(
-    Triple("packs", SkyGroups.PLAY, SkyLandmarks.COTTAGES),
-    Triple("catalogue", SkyGroups.PLAY, SkyLandmarks.MARKET),
-    Triple("news", SkyGroups.NEWS, SkyLandmarks.NOTICEBOARD),
-    Triple("profile", SkyGroups.PLAYER, SkyLandmarks.FLAG_HOUSE),
-    Triple("wardrobe", SkyGroups.PLAYER, SkyLandmarks.MANNEQUIN),
-    Triple("settings", SkyGroups.LAUNCHER, SkyLandmarks.SMITHY),
-    Triple("console", SkyGroups.LAUNCHER, SkyLandmarks.TERMINAL),
-    Triple("about", SkyGroups.LAUNCHER, SkyLandmarks.LIGHTHOUSE),
+    Triple("packs", PlaceGroups.PLAY, PlaceHints.COTTAGES),
+    Triple("catalogue", PlaceGroups.PLAY, PlaceHints.MARKET),
+    Triple("news", PlaceGroups.NEWS, PlaceHints.NOTICEBOARD),
+    Triple("profile", PlaceGroups.PLAYER, PlaceHints.FLAG_HOUSE),
+    Triple("wardrobe", PlaceGroups.PLAYER, PlaceHints.MANNEQUIN),
+    Triple("settings", PlaceGroups.LAUNCHER, PlaceHints.SMITHY),
+    Triple("console", PlaceGroups.LAUNCHER, PlaceHints.TERMINAL),
+    Triple("about", PlaceGroups.LAUNCHER, PlaceHints.LIGHTHOUSE),
 ).map { (id, group, hint) -> SkyPlace(id, Words["place.$id"], group, hint) }
 
 /** What the bench has open: the start, a place, the Play button, a pack being installed, the guide, or nothing. */

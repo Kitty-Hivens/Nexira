@@ -1,5 +1,6 @@
 package hivens.sky
 
+import hivens.places.api.PlaceHints
 import hivens.pixelart.Art
 import hivens.pixelart.Broadleaf
 import hivens.pixelart.PixelGrid
@@ -105,7 +106,7 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
             put(cx - half + i, y, c)
             if (r.nextFloat() < 0.4f) { put(cx - half + i + 1, y, c); put(cx - half + i, y + 1, stone.last()) }
         }
-        if (hint == SkyLandmarks.SMITHY) {
+        if (hint == PlaceHints.SMITHY) {
             val wx = cx + half - 5
             val end = bottom[half * 2 - 5] + 24
             for (y in top + 1 until end) {
@@ -113,7 +114,7 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
                 for (dx in 0..1) put(wx + dx, y, if (artHash(wx + dx, y, 9) > 0.7f) rgb(240, 248, 255) else rgb(140, 190, 240), fade)
             }
         }
-        if (hint == SkyLandmarks.LIGHTHOUSE) {
+        if (hint == PlaceHints.LIGHTHOUSE) {
             val at = cx + (half * 0.35f).roundToInt()
             if (look.winter) Spruce((half / 2 * 2.6f).roundToInt(), CONIFER, look.sunRight, snowy = true, seed = seed, slim = 0.36f).paint(this, at, top + 1)
             else Broadleaf(half + 4, BROADLEAF, look.sunRight, seed).paint(this, at, top + 1)
@@ -220,12 +221,12 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
         }
         val cx = cx
         when (hint) {
-            SkyLandmarks.COTTAGES -> {
+            PlaceHints.COTTAGES -> {
                 cottage(cx - 11, 8, 5, roof, false)
                 cottage(cx + 2, 9, 6, rgb(70, 110, 160), false)
                 for (i in 0..3) put(cx - 1 + i, ground - 1, rgb(170, 150, 120))
             }
-            SkyLandmarks.MARKET -> {
+            PlaceHints.MARKET -> {
                 for (y in ground - 6 until ground) { put(cx - 6, y, woodDark); put(cx + 6, y, woodDark) }
                 for (x in cx - 6..cx + 6) { put(x, ground - 2, wood); put(x, ground - 3, shade(wood, 1.1f)) }
                 for (x in cx - 7..cx + 7) {
@@ -238,19 +239,19 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
                 put(cx + 2, ground - 4, rgb(200, 90, 90)); put(cx + 3, ground - 4, rgb(140, 120, 220))
                 cottage(cx + 9, 4, 3, woodDark, false)
             }
-            SkyLandmarks.NOTICEBOARD -> {
+            PlaceHints.NOTICEBOARD -> {
                 for (y in ground - 6 until ground) { put(cx - 3, y, woodDark); put(cx + 3, y, woodDark) }
                 for (y in ground - 9 until ground - 4) for (x in cx - 4..cx + 4) put(x, y, if (y == ground - 9 || y == ground - 5 || x == cx - 4 || x == cx + 4) woodDark else rgb(150, 112, 74))
                 for (x in cx - 5..cx + 5) put(x, ground - 10, if (winter) snow else roof)
                 put(cx - 2, ground - 8, rgb(242, 234, 212)); put(cx - 2, ground - 7, rgb(242, 234, 212)); put(cx - 1, ground - 8, rgb(242, 234, 212))
                 put(cx + 1, ground - 7, rgb(242, 234, 212)); put(cx + 2, ground - 7, rgb(242, 234, 212)); put(cx + 2, ground - 6, rgb(220, 200, 180))
             }
-            SkyLandmarks.FLAG_HOUSE -> {
+            PlaceHints.FLAG_HOUSE -> {
                 cottage(cx - 6, 10, 6, rgb(66, 104, 160), true)
                 for (y in ground - 15 until ground) put(cx + 7, y, rgb(196, 196, 206))
                 for (dy in 0..2) for (dx in 1..4) put(cx + 7 + dx, ground - 15 + dy + (if (dx > 2 && dy == 0) 1 else 0), rgb(255, 196, 107))
             }
-            SkyLandmarks.MANNEQUIN -> {
+            PlaceHints.MANNEQUIN -> {
                 for (y in ground - 9 until ground) put(cx - 3, y, woodDark)
                 for (dx in -2..2) put(cx - 3 + dx, ground - 7, woodDark)
                 for (y in ground - 8 until ground - 4) for (dx in -2..2) put(cx - 3 + dx, y, rgb(170, 178, 196))
@@ -259,7 +260,7 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
                 for (y in ground - 4 until ground) for (dx in 0..5) put(cx + 2 + dx, y, if (y == ground - 4 || dx == 0 || dx == 5) woodDark else wood)
                 put(cx + 4, ground - 3, rgb(230, 200, 90)); put(cx + 5, ground - 3, rgb(230, 200, 90))
             }
-            SkyLandmarks.SMITHY -> {
+            PlaceHints.SMITHY -> {
                 cottage(cx - 8, 9, 5, rgb(90, 90, 100), false)
                 for (y in ground - 13 until ground - 6) { put(cx - 1, y, rgb(84, 80, 90)); put(cx, y, rgb(84, 80, 90)) }
                 put(cx - 1, ground - 3, rgb(255, 150, 60)); put(cx - 2, ground - 3, rgb(255, 200, 90))
@@ -268,14 +269,14 @@ internal class IslandPainter(private val island: Island, slot: Int, private val 
                 put(cx + 5, ground - 1, rgb(56, 56, 66)); put(cx + 6, ground - 1, rgb(56, 56, 66))
                 put(cx + 3, ground - 4, rgb(150, 150, 160))
             }
-            SkyLandmarks.TERMINAL -> {
+            PlaceHints.TERMINAL -> {
                 for (y in ground - 9 until ground) for (dx in 0..4) put(cx - 2 + dx, y, if (dx == 0 || dx == 4 || y == ground - 9) rgb(70, 72, 86) else rgb(96, 98, 112))
                 val green = rgb(120, 240, 170)
                 put(cx - 1, ground - 7, green); put(cx, ground - 6, green); put(cx - 1, ground - 5, green)
                 put(cx + 1, ground - 4, green); put(cx + 2, ground - 4, green)
                 for (dy in -3..3) for (dx in -4..6) if (PixelGrid.bayer(cx + dx, ground - 6 + dy) < 0.18f) put(cx + dx, ground - 6 + dy, green, 0.25f)
             }
-            SkyLandmarks.LIGHTHOUSE -> {
+            PlaceHints.LIGHTHOUSE -> {
                 for (y in ground - 16 until ground) for (dx in -2..1) put(cx + dx, y, if (((ground - y) / 4) % 2 == 1) rgb(206, 70, 60) else rgb(240, 236, 230))
                 for (dx in -3..2) put(cx + dx, ground - 16, rgb(60, 60, 70))
                 for (dx in -2..1) { put(cx + dx, ground - 17, rgb(255, 222, 130)); put(cx + dx, ground - 18, rgb(255, 236, 170)) }

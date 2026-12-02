@@ -16,6 +16,8 @@ object PlacesApi {
     /**
      * The version of this API. A minor step only adds. A major step removes or changes a key or a value type. Module
      * builds stamp their manifests from the `nexira.placesApi` Gradle property, which a test holds equal to this.
+     *
+     * 1.1: [PlaceGroups] and [PlaceHints], the groups and hints commonly understood alike.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

@@ -1,5 +1,7 @@
 package hivens.sky
 
+import hivens.places.api.PlaceHints
+import hivens.places.api.PlaceGroups
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
@@ -16,7 +18,7 @@ import kotlin.test.assertEquals
 /** The sky takes a press on what it shows and lets every other press through to the scene beneath it. */
 class SkyInputTest {
 
-    private val places = listOf(SkyPlace("packs", "Паки", SkyGroups.PLAY, SkyLandmarks.COTTAGES), SkyPlace("catalogue", "Каталог", SkyGroups.PLAY, SkyLandmarks.MARKET))
+    private val places = listOf(SkyPlace("packs", "Паки", PlaceGroups.PLAY, PlaceHints.COTTAGES), SkyPlace("catalogue", "Каталог", PlaceGroups.PLAY, PlaceHints.MARKET))
     private val night = LocalDateTime.of(2026, 12, 2, 23, 0)
 
     @Test
