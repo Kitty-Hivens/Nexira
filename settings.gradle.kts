@@ -212,6 +212,9 @@ include(":catalogue")
 // Pages and their history, which the kernel does not have: what is shown and with what
 // values, and the keys that open a page, then the stack that back and forward walk. An
 // interface with no pages brings in neither.
+// Places: the sections a navigation over a scene leads to, opened one at a time over it, with no pages and no history.
+include(":places-api")
+include(":places")
 include(":pages-api")
 include(":history-api")
 include(":history")
