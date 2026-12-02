@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
 import hivens.pixelart.PixelGrid
@@ -306,8 +307,8 @@ internal fun Modifier.centredAt(x: Float, y: Float): Modifier = this.layout { me
     layout(placeable.width, placeable.height) { placeable.place((x - placeable.width / 2f).roundToInt(), y.roundToInt()) }
 }
 
-/** A text size of [px] screen pixels. */
-internal fun Density.px(px: Float): TextUnit = px.toDp().toSp()
+/** A text size of [px] screen pixels, at the person's text scale of one, which grows it where they set it larger. */
+internal fun Density.px(px: Float): TextUnit = (px / density).sp
 
 /** A hard shadow one art pixel down and to the right, as pixel text carries it. */
 internal fun shadowOf(scale: Int): Shadow = Shadow(SHADOW, Offset(scale * 0.66f, scale * 0.66f), 0f)
