@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
 }
 
 // The sky as the launcher's navigation, drawn in pixel art over the village: by night the places are stars in
@@ -48,6 +49,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":background-api"))
+                // The places it leads to come from whatever modules bring them, through the places API.
+                implementation(project(":places-api"))
                 implementation(project(":pixel-art"))
                 // The sky's movements are roles of the motion axis, so the person's look and reduced motion reach them.
                 implementation(project(":look:motion-api"))
@@ -76,4 +79,16 @@ compose.resources {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// The host's registry, one per target, under a name of this module's own: two modules emitting
+// the processor's default object would collide on the classpath and one would lose its widgets.
+dependencies {
+    add("kspJvm", project(":widget-processor"))
+    add("kspAndroid", project(":widget-processor"))
+}
+
+ksp {
+    arg("widgetRegistryPackage", "hivens.sky.generated")
+    arg("widgetRegistryName", "SkyWidgetRegistry")
 }
