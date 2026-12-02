@@ -46,7 +46,7 @@ import hivens.accounts.api.SessionView
 import hivens.accounts.api.SkinUpload
 import hivens.accounts.api.SkinUploadStatus
 import hivens.i18n.api.Strings
-import hivens.ui.accounts.outcomeOf
+import hivens.accounts.api.outcomeOf
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxButton

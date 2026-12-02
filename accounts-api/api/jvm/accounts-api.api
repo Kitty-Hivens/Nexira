@@ -384,6 +384,10 @@ public final class hivens/accounts/api/SkinUpload {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class hivens/accounts/api/SkinUploadOutcomeKt {
+	public static final fun outcomeOf (Lkotlinx/coroutines/flow/StateFlow;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class hivens/accounts/api/SkinUploadStatus {
 }
 

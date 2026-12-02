@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SkinUpload
 import hivens.accounts.api.SkinUploadStatus
-import hivens.ui.accounts.outcomeOf
+import hivens.accounts.api.outcomeOf
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol

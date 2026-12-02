@@ -1,7 +1,5 @@
-package hivens.ui.accounts
+package hivens.accounts.api
 
-import hivens.accounts.api.SkinUploadStatus
-import hivens.accounts.api.SkinUploadView
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 

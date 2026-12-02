@@ -21,6 +21,8 @@ object AccountsApi {
      *
      * The module builds stamp their manifests from the `nexira.accountsApi` Gradle
      * property, which a test holds equal to this.
+     *
+     * 1.1: `outcomeOf`, how an upload asked of [AccountKeys.UploadSkin] ended, waited for on [AccountKeys.SkinUploads].
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }
