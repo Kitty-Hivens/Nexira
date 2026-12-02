@@ -72,7 +72,7 @@ fun SkyNavigation(
             .then(if (hand) Modifier.cursor(CursorRole.Pressable) else Modifier),
     ) { night ->
         if (night) NightSky(places, words, ledges, open, time, hands, { hand = it })
-        else DayIslands(places, ledges, open, time, SkyClock.winter(moment), SkyClock.sunShare(moment), hands, { hand = it })
+        else DayIslands(places, ledges, open, time, SkyClock.winter(moment), hands, { hand = it })
     }
 }
 
@@ -81,10 +81,4 @@ internal object SkyClock {
     fun night(now: LocalDateTime): Boolean = now.hour < 6 || now.hour >= 20
 
     fun winter(now: LocalDateTime): Boolean = now.monthValue == 12 || now.monthValue <= 2
-
-    /** Where the sun stands across the sky, as a share of the width, by the same path the village's sun takes. */
-    fun sunShare(now: LocalDateTime): Float {
-        val hour = now.hour + now.minute / 60f
-        return 0.08f + 0.84f * ((hour - 6f) / 14f).coerceIn(0f, 1f)
-    }
 }

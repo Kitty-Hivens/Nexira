@@ -305,8 +305,10 @@ class Broadleaf(
     val reach: Int get() = crownHalf
 
     fun paint(canvas: ArtCanvas, x: Int, ground: Int) {
-        val pad = 3
-        val cx = crownHalf + 4
+        // Room for the clumps out at the crown's edge, which reach past its half width on a tall tree, so none is cut off
+        // straight by the edge of the grid.
+        val pad = 3 + height / 8
+        val cx = crownHalf + 5 + height / 6
         val grid = Grid(cx * 2 + 1, pad + height + 2)
         val lit = if (lightFromRight) 1 else -1
         val groundRow = pad + height

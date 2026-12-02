@@ -47,7 +47,6 @@ internal fun DayIslands(
     onOpen: (String) -> Unit,
     time: State<Float>,
     winter: Boolean,
-    sunShare: Float,
     hands: SkyHands,
     hand: (Boolean) -> Unit,
 ) {
@@ -60,12 +59,12 @@ internal fun DayIslands(
         val known = places.associateBy { it.id }
         val shown = zone.islands.filter { it.place in known }
         val at = shown.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) }
-        // Each island lit from the side the sun stands on, painted off the drawing thread whenever that side changes.
-        val sides = shown.map { sunShare * zone.width + zone.left > zone.x(it.x) }
-        val painted by produceState<List<Pair<IslandPainter, ImageBitmap>>?>(null, winter, sides) {
+        // Every island lit from the upper left, as pixel art lights what it draws, so none of them turns about as the
+        // sun crosses. Painted off the drawing thread, again only for the season.
+        val painted by produceState<List<Pair<IslandPainter, ImageBitmap>>?>(null, winter, shown) {
             value = withContext(Dispatchers.Default) {
-                shown.mapIndexed { i, island ->
-                    val painter = IslandPainter(island, IslandLook(winter, sides[i]))
+                shown.map { island ->
+                    val painter = IslandPainter(island, IslandLook(winter, sunRight = false))
                     val art = painter.paint()
                     painter to imageOf(art.px, art.width, art.height)
                 }
@@ -112,13 +111,15 @@ internal fun DayIslands(
 
         val density = LocalDensity.current
         if (ledges != null) shown.forEachIndexed { i, island ->
-            // The ground the landmark stands on, as wide as the island: the snow heaps at the feet of what stands there.
-            val left = (at[i].x - island.half) * scale
+            // The ground the landmark stands on, as far out as the snow cap stays level: past that the cap droops over the
+            // shoulders, and snow lying at the top's height there would hang in the air.
+            val reach = ((island.half + 2) * 0.8f).roundToInt()
+            val left = (at[i].x - reach) * scale
             val top = (at[i].y - rise[i]) * scale
             Box(
                 Modifier
                     .offset { IntOffset(left, top) }
-                    .size(with(density) { (island.half * 2 * scale).toDp() }, with(density) { scale.toDp() })
+                    .size(with(density) { (reach * 2 * scale).toDp() }, with(density) { scale.toDp() })
                     .ledge(ledges, "sky.island.${island.place}"),
             )
         }

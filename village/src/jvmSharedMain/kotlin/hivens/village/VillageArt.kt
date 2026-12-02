@@ -74,6 +74,11 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
 
     // Each thing scattered at random draws from dice of its own, so how many stars the light shows never reshuffles the
     // clouds or the woods: the village is laid out the same whatever the hour and wherever the sun is dragged.
+    // What stands on the ground, trees, houses, the fire's pit, is lit from one side whatever the hour, as pixel art
+    // lights its sprites, so nothing turns about as the sun crosses the sky. The ground's slopes and the shadows cast on
+    // it are what follow the sun.
+    private val litFromRight = false
+
     private val starDice = Random(seed)
     private val cloudDice = Random(seed * 31 + 1)
     private val woodDice = Random(seed * 31 + 2)
@@ -717,7 +722,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         val ash = shaded(rgb(96, 90, 92))
         val char = shaded(rgb(44, 34, 34))
         for (dx in -3..3) set(x + dx, g, if (artHash(x + dx, g, 61) > 0.5f) ash else mix(ash, char, 0.5f))
-        val sunRight = bodyX > x
+        val sunRight = litFromRight
         val stone = shaded(rgb(132, 128, 138))
         val stoneDark = shaded(rgb(84, 80, 92))
         val stoneLit = mix(shaded(rgb(170, 166, 174)), rim, 0.25f + light.glow * 0.3f)
@@ -813,7 +818,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             if (!inYard && woodDice.nextFloat() < grove * 1.1f) {
                 val tall = woodDice.nextInt(9, 14) + (grove * 8).toInt() + woodDice.nextInt(0, 3)
                 val seedHere = x * 7 + 3
-                val fromRight = bodyX > x
+                val fromRight = litFromRight
                 trees += if (winter) {
                     val spruce = Spruce(tall, spruces, fromRight, snowy = true, seed = seedHere, slim = 0.32f + woodDice.nextFloat() * 0.1f)
                     Planted(x, tops[x], tall, spruce.reach) { c, px, py -> spruce.paint(c, px, py) }
@@ -832,7 +837,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
                 star = rgb(255, 214, 90),
                 lit = light.dark,
             )
-            val tree = Spruce(24, spruceColours(), bodyX > at, snowy = true, seed = 99, slim = 0.4f, dressing = dressing)
+            val tree = Spruce(24, spruceColours(), litFromRight, snowy = true, seed = 99, slim = 0.4f, dressing = dressing)
             trees += Planted(at, home.level, 24, tree.reach, dressed = true) { c, px, py -> tree.paint(c, px, py) }
         }
         // Taller trees last, so the near-looking ones stand in front.
@@ -843,7 +848,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     private fun edgeTrees(tops: IntArray): List<Planted> {
         val colours = if (winter) spruceColours() else oakColours()
         return listOf(4 to 38, 15 to 28, width - 9 to 34).mapIndexed { i, (x, tall) ->
-            val fromRight = bodyX > x
+            val fromRight = litFromRight
             if (winter) {
                 val spruce = Spruce(tall, colours, fromRight, snowy = true, seed = 200 + i, slim = 0.36f)
                 Planted(x, tops[x], tall, spruce.reach) { c, px, py -> spruce.paint(c, px, py) }
@@ -890,7 +895,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         val roof = tone(rgb(40, 22, 44), rgb(128, 62, 52), rgb(22, 14, 30))
         val w = HOUSE_W
         val h = 7
-        val sunRight = bodyX > x + w / 2
+        val sunRight = litFromRight
         for (y in ground - h until ground + 1) for (dx in 0 until w) set(x + dx, y, if (dx == 0 || dx == w - 1 || y == ground - h) beam else wall)
         // The eaves shade the top of the wall, and the side turned from the light is a step darker.
         for (dx in 1 until w - 1) blend(x + dx, ground - h + 1, rgb(10, 8, 20), 0.35f)
