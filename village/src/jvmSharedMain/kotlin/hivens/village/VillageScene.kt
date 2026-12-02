@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +49,7 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -76,7 +78,7 @@ private val PARALLAX = intArrayOf(1, 2, 4)
  * pointer crosses the window, and the pointer stirs the air. Holds still while [frame] asks it to, drawing one frame.
  */
 @Composable
-internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () -> LocalDateTime = LocalDateTime::now) {
+internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Stage = remember { Stage() }, clock: () -> LocalDateTime = LocalDateTime::now) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
@@ -125,8 +127,13 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         // The world outlives a repainting of the light: the snow that has piled up stays. Only a new shape of the
         // ground, a new size or a new season, starts it again.
         val world = remember(artWidth, artHeight, scene.light.winter, scene.light.festive) { World(scene.layers, scene.light) }
-        SideEffect { world.repaint(scene.layers, scene.light) }
-        var time by remember { mutableFloatStateOf(0f) }
+        SideEffect {
+            world.repaint(scene.layers, scene.light)
+            stage.scene = scene
+            stage.world = world
+            stage.scale = scale
+        }
+        var time by stage.time
         var lean by remember { mutableFloatStateOf(0f) }
         LaunchedEffect(world, frame.still) {
             if (frame.still) return@LaunchedEffect
@@ -143,6 +150,10 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
                         val at = Offset(MARGIN + share.x * (artWidth - MARGIN * 2), share.y * artHeight)
                         val moved = before?.let { (at - it) / dt } ?: Offset.Zero
                         before = at
+                        // The interface's ledges in art pixels, for the nearest snow to settle on.
+                        world.snow?.ledges(frame.ledges().map { l ->
+                            SnowSim.Ledge(l.id, floor(l.bounds.left / scale).toInt() + MARGIN, ceil(l.bounds.right / scale).toInt() + MARGIN, (l.bounds.top / scale).roundToInt())
+                        })
                         world.step(dt, SnowSim.Pointer(at.x, at.y, moved.x, moved.y))
                         // The lean follows the pointer with a little lag, as a head turning would.
                         lean += ((share.x - 0.5f) * 2f - lean) * min(1f, dt * 2.5f)
@@ -179,7 +190,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         ) {
             val leaning = if (frame.still) (frame.pointer().x - 0.5f) * 2f else lean
             artScope.draw(this, layoutDirection, artCanvas, Size(art.width.toFloat(), art.height.toFloat())) {
-                draw(scene, world, time, 1, leaning.coerceIn(-1f, 1f))
+                draw(scene, world, time, 1, leaning.coerceIn(-1f, 1f), stage.overlaid)
             }
             drawImage(art, dstSize = IntSize(art.width * scale, art.height * scale), filterQuality = FilterQuality.None)
         }
@@ -224,7 +235,7 @@ private data class PaintKey(
 )
 
 /** The painted layers as images, made once per painting, with the light they were painted in. */
-private class Painted(val layers: VillageLayers, val light: Light) {
+internal class Painted(val layers: VillageLayers, val light: Light) {
     val sky: ImageBitmap = imageOf(layers.sky, layers.width, layers.height)
     val aurora: ImageBitmap? = layers.aurora?.let { imageOf(it, layers.width, layers.height) }
     val clouds: ImageBitmap = imageOf(layers.clouds, layers.width, layers.height)
@@ -232,7 +243,7 @@ private class Painted(val layers: VillageLayers, val light: Light) {
     val cloudShade: ImageBitmap = imageOf(layers.cloudShade, layers.width, layers.height)
 }
 
-private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int, lean: Float) {
+private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int, lean: Float, overlaid: Boolean) {
     val layers = scene.layers
     val light = scene.light
     val snow = world.snow
@@ -323,8 +334,79 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
         if (flash > 0.02f) pixel(g.x.toFloat(), g.y - buried, if (light.moon) GLINT_MOON else GLINT, flash, depth = g.depth)
     }
     world.fireflies.forEach { fly -> pixel(fly.x, fly.y, FIREFLY, 0.25f + 0.75f * (0.5f + 0.5f * sin(time * fly.speed + fly.phase)), depth = Depth.NEAR) }
-    snow?.grains?.forEach { grain -> pixel(grain.x, grain.y, SNOW, (1f - grain.age / grain.life) * 0.75f, depth = grain.depth) }
-    points(flakes(Depth.NEAR), SNOW, 0.9f, size = 2)
+    snow?.grains?.forEach { grain -> if (grain.depth != Depth.OVER) pixel(grain.x, grain.y, SNOW, (1f - grain.age / grain.life) * 0.75f, depth = grain.depth) }
+    // With a layer in front of the interface the nearest snow falls there, in front of it.
+    if (!overlaid) points(flakes(Depth.NEAR), SNOW, 0.9f, size = 2)
+}
+
+/**
+ * What the village shares between the scene behind the interface and the layer in front of it: the painting, the
+ * world running on it, its clock and its scale, and whether the layer in front is shown.
+ */
+internal class Stage {
+    var scene: Painted? by mutableStateOf(null)
+    var world: World? by mutableStateOf(null)
+    val time = mutableFloatStateOf(0f)
+    var scale: Int = 1
+    var overlaid: Boolean by mutableStateOf(false)
+}
+
+/**
+ * The village's layer in front of the interface: the nearest falling snow, the snow lying on the interface's ledges,
+ * and what drops off them. Drawn at the art's size and scaled up as the scene is, taking no input.
+ */
+@Composable
+internal fun VillageOverlay(modifier: Modifier, stage: Stage) {
+    DisposableEffect(stage) {
+        stage.overlaid = true
+        onDispose { stage.overlaid = false }
+    }
+    val scene = stage.scene ?: return
+    val world = stage.world ?: return
+    val snow = world.snow ?: return
+    val layers = scene.layers
+    val art = remember(layers.width, layers.height) { ImageBitmap(layers.width - MARGIN * 2, layers.height) }
+    val artCanvas = remember(art) { Canvas(art) }
+    val artScope = remember { CanvasDrawScope() }
+    Canvas(modifier.fillMaxSize()) {
+        // Read here, so the layer is drawn again at every step of the world.
+        val time by stage.time
+        val scale = stage.scale
+        artScope.draw(this, layoutDirection, artCanvas, Size(art.width.toFloat(), art.height.toFloat())) {
+            drawRect(Color.Black, size = size, blendMode = BlendMode.Clear)
+            over(scene, snow, time)
+        }
+        drawImage(art, dstSize = IntSize(art.width * scale, art.height * scale), filterQuality = FilterQuality.None)
+    }
+}
+
+/** The layer in front, drawn one art pixel to a pixel. */
+private fun DrawScope.over(scene: Painted, snow: SnowSim, time: Float) {
+    val fresh = Color(scene.layers.freshSnow)
+    val settled = Color(scene.layers.settledSnow)
+    val beneath = ArrayList<Offset>()
+    val surface = ArrayList<Offset>()
+    for (lying in snow.onLedges.values) for (i in lying.snow.indices) {
+        val deep = lying.snow[i]
+        if (deep < 0.15f) continue
+        val rows = deep.toInt() + (if (deep % 1f > (((lying.x0 + i) * 5) % 4) / 4f + 0.12f) 1 else 0)
+        if (rows <= 0) continue
+        val x = lying.x0 + i - MARGIN + 0.5f
+        surface += Offset(x, lying.y - rows + 0.5f)
+        for (k in 1 until rows) beneath += Offset(x, lying.y - rows + k + 0.5f)
+    }
+    if (beneath.isNotEmpty()) drawPoints(beneath, PointMode.Points, settled, strokeWidth = 1f, cap = StrokeCap.Square)
+    if (surface.isNotEmpty()) drawPoints(surface, PointMode.Points, fresh, strokeWidth = 1f, cap = StrokeCap.Square)
+    val near = snow.flakes.filter { it.depth == Depth.NEAR }.map { Offset(it.x.toInt() - MARGIN + 1f, it.y.toInt() + 1f) }
+    if (near.isNotEmpty()) drawPoints(near, PointMode.Points, SNOW, strokeWidth = 2f, cap = StrokeCap.Square, alpha = 0.9f)
+    snow.grains.forEach { g ->
+        if (g.depth == Depth.OVER) drawRect(SNOW, Offset((g.x.toInt() - MARGIN).toFloat(), g.y.toInt().toFloat()), Size(1f, 1f), alpha = (1f - g.age / (g.life * 3f)).coerceIn(0f, 0.9f))
+    }
+    // The fresh top of the snow on a ledge glints now and then, as the snow on the hills does.
+    surface.forEachIndexed { i, at ->
+        val flash = max(0f, sin(time * (0.8f + i % 5 * 0.17f) + i * 1.9f)).pow(16)
+        if (flash > 0.05f) drawRect(GLINT, Offset(at.x - 0.5f, at.y - 0.5f), Size(1f, 1f), alpha = flash)
+    }
 }
 
 /**
@@ -378,7 +460,7 @@ private val BOOT = Color(0xFF2A2020)
  * the path, birds crossing the sky. Stepped by the frame clock, read where it is drawn. It keeps going across
  * repaintings of the light, which hand it the new layers through [repaint].
  */
-private class World(private var layers: VillageLayers, private var light: Light) {
+internal class World(private var layers: VillageLayers, private var light: Light) {
     private val random = Random(11)
 
     class Puff(var x: Float, var y: Float, var age: Float)

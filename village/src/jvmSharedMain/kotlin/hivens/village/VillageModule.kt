@@ -31,6 +31,12 @@ object VillageSource : BackgroundSource {
     override val id: String = "village"
     override val label: String = "village.name"
 
+    /** The scene behind and the layer in front share one world. One window draws the village at a time. */
+    private val stage = Stage()
+
     @Composable
-    override fun Draw(frame: BackgroundFrame, modifier: Modifier) = VillageScene(frame, modifier)
+    override fun Draw(frame: BackgroundFrame, modifier: Modifier) = VillageScene(frame, modifier, stage)
+
+    @Composable
+    override fun DrawOver(frame: BackgroundFrame, modifier: Modifier) = VillageOverlay(modifier, stage)
 }

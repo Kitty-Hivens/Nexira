@@ -89,4 +89,22 @@ class SnowSimTest {
         File("build/render").mkdirs()
         ImageIO.write(out, "png", File("build/render/village-snowed.png"))
     }
+
+    @Test
+    fun `snow settles on a ledge of the interface, sheds as it moves and falls when it goes`() {
+        val snow = sim()
+        val plate = SnowSim.Ledge("plate", 150, 290, 60)
+        snow.ledges(listOf(plate))
+        repeat(5 * 60 * 60) { snow.advance(1f / 60f, null) }
+        val lying = checkNotNull(snow.onLedges["plate"])
+        assertTrue(lying.snow.average() > 0.3, "snow lies on the ledge after five minutes: ${lying.snow.average()}")
+        assertTrue(lying.snow.all { it in 0f..4f }, "and no deeper than a ledge holds")
+        val before = lying.snow.sum()
+        snow.ledges(listOf(SnowSim.Ledge("plate", 150, 290, 64)))
+        assertTrue(lying.snow.sum() < before, "a ledge that moved shed some of its snow")
+        snow.grains.clear()
+        snow.ledges(emptyList())
+        assertTrue(snow.onLedges.isEmpty())
+        assertTrue(snow.grains.any { it.depth == Depth.OVER }, "the snow of a ledge that went falls in front of everything")
+    }
 }

@@ -53,6 +53,54 @@ internal class SnowSim(
     /** Where the pointer is over the art and how fast it moves, in art pixels and art pixels a second. */
     class Pointer(val x: Float, val y: Float, val vx: Float, val vy: Float)
 
+    /** A ledge of the interface in art pixels: its top at [y], from column [x0] up to [x1]. */
+    class Ledge(val id: Any, val x0: Int, val x1: Int, val y: Int)
+
+    /** The snow lying on one ledge: [snow] deep at each of its columns from [x0], its top at [y]. */
+    class LedgeSnow(var x0: Int, var y: Int, var snow: FloatArray) {
+        fun surface(i: Int): Float = y - snow[i]
+    }
+
+    /** The snow on each ledge the interface shows, by the ledge's id. */
+    val onLedges = HashMap<Any, LedgeSnow>()
+
+    /**
+     * Takes the interface's ledges as they stand now. A ledge new to the sim starts bare, one that moved sheds some of
+     * its snow, more the further it went, and one that is gone drops all of it.
+     */
+    fun ledges(now: List<Ledge>) {
+        val seen = HashSet<Any>()
+        for (l in now) {
+            val width = l.x1 - l.x0
+            if (width <= 0) continue
+            seen += l.id
+            val lying = onLedges[l.id]
+            if (lying == null) {
+                onLedges[l.id] = LedgeSnow(l.x0, l.y, FloatArray(width))
+                continue
+            }
+            if (lying.snow.size != width) lying.snow = FloatArray(width) { i -> lying.snow[(i * lying.snow.size / width).coerceAtMost(lying.snow.size - 1)] }
+            val moved = abs(l.y - lying.y) + abs(l.x0 - lying.x0)
+            if (moved > 0) shed(lying, (moved * 0.15f).coerceAtMost(0.7f))
+            lying.x0 = l.x0
+            lying.y = l.y
+        }
+        val gone = onLedges.keys.filter { it !in seen }
+        gone.forEach { id -> onLedges.remove(id)?.let { shed(it, 1f) } }
+    }
+
+    /** Lets [share] of the snow on a ledge fall off it, as grains in front of everything. */
+    private fun shed(lying: LedgeSnow, share: Float) {
+        for (i in lying.snow.indices) {
+            val falls = lying.snow[i] * share
+            if (falls <= 0.02f) continue
+            lying.snow[i] -= falls
+            repeat((falls * 3f).toInt().coerceIn(1, 4)) {
+                grains += Grain(lying.x0 + i + random.nextFloat(), lying.surface(i), (random.nextFloat() - 0.5f) * 3f, random.nextFloat() * 2f, 0f, 2.5f, Depth.OVER)
+            }
+        }
+    }
+
     /** The top of what lies on [depth]'s ground at [x]: the ground's top less the snow on it. */
     fun surface(depth: Int, x: Int): Float {
         val i = x.coerceIn(0, width - 1)
@@ -105,13 +153,15 @@ internal class SnowSim(
             g.vx += (wind - g.vx) * 0.6f * dt
             g.x += g.vx * dt
             g.y += g.vy * dt
-            // A grain that comes down on the snow again lies there.
-            if (g.depth != Depth.FAR && g.y >= surface(g.depth, g.x.toInt()) && g.vy > 0f) {
+            // A grain that comes down on the snow again lies there. One in front of everything lies only on a ledge.
+            if (g.depth == Depth.OVER) {
+                if (g.vy > 0f) onLedge(g.x, g.y - g.vy * dt, g.y)?.let { (lying, i) -> lying.snow[i] = min(LEDGE_DEPTH, lying.snow[i] + 0.05f); g.age = g.life }
+            } else if (g.depth != Depth.FAR && g.y >= surface(g.depth, g.x.toInt()) && g.vy > 0f) {
                 land(g.depth, g.x.toInt(), 0.05f)
                 g.age = g.life
             }
         }
-        grains.removeAll { it.age >= it.life || it.x < -4 || it.x > width + 4 }
+        grains.removeAll { (it.age >= it.life && it.depth != Depth.OVER) || it.age >= it.life * 3f || it.x < -4 || it.x > width + 4 || it.y > height + 2 }
         sweep()
         slide()
         settle(dt)
@@ -142,10 +192,20 @@ internal class SnowSim(
         }
         f.vx += (targetX - f.vx) * min(1f, drag * dt)
         f.vy += (targetY - f.vy) * min(1f, drag * dt)
+        val before = f.y
         f.x += f.vx * dt
         f.y += f.vy * dt
         if (f.x >= width) f.x -= width
         if (f.x < 0) f.x += width
+        // The nearest flakes fall in front of the interface, and come down on its ledges.
+        if (f.depth == Depth.NEAR) onLedge(f.x, before, f.y)?.let { (lying, i) ->
+            lying.snow[i] = min(LEDGE_DEPTH, lying.snow[i] + 0.45f)
+            f.y = -random.nextFloat() * 12f
+            f.x = random.nextFloat() * width
+            f.vx = wind * 0.5f
+            f.vy = 0f
+            return
+        }
         val column = f.x.toInt().coerceIn(0, width - 1)
         val ground = if (f.depth == Depth.FAR) tops[Depth.FAR][column].toFloat() else surface(f.depth, column)
         if (f.y >= ground || f.y > height + 2) {
@@ -159,6 +219,17 @@ internal class SnowSim(
         }
     }
 
+    /** The ledge, and the column of it, whose snow's top lies between [from] and [to] at column [x], if one does. */
+    private fun onLedge(x: Float, from: Float, to: Float): Pair<LedgeSnow, Int>? {
+        for (lying in onLedges.values) {
+            val i = x.toInt() - lying.x0
+            if (i !in lying.snow.indices) continue
+            val top = lying.surface(i)
+            if (from < top && to >= top) return lying to i
+        }
+        return null
+    }
+
     private fun land(depth: Int, x: Int, amount: Float) {
         if (x !in 0 until width) return
         val most = if (depth == Depth.MID && cleared[x]) CLEARED else MAX_DEPTH
@@ -170,6 +241,19 @@ internal class SnowSim(
         val p = pointer ?: return
         val speed = abs(p.vx) + abs(p.vy)
         if (speed < 40f) return
+        for (lying in onLedges.values) {
+            val i = p.x.toInt() - lying.x0
+            if (i !in lying.snow.indices || abs(p.y - lying.surface(i)) > 3f) continue
+            for (k in i - 1..i + 1) {
+                if (k !in lying.snow.indices) continue
+                val taken = min(lying.snow[k], 0.35f)
+                lying.snow[k] -= taken
+                repeat((taken * 10f).toInt()) {
+                    grains += Grain(lying.x0 + k + random.nextFloat(), lying.surface(k) - 1f, p.vx * (0.3f + random.nextFloat() * 0.4f), -2f - random.nextFloat() * 4f, 0f, 1.2f + random.nextFloat(), Depth.OVER)
+                }
+            }
+            return
+        }
         for (depth in intArrayOf(Depth.NEAR, Depth.MID)) {
             val x = p.x.toInt()
             if (abs(p.y - surface(depth, x)) > 3f) continue
@@ -187,6 +271,28 @@ internal class SnowSim(
 
     /** Snow slides off wherever a drift stands steeper than it can hold, a little of the excess each step. */
     private fun slide() {
+        for (lying in onLedges.values) {
+            val snow = lying.snow
+            for (i in 1 until snow.size) {
+                val drop = snow[i - 1] - snow[i]
+                if (abs(drop) <= REPOSE) continue
+                val from = if (drop > 0) i - 1 else i
+                val to = if (drop > 0) i else i - 1
+                val moved = min(snow[from], (abs(drop) - REPOSE) * 0.25f)
+                snow[from] -= moved
+                snow[to] += moved
+            }
+            // At either end there is nothing to lean on, and what stands too tall there tips over the edge.
+            for (end in intArrayOf(0, snow.size - 1)) {
+                if (snow[end] <= REPOSE) continue
+                val falls = (snow[end] - REPOSE) * 0.25f
+                snow[end] -= falls
+                if (random.nextFloat() < falls * 4f) {
+                    val x = lying.x0 + end + (if (end == 0) -0.5f else 1.5f)
+                    grains += Grain(x, lying.surface(end), if (end == 0) -1.5f else 1.5f, 0.5f, 0f, 2.5f, Depth.OVER)
+                }
+            }
+        }
         for (depth in intArrayOf(Depth.MID, Depth.NEAR)) {
             val lying = pack[depth]
             for (x in 1 until width) {
@@ -206,6 +312,9 @@ internal class SnowSim(
 
     /** Lying snow settles and wastes away slowly, so it builds to a depth where what falls equals what goes. */
     private fun settle(dt: Float) {
+        for (lying in onLedges.values) for (i in lying.snow.indices) {
+            if (lying.snow[i] > 0f) lying.snow[i] = (lying.snow[i] * (1f - 0.004f * dt) - 0.0006f * dt).coerceAtLeast(0f)
+        }
         for (depth in intArrayOf(Depth.MID, Depth.NEAR)) {
             val lying = pack[depth]
             for (x in 0 until width) if (lying[x] > 0f) lying[x] = (lying[x] * (1f - 0.004f * dt) - 0.0006f * dt).coerceAtLeast(0f)
@@ -218,5 +327,6 @@ internal class SnowSim(
         const val REPOSE = 0.9f
         const val CLEARED = 0.8f
         const val MAX_DEPTH = 7f
+        const val LEDGE_DEPTH = 4f
     }
 }

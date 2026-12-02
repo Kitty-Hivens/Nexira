@@ -20,6 +20,9 @@ internal object Depth {
     const val FAR = 0
     const val MID = 1
     const val NEAR = 2
+
+    /** In front of the interface: what the source draws over it. */
+    const val OVER = 3
 }
 
 /**
