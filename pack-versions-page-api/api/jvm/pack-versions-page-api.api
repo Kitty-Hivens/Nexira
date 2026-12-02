@@ -1,0 +1,12 @@
+public final class hivens/pack/versions/page/api/PackVersionsPage {
+	public static final field INSTANCE Lhivens/pack/versions/page/api/PackVersionsPage;
+	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+	public final fun show (Ljava/lang/String;)Lhivens/pages/api/Show;
+}
+
+public final class hivens/pack/versions/page/api/PackVersionsPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/pack/versions/page/api/PackVersionsPageApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+

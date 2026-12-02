@@ -27,10 +27,13 @@ object PacksApi {
      * the source's name in lower case (`mirror`). An install request is matched by that id
      * exactly, case included.
      *
-     * 3.0: [PackPages.Pack] is a value of the pages API (`hivens.pages.api.PageValue`), which left
+     * 3.0: `PackPages.Pack` is a value of the pages API (`hivens.pages.api.PageValue`), which left
      * the widget kernel.
      *
      * 3.1: [PackKeys.OpenFolder], which opens a pack's folder.
+     *
+     * 4.0: `PackPages` is gone. What a pack's page is opened with is the pack page's own API
+     * (`hivens.pack.page.api.PackPage`), so this API no longer needs the pages API.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 1)
+    val VERSION: ApiVersion = ApiVersion(4, 0)
 }

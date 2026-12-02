@@ -1,0 +1,11 @@
+public final class hivens/library/page/api/LibraryPage {
+	public static final field INSTANCE Lhivens/library/page/api/LibraryPage;
+	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+}
+
+public final class hivens/library/page/api/LibraryPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/library/page/api/LibraryPageApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+

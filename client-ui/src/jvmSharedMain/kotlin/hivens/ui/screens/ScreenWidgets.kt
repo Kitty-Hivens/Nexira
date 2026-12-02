@@ -1,26 +1,31 @@
 package hivens.ui.screens
 
-import hivens.background.api.BackgroundKeys
-import hivens.console.api.ConsoleKeys
-import hivens.widget.api.rememberCommand
-import hivens.widget.api.rememberSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
+import hivens.background.api.BackgroundKeys
+import hivens.background.api.BackgroundSettings
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
-import hivens.catalogue.api.CataloguePages
+import hivens.catalogue.pack.page.api.CataloguePackPage
+import hivens.console.api.ConsoleKeys
+import hivens.history.api.HistoryKeys
 import hivens.i18n.api.I18nKeys
 import hivens.i18n.api.LocalTranslator
-import hivens.packs.api.PackPages
-import hivens.background.api.BackgroundSettings
+import hivens.pack.page.api.PackPage
+import hivens.pages.api.PageValue
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.project.page.api.ProjectPage
+import hivens.services.SettingsChange
 import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.PackSettingsPage
 import hivens.ui.screens.detail.PackDetailScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.versions.PackVersionsScreen
@@ -32,18 +37,15 @@ import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
 import hivens.ui.widgets.themepicker.ThemePickerSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
-import hivens.services.SettingsChange
+import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.rememberSource
 import hivens.widget.api.valueOrNull
-import hivens.pages.api.PageValue
-import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
-import hivens.history.api.HistoryKeys
-import hivens.pages.api.PagesKeys
 
 // Each of the launcher's own screens as the widget the pages host holds for it, a container whose slots hold the widgets the
 // screen is made of, until the screens are made of widgets themselves. None is an argument's: what an opening sets is
@@ -81,7 +83,7 @@ fun LibraryScreenWidget(instance: WidgetInstance) {
 
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable
-fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(CataloguePages.Into))
+fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(BrowsePage.Into))
 
 @Widget(id = "screen.profile", enter = "none", removable = false, slots = ["nav", "skin", "account", "signin"])
 @Composable
@@ -133,8 +135,8 @@ fun BackgroundScreenWidget(instance: WidgetInstance) {
 @Widget(id = "screen.pack", enter = "none", removable = false)
 @Composable
 fun PackScreenWidget() {
-    val pack = pageValue(PackPages.Pack) ?: return
-    val settings = pageValue(PackSettingsPage)
+    val pack = pageValue(PackPage.Pack) ?: return
+    val settings = pageValue(PackPage.Settings)
     val show = rememberShow()
     val rewrite = rememberScopedCommand(PagesKeys.Rewrite)
     // Aims the window's browse at the pack, where a catalogue module answers it.
@@ -147,7 +149,7 @@ fun PackScreenWidget() {
         initialSettingsSection = PackSettingsCategory.entries.firstOrNull { it.name == settings },
         onOpenVersions         = { fromSettings ->
             // The builds are reached from the section named, so that is the one back lands on.
-            if (fromSettings) rewrite?.invoke(mapOf(PackSettingsPage.of(PackSettingsCategory.Version.name)))
+            if (fromSettings) rewrite?.invoke(mapOf(PackPage.Settings.of(PackSettingsCategory.Version.name)))
             show(LauncherScreens.packVersions(pack))
         },
         onOpenProject          = { show(LauncherScreens.project(it)) },
@@ -161,14 +163,14 @@ fun PackScreenWidget() {
 @Widget(id = "screen.pack.versions", enter = "none", removable = false)
 @Composable
 fun PackVersionsScreenWidget() {
-    val pack = pageValue(PackPages.Pack) ?: return
+    val pack = pageValue(PackPage.Pack) ?: return
     PackVersionsScreen(instanceId = pack, onBack = rememberBack())
 }
 
 @Widget(id = "screen.catalogue.pack", enter = "none", removable = false, slots = ["header", "body"], hands = ["catalogue.pack.page"])
 @Composable
 fun CataloguePackScreenWidget(instance: WidgetInstance) {
-    val pack = pageValue(CataloguePages.Pack) ?: return
+    val pack = pageValue(CataloguePackPage.Pack) ?: return
     val show = rememberShow()
     CataloguePackDetailScreen(
         instance    = instance,
@@ -182,7 +184,7 @@ fun CataloguePackScreenWidget(instance: WidgetInstance) {
 @Widget(id = "screen.project", enter = "none", removable = false, slots = ["header", "body"], hands = ["project.page"])
 @Composable
 fun ProjectScreenWidget(instance: WidgetInstance) {
-    val target = pageValue(CataloguePages.Project) ?: return
+    val target = pageValue(ProjectPage.Project) ?: return
     val show = rememberShow()
     ModDetailScreen(instance, target = target, onOpenVersion = { id, number -> show(LauncherScreens.build(target, id, number)) })
 }
@@ -190,8 +192,8 @@ fun ProjectScreenWidget(instance: WidgetInstance) {
 @Widget(id = "screen.project.build", enter = "none", removable = false)
 @Composable
 fun BuildScreenWidget() {
-    val target = pageValue(CataloguePages.Project) ?: return
-    val build = pageValue(CataloguePages.Build) ?: return
+    val target = pageValue(ProjectPage.Project) ?: return
+    val build = pageValue(ProjectBuildPage.Build) ?: return
     ModVersionScreen(target = target, versionId = build.versionId)
 }
 

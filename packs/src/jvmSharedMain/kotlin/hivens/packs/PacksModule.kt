@@ -25,7 +25,6 @@ import hivens.launcher.launch.LauncherController
 import hivens.packs.api.InstallRequest
 import hivens.packs.api.LaunchView
 import hivens.packs.api.PackKeys
-import hivens.packs.api.PackPages
 import hivens.packs.api.PacksApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
@@ -37,9 +36,7 @@ import hivens.widget.api.command
 import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.services.get
-import hivens.pages.api.pageValue
 import hivens.widget.api.service
-import hivens.pages.api.PagesApi
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.WidgetDataSource
@@ -69,7 +66,7 @@ object PacksModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
     // The session a launch runs as is the accounts module's, read where it is brought in.
-    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, PagesApi.ID to PagesApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
+    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)
 
     private const val NAME = "packs.name"
@@ -116,12 +113,6 @@ object PackKeysContribution : KeyContribution {
         }
         keys.service(ScopeLevel.App) { context ->
             PackOutcomes(context.services.get<PackOperationService>().operations, context.coroutineScope)
-        }
-
-        keys.pageValue(PackPages.Pack)
-        // A pack's page is about a pack this launcher has: one deleted leaves the history with its page.
-        keys.source(PackPages.Pack.present, sample = { emptySet() }) { app ->
-            mapped(app.services.get<IPackRepository>().observe(), app.coroutineScope) { all -> all.mapTo(HashSet()) { PackPages.Pack.json(it.id) } }
         }
 
         keys.source(PackKeys.Library, sample = { emptyList() }) { app ->

@@ -22,8 +22,13 @@ object CatalogueApi {
      * The module builds stamp their manifests from the `nexira.catalogueApi` Gradle
      * property, which a test holds equal to this.
      *
-     * 3.0: the values of [CataloguePages] are values of the pages API (`hivens.pages.api.PageValue`),
+     * 3.0: the values of `CataloguePages` are values of the pages API (`hivens.pages.api.PageValue`),
      * which left the widget kernel.
+     *
+     * 4.0: `CataloguePages` is gone. What a project, a build, a catalogue pack or a browse page is opened with is the
+     * page's own API (`hivens.project.page.api`, `hivens.projectbuild.page.api`, `hivens.catalogue.pack.page.api`,
+     * `hivens.browse.page.api`), so this API no longer needs the pages API. [CataloguePackRef] and [CatalogueBuildRef]
+     * stay here.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 0)
+    val VERSION: ApiVersion = ApiVersion(4, 0)
 }

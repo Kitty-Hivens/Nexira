@@ -1,0 +1,14 @@
+public final class hivens/browse/page/api/BrowsePage {
+	public static final field INSTANCE Lhivens/browse/page/api/BrowsePage;
+	public static final field INTO_ID Ljava/lang/String;
+	public final fun getInto ()Lhivens/pages/api/PageValue;
+	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+	public final fun into (Ljava/lang/String;)Lhivens/pages/api/Show;
+}
+
+public final class hivens/browse/page/api/BrowsePageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/browse/page/api/BrowsePageApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+

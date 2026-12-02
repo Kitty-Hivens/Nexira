@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.history.api.History
+import hivens.pack.page.api.PackPage
 import hivens.pages.PagesHostWidget
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.PageKeys
@@ -28,7 +29,6 @@ import hivens.pages.api.ScreenView
 import hivens.pages.api.Show
 import hivens.pages.api.read
 import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.PackSettingsPage
 import hivens.ui.widgets.ChildLevel
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetRegistry
@@ -52,11 +52,11 @@ import hivens.widget.model.SlotContent
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * The pages host inside the one config of a composition: the frame around it is one node whatever screen shows, each
@@ -71,7 +71,7 @@ class PagesHostTest {
     private val app: WidgetScope = testGraph { graph ->
         val data = WidgetDataRegistry().apply {
             declare(PageKeys.Entry)
-            registerFactory(PackSettingsPage.key) { page -> page.read(PackSettingsPage) }
+            registerFactory(PackPage.Settings.key) { page -> page.read(PackPage.Settings) }
         }
         single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined) }
     }.get()
@@ -204,7 +204,7 @@ class PagesHostTest {
 
         @Composable
         override fun Render(instance: WidgetInstance) {
-            seen += rememberScopedSource(PageKeys.Entry).valueOrNull() to rememberScopedSource(PackSettingsPage.key).valueOrNull()
+            seen += rememberScopedSource(PageKeys.Entry).valueOrNull() to rememberScopedSource(PackPage.Settings.key).valueOrNull()
         }
     }
 
@@ -374,14 +374,14 @@ class PagesHostTest {
     private fun History.rewrite(values: Map<String, JsonElement?>) = adopt(current.rewritten(values))
 
     private val pack = History(LauncherScreens.Home).show(LauncherScreens.pack("a"))
-    private val noted = pack.rewrite(mapOf(PackSettingsPage.of("Version")))
+    private val noted = pack.rewrite(mapOf(PackPage.Settings.of("Version")))
 
     // A pack page with its settings noted, and a history that comes to stand on the same page without the note: two
     // entries with one page, so the swap drew both while it faded from one to the other, each under the same saved
     // state, and the window went down.
     @Test
     fun `two entries of one page in a row do not take the window down`() {
-        val errors = visit(noted, { rewrite(mapOf(PackSettingsPage.id to null)) }, { show(LauncherScreens.packVersions("a")) })
+        val errors = visit(noted, { rewrite(mapOf(PackPage.Settings.id to null)) }, { show(LauncherScreens.packVersions("a")) })
         assertEquals(emptyList(), errors)
         assertEquals(1, made["on-versions"], "$made")
     }
@@ -400,7 +400,7 @@ class PagesHostTest {
     fun `a page come back to reads what it noted as it left, from the first pass`() {
         val errors = visit(
             pack,
-            { rewrite(mapOf(PackSettingsPage.of("Version"))).show(LauncherScreens.packVersions("a")) },
+            { rewrite(mapOf(PackPage.Settings.of("Version"))).show(LauncherScreens.packVersions("a")) },
             { back() },
         )
         assertEquals(emptyList<String>(), errors)

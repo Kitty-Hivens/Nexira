@@ -1,0 +1,14 @@
+public final class hivens/catalogue/pack/page/api/CataloguePackPage {
+	public static final field INSTANCE Lhivens/catalogue/pack/page/api/CataloguePackPage;
+	public static final field PACK_ID Ljava/lang/String;
+	public final fun getPack ()Lhivens/pages/api/PageValue;
+	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+	public final fun show (Ljava/lang/String;Ljava/lang/String;)Lhivens/pages/api/Show;
+}
+
+public final class hivens/catalogue/pack/page/api/CataloguePackPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/catalogue/pack/page/api/CataloguePackPageApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+

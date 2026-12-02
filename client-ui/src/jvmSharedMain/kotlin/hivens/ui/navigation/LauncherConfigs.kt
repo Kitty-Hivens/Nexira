@@ -1,16 +1,24 @@
 package hivens.ui.navigation
 
-import hivens.catalogue.api.CatalogueBuildRef
-import hivens.catalogue.api.CataloguePackRef
-import hivens.catalogue.api.CataloguePages
+import hivens.about.page.api.AboutPage
+import hivens.background.page.api.BackgroundPage
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.ProjectTarget
-import hivens.packs.api.PackPages
-import hivens.widget.model.CompositionName
-import hivens.widget.model.ConfigId
-import hivens.pages.api.PageValue
+import hivens.catalogue.pack.page.api.CataloguePackPage
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
+import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.ScreenId
 import hivens.pages.api.Show
-import kotlinx.serialization.builtins.serializer
+import hivens.profile.page.api.ProfilePage
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.project.page.api.ProjectPage
+import hivens.settings.page.api.SettingsPage
+import hivens.theme.picker.page.api.ThemePickerPage
+import hivens.wardrobe.page.api.WardrobePage
+import hivens.widget.model.CompositionName
+import hivens.widget.model.ConfigId
 
 /** The launcher's own compositions, and the console's one config. */
 object LauncherConfigs {
@@ -25,35 +33,30 @@ object LauncherConfigs {
     val Console = ConfigId("console")
 }
 
-/** The launcher's own screens, which [hivens.ui.screens.LauncherScreensModule] brings, and how each is opened. */
+/**
+ * The launcher's own screens, which [hivens.ui.screens.LauncherScreensModule] brings, and how each is opened. Each is
+ * the screen of its page's API, which whoever opens a page reads instead of this.
+ */
 object LauncherScreens {
-    val Home = ScreenId("home")
-    val Library = ScreenId("library")
-    val Browse = ScreenId("browse")
-    val Profile = ScreenId("profile")
-    val Wardrobe = ScreenId("wardrobe")
-    val Settings = ScreenId("settings")
-    val Themes = ScreenId("theme.picker")
-    val About = ScreenId("about")
-    val Background = ScreenId("background")
-
-    /** An installed pack's page. */
-    val Pack = ScreenId("pack")
-
-    /** The builds of an installed pack: what it kept, what changed in each, and the way to switch. */
-    val PackVersions = ScreenId("pack.versions")
-
-    /** A pack of a catalogue source, installed or not. */
-    val CataloguePack = ScreenId("catalogue.pack")
+    val Home = HomePage.Screen
+    val Library = LibraryPage.Screen
+    val Browse = BrowsePage.Screen
+    val Profile = ProfilePage.Screen
+    val Wardrobe = WardrobePage.Screen
+    val Settings = SettingsPage.Screen
+    val Themes = ThemePickerPage.Screen
+    val About = AboutPage.Screen
+    val Background = BackgroundPage.Screen
+    val Pack = PackPage.Screen
+    val PackVersions = PackVersionsPage.Screen
+    val CataloguePack = CataloguePackPage.Screen
 
     /**
      * A project's page. A screen of its own and not a panel, because what it says of the project stands in the right
      * rail, which every screen has, so in place it would have nowhere to stand.
      */
-    val Project = ScreenId("project")
-
-    /** One build of a project: what it runs on, what it needs, what changed and which files it ships. */
-    val Build = ScreenId("project.build")
+    val Project = ProjectPage.Screen
+    val Build = ProjectBuildPage.Screen
 
     val all: Set<ScreenId> = setOf(
         Home, Library, Browse, Profile, Wardrobe, Settings, Themes, About, Background,
@@ -66,26 +69,17 @@ object LauncherScreens {
      */
     fun section(screen: ScreenId, start: ScreenId?): Show = Show(screen, over = start)
 
-    fun pack(id: String): Show = Show(Pack, mapOf(PackPages.Pack.of(id)))
+    fun pack(id: String): Show = PackPage.show(id)
 
-    fun packVersions(id: String): Show = Show(PackVersions, mapOf(PackPages.Pack.of(id)))
+    fun packVersions(id: String): Show = PackVersionsPage.show(id)
 
     /** The catalogue opened from inside a pack, which every install goes into. */
-    fun browseInto(packId: String): Show = Show(Browse, mapOf(CataloguePages.Into.of(packId)))
+    fun browseInto(packId: String): Show = BrowsePage.into(packId)
 
-    fun cataloguePack(origin: String, packId: String): Show =
-        Show(CataloguePack, mapOf(CataloguePages.Pack.of(CataloguePackRef(origin, packId))))
+    fun cataloguePack(origin: String, packId: String): Show = CataloguePackPage.show(origin, packId)
 
-    fun project(target: ProjectTarget): Show = Show(Project, mapOf(CataloguePages.Project.of(target)))
+    fun project(target: ProjectTarget): Show = ProjectPage.show(target)
 
     /** A build of the project [target], which the rail goes on describing and an install from here goes by. */
-    fun build(target: ProjectTarget, versionId: String, versionNumber: String): Show =
-        Show(Build, mapOf(CataloguePages.Project.of(target), CataloguePages.Build.of(CatalogueBuildRef(versionId, versionNumber))))
+    fun build(target: ProjectTarget, versionId: String, versionNumber: String): Show = ProjectBuildPage.show(target, versionId, versionNumber)
 }
-
-/**
- * The section a pack's page has its settings open on, by name, or none where they are shut. The page notes it on its
- * own entry before it leads away from the settings, so back lands in them and not on the bare page.
- */
-val PackSettingsPage: PageValue<String> = PageValue("pack.page.settings", String.serializer())
-

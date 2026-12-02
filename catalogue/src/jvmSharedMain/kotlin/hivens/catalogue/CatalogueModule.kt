@@ -4,7 +4,6 @@ import hivens.catalogue.api.BrowseSort
 import hivens.catalogue.api.BrowseView
 import hivens.catalogue.api.CatalogueApi
 import hivens.catalogue.api.CatalogueKeys
-import hivens.catalogue.api.CataloguePages
 import hivens.catalogue.api.CatalogueTags
 import hivens.catalogue.api.GameVersionGroup
 import hivens.catalogue.api.OpenProject
@@ -47,7 +46,6 @@ import hivens.widget.api.command
 import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.services.get
-import hivens.pages.api.pageValue
 import hivens.widget.api.service
 import hivens.widget.model.ApiVersion
 import hivens.widget.model.ScopeLevel
@@ -56,7 +54,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
-import hivens.pages.api.PagesApi
 
 /**
  * The catalogue module as the application carries it: compiled in, and brought in by
@@ -71,10 +68,9 @@ object CatalogueModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(CatalogueApi.ID to setOf(CatalogueApi::class.java.name.substringBeforeLast('.')))
 
-    // The sources: every module, compiled in or a jar, brings its own as one of these.
-    // A project, a build or a pack page reads what it was opened with through the pages API, and nothing without it.
-    override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
     override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
+
+    // The sources: every module, compiled in or a jar, brings its own as one of these.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSearchContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(CatalogueKeysContribution)
 
@@ -189,12 +185,6 @@ object CatalogueKeysContribution : KeyContribution {
                 sourceGeneration = shelf.generation,
             )
         }
-
-        // ── Page values ─────────────────────────────────────────────────
-        keys.pageValue(CataloguePages.Project)
-        keys.pageValue(CataloguePages.Build)
-        keys.pageValue(CataloguePages.Pack)
-        keys.pageValue(CataloguePages.Into)
 
         // ── Sources ─────────────────────────────────────────────────────
         keys.source(CatalogueKeys.Tags, sample = { CatalogueTags() }) { app -> flowSource(app.services.get<CatalogueTagsService>().tags) }

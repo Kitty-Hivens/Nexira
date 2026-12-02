@@ -1,22 +1,25 @@
 package hivens.ui.chrome
 
-import hivens.packs.api.PackKeys
-import hivens.i18n.api.LocalTranslator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
-import hivens.catalogue.api.CataloguePages
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.packTargetKey
+import hivens.catalogue.pack.page.api.CataloguePackPage
+import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Strings
-import hivens.packs.api.PackPages
+import hivens.pack.page.api.PackPage
+import hivens.packs.api.PackKeys
+import hivens.pages.api.HistoryEntry
+import hivens.pages.api.PagesKeys
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.project.page.api.ProjectPage
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.navigation.LauncherScreens
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.pages.api.HistoryEntry
-import hivens.pages.api.PagesKeys
 
 /**
  * The label of a crumb nothing has to be looked up for, or null where it has: a pack and a project are called
@@ -26,7 +29,7 @@ import hivens.pages.api.PagesKeys
 fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.screen) {
     LauncherScreens.Home         -> s.text("crumbHome")
     LauncherScreens.Library      -> s.text("libraryHeaderTitle")
-    LauncherScreens.Browse       -> s.text(if (CataloguePages.Into.read(entry.opened) == null) "browseTitle" else "contentFindProjects")
+    LauncherScreens.Browse       -> s.text(if (BrowsePage.Into.read(entry.opened) == null) "browseTitle" else "contentFindProjects")
     LauncherScreens.Profile      -> s.text("profileTitle")
     LauncherScreens.Wardrobe     -> s.text("wardrobeTitle")
     LauncherScreens.Settings     -> s.text("settingsTitle")
@@ -35,7 +38,7 @@ fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.scr
     LauncherScreens.Background   -> s.text("backgroundTitle")
     LauncherScreens.PackVersions -> s.text("packVersionsTitle")
     // The entry carries the build's own number, so this one needs nothing fetched.
-    LauncherScreens.Build        -> CataloguePages.Build.read(entry.opened)?.versionNumber.orEmpty()
+    LauncherScreens.Build        -> ProjectBuildPage.Build.read(entry.opened)?.versionNumber.orEmpty()
     else                         -> null
 }
 
@@ -64,9 +67,9 @@ fun rememberCrumbLabel(entry: HistoryEntry): String {
     val s = nexiraStrings()
     staticCrumbLabel(entry, s)?.let { return it }
     return when (entry.screen) {
-        LauncherScreens.Pack -> installedCrumb(PackPages.Pack.read(entry.opened).orEmpty())
-        LauncherScreens.CataloguePack -> CataloguePages.Pack.read(entry.opened)?.let { catalogueCrumb(it.origin, it.packId) }.orEmpty()
-        LauncherScreens.Project -> CataloguePages.Project.read(entry.opened)?.let { modCrumb(it) }.orEmpty()
+        LauncherScreens.Pack -> installedCrumb(PackPage.Pack.read(entry.opened).orEmpty())
+        LauncherScreens.CataloguePack -> CataloguePackPage.Pack.read(entry.opened)?.let { catalogueCrumb(it.origin, it.packId) }.orEmpty()
+        LauncherScreens.Project -> ProjectPage.Project.read(entry.opened)?.let { modCrumb(it) }.orEmpty()
         // A screen a module brought, in that module's own words. One whose module went
         // while it was open says so rather than naming nothing.
         else -> {

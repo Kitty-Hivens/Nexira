@@ -1,7 +1,5 @@
 package hivens.ui.widgets.shell
 
-import hivens.console.api.ConsoleKeys
-import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -21,7 +19,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
-import hivens.catalogue.api.CataloguePages
+import hivens.browse.page.api.BrowsePage
+import hivens.console.api.ConsoleKeys
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.ScreenId
 import hivens.ui.components.rememberSignOutRequest
 import hivens.ui.customization.NavSelectionStyle
 import hivens.ui.icons.IconKey
@@ -31,6 +32,10 @@ import hivens.ui.layers.layerTrigger
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.press.pressIndication
 import hivens.ui.press.selectable
+import hivens.ui.theme.NxColor
+import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.Status
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.toWidgetColorOrNull
@@ -41,11 +46,6 @@ import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxColor
-import hivens.ui.theme.Status
-import hivens.pages.api.PagesKeys
-import hivens.pages.api.ScreenId
 
 // One configurable nav-rail item. `target` selects what the item does --
 // a screen navigation, the console-window toggle, or logout. The whole
@@ -108,7 +108,7 @@ fun NavEntry(instance: WidgetInstance) {
             outlineSwap  = true,
             // Not from inside a pack: that browse is the pack's, and the catalogue's own is another page.
             active       = config == LauncherScreens.CataloguePack ||
-                (config == LauncherScreens.Browse && CataloguePages.Into.id !in entry.opened),
+                (config == LauncherScreens.Browse && BrowsePage.INTO_ID !in entry.opened),
             onClick      = { section(LauncherScreens.Browse) },
         )
         NavTarget.Profile -> NavSlot(

@@ -1,19 +1,23 @@
 package hivens.ui.navigation
 
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CataloguePackRef
-import hivens.catalogue.api.CataloguePages
 import hivens.catalogue.api.ProjectKind
 import hivens.catalogue.api.ProjectTarget
-import hivens.packs.api.PackPages
+import hivens.catalogue.pack.page.api.CataloguePackPage
+import hivens.history.api.History
+import hivens.pack.page.api.PackPage
+import hivens.pages.api.HistoryEntry
+import hivens.pages.api.ScreenContribution
+import hivens.pages.api.ScreenId
+import hivens.pages.api.Show
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.project.page.api.ProjectPage
 import hivens.ui.chrome.staticCrumbLabel
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.screens.LauncherScreensModule
 import hivens.ui.screens.screenKind
 import hivens.ui.widgets.themepicker.launcherAndControls
-import hivens.history.api.History
-import hivens.pages.api.HistoryEntry
-import hivens.pages.api.ScreenContribution
-import hivens.pages.api.Show
 import hivens.widget.api.ModuleStrings
 import hivens.widget.model.StandardDocument
 import kotlin.test.Test
@@ -21,7 +25,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import hivens.pages.api.ScreenId
 
 /** The launcher's own screens: each has a widget that draws it, a name in the trail, and is opened with what its page reads. */
 class LauncherConfigsTest {
@@ -94,24 +97,24 @@ class LauncherConfigsTest {
         val into = LauncherScreens.browseInto("a").entry()
         assertNotEquals(HistoryEntry(LauncherScreens.Browse).page, into.page)
         assertNotEquals(staticCrumbLabel(HistoryEntry(LauncherScreens.Browse), strings), staticCrumbLabel(into, strings))
-        assertEquals("a", CataloguePages.Into.read(into.values))
+        assertEquals("a", BrowsePage.Into.read(into.values))
     }
 
     @Test
     fun `what a page is opened with reads back`() {
-        assertEquals("a", PackPages.Pack.read(LauncherScreens.pack("a").values))
-        assertEquals("a", PackPages.Pack.read(LauncherScreens.packVersions("a").values))
-        assertEquals(CataloguePackRef("modrinth", "p"), CataloguePages.Pack.read(LauncherScreens.cataloguePack("modrinth", "p").values))
+        assertEquals("a", PackPage.Pack.read(LauncherScreens.pack("a").values))
+        assertEquals("a", PackPage.Pack.read(LauncherScreens.packVersions("a").values))
+        assertEquals(CataloguePackRef("modrinth", "p"), CataloguePackPage.Pack.read(LauncherScreens.cataloguePack("modrinth", "p").values))
         val targets = listOf(
             ProjectTarget.Catalogue("sodium"),
             ProjectTarget.Catalogue("sodium", intoInstanceId = "a"),
             ProjectTarget.Installed("a", ProjectKind.Mod, "sodium.jar"),
         )
         targets.forEach { target ->
-            assertEquals<ProjectTarget?>(target, CataloguePages.Project.read(LauncherScreens.project(target).values))
+            assertEquals<ProjectTarget?>(target, ProjectPage.Project.read(LauncherScreens.project(target).values))
             val build = LauncherScreens.build(target, "v1", "1.2").values
-            assertEquals<ProjectTarget?>(target, CataloguePages.Project.read(build))
-            assertEquals("v1", CataloguePages.Build.read(build)?.versionId)
+            assertEquals<ProjectTarget?>(target, ProjectPage.Project.read(build))
+            assertEquals("v1", ProjectBuildPage.Build.read(build)?.versionId)
         }
         assertEquals(targets.size, targets.map { LauncherScreens.project(it).entry().page }.toSet().size, "each target is a page of its own")
     }

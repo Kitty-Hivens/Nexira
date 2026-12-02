@@ -385,18 +385,6 @@ public final class hivens/catalogue/api/CataloguePackRef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/catalogue/api/CataloguePages {
-	public static final field BUILD_ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/catalogue/api/CataloguePages;
-	public static final field INTO_ID Ljava/lang/String;
-	public static final field PACK_ID Ljava/lang/String;
-	public static final field PROJECT_ID Ljava/lang/String;
-	public final fun getBuild ()Lhivens/pages/api/PageValue;
-	public final fun getInto ()Lhivens/pages/api/PageValue;
-	public final fun getPack ()Lhivens/pages/api/PageValue;
-	public final fun getProject ()Lhivens/pages/api/PageValue;
-}
-
 public final class hivens/catalogue/api/CatalogueTags {
 	public fun <init> ()V
 	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V

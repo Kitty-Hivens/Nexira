@@ -77,7 +77,6 @@ import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
 import hivens.ui.navigation.NavRequests
-import hivens.ui.navigation.PackSettingsPage
 import hivens.ui.platform.SystemActions
 import hivens.ui.render.openInBrowser
 import hivens.ui.diag.RenderBackend
@@ -811,7 +810,6 @@ internal fun uiDataRegistry(
     declare(CompositionKeys.Where) { setOf(LauncherScreens.Home.value) }
     // What the pages host provides for the entry each page is drawn for, and the launcher's own value of one.
     declare(PageKeys.Entry) { HistoryEntry(LauncherScreens.Home) }
-    registerFactory(PackSettingsPage.key) { page -> page.read(PackSettingsPage) }
     // What a page provides for its own widgets, on that page and nowhere else.
     declare(ProjectPageSource, ::sampleProjectPage)
     declare(CataloguePackPageSource, ::sampleCataloguePackPage)

@@ -1,0 +1,11 @@
+public final class hivens/profile/page/api/ProfilePage {
+	public static final field INSTANCE Lhivens/profile/page/api/ProfilePage;
+	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+}
+
+public final class hivens/profile/page/api/ProfilePageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/profile/page/api/ProfilePageApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
