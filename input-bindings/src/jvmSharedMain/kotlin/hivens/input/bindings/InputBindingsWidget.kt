@@ -1,4 +1,4 @@
-package hivens.ui.widgets.input
+package hivens.input.bindings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

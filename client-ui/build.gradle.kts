@@ -195,6 +195,8 @@ kotlin {
                 implementation(project(":layout-containers"))
                 // The decor a person places, the particle field.
                 implementation(project(":decor"))
+                // What the document binds the person's keys, buttons and the system's back to.
+                implementation(project(":input-bindings"))
                 // The network's and the news' APIs, which the host answers.
                 implementation(project(":net-api"))
                 implementation(project(":news-api"))

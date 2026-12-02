@@ -110,8 +110,6 @@ class WidgetRegistryConsistencyTest {
             // unified configurable nav rail item
             "nav.entry",
             "nav.screen",
-            // what the person's keys, buttons and the system's back fire, a resident drawing nothing
-            "input.bindings",
             // the wallpaper on the composition's first plane, and what the background puts in front
             "backdrop.wallpaper",
             "backdrop.front",
@@ -332,8 +330,6 @@ class WidgetRegistryConsistencyTest {
             // unified nav rail item (target prop)
             "nav.entry",
             "nav.screen",
-            // the input bindings, kept by hand in the document
-            "input.bindings",
             // persistent notification history (expand-direction + clock props)
             // per-instance state widgets (props alongside their runtime state)
             "notes.scratch",

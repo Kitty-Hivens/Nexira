@@ -1,7 +1,7 @@
 // The test makes the levels a host would.
 @file:OptIn(HostApi::class)
 
-package hivens.ui.widgets.input
+package hivens.input.bindings
 
 import hivens.services.HostApi
 import hivens.widget.api.InputEvent

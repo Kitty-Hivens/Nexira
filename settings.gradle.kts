@@ -202,6 +202,8 @@ include(":sessions")
 include(":layout-containers")
 // Decor a person places where they want it: a field of particles.
 include(":decor")
+// What the person's keys, buttons and the system's back fire, as the document binds them.
+include(":input-bindings")
 include(":net-api")
 include(":news-api")
 include(":background-api")
