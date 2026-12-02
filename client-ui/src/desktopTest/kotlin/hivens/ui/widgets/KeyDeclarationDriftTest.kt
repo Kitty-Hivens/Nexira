@@ -2,6 +2,7 @@ package hivens.ui.widgets
 
 import hivens.notices.nx.NoticesNxModule
 import hivens.console.page.ConsolePageModule
+import hivens.layout.containers.LayoutContainersModule
 import hivens.ui.launcherServices
 import hivens.accounts.api.AccountsApi
 import hivens.catalogue.api.CatalogueApi
@@ -106,9 +107,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, its update, its boot screen, the machine's facts, the running games, the console and its page, the backgrounds and the village, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the layout containers, its update, its boot screen, the machine's facts, the running games, the console and its page, the backgrounds and the village, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, BackgroundsModule.ID, VillageModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, LayoutContainersModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, BackgroundsModule.ID, VillageModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")

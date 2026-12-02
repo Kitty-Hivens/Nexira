@@ -198,6 +198,8 @@ include(":catalogue-pack-page-api")
 include(":project-page-api")
 include(":project-build-page-api")
 include(":sessions")
+// Plain containers a document lays its widgets out with.
+include(":layout-containers")
 include(":net-api")
 include(":news-api")
 include(":background-api")

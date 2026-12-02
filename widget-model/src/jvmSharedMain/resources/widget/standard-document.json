@@ -15,6 +15,7 @@
         "nexira.editor",
         "nexira.history",
         "nexira.launcher.screens",
+        "nexira.layout.containers",
         "nexira.update",
         "nexira.boot.screen",
         "nexira.system.info",

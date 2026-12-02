@@ -1,4 +1,4 @@
-package hivens.ui.widgets.sample
+package hivens.layout.containers
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer

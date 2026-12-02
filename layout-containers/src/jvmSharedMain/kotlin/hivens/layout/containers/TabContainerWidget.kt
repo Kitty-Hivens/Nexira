@@ -1,4 +1,4 @@
-package hivens.ui.widgets.sample
+package hivens.layout.containers
 
 import hivens.ui.nx.NxText
 import androidx.compose.foundation.background
@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxChoiceChip
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.rememberProps
@@ -31,7 +31,7 @@ import kotlinx.serialization.Serializable
 
 // Tab container: a tab-bar header over a fixed set of child slots, showing
 // only the active tab's slot. Each tab is a full slot, so any widgets can
-// live inside it -- drop them in while that tab is selected in the editor.
+// live inside it: drop them in while that tab is selected in the editor.
 //
 // The active tab is EPHEMERAL view state: it survives recomposition but is
 // never written back to the document, so flipping tabs at runtime does not
@@ -61,7 +61,7 @@ data class TabContainerProps(
 @Composable
 fun TabContainerWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<TabContainerProps>()
-    val s = nexiraStrings()
+    val s = strings(LayoutContainersModule.ID)
     val labels = listOf(p.label1, p.label2, p.label3)
         .mapIndexed { idx, label -> label.ifBlank { s.text("widgetTabDefaultLabel", idx + 1) } }
     val count = p.tabCount.coerceIn(1, labels.size)

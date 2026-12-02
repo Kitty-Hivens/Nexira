@@ -191,6 +191,8 @@ kotlin {
                 implementation(project(":project-page-api"))
                 implementation(project(":project-build-page-api"))
                 implementation(project(":sessions"))
+                // The containers a document lays its widgets out with.
+                implementation(project(":layout-containers"))
                 // The network's and the news' APIs, which the host answers.
                 implementation(project(":net-api"))
                 implementation(project(":news-api"))

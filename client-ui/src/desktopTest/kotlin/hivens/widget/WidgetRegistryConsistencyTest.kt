@@ -85,7 +85,6 @@ class WidgetRegistryConsistencyTest {
             "appshell.activity.pill",
             // editor-2 sample widgets
             "home.new.clock",
-            "home.new.spacer",
             "home.new.progress",
             "home.new.launchbutton",
             // the cover-led player, first of the new player kinds
@@ -115,10 +114,9 @@ class WidgetRegistryConsistencyTest {
             "nav.screen",
             // what the person's keys, buttons and the system's back fire, a resident drawing nothing
             "input.bindings",
-            // the wallpaper on the composition's first plane, and the layout the rest stands in over it
+            // the wallpaper on the composition's first plane, and what the background puts in front
             "backdrop.wallpaper",
             "backdrop.front",
-            "container.fill",
             // what the person switched on to look through, drawn over what stands in it
             "effects.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
@@ -127,10 +125,6 @@ class WidgetRegistryConsistencyTest {
             "net.certificate.prompt",
             "update.manager",
             "legacy.retired.clients",
-            // Phase A.3 container sample
-            "container.group",
-            // tab container
-            "container.tabs",
             // Phase D service-consumer sample
             "home.new.playback.mini",
             // Phase B.1 widgetized screens (incremental landing)
@@ -298,7 +292,6 @@ class WidgetRegistryConsistencyTest {
         val expected = setOf(
             // display widgets
             "home.new.clock",
-            "home.new.spacer",
             "home.new.progress",
             "home.new.welcome",
             "home.new.launchbutton",
@@ -333,8 +326,6 @@ class WidgetRegistryConsistencyTest {
             "appshell.rightrail.compactnews",
             // expressive knobs on otherwise data-driven sections
             "profile.skin.section",
-            // tab container (tabCount + labels)
-            "container.tabs",
             // shell regions (width / opacity / blur / divider / collapse frame props)
             "appshell.region.left",
             "appshell.region.center",

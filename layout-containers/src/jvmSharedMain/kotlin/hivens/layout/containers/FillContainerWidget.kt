@@ -1,4 +1,4 @@
-package hivens.ui.widgets.layout
+package hivens.layout.containers
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable

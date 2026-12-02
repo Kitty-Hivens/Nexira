@@ -1,5 +1,6 @@
 package hivens.ui.layout
 
+import hivens.ui.widgets.modules.CompiledModules
 import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetInstance
@@ -32,8 +33,10 @@ class RenderedSlotsDeclaredTest {
             .flatMap { file -> call.findAll(file.readText()).map { it.groupValues[1] } }
             .toSet()
 
+    // The launcher's own widgets and the compiled modules', whose containers the standard document places as well.
     private val declared: Map<String, Set<String>> =
-        GeneratedWidgetRegistry.all().values.associate { d -> d.kind.value to d.slots.map { it.value }.toSet() }
+        (GeneratedWidgetRegistry.all().values + CompiledModules.flatMap { it.widgets.all().values })
+            .associate { d -> d.kind.value to d.slots.map { it.value }.toSet() }
 
     @Test
     fun `the sources are where this test reads them`() {
