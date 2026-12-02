@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import hivens.ui.theme.NxColor
 import hivens.themes.api.WallpaperTone
-import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.ui.theme.toWidgetColorOrNull
 import kotlinx.coroutines.launch
 import java.io.File
 

@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.ui.focus
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box

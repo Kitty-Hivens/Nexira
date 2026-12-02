@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.ui.focus
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusTargetModifierNode

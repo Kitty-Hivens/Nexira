@@ -23,7 +23,7 @@ import hivens.console.api.ConsoleSettings
 import hivens.console.GameConsoleService
 import hivens.console.api.LogEntry
 import hivens.console.api.LogType
-import hivens.ui.utils.releaseFocusOnPress
+import hivens.ui.focus.releaseFocusOnPress
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import javax.swing.SwingUtilities

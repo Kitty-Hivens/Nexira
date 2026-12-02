@@ -50,7 +50,7 @@ import hivens.ui.theme.NxShapes
 import hivens.ui.theme.Status
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
-import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.ui.theme.toWidgetColorOrNull
 import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand

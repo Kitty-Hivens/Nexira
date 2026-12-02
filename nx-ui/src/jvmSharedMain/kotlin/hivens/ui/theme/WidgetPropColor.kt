@@ -1,4 +1,4 @@
-package hivens.ui.widgets
+package hivens.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -35,7 +35,7 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.LocalPlane
 import hivens.ui.widgets.AdaptiveWidget
 import hivens.ui.widgets.scaled
-import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.ui.theme.toWidgetColorOrNull
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropColor
 import hivens.widget.model.PropLabel

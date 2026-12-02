@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Constraints
 import hivens.ui.screens.ConsolePalette
 import hivens.ui.screens.spanStyleFor
 import hivens.console.api.LogEntry
-import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.ui.theme.toWidgetColorOrNull
 
 // The colour + geometry a line lays out under. A change to ANY field means the
 // cached layouts are stale, so the canvas bumps the cache generation (invalidate)

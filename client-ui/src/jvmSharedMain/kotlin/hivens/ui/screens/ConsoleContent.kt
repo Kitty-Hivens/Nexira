@@ -108,12 +108,12 @@ import hivens.ui.theme.Motion
 import hivens.ui.theme.Status
 import hivens.ui.theme.nexiraBrailleFamily
 import hivens.console.api.ConsoleSettings
-import hivens.ui.utils.holdFocusOnPress
+import hivens.ui.focus.holdFocusOnPress
 import hivens.console.api.GameConsole
 import hivens.console.api.LogEntry
 import hivens.console.api.LogType
 import java.io.File
-import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.ui.theme.toWidgetColorOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged

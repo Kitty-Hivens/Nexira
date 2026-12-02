@@ -37,7 +37,7 @@ import hivens.ui.theme.LocalPlane
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Plane
-import hivens.ui.utils.releaseFocusOnPress
+import hivens.ui.focus.releaseFocusOnPress
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.MisplacedWidget
 import hivens.ui.widgets.Sources
