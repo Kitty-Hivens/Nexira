@@ -1,6 +1,6 @@
 name: Nightly
 
-# Cuts a nightly prerelease off dev. Computes v<next-minor>-nightly<commit-count>,
+# Cuts a nightly prerelease off dev. Computes v<next-patch>-nightly<UTC stamp>,
 # pushes that tag with a PAT, and the Release workflow (v*.*.* trigger) builds and
 # publishes it -- its review gate is bypassed for -nightly tags. A tag pushed with
 # the default GITHUB_TOKEN would NOT trigger Release (GitHub's anti-recursion rule),
@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: dev
-          fetch-depth: 0 # full history + tags: commit count + base lookup
+          fetch-depth: 0 # full history + tags: the base lookup reads every tag
           token: ${{ secrets.NIGHTLY_RELEASE_PAT }}
 
       - name: Skip if dev HEAD already has a nightly tag
@@ -63,11 +63,17 @@ jobs:
             # and dev's nightlies are building toward it.
             nextbase="$base"
           fi
-          # No dot before the count: matches the repo's existing suffix style
-          # (v2.3.4-beta5). The launcher ranks the nightly tier above every other
-          # prerelease, so a preview install can still reach these.
-          count=$(git rev-list --count HEAD)
-          echo "tag=v${nextbase}-nightly${count}" >> "$GITHUB_OUTPUT"
+          # The number is the moment the nightly is cut, in UTC to the minute
+          # (202612030300 is 3 December 2026, 03:00). It used to be the commit count,
+          # which falls whenever history is cleaned and would rank a new nightly
+          # below the old ones. The launcher compares the digits as a number, so a
+          # stamp outranks every count before it and installs update across the
+          # switch. Minutes keep two runs in one hour apart. No dot before the
+          # number: matches the repo's existing suffix style (v2.3.4-beta5). The
+          # launcher ranks the nightly tier above every other prerelease, so a
+          # preview install can still reach these.
+          stamp=$(date -u +%Y%m%d%H%M)
+          echo "tag=v${nextbase}-nightly${stamp}" >> "$GITHUB_OUTPUT"
 
       - name: Tag and push
         if: steps.guard.outputs.skip != 'true'
