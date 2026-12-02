@@ -3,6 +3,7 @@ package hivens.village
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.MonthDay
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,5 +49,16 @@ class LightTest {
         val full = Light.moonPhase(Instant.parse("2024-01-25T17:54:00Z"))
         assertTrue(newMoon < 0.03f || newMoon > 0.97f, "new moon at $newMoon")
         assertTrue(full in 0.46f..0.54f, "full moon at $full")
+    }
+
+    @Test
+    fun `a sun or a moon put down at a column stands over that column`() {
+        val width = 440
+        for (moon in listOf(false, true)) for (column in listOf(60f, 220f, 380f)) {
+            val now = LocalDateTime.of(2026, 12, 2, if (moon) 2 else 12, 0)
+            val light = Light.at(momentAt(column, width, moon, now))
+            assertEquals(moon, light.moon, "still the ${if (moon) "moon" else "sun"} at $column")
+            assertTrue(abs(light.bodyX * width - column) < 1.5f, "put down at $column, stands at ${light.bodyX * width}")
+        }
     }
 }

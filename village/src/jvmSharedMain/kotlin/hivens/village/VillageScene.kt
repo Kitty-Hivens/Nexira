@@ -1,6 +1,12 @@
 package hivens.village
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -9,8 +15,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -28,15 +34,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.BackgroundFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -73,21 +85,43 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         val artWidth = ceil(widthPx / scale.toFloat()).toInt() + MARGIN * 2
         val artHeight = ceil(heightPx / scale.toFloat()).toInt()
 
-        var light by remember { mutableStateOf(Light.at(clock())) }
+        var ticked by remember { mutableStateOf(Light.at(clock())) }
         LaunchedEffect(frame.still) {
             if (frame.still) return@LaunchedEffect
             while (true) {
                 delay(30.seconds)
-                light = Light.at(clock())
+                ticked = Light.at(clock())
             }
         }
-        // Painted again only when the light moved by something an art pixel can show.
+        // The sun or the moon taken in hand: the moment it is held at, or returning from, instead of the clock's.
+        var held by remember { mutableStateOf<LocalDateTime?>(null) }
+        var letGo by remember { mutableStateOf<LocalDateTime?>(null) }
+        val light = held?.let { Light.at(it) } ?: ticked
+        val lightNow by rememberUpdatedState(light)
+        LaunchedEffect(letGo, frame.still) {
+            val from = letGo ?: return@LaunchedEffect
+            if (frame.still) { held = null; letGo = null; return@LaunchedEffect }
+            // Back to the clock, easing out, the way a thing let go settles.
+            animate(0f, 1f, animationSpec = tween(RETURN_MILLIS, easing = FastOutSlowInEasing)) { share, _ ->
+                held = between(from, clock(), share)
+            }
+            ticked = Light.at(clock())
+            held = null
+            letGo = null
+        }
+        // Painted again only when the light moved by something an art pixel can show. The painting runs off the drawing
+        // thread one at a time, always for the latest light asked for, so a sun dragged fast skips the moments between.
         val key = PaintKey(artWidth, artHeight, (light.bodyX * artWidth).roundToInt(), (light.bodyY * artHeight).roundToInt(),
             (light.phase * 40).roundToInt(), light.moon, light.winter, light.festive, (light.moonPhase * 16).toInt())
-        val painted by produceState<Painted?>(null, key) {
-            value = withContext(Dispatchers.Default) { Painted(VillageArt(artWidth, artHeight, light).paint(), light) }
+        val wanted = remember { MutableStateFlow<Pair<PaintKey, Light>?>(null) }
+        SideEffect { if (wanted.value?.first != key) wanted.value = key to light }
+        var painted by remember { mutableStateOf<Painted?>(null) }
+        LaunchedEffect(wanted) {
+            wanted.filterNotNull().conflate().collect { (k, l) ->
+                painted = withContext(Dispatchers.Default) { Painted(VillageArt(k.width, k.height, l).paint(), l) }
+            }
         }
-        val scene = painted ?: return@BoxWithConstraints
+        val scene = painted?.takeIf { it.layers.width == artWidth && it.layers.height == artHeight } ?: return@BoxWithConstraints
         // The world outlives a repainting of the light: the snow that has piled up stays. Only a new shape of the
         // ground, a new size or a new season, starts it again.
         val world = remember(artWidth, artHeight, scene.light.winter, scene.light.festive) { World(scene.layers, scene.light) }
@@ -123,7 +157,26 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         val art = remember(artWidth, artHeight) { ImageBitmap(artWidth - MARGIN * 2, artHeight) }
         val artCanvas = remember(art) { Canvas(art) }
         val artScope = remember { CanvasDrawScope() }
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(artWidth, artHeight, scale) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    val at = lightNow
+                    val bodyX = (at.bodyX * artWidth - MARGIN) * scale
+                    val bodyY = at.bodyY * artHeight * scale
+                    if (hypot(down.position.x - bodyX, down.position.y - bodyY) > GRAB_REACH * scale) return@awaitEachGesture
+                    down.consume()
+                    letGo = null
+                    val moon = at.moon
+                    held = momentAt(down.position.x / scale + MARGIN, artWidth, moon, clock())
+                    drag(down.id) { change ->
+                        change.consume()
+                        held = momentAt(change.position.x / scale + MARGIN, artWidth, moon, clock())
+                    }
+                    letGo = held
+                }
+            },
+        ) {
             val leaning = if (frame.still) (frame.pointer().x - 0.5f) * 2f else lean
             artScope.draw(this, layoutDirection, artCanvas, Size(art.width.toFloat(), art.height.toFloat())) {
                 draw(scene, world, time, 1, leaning.coerceIn(-1f, 1f))
@@ -131,6 +184,30 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
             drawImage(art, dstSize = IntSize(art.width * scale, art.height * scale), filterQuality = FilterQuality.None)
         }
     }
+}
+
+/** How far from the sun or the moon a press still takes hold of it, in art pixels. */
+private const val GRAB_REACH = 16f
+
+/** How long the sun or the moon takes to settle back to the clock once let go. */
+private const val RETURN_MILLIS = 2600
+
+/**
+ * The moment at which the sun, or the moon if [moon], stands over art column [x] of a painting [width] wide, on the
+ * day or the night [now] is in. The inverse of where [Light.at] puts them: across the frame from rising to setting.
+ */
+internal fun momentAt(x: Float, width: Int, moon: Boolean, now: LocalDateTime): LocalDateTime {
+    val across = ((x / width - 0.08f) / 0.84f).coerceIn(0.01f, 0.99f)
+    val minutes = if (moon) (20 * 60 + across * 10 * 60).toLong() else (6 * 60 + across * 14 * 60).toLong()
+    // The night that is on began the evening before, if it is past midnight.
+    val day = if (moon && now.hour < 6) now.toLocalDate().minusDays(1) else now.toLocalDate()
+    return day.atStartOfDay().plusMinutes(minutes)
+}
+
+/** The moment [share] of the way from [from] to [to]. */
+private fun between(from: LocalDateTime, to: LocalDateTime, share: Float): LocalDateTime {
+    val seconds = ChronoUnit.SECONDS.between(from, to)
+    return from.plusSeconds((seconds * share).toLong())
 }
 
 /** What the scene is painted again for. */
