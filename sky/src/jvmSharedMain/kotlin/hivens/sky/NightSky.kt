@@ -233,11 +233,14 @@ private fun DrawScope.dot(x: Int, y: Int, c: Color, a: Float, scale: Int) {
     drawRect(c, Offset((x * scale).toFloat(), (y * scale).toFloat()), Size(scale.toFloat(), scale.toFloat()), a.coerceIn(0f, 1f))
 }
 
-/** A place's star: a four-pointed sparkle with diagonal glints and a dithered glow, warmer and wider as it is [lit]. */
+/**
+ * A place's star: a four-pointed sparkle with diagonal glints and a dithered glow, warmer and wider as it is [lit]. It
+ * is gold even at rest and its glow breathes slowly, so on a snowy night it never passes for one more white flake.
+ */
 private fun DrawScope.sectionStar(at: Spot, lit: Float, phase: Float, scale: Int) {
-    val glow = lerp(GLOW_COOL, GLOW_WARM, lit)
+    val glow = lerp(GLOW_REST, GLOW_WARM, lit)
     val reach = 8 + (lit * 4).roundToInt()
-    val twinkle = 0.85f + 0.15f * sin(phase * 1.3f)
+    val twinkle = 0.78f + 0.22f * sin(phase * 0.8f)
     for (dy in -reach..reach) for (dx in -reach..reach) {
         val d = sqrt((dx * dx + dy * dy).toFloat())
         val a = (0.32f + lit * 0.18f) * (1f - d / reach).coerceAtLeast(0f).pow(1.5f) * twinkle
@@ -246,8 +249,8 @@ private fun DrawScope.sectionStar(at: Spot, lit: Float, phase: Float, scale: Int
     val arm = 4 + (lit * 2).roundToInt() + (if (sin(phase * 0.9f) > 0.7f) 1 else 0)
     for (i in -arm..arm) {
         val fade = 1f - abs(i).toFloat() / (arm + 1)
-        dot(at.x + i, at.y, CORE, fade, scale)
-        dot(at.x, at.y + i, CORE, fade, scale)
+        dot(at.x + i, at.y, STAR_ARM, fade, scale)
+        dot(at.x, at.y + i, STAR_ARM, fade, scale)
     }
     for (i in 1..(arm / 2)) {
         val fade = 0.6f - i * 0.15f
@@ -316,9 +319,10 @@ internal fun shadowOf(scale: Int): Shadow = Shadow(SHADOW, Offset(scale * 0.66f,
 internal fun lerp(a: Color, b: Color, t: Float): Color = mixColours(a, b, t.coerceIn(0f, 1f))
 
 private val CORE = Color(0xFFFFFAEC)
-private val GLOW_COOL = Color(0xFFB0C0FF)
-private val GLOW_WARM = Color(0xFFFFCE82)
-private val MINOR = Color(0xFFCED2F0)
+private val GLOW_REST = Color(0xFFFFDCA0)
+private val GLOW_WARM = Color(0xFFFFC064)
+private val STAR_ARM = Color(0xFFFFEEC4)
+private val MINOR = Color(0xFFE6DCC4)
 private val MINOR_LIT = Color(0xFFFFE8BE)
 private val LINE_COOL = Color(0xFFAAB4E6)
 private val LINE_WARM = Color(0xFFFFD696)
