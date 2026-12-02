@@ -46,7 +46,7 @@ EXEMPT = {
     # A state holder, not a composable: a role is a @Composable read and cannot
     # be taken where these defaults are declared, and console scrolling is
     # navigation rather than interface motion.
-    "client-ui/src/jvmSharedMain/kotlin/hivens/ui/screens/console/LogScrollState.kt": {"literal-duration"},
+    "console-page/src/jvmSharedMain/kotlin/hivens/console/page/LogScrollState.kt": {"literal-duration"},
 }
 
 

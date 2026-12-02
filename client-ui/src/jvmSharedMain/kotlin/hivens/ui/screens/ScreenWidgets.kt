@@ -1,7 +1,6 @@
 package hivens.ui.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
@@ -12,7 +11,6 @@ import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.pack.page.api.CataloguePackPage
-import hivens.console.api.ConsoleKeys
 import hivens.history.api.HistoryKeys
 import hivens.i18n.api.I18nKeys
 import hivens.i18n.api.LocalTranslator
@@ -39,11 +37,9 @@ import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
 import hivens.ui.widgets.themepicker.ThemePickerSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
-import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
-import hivens.widget.api.rememberSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
@@ -199,12 +195,3 @@ fun BuildScreenWidget() {
     ModVersionScreen(target = target, versionId = build.versionId)
 }
 
-// The console's own config. What it is drawn on is its window's, or its layer's on a phone.
-@Widget(id = "screen.console", enter = "none", removable = false)
-@Composable
-fun ConsoleScreenWidget() {
-    val settings by rememberSource(ConsoleKeys.Settings)
-    val update = rememberCommand(ConsoleKeys.UpdateSettings)
-    val console = rememberScopedSource(ConsoleKeys.Console).valueOrNull() ?: return
-    ConsoleContent(settings = settings, onSettingsChange = update, gameConsole = console)
-}

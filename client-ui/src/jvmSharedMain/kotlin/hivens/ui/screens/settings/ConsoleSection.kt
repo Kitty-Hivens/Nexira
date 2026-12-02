@@ -41,7 +41,7 @@ import hivens.ui.nx.NxSwitch
 import hivens.ui.nx.NxToggle
 import hivens.ui.surface.NxCard
 import hivens.ui.icons.NxIcon
-import hivens.ui.theme.nexiraBrailleFamily
+import hivens.console.page.nexiraBrailleFamily
 import hivens.console.api.ConsoleSettings
 import hivens.ui.utils.ConsoleSettingsStore
 import hivens.console.api.FilterRule

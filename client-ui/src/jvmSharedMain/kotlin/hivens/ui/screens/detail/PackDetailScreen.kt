@@ -91,8 +91,8 @@ import hivens.ui.press.IconButton
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
-import hivens.ui.screens.ConsoleContent
-import hivens.ui.screens.ConsoleSource
+import hivens.console.page.ConsoleContent
+import hivens.console.page.ConsoleSource
 import hivens.catalogue.api.ProjectTarget
 import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.screens.detail.settings.PackSettingsCategory

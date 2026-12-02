@@ -171,6 +171,8 @@ kotlin {
                 implementation(project(":console-api"))
                 implementation(project(":console"))
                 implementation(project(":sessions-api"))
+                // The console view, its window's widget and what a pack's page shows its game's output in.
+                implementation(project(":console-page"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":home-page-api"))
                 implementation(project(":library-page-api"))

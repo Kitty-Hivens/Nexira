@@ -20,6 +20,7 @@
         "nexira.system.info",
         "nexira.sessions",
         "nexira.console",
+        "nexira.console.page",
         "nexira.backgrounds",
         "nexira.village"
     ],

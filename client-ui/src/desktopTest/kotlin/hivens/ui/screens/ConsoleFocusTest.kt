@@ -1,5 +1,7 @@
 package hivens.ui.screens
 
+import hivens.console.page.ConsoleContent
+import hivens.console.page.ConsoleSource
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.LocalWidgetCommandRegistry
 import androidx.compose.runtime.CompositionLocalProvider

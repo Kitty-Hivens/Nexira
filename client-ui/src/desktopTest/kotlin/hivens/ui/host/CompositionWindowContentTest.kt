@@ -1,5 +1,9 @@
 package hivens.ui.host
 
+import hivens.widget.model.WidgetKind
+import hivens.widget.api.WidgetDescriptor
+import hivens.widget.api.WidgetRegistry
+import hivens.console.page.ConsolePageModule
 import hivens.console.api.ConsoleKeys
 import hivens.ui.testGraph
 import hivens.ui.levelServices
@@ -70,13 +74,19 @@ class CompositionWindowContentTest {
     )
     private val console = GameConsoleService(paths)
 
+    /** The host's own widgets and the console page's, which draws the console's composition. */
+    private val withConsole = object : WidgetRegistry {
+        override fun all(): Map<WidgetKind, WidgetDescriptor> = GeneratedWidgetRegistry.all() + ConsolePageModule.widgets.all()
+        override fun get(kind: WidgetKind): WidgetDescriptor? = GeneratedWidgetRegistry[kind] ?: ConsolePageModule.widgets[kind]
+    }
+
     /** The launcher's graph as far as a window drawing widgets reaches into it. */
     private val graph = testGraph { graph ->
         levelServices()
         single { ConsoleSettingsStore(dir.resolve("console.json"), json, scope) }
         single<Document> { StandardDocument.load() }
         single { DocumentStore(dir.resolve("interface.json"), { get<Document>() }) }
-        single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, GeneratedWidgetRegistry, scope, NoWidgetModuleHost) }
+        single { WidgetModules(dir.resolve("widgets"), dir.resolve("widget-modules.json"), json, withConsole, scope, NoWidgetModuleHost) }
         single { WidgetServiceRegistry() }
         // What the console reads, answered the way the host answers it.
         single {

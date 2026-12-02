@@ -41,7 +41,7 @@ class LauncherConfigsTest {
     @Test
     fun `every screen has its widget, and every screen widget its screen`() {
         val screens = launcherAndControls.all().keys.map { it.value }.filter { it.startsWith("screen.") }.toSet()
-        assertEquals((LauncherScreens.all.map { it.value } + LauncherConfigs.Console.value).map { screenKind(it).value }.toSet(), screens)
+        assertEquals(LauncherScreens.all.map { screenKind(it.value).value }.toSet(), screens)
     }
 
     @Test
