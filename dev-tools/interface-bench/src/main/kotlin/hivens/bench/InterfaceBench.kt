@@ -193,11 +193,11 @@ private fun BenchContent(clock: () -> LocalDateTime, still: Boolean, openAtStart
         }
         BasicText(Words["status"] + shown, style = TextStyle(color = Color(0x99FFFFFF), fontSize = 12.sp), modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         val book = opened == "catalogue" || opened == "packs"
-        // The scene dims behind the book, as a room does behind a lamp.
-        if (book) Box(Modifier.fillMaxSize().background(Color(0x99080614)))
         // The village's layer in front of the interface: falling snow and the snow on its ledges. An open book stands
         // nearer still, over it, so nothing falls across its pages, and what lies on the panels behind it is hidden.
         VillageSource.DrawOver(frame, Modifier.fillMaxSize())
+        // The scene dims behind the book, falling snow and all, as a room does behind a lamp.
+        if (book) Box(Modifier.fillMaxSize().background(Color(0x99080614)))
         if (book) {
             PixelBook(
                 title = Words["place.$opened"],
