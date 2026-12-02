@@ -561,8 +561,9 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     }
 
     /**
-     * Woods on the far hills: small spruce shapes standing up from the ridge in groves, dark against the haze but paler
-     * than the near trees, a tip of snow on each in winter.
+     * Woods on the far hills: a ragged treeline along the ridge where the groves are, spruces so close they merge, each a
+     * short cone, dark against the haze but paler than the near trees, a tip of snow on each in winter. Never a tree
+     * alone out of a grove: on so few pixels a lone narrow spruce reads as a rocket on its pad.
      */
     private fun farWoods(tops: IntArray) {
         val r = Random(seed + 41)
@@ -570,23 +571,24 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         var x = r.nextInt(0, 8)
         while (x < width) {
             val grove = sin(x / width.toFloat() * 17f + 0.7f) + sin(x / width.toFloat() * 6f + 2f)
-            if (grove > 0.5f) {
-                val tall = r.nextInt(4, 8)
+            val tall = r.nextInt(3, 7)
+            val step = r.nextInt(2, 4)
+            if (grove > 0.7f) {
+                // Standing a little into the slope, so neighbouring cones overlap at their feet.
                 val ground = tops[x.coerceIn(0, width - 1)] + 2
                 for (k in 0 until tall) {
-                    // Two tiers: the top one narrow, the lower one flaring wider.
-                    val half = if (k < tall / 2) k / 2 else (k - tall / 2) / 2 + 1
+                    val half = (k * 0.7f).roundToInt().coerceAtMost(3)
                     for (dx in -half..half) {
                         val px = x + dx
                         val py = ground - tall + k
-                        if (px !in 0 until width) continue
+                        if (px !in 0 until width || py >= tops[px] + 2) continue
                         var c = mix(haze(px, py, tops[px]), dark, 0.62f)
-                        if (winter && (k == 0 || k == tall / 2 && dx == 0)) c = mix(c, snow, 0.7f)
+                        if (winter && k == 0) c = mix(c, snow, 0.7f)
                         set(px, py, c)
                     }
                 }
             }
-            x += if (grove > 1f) r.nextInt(2, 4) else r.nextInt(3, 7)
+            x += if (grove > 0.7f) step else 3
         }
     }
 
