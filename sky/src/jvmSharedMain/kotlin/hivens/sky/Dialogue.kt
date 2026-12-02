@@ -35,8 +35,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -46,6 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
+import hivens.look.cursor.api.CursorRole
+import hivens.look.cursor.api.cursor
 import hivens.pixelart.PixelGrid
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -169,7 +169,7 @@ private fun ChoiceButton(choice: DialogueChoice, lead: Boolean, scale: Int, dens
         Modifier
             .padding(end = with(density) { (scale * 4).toDp() })
             .offset { IntOffset(0, if (down) scale else 0) }
-            .pointerHoverIcon(PointerIcon.Hand)
+            .cursor(CursorRole.Pressable)
             .pointerInput(choice) {
                 awaitPointerEventScope {
                     while (true) {

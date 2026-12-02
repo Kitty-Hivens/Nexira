@@ -22,15 +22,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
+import hivens.look.cursor.api.CursorRole
+import hivens.look.cursor.api.cursor
 import hivens.pixelart.PixelGrid
 
 /** The launcher's name in the corner, in the title face, sized to the art grid of a window [heightPx] tall. */
@@ -78,7 +78,7 @@ fun PackPlate(name: String, version: String, play: String, onPlay: () -> Unit, h
                 .width(art(32))
                 .height(art(13))
                 .then(if (ledges != null) Modifier.ledge(ledges, "chrome.play") else Modifier)
-                .pointerHoverIcon(PointerIcon.Hand)
+                .cursor(CursorRole.Pressable)
                 .pointerInput(onPlay) {
                     awaitPointerEventScope {
                         while (true) {

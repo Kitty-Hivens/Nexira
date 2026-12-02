@@ -39,8 +39,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -49,6 +47,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
+import hivens.look.cursor.api.CursorRole
+import hivens.look.cursor.api.cursor
 import hivens.pixelart.PixelGrid
 import hivens.pixelart.artHash
 import hivens.pixelart.imageOf
@@ -244,7 +244,7 @@ fun PixelBook(
                     Modifier
                         .offset { IntOffset(tab.first * scale, (tab.second + lift) * scale) }
                         .size(dp(BookArt.TAB_W), dp(BookArt.TAB_H))
-                        .pointerHoverIcon(PointerIcon.Hand),
+                        .cursor(CursorRole.Pressable),
                 )
                 BasicText(
                     section.name.take(1).uppercase(),

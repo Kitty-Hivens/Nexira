@@ -18,12 +18,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import hivens.look.cursor.api.CursorRole
+import hivens.look.cursor.api.cursor
 import hivens.pixelart.PixelGrid
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -47,7 +47,7 @@ fun PackEntry(name: String, line: String, game: String, tint: Color, index: Int,
             Box(
                 Modifier
                     .padding(top = dp(2))
-                    .pointerHoverIcon(PointerIcon.Hand)
+                    .cursor(CursorRole.Pressable)
                     .pointerInput(onPick) {
                         awaitPointerEventScope {
                             while (true) {

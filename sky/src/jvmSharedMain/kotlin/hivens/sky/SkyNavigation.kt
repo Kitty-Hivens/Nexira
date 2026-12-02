@@ -11,9 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import hivens.background.api.LedgeBoard
+import hivens.look.cursor.api.CursorRole
+import hivens.look.cursor.api.cursor
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import kotlin.time.Duration.Companion.seconds
@@ -61,7 +61,7 @@ fun SkyNavigation(
         label = "sky",
         modifier = modifier
             .skyPointer(move = { hands.move(it) }, press = { hands.press(it) }, release = { hands.release(it) })
-            .then(if (hand) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier),
+            .then(if (hand) Modifier.cursor(CursorRole.Pressable) else Modifier),
     ) { night ->
         if (night) NightSky(places, words, ledges, onOpen, time, hands, { hand = it })
         else DayIslands(places, ledges, onOpen, time, SkyClock.winter(moment), SkyClock.sunShare(moment), hands, { hand = it })

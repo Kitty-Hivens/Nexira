@@ -51,6 +51,8 @@ kotlin {
                 implementation(project(":pixel-art"))
                 // The sky's movements are roles of the motion axis, so the person's look and reduced motion reach them.
                 implementation(project(":look:motion-api"))
+                // Its presses ask the cursor axis for their pointer, so the person's look decides it.
+                implementation(project(":look:cursor-api"))
                 implementation(libs.compose.foundation)
             }
         }
