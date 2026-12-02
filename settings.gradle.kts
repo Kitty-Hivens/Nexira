@@ -197,6 +197,8 @@ include(":pixel-art")
 include(":pixel-ui")
 // The sky as the navigation of the new interface: constellations by night, floating islands by day.
 include(":sky")
+// The sections of the new interface, each a place a navigation leads to: the player's packs as a book.
+include(":packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
 include(":notices-api")

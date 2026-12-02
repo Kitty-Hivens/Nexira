@@ -8,7 +8,8 @@
         "nexira.backgrounds",
         "nexira.village",
         "nexira.places",
-        "nexira.sky"
+        "nexira.sky",
+        "nexira.packs.place"
     ],
     "start": "launcher",
     "compositions": {

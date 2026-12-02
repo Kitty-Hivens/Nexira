@@ -54,6 +54,7 @@ import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.places.PlacesModule
 import hivens.sky.SkyModule
+import hivens.packs.place.PacksPlaceModule
 import hivens.net.api.NetApi
 import hivens.news.api.NewsApi
 import hivens.background.api.BackgroundApi
@@ -80,7 +81,7 @@ val CompiledModules: List<CompiledModule> =
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, ConsoleModule, BackgroundsModule, VillageModule,
-        SoundModule, SoundPixelModule, PlacesModule, SkyModule,
+        SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )
 
 /**

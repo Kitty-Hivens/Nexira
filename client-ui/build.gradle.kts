@@ -183,6 +183,7 @@ kotlin {
                 // The new interface over the village: the places a navigation leads to and the sky that leads to them.
                 implementation(project(":places"))
                 implementation(project(":sky"))
+                implementation(project(":packs-place"))
                 // The notices' and the activity's APIs, which the host answers.
                 implementation(project(":notices-api"))
                 implementation(project(":activity-api"))
