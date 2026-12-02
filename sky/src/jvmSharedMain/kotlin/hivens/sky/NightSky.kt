@@ -187,12 +187,11 @@ private fun TitlePanel(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         val rule = with(density) { (scale * 86f).toDp() }
         val pixel = with(density) { scale.toFloat().toDp() }
-        Canvas(
-            Modifier
-                .width(rule)
-                .height(pixel * 5)
-                .then(if (ledges != null) Modifier.ledge(ledges, ledgeId) else Modifier),
-        ) { ornament(scale) }
+        Box(Modifier.width(rule).height(pixel * 5)) {
+            Canvas(Modifier.matchParentSize()) { ornament(scale) }
+            // The ledge is the rule itself, the third row down, so the snow lies on the line and not above it.
+            if (ledges != null) Box(Modifier.padding(top = pixel * 2).width(rule).height(pixel).ledge(ledges, ledgeId))
+        }
         BasicText(
             c.name.uppercase(),
             style = TextStyle(fontFamily = title, fontSize = density.px(8f * scale), color = TITLE, letterSpacing = density.px(scale.toFloat()), shadow = shadowOf(scale)),

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
@@ -381,8 +382,10 @@ internal fun VillageOverlay(modifier: Modifier, stage: Stage) {
 
 /** The layer in front, drawn one art pixel to a pixel. */
 private fun DrawScope.over(scene: Painted, snow: SnowSim, time: Float) {
-    val fresh = Color(scene.layers.freshSnow)
-    val settled = Color(scene.layers.settledSnow)
+    // Snow on the interface stands in front of the scene, nearer the eye and in the interface's own light, so at dusk
+    // and at night it keeps more of its white than the snow on the hills, or it would vanish into the panels.
+    val fresh = lerp(Color(scene.layers.freshSnow), LEDGE_SNOW, 0.5f)
+    val settled = lerp(Color(scene.layers.settledSnow), LEDGE_SNOW_SETTLED, 0.5f)
     val beneath = ArrayList<Offset>()
     val surface = ArrayList<Offset>()
     for (lying in snow.onLedges.values) for (i in lying.snow.indices) {
@@ -446,6 +449,8 @@ private val SMOKE = Color(0xFFA0A0B8)
 private val FIREFLY = Color(0xFFFFD878)
 private val SNOW = Color(0xFFECF0FF)
 private val GLINT = Color(0xFFFFFFFF)
+private val LEDGE_SNOW = Color(0xFFEEF2FF)
+private val LEDGE_SNOW_SETTLED = Color(0xFFC8D2EC)
 private val GLINT_MOON = Color(0xFFD6E2FF)
 private val BIRD = Color(0xFF2A2A3A)
 private val COAT_WINTER = Color(0xFFB0383A)
