@@ -19,6 +19,7 @@ import hivens.pages.api.PagesHost
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenView
 import hivens.pages.api.Show
+import hivens.theme.picker.page.ThemePickerSurface
 import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.themes.Themes
 import hivens.themes.api.ThemesKeys

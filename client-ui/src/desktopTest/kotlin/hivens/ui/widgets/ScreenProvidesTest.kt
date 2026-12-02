@@ -30,7 +30,8 @@ import hivens.ui.theme.NxThemed
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.about.AboutSurface
-import hivens.ui.widgets.themepicker.ThemePickerSurface
+import hivens.theme.picker.page.ThemePickerPageModule
+import hivens.theme.picker.page.ThemePickerSurface
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -88,6 +89,10 @@ class ScreenProvidesTest {
         services()
     }
 
+    /** The screen widget of [kind], the launcher's own or the picker's page's. */
+    private fun screenOf(kind: String): WidgetDescriptor? =
+        GeneratedWidgetRegistry[WidgetKind(kind)] ?: ThemePickerPageModule.widgets[WidgetKind(kind)]
+
     private class Probe(override val needs: List<String>, val drew: MutableList<String>) : WidgetDescriptor {
         override val kind = WidgetKind("test.probe")
         override val displayName = "Probe"
@@ -111,7 +116,7 @@ class ScreenProvidesTest {
     ): Pair<List<String>, Set<String>> {
         val graph = graph(services)
         val app: WidgetScope = graph.get()
-        val provides = GeneratedWidgetRegistry[WidgetKind(kind)]?.hands.orEmpty()
+        val provides = screenOf(kind)?.hands.orEmpty()
         val drew = ArrayList<String>()
         val missed = HashSet<String>()
         val descriptor = Probe(provides, drew)
@@ -119,7 +124,7 @@ class ScreenProvidesTest {
             override fun all() = mapOf(descriptor.kind to descriptor)
             override fun get(kind: WidgetKind) = descriptor.takeIf { it.kind == kind }
         }
-        val slots = GeneratedWidgetRegistry[WidgetKind(kind)]?.slots.orEmpty()
+        val slots = screenOf(kind)?.slots.orEmpty()
         val container = WidgetInstance(
             kind = WidgetKind(kind),
             instanceId = kind,
@@ -197,7 +202,7 @@ class ScreenProvidesTest {
 
     @Test
     fun `each screen declares the keys it hands, under the ids its keys have`() {
-        fun hands(kind: String) = GeneratedWidgetRegistry[WidgetKind(kind)]?.hands.orEmpty()
+        fun hands(kind: String) = screenOf(kind)?.hands.orEmpty()
         assertEquals(emptyList(), hands("screen.about"), "the update panel reads the update module's keys, the page hands none")
         assertEquals(listOf(CataloguePackPageSource.id), hands("screen.catalogue.pack"))
         assertEquals(listOf(ProjectPageSource.id), hands("screen.project"))

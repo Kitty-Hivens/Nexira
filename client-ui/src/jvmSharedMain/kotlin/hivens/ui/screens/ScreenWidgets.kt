@@ -35,7 +35,6 @@ import hivens.ui.widgets.Commands
 import hivens.ui.widgets.about.AboutSurface
 import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
-import hivens.ui.widgets.themepicker.ThemePickerSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -109,10 +108,6 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
         onOpenAbout              = { show(Show(AboutPage.Screen)) },
     )
 }
-
-@Widget(id = "screen.theme.picker", enter = "none", removable = false, slots = ["header", "grid", "preview"])
-@Composable
-fun ThemesScreenWidget(instance: WidgetInstance) = ThemePickerSurface(instance)
 
 @Widget(id = "screen.about", enter = "none", removable = false, slots = ["left", "right"])
 @Composable

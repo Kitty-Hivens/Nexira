@@ -25,7 +25,6 @@ class WidgetRegistryConsistencyTest {
         "screen.profile",
         "screen.wardrobe",
         "screen.settings",
-        "screen.theme.picker",
         "screen.about",
         "screen.background",
         "screen.pack",

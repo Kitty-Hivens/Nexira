@@ -1,4 +1,4 @@
-package hivens.ui.widgets.themepicker
+package hivens.theme.picker.page
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +15,14 @@ import androidx.compose.ui.unit.dp
 import hivens.ui.puppet.PuppetScreen
 import hivens.widget.api.SlotRenderer
 import hivens.widget.model.SlotId
+import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
+
+// The picker's screen as the pages draw it. Not removable, which keeps it out of the palette, and with no arrival of
+// its own, since the page that holds it arrives.
+@Widget(id = "screen.theme.picker", enter = "none", removable = false, slots = ["header", "grid", "preview"])
+@Composable
+fun ThemesScreenWidget(instance: WidgetInstance) = ThemePickerSurface(instance)
 
 // theme.picker surface composable. What the theme.picker config holds. A frame
 // of slots and nothing else: the header (the title and Apply) on top, and the grid and

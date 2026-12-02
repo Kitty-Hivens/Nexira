@@ -15,6 +15,7 @@
         "nexira.editor",
         "nexira.history",
         "nexira.launcher.screens",
+        "nexira.theme.picker.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",

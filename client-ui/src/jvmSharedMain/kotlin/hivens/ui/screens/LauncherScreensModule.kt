@@ -24,7 +24,6 @@ import hivens.projectbuild.page.api.ProjectBuildPageApi
 import hivens.project.page.api.ProjectPage
 import hivens.project.page.api.ProjectPageApi
 import hivens.settings.page.api.SettingsPageApi
-import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.ui.widgets.profile.ProfileSelection
@@ -51,8 +50,9 @@ import kotlinx.serialization.json.JsonElement
  * `screen.<id>`, which the launcher compiles in. Brought in whatever the document names, as what the built-in widgets
  * require is, since the rail and the home page lead to them.
  *
- * Until each page is a module of its own, this is the module that brings them, so it answers each page's API: it
- * declares the values the pages are opened with, and which packs a pack's page may still be about.
+ * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
+ * is not one yet: it declares the values the pages are opened with, and which packs a pack's page may still be about.
+ * The theme picker's page is a module of its own and answers its API, and this module still contributes its screen.
  */
 object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
@@ -66,7 +66,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to ProfilePageApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
         SettingsPageApi.ID to SettingsPageApi.VERSION,
-        ThemePickerPageApi.ID to ThemePickerPageApi.VERSION,
         AboutPageApi.ID to AboutPageApi.VERSION,
         BackgroundPageApi.ID to BackgroundPageApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
@@ -90,7 +89,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to packageOf(ProfilePageApi::class.java),
         WardrobePageApi.ID to packageOf(WardrobePageApi::class.java),
         SettingsPageApi.ID to packageOf(SettingsPageApi::class.java),
-        ThemePickerPageApi.ID to packageOf(ThemePickerPageApi::class.java),
         AboutPageApi.ID to packageOf(AboutPageApi::class.java),
         BackgroundPageApi.ID to packageOf(BackgroundPageApi::class.java),
         PackPageApi.ID to packageOf(PackPageApi::class.java),

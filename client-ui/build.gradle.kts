@@ -183,6 +183,8 @@ kotlin {
                 implementation(project(":wardrobe-page-api"))
                 implementation(project(":settings-page-api"))
                 implementation(project(":theme-picker-page-api"))
+                // The theme picker's page, the frame its screen is drawn in, which answers its page API.
+                implementation(project(":theme-picker-page"))
                 implementation(project(":about-page-api"))
                 implementation(project(":background-page-api"))
                 implementation(project(":pack-page-api"))
