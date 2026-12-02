@@ -522,15 +522,15 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
 
     /**
      * Snow in the layers it fell in, [d] pixels under the surface: fresh powder on top that glints, a thin crust, packed
-     * snow, a line of ice, older grainy snow, and wet snow thawing into [earth] beneath. The lines between the layers
-     * wander, as drifts settle unevenly.
+     * snow, a line of ice, older grainy snow, and wet snow thawing into the ground beneath ([underground]). The lines
+     * between the layers wander, as drifts settle unevenly.
      */
-    private fun strata(x: Int, y: Int, d: Int, lit: Float, face: Float, earth: Int): Int {
+    private fun strata(x: Int, y: Int, d: Int, lit: Float, face: Float): Int {
         fun wander(k: Int) = (sin(x * 0.23f + k * 1.9f) * 0.8f + sin(x * 0.071f + k * 2.7f) * 1.2f).roundToInt()
         val fresh = (2 + wander(0)).coerceAtLeast(1)
-        val packed = fresh + 1 + (4 + wander(1)).coerceAtLeast(2)
-        val old = packed + 1 + (5 + wander(2)).coerceAtLeast(2)
-        val thaw = old + (4 + wander(3)).coerceAtLeast(2)
+        val packed = fresh + 1 + (5 + wander(1)).coerceAtLeast(3)
+        val old = packed + 1 + (6 + wander(2)).coerceAtLeast(3)
+        val thaw = old + (5 + wander(3)).coerceAtLeast(3)
         var c = when {
             d < fresh -> snowy(FRESH)
             d == fresh -> snowy(CRUST)
@@ -539,7 +539,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             // The wet layer's top is ragged where meltwater soaked up into the old snow, and so is the earth's.
             d < thaw - 1 - (artHash(x, 7, 2) * 2.6f).toInt() -> snowy(OLD)
             d < thaw + (if (artHash(x, 8, 2) > 0.7f) 1 else 0) -> snowy(WET)
-            else -> earth
+            else -> underground(x, y, d - thaw)
         }
         if (d < thaw) {
             if (face > 0f) c = mix(c, rim, face * 0.22f * (0.4f + light.glow))
@@ -548,6 +548,56 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
         // Glints in the fresh snow: kept for the scene to flash one by one rather than painted in.
         if (d == 0 && artHash(x, y, 5) > 0.965f && (light.day > 0.2f || light.moon)) glints += Mark(x, y, depth)
+        return c
+    }
+
+    /**
+     * The hill under its cover, [s] pixels below where the cover ends: turf with roots in it, frosted in winter, then
+     * earth with pebbles and a streak of clay, then stone in blocks with ore in it, coal, iron, copper and now and then
+     * gold. Each layer's floor wanders, and all of it darkens the deeper it lies.
+     */
+    private fun underground(x: Int, y: Int, s: Int): Int {
+        fun wander(k: Int) = (sin(x * 0.19f + k * 2.3f) * 1.1f + sin(x * 0.053f + k * 1.7f) * 1.6f).roundToInt()
+        // In winter the ground under the snow is frozen into it first: soil and old snow in pockets, then frozen earth.
+        val frozen = if (winter) (4 + wander(7)).coerceAtLeast(2) else 0
+        val turf = frozen + (3 + wander(4)).coerceAtLeast(2)
+        val earthEnd = turf + (10 + wander(5) * 2).coerceAtLeast(5)
+        val clayAt = turf + (earthEnd - turf) / 2 + wander(6)
+        var c = when {
+            s < frozen -> if (artHash(x, y, 80) < 0.55f - s * 0.1f) snowy(OLD) else snowy(rgb(132, 118, 112))
+            s < turf -> when {
+                winter && artHash(x, y, 81) > 0.88f -> snowy(ICE)
+                artHash(x, y, 82) > 0.9f -> shaded(rgb(118, 86, 58))
+                else -> shaded(rgb(66, 48, 40))
+            }
+            s < earthEnd -> when {
+                s == clayAt && artHash(x / 3, 0, 83) > 0.3f -> shaded(rgb(150, 108, 74))
+                artHash(x / 2, y / 2, 84) > 0.93f -> shaded(rgb(146, 140, 144))
+                else -> shaded(rgb(108, 80, 60))
+            }
+            else -> stone(x, y)
+        }
+        // Frozen ground is greyer and colder than summer's.
+        if (winter && s >= frozen) c = mix(c, snowy(rgb(120, 126, 150)), 0.3f)
+        c = mix(c, shaded(rgb(20, 16, 24)), (s / 45f).coerceIn(0f, 0.55f))
+        return posterise(c, x, y, 8)
+    }
+
+    /** Stone in blocks a shade lighter or darker each, a joint here and there, and ore in small clusters. */
+    private fun stone(x: Int, y: Int): Int {
+        val block = artHash(x / 4, y / 3, 85) - 0.5f
+        var c = if (block > 0f) mix(shaded(rgb(122, 120, 128)), shaded(rgb(150, 148, 156)), block) else mix(shaded(rgb(122, 120, 128)), shaded(rgb(92, 90, 100)), -block)
+        val joint = (y % 3 == 0 && artHash(x / 4, y / 3, 86) > 0.55f) || (x % 4 == 0 && artHash(x / 4, y / 3, 87) > 0.65f)
+        if (joint) c = shaded(rgb(84, 82, 92))
+        if (artHash(x / 3, y / 3, 88) > 0.94f && artHash(x, y, 89) > 0.35f) {
+            val kind = artHash(x / 3, y / 3, 90)
+            c = when {
+                kind < 0.45f -> shaded(rgb(36, 34, 40))
+                kind < 0.75f -> shaded(rgb(196, 148, 118))
+                kind < 0.93f -> shaded(rgb(204, 116, 72))
+                else -> shaded(rgb(240, 200, 84))
+            }
+        }
         return c
     }
 
@@ -592,15 +642,11 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
     }
 
+    /** The middle hills: in winter snow in its layers over the frozen ground, the rest of the year a grassy slope. */
     private fun middle(x: Int, y: Int, top: Int, tops: IntArray): Int {
         val lit = near(x, top, width * 0.34f) * max(light.glow, 0.3f)
+        if (winter) return strata(x, y, y - top, lit, facing(tops, x))
         val block = ((x / 3) * 31 + (y / 3) * 17 + seed) % 5 - 2
-        if (winter) {
-            // Under the layers the hill is frozen and snowed through, so it darkens with the light as the snow does.
-            var body = mix(snowy(rgb(160, 174, 202)), snowy(rgb(118, 132, 164)), ((y - top) / 40f).coerceIn(0f, 0.8f))
-            body = rgb(r(body) + block * 2, g(body) + block * 2, b(body) + block * 2)
-            return strata(x, y, y - top, lit, facing(tops, x), posterise(body, x, y, 8))
-        }
         val base = tone(rgb(30, 20, 46), rgb(52, 84, 62), rgb(14, 14, 30))
         var c = rgb(r(base) + block, g(base) + block, b(base) + block)
         c = mix(c, tone(rgb(16, 11, 28), rgb(36, 60, 50), rgb(8, 8, 18)), ((y - top) / 40f).coerceIn(0f, 0.7f))
@@ -609,15 +655,13 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         return posterise(c, x, y, 8)
     }
 
+    /** The near hills: in winter snow in its layers over the frozen ground, the rest of the year turf over dark earth. */
     private fun foreground(x: Int, y: Int, top: Int, tops: IntArray): Int {
-        val block = ((x / 4) * 13 + (y / 4) * 29) % 3 - 1
         if (winter) {
-            val earth = shaded(rgb(86, 78, 82))
-            val pebble = if (artHash(x / 2, y / 2, 9) > 0.86f) 14 else 0
-            val ground = rgb(r(earth) + block * 4 + pebble, g(earth) + block * 4 + pebble, b(earth) + block * 4 + pebble)
             val lit = near(x, top, width * 0.34f) * max(light.glow, 0.3f)
-            return strata(x, y, y - top, lit, facing(tops, x), ground)
+            return strata(x, y, y - top, lit, facing(tops, x))
         }
+        val block = ((x / 4) * 13 + (y / 4) * 29) % 3 - 1
         val earth = tone(rgb(11, 9, 20), rgb(30, 50, 34), rgb(6, 6, 14))
         return when (y - top) {
             0 -> tone(rgb(36, 46, 44), rgb(78, 122, 62), rgb(20, 26, 30))
