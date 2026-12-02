@@ -29,9 +29,11 @@ import androidx.compose.ui.window.rememberWindowState
 import hivens.background.api.BackgroundFrame
 import hivens.background.api.LedgeBoard
 import hivens.sky.BookSection
+import hivens.sky.DialogueChoice
 import hivens.sky.PackEntry
 import hivens.sky.PackPlate
 import hivens.sky.PixelBook
+import hivens.sky.PixelDialogue
 import hivens.sky.SkyNavigation
 import hivens.sky.SkyPlace
 import hivens.sky.Wordmark
@@ -55,6 +57,14 @@ fun main(args: Array<String>) {
         }
     }
 }
+
+/** The note to SmartyCraft's players on the first start, in the owner's words. */
+private val START_NOTE = listOf(
+    "Приветики! Раз ты у нас знаешь проект (но если вдруг нет, нажми там кнопочку), то вкратце расскажу, что да как!",
+    "Это, так скажем, лаунчер от сообщества. Он неофициальный, но там по основе из-за тёрок с владельцем проекта. Учётная запись та же, а по безопасности можешь спросить свою иишку например. У нас нет особо продвинутых игроков, которые смогут независимо подтвердить безопасность. Ах, так вот, о самой игре!",
+    "Сборки можно скачать отдельно, обновляются они по другому. Поэтому если тебе привычно постоянно последней версией, не забудь поставить галочку! Если же есть какие-то проблемы, или предпочтения в игре, ты можешь пожаловаться на форум, в Issue лаунчера, или напрямую на репозитории smrt.hivens.dev!",
+    "А теперь, раз ты у нас впервые используешь лаунчер, я бы тебе посоветовал пройти обучение. Оно не душное, правда правда! Без него можно легко запутаться, и будет довольно неприятненько..",
+)
 
 private class Pack(val name: String, val line: String, val game: String, val tint: Color)
 
@@ -120,10 +130,21 @@ internal fun Bench(clock: () -> LocalDateTime, still: Boolean = false, openAtSta
             },
     ) {
         VillageSource.Draw(frame, Modifier.fillMaxSize())
-        SkyNavigation(PLACES, onOpen = { opened = it }, ledges = board, still = still, clock = clock)
         val margin = with(LocalDensity.current) { (size.height / 40).toDp() }
-        Wordmark(size.height, Modifier.align(Alignment.TopStart).padding(margin))
-        PackPlate("Demo Pack", "1.21.1 NeoForge", onPlay = { opened = "играть" }, heightPx = size.height, modifier = Modifier.align(Alignment.BottomEnd).padding(margin), ledges = board)
+        if (opened == "start") {
+            // The first start: the scene alone, the name in the top right corner, and someone talking at the bottom.
+            Wordmark(size.height, Modifier.align(Alignment.TopEnd).padding(margin))
+            PixelDialogue(
+                START_NOTE,
+                listOf(DialogueChoice("Пройти обучение") { opened = "обучение" }, DialogueChoice("Потом") { opened = "ничего" }),
+                heightPx = size.height,
+                ledges = board,
+            )
+        } else {
+            SkyNavigation(PLACES, onOpen = { opened = it }, ledges = board, still = still, clock = clock)
+            Wordmark(size.height, Modifier.align(Alignment.TopStart).padding(margin))
+            PackPlate("Demo Pack", "1.21.1 NeoForge", onPlay = { opened = "играть" }, heightPx = size.height, modifier = Modifier.align(Alignment.BottomEnd).padding(margin), ledges = board)
+        }
         BasicText("открыто: $opened", style = TextStyle(color = Color(0x99FFFFFF), fontSize = 12.sp), modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         if (opened == "catalogue" || opened == "packs") {
             // The scene dims behind the book, as a room does behind a lamp.
