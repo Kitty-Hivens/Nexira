@@ -26,8 +26,10 @@ object SoundApi {
      *
      * A module build stamps its manifest from the `nexira.lookSoundApi` Gradle property, which a test holds equal to
      * this.
+     *
+     * 1.1: [SoundRole.Step], a value moved one step of many.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }
 
 /**

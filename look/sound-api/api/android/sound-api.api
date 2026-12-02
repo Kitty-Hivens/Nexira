@@ -70,6 +70,7 @@ public final class hivens/look/sound/api/SoundRole : java/lang/Enum {
 	public static final field Open Lhivens/look/sound/api/SoundRole;
 	public static final field Press Lhivens/look/sound/api/SoundRole;
 	public static final field Refused Lhivens/look/sound/api/SoundRole;
+	public static final field Step Lhivens/look/sound/api/SoundRole;
 	public static final field Turn Lhivens/look/sound/api/SoundRole;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lhivens/look/sound/api/SoundRole;

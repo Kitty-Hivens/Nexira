@@ -23,6 +23,9 @@ enum class SoundRole {
     /** A letter of text appeared, one of many typed out in a row. */
     Letter,
 
+    /** A value moved one step, one of many in a row: a slider dragged, a number held down to count. */
+    Step,
+
     /** What was asked cannot be done now. */
     Refused,
 

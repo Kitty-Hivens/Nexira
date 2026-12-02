@@ -52,7 +52,7 @@ internal object PixelSoundProvider : LookProvider<SoundAnswers> {
 
 /**
  * The sounds of an old game console for every role: a short tick for a hover, a falling blip for a press, two notes
- * up for an opening and down for a closing, a breath of noise for a page, a tiny voice blip for a letter, a low buzz
+ * up for an opening and down for a closing, a breath of noise for a page, a tiny voice blip for a letter or a step, a low buzz
  * for a refusal and three notes for a notice. Made the first time they are asked for, in a few milliseconds.
  */
 object PixelSounds {
@@ -60,6 +60,10 @@ object PixelSounds {
     val answers: SoundAnswers by lazy {
         val cues = SoundRole.entries.associateWith(::make)
         SoundAnswers.build { cue = cues::get }
+    }
+
+    private val blip by lazy {
+        clip(0.028f, level = 0.5f, softenHz = 5_000f) { t -> square(440.0 * t) * pluck(t, attack = 0.001f, decay = 0.012f) }
     }
 
     private fun make(role: SoundRole): SoundCue = when (role) {
@@ -96,11 +100,8 @@ object PixelSounds {
                 pitchSpread = 0.08f,
             )
         }
-        SoundRole.Letter -> SoundCue(
-            clip(0.028f, level = 0.5f, softenHz = 5_000f) { t -> square(440.0 * t) * pluck(t, attack = 0.001f, decay = 0.012f) },
-            gain = 0.2f,
-            pitchSpread = 0.08f,
-        )
+        // A letter and a step are the same small voice: a run of them chatters, each a little higher or lower.
+        SoundRole.Letter, SoundRole.Step -> SoundCue(blip, gain = 0.2f, pitchSpread = 0.08f)
         SoundRole.Refused -> SoundCue(
             clip(0.15f, level = 0.6f, softenHz = 3_000f) { t ->
                 val on = t < 0.055f || t in 0.085f..0.14f
