@@ -1,18 +1,23 @@
 package hivens.ui.navigation
 
+import hivens.about.page.api.AboutPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CataloguePackRef
 import hivens.catalogue.api.ProjectKind
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.history.api.History
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
 import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.ScreenContribution
 import hivens.pages.api.ScreenId
 import hivens.pages.api.Show
-import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.project.page.api.ProjectPage
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.settings.page.api.SettingsPage
 import hivens.ui.chrome.staticCrumbLabel
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.screens.LauncherScreensModule
@@ -59,12 +64,12 @@ class LauncherConfigsTest {
 
     @Test
     fun `a screen nothing has to be looked up for names its crumb`() {
-        val named = LauncherScreens.all - setOf(LauncherScreens.Pack, LauncherScreens.CataloguePack, LauncherScreens.Project, LauncherScreens.Build)
+        val named = LauncherScreens.all - setOf(PackPage.Screen, CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
         val labels = named.associateWith { assertNotNull(staticCrumbLabel(HistoryEntry(it), strings), it.value) }
         labels.forEach { (config, label) -> assertNotEquals("", label, config.value) }
         assertEquals(labels.size, labels.values.toSet().size, "two places are called the same: $labels")
-        assertEquals("1.2", staticCrumbLabel(LauncherScreens.build(ProjectTarget.Catalogue("sodium"), "v1", "1.2").entry(), strings))
-        assertNull(staticCrumbLabel(LauncherScreens.pack("a").entry(), strings))
+        assertEquals("1.2", staticCrumbLabel(ProjectBuildPage.show(ProjectTarget.Catalogue("sodium"), "v1", "1.2").entry(), strings))
+        assertNull(staticCrumbLabel(PackPage.show("a").entry(), strings))
         assertNull(staticCrumbLabel(HistoryEntry(ScreenId("made")), strings))
     }
 
@@ -82,7 +87,7 @@ class LauncherConfigsTest {
 
     @Test
     fun `a screen the trail names is called the same by the launcher's screens module`() {
-        val named = LauncherScreens.all - setOf(LauncherScreens.Pack, LauncherScreens.CataloguePack, LauncherScreens.Project, LauncherScreens.Build)
+        val named = LauncherScreens.all - setOf(PackPage.Screen, CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
             val words = LauncherScreensModule.strings.tables.getValue(tag)
             val trail = NexiraStrings.shipped(tag)
@@ -94,42 +99,42 @@ class LauncherConfigsTest {
 
     @Test
     fun `the catalogue from inside a pack is a page of its own, called otherwise`() {
-        val into = LauncherScreens.browseInto("a").entry()
-        assertNotEquals(HistoryEntry(LauncherScreens.Browse).page, into.page)
-        assertNotEquals(staticCrumbLabel(HistoryEntry(LauncherScreens.Browse), strings), staticCrumbLabel(into, strings))
+        val into = BrowsePage.into("a").entry()
+        assertNotEquals(HistoryEntry(BrowsePage.Screen).page, into.page)
+        assertNotEquals(staticCrumbLabel(HistoryEntry(BrowsePage.Screen), strings), staticCrumbLabel(into, strings))
         assertEquals("a", BrowsePage.Into.read(into.values))
     }
 
     @Test
     fun `what a page is opened with reads back`() {
-        assertEquals("a", PackPage.Pack.read(LauncherScreens.pack("a").values))
-        assertEquals("a", PackPage.Pack.read(LauncherScreens.packVersions("a").values))
-        assertEquals(CataloguePackRef("modrinth", "p"), CataloguePackPage.Pack.read(LauncherScreens.cataloguePack("modrinth", "p").values))
+        assertEquals("a", PackPage.Pack.read(PackPage.show("a").values))
+        assertEquals("a", PackPage.Pack.read(PackVersionsPage.show("a").values))
+        assertEquals(CataloguePackRef("modrinth", "p"), CataloguePackPage.Pack.read(CataloguePackPage.show("modrinth", "p").values))
         val targets = listOf(
             ProjectTarget.Catalogue("sodium"),
             ProjectTarget.Catalogue("sodium", intoInstanceId = "a"),
             ProjectTarget.Installed("a", ProjectKind.Mod, "sodium.jar"),
         )
         targets.forEach { target ->
-            assertEquals<ProjectTarget?>(target, ProjectPage.Project.read(LauncherScreens.project(target).values))
-            val build = LauncherScreens.build(target, "v1", "1.2").values
+            assertEquals<ProjectTarget?>(target, ProjectPage.Project.read(ProjectPage.show(target).values))
+            val build = ProjectBuildPage.show(target, "v1", "1.2").values
             assertEquals<ProjectTarget?>(target, ProjectPage.Project.read(build))
             assertEquals("v1", ProjectBuildPage.Build.read(build)?.versionId)
         }
-        assertEquals(targets.size, targets.map { LauncherScreens.project(it).entry().page }.toSet().size, "each target is a page of its own")
+        assertEquals(targets.size, targets.map { ProjectPage.show(it).entry().page }.toSet().size, "each target is a page of its own")
     }
 
     @Test
     fun `a section stands over the screen the composition starts on`() {
-        val history = History(LauncherScreens.Home).show(LauncherScreens.pack("a")).show(LauncherScreens.section(LauncherScreens.Settings, LauncherScreens.Home))
-        assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Settings), history.entries.map { it.screen })
-        val library = History(LauncherScreens.Library).show(LauncherScreens.section(LauncherScreens.Settings, LauncherScreens.Library))
-        assertEquals(listOf(LauncherScreens.Library, LauncherScreens.About), library.show(LauncherScreens.section(LauncherScreens.About, LauncherScreens.Library)).entries.map { it.screen }, "sections do not pile up")
+        val history = History(HomePage.Screen).show(PackPage.show("a")).show(LauncherScreens.section(SettingsPage.Screen, HomePage.Screen))
+        assertEquals(listOf(HomePage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
+        val library = History(LibraryPage.Screen).show(LauncherScreens.section(SettingsPage.Screen, LibraryPage.Screen))
+        assertEquals(listOf(LibraryPage.Screen, AboutPage.Screen), library.show(LauncherScreens.section(AboutPage.Screen, LibraryPage.Screen)).entries.map { it.screen }, "sections do not pile up")
     }
 
     @Test
     fun `a section where nothing says where the composition starts goes on top`() {
-        val history = History(LauncherScreens.Home).show(LauncherScreens.section(LauncherScreens.Settings, start = null))
-        assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Settings), history.entries.map { it.screen })
+        val history = History(HomePage.Screen).show(LauncherScreens.section(SettingsPage.Screen, start = null))
+        assertEquals(listOf(HomePage.Screen, SettingsPage.Screen), history.entries.map { it.screen })
     }
 }

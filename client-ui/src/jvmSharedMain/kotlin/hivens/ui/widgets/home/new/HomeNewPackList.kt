@@ -1,7 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,23 +36,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
+import hivens.browse.page.api.BrowsePage
 import hivens.core.launch.LaunchControlMode
+import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
 import hivens.ui.components.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxMetaChipTone
+import hivens.ui.nx.NxText
 import hivens.ui.nx.NxVerticalScrollbar
+import hivens.ui.nx.Picture
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
-import hivens.ui.nx.Picture
 import hivens.ui.press.clickable
 import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel
 import hivens.ui.screens.library.rememberPackArt
 import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxType
 import hivens.ui.theme.decorativePair
 import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberProps
@@ -63,11 +66,9 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.PropLabel
 import hivens.widget.model.PropRange
-import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.pages.api.PagesKeys
 
 @Serializable
 data class PackListProps(
@@ -112,7 +113,7 @@ fun HomeNewPackList(instance: WidgetInstance) {
 
     // An empty library is where somebody starts, and this is the widget that says how.
     if (all.isEmpty()) {
-        EmptyPacksCta(onBrowse = { show(Show(LauncherScreens.Browse)) })
+        EmptyPacksCta(onBrowse = { show(Show(BrowsePage.Screen)) })
         return
     }
 
@@ -209,7 +210,7 @@ private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionS
             .clip(RoundedCornerShape(8.dp))
             .background(NxInk.main.copy(alpha = if (hovered) HOVER_ALPHA else 0f))
             .hoverable(interaction)
-            .clickable(interactionSource = interaction, indication = null) { show(LauncherScreens.pack(pack.id)) }
+            .clickable(interactionSource = interaction, indication = null) { show(PackPage.show(pack.id)) }
             .padding(horizontal = 8.dp),
         verticalAlignment     = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),

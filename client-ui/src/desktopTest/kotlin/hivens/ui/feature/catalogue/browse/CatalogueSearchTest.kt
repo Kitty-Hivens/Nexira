@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.BrowseState
 import hivens.catalogue.api.CatalogueTags
 import hivens.catalogue.api.CategoryTag
@@ -12,19 +13,20 @@ import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.SourceView
 import hivens.catalogue.api.TagSearch
-import hivens.ui.feature.catalogue.project.Environment
-import hivens.ui.navigation.LauncherScreens
+import hivens.library.page.api.LibraryPage
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.Show
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
+import hivens.project.page.api.ProjectPage
+import hivens.ui.feature.catalogue.project.Environment
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 
 /**
  * What a tag on a project page asks the catalogue, and what the search it opens
@@ -143,7 +145,7 @@ class CatalogueSearchTest {
         assertTrue(c.view.value.unlocked.isEmpty())
     }
 
-    private val onProject = LauncherScreens.project(ProjectTarget.Catalogue("sodium")).let { HistoryEntry(it.screen, it.values) }
+    private val onProject = ProjectPage.show(ProjectTarget.Catalogue("sodium")).let { HistoryEntry(it.screen, it.values) }
 
     /** The lists can take seconds, and the search waits on the shell's scope, not the page's. */
     @Test
@@ -154,7 +156,7 @@ class CatalogueSearchTest {
 
         searchFromTag(
             "mod", ProjectTag.Category("optimization"), packId = null,
-            known = { entry = HistoryEntry(LauncherScreens.Library); tags },
+            known = { entry = HistoryEntry(LibraryPage.Screen); tags },
             current = { entry },
             show = { opened += it },
             search = { asked += it },
@@ -177,7 +179,7 @@ class CatalogueSearchTest {
             search = { asked += it },
         )
 
-        assertEquals(listOf(Show(LauncherScreens.Browse)), opened)
+        assertEquals(listOf(Show(BrowsePage.Screen)), opened)
         assertEquals(listOf(TagSearch("mod", setOf(SearchFilter(FilterField.Category, "optimization")), null)), asked)
     }
 }

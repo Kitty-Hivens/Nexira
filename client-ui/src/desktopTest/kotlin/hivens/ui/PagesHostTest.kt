@@ -18,7 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.history.api.History
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
 import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.PagesHostWidget
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.PageKeys
@@ -28,7 +31,6 @@ import hivens.pages.api.ScreenId
 import hivens.pages.api.ScreenView
 import hivens.pages.api.Show
 import hivens.pages.api.read
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.widgets.ChildLevel
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetRegistry
@@ -114,10 +116,10 @@ class PagesHostTest {
         PagesHost.KIND,
         "host",
         children = mapOf(
-            SlotId(LauncherScreens.Home.value) to leaf("on-home"),
-            SlotId(LauncherScreens.Library.value) to SlotContent(listOf(WidgetInstance(leaf, "on-library"), WidgetInstance(tracked, "library-saving"))),
-            SlotId(LauncherScreens.Pack.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
-            SlotId(LauncherScreens.PackVersions.value) to leaf("on-versions"),
+            SlotId(HomePage.Screen.value) to leaf("on-home"),
+            SlotId(LibraryPage.Screen.value) to SlotContent(listOf(WidgetInstance(leaf, "on-library"), WidgetInstance(tracked, "library-saving"))),
+            SlotId(PackPage.Screen.value) to SlotContent(listOf(WidgetInstance(reader, "pack-reader"), WidgetInstance(saving, "pack-saving"))),
+            SlotId(PackVersionsPage.Screen.value) to leaf("on-versions"),
         ),
     )
 
@@ -139,7 +141,7 @@ class PagesHostTest {
                                             children = mapOf(
                                                 body to SlotContent(listOf(host)),
                                                 side to SlotContent(listOf(WidgetInstance(leaf, "block"), WidgetInstance(tracked, "frame-saving"))),
-                                                bottom to leaf("only-on-library", shownOn = listOf(LauncherScreens.Library.value)),
+                                                bottom to leaf("only-on-library", shownOn = listOf(LibraryPage.Screen.value)),
                                             ),
                                         ),
                                     ),
@@ -152,7 +154,7 @@ class PagesHostTest {
         ),
     )
 
-    private val screens = listOf(LauncherScreens.Home, LauncherScreens.Library, LauncherScreens.Pack, LauncherScreens.PackVersions)
+    private val screens = listOf(HomePage.Screen, LibraryPage.Screen, PackPage.Screen, PackVersionsPage.Screen)
         .map { ScreenView(it, it.value, owner = "test") } +
         ScreenView(brought, "brought", owner = "test", kind = leaf)
 
@@ -247,7 +249,7 @@ class PagesHostTest {
      * [kept] answers the pages the history can bring back, and where it is null nothing does.
      */
     private fun visit(
-        start: History = History(LauncherScreens.Home),
+        start: History = History(HomePage.Screen),
         vararg moves: History.() -> History,
         kept: ((History) -> Set<String>)? = null,
     ): List<String> {
@@ -294,13 +296,13 @@ class PagesHostTest {
         return errors.map { it.toString() }
     }
 
-    private fun visit(vararg moves: History.() -> History): List<String> = visit(History(LauncherScreens.Home), *moves)
+    private fun visit(vararg moves: History.() -> History): List<String> = visit(History(HomePage.Screen), *moves)
 
     // The frame
 
     @Test
     fun `a widget of the frame is one node whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LauncherScreens.Library)) }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { back() }))
         assertEquals(1, made["block"], "made once: $made")
     }
 
@@ -312,17 +314,17 @@ class PagesHostTest {
 
     @Test
     fun `a widget of the frame shown on one screen is drawn there only`() {
-        visit({ show(Show(LauncherScreens.Library)) }, { back() }, { show(LauncherScreens.pack("a")) })
+        visit({ show(Show(LibraryPage.Screen)) }, { back() }, { show(PackPage.show("a")) })
         assertEquals(1, made["only-on-library"], "made on the library and nowhere else: $made")
-        assertEquals(listOf(LauncherScreens.Home, LauncherScreens.Library, LauncherScreens.Home, LauncherScreens.Pack), settled.map { it.first })
+        assertEquals(listOf(HomePage.Screen, LibraryPage.Screen, HomePage.Screen, PackPage.Screen), settled.map { it.first })
         settled.forEach { (screen, drawn) ->
-            assertEquals(screen == LauncherScreens.Library, "only-on-library" in drawn, "on ${screen.value}: $drawn")
+            assertEquals(screen == LibraryPage.Screen, "only-on-library" in drawn, "on ${screen.value}: $drawn")
         }
     }
 
     @Test
     fun `a widget of the frame keeps its saved state whatever screen shows`() {
-        assertEquals(emptyList(), visit({ show(Show(LauncherScreens.Library)) }, { show(LauncherScreens.pack("a")) }, { back() }, { back() }))
+        assertEquals(emptyList(), visit({ show(Show(LibraryPage.Screen)) }, { show(PackPage.show("a")) }, { back() }, { back() }))
         assertEquals(1, states["frame-saving"]?.distinct()?.size, "${states["frame-saving"]}")
     }
 
@@ -330,7 +332,7 @@ class PagesHostTest {
 
     @Test
     fun `a screen's content is made for its page, and on its page's level`() {
-        visit({ show(Show(LauncherScreens.Library)) })
+        visit({ show(Show(LibraryPage.Screen)) })
         assertEquals(1, made["on-home"], "$made")
         assertEquals(1, made["on-library"], "$made")
         assertEquals<Set<Boolean>?>(setOf(true), onPage["on-library"], "a screen's content is on its page")
@@ -339,7 +341,7 @@ class PagesHostTest {
 
     @Test
     fun `a page's saved state outlives a visit elsewhere while the history can bring it back`() {
-        val errors = visit(History(LauncherScreens.Home).show(Show(LauncherScreens.Library)), { show(Show(LauncherScreens.Home)) }, { back() }, kept = ::reachable)
+        val errors = visit(History(HomePage.Screen).show(Show(LibraryPage.Screen)), { show(Show(HomePage.Screen)) }, { back() }, kept = ::reachable)
         assertEquals(emptyList(), errors)
         assertEquals(2, made["on-library"], "the page left the composition and came back: $made")
         assertEquals(1, states["library-saving"]?.distinct()?.size, "${states["library-saving"]}")
@@ -348,10 +350,10 @@ class PagesHostTest {
     @Test
     fun `a page the history can no longer bring back starts over`() {
         val errors = visit(
-            History(LauncherScreens.Home).show(Show(LauncherScreens.Library)),
+            History(HomePage.Screen).show(Show(LibraryPage.Screen)),
             { back() },
-            { show(LauncherScreens.pack("a")) },
-            { show(Show(LauncherScreens.Library)) },
+            { show(PackPage.show("a")) },
+            { show(Show(LibraryPage.Screen)) },
             kept = ::reachable,
         )
         assertEquals(emptyList(), errors)
@@ -373,7 +375,7 @@ class PagesHostTest {
     // What the pages module and the history make of a page that rewrote its values: the entry shown carries them.
     private fun History.rewrite(values: Map<String, JsonElement?>) = adopt(current.rewritten(values))
 
-    private val pack = History(LauncherScreens.Home).show(LauncherScreens.pack("a"))
+    private val pack = History(HomePage.Screen).show(PackPage.show("a"))
     private val noted = pack.rewrite(mapOf(PackPage.Settings.of("Version")))
 
     // A pack page with its settings noted, and a history that comes to stand on the same page without the note: two
@@ -381,7 +383,7 @@ class PagesHostTest {
     // state, and the window went down.
     @Test
     fun `two entries of one page in a row do not take the window down`() {
-        val errors = visit(noted, { rewrite(mapOf(PackPage.Settings.id to null)) }, { show(LauncherScreens.packVersions("a")) })
+        val errors = visit(noted, { rewrite(mapOf(PackPage.Settings.id to null)) }, { show(PackVersionsPage.show("a")) })
         assertEquals(emptyList(), errors)
         assertEquals(1, made["on-versions"], "$made")
     }
@@ -400,7 +402,7 @@ class PagesHostTest {
     fun `a page come back to reads what it noted as it left, from the first pass`() {
         val errors = visit(
             pack,
-            { rewrite(mapOf(PackPage.Settings.of("Version"))).show(LauncherScreens.packVersions("a")) },
+            { rewrite(mapOf(PackPage.Settings.of("Version"))).show(PackVersionsPage.show("a")) },
             { back() },
         )
         assertEquals(emptyList<String>(), errors)

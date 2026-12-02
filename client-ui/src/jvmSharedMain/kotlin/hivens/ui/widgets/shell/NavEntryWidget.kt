@@ -17,12 +17,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
+import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
+import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.console.api.ConsoleKeys
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
+import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.ScreenId
+import hivens.profile.page.api.ProfilePage
+import hivens.project.page.api.ProjectPage
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.settings.page.api.SettingsPage
+import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.ui.components.rememberSignOutRequest
 import hivens.ui.customization.NavSelectionStyle
 import hivens.ui.icons.IconKey
@@ -39,6 +51,7 @@ import hivens.ui.theme.Status
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
 import hivens.ui.widgets.toWidgetColorOrNull
+import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -65,10 +78,10 @@ data class NavEntryProps(
 )
 
 private val LIBRARY_CONFIGS = setOf(
-    LauncherScreens.Library, LauncherScreens.Pack, LauncherScreens.PackVersions, LauncherScreens.Project, LauncherScreens.Build,
+    LibraryPage.Screen, PackPage.Screen, PackVersionsPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
 )
 
-private val SETTINGS_CONFIGS = setOf(LauncherScreens.Settings, LauncherScreens.Themes, LauncherScreens.Background)
+private val SETTINGS_CONFIGS = setOf(SettingsPage.Screen, ThemePickerPage.Screen, BackgroundPage.Screen)
 
 // The session is not a need of every entry: the sign-out entry draws nothing where no
 // accounts module is brought in, and the rest navigate all the same.
@@ -91,8 +104,8 @@ fun NavEntry(instance: WidgetInstance) {
         NavTarget.Home -> NavSlot(
             icon         = NxIcon.Home,
             outlineSwap  = true,
-            active       = config == LauncherScreens.Home,
-            onClick      = { section(LauncherScreens.Home) },
+            active       = config == HomePage.Screen,
+            onClick      = { section(HomePage.Screen) },
         )
         NavTarget.Library -> NavSlot(
             icon         = NxIcon.Star,
@@ -101,39 +114,39 @@ fun NavEntry(instance: WidgetInstance) {
             // from a pack's content tab, so the rail went dark the moment a reader
             // followed a mod out of the pack they were standing in.
             active       = config in LIBRARY_CONFIGS,
-            onClick      = { section(LauncherScreens.Library) },
+            onClick      = { section(LibraryPage.Screen) },
         )
         NavTarget.Browse -> NavSlot(
             icon         = NxIcon.Search,
             outlineSwap  = true,
             // Not from inside a pack: that browse is the pack's, and the catalogue's own is another page.
-            active       = config == LauncherScreens.CataloguePack ||
-                (config == LauncherScreens.Browse && BrowsePage.INTO_ID !in entry.opened),
-            onClick      = { section(LauncherScreens.Browse) },
+            active       = config == CataloguePackPage.Screen ||
+                (config == BrowsePage.Screen && BrowsePage.INTO_ID !in entry.opened),
+            onClick      = { section(BrowsePage.Screen) },
         )
         NavTarget.Profile -> NavSlot(
             icon         = NxIcon.Person,
             outlineSwap  = true,
-            active       = config == LauncherScreens.Profile,
-            onClick      = { section(LauncherScreens.Profile) },
+            active       = config == ProfilePage.Screen,
+            onClick      = { section(ProfilePage.Screen) },
         )
         NavTarget.Wardrobe -> NavSlot(
             icon         = NxIcon.Palette,
             outlineSwap  = true,
-            active       = config == LauncherScreens.Wardrobe,
-            onClick      = { section(LauncherScreens.Wardrobe) },
+            active       = config == WardrobePage.Screen,
+            onClick      = { section(WardrobePage.Screen) },
         )
         NavTarget.Settings -> NavSlot(
             icon         = NxIcon.Settings,
             outlineSwap  = true,
             active       = config in SETTINGS_CONFIGS,
-            onClick      = { section(LauncherScreens.Settings) },
+            onClick      = { section(SettingsPage.Screen) },
         )
         NavTarget.About -> NavSlot(
             icon         = NxIcon.Info,
             outlineSwap  = true,
-            active       = config == LauncherScreens.About,
-            onClick      = { section(LauncherScreens.About) },
+            active       = config == AboutPage.Screen,
+            onClick      = { section(AboutPage.Screen) },
         )
         NavTarget.Console -> {
             val visible = rememberScopedSource(ConsoleKeys.Visible).valueOrNull() ?: return

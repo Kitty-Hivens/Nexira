@@ -1,8 +1,5 @@
 package hivens.ui.feature.catalogue.browse
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -22,20 +19,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -61,39 +58,44 @@ import hivens.catalogue.api.SearchResults
 import hivens.catalogue.api.SourceIcon
 import hivens.catalogue.api.SourceView
 import hivens.catalogue.api.catalogueTypeOf
+import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.i18n.api.Strings
+import hivens.pack.page.api.PackPage
+import hivens.pages.api.PagesKeys
+import hivens.project.page.api.ProjectPage
 import hivens.ui.components.LoaderGlyph
 import hivens.ui.components.hasLoaderGlyph
+import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxChoiceItem
 import hivens.ui.nx.NxChoiceMenu
 import hivens.ui.nx.NxIconButton
 import hivens.ui.nx.NxMenuAlign
+import hivens.ui.nx.NxText
 import hivens.ui.nx.NxTooltip
+import hivens.ui.nx.RailBlock
+import hivens.ui.nx.RailGroup
+import hivens.ui.nx.RailLabel
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetField
-import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
 import hivens.ui.theme.Status
-import hivens.ui.nx.RailBlock
-import hivens.ui.nx.RailGroup
-import hivens.ui.nx.RailLabel
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
-import hivens.pages.api.PagesKeys
 
 /**
  * Browse's widgets: the pack being installed into, the search box, the chosen
@@ -214,9 +216,9 @@ fun BrowseResultsWidget(instance: WidgetInstance) {
     // A result leaves Browse for its page: a catalogue pack's, or a project's, which
     // carries the target pack so the page can install into it.
     val openPack: (CatalogueCard) -> Unit = remember(show) {
-        { pack -> show(LauncherScreens.cataloguePack(pack.origin, pack.id)) }
+        { pack -> show(CataloguePackPage.show(pack.origin, pack.id)) }
     }
-    val openProject: (ProjectTarget) -> Unit = remember(show) { { show(LauncherScreens.project(it)) } }
+    val openProject: (ProjectTarget) -> Unit = remember(show) { { show(ProjectPage.show(it)) } }
     val fade = Motion.fade
     // Each kind is its own list, so a change of kind crossfades one list into the
     // next instead of swapping the cards under the reader's eye. The list fading out
@@ -267,7 +269,7 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     NxTooltip(text = s.text("browseBackToPack")) {
-                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = { show?.invoke(LauncherScreens.pack(t.packId)) })
+                        NxIconButton(icon = NxIcon.ArrowBack, contentDescription = s.text("browseBackToPack"), onClick = { show?.invoke(PackPage.show(t.packId)) })
                     }
                     PackMark(t.packId, t.name, 48.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

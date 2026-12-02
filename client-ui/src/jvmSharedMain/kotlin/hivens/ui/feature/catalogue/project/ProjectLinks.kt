@@ -1,16 +1,17 @@
 package hivens.ui.feature.catalogue.project
 
-import hivens.widget.api.rememberScopedCommand
-import hivens.pages.api.PagesKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import hivens.catalogue.api.ProjectTarget
+import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.launcher.sources.EngineSources
-import hivens.ui.navigation.LauncherScreens
-import hivens.ui.render.rememberBrowserOpener
+import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
+import hivens.project.page.api.ProjectPage
+import hivens.ui.render.rememberBrowserOpener
+import hivens.widget.api.rememberScopedCommand
 
 /**
  * The catalogue's own project routes, as they appear in a URL.
@@ -108,9 +109,9 @@ fun rememberLinkFollower(intoInstanceId: String? = null): (String) -> Unit {
 fun linkTarget(url: String, intoInstanceId: String?): Show? {
     val link = modrinthProjectLink(url) ?: return null
     return if (link.modpack) {
-        LauncherScreens.cataloguePack(EngineSources.Modrinth.id, link.slug)
+        CataloguePackPage.show(EngineSources.Modrinth.id, link.slug)
     } else {
-        LauncherScreens.project(ProjectTarget.Catalogue(link.slug, intoInstanceId))
+        ProjectPage.show(ProjectTarget.Catalogue(link.slug, intoInstanceId))
     }
 }
 

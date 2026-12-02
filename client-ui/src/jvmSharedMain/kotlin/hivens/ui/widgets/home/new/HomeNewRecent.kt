@@ -1,10 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.ui.press.NxButtonDefaults
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
-import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,29 +8,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
-import hivens.core.launch.LaunchControlMode
-import hivens.packs.api.PackKeys
-import hivens.packs.api.PackView
-import hivens.ui.components.rememberLaunchControl
-import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
-import hivens.ui.nx.PlayGround
-import hivens.ui.nx.PlayLayout
-import hivens.ui.press.OutlinedButton
-import hivens.ui.press.clickable
-import hivens.ui.screens.library.PendingUpdateBadge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,35 +31,53 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
+import hivens.browse.page.api.BrowsePage
+import hivens.core.launch.LaunchControlMode
+import hivens.pack.page.api.PackPage
+import hivens.packs.api.PackKeys
+import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
+import hivens.ui.components.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
+import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
+import hivens.ui.nx.NxText
+import hivens.ui.nx.PlayGround
+import hivens.ui.nx.PlayLayout
+import hivens.ui.press.NxButtonDefaults
+import hivens.ui.press.OutlinedButton
+import hivens.ui.press.clickable
+import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel
 import hivens.ui.screens.library.rememberPackArt
-import hivens.ui.theme.familyForText
+import hivens.ui.theme.NxColor
+import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxMedia
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
 import hivens.ui.theme.decorativePair
+import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.PropLabel
 import hivens.widget.model.PropRange
-import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxColor
-import hivens.ui.theme.NxMedia
-import hivens.pages.api.PagesKeys
 
 @Serializable
 data class RecentProps(
@@ -121,7 +122,7 @@ fun HomeNewRecent(instance: WidgetInstance) {
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
 
     if (all.isEmpty()) {
-        EmptyPacksCta(onBrowse = { show(Show(LauncherScreens.Browse)) })
+        EmptyPacksCta(onBrowse = { show(Show(BrowsePage.Screen)) })
         return
     }
 
@@ -152,7 +153,7 @@ fun HomeNewRecent(instance: WidgetInstance) {
                             PackTile(
                                 pack     = pack,
                                 appState = appState,
-                                onClick  = { show(LauncherScreens.pack(pack.id)) },
+                                onClick  = { show(PackPage.show(pack.id)) },
                                 modifier = Modifier.width(tileWidth).aspectRatio(TILE_ASPECT),
                             )
                         }

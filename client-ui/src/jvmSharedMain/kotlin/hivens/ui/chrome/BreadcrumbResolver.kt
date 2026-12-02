@@ -2,22 +2,30 @@ package hivens.ui.chrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import hivens.about.page.api.AboutPage
+import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.packTargetKey
 import hivens.catalogue.pack.page.api.CataloguePackPage
+import hivens.home.page.api.HomePage
 import hivens.i18n.api.LocalTranslator
 import hivens.i18n.api.Strings
+import hivens.library.page.api.LibraryPage
 import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.packs.api.PackKeys
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.PagesKeys
-import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.profile.page.api.ProfilePage
 import hivens.project.page.api.ProjectPage
+import hivens.projectbuild.page.api.ProjectBuildPage
+import hivens.settings.page.api.SettingsPage
+import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
+import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 
@@ -27,18 +35,18 @@ import hivens.widget.api.valueOrNull
  * checked whole.
  */
 fun staticCrumbLabel(entry: HistoryEntry, s: Strings): String? = when (entry.screen) {
-    LauncherScreens.Home         -> s.text("crumbHome")
-    LauncherScreens.Library      -> s.text("libraryHeaderTitle")
-    LauncherScreens.Browse       -> s.text(if (BrowsePage.Into.read(entry.opened) == null) "browseTitle" else "contentFindProjects")
-    LauncherScreens.Profile      -> s.text("profileTitle")
-    LauncherScreens.Wardrobe     -> s.text("wardrobeTitle")
-    LauncherScreens.Settings     -> s.text("settingsTitle")
-    LauncherScreens.Themes       -> s.text("themePickerTitle")
-    LauncherScreens.About        -> s.text("aboutTitle")
-    LauncherScreens.Background   -> s.text("backgroundTitle")
-    LauncherScreens.PackVersions -> s.text("packVersionsTitle")
+    HomePage.Screen         -> s.text("crumbHome")
+    LibraryPage.Screen      -> s.text("libraryHeaderTitle")
+    BrowsePage.Screen       -> s.text(if (BrowsePage.Into.read(entry.opened) == null) "browseTitle" else "contentFindProjects")
+    ProfilePage.Screen      -> s.text("profileTitle")
+    WardrobePage.Screen     -> s.text("wardrobeTitle")
+    SettingsPage.Screen     -> s.text("settingsTitle")
+    ThemePickerPage.Screen       -> s.text("themePickerTitle")
+    AboutPage.Screen        -> s.text("aboutTitle")
+    BackgroundPage.Screen   -> s.text("backgroundTitle")
+    PackVersionsPage.Screen -> s.text("packVersionsTitle")
     // The entry carries the build's own number, so this one needs nothing fetched.
-    LauncherScreens.Build        -> ProjectBuildPage.Build.read(entry.opened)?.versionNumber.orEmpty()
+    ProjectBuildPage.Screen        -> ProjectBuildPage.Build.read(entry.opened)?.versionNumber.orEmpty()
     else                         -> null
 }
 
@@ -67,9 +75,9 @@ fun rememberCrumbLabel(entry: HistoryEntry): String {
     val s = nexiraStrings()
     staticCrumbLabel(entry, s)?.let { return it }
     return when (entry.screen) {
-        LauncherScreens.Pack -> installedCrumb(PackPage.Pack.read(entry.opened).orEmpty())
-        LauncherScreens.CataloguePack -> CataloguePackPage.Pack.read(entry.opened)?.let { catalogueCrumb(it.origin, it.packId) }.orEmpty()
-        LauncherScreens.Project -> ProjectPage.Project.read(entry.opened)?.let { modCrumb(it) }.orEmpty()
+        PackPage.Screen -> installedCrumb(PackPage.Pack.read(entry.opened).orEmpty())
+        CataloguePackPage.Screen -> CataloguePackPage.Pack.read(entry.opened)?.let { catalogueCrumb(it.origin, it.packId) }.orEmpty()
+        ProjectPage.Screen -> ProjectPage.Project.read(entry.opened)?.let { modCrumb(it) }.orEmpty()
         // A screen a module brought, in that module's own words. One whose module went
         // while it was open says so rather than naming nothing.
         else -> {

@@ -1,62 +1,68 @@
 package hivens.ui
 
-import hivens.console.api.ConsoleKeys
-import hivens.ui.host.hostService
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import hivens.about.page.api.AboutPage
+import hivens.browse.page.api.BrowsePage
+import hivens.console.api.ConsoleKeys
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.ScreenId
+import hivens.pages.api.Show
+import hivens.profile.page.api.ProfilePage
+import hivens.settings.page.api.SettingsPage
 import hivens.ui.chrome.LocalWindowClass
 import hivens.ui.chrome.rememberWindowClass
-import hivens.ui.layout.DocumentStore
-import hivens.ui.host.CompositionWindows
-import hivens.ui.navigation.LauncherScreens
-import hivens.ui.puppet.PuppetClick
-import hivens.ui.screens.*
 import hivens.ui.feature.catalogue.browse.LocalCatalogueSearch
 import hivens.ui.feature.catalogue.browse.rememberShellCatalogueSearch
-import hivens.ui.theme.Plane
-import hivens.ui.theme.Backdrop
-import hivens.ui.widgets.backdrop.BackdropKeys
-import hivens.ui.theme.LocalPlane
-import hivens.ui.utils.releaseFocusOnPress
 import hivens.ui.feature.catalogue.project.LocalLinkFollower
 import hivens.ui.feature.catalogue.project.rememberNavigatingLinkFollower
+import hivens.ui.host.CompositionWindows
+import hivens.ui.host.hostService
+import hivens.ui.layout.DocumentStore
+import hivens.ui.puppet.PuppetClick
+import hivens.ui.screens.*
+import hivens.ui.theme.Backdrop
+import hivens.ui.theme.LocalPlane
+import hivens.ui.theme.NxColor
+import hivens.ui.theme.NxInk
+import hivens.ui.theme.Plane
+import hivens.ui.utils.releaseFocusOnPress
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.MisplacedWidget
 import hivens.ui.widgets.Sources
+import hivens.ui.widgets.backdrop.BackdropKeys
+import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.CompositionKeys
-import hivens.widget.api.LocalScope
-import hivens.widget.api.WidgetScope
-import hivens.widget.api.flowSource
-import hivens.widget.model.ScopeLevel
-import kotlinx.coroutines.flow.MutableStateFlow
 import hivens.widget.api.LocalMisplacedWidget
+import hivens.widget.api.LocalScope
 import hivens.widget.api.ProvideScoped
 import hivens.widget.api.ProvideScopedCommand
 import hivens.widget.api.SlotRenderer
+import hivens.widget.api.WidgetScope
+import hivens.widget.api.flowSource
 import hivens.widget.api.rememberLatestCommand
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.widget.model.CompositionName
 import hivens.widget.model.Composition as CompositionRecord
+import hivens.widget.model.CompositionName
 import hivens.widget.model.ConfigId
 import hivens.widget.model.Document
-import hivens.pages.api.Show
+import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
-import hivens.ui.theme.NxInk
-import hivens.ui.theme.NxColor
-import hivens.pages.api.PagesKeys
-import hivens.pages.api.ScreenId
+import kotlinx.coroutines.flow.MutableStateFlow
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -214,13 +220,13 @@ fun AppSidebar(
     val setConsoleVisible = rememberScopedCommand(ConsoleKeys.SetVisible)
 
     // Puppet: sidebar navigation.
-    PuppetClick("nav.home")     { onSection(LauncherScreens.Home) }
-    PuppetClick("nav.library")  { onSection(LauncherScreens.Library) }
-    PuppetClick("nav.browse")   { onSection(LauncherScreens.Browse) }
-    PuppetClick("nav.profile") { onSection(LauncherScreens.Profile) }
-    PuppetClick("nav.wardrobe") { onSection(LauncherScreens.Wardrobe) }
-    PuppetClick("nav.settings") { onSection(LauncherScreens.Settings) }
-    PuppetClick("nav.about")    { onSection(LauncherScreens.About) }
+    PuppetClick("nav.home")     { onSection(HomePage.Screen) }
+    PuppetClick("nav.library")  { onSection(LibraryPage.Screen) }
+    PuppetClick("nav.browse")   { onSection(BrowsePage.Screen) }
+    PuppetClick("nav.profile") { onSection(ProfilePage.Screen) }
+    PuppetClick("nav.wardrobe") { onSection(WardrobePage.Screen) }
+    PuppetClick("nav.settings") { onSection(SettingsPage.Screen) }
+    PuppetClick("nav.about")    { onSection(AboutPage.Screen) }
     PuppetClick("nav.console")  { setConsoleVisible?.invoke(!consoleVisible) }
     if (isAuthenticated) {
         PuppetClick("nav.logout") { onLogout() }

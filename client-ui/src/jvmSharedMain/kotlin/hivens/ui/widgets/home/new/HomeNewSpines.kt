@@ -1,7 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxType
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,31 +37,33 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import hivens.accounts.api.AccountKeys
+import hivens.accounts.api.SessionState
+import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
-import hivens.accounts.api.AccountKeys
-import hivens.accounts.api.SessionState
+import hivens.pages.api.PagesKeys
 import hivens.ui.components.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
+import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
+import hivens.ui.nx.NxText
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
 import hivens.ui.press.clickable
 import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel
 import hivens.ui.screens.library.rememberPackArt
-import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
+import hivens.ui.theme.NxType
 import hivens.ui.theme.decorativePair
 import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
-import hivens.pages.api.PagesKeys
 
 // The library as spines on a shelf: every pack a strip the full height of the slot,
 // side by side, and one of them opened out to the rest of the width.
@@ -110,7 +110,7 @@ fun HomeNewSpines() {
                     pack     = pack,
                     open     = isOpen,
                     appState = appState,
-                    onOpenPage = { show(LauncherScreens.pack(pack.id)) },
+                    onOpenPage = { show(PackPage.show(pack.id)) },
                     onChoose = { chosen = pack.id },
                     modifier = Modifier.width(width).fillMaxHeight(),
                 )

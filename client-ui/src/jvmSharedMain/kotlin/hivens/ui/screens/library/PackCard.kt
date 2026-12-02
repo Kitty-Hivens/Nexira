@@ -1,11 +1,5 @@
 package hivens.ui.screens.library
 
-import hivens.packs.api.PackLaunch
-import hivens.widget.api.rememberScopedCommand
-import hivens.pages.api.PagesKeys
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,33 +27,39 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.packs.api.PackKeys
+import hivens.packs.api.PackLaunch
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
 import hivens.ui.components.SourceBadge
 import hivens.ui.components.rememberPackDeleteBlock
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxKebabButton
 import hivens.ui.nx.NxMenuItem
 import hivens.ui.nx.NxMetaChip
 import hivens.ui.nx.NxMetaChipTone
+import hivens.ui.nx.NxText
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.theme.Dimens
-import hivens.ui.theme.familyForText
+import hivens.ui.theme.NxColor
+import hivens.ui.theme.NxMedia
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
+import hivens.ui.theme.Status
 import hivens.ui.theme.decorativePair
+import hivens.ui.theme.familyForText
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
-import hivens.ui.theme.NxColor
-import hivens.ui.theme.NxMedia
-import hivens.ui.theme.Status
 
 /**
  * One Library row. Same three-layer background as the Browse card: a
@@ -237,7 +237,7 @@ internal fun PendingUpdateBadge(
     val pending = statuses[packId] as? PackUpdateView.Pending ?: return
     UpdateBadgePill(
         isRollback = pending.direction == PackUpdateView.Pending.OLDER,
-        onClick    = { show?.invoke(LauncherScreens.packVersions(packId)) },
+        onClick    = { show?.invoke(PackVersionsPage.show(packId)) },
         modifier   = modifier,
         tone       = tone,
     )

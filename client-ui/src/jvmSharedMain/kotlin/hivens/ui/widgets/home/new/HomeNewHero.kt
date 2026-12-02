@@ -1,8 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +22,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
+import hivens.pack.page.api.PackPage
+import hivens.pages.api.PagesKeys
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.InitialsAvatar
+import hivens.ui.nx.NxText
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
 import hivens.ui.press.clickable
@@ -38,10 +38,11 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel
 import hivens.ui.screens.library.rememberPackArt
-import androidx.compose.ui.zIndex
 import hivens.ui.theme.NxMedia
-import hivens.ui.theme.familyForText
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
 import hivens.ui.theme.decorativePair
+import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.PropLabel
@@ -49,7 +50,6 @@ import hivens.widget.model.PropRange
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.pages.api.PagesKeys
 
 @Serializable
 data class HeroProps(
@@ -92,7 +92,7 @@ fun HomeNewHero(instance: WidgetInstance) {
     val art = rememberPackArt(target)
 
     val eyebrow = if (target.lastPlayedEpochSecond > 0L) s.text("homeQuickContinue") else s.text("homeQuickStart")
-    val openDetail = { show(LauncherScreens.pack(target.id)) }
+    val openDetail = { show(PackPage.show(target.id)) }
 
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         val height = when {

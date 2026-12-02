@@ -1,7 +1,5 @@
 package hivens.ui.components
 
-import hivens.pages.api.PagesKeys
-import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -18,20 +16,22 @@ import hivens.i18n.api.Strings
 import hivens.launcher.PackOperationPhase
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
+import hivens.profile.page.api.ProfilePage
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.notifications.IndicationCenter.Companion.controlMode
 import hivens.ui.notifications.IndicationCenter.LaunchIndication
 import hivens.ui.nx.PlayTone
+import hivens.ui.screens.packScreens
 import hivens.widget.api.rememberScopedCommand
-import hivens.pages.api.Show
+import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.nio.file.Files
 
 /**
  * What one pack's launch control shows and does right now.
@@ -193,7 +193,7 @@ fun rememberLaunchControl(
             },
             progress = if (block is LaunchBlock.Busy) workProgress else null,
             onClick = if (block == LaunchBlock.NoIdentity && appState != null) {
-                { show?.invoke(Show(LauncherScreens.Profile)) }
+                { show?.invoke(Show(ProfilePage.Screen)) }
             } else {
                 {}
             },

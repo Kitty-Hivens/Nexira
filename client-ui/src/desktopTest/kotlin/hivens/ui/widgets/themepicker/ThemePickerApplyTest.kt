@@ -1,16 +1,25 @@
 package hivens.ui.widgets.themepicker
 
-import hivens.ui.testGraph
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import hivens.about.page.api.AboutPage
+import hivens.history.api.History
+import hivens.history.api.HistoryKeys
+import hivens.home.page.api.HomePage
+import hivens.pages.PagesHostWidget
+import hivens.pages.api.PagesHost
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.ScreenView
+import hivens.pages.api.Show
+import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.themes.Themes
 import hivens.themes.api.ThemesKeys
 import hivens.ui.ConfigView
@@ -21,20 +30,21 @@ import hivens.ui.navigation.LauncherConfigs
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.onEventThread
 import hivens.ui.puppet.PuppetRegistry
+import hivens.ui.testGraph
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.ChildLevel
 import hivens.widget.api.CompositeWidgetRegistry
-import hivens.widget.api.SlotRenderer
-import hivens.widget.api.WidgetDescriptor
-import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.LocalWidgetDataRegistry
 import hivens.widget.api.LocalWidgetRegistry
 import hivens.widget.api.ProvideScoped
 import hivens.widget.api.ProvideScopedCommand
+import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
+import hivens.widget.api.WidgetDescriptor
+import hivens.widget.api.WidgetRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
@@ -44,25 +54,18 @@ import hivens.widget.model.Config
 import hivens.widget.model.ConfigId
 import hivens.widget.model.ConfigLayout
 import hivens.widget.model.Document
-import hivens.history.api.History
 import hivens.widget.model.LayoutId
 import hivens.widget.model.ScopeLevel
-import hivens.pages.api.Show
 import hivens.widget.model.SlotContent
 import hivens.widget.model.SlotId
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 import hivens.widget.model.widgets
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import hivens.history.api.HistoryKeys
-import hivens.pages.PagesHostWidget
-import hivens.pages.api.PagesHost
-import hivens.pages.api.PagesKeys
-import hivens.pages.api.ScreenView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Apply on the theme picker puts the choice in use and then leaves, in that order, and with nothing
@@ -155,7 +158,7 @@ class ThemePickerApplyTest {
      */
     private fun pickLeaveAndReturn(away: History.() -> History, returning: History.() -> History): List<String> {
         val world = World(answerApply = true)
-        var history by mutableStateOf(History(LauncherScreens.Home).show(Show(LauncherScreens.Themes)))
+        var history by mutableStateOf(History(HomePage.Screen).show(Show(ThemePickerPage.Screen)))
         onEventThread {
             val scene = ImageComposeScene(900, 700, density = Density(1f)) {
                 world.Draw {
@@ -195,7 +198,7 @@ class ThemePickerApplyTest {
         // On to another screen and back: the picker never left the history, so its page did not.
         assertEquals(
             listOf("apply ${other.id}", "back"),
-            pickLeaveAndReturn(away = { show(Show(LauncherScreens.About)) }, returning = { back() }),
+            pickLeaveAndReturn(away = { show(Show(AboutPage.Screen)) }, returning = { back() }),
         )
     }
 
@@ -204,7 +207,7 @@ class ThemePickerApplyTest {
         // The picker left the history, as a switch of tab leaves it, and was opened again: a new page.
         assertEquals(
             listOf("apply ${Themes.default.id}", "back"),
-            pickLeaveAndReturn(away = { show(LauncherScreens.section(LauncherScreens.About, LauncherScreens.Home)) }, returning = { show(Show(LauncherScreens.Themes)) }),
+            pickLeaveAndReturn(away = { show(LauncherScreens.section(AboutPage.Screen, HomePage.Screen)) }, returning = { show(Show(ThemePickerPage.Screen)) }),
         )
     }
 
@@ -217,8 +220,8 @@ class ThemePickerApplyTest {
         val host = WidgetInstance(
             PagesHost.KIND,
             "host",
-            children = listOf(LauncherScreens.Home, LauncherScreens.About, LauncherScreens.Themes)
-                .associate { SlotId(it.value) to SlotContent(if (it == LauncherScreens.Themes) listOf(picker) else emptyList()) },
+            children = listOf(HomePage.Screen, AboutPage.Screen, ThemePickerPage.Screen)
+                .associate { SlotId(it.value) to SlotContent(if (it == ThemePickerPage.Screen) listOf(picker) else emptyList()) },
         )
         Document(
             start = LauncherConfigs.Composition,
@@ -270,6 +273,6 @@ class ThemePickerApplyTest {
         val FRAME = WidgetKind("test.frame")
         val BODY = SlotId("body")
         val MAIN = ConfigId("main")
-        val SCREENS = listOf(LauncherScreens.Home, LauncherScreens.About, LauncherScreens.Themes).map { ScreenView(it, it.value, owner = "test") }
+        val SCREENS = listOf(HomePage.Screen, AboutPage.Screen, ThemePickerPage.Screen).map { ScreenView(it, it.value, owner = "test") }
     }
 }

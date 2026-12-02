@@ -4,13 +4,13 @@ import hivens.core.api.interfaces.IPackRepository
 import hivens.core.update.PackUpdateStatus
 import hivens.core.update.PackUpdateStatusHub
 import hivens.i18n.api.Strings
-import hivens.ui.navigation.LauncherScreens
-import hivens.ui.navigation.MainWindowRequests
 import hivens.notices.api.Kind
 import hivens.notices.api.NotifAction
 import hivens.notices.api.NotifGlyph
-import hivens.ui.notifications.NotificationCenter
 import hivens.notices.api.Severity
+import hivens.pack.versions.page.api.PackVersionsPage
+import hivens.ui.navigation.MainWindowRequests
+import hivens.ui.notifications.NotificationCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -89,7 +89,7 @@ class PackUpdateDriver(
                     kind      = Kind.ActionRequired,
                     title     = s.text("notifPackUpdatePending", title, status.toVersion),
                     actions   = listOf(
-                        NotifAction("open-versions", s.text("notifActionOpenVersions")) { nav.open(LauncherScreens.packVersions(id)) },
+                        NotifAction("open-versions", s.text("notifActionOpenVersions")) { nav.open(PackVersionsPage.show(id)) },
                     ),
                 )
             }
@@ -103,7 +103,7 @@ class PackUpdateDriver(
                 title     = s.text("notifPackUpdateFailed", title),
                 body      = status.reason.ifBlank { null },
                 actions   = listOf(
-                    NotifAction("open-versions", s.text("notifActionOpenVersions")) { nav.open(LauncherScreens.packVersions(id)) },
+                    NotifAction("open-versions", s.text("notifActionOpenVersions")) { nav.open(PackVersionsPage.show(id)) },
                 ),
             )
         }

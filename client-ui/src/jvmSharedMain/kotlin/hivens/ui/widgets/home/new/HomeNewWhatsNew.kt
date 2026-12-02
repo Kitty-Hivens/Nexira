@@ -1,8 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.widget.api.rememberScopedAction
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,24 +9,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.config.Branding
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxRow
+import hivens.ui.nx.NxText
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxType
+import hivens.update.api.UpdateKeys
+import hivens.update.api.UpdatePhase
+import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
-import hivens.pages.api.PagesKeys
-import hivens.update.api.UpdateKeys
-import hivens.update.api.UpdatePhase
 
 // What moved since you last looked: a new launcher build, and the packs that have a
 // build waiting or have just taken one. Each line goes where that thing is acted on,
@@ -96,7 +96,7 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
                     else -> NxIcon.Update
                 },
                 iconTint = NxColor.lead(),
-                onClick  = { show(LauncherScreens.packVersions(pack.id)) },
+                onClick  = { show(PackVersionsPage.show(pack.id)) },
                 trailing = { Symbol(NxIcon.ChevronRight, null, tint = NxInk.quiet) },
             )
         }

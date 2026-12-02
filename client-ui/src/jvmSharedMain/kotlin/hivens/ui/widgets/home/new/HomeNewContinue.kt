@@ -1,7 +1,5 @@
 package hivens.ui.widgets.home.new
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,19 +21,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hivens.pack.page.api.PackPage
+import hivens.pages.api.PagesKeys
 import hivens.ui.effects.pixelArtBackground
+import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.NxMetaChipTone
+import hivens.ui.nx.NxText
+import hivens.ui.nx.Picture
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
-import hivens.ui.nx.Picture
 import hivens.ui.press.clickable
 import hivens.ui.screens.library.PendingUpdateBadge
 import hivens.ui.screens.library.lastPlayedLabel
 import hivens.ui.screens.library.rememberPackArt
-import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxType
 import hivens.ui.theme.decorativePair
 import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberProps
@@ -44,7 +45,6 @@ import hivens.widget.model.PropLabel
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.pages.api.PagesKeys
 
 @Serializable
 data class ContinueProps(
@@ -81,7 +81,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
     val pack = quickLaunch.target
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
-    val openDetail = { show(LauncherScreens.pack(pack.id)) }
+    val openDetail = { show(PackPage.show(pack.id)) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The name is the picture here, so it takes its size from the room it has:

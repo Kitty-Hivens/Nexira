@@ -6,6 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.CatalogueTags
 import hivens.catalogue.api.ENV_CLIENT
@@ -15,18 +16,17 @@ import hivens.catalogue.api.ProjectKind
 import hivens.catalogue.api.ProjectTypes
 import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.TagSearch
-import hivens.ui.feature.catalogue.project.Environment
-import hivens.ui.navigation.LauncherScreens
-import hivens.widget.api.LocalScope
-import hivens.widget.api.rememberScopedCommand
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.Show
+import hivens.ui.feature.catalogue.project.Environment
+import hivens.widget.api.LocalScope
+import hivens.widget.api.rememberScopedCommand
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * One fact on a project's page that the catalogue can search by: a category, a
@@ -118,7 +118,7 @@ internal suspend fun searchFromTag(
     if (current() != from) return
     val filters = filtersFor(tag, type, tags) ?: return
     search(TagSearch(type, filters, packId))
-    show(Show(LauncherScreens.Browse))
+    show(Show(BrowsePage.Screen))
 }
 
 /** How long a tag waits for the catalogue's lists before it searches without them. */

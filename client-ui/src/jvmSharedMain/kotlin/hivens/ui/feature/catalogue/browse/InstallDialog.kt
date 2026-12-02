@@ -1,10 +1,5 @@
 package hivens.ui.feature.catalogue.browse
 
-import hivens.ui.nx.NxDivider
-import hivens.ui.nx.NxSpinner
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
@@ -30,12 +25,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,38 +53,43 @@ import hivens.catalogue.api.NewPackRequest
 import hivens.catalogue.api.NewPackState
 import hivens.catalogue.api.ProjectBuild
 import hivens.i18n.api.Strings
+import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
+import hivens.pages.api.PagesKeys
+import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxChoiceChip
 import hivens.ui.nx.NxChoiceFooterItem
 import hivens.ui.nx.NxDialog
+import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxField
 import hivens.ui.nx.NxIconButton
 import hivens.ui.nx.NxSelect
+import hivens.ui.nx.NxSpinner
+import hivens.ui.nx.NxText
 import hivens.ui.nx.NxTooltip
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.screens.library.rememberPackArt
-import hivens.widget.api.rememberScopedAction
-import hivens.widget.api.rememberScopedCommand
-import hivens.widget.api.rememberScopedSource
-import hivens.widget.api.valueOrNull
-import hivens.ui.feature.catalogue.project.loaderLabel
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
 import hivens.ui.theme.Status
 import hivens.ui.theme.decorativeColor
 import hivens.ui.theme.decorativePair
-import hivens.pages.api.PagesKeys
+import hivens.widget.api.rememberScopedAction
+import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 
 /**
  * Where a catalogue project goes, asked when an install has no pack behind it.
@@ -270,7 +270,7 @@ private fun rememberInstallDialogModel(subject: InstallSubject): InstallDialogMo
         install = { candidate -> into?.invoke(candidate.packId) },
         retry = { retry?.invoke() },
         createAndInstall = { name, mc, loader -> newPack?.invoke(NewPackRequest(name, mc, loader)) },
-        openPack = { id -> show?.invoke(LauncherScreens.pack(id)) },
+        openPack = { id -> show?.invoke(PackPage.show(id)) },
     )
 }
 

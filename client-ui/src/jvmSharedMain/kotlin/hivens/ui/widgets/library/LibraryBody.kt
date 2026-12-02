@@ -1,13 +1,11 @@
 package hivens.ui.widgets.library
 
-import hivens.ui.nx.NxText
-import hivens.ui.theme.NxShapes
-import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,27 +19,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import hivens.browse.page.api.BrowsePage
+import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.navigation.LauncherScreens
-import hivens.ui.nx.NxButton
 import hivens.ui.nx.DestructiveConfirmDialog
+import hivens.ui.nx.NxButton
+import hivens.ui.nx.NxText
 import hivens.ui.screens.library.PackCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import androidx.compose.foundation.layout.padding
+import hivens.ui.theme.NxInk
+import hivens.ui.theme.NxShapes
+import hivens.ui.theme.NxType
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.PropLabel
-import hivens.pages.api.Show
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
-import hivens.ui.theme.NxInk
-import hivens.pages.api.PagesKeys
 
 @Serializable
 data class LibraryBodyProps(
@@ -81,12 +82,12 @@ fun LibraryBody(instance: WidgetInstance) {
         LibraryEmpty(
             title    = p.emptyTitle.ifBlank { s.text("libraryEmptyTitle") },
             body     = p.emptyText.ifBlank { s.text("libraryEmptyBody") },
-            onBrowse = { show(Show(LauncherScreens.Browse)) },
+            onBrowse = { show(Show(BrowsePage.Screen)) },
         )
     } else {
         LibraryList(
             instances    = instances,
-            onOpenDetail = { show(LauncherScreens.pack(it.id)) },
+            onOpenDetail = { show(PackPage.show(it.id)) },
             onOpenFolder = { openFolder?.invoke(it.id) },
             onDelete     = { pendingDelete = it },
         )

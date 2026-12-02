@@ -2,11 +2,13 @@ package hivens.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
 import hivens.background.api.BackgroundKeys
 import hivens.background.api.BackgroundSettings
+import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.pack.page.api.CataloguePackPage
@@ -15,17 +17,17 @@ import hivens.history.api.HistoryKeys
 import hivens.i18n.api.I18nKeys
 import hivens.i18n.api.LocalTranslator
 import hivens.pack.page.api.PackPage
+import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PageValue
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
-import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.project.page.api.ProjectPage
+import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.services.SettingsChange
 import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.screens.detail.PackDetailScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.versions.PackVersionsScreen
@@ -78,7 +80,7 @@ fun HomeScreenWidget(instance: WidgetInstance) = NewHomeScreen(instance)
 @Composable
 fun LibraryScreenWidget(instance: WidgetInstance) {
     val show = rememberShow()
-    LibraryScreen(instance, onOpenPack = { show(LauncherScreens.pack(it)) })
+    LibraryScreen(instance, onOpenPack = { show(PackPage.show(it)) })
 }
 
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
@@ -107,8 +109,8 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
         currentLanguage          = language,
         languages                = languages,
         onLanguageChanged        = { tag -> update?.invoke(SettingsChange { it.copy(language = tag) }) },
-        onOpenBackgroundSettings = { show(Show(LauncherScreens.Background)) },
-        onOpenAbout              = { show(Show(LauncherScreens.About)) },
+        onOpenBackgroundSettings = { show(Show(BackgroundPage.Screen)) },
+        onOpenAbout              = { show(Show(AboutPage.Screen)) },
     )
 }
 
@@ -150,12 +152,12 @@ fun PackScreenWidget() {
         onOpenVersions         = { fromSettings ->
             // The builds are reached from the section named, so that is the one back lands on.
             if (fromSettings) rewrite?.invoke(mapOf(PackPage.Settings.of(PackSettingsCategory.Version.name)))
-            show(LauncherScreens.packVersions(pack))
+            show(PackVersionsPage.show(pack))
         },
-        onOpenProject          = { show(LauncherScreens.project(it)) },
+        onOpenProject          = { show(ProjectPage.show(it)) },
         onFindProjects         = {
             aim?.invoke(pack)
-            show(LauncherScreens.browseInto(pack))
+            show(BrowsePage.into(pack))
         },
     )
 }
@@ -177,7 +179,7 @@ fun CataloguePackScreenWidget(instance: WidgetInstance) {
         origin      = pack.origin,
         packId      = pack.packId,
         onBack      = rememberBack(),
-        onInstalled = { show(LauncherScreens.pack(it)) },
+        onInstalled = { show(PackPage.show(it)) },
     )
 }
 
@@ -186,7 +188,7 @@ fun CataloguePackScreenWidget(instance: WidgetInstance) {
 fun ProjectScreenWidget(instance: WidgetInstance) {
     val target = pageValue(ProjectPage.Project) ?: return
     val show = rememberShow()
-    ModDetailScreen(instance, target = target, onOpenVersion = { id, number -> show(LauncherScreens.build(target, id, number)) })
+    ModDetailScreen(instance, target = target, onOpenVersion = { id, number -> show(ProjectBuildPage.show(target, id, number)) })
 }
 
 @Widget(id = "screen.project.build", enter = "none", removable = false)

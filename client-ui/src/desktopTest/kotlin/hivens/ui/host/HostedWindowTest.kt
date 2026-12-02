@@ -1,10 +1,5 @@
 package hivens.ui.host
 
-import hivens.launcher.di.LauncherGraph
-import hivens.ui.testGraph
-import hivens.ui.levelServices
-import hivens.widget.api.WindowState
-import hivens.widget.api.WindowKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,42 +8,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import hivens.background.api.BackgroundSettings
 import hivens.catalogue.CatalogueModule
 import hivens.catalogue.OpenProjects
 import hivens.catalogue.api.CatalogueApi
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectSource
+import hivens.home.page.api.HomePage
+import hivens.launcher.di.LauncherGraph
+import hivens.pack.versions.page.api.PackVersionsPage
+import hivens.pages.api.Show
+import hivens.services.ContributedServices
+import hivens.services.get
 import hivens.ui.HostKeys
-import hivens.background.api.BackgroundSettings
-import hivens.widget.api.WindowCapabilities
+import hivens.ui.levelServices
 import hivens.ui.moduleKeys
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.navigation.MainWindowRequests
 import hivens.ui.navigation.NavRequests
 import hivens.ui.onEventThread
 import hivens.ui.settle
+import hivens.ui.testGraph
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
 import hivens.ui.widgets.ChildLevel
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
-import hivens.services.ContributedServices
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WidgetScope
+import hivens.widget.api.WindowCapabilities
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.WindowState
 import hivens.widget.api.flowSource
-import hivens.services.get
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.ScopeLevel
-import hivens.pages.api.Show
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -56,6 +51,12 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Windows as the shells host them, drawn off screen: each registered with the host,
@@ -233,15 +234,15 @@ class HostedWindowTest {
                 collected.launch { assertNotNull(inMain.nav).requests.collect { toMain += it } }
                 collected.launch { assertNotNull(inConsole.nav).requests.collect { toConsole += it } }
 
-                launcherGraph.get<MainWindowRequests>().open(LauncherScreens.packVersions("industrial"))
+                launcherGraph.get<MainWindowRequests>().open(PackVersionsPage.show("industrial"))
                 scene.settle(2)
-                assertEquals(listOf(LauncherScreens.packVersions("industrial")), toMain)
+                assertEquals(listOf(PackVersionsPage.show("industrial")), toMain)
                 assertTrue(toConsole.isEmpty(), "the console never takes what was meant for the main window")
                 assertEquals(1, raised)
 
                 main.live.value = main.live.value.copy(focused = true)
                 scene.settle(2)
-                launcherGraph.get<MainWindowRequests>().open(Show(LauncherScreens.Home))
+                launcherGraph.get<MainWindowRequests>().open(Show(HomePage.Screen))
                 scene.settle(2)
                 assertEquals(2, toMain.size)
                 assertEquals(1, raised, "a window already in front is not raised again")
@@ -258,7 +259,7 @@ class HostedWindowTest {
         val registry = WindowRegistry()
         val requests = launcherGraph.get<MainWindowRequests>()
         // Made before any shell is up, as a notification action during a restart is.
-        requests.open(LauncherScreens.packVersions("industrial"))
+        requests.open(PackVersionsPage.show("industrial"))
         val inMain = Seen()
         var raised = 0
         val collected = CoroutineScope(Dispatchers.Unconfined)
@@ -275,7 +276,7 @@ class HostedWindowTest {
                 // The back stack starts listening, the way AppRoot does once it is drawn.
                 collected.launch { assertNotNull(inMain.nav).requests.collect { toMain += it } }
                 scene.settle(2)
-                assertEquals(listOf(LauncherScreens.packVersions("industrial")), toMain)
+                assertEquals(listOf(PackVersionsPage.show("industrial")), toMain)
                 assertEquals(1, raised)
             } finally {
                 scene.close()

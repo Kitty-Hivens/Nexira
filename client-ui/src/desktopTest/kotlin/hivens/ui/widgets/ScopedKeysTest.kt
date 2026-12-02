@@ -1,9 +1,5 @@
 package hivens.ui.widgets
 
-import hivens.ui.testGraph
-import hivens.ui.STANDING_ROOT
-import hivens.ui.documentOf
-import hivens.widget.api.LocalDocument
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -14,15 +10,24 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import hivens.history.api.History
+import hivens.history.api.HistoryKeys
+import hivens.home.page.api.HomePage
+import hivens.library.page.api.LibraryPage
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
 import hivens.themes.Themes
+import hivens.ui.STANDING_ROOT
+import hivens.ui.documentOf
 import hivens.ui.i18n.ShippedLanguageProvider
-import hivens.ui.navigation.LauncherScreens
 import hivens.ui.onEventThread
 import hivens.ui.settle
+import hivens.ui.testGraph
 import hivens.ui.theme.NxThemed
 import hivens.ui.widgets.profile.ProfileSelection
 import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.widget.api.LocalArranging
+import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
 import hivens.widget.api.LocalWidgetCommandRegistry
@@ -44,24 +49,20 @@ import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
-import hivens.history.api.History
 import hivens.widget.model.ScopeLevel
-import hivens.pages.api.Show
 import hivens.widget.model.SlotContent
 import hivens.widget.model.SourceKey
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import hivens.history.api.HistoryKeys
-import hivens.pages.api.PagesKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.jetbrains.skia.Bitmap
 
 /**
  * The surface contexts as sources and commands: each composition keeps its own,
@@ -144,7 +145,7 @@ class ScopedKeysTest {
         val fire = HashMap<String, (() -> Unit)?>()
         val fired = ArrayList<String>()
         draw {
-            listOf("a" to LauncherScreens.Home, "b" to LauncherScreens.Library).forEach { (name, config) ->
+            listOf("a" to HomePage.Screen, "b" to LibraryPage.Screen).forEach { (name, config) ->
                 ChildLevel(ScopeLevel.Window) {
                     ChildLevel(ScopeLevel.Composition) {
                         val back = rememberLatestCommand<Unit> { fired += name }
@@ -160,8 +161,8 @@ class ScopedKeysTest {
                 }
             }
         }
-        assertEquals(LauncherScreens.Home, read["a"]?.current?.screen)
-        assertEquals(LauncherScreens.Library, read["b"]?.current?.screen)
+        assertEquals(HomePage.Screen, read["a"]?.current?.screen)
+        assertEquals(LibraryPage.Screen, read["b"]?.current?.screen)
         assertNotNull(fire["a"]).invoke()
         assertEquals(listOf("a"), fired, "the other window's history was left alone")
         assertNotNull(fire["b"]).invoke()
@@ -170,7 +171,7 @@ class ScopedKeysTest {
 
     @Test
     fun `a composition key is missing outside the composition that provides it`() {
-        var outside: History? = History(LauncherScreens.Home)
+        var outside: History? = History(HomePage.Screen)
         var show: ((Show) -> Unit)? = {}
         draw {
             ChildLevel(ScopeLevel.Window) {
@@ -207,7 +208,7 @@ class ScopedKeysTest {
         draw {
             ChildLevel(ScopeLevel.Composition) {
                 answers["composition"] = missingNeeds(needs)
-                ProvideScoped(HistoryKeys.History, History(LauncherScreens.Home)) {
+                ProvideScoped(HistoryKeys.History, History(HomePage.Screen)) {
                     ChildLevel(ScopeLevel.Page) {
                         answers["page"] = missingNeeds(needs)
                         ProvideScoped(SourceKey<String>("test.page.owned", ScopeLevel.Page), "here") {
