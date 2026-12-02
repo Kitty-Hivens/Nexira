@@ -18,7 +18,6 @@ import hivens.core.api.interfaces.ReadingLanguage
 import hivens.core.io.readUtf8
 import hivens.core.security.SslBypassStore
 import hivens.core.update.PackUpdateStatusHub
-import hivens.home.page.api.HomePage
 import hivens.launcher.PackInstallService
 import hivens.launcher.di.LauncherGraph
 import hivens.launcher.instance.InstanceContentUpdater
@@ -34,8 +33,6 @@ import hivens.news.api.NewsKeys
 import hivens.notices.api.NoticesKeys
 import hivens.notices.api.PersistedNotification
 import hivens.packs.PacksHost
-import hivens.pages.api.HistoryEntry
-import hivens.pages.api.PageKeys
 import hivens.pages.api.read
 import hivens.services.ContributedServices
 import hivens.services.Declarations
@@ -158,6 +155,10 @@ import hivens.widget.api.hostServices
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.model.Document
 import hivens.widget.model.ScopeLevel
+import hivens.widget.model.Composition
+import hivens.widget.model.CompositionName
+import hivens.widget.model.Config
+import hivens.widget.model.ConfigId
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetDataSource
 import hivens.widget.model.instanceIdsIn
@@ -794,16 +795,17 @@ internal fun uiDataRegistry(
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the
-    // sample in the sense above.
-    declare(CompositionKeys.Name) { LauncherConfigs.Composition }
-    declare(CompositionKeys.Start) { LauncherConfigs.Main }
-    declare(CompositionKeys.Configs) { setOf(LauncherConfigs.Main) }
-    declare(CompositionKeys.Config) { LauncherConfigs.Main }
-    declare(CompositionKeys.Record) { StandardDocument.load().compositions.getValue(LauncherConfigs.Composition) }
-    declare(CompositionKeys.Where) { setOf(HomePage.Screen.value) }
-    // What the pages host provides for the entry each page is drawn for, and the launcher's own value of one.
-    declare(PageKeys.Entry) { HistoryEntry(HomePage.Screen) }
+    // sample in the sense above: a composition of no document in particular.
+    declare(CompositionKeys.Name) { SAMPLE_COMPOSITION }
+    declare(CompositionKeys.Start) { SAMPLE_CONFIG }
+    declare(CompositionKeys.Configs) { setOf(SAMPLE_CONFIG) }
+    declare(CompositionKeys.Config) { SAMPLE_CONFIG }
+    declare(CompositionKeys.Record) { Composition(start = SAMPLE_CONFIG, configs = mapOf(SAMPLE_CONFIG to Config())) }
+    declare(CompositionKeys.Where) { emptySet() }
 }
+
+private val SAMPLE_COMPOSITION = CompositionName("sample")
+private val SAMPLE_CONFIG = ConfigId("sample")
 
 /**
  * The app's command registry as the launcher builds it, before a host adds what

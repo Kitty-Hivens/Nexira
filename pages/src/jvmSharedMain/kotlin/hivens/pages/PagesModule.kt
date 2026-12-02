@@ -1,6 +1,7 @@
 package hivens.pages
 
 import hivens.look.motion.api.MotionApi
+import hivens.pages.api.PageKeys
 import hivens.pages.api.PagesApi
 import hivens.pages.api.pagesHost
 import hivens.pages.api.pagesHostProps
@@ -67,7 +68,7 @@ object PagesModule : CompiledModule {
 
 /**
  * The keys of [PagesKeys] the pages module answers, per composition: the screens contributed, the one the composition's
- * host starts on, the page shown and the commands that change it. [PagesKeys.Opened], [PagesKeys.Kept] and
+ * host starts on, the page shown and the commands that change it, and the entry its host provides each page. [PagesKeys.Opened], [PagesKeys.Kept] and
  * [PagesKeys.Resume] are left to whatever keeps a history.
  */
 object PagesKeysContribution : KeyContribution {
@@ -100,6 +101,8 @@ object PagesKeysContribution : KeyContribution {
             val page = composition.shownPage()
             command { values -> page.rewrite(values) }
         }
+        // The entry each page is drawn for, which the page host provides on the page's level.
+        keys.owned(PageKeys.Entry) { HistoryEntry(ScreenId("sample")) }
     }
 }
 
