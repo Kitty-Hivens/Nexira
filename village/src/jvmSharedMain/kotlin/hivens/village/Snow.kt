@@ -28,8 +28,8 @@ internal class SnowSim(
 
     class Flake(var x: Float, var y: Float, var vx: Float, var vy: Float, val depth: Int, val weight: Float, val sway: Float)
 
-    /** A grain of lying snow lifted into the air: by the wind off a crest, or by the pointer. */
-    class Grain(var x: Float, var y: Float, var vx: Float, var vy: Float, var age: Float, val life: Float, val depth: Int)
+    /** A grain of lying snow lifted into the air: by the wind off a crest, or [kicked] up by the pointer. */
+    class Grain(var x: Float, var y: Float, var vx: Float, var vy: Float, var age: Float, val life: Float, val depth: Int, val kicked: Boolean = false)
 
     val flakes: List<Flake> = List(flakeCount) {
         val roll = random.nextFloat()
@@ -84,6 +84,15 @@ internal class SnowSim(
 
         /** A clump tipped over the end of a ledge. */
         Tipped,
+
+        /** A snowball left the hand, [Heard.amount] as fast as it went. */
+        Thrown,
+
+        /** A snowball burst on the ground. */
+        Splat,
+
+        /** The walker was knocked off their feet. */
+        Knocked,
     }
 
     /** What the snow did since the scene last listened, which it takes and clears. */
@@ -261,7 +270,7 @@ internal class SnowSim(
         return null
     }
 
-    private fun land(depth: Int, x: Int, amount: Float) {
+    fun land(depth: Int, x: Int, amount: Float) {
         if (x !in 0 until width) return
         if (depth == Depth.MID && x in warmSpan && warmth > 0.15f) return
         val most = if (depth == Depth.MID && cleared[x]) CLEARED else MAX_DEPTH
@@ -296,7 +305,7 @@ internal class SnowSim(
                 grains += Grain(
                     p.x + random.nextFloat() * 2f - 1f, surface(depth, x) - 1f,
                     p.vx * (0.3f + random.nextFloat() * 0.4f), -2f - random.nextFloat() * 4f + p.vy * 0.2f,
-                    0f, 1f + random.nextFloat() * 1.5f, depth,
+                    0f, 1f + random.nextFloat() * 1.5f, depth, kicked = true,
                 )
             }
             return

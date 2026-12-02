@@ -13,7 +13,8 @@ import kotlin.random.Random
 
 /**
  * What the village sounds like, played through [out] as the world steps: the wind over the snow, louder as it gusts
- * and at night, the soft fall and fine crackle of snow coming off a ledge or swept up by the pointer, the campfire
+ * and at night, the soft fall and fine crackle of snow coming off a ledge or swept up by the pointer, a snowball's throw
+ * and its burst, the thump of someone knocked over into the snow, the campfire
  * murmuring and crackling, louder as the pointer comes near it, with a whoosh when a log goes on, and on New Year's
  * night the boom of each burst, late as a far one is, with a crackle after the glittering ones.
  *
@@ -70,6 +71,17 @@ internal class SceneSounds(private val out: SoundOut, private val clips: Lazy<Sc
                     SnowSim.Kind.Tipped -> if (now >= nextTip) {
                         nextTip = now + 0.15f
                         out.play(sounds.tip, gain = 0.14f, pan = pan, pitch = 0.9f + random.nextFloat() * 0.3f)
+                    }
+                    // A throw is a quick swish of the arm, higher than a sweep, louder the harder it went.
+                    SnowSim.Kind.Thrown -> out.play(
+                        sounds.swish[random.nextInt(sounds.swish.size)],
+                        gain = 0.1f + 0.22f * h.amount, pan = pan, pitch = 1.25f + random.nextFloat() * 0.15f,
+                    )
+                    SnowSim.Kind.Splat -> out.play(sounds.crunch[random.nextInt(sounds.crunch.size)], gain = 0.3f, pan = pan, pitch = 1.2f + random.nextFloat() * 0.15f)
+                    // The ball bursting on them, and a moment later the heavier thump of them landing in the snow.
+                    SnowSim.Kind.Knocked -> {
+                        out.play(sounds.crunch[random.nextInt(sounds.crunch.size)], gain = 0.4f, pan = pan, pitch = 1.1f + random.nextFloat() * 0.1f)
+                        later += Later(now + 0.22f, sounds.crunch[random.nextInt(sounds.crunch.size)], 0.36f, pan, 0.7f + random.nextFloat() * 0.08f)
                     }
                 }
             }

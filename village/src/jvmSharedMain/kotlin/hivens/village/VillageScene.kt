@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.BackgroundFrame
@@ -190,12 +191,33 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                     val bodyY = at.bodyY * artHeight * scale
                     if (hypot(down.position.x - bodyX, down.position.y - bodyY) > GRAB_REACH * scale) {
                         // Not the sun or the moon: a press on the campfire throws a log on it.
-                        val fire = worldNow.fire ?: return@awaitEachGesture
-                        val fireX = (fire.x - MARGIN - lean * PARALLAX[Depth.MID] + 0.5f) * scale
-                        val fireY = (fire.ground - 5f) * scale
-                        if (abs(down.position.x - fireX) > 6f * scale || abs(down.position.y - fireY) > 8f * scale) return@awaitEachGesture
+                        val world = worldNow
+                        val fire = world.fire
+                        if (fire != null) {
+                            val fireX = (fire.x - MARGIN - lean * PARALLAX[Depth.MID] + 0.5f) * scale
+                            val fireY = (fire.ground - 5f) * scale
+                            if (abs(down.position.x - fireX) <= 6f * scale && abs(down.position.y - fireY) <= 8f * scale) {
+                                down.consume()
+                                fire.feed()
+                                return@awaitEachGesture
+                            }
+                        }
+                        // Anywhere else in winter a press makes a snowball in the hand, and letting go throws it the way
+                        // the pointer was going, or drops it where it stopped.
+                        fun art(at: Offset) = Offset(at.x / scale + MARGIN + lean * PARALLAX[Depth.MID], at.y / scale)
+                        val ball = world.scoop(art(down.position)) ?: return@awaitEachGesture
                         down.consume()
-                        fire.feed()
+                        val tracker = VelocityTracker()
+                        tracker.addPosition(down.uptimeMillis, down.position)
+                        drag(down.id) { change ->
+                            change.consume()
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            val at = art(change.position)
+                            ball.x = at.x
+                            ball.y = at.y
+                        }
+                        val going = tracker.calculateVelocity()
+                        world.throwBall(ball, going.x / scale * THROW_SHARE, going.y / scale * THROW_SHARE)
                         return@awaitEachGesture
                     }
                     down.consume()
@@ -245,6 +267,9 @@ private class Planes(width: Int, height: Int) {
 
 /** How far from the sun or the moon a press still takes hold of it, in art pixels. */
 private const val GRAB_REACH = 16f
+
+/** How much of the pointer's speed, in art pixels a second, a snowball leaves the hand with. */
+private const val THROW_SHARE = 0.35f
 
 /** How long the sun or the moon takes to settle back to the clock once let go. */
 private const val RETURN_MILLIS = 2600
@@ -387,6 +412,7 @@ private fun DrawScope.ground(depth: Int, scene: Painted, world: World, time: Flo
             world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f) }
             world.walker?.let { w -> walker(w, light, time, put) }
             world.fire?.let { f -> campfire(f, light, time, put) }
+            world.snowballs.forEach { b -> snowball(b, put) }
             snow?.let { points(it.flakesOf(Depth.MID, 0), SNOW, 0.8f) }
         }
         Depth.NEAR -> {
@@ -572,46 +598,79 @@ private fun campfire(f: Campfire, light: Light, time: Float, put: (Float, Float,
 
 /**
  * Someone out walking the path between the houses: a hat, a face, a coat, legs that step, and at night a lantern swinging
- * at their side, its light round them.
+ * at their side, its light round them. Knocked over, they lie in the snow a while, sit up and stand, and their hat lies
+ * where it flew until they fetch it.
  */
 private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Float, Color, Float) -> Unit) {
     val x = w.x
     val y = w.ground
-    val stride = w.pause <= 0f && sin(time * 8f) > 0f
+    val stride = w.pause <= 0f && w.down <= 0f && sin(time * 8f) > 0f
     val coat = if (light.winter) COAT_WINTER else COAT_SUMMER
-    // Legs: together at rest and on one beat, apart on the other.
+    val to = w.fellTo
+    val bare = w.hat != null
     val body = buildList {
-        add(Triple(0, 1, BOOT))
-        if (stride) add(Triple(w.facing, 1, BOOT))
-        add(Triple(0, 2, coat))
-        add(Triple(0, 3, coat))
-        add(Triple(-w.facing, 3, coat))
-        add(Triple(0, 4, FACE))
-        // Something on the head that is plainly a hat, the same either side of it: a dark pixel set off to the back
-        // read as a combed fringe. A knitted cap with a bobble in winter, a straw hat with its brim the rest of the year.
-        if (light.winter) {
-            add(Triple(0, 5, CAP))
-            add(Triple(0, 6, BOBBLE))
-        } else {
-            add(Triple(-1, 5, STRAW))
-            add(Triple(0, 5, STRAW))
-            add(Triple(1, 5, STRAW))
-            add(Triple(0, 6, STRAW_DARK))
+        when {
+            // Flat on their back, head the way the blow sent them, an arm up out of the snow.
+            w.down > SITTING_UP -> {
+                add(Triple(-2 * to, 1, BOOT))
+                add(Triple(-to, 1, coat))
+                add(Triple(0, 1, coat))
+                add(Triple(0, 2, coat))
+                add(Triple(to, 1, FACE))
+                add(Triple(2 * to, 1, HAIR))
+            }
+            // Sat up, legs out in front where their feet were.
+            w.down > 0f -> {
+                add(Triple(-2 * to, 1, BOOT))
+                add(Triple(-to, 1, BOOT))
+                add(Triple(0, 1, coat))
+                add(Triple(0, 2, coat))
+                add(Triple(-to, 2, coat))
+                add(Triple(0, 3, FACE))
+                add(Triple(0, 4, HAIR))
+            }
+            else -> {
+                // Legs: together at rest and on one beat, apart on the other.
+                add(Triple(0, 1, BOOT))
+                if (stride) add(Triple(w.facing, 1, BOOT))
+                add(Triple(0, 2, coat))
+                add(Triple(0, 3, coat))
+                add(Triple(-w.facing, 3, coat))
+                add(Triple(0, 4, FACE))
+                // Something on the head that is plainly a hat, the same either side of it: a dark pixel set off to the
+                // back read as a combed fringe. A knitted cap with a bobble in winter, a straw hat with its brim the rest
+                // of the year.
+                when {
+                    bare -> add(Triple(0, 5, HAIR))
+                    light.winter -> {
+                        add(Triple(0, 5, CAP))
+                        add(Triple(0, 6, BOBBLE))
+                    }
+                    else -> {
+                        add(Triple(-1, 5, STRAW))
+                        add(Triple(0, 5, STRAW))
+                        add(Triple(1, 5, STRAW))
+                        add(Triple(0, 6, STRAW_DARK))
+                    }
+                }
+            }
         }
     }
     // A faint dark line down the sides of the coat and boots, so the figure reads in front of a tree. None round the head,
     // where it merged with the hat into something far stranger than a hat.
     val taken = body.map { it.first to it.second }.toSet()
     val rim = HashSet<Pair<Int, Int>>()
-    for ((dx, up, _) in body) if (up <= 3) for (ox in intArrayOf(-1, 1)) {
+    for ((dx, up, c) in body) if (c == BOOT || c == coat) for (ox in intArrayOf(-1, 1)) {
         val at = dx + ox to up
         if (at !in taken) rim += at
     }
     rim.forEach { (dx, up) -> put(x + dx, y - up, WALKER_LINE, 0.35f) }
     body.forEach { (dx, up, c) -> put(x + dx, y - up, c, 1f) }
+    w.hat?.let { hat(it, light.winter, time, put) }
     if (light.dark) {
-        val lx = x + w.facing
-        val ly = y - 3 + (if (stride) 1 else 0)
+        // Carried at their side, or dropped in the snow beside them while they are down.
+        val lx = if (w.down > 0f) x - 3 * to else x + w.facing
+        val ly = if (w.down > 0f) y - 1 else y - 3 + (if (stride) 1 else 0)
         put(lx, ly, FLAME, 0.9f + 0.1f * sin(time * 11f))
         for (gx in -3..3) for (gy in -3..3) {
             val d = max(abs(gx), abs(gy))
@@ -619,6 +678,36 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
         }
     }
 }
+
+/** A hat knocked off: tumbling end over end through the air, then lying in the snow the right way up. */
+private fun hat(h: World.Hat, winter: Boolean, time: Float, put: (Float, Float, Color, Float) -> Unit) {
+    val upright = h.lying || sin(time * 24f) > 0f
+    if (winter) {
+        put(h.x, h.y - 1, CAP, 1f)
+        if (upright) put(h.x, h.y - 2, BOBBLE, 1f) else put(h.x + 1, h.y - 1, BOBBLE, 1f)
+    } else if (upright) {
+        for (dx in -1..1) put(h.x + dx, h.y - 1, STRAW, 1f)
+        put(h.x, h.y - 2, STRAW_DARK, 1f)
+    } else {
+        for (dy in 0..2) put(h.x, h.y - 1 - dy, STRAW, 1f)
+        put(h.x + 1, h.y - 2, STRAW_DARK, 1f)
+    }
+}
+
+/** A snowball, two art pixels across, lit on top, with a cool line round it so it reads against the snow it is made of. */
+private fun snowball(b: World.Snowball, put: (Float, Float, Color, Float) -> Unit) {
+    for ((dx, dy) in BALL_LINE) put(b.x + dx, b.y + dy, LEDGE_SNOW_LINE, 0.55f)
+    put(b.x - 1, b.y - 1, GLINT, 1f)
+    put(b.x, b.y - 1, SNOW, 1f)
+    put(b.x - 1, b.y, SNOW, 1f)
+    put(b.x, b.y, LEDGE_SNOW_SETTLED, 1f)
+}
+
+/** The ring of pixels round a snowball's two by two, corners left off so it reads round. */
+private val BALL_LINE = listOf(-1 to -2, 0 to -2, -1 to 1, 0 to 1, -2 to -1, -2 to 0, 1 to -1, 1 to 0)
+
+/** How long, of the time a knocked down walker spends down, they sit up before standing. */
+private const val SITTING_UP = 0.7f
 
 private const val CLOUD_SPEED = 0.7f
 private val FIRE_CORE = Color(0xFFFFF8D6)
@@ -648,20 +737,55 @@ private val BOBBLE = Color(0xFFF0ECE4)
 private val STRAW = Color(0xFFD8B46A)
 private val STRAW_DARK = Color(0xFFB08A48)
 private val BOOT = Color(0xFF2A2020)
+private val HAIR = Color(0xFF5A3A24)
 private val WALKER_LINE = Color(0xFF14101C)
 
 /**
  * The small world over the painted village: snow in winter, chimney smoke, fireflies on summer nights, someone walking
- * the path, birds crossing the sky. Stepped by the frame clock, read where it is drawn. It keeps going across
+ * the path, birds crossing the sky, snowballs thrown at whoever walks it. Stepped by the frame clock, read where it is drawn. It keeps going across
  * repaintings of the light, which hand it the new layers through [repaint].
  */
 internal class World(private var layers: VillageLayers, private var light: Light) {
+    private companion object {
+        /** How fast things thrown fall, in art pixels a second each second. */
+        const val GRAVITY = 70f
+
+        /** The fastest a snowball leaves the hand, in art pixels a second. */
+        const val MAX_THROW = 130f
+
+        /** The longest a step of a flying snowball may be, so it cannot pass through someone. */
+        const val BALL_STEP = 1f / 120f
+
+        /** How long someone knocked over stays down. */
+        const val DOWN_SECONDS = 2.6f
+
+        /** How much kicked up snow at once knocks someone over. */
+        const val PELTED = 6f
+    }
+
     private val random = Random(11)
 
     class Puff(var x: Float, var y: Float, var age: Float)
     class Fly(var x: Float, var y: Float, val home: Spot, val speed: Float, val phase: Float)
     class Bird(var x: Float, var y: Float, val speed: Float, val phase: Float)
-    class Walker(var x: Float, var ground: Float, var facing: Int, var pause: Float, val path: IntRange)
+    class Walker(var x: Float, var ground: Float, var facing: Int, var pause: Float, val path: IntRange) {
+        /** Seconds left down in the snow after being knocked over, the last of them sitting up. */
+        var down = 0f
+
+        /** The way they fell: the way what hit them was going. */
+        var fellTo = 1
+
+        /** Their hat while it is off their head: flying, then lying where it came down until they pick it up. */
+        var hat: Hat? = null
+
+        /** How much kicked up snow has hit them lately, wearing off as they shake it off. */
+        var pelted = 0f
+    }
+
+    class Hat(var x: Float, var y: Float, var vx: Float, var vy: Float, var lying: Boolean = false)
+
+    /** A snowball in the hand, [held], or flying, at [x], [y] of the middle layer. */
+    class Snowball(var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f, var held: Boolean = true, var age: Float = 0f)
     class Meteor(var x: Float, var y: Float, val vx: Float, val vy: Float, var age: Float, val life: Float)
 
     /** A shooting star now and then on a dark night. */
@@ -695,6 +819,25 @@ internal class World(private var layers: VillageLayers, private var light: Light
     val birds = ArrayList<Bird>()
     private var nextFlock = 6f + random.nextFloat() * 10f
     private var nextGust = 2f + random.nextFloat() * 3f
+
+    /** Snowballs in the hand or in the air. */
+    val snowballs = ArrayList<Snowball>()
+
+    /** A snowball made in the hand at [at], in the middle layer's art pixels, if there is snow to make it of. */
+    fun scoop(at: Offset): Snowball? {
+        if (snow == null) return null
+        return Snowball(at.x, at.y).also { snowballs += it }
+    }
+
+    /** Lets [ball] go at [vx], [vy] art pixels a second, no faster than a throw can be: thrown, or at no speed dropped. */
+    fun throwBall(ball: Snowball, vx: Float, vy: Float) {
+        val speed = hypot(vx, vy)
+        val k = if (speed > MAX_THROW) MAX_THROW / speed else 1f
+        ball.vx = vx * k
+        ball.vy = vy * k
+        ball.held = false
+        if (speed * k > 25f) snow?.heard?.add(SnowSim.Heard(SnowSim.Kind.Thrown, ball.x, speed * k / MAX_THROW))
+    }
 
     /** The campfire, where there was room for its pit. */
     val fire: Campfire? = layers.campfire?.let { Campfire(it.x, it.y, light) }
@@ -734,6 +877,7 @@ internal class World(private var layers: VillageLayers, private var light: Light
         }
         snow?.let { sim ->
             sim.advance(dt, pointer)
+            walker?.let { pelt(it, sim, dt) }
             nextGust -= dt
             if (nextGust <= 0f && layers.ridges.isNotEmpty()) {
                 // The stronger the wind, the sooner the next gust takes snow off a crest.
@@ -761,7 +905,87 @@ internal class World(private var layers: VillageLayers, private var light: Light
         }
         stepBirds(dt)
         walker?.let { stepWalker(it, dt) }
+        snow?.let { stepSnowballs(it, dt) }
         stepMeteor(dt)
+    }
+
+    /** Flies each snowball let go, in small steps so a fast one cannot pass through someone, until it bursts or is gone. */
+    private fun stepSnowballs(snow: SnowSim, dt: Float) {
+        if (snowballs.isEmpty()) return
+        val steps = ceil(dt / BALL_STEP).toInt().coerceAtLeast(1)
+        val h = dt / steps
+        snowballs.removeAll { b ->
+            if (b.held) return@removeAll false
+            b.age += dt
+            repeat(steps) {
+                val before = b.y
+                b.vy += GRAVITY * h
+                b.x += b.vx * h
+                b.y += b.vy * h
+                val w = walker
+                if (w != null && w.down <= 0f && abs(b.x - w.x) <= 1.5f && b.y in w.ground - 7f..w.ground) {
+                    knock(w, if (b.vx > 0f) 1 else if (b.vx < 0f) -1 else -w.facing, snow)
+                    burst(snow, Depth.MID, b.x, b.y, b.vx, 8)
+                    return@removeAll true
+                }
+                val column = b.x.toInt()
+                if (column in 0 until layers.width && b.vy > 0f) {
+                    // On the middle ground where it comes down onto it from above. Let go lower, in front of it, it falls
+                    // on to the near ground instead.
+                    val mid = snow.surface(Depth.MID, column)
+                    val depth = when {
+                        before < mid && b.y >= mid -> Depth.MID
+                        b.y >= snow.surface(Depth.NEAR, column) -> Depth.NEAR
+                        else -> -1
+                    }
+                    if (depth >= 0) {
+                        val top = snow.surface(depth, column)
+                        burst(snow, depth, b.x, top, b.vx, 10)
+                        for (dx in -1..1) snow.land(depth, column + dx, if (dx == 0) 0.6f else 0.3f)
+                        snow.heard += SnowSim.Heard(SnowSim.Kind.Splat, b.x, 1f)
+                        return@removeAll true
+                    }
+                }
+            }
+            b.age > 8f || b.x < -10f || b.x > layers.width + 10f || b.y > layers.height + 4f
+        }
+    }
+
+    /** Snow bursting into grains at [x], [y] of [depth], a little of the speed of what burst carried on. */
+    private fun burst(snow: SnowSim, depth: Int, x: Float, y: Float, vx: Float, count: Int) {
+        repeat(count) {
+            snow.grains += SnowSim.Grain(
+                x + random.nextFloat() * 2f - 1f, y - random.nextFloat(),
+                vx * 0.15f + (random.nextFloat() - 0.5f) * 14f, -4f - random.nextFloat() * 8f,
+                0f, 0.6f + random.nextFloat() * 0.6f, depth,
+            )
+        }
+    }
+
+    /** Snow kicked up by the pointer hits whoever is in its way, and enough of it at once knocks them over. */
+    private fun pelt(w: Walker, snow: SnowSim, dt: Float) {
+        w.pelted = (w.pelted - dt * 3f).coerceAtLeast(0f)
+        if (w.down > 0f) return
+        for (g in snow.grains) {
+            if (!g.kicked || g.depth != Depth.MID || g.age >= g.life || abs(g.vx) < 6f) continue
+            if (abs(g.x - w.x) > 1.5f || g.y !in w.ground - 7f..w.ground) continue
+            g.age = g.life
+            w.pelted += 1f
+            if (w.pelted >= PELTED) {
+                knock(w, if (g.vx > 0f) 1 else -1, snow)
+                return
+            }
+        }
+    }
+
+    /** Knocks [w] over towards [to], their hat flying off the same way. */
+    private fun knock(w: Walker, to: Int, snow: SnowSim) {
+        w.down = DOWN_SECONDS
+        w.fellTo = to
+        w.pause = 0f
+        w.pelted = 0f
+        if (w.hat == null) w.hat = Hat(w.x, w.ground - 5f, to * (7f + random.nextFloat() * 6f), -16f - random.nextFloat() * 6f)
+        snow.heard += SnowSim.Heard(SnowSim.Kind.Knocked, w.x, 1f)
     }
 
     private fun stepMeteor(dt: Float) {
@@ -807,8 +1031,38 @@ internal class World(private var layers: VillageLayers, private var light: Light
         val column = w.x.toInt().coerceIn(0, layers.width - 1)
         // They walk on top of the snow and press it down where they step.
         w.ground = snow?.surface(Depth.MID, column) ?: layers.midTops[column].toFloat()
+        val hat = w.hat
+        if (hat != null && !hat.lying) {
+            hat.vy += GRAVITY * dt
+            hat.x = (hat.x + hat.vx * dt).coerceIn(w.path.first.toFloat(), w.path.last.toFloat())
+            hat.y += hat.vy * dt
+            val under = hat.x.toInt().coerceIn(0, layers.width - 1)
+            val ground = snow?.surface(Depth.MID, under) ?: layers.midTops[under].toFloat()
+            if (hat.vy > 0f && hat.y >= ground) {
+                hat.y = ground
+                hat.lying = true
+            }
+        }
+        if (w.down > 0f) {
+            w.down -= dt
+            return
+        }
         if (w.pause > 0f) {
             w.pause -= dt
+            return
+        }
+        if (hat != null) {
+            // Up again, they go and pick their hat out of the snow before they walk on.
+            if (!hat.lying) return
+            val dx = hat.x - w.x
+            if (abs(dx) < 0.6f) {
+                w.hat = null
+                w.pause = 0.8f
+                return
+            }
+            w.facing = if (dx > 0f) 1 else -1
+            w.x += w.facing * 2.2f * dt
+            snow?.tread(Depth.MID, column, 0.4f)
             return
         }
         w.x += w.facing * 2.2f * dt
