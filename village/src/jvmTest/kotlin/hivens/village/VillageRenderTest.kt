@@ -43,5 +43,7 @@ class VillageRenderTest {
         shoot("winter-dusk", LocalDateTime.of(2026, 12, 1, 19, 40))
         shoot("winter-night", LocalDateTime.of(2026, 12, 2, 1, 0))
         shoot("winter-morning", LocalDateTime.of(2026, 12, 2, 8, 30))
+        shoot("winter-noon", LocalDateTime.of(2026, 12, 2, 12, 30))
+        shoot("new-year-eve", LocalDateTime.of(2026, 12, 31, 23, 0))
     }
 }

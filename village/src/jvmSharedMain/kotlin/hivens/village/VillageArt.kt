@@ -12,11 +12,23 @@ import kotlin.random.Random
 /** A point of the art, in art pixels. */
 internal data class Spot(val x: Int, val y: Int)
 
+/** A point on one of the ground's layers, which the pointer shifts by different amounts. */
+internal data class Mark(val x: Int, val y: Int, val depth: Int)
+
+/** The ground's layers, back to front. */
+internal object Depth {
+    const val FAR = 0
+    const val MID = 1
+    const val NEAR = 2
+}
+
 /**
  * The village painted once for a [Light], in layers of [width] by [height] art pixels, ARGB and not premultiplied: the
  * sky with its stars and its sun or moon, the aurora apart so it can shimmer, the clouds apart so they can drift, and
- * the ground, transparent above the hills. What moves is drawn over these by the scene from the spots kept here: the
- * chimneys, the lit windows, the torches and the tops of the ground.
+ * the ground in three layers, far, middle and near, transparent above their hills, so the pointer can shift them apart,
+ * and the shade the clouds throw on the ground, drifting with them. What moves is drawn over these by the scene from
+ * what is kept here: the chimneys and the lit windows on the middle layer, the torches on the near one, the glints of
+ * the snow, the ridges the wind blows snow off, the tops of the ground and the paths someone walks.
  */
 internal class VillageLayers(
     val width: Int,
@@ -24,12 +36,25 @@ internal class VillageLayers(
     val sky: IntArray,
     val aurora: IntArray?,
     val clouds: IntArray,
-    val ground: IntArray,
+    val far: IntArray,
+    val mid: IntArray,
+    val near: IntArray,
+    val cloudShade: IntArray,
     val chimneys: List<Spot>,
     val windows: List<Spot>,
     val torches: List<Spot>,
     val stars: List<Spot>,
+    val glints: List<Mark>,
+    val ridges: List<Mark>,
+    val farTops: IntArray,
+    val midTops: IntArray,
     val nearTops: IntArray,
+    val paths: List<IntRange>,
+    /** Where the houses stand on the middle layer, from wall to wall. */
+    val homes: List<IntRange>,
+    /** Fresh and settled snow as they look in this light, for the snow that piles up as it falls. */
+    val freshSnow: Int,
+    val settledSnow: Int,
 )
 
 /** Paints [VillageLayers]. Deterministic for a [seed]: the same light gives the same village. */
@@ -45,33 +70,115 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     private val windows = ArrayList<Spot>()
     private val torches = ArrayList<Spot>()
     private val twinkling = ArrayList<Spot>()
+    private val glints = ArrayList<Mark>()
+    private val cloudSpans = ArrayList<IntRange>()
+    private val walkways = ArrayList<IntRange>()
+
+    /** Which of the ground's layers is being painted, for what is kept per layer. */
+    private var depth = Depth.FAR
 
     fun paint(): VillageLayers {
-        val sky = IntArray(width * height)
+        val size = width * height
+        val sky = IntArray(size)
         on(sky) { sky(); stars(); body() }
-        val aurora = if (winter && light.night > 0.15f) IntArray(width * height).also { on(it) { aurora() } } else null
-        val clouds = IntArray(width * height)
+        val aurora = if (winter && light.night > 0.15f) IntArray(size).also { on(it) { aurora() } } else null
+        val clouds = IntArray(size)
         on(clouds) { clouds() }
-        val ground = IntArray(width * height)
-        val near = hills(base = height - 22, amplitude = 8f, step = 2, seed = 29)
-        on(ground) {
-            val far = hills(base = horizon - 4, amplitude = 14f, step = 2, seed = 3)
+        val farLayer = IntArray(size)
+        val midLayer = IntArray(size)
+        val nearLayer = IntArray(size)
+        val near = hills(base = height - 22, amplitude = 8f, step = 2, seed = 29, smooth = true)
+        val mid = hills(base = horizon + 22, amplitude = 18f, step = 3, seed = 11, smooth = true)
+        val far = hills(base = horizon - 4, amplitude = 14f, step = 2, seed = 3)
+        on(farLayer) {
+            depth = Depth.FAR
             layer(far) { x, y, top -> haze(x, y, top) }
+            farWoods(far)
             mist(horizon - 10, horizon + 12)
-            val mid = hills(base = horizon + 22, amplitude = 18f, step = 3, seed = 11)
-            layer(mid) { x, y, top -> middle(x, y, top) }
-            if (winter) spruces(mid) else oaks(mid)
-            houses(mid)
+        }
+        lateinit var homes: List<Home>
+        on(midLayer) {
+            depth = Depth.MID
+            homes = homesteads(mid)
+            layer(mid) { x, y, top -> middle(x, y, top, mid) }
+            homes.forEach { retainingWalls(it, mid) }
+            paths(mid, homes)
+            val trees = woods(mid, homes)
+            // Shadows go down first, so whatever stands beside a shadow is painted over it.
+            trees.forEach { castShadow(mid, it.x - it.reach / 2, it.x + it.reach / 2, it.height) }
+            homes.forEach { castShadow(mid, it.x, it.x + HOUSE_W - 1, 17) }
+            trees.forEach { it.paint(canvas) }
+            trees.filter { it.dressed && light.dark }.forEach { lightsOnSnow(it, mid) }
+            homes.forEach { house(it.x, it.level, garland = it.festive) }
             mist(horizon + 30, horizon + 46, strength = 0.30f)
-            layer(near) { x, y, top -> foreground(x, y, top) }
+        }
+        on(nearLayer) {
+            depth = Depth.NEAR
+            layer(near) { x, y, top -> foreground(x, y, top, near) }
+            val edges = edgeTrees(near)
+            edges.forEach { castShadow(near, it.x - it.reach / 2, it.x + it.reach / 2, it.height) }
+            edges.forEach { it.paint(canvas) }
             torches(near)
         }
-        return VillageLayers(width, height, sky, aurora, clouds, ground, chimneys, windows, torches, twinkling, near)
+        val shade = IntArray(size)
+        on(shade) { cloudShadows() }
+        val ridges = ridges(mid, Depth.MID) + ridges(near, Depth.NEAR)
+        return VillageLayers(
+            width, height, sky, aurora, clouds, farLayer, midLayer, nearLayer, shade, chimneys, windows, torches, twinkling,
+            glints, ridges, far, mid, near, walkways, homes.map { it.x - 1..it.x + HOUSE_W }, snowy(FRESH), snowy(rgb(214, 224, 244)),
+        )
+    }
+
+    /** The crests of a layer's hills, where the wind lifts snow off: the highest point of each stretch. */
+    private fun ridges(tops: IntArray, depth: Int): List<Mark> =
+        (6 until width - 6 step 4).mapNotNull { x ->
+            val crest = (x - 6..x + 6).minByOrNull { tops[it] } ?: return@mapNotNull null
+            if (crest == x) Mark(x, tops[x], depth) else null
+        }
+
+    /**
+     * The shade each cloud throws on the ground: a soft oval somewhere on the hills under it, its edge dithered, laid
+     * out across the width the clouds drift round so it can drift with them. Transparent elsewhere, and the scene keeps it
+     * to the ground.
+     */
+    private fun cloudShadows() {
+        val r = Random(seed + 77)
+        val colour = if (winter) rgb(60, 80, 140) else rgb(16, 34, 40)
+        cloudSpans.forEach { span ->
+            val cx = (span.first + span.last) / 2f
+            val half = (span.last - span.first) * 0.55f + 2f
+            val cy = horizon + 6 + r.nextInt(0, (height - horizon - 10).coerceAtLeast(1))
+            val halfHeight = 3f + half * 0.16f
+            for (y in (cy - halfHeight).toInt()..(cy + halfHeight).toInt()) for (x in (cx - half).toInt()..(cx + half).toInt()) {
+                val dx = (x - cx) / half
+                val dy = (y - cy) / halfHeight
+                val d = dx * dx + dy * dy
+                if (d > 1f) continue
+                if (bayer(x, y) < ((1f - d) * 3f).coerceIn(0f, 1f)) set(Math.floorMod(x, width), y, colour)
+            }
+        }
+    }
+
+    /** The festive tree's lights thrown on the snow round its foot: coloured specks fading away from the trunk. */
+    private fun lightsOnSnow(tree: Planted, tops: IntArray) {
+        val colours = intArrayOf(rgb(255, 90, 90), rgb(255, 210, 100), rgb(110, 160, 255), rgb(255, 120, 170))
+        for (dx in -tree.reach - 4..tree.reach + 4) {
+            val x = tree.x + dx
+            if (x !in 0 until width) continue
+            val fade = 1f - abs(dx) / (tree.reach + 5f)
+            for (k in 0..2) if (artHash(x, k, 31) < fade * 0.5f) blend(x, tops[x] + k, colours[(artHash(x, k, 32) * 4).toInt().coerceAtMost(3)], 0.3f * fade)
+        }
     }
 
     // ── Drawing on one layer ──────────────────────────────────────────────────
 
     private var px = IntArray(0)
+
+    /** The painters of trees draw through this onto whichever layer is current. */
+    private val canvas = object : ArtCanvas {
+        override fun plot(x: Int, y: Int, argb: Int) = set(x, y, argb)
+        override fun blend(x: Int, y: Int, argb: Int, alpha: Float) = this@VillageArt.blend(x, y, argb, alpha)
+    }
 
     private inline fun on(target: IntArray, paint: () -> Unit) {
         px = target
@@ -244,9 +351,10 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     }
 
     /**
-     * One cumulus: a row of overlapping puffs of different sizes over a flattened base, [length] art pixels wide with
-     * its base on [base]. Lit from above towards the light, a mid tone through the body, shade along the base, and edges
-     * dithered so it reads soft.
+     * One cumulus: a row of overlapping puffs of different sizes over a base, [length] art pixels wide with its base on
+     * [base], and under the base a row of small lobes hanging down, so the underside is as lumpy as the top. Lit from
+     * above towards the light, a mid tone through the body, shade along the base, a crease of shade between the lobes,
+     * and the lobes' undersides caught by the light thrown back off the ground. Edges dithered so it reads soft.
      */
     private fun cloud(x0: Int, base: Int, length: Int, band: Int) {
         class Puff(val x: Float, val y: Float, val r: Float)
@@ -259,16 +367,30 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             x += r * (0.7f + random.nextFloat() * 0.5f)
         }
         if (puffs.isEmpty()) return
+        val lobes = ArrayList<Puff>()
+        x = puffs.first().x - puffs.first().r * 0.4f
+        val lobesEnd = puffs.last().x + puffs.last().r * 0.4f
+        var big = random.nextBoolean()
+        while (x < lobesEnd) {
+            val r = if (big) 4f + random.nextFloat() * 1.8f else 2.6f + random.nextFloat() * 1.2f
+            lobes += Puff(x + r * 0.6f, base - r * 0.15f, r)
+            x += r * (1.05f + random.nextFloat() * 0.5f)
+            big = !big
+        }
         val left = (puffs.minOf { it.x - it.r }).toInt() - 1
         val right = (puffs.maxOf { it.x + it.r }).toInt() + 1
         val top = (puffs.minOf { it.y - it.r }).toInt() - 1
-        val bottom = base + 2
+        val bottom = base + 8
+        cloudSpans += left..right
         val highlight = if (light.moon) rgb(150, 162, 206) else tone(if (winter) rgb(250, 206, 196) else rgb(255, 190, 150), rgb(252, 253, 255), rgb(150, 162, 206))
         val body = tone(if (winter) rgb(120, 104, 150) else rgb(132, 84, 118), rgb(226, 232, 242), rgb(52, 56, 90))
         val shade = tone(if (winter) rgb(66, 64, 112) else rgb(72, 44, 90), rgb(176, 188, 210), rgb(28, 30, 56))
+        val crease = tone(if (winter) rgb(52, 48, 92) else rgb(58, 34, 74), rgb(150, 164, 192), rgb(20, 22, 44))
+        // The light the ground throws back: off snow it is bright and cool, off fields warmer and dimmer.
+        val bounce = tone(if (winter) rgb(170, 140, 182) else rgb(170, 110, 120), if (winter) rgb(214, 224, 244) else rgb(214, 212, 198), rgb(78, 86, 128))
         val towardsLight = if (x0 + length / 2 < bodyX) 1f else -1f
         for (y in top..bottom) for (xx in left..right) {
-            // How far inside the cloud this pixel is: the deepest it sits in any puff, cut flat along the base.
+            // How far inside the body this pixel is: the deepest it sits in any puff, cut flat along the base.
             var depth = Float.NEGATIVE_INFINITY
             var lift = 0f
             for (p in puffs) {
@@ -281,14 +403,36 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
                 }
             }
             depth = min(depth, (base - y).toFloat() + 1f)
-            if (depth < 0f) continue
+            // And how far inside a lobe beneath it.
+            var lobeDepth = Float.NEGATIVE_INFINITY
+            var lobeDown = 0f
+            for (l in lobes) {
+                val dx = xx - l.x
+                val dy = y - l.y
+                val d = l.r - sqrt(dx * dx + dy * dy)
+                if (d > lobeDepth) {
+                    lobeDepth = d
+                    lobeDown = dy / l.r
+                }
+            }
+            // Lobes hang only under the body, never out past its ends.
+            if (xx < left + 3 || xx > right - 3) lobeDepth = min(lobeDepth, 0.5f)
+            val inside = max(depth, lobeDepth)
+            if (inside < 0f) continue
             // The rim is dithered rather than cut, which gives the cloud its fluff.
-            if (depth < 1f && bayer(xx, y) > depth) continue
+            if (inside < 1f && bayer(xx, y) > inside) continue
             val heightShare = ((base - y).toFloat() / (base - top).coerceAtLeast(1)).coerceIn(0f, 1f)
             var c = mix(shade, body, (heightShare * 1.6f).coerceIn(0f, 1f))
-            if (lift > 0.35f) c = mix(c, highlight, ((lift - 0.35f) * 1.8f).coerceIn(0f, 1f) * (0.55f + light.glow * 0.45f))
+            if (lift > 0.35f && depth >= lobeDepth) c = mix(c, highlight, ((lift - 0.35f) * 1.8f).coerceIn(0f, 1f) * (0.55f + light.glow * 0.45f))
             val warmBelow = near(xx, bodyY, width * 0.32f) * light.glow
-            if (base - y < 2) c = mix(c, highlight, warmBelow * 0.7f)
+            if (lobeDepth > depth) {
+                c = shade
+                if (lobeDown > 0.25f && lobeDepth < 1.8f) c = mix(shade, bounce, 0.5f + warmBelow * 0.3f)
+                else if (lobeDown < -0.2f && lobeDepth < 1.2f) c = mix(shade, crease, 0.6f)
+            } else if (y >= base - 1 && lobeDepth > -1.5f) {
+                c = mix(c, crease, 0.55f)
+            }
+            if (base - y < 2 && lobeDepth <= depth) c = mix(c, highlight, warmBelow * 0.5f)
             c = mix(c, shade, band * 0.06f)
             set(xx, y, posterise(c, xx, y, 10))
         }
@@ -296,7 +440,11 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
 
     // ── Ground ────────────────────────────────────────────────────────────────
 
-    private fun hills(base: Int, amplitude: Float, step: Int, seed: Int): IntArray {
+    /**
+     * A line of hilltops across the width. Stepped by [step] as a far ridge reads best, and [smooth] eases the steps into
+     * slopes of single pixels, for the nearer hills whose layers of snow would otherwise break into columns.
+     */
+    private fun hills(base: Int, amplitude: Float, step: Int, seed: Int, smooth: Boolean = false): IntArray {
         val r = Random(seed)
         val tops = IntArray(width)
         var walk = 0
@@ -309,14 +457,73 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             for (i in x until min(x + run, width)) tops[i] = top
             x += run
         }
-        return tops
+        if (!smooth) return tops
+        var eased = tops.map { it.toFloat() }.toFloatArray()
+        repeat(3) {
+            val next = FloatArray(width)
+            for (i in 0 until width) {
+                var sum = 0f
+                for (k in -3..3) sum += eased[(i + k).coerceIn(0, width - 1)]
+                next[i] = sum / 7f
+            }
+            eased = next
+        }
+        return IntArray(width) { eased[it].roundToInt() }
     }
 
     private fun layer(tops: IntArray, colour: (x: Int, y: Int, top: Int) -> Int) {
         for (x in 0 until width) for (y in tops[x].coerceAtLeast(0) until height) set(x, y, colour(x, y, tops[x]))
     }
 
-    private val snow: Int get() = tone(rgb(230, 222, 236), rgb(244, 248, 255), rgb(120, 132, 176))
+    private val snow: Int get() = snowy(FRESH)
+
+    /** A snow colour given as it looks at noon, as it looks in the light of the moment: lilac at dusk, blue at night. */
+    private fun snowy(day: Int): Int = tone(mix(day, rgb(196, 168, 204), 0.5f), day, mix(day, rgb(10, 30, 96), 0.55f))
+
+    /** A green or a brown given as it looks at noon, as it looks in the light of the moment. */
+    private fun shaded(day: Int): Int = tone(mix(day, rgb(40, 26, 60), 0.62f), day, mix(day, rgb(6, 10, 24), 0.78f))
+
+    /** How much of the ground at [x] faces the sun or the moon, from -1 turned away to 1 facing it, read off its slope. */
+    private fun facing(tops: IntArray, x: Int): Float {
+        val left = tops[(x - 2).coerceAtLeast(0)]
+        val right = tops[(x + 2).coerceAtMost(width - 1)]
+        val toLight = if (bodyX > x) 1f else -1f
+        return ((right - left) / 4f * toLight).coerceIn(-1f, 1f)
+    }
+
+    /** The cool of a shadow on snow, and the light that falls on a slope facing the sun. */
+    private val coolShade: Int get() = tone(rgb(84, 60, 124), rgb(150, 170, 218), rgb(20, 26, 66))
+
+    /**
+     * Snow in the layers it fell in, [d] pixels under the surface: fresh powder on top that glints, a thin crust, packed
+     * snow, a line of ice, older grainy snow, and wet snow thawing into [earth] beneath. The lines between the layers
+     * wander, as drifts settle unevenly.
+     */
+    private fun strata(x: Int, y: Int, d: Int, lit: Float, face: Float, earth: Int): Int {
+        fun wander(k: Int) = (sin(x * 0.23f + k * 1.9f) * 0.8f + sin(x * 0.071f + k * 2.7f) * 1.2f).roundToInt()
+        val fresh = (2 + wander(0)).coerceAtLeast(1)
+        val packed = fresh + 1 + (4 + wander(1)).coerceAtLeast(2)
+        val old = packed + 1 + (5 + wander(2)).coerceAtLeast(2)
+        val thaw = old + (4 + wander(3)).coerceAtLeast(2)
+        var c = when {
+            d < fresh -> snowy(FRESH)
+            d == fresh -> snowy(CRUST)
+            d < packed -> snowy(PACKED)
+            d == packed -> snowy(ICE)
+            // The wet layer's top is ragged where meltwater soaked up into the old snow, and so is the earth's.
+            d < thaw - 1 - (artHash(x, 7, 2) * 2.6f).toInt() -> snowy(OLD)
+            d < thaw + (if (artHash(x, 8, 2) > 0.7f) 1 else 0) -> snowy(WET)
+            else -> earth
+        }
+        if (d < thaw) {
+            if (face > 0f) c = mix(c, rim, face * 0.22f * (0.4f + light.glow))
+            if (face < 0f) c = mix(c, coolShade, -face * 0.35f)
+            if (d < fresh) c = mix(c, mix(snow, rim, 0.5f), lit)
+        }
+        // Glints in the fresh snow: kept for the scene to flash one by one rather than painted in.
+        if (d == 0 && artHash(x, y, 5) > 0.965f && (light.day > 0.2f || light.moon)) glints += Mark(x, y, depth)
+        return c
+    }
 
     private fun haze(x: Int, y: Int, top: Int): Int {
         val lit = near(x, y, width * 0.30f) * max(light.glow, 0.25f)
@@ -327,26 +534,66 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         return posterise(c, x, y, 10)
     }
 
-    private fun middle(x: Int, y: Int, top: Int): Int {
+    /**
+     * Woods on the far hills: small spruce shapes standing up from the ridge in groves, dark against the haze but paler
+     * than the near trees, a tip of snow on each in winter.
+     */
+    private fun farWoods(tops: IntArray) {
+        val r = Random(seed + 41)
+        val dark = tone(rgb(34, 22, 56), rgb(60, 88, 104), rgb(12, 14, 34))
+        var x = r.nextInt(0, 8)
+        while (x < width) {
+            val grove = sin(x / width.toFloat() * 17f + 0.7f) + sin(x / width.toFloat() * 6f + 2f)
+            if (grove > 0.5f) {
+                val tall = r.nextInt(4, 8)
+                val ground = tops[x.coerceIn(0, width - 1)] + 2
+                for (k in 0 until tall) {
+                    // Two tiers: the top one narrow, the lower one flaring wider.
+                    val half = if (k < tall / 2) k / 2 else (k - tall / 2) / 2 + 1
+                    for (dx in -half..half) {
+                        val px = x + dx
+                        val py = ground - tall + k
+                        if (px !in 0 until width) continue
+                        var c = mix(haze(px, py, tops[px]), dark, 0.62f)
+                        if (winter && (k == 0 || k == tall / 2 && dx == 0)) c = mix(c, snow, 0.7f)
+                        set(px, py, c)
+                    }
+                }
+            }
+            x += if (grove > 1f) r.nextInt(2, 4) else r.nextInt(3, 7)
+        }
+    }
+
+    private fun middle(x: Int, y: Int, top: Int, tops: IntArray): Int {
         val lit = near(x, top, width * 0.34f) * max(light.glow, 0.3f)
         val block = ((x / 3) * 31 + (y / 3) * 17 + seed) % 5 - 2
-        val base = if (winter) tone(rgb(40, 34, 62), rgb(176, 190, 212), rgb(22, 24, 44)) else tone(rgb(30, 20, 46), rgb(52, 84, 62), rgb(14, 14, 30))
+        if (winter) {
+            // Under the layers the hill is frozen and snowed through, so it darkens with the light as the snow does.
+            var body = mix(snowy(rgb(160, 174, 202)), snowy(rgb(118, 132, 164)), ((y - top) / 40f).coerceIn(0f, 0.8f))
+            body = rgb(r(body) + block * 2, g(body) + block * 2, b(body) + block * 2)
+            return strata(x, y, y - top, lit, facing(tops, x), posterise(body, x, y, 8))
+        }
+        val base = tone(rgb(30, 20, 46), rgb(52, 84, 62), rgb(14, 14, 30))
         var c = rgb(r(base) + block, g(base) + block, b(base) + block)
-        if (winter && y - top < 3) c = mix(snow, mix(snow, rim, 0.5f), lit * (1f - (y - top) * 0.25f))
-        else if (y == top) c = mix(tone(rgb(58, 40, 62), rgb(104, 150, 84), rgb(30, 32, 56)), rim, lit)
+        c = mix(c, tone(rgb(16, 11, 28), rgb(36, 60, 50), rgb(8, 8, 18)), ((y - top) / 40f).coerceIn(0f, 0.7f))
+        if (y == top) c = mix(tone(rgb(58, 40, 62), rgb(104, 150, 84), rgb(30, 32, 56)), rim, lit)
         else if (y == top + 1) c = mix(c, rim, lit * 0.35f)
-        val deep = if (winter) tone(rgb(20, 16, 36), rgb(120, 136, 166), rgb(10, 10, 22)) else tone(rgb(16, 11, 28), rgb(36, 60, 50), rgb(8, 8, 18))
-        c = mix(c, deep, ((y - top) / 40f).coerceIn(0f, 0.7f))
         return posterise(c, x, y, 8)
     }
 
-    private fun foreground(x: Int, y: Int, top: Int): Int {
+    private fun foreground(x: Int, y: Int, top: Int, tops: IntArray): Int {
         val block = ((x / 4) * 13 + (y / 4) * 29) % 3 - 1
-        val earth = if (winter) tone(rgb(16, 14, 30), rgb(150, 166, 196), rgb(8, 8, 18)) else tone(rgb(11, 9, 20), rgb(30, 50, 34), rgb(6, 6, 14))
+        if (winter) {
+            val earth = shaded(rgb(86, 78, 82))
+            val pebble = if (artHash(x / 2, y / 2, 9) > 0.86f) 14 else 0
+            val ground = rgb(r(earth) + block * 4 + pebble, g(earth) + block * 4 + pebble, b(earth) + block * 4 + pebble)
+            val lit = near(x, top, width * 0.34f) * max(light.glow, 0.3f)
+            return strata(x, y, y - top, lit, facing(tops, x), ground)
+        }
+        val earth = tone(rgb(11, 9, 20), rgb(30, 50, 34), rgb(6, 6, 14))
         return when (y - top) {
-            0 -> if (winter) snow else tone(rgb(36, 46, 44), rgb(78, 122, 62), rgb(20, 26, 30))
-            1 -> if (winter) mix(snow, earth, 0.4f) else tone(rgb(24, 30, 32), rgb(56, 94, 48), rgb(12, 16, 22))
-            2 -> if (winter) mix(snow, earth, 0.75f) else rgb(r(earth) + block, g(earth) + block, b(earth) + block)
+            0 -> tone(rgb(36, 46, 44), rgb(78, 122, 62), rgb(20, 26, 30))
+            1 -> tone(rgb(24, 30, 32), rgb(56, 94, 48), rgb(12, 16, 22))
             else -> rgb(r(earth) + block, g(earth) + block, b(earth) + block)
         }
     }
@@ -360,79 +607,210 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
     }
 
-    private fun oaks(tops: IntArray) {
-        var x = random.nextInt(4, 20)
-        while (x < width - 8) {
-            if (abs(x - bodyX) > 18 && random.nextFloat() < 0.55f) oak(x, tops[x])
-            x += random.nextInt(10, 34)
+    // ── What stands on the ground ─────────────────────────────────────────────
+
+    /** Where a house stands: its left edge, the level its yard was cut to, its yard's ends, and whether it is dressed up. */
+    private class Home(val x: Int, val level: Int, val yardFrom: Int, val yardTo: Int, val festive: Boolean, val walls: List<Pair<Int, Int>>)
+
+    /** A tree to paint, where, and how far its shadow reaches. */
+    private class Planted(val x: Int, val ground: Int, val height: Int, val reach: Int, val dressed: Boolean = false, private val draw: (ArtCanvas, Int, Int) -> Unit) {
+        fun paint(canvas: ArtCanvas) = draw(canvas, x, ground)
+    }
+
+    /**
+     * Picks a spot for each house near where it is wanted, the flattest stretch within reach, and cuts the hill there
+     * into a level yard: the ground either side eased into it, or, where the drop is too steep to ease, held up by a
+     * stone wall. Changes [tops] in place.
+     */
+    private fun homesteads(tops: IntArray): List<Home> {
+        val original = tops.copyOf()
+        return HOMES.mapNotNull { share ->
+            val festive = light.festive && share == FESTIVE_HOME
+            val before = 3
+            val after = if (festive) 18 else 4
+            val wanted = (width * share).roundToInt()
+            val x = (wanted - 16..wanted + 16)
+                .filter { it - before - 8 >= 0 && it + HOUSE_W + after + 8 < width }
+                .minByOrNull { s -> (s - before until s + HOUSE_W + after).let { span -> span.maxOf { original[it] } - span.minOf { original[it] } } * 4 + abs(s - wanted) }
+                ?: return@mapNotNull null
+            val yardFrom = x - before
+            val yardTo = x + HOUSE_W + after
+            val level = (yardFrom until yardTo).map { original[it] }.sorted().let { it[it.size / 2] }
+            for (i in yardFrom until yardTo) tops[i] = level
+            val walls = ArrayList<Pair<Int, Int>>()
+            // Either end: eased into the hill when the step is small, a stone wall when the yard stands above a drop.
+            for ((edge, out) in listOf(yardFrom - 1 to -1, yardTo to 1)) {
+                val drop = original[edge] - level
+                if (drop > 4) {
+                    walls += (if (out < 0) yardFrom else yardTo - 1) to original[edge]
+                } else {
+                    for (k in 0 until 6) {
+                        val i = edge + out * k
+                        tops[i] = (level + (original[i] - level) * (k + 1) / 7f).roundToInt()
+                    }
+                }
+            }
+            Home(x, level, yardFrom, yardTo, festive, walls)
         }
     }
 
-    private fun oak(x: Int, ground: Int) {
-        val trunk = tone(rgb(24, 16, 30), rgb(74, 54, 40), rgb(12, 10, 18))
-        val leaf = tone(rgb(26, 24, 44), rgb(46, 92, 52), rgb(12, 14, 28))
-        val speck = tone(rgb(32, 30, 52), rgb(60, 110, 60), rgb(16, 18, 34))
-        val tall = random.nextInt(4, 7)
-        for (y in ground - tall until ground) { set(x, y, trunk); set(x + 1, y, trunk) }
-        val cy = ground - tall
-        val shape = listOf(-3..4 to 0, -5..6 to 1, -5..6 to 2, -5..6 to 3, -4..5 to 4, -2..3 to 5, -1..2 to 6)
-        shape.forEach { (span, dy) -> for (dx in span) set(x + dx, cy - dy, if (((x + dx) * 7 + dy * 3) % 5 == 0) speck else leaf) }
-        shape.forEach { (span, dy) ->
-            for (dx in span) {
-                val lit = near(x + dx, cy - dy, width * 0.4f) * max(light.glow, 0.3f)
-                val facing = if (x < bodyX) dx == span.last else dx == span.first
-                if (facing || dy == shape.last().second) blend(x + dx, cy - dy, rim, lit * 0.8f)
+    /** The stone face of a yard where it stands above the slope, from the yard's level down to the ground below. */
+    private fun retainingWalls(home: Home, tops: IntArray) {
+        val stone = shaded(rgb(126, 124, 132))
+        val joint = shaded(rgb(92, 90, 100))
+        home.walls.forEach { (x, below) ->
+            for (y in home.level + 1..below + 1) for (dx in 0..1) {
+                val xx = x + (if (x <= home.x) dx else -dx)
+                set(xx, y, if ((y + (if (y / 2 % 2 == 0) 0 else 1)) % 3 == 0 || dx == 1 && y % 2 == 0) joint else stone)
+            }
+            for (y in home.level + 1..below) for (dx in 2..3) {
+                val xx = x + (if (x <= home.x) -dx + 1 else dx - 1)
+                if (xx in 0 until width && y >= tops[xx]) continue
+                set(xx, y, if (y % 2 == 0) stone else joint)
             }
         }
     }
 
-    private fun spruces(tops: IntArray) {
-        var x = random.nextInt(4, 20)
-        while (x < width - 8) {
-            if (abs(x - bodyX) > 18 && random.nextFloat() < 0.6f) spruce(x, tops[x])
-            x += random.nextInt(8, 26)
+    /** A trodden path along the surface between neighbouring houses, and out of each door. */
+    private fun paths(tops: IntArray, homes: List<Home>) {
+        val trodden = if (winter) snowy(rgb(196, 206, 228)) else shaded(rgb(120, 98, 70))
+        val worn = if (winter) snowy(rgb(172, 184, 212)) else shaded(rgb(96, 76, 56))
+        fun tread(from: Int, to: Int) {
+            for (x in min(from, to)..max(from, to)) {
+                if (x !in 0 until width) continue
+                val y = tops[x]
+                if (artHash(x, 1, 17) > 0.2f) set(x, y, trodden)
+                if (x % 3 != 0) set(x, y + 1, worn)
+            }
+        }
+        homes.forEach { tread(it.x + 2, it.x + 6) }
+        homes.zipWithNext().forEach { (a, b) ->
+            if (b.x - a.x < width * 0.32f) {
+                tread(a.x + 4, b.x + 3)
+                walkways += a.x + 4..b.x + 3
+            }
         }
     }
 
-    private fun spruce(x: Int, ground: Int) {
-        val needles = tone(rgb(20, 30, 46), rgb(34, 72, 62), rgb(10, 16, 28))
-        val trunk = tone(rgb(24, 16, 30), rgb(70, 50, 38), rgb(12, 10, 18))
-        set(x, ground - 1, trunk); set(x, ground - 2, trunk)
-        var y = ground - 3
-        listOf(4, 3, 2, 1, 0).forEach { half ->
-            for (row in 0..2) for (dx in -(half + row)..(half + row)) set(x + dx, y - (2 - row), needles)
-            for (dx in -(half + 2)..(half + 2)) if (abs(dx) >= half) set(x + dx, y, if (abs(dx) == half + 2) snow else needles)
-            for (dx in -half..half) if (bayer(x + dx, y - 2) < 0.6f) set(x + dx, y - 2, snow)
-            y -= 3
-        }
-        set(x, y + 1, snow)
+    private fun spruceColours(haze: Float = 0f): TreeColours {
+        val far = tone(rgb(62, 36, 84), rgb(130, 156, 190), rgb(26, 28, 56))
+        fun leaf(day: Int) = mix(shaded(day), far, haze)
+        return TreeColours(
+            leaves = intArrayOf(leaf(rgb(18, 40, 44)), leaf(rgb(28, 64, 58)), leaf(rgb(40, 90, 70)), leaf(rgb(58, 120, 84)), mix(leaf(rgb(104, 158, 110)), rim, light.glow * 0.45f)),
+            snow = intArrayOf(mix(snowy(FRESH), rim, light.glow * 0.3f), snowy(rgb(222, 230, 246)), snowy(rgb(184, 198, 230))),
+            bark = intArrayOf(shaded(rgb(110, 78, 56)), shaded(rgb(66, 46, 38))),
+        )
     }
 
-    private fun houses(tops: IntArray) {
-        listOf(0.18f, 0.43f, 0.56f, 0.86f).forEach { share ->
-            val x = (width * share).roundToInt()
-            if (x + 16 >= width) return@forEach
-            val ground = (x until x + 16).minOf { tops[it] }
-            // The house stands on its highest ground, and stone fills down to the slope beneath, so nothing floats.
-            val stone = tone(rgb(38, 34, 50), rgb(120, 118, 124), rgb(20, 18, 30))
-            val joint = tone(rgb(30, 26, 40), rgb(96, 94, 100), rgb(14, 12, 22))
-            for (dx in 0 until 15) for (y in ground + 2 until tops[x + dx] + 1) set(x + dx, y, if ((dx + y) % 4 == 0) joint else stone)
-            house(x, ground, garland = winter && share == 0.43f)
+    private fun oakColours(): TreeColours = TreeColours(
+        leaves = intArrayOf(shaded(rgb(24, 46, 34)), shaded(rgb(36, 72, 44)), shaded(rgb(52, 98, 54)), shaded(rgb(76, 130, 66)), mix(shaded(rgb(126, 170, 88)), rim, light.glow * 0.45f)),
+        snow = intArrayOf(snow, snow, snow),
+        bark = intArrayOf(shaded(rgb(104, 78, 58)), shaded(rgb(60, 44, 36))),
+    )
+
+    /**
+     * Trees on the middle hills, in groves rather than evenly spread: spruces in winter, broadleaves the rest of the
+     * year, none in the yards, none in front of a low sun. In winter one spruce in the festive yard is dressed up.
+     */
+    private fun woods(tops: IntArray, homes: List<Home>): List<Planted> {
+        val trees = ArrayList<Planted>()
+        val spruces = spruceColours(haze = 0.12f)
+        val oaks = oakColours()
+        var x = random.nextInt(2, 10)
+        while (x < width - 4) {
+            val grove = (0.5f + 0.35f * sin(x / width.toFloat() * 13f + 1.3f) + 0.25f * sin(x / width.toFloat() * 31f + 4f)).coerceIn(0f, 1f)
+            val inYard = homes.any { x in it.yardFrom - 3..it.yardTo + 2 }
+            val inSun = light.bodyY > 0.5f && abs(x - bodyX) < 16
+            if (!inYard && !inSun && random.nextFloat() < grove * 1.1f) {
+                val tall = random.nextInt(9, 14) + (grove * 8).toInt() + random.nextInt(0, 3)
+                val seedHere = x * 7 + 3
+                val fromRight = bodyX > x
+                trees += if (winter) {
+                    val spruce = Spruce(tall, spruces, fromRight, snowy = true, seed = seedHere, slim = 0.32f + random.nextFloat() * 0.1f)
+                    Planted(x, tops[x], tall, spruce.reach) { c, px, py -> spruce.paint(c, px, py) }
+                } else {
+                    val oak = Broadleaf(tall, oaks, fromRight, seedHere)
+                    Planted(x, tops[x], tall, oak.reach) { c, px, py -> oak.paint(c, px, py) }
+                }
+            }
+            x += if (grove > 0.55f) random.nextInt(4, 9) else random.nextInt(10, 24)
+        }
+        homes.filter { it.festive }.forEach { home ->
+            val at = home.x + HOUSE_W + 9
+            val dressing = Dressing(
+                baubles = intArrayOf(rgb(230, 60, 60), rgb(255, 200, 80), rgb(80, 130, 240), rgb(250, 100, 150)),
+                garland = rgb(236, 210, 120),
+                star = rgb(255, 214, 90),
+                lit = light.dark,
+            )
+            val tree = Spruce(24, spruceColours(), bodyX > at, snowy = true, seed = 99, slim = 0.4f, dressing = dressing)
+            trees += Planted(at, home.level, 24, tree.reach, dressed = true) { c, px, py -> tree.paint(c, px, py) }
+        }
+        // Taller trees last, so the near-looking ones stand in front.
+        return trees.sortedBy { it.height }
+    }
+
+    /** A few big trees at the very edges of the foreground, framing the view. */
+    private fun edgeTrees(tops: IntArray): List<Planted> {
+        val colours = if (winter) spruceColours() else oakColours()
+        return listOf(4 to 38, 15 to 28, width - 9 to 34).mapIndexed { i, (x, tall) ->
+            val fromRight = bodyX > x
+            if (winter) {
+                val spruce = Spruce(tall, colours, fromRight, snowy = true, seed = 200 + i, slim = 0.36f)
+                Planted(x, tops[x], tall, spruce.reach) { c, px, py -> spruce.paint(c, px, py) }
+            } else {
+                val oak = Broadleaf(tall - 6, colours, fromRight, 200 + i)
+                Planted(x, tops[x], tall - 6, oak.reach) { c, px, py -> oak.paint(c, px, py) }
+            }
         }
     }
 
-    /** A cottage: walls, a pitched roof lit along its ridge, a chimney, one window and a door. */
+    /** How high the sun or the moon stands, 0 on the horizon to 1 at its highest. */
+    private val elevation = ((Light.HORIZON - 0.05f - light.bodyY) / 0.44f).coerceIn(0f, 1f)
+
+    /**
+     * The shadow of something [tall] standing on [x0]..[x1]: dark right under it, stretching away from the sun or the
+     * moon along the surface, longer the lower the light stands, and dissolving in a dither at its far end.
+     */
+    private fun castShadow(tops: IntArray, x0: Int, x1: Int, tall: Int) {
+        val away = if (bodyX > (x0 + x1) / 2) -1 else 1
+        val length = (tall * (1.6f - elevation * 1.3f)).roundToInt().coerceAtLeast(2)
+        val strength = if (light.moon) 0.22f * (0.4f + light.night) else 0.24f + light.day * 0.2f
+        // On snow a shadow is blue with the sky it reflects, on grass a deeper green.
+        val shadow = if (winter) tone(rgb(60, 40, 96), rgb(110, 130, 190), rgb(10, 12, 34)) else tone(rgb(20, 14, 36), rgb(30, 56, 40), rgb(6, 8, 16))
+        val from = if (away < 0) x0 - length else x0
+        val to = if (away < 0) x1 else x1 + length
+        for (x in from..to) {
+            if (x !in 0 until width) continue
+            val beyond = if (away < 0) (x0 - x).coerceAtLeast(0) else (x - x1).coerceAtLeast(0)
+            val fade = 1f - beyond / length.toFloat()
+            for (k in 0..1) {
+                val y = tops[x] + k
+                if (bayer(x, y) < fade + 0.2f) blend(x, y, shadow, strength * fade * (if (k == 0) 1f else 0.6f) + (if (beyond == 0) 0.12f else 0f))
+            }
+        }
+    }
+
+    /**
+     * A cottage on its yard: walls with beams, a pitched roof lit along its ridge, a chimney, one window and a door, a
+     * band of shade under the eaves, and in winter snow on the roof in layers, icicles, drifts against the walls.
+     */
     private fun house(x: Int, ground: Int, garland: Boolean) {
         val wall = tone(rgb(24, 16, 34), rgb(118, 88, 64), rgb(14, 10, 22))
         val beam = tone(rgb(34, 24, 44), rgb(84, 60, 44), rgb(20, 14, 30))
         val roof = tone(rgb(40, 22, 44), rgb(128, 62, 52), rgb(22, 14, 30))
-        val w = 15
+        val w = HOUSE_W
         val h = 7
-        for (y in ground - h until ground + 2) for (dx in 0 until w) set(x + dx, y, if (dx == 0 || dx == w - 1 || y == ground - h) beam else wall)
+        val sunRight = bodyX > x + w / 2
+        for (y in ground - h until ground + 1) for (dx in 0 until w) set(x + dx, y, if (dx == 0 || dx == w - 1 || y == ground - h) beam else wall)
+        // The eaves shade the top of the wall, and the side turned from the light is a step darker.
+        for (dx in 1 until w - 1) blend(x + dx, ground - h + 1, rgb(10, 8, 20), 0.35f)
+        val shadowSide = if (sunRight) x + 1 else x + w - 2
+        for (y in ground - h + 1 until ground) blend(shadowSide, y, coolShade, 0.3f)
         for (step in 0..7) for (dx in step - 1..w - step) set(x + dx, ground - h - 1 - step, roof)
         val lit = near(x + w / 2, ground - h, width * 0.4f) * max(light.glow, 0.3f)
         for (step in 0..7) {
-            val edge = if (x < bodyX) x + w - step else x + step - 1
+            val edge = if (sunRight) x + w - step else x + step - 1
             blend(edge, ground - h - 1 - step, rim, 0.25f + lit * 0.6f)
         }
         for (y in ground - h - 9 until ground - h - 3) { set(x + 3, y, beam); set(x + 4, y, beam) }
@@ -445,15 +823,35 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
                 if (d > 2f) blend(wx + gx, wy + gy, rgb(255, 160, 72), 0.18f / (d - 1f))
             }
             windows += Spot(wx, wy)
+            // The window's light falls on the yard in front: a warm pool on the snow, brightest under the window.
+            for (dx in -7..9) for (k in 1..3) {
+                val fade = (1f - abs(dx - 1) / 9f) * (1f - (k - 1) / 3.5f)
+                if (fade > 0f && bayer(wx + dx, ground + k) < fade + 0.25f) blend(wx + dx, ground + k, rgb(255, 176, 96), 0.34f * fade)
+            }
         }
         val pane = if (light.dark) rgb(255, 204, 112) else rgb(120, 150, 180)
         for (gy in 0..2) for (gx in 0..2) set(wx + gx, wy + gy, if (gx == 1 || gy == 1) beam else pane)
         for (gy in 0..3) { set(x + 3, ground - 4 + gy, rgb(14, 10, 20)); set(x + 4, ground - 4 + gy, rgb(14, 10, 20)) }
         if (!winter) return
-        for (step in 0..7) for (dx in step - 1..w - step) if (bayer(x + dx, step) < 0.35f + step * 0.09f) set(x + dx, ground - h - 1 - step, snow)
-        for (dx in -1..w) set(x + dx, ground - h - 2, snow)
+        // Snow on the roof: a fresh layer along each slope, packed under it, a crust line between.
+        for (step in 0..7) {
+            val left = x + step - 1
+            val right = x + w - step
+            set(left, ground - h - 1 - step, snow); set(right, ground - h - 1 - step, snow)
+            if (step < 7) {
+                set(left + 1, ground - h - 1 - step, snowy(CRUST)); set(right - 1, ground - h - 1 - step, snowy(CRUST))
+                if (bayer(left + 2, step) < 0.5f) set(left + 2, ground - h - 1 - step, snowy(PACKED))
+                if (bayer(right - 2, step) < 0.5f) set(right - 2, ground - h - 1 - step, snowy(PACKED))
+            }
+        }
+        for (dx in -1..w) set(x + dx, ground - h - 2, if (dx == -1 || dx == w) snowy(PACKED) else snow)
+        set(x - 2, ground - h - 1, snowy(PACKED)); set(x + w + 1, ground - h - 1, snowy(PACKED))
         val icicles = Random(x)
         for (dx in 0 until w) if (icicles.nextFloat() < 0.45f) for (dy in 0 until icicles.nextInt(1, 4)) set(x + dx, ground - h + dy, tone(rgb(190, 214, 250), rgb(210, 230, 255), rgb(110, 130, 180)))
+        // Drifts against the walls, deeper on the side the wind comes from.
+        for (dx in 0..3) for (dy in 0 until 3 - dx) set(x - 1 - dx, ground - 1 - dy, if (dy == 0) snowy(PACKED) else snow)
+        for (dx in 0..1) set(x + w + dx, ground - 1, snow)
+        set(x + w, ground - 2, snowy(PACKED))
         if (garland) {
             val bulbs = intArrayOf(rgb(255, 80, 80), rgb(255, 210, 90), rgb(90, 220, 130), rgb(110, 160, 255))
             for (step in 0..7) {
@@ -480,6 +878,20 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
 
     private companion object {
         val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+        const val HOUSE_W = 15
+
+        /** Where the houses are wanted, as shares of the width, and which one keeps the New Year. */
+        val HOMES = listOf(0.18f, 0.43f, 0.56f, 0.86f)
+        const val FESTIVE_HOME = 0.43f
+
+        // Snow as it looks at noon, layer by layer from the top.
+        val FRESH = c(246, 249, 255)
+        val CRUST = c(198, 212, 240)
+        val PACKED = c(232, 238, 250)
+        val ICE = c(174, 196, 234)
+        val OLD = c(212, 220, 238)
+        val WET = c(156, 168, 200)
 
         fun c(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 

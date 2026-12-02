@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,11 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.BackgroundFrame
@@ -26,8 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
@@ -36,10 +48,20 @@ import kotlin.time.Duration.Companion.seconds
 /** How many art pixels tall the scene is drawn, whatever the window: a taller window gets bigger art pixels. */
 private const val ART_HEIGHT = 228
 
+/** Art pixels painted beyond each side of the window, so the layers have somewhere to shift to under the pointer. */
+private const val MARGIN = 6
+
+/** The scene steps and draws at most this often: thirty times a second, with a little slack for the display's clock. */
+private const val FRAME_NANOS = 30_000_000L
+
+/** How far each ground layer shifts, in art pixels, with the pointer at the window's edge. */
+private val PARALLAX = intArrayOf(1, 2, 4)
+
 /**
  * The village drawn live behind a window: the painted layers for the light of the moment, painted again off the
- * drawing thread as the sun or the moon moves, and over them what moves every frame. Holds still while [frame] asks it
- * to, drawing one frame.
+ * drawing thread as the sun or the moon moves, and over them a small world that runs every frame: snow that falls,
+ * lands and piles up, wind, smoke, someone walking, birds. The ground's layers lean apart a few art pixels as the
+ * pointer crosses the window, and the pointer stirs the air. Holds still while [frame] asks it to, drawing one frame.
  */
 @Composable
 internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () -> LocalDateTime = LocalDateTime::now) {
@@ -48,7 +70,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         val heightPx = constraints.maxHeight
         if (widthPx <= 0 || heightPx <= 0) return@BoxWithConstraints
         val scale = max(2, (heightPx / ART_HEIGHT.toFloat()).roundToInt())
-        val artWidth = ceil(widthPx / scale.toFloat()).toInt()
+        val artWidth = ceil(widthPx / scale.toFloat()).toInt() + MARGIN * 2
         val artHeight = ceil(heightPx / scale.toFloat()).toInt()
 
         var light by remember { mutableStateOf(Light.at(clock())) }
@@ -61,49 +83,117 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, clock: () 
         }
         // Painted again only when the light moved by something an art pixel can show.
         val key = PaintKey(artWidth, artHeight, (light.bodyX * artWidth).roundToInt(), (light.bodyY * artHeight).roundToInt(),
-            (light.phase * 40).roundToInt(), light.moon, light.winter, (light.moonPhase * 16).toInt())
+            (light.phase * 40).roundToInt(), light.moon, light.winter, light.festive, (light.moonPhase * 16).toInt())
         val painted by produceState<Painted?>(null, key) {
-            value = withContext(Dispatchers.Default) { Painted(VillageArt(artWidth, artHeight, light).paint()) }
+            value = withContext(Dispatchers.Default) { Painted(VillageArt(artWidth, artHeight, light).paint(), light) }
         }
         val scene = painted ?: return@BoxWithConstraints
-        val motion = remember(scene) { Motion(scene.layers, light) }
+        // The world outlives a repainting of the light: the snow that has piled up stays. Only a new shape of the
+        // ground, a new size or a new season, starts it again.
+        val world = remember(artWidth, artHeight, scene.light.winter, scene.light.festive) { World(scene.layers, scene.light) }
+        SideEffect { world.repaint(scene.layers, scene.light) }
         var time by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(scene, frame.still) {
+        var lean by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(world, frame.still) {
             if (frame.still) return@LaunchedEffect
             var last = -1L
+            var before: Offset? = null
             while (true) {
                 withFrameNanos { now ->
+                    // Thirty steps a second are plenty for art that moves a whole art pixel at a time, and half the work
+                    // of sixty for something that only sits behind the window.
+                    if (last >= 0 && now - last < FRAME_NANOS) return@withFrameNanos
                     if (last >= 0) {
                         val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
-                        motion.step(dt)
+                        val share = frame.pointer()
+                        val at = Offset(MARGIN + share.x * (artWidth - MARGIN * 2), share.y * artHeight)
+                        val moved = before?.let { (at - it) / dt } ?: Offset.Zero
+                        before = at
+                        world.step(dt, SnowSim.Pointer(at.x, at.y, moved.x, moved.y))
+                        // The lean follows the pointer with a little lag, as a head turning would.
+                        lean += ((share.x - 0.5f) * 2f - lean) * min(1f, dt * 2.5f)
                         time += dt
                     }
                     last = now
                 }
             }
         }
-        Canvas(Modifier.fillMaxSize()) { draw(scene, motion, time, scale) }
+        // The scene is drawn as the games of its kind draw: at its own small size, one art pixel to a pixel, then laid
+        // on the window in one scaled image. A frame costs a few hundred thousand pixels, not the window's millions.
+        val art = remember(artWidth, artHeight) { ImageBitmap(artWidth - MARGIN * 2, artHeight) }
+        val artCanvas = remember(art) { Canvas(art) }
+        val artScope = remember { CanvasDrawScope() }
+        Canvas(Modifier.fillMaxSize()) {
+            val leaning = if (frame.still) (frame.pointer().x - 0.5f) * 2f else lean
+            artScope.draw(this, layoutDirection, artCanvas, Size(art.width.toFloat(), art.height.toFloat())) {
+                draw(scene, world, time, 1, leaning.coerceIn(-1f, 1f))
+            }
+            drawImage(art, dstSize = IntSize(art.width * scale, art.height * scale), filterQuality = FilterQuality.None)
+        }
     }
 }
 
 /** What the scene is painted again for. */
-private data class PaintKey(val width: Int, val height: Int, val x: Int, val y: Int, val phase: Int, val moon: Boolean, val winter: Boolean, val moonPhase: Int)
+private data class PaintKey(
+    val width: Int,
+    val height: Int,
+    val x: Int,
+    val y: Int,
+    val phase: Int,
+    val moon: Boolean,
+    val winter: Boolean,
+    val festive: Boolean,
+    val moonPhase: Int,
+)
 
-/** The painted layers as images, made once per painting. */
-private class Painted(val layers: VillageLayers) {
+/** The painted layers as images, made once per painting, with the light they were painted in. */
+private class Painted(val layers: VillageLayers, val light: Light) {
     val sky: ImageBitmap = imageOf(layers.sky, layers.width, layers.height)
     val aurora: ImageBitmap? = layers.aurora?.let { imageOf(it, layers.width, layers.height) }
     val clouds: ImageBitmap = imageOf(layers.clouds, layers.width, layers.height)
-    val ground: ImageBitmap = imageOf(layers.ground, layers.width, layers.height)
+    val ground: List<ImageBitmap> = listOf(layers.far, layers.mid, layers.near).map { imageOf(it, layers.width, layers.height) }
+    val cloudShade: ImageBitmap = imageOf(layers.cloudShade, layers.width, layers.height)
 }
 
-private fun DrawScope.draw(scene: Painted, motion: Motion, time: Float, scale: Int) {
+private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int, lean: Float) {
     val layers = scene.layers
+    val light = scene.light
+    val snow = world.snow
     val full = IntSize(layers.width * scale, layers.height * scale)
-    fun image(image: ImageBitmap, x: Int = 0, alpha: Float = 1f) =
-        drawImage(image, dstOffset = IntOffset(x, 0), dstSize = full, alpha = alpha, filterQuality = FilterQuality.None)
-    fun pixel(x: Float, y: Float, colour: Color, alpha: Float = 1f, size: Int = 1) =
-        drawRect(colour, Offset(x.toInt() * scale.toFloat(), y.toInt() * scale.toFloat()), Size((scale * size).toFloat(), (scale * size).toFloat()), alpha.coerceIn(0f, 1f))
+    val half = scale / 2f
+    // Each ground layer's shift in whole art pixels: pixel art moves a pixel at a time, never a fraction of one.
+    val shift = IntArray(3) { -MARGIN - (lean * PARALLAX[it]).roundToInt() }
+    fun image(image: ImageBitmap, x: Int = -MARGIN, alpha: Float = 1f, blend: BlendMode = BlendMode.SrcOver) =
+        drawImage(image, dstOffset = IntOffset(x * scale, 0), dstSize = full, alpha = alpha, blendMode = blend, filterQuality = FilterQuality.None)
+    fun pixel(x: Float, y: Float, colour: Color, alpha: Float = 1f, size: Int = 1, depth: Int = -1) {
+        val dx = if (depth >= 0) shift[depth] else -MARGIN
+        drawRect(colour, Offset((x.toInt() + dx) * scale.toFloat(), y.toInt() * scale.toFloat()), Size((scale * size).toFloat(), (scale * size).toFloat()), alpha.coerceIn(0f, 1f))
+    }
+    // Many single pixels of one colour in one call: Skia draws a batch of points far faster than a rectangle each.
+    fun points(at: List<Offset>, colour: Color, alpha: Float, size: Int = 1) {
+        if (at.isNotEmpty()) drawPoints(at, PointMode.Points, colour, strokeWidth = (scale * size).toFloat(), cap = StrokeCap.Square, alpha = alpha)
+    }
+    fun flakes(depth: Int): List<Offset> = snow?.flakes?.filter { it.depth == depth }?.map {
+        Offset((it.x.toInt() - MARGIN) * scale + half * (if (depth == Depth.NEAR) 2 else 1), it.y.toInt() * scale + half * (if (depth == Depth.NEAR) 2 else 1))
+    }.orEmpty()
+    fun lying(depth: Int) {
+        val lying = snow?.pack?.get(depth) ?: return
+        val tops = if (depth == Depth.MID) layers.midTops else layers.nearTops
+        val surface = ArrayList<Offset>()
+        val beneath = ArrayList<Offset>()
+        for (x in lying.indices) {
+            val deep = lying[x]
+            if (deep < 0.15f) continue
+            // A part of a pixel shows as the pixel or not by a fixed pattern, so the surface does not shimmer.
+            val rows = deep.toInt() + (if (deep % 1f > ((x * 5) % 4) / 4f + 0.12f) 1 else 0)
+            if (rows <= 0) continue
+            val cx = (x + shift[depth]) * scale + half
+            surface += Offset(cx, (tops[x] - rows) * scale + half)
+            for (k in 1 until rows) beneath += Offset(cx, (tops[x] - rows + k) * scale + half)
+        }
+        points(beneath, Color(layers.settledSnow), 1f)
+        points(surface, Color(layers.freshSnow), 1f)
+    }
 
     image(scene.sky)
     layers.stars.forEachIndexed { i, star ->
@@ -111,19 +201,82 @@ private fun DrawScope.draw(scene: Painted, motion: Motion, time: Float, scale: I
         pixel(star.x.toFloat(), star.y.toFloat(), STAR, twinkle * 0.8f)
     }
     scene.aurora?.let { image(it, alpha = 0.72f + 0.28f * sin(time * 0.45f)) }
+    world.birds.forEach { bird ->
+        // Two frames of wing: up in a shallow V, then level.
+        val up = sin(time * 9f + bird.phase) > 0f
+        val wing = if (up) 1f else 0f
+        pixel(bird.x, bird.y, BIRD)
+        pixel(bird.x - 1, bird.y + wing, BIRD)
+        pixel(bird.x + 1, bird.y + wing, BIRD)
+        if (up) { pixel(bird.x - 2, bird.y + 1, BIRD, 0.6f); pixel(bird.x + 2, bird.y + 1, BIRD, 0.6f) }
+    }
     // The clouds drift left to right and come round again.
     val drift = (time * CLOUD_SPEED) % layers.width
-    image(scene.clouds, x = (drift * scale).toInt())
-    image(scene.clouds, x = ((drift - layers.width) * scale).toInt())
-    image(scene.ground)
-    layers.windows.forEachIndexed { i, w ->
-        val flicker = 0.10f * (0.5f + 0.5f * sin(time * 2.1f + i * 1.7f)) * (0.5f + 0.5f * sin(time * 0.7f + i))
-        for (gx in 0..2) for (gy in 0..2) if (gx != 1 && gy != 1) pixel((w.x + gx).toFloat(), (w.y + gy).toFloat(), EMBER, flicker)
+    image(scene.clouds, x = -MARGIN + drift.toInt())
+    image(scene.clouds, x = -MARGIN + drift.toInt() - layers.width)
+    // Far snow falls behind the far hills.
+    points(flakes(Depth.FAR), SNOW, 0.4f)
+    // The ground and what lives on it in a layer of their own, so the clouds' shade lands on the ground alone.
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(Rect(Offset.Zero, size), Paint())
+        image(scene.ground[Depth.FAR], x = shift[Depth.FAR])
+        image(scene.ground[Depth.MID], x = shift[Depth.MID])
+        lying(Depth.MID)
+        layers.windows.forEachIndexed { i, w ->
+            val flicker = 0.10f * (0.5f + 0.5f * sin(time * 2.1f + i * 1.7f)) * (0.5f + 0.5f * sin(time * 0.7f + i))
+            for (gx in 0..2) for (gy in 0..2) if (gx != 1 && gy != 1) pixel((w.x + gx).toFloat(), (w.y + gy).toFloat(), EMBER, flicker, depth = Depth.MID)
+        }
+        world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f, depth = Depth.MID) }
+        world.walker?.let { w -> walker(w, light, time) { x, y, c, a -> pixel(x, y, c, a, depth = Depth.MID) } }
+        points(flakes(Depth.MID), SNOW, 0.8f)
+        image(scene.ground[Depth.NEAR], x = shift[Depth.NEAR])
+        lying(Depth.NEAR)
+        layers.torches.forEachIndexed { i, t -> pixel(t.x.toFloat(), (t.y - 1).toFloat(), FLAME, 0.4f + 0.6f * (0.5f + 0.5f * sin(time * 9f + i * 2f)), depth = Depth.NEAR) }
+        val shadeStrength = (light.day * 1.4f - 0.2f).coerceIn(0f, 1f) * 0.24f
+        if (shadeStrength > 0f) {
+            image(scene.cloudShade, x = -MARGIN + drift.toInt(), alpha = shadeStrength, blend = BlendMode.SrcAtop)
+            image(scene.cloudShade, x = -MARGIN + drift.toInt() - layers.width, alpha = shadeStrength, blend = BlendMode.SrcAtop)
+        }
+        canvas.restore()
     }
-    layers.torches.forEachIndexed { i, t -> pixel(t.x.toFloat(), (t.y - 1).toFloat(), FLAME, 0.4f + 0.6f * (0.5f + 0.5f * sin(time * 9f + i * 2f))) }
-    motion.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f) }
-    motion.fireflies.forEach { fly -> pixel(fly.x, fly.y, FIREFLY, 0.25f + 0.75f * (0.5f + 0.5f * sin(time * fly.speed + fly.phase))) }
-    motion.flakes.forEach { flake -> pixel(flake.x, flake.y, SNOW, 0.45f + flake.depth * 0.5f, if (flake.depth > 0.92f) 2 else 1) }
+    layers.glints.forEachIndexed { i, g ->
+        // Each glint flashes now and then, briefly, the way snow catches the light, on top of whatever has fallen since.
+        val flash = max(0f, sin(time * (0.7f + i % 7 * 0.13f) + i * 2.3f)).pow(12)
+        val buried = snow?.pack?.get(g.depth)?.get(g.x) ?: 0f
+        if (flash > 0.02f) pixel(g.x.toFloat(), g.y - buried, if (light.moon) GLINT_MOON else GLINT, flash, depth = g.depth)
+    }
+    world.fireflies.forEach { fly -> pixel(fly.x, fly.y, FIREFLY, 0.25f + 0.75f * (0.5f + 0.5f * sin(time * fly.speed + fly.phase)), depth = Depth.NEAR) }
+    snow?.grains?.forEach { grain -> pixel(grain.x, grain.y, SNOW, (1f - grain.age / grain.life) * 0.75f, depth = grain.depth) }
+    points(flakes(Depth.NEAR), SNOW, 0.9f, size = 2)
+}
+
+/**
+ * Someone out walking the path between the houses: a hat, a face, a coat, legs that step, and at night a lantern swinging
+ * at their side, its light round them.
+ */
+private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Float, Color, Float) -> Unit) {
+    val x = w.x
+    val y = w.ground
+    val stride = w.pause <= 0f && sin(time * 8f) > 0f
+    val coat = if (light.winter) COAT_WINTER else COAT_SUMMER
+    // Legs: together at rest and on one beat, apart on the other.
+    put(x, y - 1, BOOT, 1f)
+    if (stride) put(x + w.facing, y - 1, BOOT, 1f)
+    put(x, y - 2, coat, 1f)
+    put(x, y - 3, coat, 1f)
+    put(x - w.facing, y - 3, coat, 1f)
+    put(x, y - 4, FACE, 1f)
+    put(x, y - 5, HAT, 1f)
+    put(x - w.facing, y - 5, HAT, 1f)
+    if (light.dark) {
+        val lx = x + w.facing
+        val ly = y - 3 + (if (stride) 1 else 0)
+        put(lx, ly, FLAME, 0.9f + 0.1f * sin(time * 11f))
+        for (gx in -3..3) for (gy in -3..3) {
+            val d = max(abs(gx), abs(gy))
+            if (d in 1..3 && (gx + gy) % 2 == 0) put(lx + gx, ly + gy, EMBER, 0.22f / d)
+        }
+    }
 }
 
 private const val CLOUD_SPEED = 0.7f
@@ -134,28 +287,41 @@ private val FLAME = Color(0xFFFFE082)
 private val SMOKE = Color(0xFFA0A0B8)
 private val FIREFLY = Color(0xFFFFD878)
 private val SNOW = Color(0xFFECF0FF)
+private val GLINT = Color(0xFFFFFFFF)
+private val GLINT_MOON = Color(0xFFD6E2FF)
+private val BIRD = Color(0xFF2A2A3A)
+private val COAT_WINTER = Color(0xFFB0383A)
+private val COAT_SUMMER = Color(0xFF3A5E9A)
+private val FACE = Color(0xFFE8C0A0)
+private val HAT = Color(0xFF3A2A24)
+private val BOOT = Color(0xFF2A2020)
 
-/** What moves over the painted village: snow, chimney smoke, fireflies. Stepped by the frame clock, read where it is drawn. */
-private class Motion(private val layers: VillageLayers, light: Light) {
+/**
+ * The small world over the painted village: snow in winter, chimney smoke, fireflies on summer nights, someone walking
+ * the path, birds crossing the sky. Stepped by the frame clock, read where it is drawn. It keeps going across
+ * repaintings of the light, which hand it the new layers through [repaint].
+ */
+private class World(private var layers: VillageLayers, private var light: Light) {
     private val random = Random(11)
 
-    class Flake(var x: Float, var y: Float, val depth: Float, val sway: Float)
     class Puff(var x: Float, var y: Float, var age: Float)
     class Fly(var x: Float, var y: Float, val home: Spot, val speed: Float, val phase: Float)
+    class Bird(var x: Float, var y: Float, val speed: Float, val phase: Float)
+    class Walker(var x: Float, var ground: Float, var facing: Int, var pause: Float, val path: IntRange)
 
-    val flakes: List<Flake> = if (light.winter) {
-        List(layers.width * layers.height / 140) {
-            Flake(random.nextFloat() * layers.width, random.nextFloat() * layers.height, random.nextFloat(), random.nextFloat() * 6.28f)
-        }
+    val snow: SnowSim? = if (light.winter) {
+        SnowSim(layers.width, layers.height, arrayOf(layers.farTops, layers.midTops, layers.nearTops), layers.width * layers.height / 120, layers.homes)
     } else {
-        emptyList()
+        null
     }
 
     val smoke = ArrayList<Puff>()
-    private val smoking = light.winter || light.dark
     private var sinceSmoke = 0f
 
-    val fireflies: List<Fly> = if (!light.winter && light.dark) {
+    var fireflies: List<Fly> = flies()
+        private set
+
+    private fun flies(): List<Fly> = if (!light.winter && light.dark) {
         List(26) {
             val x = random.nextInt(layers.width)
             val home = Spot(x, layers.nearTops[x] - random.nextInt(4, 26))
@@ -165,30 +331,92 @@ private class Motion(private val layers: VillageLayers, light: Light) {
         emptyList()
     }
 
+    /** A flock now and then, by day. */
+    val birds = ArrayList<Bird>()
+    private var nextFlock = 6f + random.nextFloat() * 10f
+    private var nextGust = 2f + random.nextFloat() * 3f
+
+    /** Whoever walks the longest path, if the village has one. */
+    val walker: Walker? = layers.paths.maxByOrNull { it.last - it.first }?.let { path ->
+        val x = (path.first + path.last) / 2
+        Walker(x.toFloat(), layers.midTops[x].toFloat(), 1, 0f, path)
+    }
+
     private var time = 0f
 
-    fun step(dt: Float) {
+    fun repaint(layers: VillageLayers, light: Light) {
+        if (this.layers === layers) return
+        val nightFell = light.dark != this.light.dark
+        this.layers = layers
+        this.light = light
+        if (nightFell) fireflies = flies()
+    }
+
+    fun step(dt: Float, pointer: SnowSim.Pointer?) {
         time += dt
-        val wind = 1.5f + sin(time * 0.13f) * 1.5f
-        flakes.forEach { f ->
-            f.y += (4f + f.depth * 12f) * dt
-            f.x += (wind * (0.4f + f.depth) + sin(time * 1.3f + f.sway) * 1.2f) * dt
-            if (f.y >= layers.height) { f.y -= layers.height; f.x = random.nextFloat() * layers.width }
-            if (f.x >= layers.width) f.x -= layers.width
-            if (f.x < 0) f.x += layers.width
+        snow?.let { sim ->
+            sim.advance(dt, pointer)
+            nextGust -= dt
+            if (nextGust <= 0f && layers.ridges.isNotEmpty()) {
+                // The stronger the wind, the sooner the next gust takes snow off a crest.
+                nextGust = (4f - sim.wind * 0.3f).coerceAtLeast(0.8f) + random.nextFloat() * 2.5f
+                sim.gust(layers.ridges[random.nextInt(layers.ridges.size)])
+            }
         }
-        if (smoking) {
+        val wind = snow?.wind ?: (1.5f + sin(time * 0.13f) * 1.5f)
+        if (light.winter || light.dark) {
             sinceSmoke += dt
             if (sinceSmoke > 0.7f) {
                 sinceSmoke = 0f
                 layers.chimneys.forEach { c -> smoke += Puff(c.x.toFloat(), c.y.toFloat(), 0f) }
             }
-            smoke.forEach { p -> p.age += dt; p.y -= 2.4f * dt; p.x += (0.8f + wind * 0.3f) * dt }
-            smoke.removeAll { it.age > SMOKE_LIFE }
         }
+        smoke.forEach { p -> p.age += dt; p.y -= 2.4f * dt; p.x += (0.8f + wind * 0.25f) * dt }
+        smoke.removeAll { it.age > SMOKE_LIFE }
         fireflies.forEach { fly ->
             fly.x += (random.nextFloat() - 0.5f) * 6f * dt + (fly.home.x - fly.x) * 0.2f * dt
             fly.y += (random.nextFloat() - 0.5f) * 6f * dt + (fly.home.y - fly.y) * 0.2f * dt
+        }
+        stepBirds(dt)
+        walker?.let { stepWalker(it, dt) }
+    }
+
+    private fun stepBirds(dt: Float) {
+        val daylight = !light.dark || (light.glow > 0.3f && !light.moon)
+        nextFlock -= dt
+        if (nextFlock <= 0f && daylight && birds.isEmpty()) {
+            nextFlock = (if (light.winter) 40f else 18f) + random.nextFloat() * 30f
+            val count = if (light.winter) 2 + random.nextInt(2) else 3 + random.nextInt(4)
+            val y = layers.height * (0.16f + random.nextFloat() * 0.25f)
+            val speed = 9f + random.nextFloat() * 5f
+            // A loose V: the leader in front, the rest trailing behind it to either side.
+            repeat(count) { i ->
+                val rank = (i + 1) / 2
+                val side = if (i % 2 == 0) 1 else -1
+                birds += Bird(-4f - rank * 5f - random.nextFloat() * 2f, y + rank * 2f * side, speed, random.nextFloat() * 6.28f)
+            }
+        }
+        birds.forEach { b -> b.x += b.speed * dt; b.y += sin(time * 0.8f + b.phase) * 0.6f * dt }
+        birds.removeAll { it.x > layers.width + 6 }
+    }
+
+    private fun stepWalker(w: Walker, dt: Float) {
+        val column = w.x.toInt().coerceIn(0, layers.width - 1)
+        // They walk on top of the snow and press it down where they step.
+        w.ground = snow?.surface(Depth.MID, column) ?: layers.midTops[column].toFloat()
+        if (w.pause > 0f) {
+            w.pause -= dt
+            return
+        }
+        w.x += w.facing * 2.2f * dt
+        snow?.tread(Depth.MID, column, 0.4f)
+        if (w.x <= w.path.first || w.x >= w.path.last) {
+            w.x = w.x.coerceIn(w.path.first.toFloat(), w.path.last.toFloat())
+            w.facing = -w.facing
+            // At a door they stop a while before setting off back.
+            w.pause = 2f + random.nextFloat() * 5f
+        } else if (random.nextFloat() < dt * 0.04f) {
+            w.pause = 1f + random.nextFloat() * 2f
         }
     }
 }

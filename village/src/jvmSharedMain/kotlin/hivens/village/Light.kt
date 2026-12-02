@@ -20,6 +20,8 @@ internal data class Light(
     val moon: Boolean,
     val moonPhase: Float,
     val winter: Boolean,
+    /** Whether it is the New Year's stretch, when the village dresses its tree and hangs its garlands. */
+    val festive: Boolean = false,
 ) {
     /** How much day there is, 0 at night to 1 at noon. */
     val day: Float get() = phase.coerceAtLeast(0f)
@@ -60,10 +62,14 @@ internal data class Light(
                 moon = !sunUp,
                 moonPhase = moonPhase(now.atZone(ZoneId.systemDefault()).toInstant()),
                 winter = isWinter(MonthDay.from(now)),
+                festive = isFestive(MonthDay.from(now)),
             )
         }
 
         fun isWinter(day: MonthDay): Boolean = day.monthValue == 12 || day.monthValue <= 2
+
+        /** From the twentieth of December to the fourteenth of January, past the old-style New Year. */
+        fun isFestive(day: MonthDay): Boolean = day >= MonthDay.of(12, 20) || day <= MonthDay.of(1, 14)
 
         /** The moon's age as a share of its month, from a new moon of 6 January 2000. */
         fun moonPhase(at: Instant): Float {
