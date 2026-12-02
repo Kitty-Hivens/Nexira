@@ -188,6 +188,8 @@ include(":news-api")
 include(":background-api")
 include(":backgrounds")
 include(":village")
+// The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
+include(":pixel-art")
 include(":notices-api")
 include(":activity-api")
 // The accounts and sign-in module: the keys a widget reads and fires for who the

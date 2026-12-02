@@ -36,6 +36,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":background-api"))
+                implementation(project(":pixel-art"))
                 api(project(":widget-api"))
                 implementation(libs.compose.foundation)
             }

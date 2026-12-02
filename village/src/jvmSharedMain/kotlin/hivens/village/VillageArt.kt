@@ -1,5 +1,11 @@
 package hivens.village
 
+import hivens.pixelart.ArtCanvas
+import hivens.pixelart.Broadleaf
+import hivens.pixelart.Dressing
+import hivens.pixelart.Spruce
+import hivens.pixelart.TreeColours
+import hivens.pixelart.artHash
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max

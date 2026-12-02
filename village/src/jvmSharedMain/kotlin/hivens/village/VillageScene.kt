@@ -1,5 +1,7 @@
 package hivens.village
 
+import hivens.pixelart.PixelGrid
+import hivens.pixelart.imageOf
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -59,9 +61,6 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
-/** How many art pixels tall the scene is drawn, whatever the window: a taller window gets bigger art pixels. */
-private const val ART_HEIGHT = 228
-
 /** Art pixels painted beyond each side of the window, so the layers have somewhere to shift to under the pointer. */
 private const val MARGIN = 6
 
@@ -83,7 +82,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
         if (widthPx <= 0 || heightPx <= 0) return@BoxWithConstraints
-        val scale = max(2, (heightPx / ART_HEIGHT.toFloat()).roundToInt())
+        val scale = PixelGrid.scaleFor(heightPx)
         val artWidth = ceil(widthPx / scale.toFloat()).toInt() + MARGIN * 2
         val artHeight = ceil(heightPx / scale.toFloat()).toInt()
 

@@ -1,4 +1,4 @@
-package hivens.village
+package hivens.pixelart
 
 import kotlin.math.abs
 import kotlin.math.cos
@@ -10,13 +10,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Where a painter puts its pixels, in ARGB: one of the village's layers, or an image in a test. */
-internal interface ArtCanvas {
+interface ArtCanvas {
     fun plot(x: Int, y: Int, argb: Int)
     fun blend(x: Int, y: Int, argb: Int, alpha: Float)
 }
 
 /** A stable noise in 0..1 for a pixel, so the same tree comes out the same every time it is painted. */
-internal fun artHash(x: Int, y: Int, seed: Int = 0): Float {
+fun artHash(x: Int, y: Int, seed: Int = 0): Float {
     var h = x * 374761393 + y * 668265263 + seed * 1442695041
     h = (h xor (h ushr 13)) * 1274126177
     return ((h xor (h ushr 16)) and 0xFFFF) / 65535f
@@ -26,10 +26,10 @@ internal fun artHash(x: Int, y: Int, seed: Int = 0): Float {
  * The colours a tree is painted in. [leaves] runs from the outline to the lightest tip, five of them, needles or
  * leaves. [snow] is lit, middle and shaded. [bark] is lit and dark.
  */
-internal class TreeColours(val leaves: IntArray, val snow: IntArray, val bark: IntArray)
+class TreeColours(val leaves: IntArray, val snow: IntArray, val bark: IntArray)
 
 /** What dresses the spruce kept for the New Year: baubles in [baubles], a garland of [garland], a [star], glowing when [lit]. */
-internal class Dressing(val baubles: IntArray, val garland: Int, val star: Int, val lit: Boolean)
+class Dressing(val baubles: IntArray, val garland: Int, val star: Int, val lit: Boolean)
 
 /** A tree drawn first into its own small grid, then put on the canvas, so outlines and snow can look at neighbours. */
 private class Grid(val width: Int, val height: Int) {
@@ -63,7 +63,7 @@ private class Grid(val width: Int, val height: Int) {
  * on the bigger ones, snow lying on every shelf when [snowy]. [height] counts from the ground to the tip, and [slim]
  * sets the widest tier's half width as a share of it.
  */
-internal class Spruce(
+class Spruce(
     private val height: Int,
     private val colours: TreeColours,
     private val lightFromRight: Boolean,
@@ -284,7 +284,7 @@ internal class Spruce(
  * A broadleaf tree: a trunk that forks into its crown and a crown of round clumps, each clump dark beneath, lit on the
  * side of [lightFromRight] and topped with a light cap, its rim broken by single leaves so it reads soft.
  */
-internal class Broadleaf(
+class Broadleaf(
     private val height: Int,
     private val colours: TreeColours,
     private val lightFromRight: Boolean,

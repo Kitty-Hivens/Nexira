@@ -1,6 +1,0 @@
-package hivens.village
-
-import androidx.compose.ui.graphics.ImageBitmap
-
-/** [px], ARGB and not premultiplied, [width] pixels to a row, as an image the scene draws. */
-internal expect fun imageOf(px: IntArray, width: Int, height: Int): ImageBitmap
