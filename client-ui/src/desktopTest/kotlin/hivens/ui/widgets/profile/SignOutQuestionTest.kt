@@ -6,6 +6,7 @@ import hivens.ui.launcherServices
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,7 +38,6 @@ import hivens.ui.HostKeys
 import hivens.ui.accounts.accountsEngineStandIns
 import hivens.background.api.BackgroundSettings
 import hivens.ui.host.LauncherHostAccess
-import hivens.ui.host.launcherServices
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.moduleKeys
@@ -50,7 +50,6 @@ import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
 import hivens.accounts.api.SignInFlow
 import hivens.ui.components.SignOutPrompt
-import hivens.ui.components.SignOutRequests
 import hivens.ui.components.rememberSignOutRequest
 import hivens.ui.layers.LayerHost
 import hivens.ui.layers.rememberWindowLayers
@@ -66,11 +65,11 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
-import hivens.services.find
 import hivens.widget.api.flowSource
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,8 +79,9 @@ import kotlin.test.assertTrue
 
 /**
  * The sign-out question belongs to the window, so it outlives the widget that asked
- * it, and it closes itself once nobody is signed in. An account section asks it for
- * the last account, and with another left it removes its own and asks nothing.
+ * it. An account section asks it for the last account, and with another left it
+ * removes its own and asks nothing. That it closes itself once nobody is signed in is
+ * the accounts module's, tested there.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class SignOutQuestionTest {
@@ -143,8 +143,11 @@ class SignOutQuestionTest {
         app: WidgetScope = this.app,
         data: WidgetDataRegistry = this.data,
         commands: WidgetCommandRegistry = this.commands,
-        steps: (ImageComposeScene, () -> SignOutRequests) -> Unit,
+        // Where the accounts module is brought in it answers the window's question itself, elsewhere a stand-in does.
+        standIn: Boolean = true,
+        steps: (ImageComposeScene, () -> StateFlow<Boolean>) -> Unit,
     ) {
+        val question = if (standIn) Question(commands) else null
         var window: WidgetScope? = null
         onEventThread {
             val scene = ImageComposeScene(900, 900, density = Density(1f)) {
@@ -157,7 +160,12 @@ class SignOutQuestionTest {
                                 LocalScope provides app,
                             ) {
                                 ChildLevel(ScopeLevel.Window) {
-                                    window = LocalScope.current
+                                    val level = LocalScope.current
+                                    window = level
+                                    DisposableEffect(level) {
+                                        val provided = question?.provideAt(assertNotNull(level)).orEmpty()
+                                        onDispose { provided.forEach(AutoCloseable::close) }
+                                    }
                                     ChildLevel(ScopeLevel.Composition) {
                                         content()
                                         SignOutPrompt()
@@ -170,7 +178,7 @@ class SignOutQuestionTest {
             }
             try {
                 scene.settle(4)
-                steps(scene) { assertNotNull(assertNotNull(window).launcherServices.find<SignOutRequests>()) }
+                steps(scene) { question?.asked ?: assertNotNull(assertNotNull(window).find(AccountKeys.SignOutAsked)).state }
             } finally {
                 scene.close()
             }
@@ -196,14 +204,14 @@ class SignOutQuestionTest {
         drawn({ if (shown) ProfileSignInSectionWidget() }) { scene, requests ->
             scene.until("the Microsoft section") { clickable("account.signout.microsoft") }
             PuppetRegistry.click("account.signout.microsoft").getOrThrow()
-            scene.until("the question asked") { requests().asking.value }
+            scene.until("the question asked") { requests().value }
             assertTrue(removed.isEmpty(), "the last account is not removed before the answer")
             shown = false
             scene.until("the section gone") { !clickable("account.signout.microsoft") }
-            assertTrue(requests().asking.value, "the question went with the widget that asked it")
+            assertTrue(requests().value, "the question went with the widget that asked it")
             assertTrue(signedOut.isEmpty(), "nothing is signed out before the answer")
             PuppetRegistry.click("logout.confirm").getOrThrow()
-            scene.until("the question closing") { !requests().asking.value }
+            scene.until("the question closing") { !requests().value }
             assertEquals(listOf("signed out"), signedOut.toList())
         }
     }
@@ -216,7 +224,7 @@ class SignOutQuestionTest {
             PuppetRegistry.click("account.signout.microsoft").getOrThrow()
             scene.until("the account removed") { removed.isNotEmpty() }
             assertEquals(listOf(AccountKeys.MICROSOFT), removed.toList())
-            assertFalse(requests().asking.value, "nothing to ask while an account is left to front the launcher")
+            assertFalse(requests().value, "nothing to ask while an account is left to front the launcher")
             assertTrue(signedOut.isEmpty())
         }
     }
@@ -291,18 +299,18 @@ class SignOutQuestionTest {
             val start = System.nanoTime()
             while (sessions.state.value is SessionState.Resolving && System.nanoTime() - start < 5_000_000_000L) Thread.sleep(10)
             sessions.signIn(alex, AccountKeys.MICROSOFT)
-            drawn({ ProfileSignInSectionWidget() }, real, keys.sources, keys.commands) { scene, requests ->
+            drawn({ ProfileSignInSectionWidget() }, real, keys.sources, keys.commands, standIn = false) { scene, requests ->
                 scene.until("the Microsoft section") { clickable("account.signout.microsoft") }
                 PuppetRegistry.click("account.signout.microsoft").getOrThrow()
                 scene.until("the section leaving once its account is gone") {
                     store.microsoftRemoved && !clickable("account.signout.microsoft")
                 }
-                scene.until("the question asked") { requests().asking.value }
+                scene.until("the question asked") { requests().value }
                 assertFalse(store.cleared, "nothing else is cleared before the answer")
                 assertNotNull(store.accountFor(AccountKeys.SMARTYCRAFT), "the account that is left stays")
                 assertEquals("Alex", (sessions.state.value as? SessionState.SignedIn)?.session?.name, "and the launcher as it was")
                 PuppetRegistry.click("logout.confirm").getOrThrow()
-                scene.until("the question closing") { !requests().asking.value }
+                scene.until("the question closing") { !requests().value }
                 scene.until("everything signed out") { store.cleared && sessions.state.value is SessionState.SignedOut }
             }
         } finally {
@@ -321,7 +329,7 @@ class SignOutQuestionTest {
             scene.until("the question on screen") { scene.button(yes) != null }
             assertTrue(signedOut.isEmpty(), "nothing is signed out before the answer")
             scene.click(assertNotNull(scene.button(yes)).boundsInRoot.center)
-            scene.until("the question closing") { !requests().asking.value }
+            scene.until("the question closing") { !requests().value }
             assertEquals(listOf("signed out"), signedOut.toList())
         }
     }
@@ -346,16 +354,20 @@ class SignOutQuestionTest {
         settle(2)
     }
 
-    @Test
-    fun `an open question closes itself once nobody is signed in`() {
-        var ask: (() -> Unit)? = null
-        drawn({ ask = rememberSignOutRequest() }) { scene, requests ->
-            assertNotNull(ask).invoke()
-            assertTrue(requests().asking.value)
-            session.value = SessionState.SignedOut
-            scene.until("the question closing") { !requests().asking.value }
-            assertFalse(requests().asking.value)
-            assertTrue(signedOut.isEmpty())
-        }
+    /**
+     * The window's sign-out question as the accounts module answers it, provided at a window level: asked, and answered
+     * with a yes that fires [AccountKeys.SignOut] of [commands].
+     */
+    class Question(private val commands: WidgetCommandRegistry) {
+        val asked = MutableStateFlow(false)
+
+        fun provideAt(window: WidgetScope): List<AutoCloseable> = listOf(
+            window.provideSource(AccountKeys.SignOutAsked, flowSource(asked)),
+            window.provideCommand(AccountKeys.AskSignOut, command { asked.value = true }),
+            window.provideCommand(AccountKeys.AnswerSignOut, command { yes ->
+                asked.value = false
+                if (yes) commands.find(AccountKeys.SignOut)?.run(Unit)
+            }),
+        )
     }
 }

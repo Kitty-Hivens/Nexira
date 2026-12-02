@@ -23,6 +23,9 @@ object AccountsApi {
      * property, which a test holds equal to this.
      *
      * 1.1: `outcomeOf`, how an upload asked of [AccountKeys.UploadSkin] ended, waited for on [AccountKeys.SkinUploads].
+     *
+     * 1.2: the window's sign-out question, [AccountKeys.SignOutAsked], [AccountKeys.AskSignOut] and
+     * [AccountKeys.AnswerSignOut].
      */
-    val VERSION: ApiVersion = ApiVersion(1, 1)
+    val VERSION: ApiVersion = ApiVersion(1, 2)
 }

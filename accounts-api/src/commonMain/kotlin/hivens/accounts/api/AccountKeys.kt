@@ -1,15 +1,17 @@
 package hivens.accounts.api
 
 import hivens.widget.model.CommandKey
+import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 
 /**
  * Every key the accounts module answers: the id as a constant, for `needs` and for
  * the document, and the typed key a widget reads or fires.
  *
- * All of them live at the app level, because the accounts are the app's: two windows
- * show one session. They exist only where a document names the accounts module, and
- * a widget that needs one stands misplaced anywhere else.
+ * All of them but the sign-out question live at the app level, because the accounts are
+ * the app's: two windows show one session. The question lives at the window level, the
+ * window it was asked in. They exist only where a document names the accounts module,
+ * and a widget that needs one stands misplaced anywhere else.
  *
  * Nothing here carries a secret. A session reads as a [SessionView], an account as an
  * [AccountView], and a sign-in hands its password to the module, which never hands
@@ -46,6 +48,9 @@ object AccountKeys {
     const val ANSWER_SECOND_FACTOR_ID: String = "accounts.secondFactor.answer"
     const val DISMISS_SECOND_FACTOR_ID: String = "accounts.secondFactor.dismiss"
     const val UPLOAD_SKIN_ID: String = "accounts.skin.upload"
+    const val SIGN_OUT_ASKED_ID: String = "accounts.signOut.asked"
+    const val ASK_SIGN_OUT_ID: String = "accounts.signOut.ask"
+    const val ANSWER_SIGN_OUT_ID: String = "accounts.signOut.answer"
 
     /** Who the launcher is signed in as, that nobody is, or that startup is still finding out. */
     val Session: SourceKey<SessionState> = SourceKey(SESSION_ID)
@@ -128,4 +133,19 @@ object AccountKeys {
 
     /** Puts a skin or a cape on an account. The outcome is in [SkinUploads]. */
     val UploadSkin: CommandKey<SkinUpload> = CommandKey(UPLOAD_SKIN_ID)
+
+    /**
+     * Whether a sign-out asked in this window waits for the person's answer. The question belongs to the window, not to
+     * whatever asked it, which is often a part the answer takes away. It closes itself once nobody is signed in.
+     */
+    val SignOutAsked: SourceKey<Boolean> = SourceKey(SIGN_OUT_ASKED_ID, ScopeLevel.Window)
+
+    /**
+     * Asks, in this window, whether to sign out of everything, the way a part offers [SignOut]. Asking again while the
+     * question is open changes nothing. Whatever draws the question reads [SignOutAsked] and answers [AnswerSignOut].
+     */
+    val AskSignOut: CommandKey<Unit> = CommandKey(ASK_SIGN_OUT_ID, ScopeLevel.Window)
+
+    /** Answers this window's question: yes signs out as [SignOut] does, no leaves everything as it is. Either closes it. */
+    val AnswerSignOut: CommandKey<Boolean> = CommandKey(ANSWER_SIGN_OUT_ID, ScopeLevel.Window)
 }

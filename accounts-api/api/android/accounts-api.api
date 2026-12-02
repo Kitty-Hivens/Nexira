@@ -1,6 +1,8 @@
 public final class hivens/accounts/api/AccountKeys {
 	public static final field ACCOUNTS_ID Ljava/lang/String;
 	public static final field ANSWER_SECOND_FACTOR_ID Ljava/lang/String;
+	public static final field ANSWER_SIGN_OUT_ID Ljava/lang/String;
+	public static final field ASK_SIGN_OUT_ID Ljava/lang/String;
 	public static final field CANCEL_SIGN_IN_ID Ljava/lang/String;
 	public static final field DISMISS_SECOND_FACTOR_ID Ljava/lang/String;
 	public static final field FACE_ID Ljava/lang/String;
@@ -20,12 +22,15 @@ public final class hivens/accounts/api/AccountKeys {
 	public static final field SIGN_IN_MICROSOFT_ID Ljava/lang/String;
 	public static final field SIGN_IN_OFFLINE_ID Ljava/lang/String;
 	public static final field SIGN_IN_SMARTYCRAFT_ID Ljava/lang/String;
+	public static final field SIGN_OUT_ASKED_ID Ljava/lang/String;
 	public static final field SIGN_OUT_ID Ljava/lang/String;
 	public static final field SKIN_UPLOADS_ID Ljava/lang/String;
 	public static final field SMARTYCRAFT Ljava/lang/String;
 	public static final field UPLOAD_SKIN_ID Ljava/lang/String;
 	public final fun getAccounts ()Lhivens/widget/model/SourceKey;
 	public final fun getAnswerSecondFactor ()Lhivens/widget/model/CommandKey;
+	public final fun getAnswerSignOut ()Lhivens/widget/model/CommandKey;
+	public final fun getAskSignOut ()Lhivens/widget/model/CommandKey;
 	public final fun getCancelSignIn ()Lhivens/widget/model/CommandKey;
 	public final fun getDismissSecondFactor ()Lhivens/widget/model/CommandKey;
 	public final fun getFace ()Lhivens/widget/model/SourceKey;
@@ -43,6 +48,7 @@ public final class hivens/accounts/api/AccountKeys {
 	public final fun getSignInSmartyCraft ()Lhivens/widget/model/CommandKey;
 	public final fun getSignIns ()Lhivens/widget/model/SourceKey;
 	public final fun getSignOut ()Lhivens/widget/model/CommandKey;
+	public final fun getSignOutAsked ()Lhivens/widget/model/SourceKey;
 	public final fun getSkinUploads ()Lhivens/widget/model/SourceKey;
 	public final fun getUploadSkin ()Lhivens/widget/model/CommandKey;
 }

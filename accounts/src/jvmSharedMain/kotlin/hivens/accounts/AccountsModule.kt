@@ -53,7 +53,8 @@ object AccountsModule : CompiledModule {
 
 /**
  * Every key in [AccountKeys], answered over the launcher's credential store and its
- * sign-in providers, and the services behind them, one each for the app.
+ * sign-in providers, and the services behind them, one each for the app, and the
+ * sign-out question, one for each window.
  *
  * A widget and any other module reach the accounts through the keys, which carry no
  * secret. The services stand on the engine's credential store and sign-in providers,
@@ -131,6 +132,11 @@ object AccountKeysContribution : KeyContribution {
             )
         }
 
+        keys.service(ScopeLevel.Window) { context ->
+            val store = context.services.get<SessionStore>()
+            SignOutQuestion(store.state, context.coroutineScope) { val _ = store.signOut() }
+        }
+
         keys.source(AccountKeys.Session, sample = { SessionState.SignedIn(sample) }) { app ->
             flowSource(app.services.get<SessionStore>().state)
         }
@@ -178,6 +184,13 @@ object AccountKeysContribution : KeyContribution {
             command { asking.dismiss() }
         }
         keys.command(AccountKeys.UploadSkin) { app -> command(app.services.get<SkinUploads>()::upload) }
+
+        keys.source(AccountKeys.SignOutAsked, sample = { false }) { window -> flowSource(window.services.get<SignOutQuestion>().asked) }
+        keys.command(AccountKeys.AskSignOut) { window ->
+            val question = window.services.get<SignOutQuestion>()
+            command { question.ask() }
+        }
+        keys.command(AccountKeys.AnswerSignOut) { window -> command(window.services.get<SignOutQuestion>()::answer) }
     }
 }
 

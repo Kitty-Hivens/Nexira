@@ -54,7 +54,6 @@ import hivens.ui.activity.perform
 import hivens.ui.background.BackgroundManager
 import hivens.ui.background.BackgroundWrites
 import hivens.ui.bootstrap.PackStartup
-import hivens.ui.components.SignOutRequests
 import hivens.ui.customization.CustomizationManager
 import hivens.ui.customization.CustomizationStore
 import hivens.ui.customization.carryRailLookIntoPresets
@@ -191,9 +190,6 @@ fun Declarations.levelServices() {
     // the window's own history. One from outside every window goes through
     // MainWindowRequests instead.
     at(ScopeLevel.Window) { NavRequests() }
-    // A sign-out asked for in this window and not yet answered. Held here rather
-    // than by the widget that asked, which the answer itself can take away.
-    at(ScopeLevel.Window) { SignOutRequests() }
 }
 
 /**
