@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 /** The sky takes a press on what it shows and lets every other press through to the scene beneath it. */
 class SkyInputTest {
 
-    private val places = listOf(SkyPlace("packs", "Паки"), SkyPlace("catalogue", "Каталог"))
+    private val places = listOf(SkyPlace("packs", "Паки", SkyGroups.PLAY, SkyLandmarks.COTTAGES), SkyPlace("catalogue", "Каталог", SkyGroups.PLAY, SkyLandmarks.MARKET))
     private val night = LocalDateTime.of(2026, 12, 2, 23, 0)
 
     @Test

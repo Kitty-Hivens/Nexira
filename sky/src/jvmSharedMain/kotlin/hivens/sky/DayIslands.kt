@@ -56,15 +56,17 @@ internal fun DayIslands(
         if (widthPx <= 0 || heightPx <= 0) return@BoxWithConstraints
         val scale = PixelGrid.scaleFor(heightPx)
         val zone = Zone(widthPx / scale.toFloat(), heightPx / scale.toFloat())
-        val known = places.associateBy { it.id }
-        val shown = zone.islands.filter { it.place in known }
+        // The places take the islands in their order, each island its landmark by the place's hint.
+        val chart = remember(places) { SkyChart(places) }
+        val placed = chart.islands
+        val shown = zone.islands.take(placed.size)
         val at = shown.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) }
         // Every island lit from the upper left, as pixel art lights what it draws, so none of them turns about as the
         // sun crosses. Painted off the drawing thread, again only for the season.
-        val painted by produceState<List<Pair<IslandPainter, ImageBitmap>>?>(null, winter, shown) {
+        val painted by produceState<List<Pair<IslandPainter, ImageBitmap>>?>(null, winter, shown, placed) {
             value = withContext(Dispatchers.Default) {
-                shown.map { island ->
-                    val painter = IslandPainter(island, IslandLook(winter, sunRight = false))
+                shown.mapIndexed { i, island ->
+                    val painter = IslandPainter(island, i, placed[i].hint, IslandLook(winter, sunRight = false))
                     val art = painter.paint()
                     painter to imageOf(art.px, art.width, art.height)
                 }
@@ -90,9 +92,9 @@ internal fun DayIslands(
 
         SideEffect {
             hands.move = { pointer = it }
-            hands.press = { p -> islandAt(p)?.let { shown[it].place }.also { pressed = it } != null }
+            hands.press = { p -> islandAt(p)?.let { placed[it].id }.also { pressed = it } != null }
             hands.release = { p ->
-                val place = islandAt(p)?.let { shown[it].place }
+                val place = islandAt(p)?.let { placed[it].id }
                 if (place != null && place == pressed) onOpen(place)
                 pressed = null
             }
@@ -120,7 +122,7 @@ internal fun DayIslands(
                 Modifier
                     .offset { IntOffset(left, top) }
                     .size(with(density) { (reach * 2 * scale).toDp() }, with(density) { scale.toDp() })
-                    .ledge(ledges, "sky.island.${island.place}"),
+                    .ledge(ledges, "sky.island.${placed[i].id}"),
             )
         }
 
@@ -128,7 +130,7 @@ internal fun DayIslands(
         shown.forEachIndexed { i, island ->
             val lift = lifts[i]
             BasicText(
-                known.getValue(island.place).label,
+                placed[i].label,
                 style = TextStyle(
                     fontFamily = body,
                     fontSize = density.px(5f * scale + lift * scale),

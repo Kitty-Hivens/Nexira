@@ -44,6 +44,8 @@ import hivens.sky.PackEntry
 import hivens.sky.PackPlate
 import hivens.sky.PixelBook
 import hivens.sky.PixelDialogue
+import hivens.sky.SkyGroups
+import hivens.sky.SkyLandmarks
 import hivens.sky.SkyNavigation
 import hivens.sky.SkyPlace
 import hivens.sky.SkyWords
@@ -129,7 +131,16 @@ private val SECTIONS = listOf(
     BookSection(Words["section.adventure"], 2, Color(0xFF60AA78)),
 )
 
-private val PLACES = listOf("packs", "catalogue", "news", "profile", "wardrobe", "settings", "console", "about").map { SkyPlace(it, Words["place.$it"]) }
+private val PLACES = listOf(
+    Triple("packs", SkyGroups.PLAY, SkyLandmarks.COTTAGES),
+    Triple("catalogue", SkyGroups.PLAY, SkyLandmarks.MARKET),
+    Triple("news", SkyGroups.NEWS, SkyLandmarks.NOTICEBOARD),
+    Triple("profile", SkyGroups.PLAYER, SkyLandmarks.FLAG_HOUSE),
+    Triple("wardrobe", SkyGroups.PLAYER, SkyLandmarks.MANNEQUIN),
+    Triple("settings", SkyGroups.LAUNCHER, SkyLandmarks.SMITHY),
+    Triple("console", SkyGroups.LAUNCHER, SkyLandmarks.TERMINAL),
+    Triple("about", SkyGroups.LAUNCHER, SkyLandmarks.LIGHTHOUSE),
+).map { (id, group, hint) -> SkyPlace(id, Words["place.$id"], group, hint) }
 
 /** What the bench has open: the start, a place, the Play button, a pack being installed, the guide, or nothing. */
 private const val NOTHING = "none"

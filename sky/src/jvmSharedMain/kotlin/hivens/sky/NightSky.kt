@@ -60,14 +60,14 @@ internal fun NightSky(places: List<SkyPlace>, words: (String) -> String, ledges:
         if (widthPx <= 0 || heightPx <= 0) return@BoxWithConstraints
         val scale = PixelGrid.scaleFor(heightPx)
         val zone = Zone(widthPx / scale.toFloat(), heightPx / scale.toFloat())
-        val known = places.associateBy { it.id }
-        val sky = remember(scale, widthPx, heightPx) { SkyLayout(zone) }
+        val chart = remember(places) { SkyChart(places) }
+        val sky = remember(scale, widthPx, heightPx, chart) { SkyLayout(zone, chart) }
 
         var pointer by remember { mutableStateOf<Offset?>(null) }
         var pressed by remember { mutableStateOf<String?>(null) }
         val art = pointer?.let { Offset(it.x / scale, it.y / scale) }
-        val hoveredStar = art?.let { sky.placeStarNear(it, known.keys) }
-        val hovered = hoveredStar?.first ?: art?.let { sky.constellationNear(it) }
+        val hoveredStar = art?.let { sky.placeStarNear(it) }
+        val hovered = hoveredStar?.first?.takeIf { it >= 0 } ?: art?.let { sky.constellationNear(it) }
         var shown by remember { mutableStateOf<Int?>(null) }
         if (hovered != null) shown = hovered
         val lit = SkyMap.constellations.indices.map { i ->
@@ -76,9 +76,9 @@ internal fun NightSky(places: List<SkyPlace>, words: (String) -> String, ledges:
 
         SideEffect {
             hands.move = { pointer = it }
-            hands.press = { at -> sky.placeStarNear(Offset(at.x / scale, at.y / scale), known.keys)?.second?.place.also { pressed = it } != null }
+            hands.press = { at -> sky.placeStarNear(Offset(at.x / scale, at.y / scale))?.second?.id.also { pressed = it } != null }
             hands.release = { at ->
-                val place = sky.placeStarNear(Offset(at.x / scale, at.y / scale), known.keys)?.second?.place
+                val place = sky.placeStarNear(Offset(at.x / scale, at.y / scale))?.second?.id
                 if (place != null && place == pressed) onOpen(place)
                 pressed = null
             }
@@ -87,47 +87,47 @@ internal fun NightSky(places: List<SkyPlace>, words: (String) -> String, ledges:
         Canvas(Modifier.fillMaxSize()) {
             val t = time.value
             SkyMap.constellations.forEachIndexed { i, c ->
+                if (!chart.shows(i)) return@forEachIndexed
                 val at = sky.stars[i]
                 c.lines.forEach { (a, b) -> figureLine(at[a], at[b], lit[i], scale) }
-                c.stars.forEachIndexed { k, star ->
-                    val place = star.place?.takeIf { it in known }
-                    if (place != null) sectionStar(at[k], lit[i], t + k * 1.7f + i, scale)
+                c.stars.indices.forEach { k ->
+                    if (chart.place(i, k) != null) sectionStar(at[k], lit[i], t + k * 1.7f + i, scale)
                     else minorStar(at[k], lit[i], t + k * 2.3f + i * 0.7f, scale)
                 }
             }
+            sky.lone.forEachIndexed { j, at -> sectionStar(at, 0f, t + j * 2.9f, scale) }
         }
 
         val density = LocalDensity.current
         val body = bodyFace()
         val title = titleFace()
-        SkyMap.constellations.forEachIndexed { i, c ->
-            val at = sky.stars[i]
-            c.stars.forEachIndexed { k, star ->
-                val place = star.place?.let { known[it] } ?: return@forEachIndexed
-                val warm = lit[i]
-                val colour = lerp(LABEL, LABEL_LIT, warm)
-                BasicText(
-                    place.label,
-                    style = TextStyle(fontFamily = body, fontSize = density.px(5f * scale + warm * scale), color = colour, shadow = shadowOf(scale)),
-                    modifier = Modifier.centredAt((at[k].x * scale).toFloat(), ((at[k].y + 11) * scale).toFloat()),
-                )
-            }
+        @Composable
+        fun Label(place: SkyPlace, at: Spot, warm: Float) {
+            BasicText(
+                place.label,
+                style = TextStyle(fontFamily = body, fontSize = density.px(5f * scale + warm * scale), color = lerp(LABEL, LABEL_LIT, warm), shadow = shadowOf(scale)),
+                modifier = Modifier.centredAt((at.x * scale).toFloat(), ((at.y + 11) * scale).toFloat()),
+            )
         }
+        SkyMap.constellations.indices.forEach { i ->
+            sky.stars[i].forEachIndexed { k, at -> chart.place(i, k)?.let { Label(it, at, lit[i]) } }
+        }
+        chart.lone.forEachIndexed { j, place -> Label(place, sky.lone[j], 0f) }
 
         val index = shown
         if (index != null && lit[index] > 0.01f) {
             val c = SkyMap.constellations[index]
             val anchor = sky.titleAnchor(index)
             TitlePanel(
-                c, words(c.name), known, title, body, scale, density, ledges, "sky.title.$index",
+                c, words(c.name), chart.placesOf(index), title, body, scale, density, ledges, "sky.title.$index",
                 Modifier.centredAt(anchor.x * scale, anchor.y * scale).alpha(lit[index]),
             )
         }
     }
 }
 
-/** Where each constellation's stars stand in art pixels for one zone, and what the pointer is near. */
-private class SkyLayout(zone: Zone) {
+/** Where each constellation's stars and the lone stars stand in art pixels for one zone, and what the pointer is near. */
+private class SkyLayout(zone: Zone, private val chart: SkyChart) {
     val stars: List<List<Spot>> = SkyMap.constellations.mapIndexed { i, c ->
         if (!zone.narrow) {
             c.stars.map { Spot(zone.x(it.x).roundToInt(), zone.y(it.y).roundToInt()) }
@@ -139,33 +139,38 @@ private class SkyLayout(zone: Zone) {
             c.stars.map { Spot((zone.x(ax) + (it.x - x0) * zone.wide).roundToInt(), (zone.y(ay) + (it.y - y0) * zone.height).roundToInt()) }
         }
     }
+    /** Where the lone stars stand, one for each of the chart's lone places. */
+    val lone: List<Spot> = chart.lone.indices.map { j -> SkyMap.lone[j].let { (x, y) -> Spot(zone.x(x).roundToInt(), zone.y(y).roundToInt()) } }
+
     private val bounds = stars.map { s -> floatArrayOf(s.minOf { it.x } - 8f, s.minOf { it.y } - 8f, s.maxOf { it.x } + 8f, s.maxOf { it.y } + 14f) }
 
-    /** The constellation and its place's star nearest [at], within reach of a press, among the places [known]. */
-    fun placeStarNear(at: Offset, known: Set<String>): Pair<Int, Star>? {
-        var best: Pair<Int, Star>? = null
+    /**
+     * The place whose star is nearest [at], within reach of a press, with its constellation's index, or -1 for a lone
+     * star.
+     */
+    fun placeStarNear(at: Offset): Pair<Int, SkyPlace>? {
+        var best: Pair<Int, SkyPlace>? = null
         var bestDistance = REACH
-        SkyMap.constellations.forEachIndexed { i, c ->
-            c.stars.forEachIndexed { k, star ->
-                if (star.place == null || star.place !in known) return@forEachIndexed
-                val d = hypot(at.x - stars[i][k].x, at.y - stars[i][k].y)
-                if (d < bestDistance) {
-                    bestDistance = d
-                    best = i to star
-                }
+        fun consider(i: Int, place: SkyPlace, star: Spot) {
+            val d = hypot(at.x - star.x, at.y - star.y)
+            if (d < bestDistance) {
+                bestDistance = d
+                best = i to place
             }
         }
+        SkyMap.constellations.indices.forEach { i -> stars[i].forEachIndexed { k, star -> chart.place(i, k)?.let { consider(i, it, star) } } }
+        chart.lone.forEachIndexed { j, place -> consider(-1, place, lone[j]) }
         return best
     }
 
-    /** The constellation whose figure [at] lies within. */
+    /** The constellation shown whose figure [at] lies within. */
     fun constellationNear(at: Offset): Int? =
-        bounds.indexOfFirst { b -> at.x in b[0]..b[2] && at.y in b[1]..b[3] }.takeIf { it >= 0 }
+        bounds.indices.firstOrNull { i -> chart.shows(i) && bounds[i].let { b -> at.x in b[0]..b[2] && at.y in b[1]..b[3] } }
 
     /** Where the name of constellation [i] stands: under its places, in the middle between them. */
     fun titleAnchor(i: Int): Offset {
         val c = SkyMap.constellations[i]
-        val placed = c.stars.indices.filter { c.stars[it].place != null }.map { stars[i][it] }
+        val placed = c.stars.indices.filter { chart.place(i, it) != null }.map { stars[i][it] }
         val x = placed.map { it.x }.average().toFloat()
         val y = stars[i].maxOf { it.y } + 26f
         return Offset(x, y)
@@ -187,7 +192,7 @@ internal data class Spot(val x: Int, val y: Int)
 private fun TitlePanel(
     c: Constellation,
     name: String,
-    known: Map<String, SkyPlace>,
+    places: List<SkyPlace>,
     title: FontFamily,
     body: FontFamily,
     scale: Int,
@@ -215,7 +220,7 @@ private fun TitlePanel(
             modifier = Modifier.padding(top = pixel * 2),
         )
         Row(Modifier.padding(top = pixel * 3), verticalAlignment = Alignment.CenterVertically) {
-            c.places.mapNotNull { known[it] }.forEachIndexed { k, place ->
+            places.forEachIndexed { k, place ->
                 if (k > 0) Canvas(Modifier.padding(horizontal = pixel * 4).size(pixel * 5)) { separatorStar(scale) }
                 BasicText(
                     place.label.uppercase(),
