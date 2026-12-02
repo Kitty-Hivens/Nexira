@@ -154,7 +154,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                         world.snow?.ledges(frame.ledges().map { l ->
                             SnowSim.Ledge(l.id, floor(l.bounds.left / scale).toInt() + MARGIN, ceil(l.bounds.right / scale).toInt() + MARGIN, (l.bounds.top / scale).roundToInt())
                         })
-                        world.step(dt, SnowSim.Pointer(at.x, at.y, moved.x, moved.y))
+                        world.step(dt, SnowSim.Pointer(at.x, at.y, moved.x, moved.y), clock())
                         // The lean follows the pointer with a little lag, as a head turning would.
                         lean += ((share.x - 0.5f) * 2f - lean) * min(1f, dt * 2.5f)
                         time += dt
@@ -304,6 +304,8 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
     image(scene.clouds, x = -MARGIN + drift.toInt() - layers.width)
     // Far snow falls behind the far hills.
     points(flakes(Depth.FAR), SNOW, 0.4f)
+    // Fireworks go up from behind the village, so the hills stand in front of where they rise.
+    world.fireworks?.let { fireworks(it, time) }
     // The ground and what lives on it in a layer of their own, so the clouds' shade lands on the ground alone.
     drawIntoCanvas { canvas ->
         canvas.saveLayer(Rect(Offset.Zero, size), Paint())
@@ -327,6 +329,8 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
         }
         canvas.restore()
     }
+    // A burst lights the whole scene in its colour for a moment.
+    world.fireworks?.let { f -> if (f.flash > 0.02f) drawRect(Color(f.flashColour), alpha = f.flash * 0.10f) }
     layers.glints.forEachIndexed { i, g ->
         // Each glint flashes now and then, briefly, the way snow catches the light, on top of whatever has fallen since.
         val flash = max(0f, sin(time * (0.7f + i % 7 * 0.13f) + i * 2.3f)).pow(12)
@@ -421,6 +425,23 @@ private fun DrawScope.over(scene: Painted, snow: SnowSim, time: Float) {
     surface.forEachIndexed { i, at ->
         val flash = max(0f, sin(time * (0.8f + i % 5 * 0.17f) + i * 1.9f)).pow(16)
         if (flash > 0.05f) drawRect(GLINT, Offset(at.x - 0.5f, at.y - 0.5f), Size(1f, 1f), alpha = flash)
+    }
+}
+
+/** The fireworks in art pixels: rockets with a bright head, sparks fading out, the glittering ones winking. */
+private fun DrawScope.fireworks(f: Fireworks, time: Float) {
+    f.sparks.forEachIndexed { i, s ->
+        val left = 1f - s.age / s.life
+        val alpha = if (s.glitter) left * (if (sin(time * 31f + i * 1.7f) > 0f) 1f else 0.15f) else left
+        if (alpha > 0.03f) drawRect(Color(s.colour), Offset(s.x.toInt() - MARGIN.toFloat(), s.y.toInt().toFloat()), Size(1f, 1f), alpha.coerceAtMost(1f))
+    }
+    // The heart of a fresh burst: a bright core that blooms and is gone in a few frames.
+    f.sparks.forEach { s ->
+        if (s.age < 0.12f && !s.heavy) drawRect(Color(Fireworks.WHITE), Offset(s.x.toInt() - MARGIN.toFloat(), s.y.toInt().toFloat()), Size(1f, 1f), 0.8f)
+    }
+    f.rockets.forEach { r ->
+        drawRect(Color(Fireworks.WHITE), Offset(r.x.toInt() - MARGIN.toFloat(), r.y.toInt().toFloat()), Size(1f, 1f))
+        drawRect(Color(r.colour), Offset(r.x.toInt() - MARGIN.toFloat(), r.y.toInt() + 1f), Size(1f, 1f), 0.7f)
     }
 }
 
@@ -529,8 +550,18 @@ internal class World(private var layers: VillageLayers, private var light: Light
         if (nightFell) fireflies = flies()
     }
 
-    fun step(dt: Float, pointer: SnowSim.Pointer?) {
+    /** The New Year's fireworks, made when the first rocket goes up. */
+    var fireworks: Fireworks? = null
+        private set
+
+    fun step(dt: Float, pointer: SnowSim.Pointer?, now: LocalDateTime) {
         time += dt
+        val lively = Fireworks.intensity(now)
+        if (lively > 0f && fireworks == null) fireworks = Fireworks(layers.width, layers.midTops)
+        fireworks?.let { f ->
+            f.step(dt, lively)
+            if (lively == 0f && f.rockets.isEmpty() && f.sparks.isEmpty()) fireworks = null
+        }
         snow?.let { sim ->
             sim.advance(dt, pointer)
             nextGust -= dt
