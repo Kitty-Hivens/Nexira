@@ -347,22 +347,48 @@ private class BookArt(val bw: Int, val bh: Int, val spread: Int, val spreads: In
             art.put(x + 1, y + 1, rgbOf(230, 230, 240)); art.put(x + 3, y + 3, rgbOf(110, 110, 124))
         }
         // The block of pages: as many edges on each side as there are leaves on it, so the book shows how far in it is.
+        // Seen from above a block's edge is paper of nearly one colour, a faint line between leaves, each leaf deeper in
+        // a little darker in the shade of those over it and a little shorter at its ends, so the block's corners round
+        // off, and now and then a leaf standing a pixel proud of the rest.
         val read = if (spreads <= 1) 0f else spread / (spreads - 1f)
         val leftLeaves = 1 + (read * 6).roundToInt()
         val rightLeaves = 1 + ((1f - read) * 6).roundToInt()
         val spine = bx + bw / 2
-        for (i in 0 until 5) {
-            val c = if (i % 2 == 0) rgbOf(232, 218, 188) else rgbOf(196, 180, 150)
-            for (x in bx + i until spine - 2) art.put(x, by + bh + i - 1, c)
-            for (x in spine + 2 until bx + bw - i) art.put(x, by + bh + i - 1, c)
+        fun leaf(depth: Int, count: Int): Int {
+            val base = shadeOf(rgbOf(238, 226, 198), 1f - depth / (count + 2f) * 0.22f)
+            return if (depth % 2 == 1) shadeOf(base, 0.93f) else base
         }
-        for (i in 0 until leftLeaves) { val c = if (i % 2 == 0) rgbOf(232, 218, 188) else rgbOf(196, 180, 150); for (y in by + 2 until by + bh + 2) art.put(bx - 1 - i, y, c) }
-        for (i in 0 until rightLeaves) { val c = if (i % 2 == 0) rgbOf(232, 218, 188) else rgbOf(196, 180, 150); for (y in by + 2 until by + bh + 3) art.put(bx + bw + i, y, c) }
-        // The open pages under the print: paper curving down into the gutter.
+        for (i in 0 until 4) {
+            val c = leaf(i, 4)
+            val inset = i / 2
+            for (x in bx + i + inset until spine - 2) art.put(x, by + bh + i - 1, c)
+            for (x in spine + 2 until bx + bw - i - inset) art.put(x, by + bh + i - 1, c)
+        }
+        for ((count, side) in listOf(leftLeaves to -1, rightLeaves to 1)) {
+            for (i in 0 until count) {
+                val x = if (side < 0) bx - 1 - i else bx + bw + i
+                val c = leaf(i, count)
+                // Shorter the deeper it lies, so the block's corners round off.
+                val inset = (i * i) / 3
+                for (y in by + 2 + inset until by + bh + 2 - inset) art.put(x, y, c)
+            }
+            // A leaf or two standing out of the block by a pixel along part of its edge.
+            for (k in 0 until 3) {
+                val from = by + 8 + (artHash(k, side, 91) * (bh - 24)).toInt()
+                val length = 6 + (artHash(k, side, 92) * 14).toInt()
+                val x = if (side < 0) bx - 1 - count else bx + bw + count
+                // Only where it still lies under the cover's edge.
+                if (count <= 5 && artHash(k, side + count, 93) > 0.45f) for (y in from until from + length) art.put(x, y, leaf(count, count))
+            }
+        }
+        // The open pages under the print: paper curving down into the gutter, shaded towards it as each page is, so where
+        // the paper shows past a page's printed area the shade runs on unbroken.
         for (x in bx until bx + bw) {
             val fromSpine = abs(x - spine).toFloat() / (bw / 2)
             val dip = ((1f - fromSpine).pow(3) * 4).roundToInt()
-            for (y in by + dip until by + bh) art.put(x, y, shadeOf(rgbOf(240, 228, 200), 1f - ((1f - fromSpine * 6f).coerceIn(0f, 1f)).pow(1.5f) * 0.28f))
+            val off = abs(x - spine)
+            val gutter = if (off < 4) 0.3f else ((1f - (off - 4) / 7f).coerceIn(0f, 1f)).pow(1.5f) * 0.22f
+            for (y in by + dip until by + bh) art.put(x, y, shadeOf(rgbOf(240, 228, 200), 1f - gutter))
             art.put(x, by + dip, rgbOf(250, 242, 222))
         }
         for (y in by + 3 until by + bh) { art.put(spine, y, rgbOf(150, 130, 100)); art.put(spine - 1, y, rgbOf(196, 178, 146)); art.put(spine + 1, y, rgbOf(204, 186, 154)) }
