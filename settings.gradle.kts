@@ -200,6 +200,8 @@ include(":project-build-page-api")
 include(":sessions")
 // Plain containers a document lays its widgets out with.
 include(":layout-containers")
+// Decor a person places where they want it: a field of particles.
+include(":decor")
 include(":net-api")
 include(":news-api")
 include(":background-api")

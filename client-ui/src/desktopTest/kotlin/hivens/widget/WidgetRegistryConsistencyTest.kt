@@ -66,8 +66,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.spines",
             // the time as the largest thing on the surface
             "home.new.time",
-            // decor: a field of particles, for the backdrop under the content pane
-            "decor.particles",
             "library.header",
             "library.body",
             "appshell.rightrail.compactnews",
@@ -311,7 +309,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.hero",
             "home.new.continue",
             "home.new.packlist",
-            "decor.particles",
             "home.new.time",
             // About surface (title overrides)
             "about.logo",

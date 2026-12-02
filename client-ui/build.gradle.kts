@@ -193,6 +193,8 @@ kotlin {
                 implementation(project(":sessions"))
                 // The containers a document lays its widgets out with.
                 implementation(project(":layout-containers"))
+                // The decor a person places, the particle field.
+                implementation(project(":decor"))
                 // The network's and the news' APIs, which the host answers.
                 implementation(project(":net-api"))
                 implementation(project(":news-api"))
