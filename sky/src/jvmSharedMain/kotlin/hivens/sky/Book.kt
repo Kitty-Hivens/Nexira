@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -358,20 +359,27 @@ private class BookArt(val bw: Int, val bh: Int, val spread: Int, val spreads: In
             val base = shadeOf(rgbOf(238, 226, 198), 1f - depth / (count + 2f) * 0.22f)
             return if (depth % 2 == 1) shadeOf(base, 0.93f) else base
         }
-        for (i in 0 until 4) {
-            val c = leaf(i, 4)
-            val inset = i / 2
-            for (x in bx + i + inset until spine - 2) art.put(x, by + bh + i - 1, c)
-            for (x in spine + 2 until bx + bw - i - inset) art.put(x, by + bh + i - 1, c)
+        // The edges under the pages and beside them are one block: each leaf runs along the side and on round the corner
+        // under the page, so the side and the bottom meet in one corner of paper. Only the block's outer edge rounds off
+        // at the corners, and the cover shows outside it, never in between its leaves.
+        val bottomLeaves = 4
+        val pageBottom = by + bh - 2
+        val corner = 2f
+        for (y in by..pageBottom + bottomLeaves) for (x in bx - leftLeaves until bx + bw + rightLeaves) {
+            val leaves = if (x < spine) leftLeaves else rightLeaves
+            val outX = max(x - (bx + bw - 1), bx - x).coerceAtLeast(0)
+            val outY = (y - pageBottom).coerceAtLeast(0)
+            if (outX == 0 && outY == 0) continue
+            if (outX > leaves || outY > bottomLeaves) continue
+            // The block parts at the spine, under the gutter.
+            if (outY > 0 && outX == 0 && abs(x - spine) < 2) continue
+            // The block's outermost corners, top and bottom, round off over a couple of pixels.
+            val cornerX = outX - max(leaves - corner, 0f)
+            val cornerY = max(outY - (bottomLeaves - corner), (by + corner) - y)
+            if (outX > 0 && cornerX > 0f && cornerY > 0f && cornerX * cornerX + cornerY * cornerY > corner * corner) continue
+            art.put(x, y, leaf(max(outX, outY) - 1, max(leaves, bottomLeaves)))
         }
         for ((count, side) in listOf(leftLeaves to -1, rightLeaves to 1)) {
-            for (i in 0 until count) {
-                val x = if (side < 0) bx - 1 - i else bx + bw + i
-                val c = leaf(i, count)
-                // Shorter the deeper it lies, so the block's corners round off.
-                val inset = (i * i) / 3
-                for (y in by + 2 + inset until by + bh + 2 - inset) art.put(x, y, c)
-            }
             // A leaf or two standing out of the block by a pixel along part of its edge.
             for (k in 0 until 3) {
                 val from = by + 8 + (artHash(k, side, 91) * (bh - 24)).toInt()
