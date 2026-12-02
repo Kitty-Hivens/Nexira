@@ -1,5 +1,9 @@
 package hivens.theme.picker.page
 
+import hivens.widget.model.WidgetKind
+import hivens.theme.picker.page.api.ThemePickerPage
+import hivens.pages.api.ScreenContribution
+import hivens.pages.api.PagesApi
 import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.ModuleContribution
@@ -9,8 +13,8 @@ import hivens.widget.model.ApiVersion
 
 /**
  * The theme picker's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
- * brings the widget `screen.theme.picker`, which the pages draw where they show the picker, and answers the picker's
- * page API. The launcher's screens module still contributes the screen itself.
+ * brings the picker's screen to the pages module and the widget `screen.theme.picker` that draws it, and answers the
+ * picker's page API.
  */
 object ThemePickerPageModule : CompiledModule {
     const val ID: String = ThemePickerPageApi.ID
@@ -22,7 +26,12 @@ object ThemePickerPageModule : CompiledModule {
     override val apiPackages: Map<String, Set<String>> =
         mapOf(ThemePickerPageApi.ID to setOf(ThemePickerPageApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = emptyMap()
-    override val uses: Map<String, ApiVersion> = emptyMap()
-    override val contributions: List<ModuleContribution> = emptyList()
+    // The screen is the pages module's to show, and the picker is there only where a document brings pages in.
+    override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+    override val contributions: List<ModuleContribution> =
+        listOf(ScreenContribution(ThemePickerPage.Screen.value, SCREEN_LABEL, WidgetKind("screen.${ThemePickerPage.Screen.value}")))
+
+    /** The key into this module's words that names the screen. */
+    private const val SCREEN_LABEL = "screen.theme.picker"
     override val widgets: WidgetRegistry get() = themePickerPageWidgets
 }
