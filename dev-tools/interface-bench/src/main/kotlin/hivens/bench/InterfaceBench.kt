@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +21,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -28,6 +31,12 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import hivens.background.api.BackgroundFrame
 import hivens.background.api.LedgeBoard
+import hivens.look.sound.api.Sound
+import hivens.look.sound.pixel.PixelSounds
+import hivens.sound.SoundMixer
+import hivens.sound.api.LocalSoundOut
+import hivens.sound.api.SoundOut
+import hivens.sound.systemLines
 import hivens.sky.BookSection
 import hivens.sky.DialogueChoice
 import hivens.sky.PackEntry
@@ -46,6 +55,7 @@ import java.time.LocalDateTime
 /**
  * Opens the bench. `--at=2026-12-02T11:30` starts its clock at that moment instead of now, and lets it run on from
  * there, so day and night can both be looked at whatever the time. `--open=catalogue` starts with that place open.
+ * `--mute` keeps it silent.
  */
 fun main(args: Array<String>) {
     val start = args.firstOrNull { it.startsWith("--at=") }?.removePrefix("--at=")?.let(LocalDateTime::parse)
@@ -53,12 +63,25 @@ fun main(args: Array<String>) {
     val began = LocalDateTime.now()
     val clock: () -> LocalDateTime = if (start == null) LocalDateTime::now else { { start.plus(Duration.between(began, LocalDateTime.now())) } }
     VillageSource.clock = clock
+    val mixer = if ("--mute" in args) null else SoundMixer(systemLines())
     application {
-        Window(onCloseRequest = ::exitApplication, title = "Nexira interface bench", state = rememberWindowState(width = 1600.dp, height = 900.dp)) {
-            Bench(clock, openAtStart = open)
+        Window(
+            onCloseRequest = {
+                mixer?.close()
+                exitApplication()
+            },
+            title = "Nexira interface bench",
+            state = rememberWindowState(width = 1600.dp, height = 900.dp),
+        ) {
+            // Quiet while the window is away, as the launcher will be.
+            val focused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(focused) { if (focused) mixer?.release(AWAY) else mixer?.quieten(AWAY, 0f) }
+            Bench(clock, openAtStart = open, sound = mixer ?: SoundOut.Silent)
         }
     }
 }
+
+private const val AWAY = "away"
 
 /** The bench's words and sample content, read from its resource, in Russian. */
 private object Words {
@@ -109,9 +132,16 @@ private val PLACES = listOf("packs", "catalogue", "news", "profile", "wardrobe",
 /** What the bench has open: the start, a place, the Play button, a pack being installed, the guide, or nothing. */
 private const val NOTHING = "none"
 
-/** The new interface over the village, with a line at the bottom saying what was last opened. */
+/** The new interface over the village, with a line at the bottom saying what was last opened, heard through [sound] in the pixel look's sounds. */
 @Composable
-internal fun Bench(clock: () -> LocalDateTime, still: Boolean = false, openAtStart: String = NOTHING) {
+internal fun Bench(clock: () -> LocalDateTime, still: Boolean = false, openAtStart: String = NOTHING, sound: SoundOut = SoundOut.Silent) {
+    CompositionLocalProvider(LocalSoundOut provides sound, Sound.local provides PixelSounds.answers) {
+        BenchContent(clock, still, openAtStart)
+    }
+}
+
+@Composable
+private fun BenchContent(clock: () -> LocalDateTime, still: Boolean, openAtStart: String) {
     val board = remember { LedgeBoard() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var pointer by remember { mutableStateOf<Offset?>(null) }

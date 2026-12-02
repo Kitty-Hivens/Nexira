@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import hivens.background.api.LedgeBoard
 import hivens.look.cursor.api.CursorRole
 import hivens.look.cursor.api.cursor
+import hivens.look.sound.api.SoundRole
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import kotlin.time.Duration.Companion.seconds
@@ -55,6 +56,13 @@ fun SkyNavigation(
     }
     val hands = remember { SkyHands() }
     var hand by remember { mutableStateOf(false) }
+    // A star or an island that can be pressed answers the pointer coming onto it, and the press, with the look's sounds.
+    HoverSound(hand)
+    val press by soundOf(SoundRole.Press)
+    val open: (String) -> Unit = { id ->
+        press(0f)
+        onOpen(id)
+    }
     Crossfade(
         SkyClock.night(moment),
         animationSpec = Motion.lookChange ?: Motion.fade,
@@ -63,8 +71,8 @@ fun SkyNavigation(
             .skyPointer(move = { hands.move(it) }, press = { hands.press(it) }, release = { hands.release(it) })
             .then(if (hand) Modifier.cursor(CursorRole.Pressable) else Modifier),
     ) { night ->
-        if (night) NightSky(places, words, ledges, onOpen, time, hands, { hand = it })
-        else DayIslands(places, ledges, onOpen, time, SkyClock.winter(moment), SkyClock.sunShare(moment), hands, { hand = it })
+        if (night) NightSky(places, words, ledges, open, time, hands, { hand = it })
+        else DayIslands(places, ledges, open, time, SkyClock.winter(moment), SkyClock.sunShare(moment), hands, { hand = it })
     }
 }
 

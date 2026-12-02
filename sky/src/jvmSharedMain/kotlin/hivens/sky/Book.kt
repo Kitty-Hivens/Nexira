@@ -49,6 +49,7 @@ import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
 import hivens.look.cursor.api.CursorRole
 import hivens.look.cursor.api.cursor
+import hivens.look.sound.api.SoundRole
 import hivens.pixelart.PixelGrid
 import hivens.pixelart.artHash
 import hivens.pixelart.imageOf
@@ -101,8 +102,12 @@ fun PixelBook(
         val rise = remember { Animatable(1f) }
         val scope = rememberCoroutineScope()
         val focus = remember { FocusRequester() }
+        val opened by soundOf(SoundRole.Open)
+        val closed by soundOf(SoundRole.Close)
+        val turned by soundOf(SoundRole.Turn)
         LaunchedEffect(Unit) {
             focus.requestFocus()
+            opened(0f)
             rise.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
         }
         var closing by remember { mutableStateOf(false) }
@@ -113,6 +118,7 @@ fun PixelBook(
         fun close() {
             if (closing) return
             closing = true
+            closed(0f)
             scope.launch {
                 rise.animateTo(1f, dismiss)
                 onClose()
@@ -126,6 +132,8 @@ fun PixelBook(
                 // Several spreads at once riffle by in half the time of one.
                 val steps = abs(to - spread)
                 repeat(steps) {
+                    // The page is heard on the side it goes over to.
+                    turned(turning * 0.2f)
                     turn.snapTo(0f)
                     turn.animateTo(1f, if (steps > 1) tween(pageSwap.durationMs / 2) else pageSwap)
                     spread += turning

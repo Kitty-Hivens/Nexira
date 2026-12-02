@@ -31,6 +31,7 @@ import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
 import hivens.look.cursor.api.CursorRole
 import hivens.look.cursor.api.cursor
+import hivens.look.sound.api.SoundRole
 import hivens.pixelart.PixelGrid
 
 /** The launcher's name in the corner, in the title face, sized to the art grid of a window [heightPx] tall. */
@@ -71,6 +72,8 @@ fun PackPlate(name: String, version: String, play: String, onPlay: () -> Unit, h
         }
         var hovered by remember { mutableStateOf(false) }
         var down by remember { mutableStateOf(false) }
+        HoverSound(hovered)
+        val press by soundOf(SoundRole.Press)
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
@@ -88,7 +91,10 @@ fun PackPlate(name: String, version: String, play: String, onPlay: () -> Unit, h
                                 PointerEventType.Exit -> { hovered = false; down = false }
                                 PointerEventType.Press -> { down = true; event.changes.forEach { it.consume() } }
                                 PointerEventType.Release -> {
-                                    if (down) onPlay()
+                                    if (down) {
+                                        press(0f)
+                                        onPlay()
+                                    }
                                     down = false
                                     event.changes.forEach { it.consume() }
                                 }

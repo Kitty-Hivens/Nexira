@@ -53,6 +53,8 @@ kotlin {
                 implementation(project(":look:motion-api"))
                 // Its presses ask the cursor axis for their pointer, so the person's look decides it.
                 implementation(project(":look:cursor-api"))
+                // Its presses, pages and letters ask the sound axis for their sound, so the person's look decides it.
+                implementation(project(":look:sound-api"))
                 implementation(libs.compose.foundation)
             }
         }

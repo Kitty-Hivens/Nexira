@@ -10,6 +10,10 @@ dependencies {
     implementation(project(":village"))
     implementation(project(":sky"))
     implementation(project(":background-api"))
+    // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through.
+    implementation(project(":sound"))
+    implementation(project(":look:sound-api"))
+    implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)
 
     testImplementation(kotlin("test"))

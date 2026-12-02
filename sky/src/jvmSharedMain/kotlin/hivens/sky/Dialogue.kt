@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import hivens.background.api.LedgeBoard
 import hivens.background.api.ledge
+import hivens.look.sound.api.SoundRole
 import hivens.look.cursor.api.CursorRole
 import hivens.look.cursor.api.cursor
 import hivens.pixelart.PixelGrid
@@ -80,8 +81,12 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
         val done = typed >= text.length
         val rise = remember { Animatable(1f) }
         val focus = remember { FocusRequester() }
+        val opened by soundOf(SoundRole.Open)
+        val letter by soundOf(SoundRole.Letter)
+        val press by soundOf(SoundRole.Press)
         LaunchedEffect(Unit) {
             focus.requestFocus()
+            opened(0f)
             rise.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
         }
         // The typing: thirty-odd letters a second, a beat longer after a comma and longer after a full stop.
@@ -89,6 +94,8 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
             typed = 0
             var last = -1L
             var wait = 0f
+            // The voice blips on letters, never faster than one in forty-five milliseconds, so it chatters and never buzzes.
+            var lastBlip = -1f
             while (true) {
                 withFrameNanos { now ->
                     val dt = if (last < 0) 0f else (now - last) / 1e9f
@@ -99,6 +106,10 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
                         if (wait <= 0f) {
                             val ch = text[typed]
                             typed++
+                            if (ch.isLetterOrDigit() && time - lastBlip >= 0.045f) {
+                                lastBlip = time
+                                letter(0f)
+                            }
                             wait = when (ch) {
                                 '.', '!', '?' -> 0.28f
                                 ',', ':' -> 0.12f
@@ -112,7 +123,10 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
         fun advance() {
             when {
                 !done -> typed = text.length
-                line < lines.size - 1 -> line++
+                line < lines.size - 1 -> {
+                    press(0f)
+                    line++
+                }
             }
         }
         val last = line == lines.size - 1
@@ -165,6 +179,8 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
 private fun ChoiceButton(choice: DialogueChoice, lead: Boolean, scale: Int, density: Density) {
     var hovered by remember { mutableStateOf(false) }
     var down by remember { mutableStateOf(false) }
+    HoverSound(hovered)
+    val press by soundOf(SoundRole.Press)
     Box(
         Modifier
             .padding(end = with(density) { (scale * 4).toDp() })
@@ -179,7 +195,10 @@ private fun ChoiceButton(choice: DialogueChoice, lead: Boolean, scale: Int, dens
                             PointerEventType.Exit -> { hovered = false; down = false }
                             PointerEventType.Press -> { down = true; e.changes.forEach { it.consume() } }
                             PointerEventType.Release -> {
-                                if (down) choice.pick()
+                                if (down) {
+                                    press(0f)
+                                    choice.pick()
+                                }
                                 down = false
                                 e.changes.forEach { it.consume() }
                             }
