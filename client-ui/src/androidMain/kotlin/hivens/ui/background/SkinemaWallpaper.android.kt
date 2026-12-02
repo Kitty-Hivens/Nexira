@@ -1,5 +1,7 @@
 package hivens.ui.background
 
+import hivens.themes.api.coloursFromRgba
+import hivens.themes.api.luminanceOfArgb
 import hivens.background.api.BackgroundSettings
 import hivens.background.api.BackgroundLoopMode
 import androidx.compose.runtime.Composable

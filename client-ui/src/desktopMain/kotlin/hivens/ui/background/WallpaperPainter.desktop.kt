@@ -1,5 +1,7 @@
 package hivens.ui.background
 
+import hivens.themes.api.wallpaperToneFromImage
+import hivens.themes.api.luminanceOfArgb
 import hivens.background.api.BackgroundSettings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

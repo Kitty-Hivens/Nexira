@@ -179,6 +179,15 @@ public final class hivens/themes/api/ThemesKeys {
 	public final fun getUpdateSettings ()Lhivens/widget/model/CommandKey;
 }
 
+public final class hivens/themes/api/WallpaperColoursKt {
+	public static final fun coloursFromImage (Landroidx/compose/ui/graphics/ImageBitmap;)Ljava/util/List;
+	public static final fun coloursFromRgba ([BII)Ljava/util/List;
+	public static final fun luminanceOfArgb (I)F
+	public static final fun seedFromImage (Landroidx/compose/ui/graphics/ImageBitmap;)Ljava/lang/Integer;
+	public static final fun seedFromRgba ([BII)Ljava/lang/Integer;
+	public static final fun wallpaperToneFromImage (Landroidx/compose/ui/graphics/ImageBitmap;)Lhivens/themes/api/WallpaperTone;
+}
+
 public final class hivens/themes/api/WallpaperTone {
 	public static final field $stable I
 	public static final field Companion Lhivens/themes/api/WallpaperTone$Companion;

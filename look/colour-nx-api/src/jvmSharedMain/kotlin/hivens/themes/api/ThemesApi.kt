@@ -31,10 +31,13 @@ object ThemesApi {
      * 2.0 holds [Theme], [Scheme], [SchemeColours], [colourAnswers] and [WallpaperTone] itself. They were the
      * design system's, which no longer comes along with this API.
      *
+     * 2.1: `seedFromImage`, `coloursFromImage`, `seedFromRgba`, `coloursFromRgba`, `wallpaperToneFromImage` and
+     * `luminanceOfArgb`, the colours and the brightness of a picture or a video frame that a wallpaper theme is made from.
+     *
      * The module builds stamp their manifests from the `nexira.themesApi` Gradle property,
      * which a test holds equal to this.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 1)
 
     /**
      * The family this module answers the look's colour axis as. What the look's state names while

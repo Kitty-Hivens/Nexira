@@ -1,5 +1,6 @@
 package hivens.ui.widgets.players
 
+import hivens.themes.api.seedFromImage
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
 import hivens.ui.widgets.services.PlaybackKeys
@@ -59,7 +60,6 @@ import hivens.ui.theme.LocalPlane
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.familyForText
-import hivens.ui.background.seedFromImage
 import hivens.ui.widgets.services.MusicPlayerService
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel

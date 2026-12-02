@@ -1,9 +1,8 @@
-package hivens.ui.background
+package hivens.themes.api
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.materialkolor.quantize.QuantizerCelebi
 import com.materialkolor.score.Score
-import hivens.themes.api.WallpaperTone
 
 // Pixels fed to the quantizer / colours it reduces to. A wallpaper is subsampled
 // to the budget first, so a 4K image (or video frame) doesn't stall extraction.

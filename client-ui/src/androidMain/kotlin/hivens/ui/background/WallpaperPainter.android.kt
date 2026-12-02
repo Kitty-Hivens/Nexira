@@ -1,5 +1,6 @@
 package hivens.ui.background
 
+import hivens.themes.api.wallpaperToneFromImage
 import hivens.background.api.BackgroundSettings
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
