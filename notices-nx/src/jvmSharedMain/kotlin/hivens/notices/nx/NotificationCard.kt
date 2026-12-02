@@ -1,4 +1,4 @@
-package hivens.ui.notifications.render
+package hivens.notices.nx
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -49,8 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import hivens.i18n.api.Strings
-import hivens.ui.i18n.nexiraStrings
-import hivens.ui.i18n.notificationAbsoluteTime
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.notices.api.Kind
@@ -205,7 +204,7 @@ private fun HeaderRow(
     onToggle: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         NotificationAvatar(group.iconUrl, group.glyph)
         Spacer(Modifier.width(10.dp))
@@ -310,7 +309,7 @@ private fun ActionsRow(actions: List<NotifAction>, onDismiss: () -> Unit) {
 
 @Composable
 private fun HistoryRow(event: NotificationEvent, now: Instant) {
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     Row(
         modifier          = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,

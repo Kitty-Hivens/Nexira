@@ -122,7 +122,6 @@ class WidgetRegistryConsistencyTest {
             // what the person switched on to look through, drawn over what stands in it
             "effects.screen",
             // what stands over the whole window: notices, the questions asked of the person, the launcher's update
-            "notifications.stack",
             "account.signout.prompt",
             "account.twofactor.prompt",
             "net.certificate.prompt",
@@ -161,7 +160,6 @@ class WidgetRegistryConsistencyTest {
             "profile.account.section",
             "profile.signin",
             // persistent notification history
-            "notifications.history",
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
@@ -349,7 +347,6 @@ class WidgetRegistryConsistencyTest {
             // the input bindings, kept by hand in the document
             "input.bindings",
             // persistent notification history (expand-direction + clock props)
-            "notifications.history",
             // per-instance state widgets (props alongside their runtime state)
             "notes.scratch",
             "checklist",

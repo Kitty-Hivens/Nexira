@@ -1,4 +1,4 @@
-package hivens.ui.notifications.render
+package hivens.notices.nx
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.notices.api.Notices
 import hivens.ui.press.clickable
 import hivens.ui.theme.Motion
@@ -77,7 +77,7 @@ fun NotificationStack(center: Notices) {
     // With no items the column measures to zero and overlays nothing.
     if (doNotDisturb) return
 
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     // Overflow expansion: click "+N more" to show every group instead of
     // just the first MAX_VISIBLE. Stays scoped to this composition --
     // dismissing past the cap rolls back to the collapsed view.

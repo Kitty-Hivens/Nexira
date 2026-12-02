@@ -51,6 +51,7 @@ import hivens.system.api.SystemApi
 import hivens.system.info.SystemInfoModule
 import hivens.console.ConsoleModule
 import hivens.console.page.ConsolePageModule
+import hivens.notices.nx.NoticesNxModule
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.places.PlacesModule
@@ -81,7 +82,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, EditorModule,
-        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, ConsoleModule, ConsolePageModule, BackgroundsModule, VillageModule,
+        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, ConsoleModule, ConsolePageModule, NoticesNxModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )
 

@@ -173,6 +173,8 @@ kotlin {
                 implementation(project(":sessions-api"))
                 // The console view, its window's widget and what a pack's page shows its game's output in.
                 implementation(project(":console-page"))
+                // The notices drawn with the kit: the stack over the window and the history.
+                implementation(project(":notices-nx"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":home-page-api"))
                 implementation(project(":library-page-api"))

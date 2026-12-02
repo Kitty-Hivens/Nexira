@@ -1,4 +1,4 @@
-package hivens.ui.notifications.render
+package hivens.notices.nx
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape

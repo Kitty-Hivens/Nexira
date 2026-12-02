@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import hivens.themes.Themes
-import hivens.ui.notifications.render.NotificationStack
+import hivens.notices.nx.NotificationStack
 import hivens.ui.theme.NxThemed
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test

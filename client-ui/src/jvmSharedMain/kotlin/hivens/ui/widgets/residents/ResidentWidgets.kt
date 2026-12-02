@@ -1,7 +1,5 @@
 package hivens.ui.widgets.residents
 
-import hivens.notices.api.NoticesKeys
-import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.ScopedSource
@@ -10,20 +8,11 @@ import androidx.compose.runtime.Composable
 import hivens.ui.components.CertificatePromptHost
 import hivens.ui.components.SignOutPrompt
 import hivens.ui.components.TwoFactorPromptHost
-import hivens.ui.notifications.render.NotificationStack
 import hivens.widget.model.Widget
 
 // What stands over the whole window rather than in a place of the arrangement: the notices and the questions asked of
 // the person, each a resident of the composition the document places, so a document that leaves one out has none of it.
 // They draw nothing until there is something to show or ask, and the questions open on the window's layers.
-
-/** The notices the launcher posts, stacked over the window and aged out. */
-@Widget(id = "notifications.stack", displayName = "widget.notifications.stack", enter = "none")
-@Composable
-fun NotificationStackWidget() {
-    val notices = rememberScopedSource(NoticesKeys.Board).valueOrNull() ?: return
-    NotificationStack(notices)
-}
 
 /** The question whether to sign out, asked by whichever widget offered it. */
 @Widget(id = "account.signout.prompt", displayName = "widget.account.signout.prompt", enter = "none")

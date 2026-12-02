@@ -1,4 +1,4 @@
-package hivens.ui.widgets.notifications
+package hivens.notices.nx
 
 import hivens.notices.api.NoticesKeys
 import hivens.ui.nx.NxText
@@ -46,14 +46,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
-import hivens.ui.notifications.NotificationArchiveStore
 import hivens.notices.api.PersistedNotification
 import hivens.notices.api.Severity
-import hivens.ui.notifications.render.NotificationAvatar
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.OnFill
@@ -92,7 +90,7 @@ private val PILL_BUTTON_SIZE = 28.dp
 
 /**
  * Placeable message-history widget: the durable counterpart to the live
- * top-right toast stack. Reads the persisted [NotificationArchiveStore] log
+ * top-right toast stack. Reads the persisted [hivens.notices.api.NoticesKeys.History] log
  * (survives auto-dismiss and restart).
  *
  * Self-contained outlined panel: collapsed it is a compact bar -- an expand
@@ -179,7 +177,7 @@ private fun HistoryHeader(
     onClear: () -> Unit,
     onToggleDnd: () -> Unit,
 ) {
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     // The chevron points toward where the list will go: down for a downward
     // drawer (and up to close it), inverted for an upward one.
     val pointsUp = if (expandUp) !expanded else expanded
@@ -292,7 +290,7 @@ private fun NotificationDrawer(
     verticalTime: Boolean,
     fromTop: Boolean,
 ) {
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     val edge = if (fromTop) Alignment.Top else Alignment.Bottom
     AnimatedVisibility(
         visible = expanded,
@@ -423,7 +421,7 @@ private fun groupHistory(log: List<PersistedNotification>): List<HistoryGroup> {
 
 @Composable
 private fun HistoryRow(entry: PersistedNotification, count: Int, ampm: Boolean, verticalTime: Boolean) {
-    val strings = nexiraStrings()
+    val strings = strings(NoticesNxModule.ID)
     Row(
         modifier          = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -483,7 +481,7 @@ private fun TimeStamp(epoch: Long, ampm: Boolean, vertical: Boolean, color: Colo
     val ss = "%02d".format(ldt.second)
     // The marker in the launcher's language, as the clock widget writes it, rather
     // than an English am/pm in a Russian or Japanese interface.
-    val locale = nexiraStrings().locale
+    val locale = strings(NoticesNxModule.ID).locale
     val meridiemFormat = remember(locale) { DateTimeFormatter.ofPattern("a", locale) }
     val meridiem = meridiemFormat.format(ldt)
     val style = NxType.labelSmall
