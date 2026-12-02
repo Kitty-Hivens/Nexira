@@ -289,6 +289,15 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
         pixel(star.x.toFloat(), star.y.toFloat(), STAR, twinkle * 0.8f)
     }
     scene.aurora?.let { image(it, alpha = 0.72f + 0.28f * sin(time * 0.45f)) }
+    world.meteor?.let { m ->
+        // A bright head and a tail along its way, both fading as it burns out.
+        val fade = 1f - m.age / m.life
+        val length = 10
+        for (k in 0..length) {
+            val back = k / 60f
+            pixel(m.x - m.vx * back, m.y - m.vy * back, STAR, fade * (1f - k / (length + 1f)))
+        }
+    }
     world.birds.forEach { bird ->
         // Two frames of wing: up in a shallow V, then level.
         val up = sin(time * 9f + bird.phase) > 0f
@@ -506,6 +515,12 @@ internal class World(private var layers: VillageLayers, private var light: Light
     class Fly(var x: Float, var y: Float, val home: Spot, val speed: Float, val phase: Float)
     class Bird(var x: Float, var y: Float, val speed: Float, val phase: Float)
     class Walker(var x: Float, var ground: Float, var facing: Int, var pause: Float, val path: IntRange)
+    class Meteor(var x: Float, var y: Float, val vx: Float, val vy: Float, var age: Float, val life: Float)
+
+    /** A shooting star now and then on a dark night. */
+    var meteor: Meteor? = null
+        private set
+    private var nextMeteor = 8f + random.nextFloat() * 20f
 
     val snow: SnowSim? = if (light.winter) {
         SnowSim(layers.width, layers.height, arrayOf(layers.farTops, layers.midTops, layers.nearTops), layers.width * layers.height / 120, layers.homes)
@@ -587,6 +602,27 @@ internal class World(private var layers: VillageLayers, private var light: Light
         }
         stepBirds(dt)
         walker?.let { stepWalker(it, dt) }
+        stepMeteor(dt)
+    }
+
+    private fun stepMeteor(dt: Float) {
+        meteor?.let { m ->
+            m.age += dt
+            m.x += m.vx * dt
+            m.y += m.vy * dt
+            if (m.age >= m.life) meteor = null
+        }
+        if (light.night < 0.4f) return
+        nextMeteor -= dt
+        if (nextMeteor > 0f || meteor != null) return
+        nextMeteor = 15f + random.nextFloat() * 25f
+        // Across the top of the sky, slanting down, gone in under a second.
+        val right = random.nextBoolean()
+        meteor = Meteor(
+            random.nextFloat() * layers.width, layers.height * (0.05f + random.nextFloat() * 0.25f),
+            (if (right) 1f else -1f) * (70f + random.nextFloat() * 40f), 25f + random.nextFloat() * 20f,
+            0f, 0.6f + random.nextFloat() * 0.4f,
+        )
     }
 
     private fun stepBirds(dt: Float) {
