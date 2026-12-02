@@ -74,7 +74,9 @@ private class SkyPointerNode(
         if (pass != PointerEventPass.Main) return
         when (pointerEvent.type) {
             PointerEventType.Exit -> move(null)
-            PointerEventType.Move, PointerEventType.Enter -> move(change.position)
+            // While a press the sky did not take is held, something else is being dragged, the sun say: the sky
+            // does not light up under it.
+            PointerEventType.Move, PointerEventType.Enter -> move(if (change.pressed && !holding) null else change.position)
             PointerEventType.Release -> if (holding) {
                 holding = false
                 change.consume()
