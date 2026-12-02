@@ -587,8 +587,17 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
         add(Triple(0, 3, coat))
         add(Triple(-w.facing, 3, coat))
         add(Triple(0, 4, FACE))
-        add(Triple(0, 5, HAT))
-        add(Triple(-w.facing, 5, HAT))
+        // Something on the head that is plainly a hat, the same either side of it: a dark pixel set off to the back
+        // read as a combed fringe. A knitted cap with a bobble in winter, a straw hat with its brim the rest of the year.
+        if (light.winter) {
+            add(Triple(0, 5, CAP))
+            add(Triple(0, 6, BOBBLE))
+        } else {
+            add(Triple(-1, 5, STRAW))
+            add(Triple(0, 5, STRAW))
+            add(Triple(1, 5, STRAW))
+            add(Triple(0, 6, STRAW_DARK))
+        }
     }
     // A faint dark line down the sides of the coat and boots, so the figure reads in front of a tree. None round the head,
     // where it merged with the hat into something far stranger than a hat.
@@ -634,7 +643,10 @@ private val BIRD = Color(0xFF2A2A3A)
 private val COAT_WINTER = Color(0xFFB0383A)
 private val COAT_SUMMER = Color(0xFF3A5E9A)
 private val FACE = Color(0xFFE8C0A0)
-private val HAT = Color(0xFF3A2A24)
+private val CAP = Color(0xFF2E5A8C)
+private val BOBBLE = Color(0xFFF0ECE4)
+private val STRAW = Color(0xFFD8B46A)
+private val STRAW_DARK = Color(0xFFB08A48)
 private val BOOT = Color(0xFF2A2020)
 private val WALKER_LINE = Color(0xFF14101C)
 

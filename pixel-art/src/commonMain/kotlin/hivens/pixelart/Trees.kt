@@ -84,7 +84,8 @@ class Spruce(
         val lit = if (lightFromRight) 1 else -1
         val trunkShown = max(1, height / 9)
         val crown = height - trunkShown
-        val tiers = (crown / 7).coerceIn(2, 6)
+        val ragged = height >= RAGGED
+        val tiers = (crown / 7).coerceIn(if (ragged) 2 else 3, 6)
         val bottoms = IntArray(tiers) { i -> pad + (crown * ((i + 1f) / tiers).pow(1.12f)).roundToInt() }
         val wides = FloatArray(tiers) { i -> maxHalf * (0.3f + 0.7f * (i + 1f) / tiers) }
 
@@ -94,7 +95,9 @@ class Spruce(
             val top = if (i == 0) pad else bottoms[i - 1] - ((bottoms[i] - bottoms[i - 1]) * 0.4f).roundToInt()
             val bottom = bottoms[i]
             val wide = wides[i]
-            val narrow = if (i == 0) 0f else wides[i - 1] * 0.5f
+            // A big tree's tier starts well inside the hem above it. A small one's starts nearly as wide, a stepped cone,
+            // since a deep notch on so few pixels reads as a waist with arms out above it.
+            val narrow = if (i == 0) 0f else wides[i - 1] * (if (ragged) 0.5f else 0.85f)
             for (r in top until bottom) {
                 val t = (r - top).toFloat() / max(1, bottom - 1 - top)
                 val half = narrow + (wide - narrow) * t.pow(0.85f)
@@ -102,11 +105,9 @@ class Spruce(
                     var edge = half.roundToInt()
                     // A big tree's edge is ragged row by row. On a small one a pixel either way is too much of its
                     // width and the tree reads lumpy and lopsided, so it keeps a clean cone flaring at the hem.
-                    if (height >= RAGGED) {
+                    if (ragged) {
                         if (t > 0.3f) edge += (artHash(r, side, seed) * 3f).toInt().coerceAtMost(2) - 1
                         if (t > 0.68f && artHash(r, side + 5, seed) > 0.5f) edge += 1 + (artHash(r, side + 9, seed) * 2f).toInt().coerceAtMost(1)
-                    } else if (t > 0.8f) {
-                        edge += 1
                     }
                     for (d in (if (side == 1) 1 else 0)..edge) {
                         val c = cx + d * side
@@ -125,9 +126,9 @@ class Spruce(
                         grid.tier[k] = i
                         grid.share[k] = t
                     }
-                    // The outermost tip of the hem droops by a row.
+                    // The outermost tip of a big tree's hem droops by a row. On a small one it would hang like a hand.
                     val tip = cx + edge * side
-                    if (t > 0.85f && grid.inside(tip, r + 1) && grid.at(tip, r + 1) == Grid.EMPTY) {
+                    if (ragged && t > 0.85f && grid.inside(tip, r + 1) && grid.at(tip, r + 1) == Grid.EMPTY) {
                         grid.tone[(r + 1) * grid.width + tip] = 1
                         grid.tier[(r + 1) * grid.width + tip] = i
                         grid.share[(r + 1) * grid.width + tip] = 1f

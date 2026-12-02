@@ -909,13 +909,16 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
         for (y in ground - h - 9 until ground - h - 3) { set(x + 3, y, beam); set(x + 4, y, beam) }
         chimneys += Spot(x + 3, ground - h - 10)
-        door(x, ground, beam, sunRight)
-        // The window: a frame of the house's beams round two by two panes, a shutter either side, a sill under it.
+        // Window and door are framed in painted trim, pale against the dark logs, which is what makes a gap in a wall
+        // read at a glance as a window or a door.
+        val trim = tone(rgb(150, 126, 138), rgb(236, 226, 202), rgb(74, 70, 92))
+        door(x, ground, trim, sunRight)
+        // The window: two by two panes in the trim, a shutter either side, a sill under it.
         val wx = x + 10
         val wy = ground - 4
         val shutter = shaded(rgb(56, 92, 70))
-        val sill = shaded(rgb(150, 112, 78))
-        for (gy in -1..2) for (gx in -1..2) set(wx + gx, wy + gy, beam)
+        val sill = trim
+        for (gy in -1..2) for (gx in -1..2) set(wx + gx, wy + gy, trim)
         for (gy in -1..2) { set(wx - 2, wy + gy, shutter); set(wx + 3, wy + gy, shutter) }
         for (gx in -2..3) set(wx + gx, wy + 3, sill)
         if (light.dark) {
@@ -973,8 +976,8 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
     }
 
     /**
-     * A plank door in a frame of the house's [beam]s with a lintel over it, the plank turned to the light a shade paler,
-     * an iron handle, and a stone step before it.
+     * A plank door in a frame of painted [beam] with a lintel over it, the plank turned to the light a shade paler, an
+     * iron handle, and a stone step before it.
      */
     private fun door(x: Int, ground: Int, beam: Int, sunRight: Boolean) {
         // Darker and redder than the log walls, so the door reads as a door set in them.
