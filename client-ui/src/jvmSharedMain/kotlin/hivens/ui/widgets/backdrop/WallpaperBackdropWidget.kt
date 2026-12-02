@@ -13,6 +13,8 @@ import hivens.themes.api.ThemesKeys
 import hivens.ui.WallpaperLayer
 import hivens.background.api.BackgroundSettings
 import hivens.background.api.BackgroundFrame
+import hivens.background.api.BackgroundSource
+import androidx.compose.runtime.remember
 import hivens.themes.api.WallpaperTone
 import hivens.ui.theme.Motion
 import androidx.compose.runtime.LaunchedEffect
@@ -54,15 +56,13 @@ fun WallpaperBackdropWidget() {
     val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
     val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
     val tell = rememberScopedCommand(ThemesKeys.TellWallpaper)
-    val sources = rememberScopedSource(BackgroundKeys.Sources).valueOrNull().orEmpty()
     val picture = settings.hasUsableImage()
-    val source = if (picture) null else sources.firstOrNull { it.id == settings.source } ?: sources.firstOrNull()
+    val source = if (picture) null else rememberBackgroundSource(settings)
     PublishSource(BackdropKeys.Behind, if (picture || source != null) Backdrop.Wallpaper else Backdrop.Page)
     // The page's colour under it: while a picture decodes, or its first video frame arrives, the wallpaper paints nothing.
     Box(Modifier.fillMaxSize().background(NxColor.page)) {
         if (source != null) {
-            val still = Motion.drift == null || window?.minimized == true || window?.focused == false
-            source.Draw(BackgroundFrame(pointer = { normalized(pointer, window) }, still = still), Modifier.fillMaxSize())
+            source.Draw(rememberBackgroundFrame(), Modifier.fillMaxSize())
             LaunchedEffect(source.id) { tell?.invoke(WallpaperTone.NONE) }
             return@Box
         }
@@ -77,6 +77,40 @@ fun WallpaperBackdropWidget() {
             onAudioVolume    = { volume -> update?.invoke { copy(audioVolume = volume) } },
         )
     }
+}
+
+/**
+ * What the background source draws in front of everything else the composition draws, the falling snow and the snow
+ * lying on the ledges of what stands in front of the background: nothing where the background is the person's picture,
+ * no source is there, or the source draws nothing in front. Stood as a resident, after what it falls in front of.
+ */
+@Widget(id = "backdrop.front", displayName = "widget.backdrop.front", enter = "none")
+@Composable
+fun FrontBackdropWidget() {
+    val settings = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings()
+    if (settings.hasUsableImage()) return
+    val source = rememberBackgroundSource(settings) ?: return
+    source.DrawOver(rememberBackgroundFrame(), Modifier.fillMaxSize())
+}
+
+/** The background source chosen in [settings], or the launcher's default where none is chosen or the chosen one is gone. */
+@Composable
+private fun rememberBackgroundSource(settings: BackgroundSettings): BackgroundSource? {
+    val sources = rememberScopedSource(BackgroundKeys.Sources).valueOrNull().orEmpty()
+    return sources.firstOrNull { it.id == settings.source } ?: sources.firstOrNull()
+}
+
+/**
+ * What a background source is told of the window: where the pointer is, the composition's ledges, and whether to hold
+ * still, which it does while the look holds ambient movement still and while the window is minimised or out of focus.
+ */
+@Composable
+private fun rememberBackgroundFrame(): BackgroundFrame {
+    val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
+    val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
+    val board = rememberScopedSource(BackgroundKeys.Ledges).valueOrNull()
+    val still = Motion.drift == null || window?.minimized == true || window?.focused == false
+    return remember(board, still) { BackgroundFrame(pointer = { normalized(pointer, window) }, ledges = { board?.ledges().orEmpty() }, still = still) }
 }
 
 /** [pointer] over [window] as a fraction of its size, the centre where there is no pointer or no size to measure by. */

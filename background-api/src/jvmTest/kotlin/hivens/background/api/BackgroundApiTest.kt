@@ -22,6 +22,8 @@ class BackgroundApiTest {
         assertEquals(BackgroundKeys.WALLPAPER_ID, BackgroundKeys.Wallpaper.id)
         assertEquals(BackgroundKeys.SOURCES_ID, BackgroundKeys.Sources.id)
         listOf(BackgroundKeys.Settings.level, BackgroundKeys.Update.level, BackgroundKeys.Wallpaper.level, BackgroundKeys.Sources.level).forEach { assertEquals(ScopeLevel.App, it) }
+        assertEquals(BackgroundKeys.LEDGES_ID, BackgroundKeys.Ledges.id)
+        assertEquals(ScopeLevel.Composition, BackgroundKeys.Ledges.level, "a board per composition, its ledges its own")
     }
 
     @Test

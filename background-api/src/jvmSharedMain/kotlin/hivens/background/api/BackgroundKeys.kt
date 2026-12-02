@@ -10,6 +10,7 @@ object BackgroundKeys {
     const val UPDATE_ID: String = "background.update"
     const val WALLPAPER_ID: String = "background.wallpaper"
     const val SOURCES_ID: String = "background.sources"
+    const val LEDGES_ID: String = "background.ledges"
 
     /** The wallpaper and what is done to it. Changed through [Update]. */
     val Settings: SourceKey<BackgroundSettings> = SourceKey(SETTINGS_ID, ScopeLevel.App)
@@ -25,4 +26,11 @@ object BackgroundKeys {
      * which takes [BackgroundSource] contributions, and missing where the document does not bring it in.
      */
     val Sources: SourceKey<List<BackgroundSource>> = SourceKey(SOURCES_ID, ScopeLevel.App)
+
+    /**
+     * The ledges of what a composition draws in front of its background, one board per composition: what stands on it
+     * marks its tops with [ledge], and whatever draws the background builds its [BackgroundFrame.ledges] from the board.
+     * Answered by the backgrounds module.
+     */
+    val Ledges: SourceKey<LedgeBoard> = SourceKey(LEDGES_ID, ScopeLevel.Composition)
 }

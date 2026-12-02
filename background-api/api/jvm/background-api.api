@@ -19,10 +19,12 @@ public final class hivens/background/api/BackgroundFrame {
 public final class hivens/background/api/BackgroundKeys {
 	public static final field $stable I
 	public static final field INSTANCE Lhivens/background/api/BackgroundKeys;
+	public static final field LEDGES_ID Ljava/lang/String;
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field SOURCES_ID Ljava/lang/String;
 	public static final field UPDATE_ID Ljava/lang/String;
 	public static final field WALLPAPER_ID Ljava/lang/String;
+	public final fun getLedges ()Lhivens/widget/model/SourceKey;
 	public final fun getSettings ()Lhivens/widget/model/SourceKey;
 	public final fun getSources ()Lhivens/widget/model/SourceKey;
 	public final fun getUpdate ()Lhivens/widget/model/CommandKey;

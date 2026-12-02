@@ -19,6 +19,8 @@ object BackgroundApi {
      *
      * 1.2: in the JVM source set, `BackgroundSource.DrawOver`, what a source draws in front of the interface, and
      * `BackgroundFrame.ledges` with `Ledge`, `LedgeBoard` and `Modifier.ledge`, the tops of what stands in front.
+     *
+     * 1.3: in the JVM source set, `BackgroundKeys.Ledges`, a composition's board of ledges.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 2)
+    val VERSION: ApiVersion = ApiVersion(1, 3)
 }

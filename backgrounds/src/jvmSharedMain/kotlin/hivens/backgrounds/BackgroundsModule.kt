@@ -3,6 +3,7 @@ package hivens.backgrounds
 import hivens.background.api.BackgroundApi
 import hivens.background.api.BackgroundKeys
 import hivens.background.api.BackgroundSource
+import hivens.background.api.LedgeBoard
 import hivens.services.find
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
@@ -38,7 +39,7 @@ object BackgroundsModule : CompiledModule {
     private const val NAME = "backgrounds.name"
 }
 
-/** [BackgroundKeys.Sources], from what the host hands over of the kind this module takes. */
+/** [BackgroundKeys.Sources], from what the host hands over of the kind this module takes, and a board of ledges per composition. */
 object BackgroundsKeys : KeyContribution {
     override val id: String = "backgrounds.keys"
     override val label: String = "Backgrounds"
@@ -49,6 +50,7 @@ object BackgroundsKeys : KeyContribution {
             val taken = app.services.find<TakenContributions>()?.all ?: MutableStateFlow(emptyList())
             flowSource(sourcesOf(taken, app.coroutineScope))
         }
+        keys.source(BackgroundKeys.Ledges, sample = { LedgeBoard() }) { flowSource(MutableStateFlow(LedgeBoard())) }
     }
 }
 
