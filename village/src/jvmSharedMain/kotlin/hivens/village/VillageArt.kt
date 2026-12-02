@@ -37,7 +37,8 @@ internal object Depth {
  * the ground in three layers, far, middle and near, transparent above their hills, so the pointer can shift them apart,
  * and the shade the clouds throw on the ground, drifting with them. What moves is drawn over these by the scene from
  * what is kept here: the chimneys and the lit windows on the middle layer, the torches on the near one, the glints of
- * the snow, the ridges the wind blows snow off, the tops of the ground and the paths someone walks.
+ * the snow, the ridges the wind blows snow off, the tops of the ground and the paths someone walks, and the campfire's
+ * pit.
  */
 internal class VillageLayers(
     val width: Int,
@@ -64,6 +65,8 @@ internal class VillageLayers(
     /** Fresh and settled snow as they look in this light, for the snow that piles up as it falls. */
     val freshSnow: Int,
     val settledSnow: Int,
+    /** Where the campfire burns on the middle layer: the middle of its pit and the ground's top there, if there is room for one. */
+    val campfire: Spot? = null,
 )
 
 /** Paints [VillageLayers]. Deterministic for a [seed]: the same light gives the same village. */
@@ -106,13 +109,16 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             mist(horizon - 10, horizon + 12)
         }
         lateinit var homes: List<Home>
+        var pit: Spot? = null
         on(midLayer) {
             depth = Depth.MID
             homes = homesteads(mid)
+            pit = firePit(mid, homes)
             layer(mid) { x, y, top -> middle(x, y, top, mid) }
             homes.forEach { retainingWalls(it, mid) }
             paths(mid, homes)
-            val trees = woods(mid, homes)
+            pit?.let { campfirePit(it) }
+            val trees = woods(mid, homes, pit)
             // Shadows go down first, so whatever stands beside a shadow is painted over it.
             trees.forEach { castShadow(mid, it.x - it.reach / 2, it.x + it.reach / 2, it.height) }
             homes.forEach { castShadow(mid, it.x, it.x + HOUSE_W - 1, 17) }
@@ -135,6 +141,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         return VillageLayers(
             width, height, sky, aurora, clouds, farLayer, midLayer, nearLayer, shade, chimneys, windows, torches, twinkling,
             glints, ridges, far, mid, near, walkways, homes.map { it.x - 1..it.x + HOUSE_W }, snowy(FRESH), snowy(rgb(214, 224, 244)),
+            pit,
         )
     }
 
@@ -663,6 +670,75 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
     }
 
+    /**
+     * A spot for the campfire near where it is wanted, clear of the yards, on the flattest stretch within reach, cut level
+     * for the pit and a log to sit on and eased into the hill either side. Changes [tops] in place.
+     */
+    private fun firePit(tops: IntArray, homes: List<Home>): Spot? {
+        val original = tops.copyOf()
+        val half = 8
+        val wanted = (width * CAMPFIRE).roundToInt()
+        val x = (wanted - 14..wanted + 14)
+            .filter { s -> s - half - 7 >= 0 && s + half + 7 < width && homes.none { s + half + 4 >= it.yardFrom && s - half - 4 <= it.yardTo } }
+            .minByOrNull { s -> (s - half..s + half).let { span -> span.maxOf { original[it] } - span.minOf { original[it] } } * 4 + abs(s - wanted) }
+            ?: return null
+        val level = (x - half..x + half).map { original[it] }.sorted().let { it[it.size / 2] }
+        for (i in x - half..x + half) tops[i] = level
+        for ((edge, out) in listOf(x - half - 1 to -1, x + half + 1 to 1)) {
+            for (k in 0 until 6) {
+                val i = edge + out * k
+                tops[i] = (level + (original[i] - level) * (k + 1) / 7f).roundToInt()
+            }
+        }
+        return Spot(x, level)
+    }
+
+    /**
+     * The campfire's pit, as it stands whether it burns or not: a ring of stones, the two ends a stone higher, charred logs
+     * leant together in it over ash, the snow round it thawed and trodden, and a log beside it to sit on. The fire itself
+     * is the scene's to draw.
+     */
+    private fun campfirePit(pit: Spot) {
+        val x = pit.x
+        val g = pit.y
+        if (winter) {
+            // Thawed and trodden round the fire, wettest nearest it.
+            for (dx in -8..8) {
+                val wet = 1f - abs(dx) / 9f
+                set(x + dx, g, mix(snowy(PACKED), snowy(WET), wet))
+                if (bayer(x + dx, g + 1) < wet) set(x + dx, g + 1, snowy(WET))
+            }
+        }
+        val ash = shaded(rgb(96, 90, 92))
+        val char = shaded(rgb(44, 34, 34))
+        for (dx in -3..3) set(x + dx, g, if (artHash(x + dx, g, 61) > 0.5f) ash else mix(ash, char, 0.5f))
+        val sunRight = bodyX > x
+        val stone = shaded(rgb(132, 128, 138))
+        val stoneDark = shaded(rgb(84, 80, 92))
+        val stoneLit = mix(shaded(rgb(170, 166, 174)), rim, 0.25f + light.glow * 0.3f)
+        // Stones two pixels wide, each lit on the side facing the light and dark where it meets the next.
+        fun stoneAt(left: Int, y: Int) {
+            set(left, y, if (sunRight) stone else stoneLit)
+            set(left + 1, y, if (sunRight) stoneLit else stone)
+            set(if (sunRight) left else left + 1, y + 1, stoneDark)
+        }
+        for (left in intArrayOf(-6, -4, -2, 0, 2, 4)) stoneAt(x + left, g - 1)
+        for (left in intArrayOf(-6, 4)) stoneAt(x + left, g - 2)
+        // The logs: one across the pit, two leant together over it into a little tent, charred where they meet.
+        val bark = shaded(rgb(102, 70, 48))
+        val barkDark = shaded(rgb(62, 42, 32))
+        for (dx in -2..2) set(x + dx, g - 2, if (abs(dx) == 2) char else bark)
+        set(x - 2, g - 3, if (sunRight) barkDark else bark); set(x - 1, g - 4, barkDark)
+        set(x + 2, g - 3, if (sunRight) bark else barkDark); set(x + 1, g - 4, barkDark)
+        set(x, g - 5, char)
+        // The stones at the ends keep a pinch of snow on top, out of the fire's reach.
+        if (winter) { set(x - 6, g - 3, snowy(PACKED)); set(x + 5, g - 3, snowy(PACKED)) }
+        // A log to sit on, its cut end pale, with snow along its top in winter.
+        val seat = x + 6
+        for (dx in 0..2) { set(seat + dx, g - 1, bark); set(seat + dx, g - 2, if (dx == 2) shaded(rgb(176, 140, 96)) else barkDark) }
+        if (winter) for (dx in 0..2) set(seat + dx, g - 3, snowy(if (dx == 1) FRESH else PACKED))
+    }
+
     /** The stone face of a yard where it stands above the slope, from the yard's level down to the ground below. */
     private fun retainingWalls(home: Home, tops: IntArray) {
         val stone = shaded(rgb(126, 124, 132))
@@ -721,14 +797,14 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
      * Trees on the middle hills, in groves rather than evenly spread: spruces in winter, broadleaves the rest of the
      * year, none in the yards, none in front of a low sun. In winter one spruce in the festive yard is dressed up.
      */
-    private fun woods(tops: IntArray, homes: List<Home>): List<Planted> {
+    private fun woods(tops: IntArray, homes: List<Home>, pit: Spot?): List<Planted> {
         val trees = ArrayList<Planted>()
         val spruces = spruceColours(haze = 0.12f)
         val oaks = oakColours()
         var x = random.nextInt(2, 10)
         while (x < width - 4) {
             val grove = (0.5f + 0.35f * sin(x / width.toFloat() * 13f + 1.3f) + 0.25f * sin(x / width.toFloat() * 31f + 4f)).coerceIn(0f, 1f)
-            val inYard = homes.any { x in it.yardFrom - 3..it.yardTo + 2 }
+            val inYard = homes.any { x in it.yardFrom - 3..it.yardTo + 2 } || pit != null && abs(x - pit.x) < 12
             val inSun = light.bodyY > 0.5f && abs(x - bodyX) < 16
             if (!inYard && !inSun && random.nextFloat() < grove * 1.1f) {
                 val tall = random.nextInt(9, 14) + (grove * 8).toInt() + random.nextInt(0, 3)
@@ -889,6 +965,9 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
         const val HOUSE_W = 15
+
+        /** Where the campfire is wanted, as a share of the width: out between the two houses on the right. */
+        const val CAMPFIRE = 0.71f
 
         /** Where the houses are wanted, as shares of the width, and which one keeps the New Year. */
         val HOMES = listOf(0.18f, 0.43f, 0.56f, 0.86f)

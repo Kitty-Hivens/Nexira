@@ -48,6 +48,14 @@ internal class SnowSim(
 
     private var clock = 0f
     private var owed = 0f
+    private var warmSpan = IntRange.EMPTY
+    private var warmth = 0f
+
+    /** Columns [span] of the middle layer warmed by a fire burning at [heat]: snow melts as it lands there and wastes away. */
+    fun warm(span: IntRange, heat: Float) {
+        warmSpan = span
+        warmth = heat
+    }
     private var pointer: Pointer? = null
 
     /** Where the pointer is over the art and how fast it moves, in art pixels and art pixels a second. */
@@ -255,6 +263,7 @@ internal class SnowSim(
 
     private fun land(depth: Int, x: Int, amount: Float) {
         if (x !in 0 until width) return
+        if (depth == Depth.MID && x in warmSpan && warmth > 0.15f) return
         val most = if (depth == Depth.MID && cleared[x]) CLEARED else MAX_DEPTH
         pack[depth][x] = min(most, pack[depth][x] + amount)
     }
@@ -345,6 +354,7 @@ internal class SnowSim(
             val lying = pack[depth]
             for (x in 0 until width) if (lying[x] > 0f) lying[x] = (lying[x] * (1f - 0.004f * dt) - 0.0006f * dt).coerceAtLeast(0f)
         }
+        for (x in warmSpan) if (x in 0 until width) pack[Depth.MID][x] = (pack[Depth.MID][x] - warmth * 0.8f * dt).coerceAtLeast(0f)
     }
 
     private companion object {

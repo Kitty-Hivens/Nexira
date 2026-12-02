@@ -6,13 +6,15 @@ import hivens.sound.api.SoundOut
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
  * What the village sounds like, played through [out] as the world steps: the wind over the snow, louder as it gusts
- * and at night, the soft fall and fine crackle of snow coming off a ledge or swept up by the pointer, and on New Year's
+ * and at night, the soft fall and fine crackle of snow coming off a ledge or swept up by the pointer, the campfire
+ * murmuring and crackling, louder as the pointer comes near it, with a whoosh when a log goes on, and on New Year's
  * night the boom of each burst, late as a far one is, with a crackle after the glittering ones.
  *
  * The sounds are made in code the first time they are needed, so there is no recording to ship.
@@ -20,6 +22,7 @@ import kotlin.random.Random
 internal class SceneSounds(private val out: SoundOut, private val clips: Lazy<SceneClips> = lazy { SceneClips() }) : AutoCloseable {
     private val random = Random(41)
     private var wind: SoundLoop? = null
+    private var fire: SoundLoop? = null
     private var now = 0f
     private var nextSweep = 0f
     private var nextTip = 0f
@@ -84,6 +87,18 @@ internal class SceneSounds(private val out: SoundOut, private val clips: Lazy<Sc
             wind?.close()
             wind = null
         }
+        world.fire?.let { f ->
+            val pan = panAt(f.x.toFloat(), width)
+            // Heard faintly across the village, and close up when the pointer is at it.
+            val loop = fire ?: out.loop(sounds.fire, gain = 0f, pan = pan).also { fire = it }
+            loop.gain = (0.08f + 0.45f * f.near) * f.heat.coerceAtMost(1f)
+            loop.pan = pan
+            repeat(f.fed) {
+                out.play(sounds.whoosh, gain = 0.42f, pan = pan, pitch = 0.9f + random.nextFloat() * 0.2f)
+                later += Later(now + 0.12f, sounds.crackle, 0.12f, pan, 1.1f + random.nextFloat() * 0.2f)
+            }
+            f.listened()
+        }
         world.fireworks?.let { f ->
             for (b in f.booms) {
                 val pan = panAt(b.x, width)
@@ -106,6 +121,8 @@ internal class SceneSounds(private val out: SoundOut, private val clips: Lazy<Sc
     override fun close() {
         wind?.close()
         wind = null
+        fire?.close()
+        fire = null
         later.clear()
     }
 }
@@ -114,6 +131,7 @@ internal class SceneSounds(private val out: SoundOut, private val clips: Lazy<Sc
 internal fun World.forgetHeard() {
     snow?.heard?.clear()
     fireworks?.booms?.clear()
+    fire?.listened()
 }
 
 /**
@@ -138,6 +156,12 @@ internal class SceneClips {
 
     /** Glittering sparks crackling as they fade. */
     val crackle: SoundClip = crackle()
+
+    /** Six seconds of campfire that loop without a seam: the murmur of the flames, a hiss, and the crackle of the wood. */
+    val fire: SoundClip = fireLoop(6f)
+
+    /** A log thrown on: the fire catching it with a rush of air. */
+    val whoosh: SoundClip = whoosh()
 
     private fun windLoop(seconds: Float): SoundClip {
         val length = (seconds * RATE).toInt()
@@ -202,6 +226,62 @@ internal class SceneClips {
                 val shape = sin(PI.toFloat() * k / length)
                 samples[i] += tame.step(bright.band(random.nextFloat() * 2f - 1f, centre, 1.2f), 8_000f) * size * shape * 3f
             }
+        }
+        return normalised(samples, 0.8f, fadeOut = true)
+    }
+
+    private fun fireLoop(seconds: Float): SoundClip {
+        val length = (seconds * RATE).toInt()
+        val fade = RATE / 2
+        val random = Random(800)
+        val roar = Low()
+        val air = Resonant()
+        val soft = Low(2)
+        val raw = FloatArray(length + fade)
+        for (i in raw.indices) {
+            val t = i.toFloat() / RATE
+            // The flames' murmur rises and falls with moves that repeat with the loop.
+            val breathe = 0.7f + 0.3f * sin(2f * PI.toFloat() * 3f * t / seconds) * sin(2f * PI.toFloat() * 5f * t / seconds + 0.7f)
+            val noise = random.nextFloat() * 2f - 1f
+            raw[i] = roar.step(noise, 520f) * 2.6f * breathe + soft.step(air.band(noise, 3_000f, 0.7f), 7_000f) * 0.05f
+        }
+        // The wood: many small cracks, now and then a sharp snap that rings a moment.
+        var t = 0f
+        while (t < seconds + 0.5f) {
+            t += -ln(1f - random.nextFloat() * 0.999f) / 11f
+            val snap = random.nextFloat() < 0.12f
+            val at = (t * RATE).toInt()
+            val crack = (RATE * (if (snap) 0.004f + random.nextFloat() * 0.004f else 0.0004f + random.nextFloat() * 0.0014f)).toInt().coerceAtLeast(4)
+            val size = if (snap) 0.6f + random.nextFloat() * 0.4f else (0.1f + random.nextFloat().let { it * it } * 0.5f)
+            val ring = Resonant()
+            val centre = if (snap) 900f + random.nextFloat() * 1_400f else 1_800f + random.nextFloat() * 3_500f
+            val tame = Low(2)
+            for (k in 0 until crack + (if (snap) RATE / 120 else 0)) {
+                val i = at + k
+                if (i >= raw.size) break
+                val drive = if (k < crack) random.nextFloat() * 2f - 1f else 0f
+                val shape = if (k < crack) 1f - k.toFloat() / crack else exp(-(k - crack) / (RATE * 0.003f))
+                raw[i] += tame.step(ring.band(drive, centre, if (snap) 6f else 1.2f), 8_000f) * size * shape * (if (snap) 4f else 6f)
+            }
+        }
+        val samples = FloatArray(length) { raw[it] }
+        for (k in 0 until fade) {
+            val share = k.toFloat() / fade
+            samples[k] = raw[k] * sin(share * PI.toFloat() / 2f) + raw[length + k] * sin((1f - share) * PI.toFloat() / 2f)
+        }
+        return normalised(samples, 0.7f)
+    }
+
+    private fun whoosh(): SoundClip {
+        val random = Random(900)
+        val seconds = 0.75f
+        val samples = FloatArray((seconds * RATE).toInt())
+        val rush = Low()
+        for (i in samples.indices) {
+            val t = i.toFloat() / RATE
+            // The air rushes in, brightening as it rises and darkening as the flame settles.
+            val swell = envelope(t, attack = 0.09f, decay = 0.22f)
+            samples[i] = rush.step(random.nextFloat() * 2f - 1f, 250f + 1_400f * swell) * swell * 6f
         }
         return normalised(samples, 0.8f, fadeOut = true)
     }

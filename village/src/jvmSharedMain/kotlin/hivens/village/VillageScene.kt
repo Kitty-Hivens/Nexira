@@ -42,6 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hivens.background.api.BackgroundFrame
+import hivens.pixelart.artHash
 import hivens.sound.api.LocalSoundOut
 import hivens.sound.api.SoundOut
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
         // The world outlives a repainting of the light: the snow that has piled up stays. Only a new shape of the
         // ground, a new size or a new season, starts it again.
         val world = remember(artWidth, artHeight, scene.light.winter, scene.light.festive) { World(scene.layers, scene.light) }
+        val worldNow by rememberUpdatedState(world)
         SideEffect {
             world.repaint(scene.layers, scene.light)
             stage.scene = scene
@@ -185,7 +187,16 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                     val at = lightNow
                     val bodyX = (at.bodyX * artWidth - MARGIN) * scale
                     val bodyY = at.bodyY * artHeight * scale
-                    if (hypot(down.position.x - bodyX, down.position.y - bodyY) > GRAB_REACH * scale) return@awaitEachGesture
+                    if (hypot(down.position.x - bodyX, down.position.y - bodyY) > GRAB_REACH * scale) {
+                        // Not the sun or the moon: a press on the campfire throws a log on it.
+                        val fire = worldNow.fire ?: return@awaitEachGesture
+                        val fireX = (fire.x - MARGIN - (lean * PARALLAX[Depth.MID]).roundToInt() + 0.5f) * scale
+                        val fireY = (fire.ground - 5f) * scale
+                        if (abs(down.position.x - fireX) > 6f * scale || abs(down.position.y - fireY) > 8f * scale) return@awaitEachGesture
+                        down.consume()
+                        fire.feed()
+                        return@awaitEachGesture
+                    }
                     down.consume()
                     letGo = null
                     val moon = at.moon
@@ -337,6 +348,7 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
         }
         world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f, depth = Depth.MID) }
         world.walker?.let { w -> walker(w, light, time) { x, y, c, a -> pixel(x, y, c, a, depth = Depth.MID) } }
+        world.fire?.let { f -> campfire(f, light, time) { x, y, c, a -> pixel(x, y, c, a, depth = Depth.MID) } }
         points(flakes(Depth.MID), SNOW, 0.8f)
         image(scene.ground[Depth.NEAR], x = shift[Depth.NEAR])
         lying(Depth.NEAR)
@@ -465,6 +477,61 @@ private fun DrawScope.fireworks(f: Fireworks, time: Float) {
 }
 
 /**
+ * The campfire over its painted pit: a warm pool of light on the ground round it, brighter the darker it is, embers
+ * glowing along the logs, flames that leap in columns, yellow-white at the heart, orange, red at the tips, a lick torn
+ * off the top now and then, stepping ten times a second as pixel fire does, and the sparks it throws up.
+ */
+private fun campfire(f: Campfire, light: Light, time: Float, put: (Float, Float, Color, Float) -> Unit) {
+    val heat = f.heat
+    val x = f.x.toFloat()
+    val g = f.ground.toFloat()
+    val frame = (time * 10f).toInt()
+    if (heat > 0.05f) {
+        val dim = (1f - light.day * 0.85f) * min(1f, heat)
+        val flicker = 0.85f + 0.15f * sin(time * 13f) * sin(time * 7.3f + 1f)
+        // The ground round it, and the stones and logs of the pit itself, which catch it most.
+        for (dx in -16..16) for (k in -2..2) {
+            if (k < 0 && abs(dx) > 6) continue
+            val fade = (1f - abs(dx) / 17f) * (1f - abs(k) / 3.2f)
+            // Solid near the fire, dithered further out, as the windows' light falls.
+            if (fade <= 0f || abs(dx) > 8 && (dx + k) % 2 != 0) continue
+            put(x + dx, g + k, EMBER, (if (k < 0) 0.45f else 0.34f) * fade * dim * flicker)
+        }
+        for (dy in 2..(4 + heat * 6f).toInt()) for (dx in -5..5) {
+            if ((dx + dy) % 2 != 0) continue
+            put(x + dx, g - dy, EMBER, 0.07f * dim * flicker * (1f - abs(dx) / 6f))
+        }
+    }
+    if (heat > 0.01f) for (dx in -2..2) {
+        val glow = artHash(dx + 11, frame / 3, 43)
+        put(x + dx, g - 2, if (glow > 0.5f) FIRE_EMBER else FIRE_ASH_GLOW, (0.45f + 0.55f * glow) * min(1f, heat * 2f + 0.25f))
+    }
+    val tall = if (heat < 0.18f) 0f else 1.5f + heat * 5.5f + f.flare * 4f
+    if (tall >= 1f) for (dx in -3..3) {
+        // Each column a tongue of its own height this frame, the middle ones tallest, so the outline is ragged.
+        val shape = 1f - abs(dx) / 3.8f
+        val h = (tall * shape * (0.35f + 0.65f * artHash(dx + 7, frame, 41))).roundToInt()
+        for (k in 0 until h) {
+            val share = k.toFloat() / h
+            val c = when {
+                share < 0.22f && abs(dx) <= 1 && h > 2 -> FIRE_CORE
+                share < 0.45f -> FIRE_YELLOW
+                share < 0.75f -> FIRE_ORANGE
+                else -> FIRE_RED
+            }
+            // The upper part bends over with the wind, a pixel at a time.
+            val bend = (share * share * f.lean).roundToInt()
+            put(x + dx + bend, g - 2 - k, c, if (k == h - 1) 0.85f else 1f)
+        }
+        if (h >= 2 && artHash(dx + 3, frame, 42) > 0.72f) put(x + dx + f.lean.roundToInt(), g - 3 - h - (artHash(dx, frame, 44) * 2f).toInt(), FIRE_RED, 0.7f)
+    }
+    f.sparks.forEach { s ->
+        val left = 1f - s.age / s.life
+        put(s.x, s.y, if (left > 0.7f) FIRE_YELLOW else if (left > 0.35f) FIRE_ORANGE else FIRE_RED, left)
+    }
+}
+
+/**
  * Someone out walking the path between the houses: a hat, a face, a coat, legs that step, and at night a lantern swinging
  * at their side, its light round them.
  */
@@ -494,6 +561,12 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
 }
 
 private const val CLOUD_SPEED = 0.7f
+private val FIRE_CORE = Color(0xFFFFF8D6)
+private val FIRE_YELLOW = Color(0xFFFFD65A)
+private val FIRE_ORANGE = Color(0xFFFF9434)
+private val FIRE_RED = Color(0xFFD64628)
+private val FIRE_EMBER = Color(0xFFFF7832)
+private val FIRE_ASH_GLOW = Color(0xFF962820)
 private const val SMOKE_LIFE = 6f
 private val STAR = Color(0xFFFFF6E4)
 private val EMBER = Color(0xFFFFB35C)
@@ -559,8 +632,16 @@ internal class World(private var layers: VillageLayers, private var light: Light
     private var nextFlock = 6f + random.nextFloat() * 10f
     private var nextGust = 2f + random.nextFloat() * 3f
 
-    /** Whoever walks the longest path, if the village has one. */
-    val walker: Walker? = layers.paths.maxByOrNull { it.last - it.first }?.let { path ->
+    /** The campfire, where there was room for its pit. */
+    val fire: Campfire? = layers.campfire?.let { Campfire(it.x, it.y, light) }
+
+    /**
+     * Whoever walks the longest path, if the village has one. Where the campfire stands on it, they walk the longer half
+     * to the fire and back rather than through it.
+     */
+    val walker: Walker? = layers.paths.maxByOrNull { it.last - it.first }?.let { whole ->
+        val pit = fire?.x
+        val path = if (pit == null || pit !in whole) whole else if (pit - whole.first > whole.last - pit) whole.first..pit - 5 else pit + 5..whole.last
         val x = (path.first + path.last) / 2
         Walker(x.toFloat(), layers.midTops[x].toFloat(), 1, 0f, path)
     }
@@ -597,6 +678,10 @@ internal class World(private var layers: VillageLayers, private var light: Light
             }
         }
         val wind = snow?.wind ?: (1.5f + sin(time * 0.13f) * 1.5f)
+        fire?.let { f ->
+            f.step(dt, light, wind, pointer, smoke)
+            snow?.warm(f.x - 5..f.x + 5, f.heat)
+        }
         if (light.winter || light.dark) {
             sinceSmoke += dt
             if (sinceSmoke > 0.7f) {
@@ -667,8 +752,9 @@ internal class World(private var layers: VillageLayers, private var light: Light
         if (w.x <= w.path.first || w.x >= w.path.last) {
             w.x = w.x.coerceIn(w.path.first.toFloat(), w.path.last.toFloat())
             w.facing = -w.facing
-            // At a door they stop a while before setting off back.
-            w.pause = 2f + random.nextFloat() * 5f
+            // At a door they stop a while before setting off back. At a burning fire on a dark night, a good while longer.
+            val warming = fire != null && light.dark && fire.heat > 0.5f && abs(w.x - fire.x) < 7f
+            w.pause = if (warming) 6f + random.nextFloat() * 10f else 2f + random.nextFloat() * 5f
         } else if (random.nextFloat() < dt * 0.04f) {
             w.pause = 1f + random.nextFloat() * 2f
         }

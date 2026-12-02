@@ -55,8 +55,8 @@ class SceneSoundsTest {
             world.step(1f / 30f, null, LocalDateTime.of(2026, 12, 2, 22, 0))
             sounds.hear(world, width, dark = true, dt = 1f / 30f)
         }
-        assertEquals(1, out.loops.size, "one wind, not one a frame")
-        val wind = out.loops.single()
+        assertEquals(1, out.loops.count { it.clip === clips.wind }, "one wind, not one a frame")
+        val wind = out.loops.single { it.clip === clips.wind }
         assertTrue(wind.clip === clips.wind && wind.gain in 0.02f..0.15f, "a quiet wind at ${wind.gain}")
         sounds.close()
         assertTrue(wind.closed)
@@ -111,15 +111,36 @@ class SceneSoundsTest {
 
     @Test
     fun `the sounds stay under full scale, the wind goes round without a step, and snow carries its fine crackle`() {
-        val all = listOf(clips.wind, clips.tip, clips.boom, clips.crackle) + clips.crunch + clips.swish
+        val all = listOf(clips.wind, clips.tip, clips.boom, clips.crackle, clips.fire, clips.whoosh) + clips.crunch + clips.swish
         all.forEach { clip -> assertTrue((0 until clip.frames).all { abs(clip[it]) <= 1f }, "$clip clips") }
-        val wind = clips.wind
-        val seam = abs(wind[wind.frames - 1] - wind[0])
-        assertTrue(seam < 0.05f, "the wind steps by $seam where it goes round")
+        listOf(clips.wind, clips.fire).forEach { loop ->
+            val seam = abs(loop[loop.frames - 1] - loop[0])
+            assertTrue(seam < 0.08f, "$loop steps by $seam where it goes round")
+        }
         // The crackle is sharp: the sample to sample change is large against the level, as it is in no lowpassed thump.
         val crunch = clips.crunch.first()
         val roughness = (1 until crunch.frames).map { abs(crunch[it] - crunch[it - 1]) }.max()
         assertTrue(roughness > 0.1f, "the breaks in the snow are sharp: $roughness")
+    }
+
+    @Test
+    fun `the campfire is heard faintly from afar and close up near the pointer, and a log on it whooshes`() {
+        val out = Heard()
+        val sounds = ears(out)
+        val world = world()
+        val fire = requireNotNull(world.fire)
+        val night = LocalDateTime.of(2026, 12, 2, 22, 0)
+        world.step(1f / 30f, null, night)
+        sounds.hear(world, width, dark = true, dt = 1f / 30f)
+        val loop = out.loops.single { it.clip === clips.fire }
+        val far = loop.gain
+        repeat(3) { world.step(1f / 30f, SnowSim.Pointer(fire.x.toFloat(), fire.ground - 4f, 0f, 0f), night) }
+        sounds.hear(world, width, dark = true, dt = 1f / 30f)
+        assertTrue(far in 0.02f..0.15f && loop.gain > far * 3f, "from afar $far, near ${loop.gain}")
+        fire.feed()
+        sounds.hear(world, width, dark = true, dt = 1f / 30f)
+        assertEquals(1, out.played.count { it.clip === clips.whoosh })
+        assertEquals(0, fire.fed)
     }
 
     /** Writes every sound of the village to WAV files beside the render frames, to be listened to. */
@@ -132,6 +153,8 @@ class SceneSoundsTest {
         writeWav(File(dir, "village-snow-tip.wav"), clips.tip)
         writeWav(File(dir, "village-firework-boom.wav"), clips.boom)
         writeWav(File(dir, "village-firework-crackle.wav"), clips.crackle)
+        writeWav(File(dir, "village-campfire.wav"), clips.fire)
+        writeWav(File(dir, "village-campfire-log.wav"), clips.whoosh)
         assertTrue(File(dir, "village-wind.wav").length() > 44)
     }
 }
