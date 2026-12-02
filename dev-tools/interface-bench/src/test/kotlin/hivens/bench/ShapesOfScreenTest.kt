@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** The new interface drawn off screen on the shapes of screen people have, by night and by day, to look at. */
 class ShapesOfScreenTest {
 
-    private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime, open: String = "ничего") {
+    private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime, open: String = "none") {
         VillageSource.clock = { at }
         var png: ByteArray? = null
         SwingUtilities.invokeAndWait {

@@ -1,7 +1,7 @@
 package hivens.sky
 
+import hivens.look.motion.api.Motion
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,13 +20,15 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The sky as the launcher's navigation, laid over the village: by night [places] are stars in constellations, by day
- * floating islands, and either way a press on one calls [onOpen] with its id. Where [ledges] is given, the sky marks
- * its panels and islands on it for the village's snow to settle on. While [still], nothing twinkles or drifts.
+ * floating islands, and either way a press on one calls [onOpen] with its id. [words] answers the keys of [SkyWords]
+ * in the person's language. Where [ledges] is given, the sky marks its panels and islands on it for the village's
+ * snow to settle on. While [still], nothing twinkles or drifts.
  */
 @Composable
 fun SkyNavigation(
     places: List<SkyPlace>,
     onOpen: (String) -> Unit,
+    words: (String) -> String,
     modifier: Modifier = Modifier,
     ledges: LedgeBoard? = null,
     still: Boolean = false,
@@ -55,13 +57,13 @@ fun SkyNavigation(
     var hand by remember { mutableStateOf(false) }
     Crossfade(
         SkyClock.night(moment),
-        animationSpec = tween(1200),
+        animationSpec = Motion.lookChange ?: Motion.fade,
         label = "sky",
         modifier = modifier
             .skyPointer(move = { hands.move(it) }, press = { hands.press(it) }, release = { hands.release(it) })
             .then(if (hand) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier),
     ) { night ->
-        if (night) NightSky(places, ledges, onOpen, time, hands, { hand = it })
+        if (night) NightSky(places, words, ledges, onOpen, time, hands, { hand = it })
         else DayIslands(places, ledges, onOpen, time, SkyClock.winter(moment), SkyClock.sunShare(moment), hands, { hand = it })
     }
 }

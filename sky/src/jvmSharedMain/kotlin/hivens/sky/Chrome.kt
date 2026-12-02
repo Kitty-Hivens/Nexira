@@ -47,11 +47,12 @@ fun Wordmark(heightPx: Int, modifier: Modifier = Modifier) {
 
 /**
  * The pack about to be played and its Play button, as a pixel panel: a dark plate with a lit top and left edge and a
- * shaded bottom and right one, the pack's [name] and [version], and an amber button that sinks a pixel while pressed.
+ * shaded bottom and right one, the pack's [name] and [version], and an amber button labelled [play] that sinks a pixel
+ * while pressed.
  * Both tops are ledges on [ledges] for the snow. Sized to the art grid of a window [heightPx] tall.
  */
 @Composable
-fun PackPlate(name: String, version: String, onPlay: () -> Unit, heightPx: Int, modifier: Modifier = Modifier, ledges: LedgeBoard? = null) {
+fun PackPlate(name: String, version: String, play: String, onPlay: () -> Unit, heightPx: Int, modifier: Modifier = Modifier, ledges: LedgeBoard? = null) {
     val scale = PixelGrid.scaleFor(heightPx)
     val density = LocalDensity.current
     fun art(n: Int): Dp = with(density) { (n * scale).toDp() }
@@ -100,7 +101,7 @@ fun PackPlate(name: String, version: String, onPlay: () -> Unit, heightPx: Int, 
                 if (down) bevel(scale, BUTTON, BUTTON_DARK, BUTTON_LIGHT) else bevel(scale, if (hovered) BUTTON_HOT else BUTTON, BUTTON_LIGHT, BUTTON_DARK)
             }
             BasicText(
-                "ИГРАТЬ",
+                play,
                 style = TextStyle(fontFamily = title, fontSize = density.px(4f * scale), color = BUTTON_INK),
                 modifier = Modifier.align(Alignment.Center),
             )

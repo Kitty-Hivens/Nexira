@@ -49,6 +49,8 @@ kotlin {
             dependencies {
                 api(project(":background-api"))
                 implementation(project(":pixel-art"))
+                // The sky's movements are roles of the motion axis, so the person's look and reduced motion reach them.
+                implementation(project(":look:motion-api"))
                 implementation(libs.compose.foundation)
             }
         }

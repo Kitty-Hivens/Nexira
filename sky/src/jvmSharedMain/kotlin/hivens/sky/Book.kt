@@ -1,5 +1,6 @@
 package hivens.sky
 
+import hivens.look.motion.api.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -105,12 +106,15 @@ fun PixelBook(
             rise.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
         }
         var closing by remember { mutableStateOf(false) }
+        // The roles read here, where the motion axis can be asked, for the movements launched below.
+        val pageSwap = Motion.pageSwap
+        val dismiss = Motion.dismiss
         // The book sinks back out of view before it is gone, as it rose into it.
         fun close() {
             if (closing) return
             closing = true
             scope.launch {
-                rise.animateTo(1f, tween(280))
+                rise.animateTo(1f, dismiss)
                 onClose()
             }
         }
@@ -119,11 +123,11 @@ fun PixelBook(
             if (to == spread || turning != 0) return
             turning = if (to > spread) 1 else -1
             scope.launch {
-                // Several spreads at once riffle by quicker than one.
+                // Several spreads at once riffle by in half the time of one.
                 val steps = abs(to - spread)
                 repeat(steps) {
                     turn.snapTo(0f)
-                    turn.animateTo(1f, tween(if (steps > 1) 220 else 480))
+                    turn.animateTo(1f, if (steps > 1) tween(pageSwap.durationMs / 2) else pageSwap)
                     spread += turning
                     scope.launch { sway.snapTo(turning * 1f); sway.animateTo(0f, spring(dampingRatio = 0.25f, stiffness = Spring.StiffnessLow)) }
                 }

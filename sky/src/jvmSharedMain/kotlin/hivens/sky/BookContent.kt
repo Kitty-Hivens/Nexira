@@ -30,10 +30,10 @@ import kotlin.math.sin
 
 /**
  * A pack as a book prints it: a framed little picture of its world in its [tint], its [name], a line on what it is,
- * the game it runs on, and a small button that does [onPick]. [index] keeps each picture its own.
+ * the game it runs on, and a small link labelled [pick] that does [onPick]. [index] keeps each picture its own.
  */
 @Composable
-fun PackEntry(name: String, line: String, game: String, tint: Color, index: Int, scale: Int, onPick: () -> Unit, modifier: Modifier = Modifier) {
+fun PackEntry(name: String, line: String, game: String, tint: Color, index: Int, scale: Int, pick: String, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     fun dp(art: Int): Dp = with(density) { (art * scale).toDp() }
     Row(modifier) {
@@ -67,7 +67,7 @@ fun PackEntry(name: String, line: String, game: String, tint: Color, index: Int,
                     },
             ) {
                 BasicText(
-                    if (down) "› Установить ‹" else if (hovered) "» Установить «" else "Установить",
+                    if (down) "› $pick ‹" else if (hovered) "» $pick «" else pick,
                     style = TextStyle(fontFamily = bodyFace(), fontSize = density.px(3.5f * scale), color = if (hovered) INK_LINK_HOT else INK_LINK),
                 )
             }

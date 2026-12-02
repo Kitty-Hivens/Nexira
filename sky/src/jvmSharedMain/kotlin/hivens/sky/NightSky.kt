@@ -1,7 +1,7 @@
 package hivens.sky
 
+import hivens.look.motion.api.Motion
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,7 +52,7 @@ import kotlin.math.sqrt
  * on a place's star opens the place. Presses anywhere else go on through to the scene.
  */
 @Composable
-internal fun NightSky(places: List<SkyPlace>, ledges: LedgeBoard?, onOpen: (String) -> Unit, time: State<Float>, hands: SkyHands, hand: (Boolean) -> Unit) {
+internal fun NightSky(places: List<SkyPlace>, words: (String) -> String, ledges: LedgeBoard?, onOpen: (String) -> Unit, time: State<Float>, hands: SkyHands, hand: (Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heightPx = constraints.maxHeight
         val widthPx = constraints.maxWidth
@@ -70,7 +70,7 @@ internal fun NightSky(places: List<SkyPlace>, ledges: LedgeBoard?, onOpen: (Stri
         var shown by remember { mutableStateOf<Int?>(null) }
         if (hovered != null) shown = hovered
         val lit = SkyMap.constellations.indices.map { i ->
-            animateFloatAsState(if (i == hovered) 1f else 0f, animationSpec = tween(if (i == hovered) 520 else 360), label = "lit").value
+            animateFloatAsState(if (i == hovered) 1f else 0f, animationSpec = if (i == hovered) Motion.reveal else Motion.fade, label = "lit").value
         }
 
         SideEffect {
@@ -118,7 +118,7 @@ internal fun NightSky(places: List<SkyPlace>, ledges: LedgeBoard?, onOpen: (Stri
             val c = SkyMap.constellations[index]
             val anchor = sky.titleAnchor(index)
             TitlePanel(
-                c, known, title, body, scale, density, ledges, "sky.title.$index",
+                c, words(c.name), known, title, body, scale, density, ledges, "sky.title.$index",
                 Modifier.centredAt(anchor.x * scale, anchor.y * scale).alpha(lit[index]),
             )
         }
@@ -185,6 +185,7 @@ internal data class Spot(val x: Int, val y: Int)
 @Composable
 private fun TitlePanel(
     c: Constellation,
+    name: String,
     known: Map<String, SkyPlace>,
     title: FontFamily,
     body: FontFamily,
@@ -203,7 +204,7 @@ private fun TitlePanel(
             if (ledges != null) Box(Modifier.padding(top = pixel * 2).width(rule).height(pixel).ledge(ledges, ledgeId))
         }
         BasicText(
-            c.name.uppercase(),
+            name.uppercase(),
             style = TextStyle(fontFamily = title, fontSize = density.px(8f * scale), color = TITLE, letterSpacing = density.px(scale.toFloat()), shadow = shadowOf(scale)),
             modifier = Modifier.padding(top = pixel * 3),
         )

@@ -1,7 +1,7 @@
 package hivens.sky
 
+import hivens.look.motion.api.Motion
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,7 +83,7 @@ internal fun DayIslands(
             }
         }
         val hovered = pointer?.let { islandAt(it) }
-        val lifts = shown.indices.map { i -> animateFloatAsState(if (i == hovered) 1f else 0f, tween(if (i == hovered) 260 else 420), label = "lift").value }
+        val lifts = shown.indices.map { i -> animateFloatAsState(if (i == hovered) 1f else 0f, if (i == hovered) Motion.emphasis else Motion.fade, label = "lift").value }
 
         val t = time.value
         // Whole art pixels only: an island bobs a pixel up or down and rises three when hovered, never a fraction.

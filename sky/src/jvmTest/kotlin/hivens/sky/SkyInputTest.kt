@@ -37,7 +37,7 @@ class SkyInputTest {
                             }
                         },
                     )
-                    SkyNavigation(places, onOpen = { opened = it }, still = true, clock = { night })
+                    SkyNavigation(places, onOpen = { opened = it }, words = { it }, still = true, clock = { night })
                 }
             }
             try {
