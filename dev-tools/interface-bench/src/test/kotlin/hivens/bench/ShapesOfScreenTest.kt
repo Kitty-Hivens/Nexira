@@ -13,11 +13,11 @@ import kotlin.test.assertTrue
 /** The new interface drawn off screen on the shapes of screen people have, by night and by day, to look at. */
 class ShapesOfScreenTest {
 
-    private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime) {
+    private fun shoot(name: String, width: Int, height: Int, at: LocalDateTime, open: String = "ничего") {
         VillageSource.clock = { at }
         var png: ByteArray? = null
         SwingUtilities.invokeAndWait {
-            val scene = ImageComposeScene(width, height, density = Density(1f)) { Bench({ at }, still = true) }
+            val scene = ImageComposeScene(width, height, density = Density(1f)) { Bench({ at }, still = true, openAtStart = open) }
             try {
                 var t = 0L
                 // The village paints off the drawing thread, so frames are drawn until it lands.
@@ -40,5 +40,10 @@ class ShapesOfScreenTest {
             shoot("night-$name", w, h, night)
             shoot("day-$name", w, h, day)
         }
+    }
+
+    @Test
+    fun `the catalogue opened as a book`() {
+        shoot("book", 1920, 1080, LocalDateTime.of(2026, 12, 2, 23, 30), open = "catalogue")
     }
 }
