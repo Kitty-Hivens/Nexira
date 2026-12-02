@@ -1,5 +1,8 @@
 package hivens.ui.screens
 
+import hivens.widget.api.WidgetCommandRegistry
+import hivens.widget.api.LocalWidgetCommandRegistry
+import androidx.compose.runtime.CompositionLocalProvider
 import hivens.ui.testGraph
 import hivens.ui.host.HostGraph
 import androidx.compose.foundation.layout.Box
@@ -67,7 +70,9 @@ class ConsoleFocusTest {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
                                 Box(Modifier.fillMaxSize().onFocusChanged { probe.hasFocus = it.hasFocus }) {
-                                    ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = console, source = ConsoleSource.FileBacked(entries))
+                                    CompositionLocalProvider(LocalWidgetCommandRegistry provides WidgetCommandRegistry()) {
+                                        ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = console, source = ConsoleSource.FileBacked(entries))
+                                    }
                                 }
                             }
                         }

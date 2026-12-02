@@ -1,5 +1,7 @@
 package hivens.ui.screens
 
+import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.SystemKeys
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxPaint
 import hivens.ui.nx.NxVerticalDivider
@@ -59,7 +61,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -89,7 +90,6 @@ import hivens.ui.screens.console.ConsoleContextMenu
 import hivens.ui.screens.console.ConsoleMenuEntry
 import hivens.ui.screens.console.ConsoleScrollbars
 import hivens.ui.screens.console.DocPos
-import hivens.ui.screens.console.copyPlainText
 import hivens.ui.screens.console.deliverConsoleExport
 import hivens.ui.screens.console.onWheelScroll
 import hivens.ui.screens.console.LineModels
@@ -199,7 +199,7 @@ internal fun ConsoleContent(
 ) {
     val isLive = source is ConsoleSource.Live
     val s = nexiraStrings()
-    val clipboard = LocalClipboard.current
+    val copyText = rememberScopedCommand(SystemKeys.CopyText)
     val scope = rememberCoroutineScope()
     val inkMain = NxInk.main
     val inkQuiet = NxInk.quiet
@@ -424,8 +424,8 @@ internal fun ConsoleContent(
     }
 
     fun copyAll() {
-        val text = copyAllText(entries)
-        scope.launch { clipboard.copyPlainText(text) }
+        val copy = copyText ?: return
+        copy(copyAllText(entries))
         flash(s.text("consoleCopied"))
     }
 
@@ -435,17 +435,19 @@ internal fun ConsoleContent(
         // No caret yet (e.g. right-click before any left-click) -> first line, matching
         // the old field-copy behaviour so the menu action always does something.
         val caret = selection.focus?.line ?: selection.anchor?.line
+        val copy = copyText ?: return
         val lineText = copyLineText(models.lines.size, caret) { models.lines[it].text } ?: return
-        scope.launch { clipboard.copyPlainText(lineText) }
+        copy(lineText)
         flash(s.text("consoleCopied"))
     }
 
     // Copy the active selection, assembled from the model across lines. No active
     // selection -> no-op (copy-line covers the caret case via the same menu).
     fun copySelection() {
+        val copy = copyText ?: return
         val text = selection.copyText(models)
         if (text.isEmpty()) return
-        scope.launch { clipboard.copyPlainText(text) }
+        copy(text)
         flash(s.text("consoleCopied"))
     }
 

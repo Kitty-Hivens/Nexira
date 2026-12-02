@@ -16,13 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.unit.dp
 import hivens.ui.nx.NxContextMenuArea
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
-import java.awt.datatransfer.StringSelection
 import java.io.File
 
 @Composable
@@ -69,4 +66,3 @@ private fun ScrollMetrics.asScrollbarAdapter(): ScrollbarAdapter = object : Scro
 
 internal actual suspend fun deliverConsoleExport(file: File): Boolean = true
 
-internal actual suspend fun Clipboard.copyPlainText(text: String) = setClipEntry(ClipEntry(StringSelection(text)))

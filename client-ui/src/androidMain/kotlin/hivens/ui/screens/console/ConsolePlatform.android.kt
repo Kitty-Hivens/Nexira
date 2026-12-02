@@ -1,10 +1,7 @@
 package hivens.ui.screens.console
 
-import android.content.ClipData
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.Clipboard
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.openFileSaver
@@ -26,4 +23,3 @@ internal actual suspend fun deliverConsoleExport(file: File): Boolean {
     return true
 }
 
-internal actual suspend fun Clipboard.copyPlainText(text: String) = setClipEntry(ClipEntry(ClipData.newPlainText("", text)))

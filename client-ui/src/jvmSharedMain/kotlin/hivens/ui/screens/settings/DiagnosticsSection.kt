@@ -13,7 +13,6 @@ import hivens.launcher.diag.IssueReporter
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.platform.rememberHostActions
 import hivens.launcher.platform.PlatformPaths
-import hivens.ui.diag.RenderBackend
 import hivens.ui.diag.reportPrompts
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
@@ -23,6 +22,8 @@ import hivens.ui.icons.NxIcon
 import hivens.ui.puppet.PuppetClick
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,6 +54,7 @@ internal fun DiagnosticsSection(
     val openFile = rememberScopedCommand(SystemKeys.OpenFile)
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
+    val renderBackend by rememberUpdatedState(rememberScopedSource(SystemKeys.RenderBackend).valueOrNull() ?: "unknown")
     // Read at bundle time rather than composition time: recovery can switch a
     // module off mid-session, and the bundle should say what is off now.
     val settingsService = settingsScreens().settings
@@ -86,7 +88,7 @@ internal fun DiagnosticsSection(
         bundleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    runCatching { DiagnosticBundle.create(paths, disabledModules(), RenderBackend.current) }
+                    runCatching { DiagnosticBundle.create(paths, disabledModules(), renderBackend) }
                 }.onSuccess { zip ->
                     lastBundlePath = zip
                     if (reveal) openFile?.invoke(zip.parent.toString())

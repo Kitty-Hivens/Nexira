@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.browse
 
+import hivens.widget.api.SystemKeys
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.GameVersionTag
@@ -64,7 +64,6 @@ import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.render.MarkdownHtml
 import hivens.ui.render.rememberBrowserOpener
-import hivens.ui.screens.console.copyPlainText
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
@@ -80,7 +79,6 @@ import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.SourceKey
-import kotlinx.coroutines.launch
 
 /**
  * A pack's page in the catalogue, whichever source lists it.
@@ -340,7 +338,7 @@ private fun PackHeader(
     val s = nexiraStrings()
     val scope = rememberCoroutineScope()
     val browse = rememberBrowserOpener()
-    val clipboard = LocalClipboard.current
+    val copyText = rememberScopedCommand(SystemKeys.CopyText)
     ProjectHeader(
         title = details?.title ?: packId,
         // Mirror summaries sometimes ship a tagline that is the name again.
@@ -386,9 +384,11 @@ private fun PackHeader(
                                 dismiss()
                             }
                         }
-                        NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
-                            scope.launch { clipboard.copyPlainText(url) }
-                            dismiss()
+                        copyText?.let { copy ->
+                            NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
+                                copy(url)
+                                dismiss()
+                            }
                         }
                     }
                 }

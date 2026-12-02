@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.widget.api.SystemKeys
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -25,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hivens.catalogue.api.CatalogueKeys
@@ -58,7 +58,6 @@ import hivens.ui.components.ImageGallery
 import hivens.ui.components.galleryMedia
 import hivens.ui.render.MarkdownHtml
 import hivens.ui.render.rememberBrowserOpener
-import hivens.ui.screens.console.copyPlainText
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.widget.api.SlotRenderer
@@ -69,7 +68,6 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
-import kotlinx.coroutines.launch
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
@@ -284,7 +282,7 @@ internal fun Header(state: ProjectPageView) {
     val scope = rememberCoroutineScope()
     val s = nexiraStrings()
     val browse = rememberBrowserOpener()
-    val clipboard = LocalClipboard.current
+    val copyText = rememberScopedCommand(SystemKeys.CopyText)
     val project = state.project
     val installed = state.file
 
@@ -354,13 +352,11 @@ internal fun Header(state: ProjectPageView) {
                                 dismiss()
                             }
                         }
-                        NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
-                            // The write suspends now, so it rides the composition's
-                            // scope: the menu dismisses on this frame and the
-                            // clipboard lands on its own, which is what the console's
-                            // copy actions already do.
-                            scope.launch { clipboard.copyPlainText(pageUrl) }
-                            dismiss()
+                        copyText?.let { copy ->
+                            NxMenuItem(label = s.text("modPageCopyLink"), icon = NxIcon.ContentCopy) {
+                                copy(pageUrl)
+                                dismiss()
+                            }
                         }
                     }
                     // The address comes from the mod's own file, so it goes through the same gate as any third party's link.

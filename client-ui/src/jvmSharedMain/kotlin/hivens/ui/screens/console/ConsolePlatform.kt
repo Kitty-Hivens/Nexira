@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.Clipboard
 import java.io.File
 
 /**
@@ -42,9 +41,6 @@ internal expect fun BoxScope.ConsoleScrollbars(canvasState: LogCanvasState, wrap
  * reader opens the logs folder themselves. On a phone that folder is private to the app, so the system asks where to.
  */
 internal expect suspend fun deliverConsoleExport(file: File): Boolean
-
-/** Puts [text] on the clipboard as plain text. */
-internal expect suspend fun Clipboard.copyPlainText(text: String)
 
 /**
  * Calls [onScroll] with the vertical delta of each wheel notch over this element.

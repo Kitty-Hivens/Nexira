@@ -1,5 +1,8 @@
 package hivens.ui.screens
 
+import hivens.widget.api.WidgetCommandRegistry
+import hivens.widget.api.LocalWidgetCommandRegistry
+import androidx.compose.runtime.CompositionLocalProvider
 import hivens.ui.testGraph
 import hivens.ui.host.HostGraph
 import androidx.compose.ui.input.key.Key
@@ -45,7 +48,10 @@ class ConsoleCommandLineTest {
                     HostGraph(services) {
                         ShippedLanguageProvider("en") {
                             NxThemed(Themes.default, dark = true) {
-                                ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = service, source = ConsoleSource.Live)
+                                // The host's commands, none of which the command line fires.
+                                CompositionLocalProvider(LocalWidgetCommandRegistry provides WidgetCommandRegistry()) {
+                                    ConsoleContent(ConsoleSettings(), onSettingsChange = {}, gameConsole = service, source = ConsoleSource.Live)
+                                }
                             }
                         }
                     }
