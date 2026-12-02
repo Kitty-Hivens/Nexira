@@ -1,4 +1,4 @@
-package hivens.sky
+package hivens.pixel.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring

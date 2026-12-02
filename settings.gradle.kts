@@ -193,6 +193,8 @@ include(":sound-api")
 include(":sound")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":pixel-art")
+// The pixel interface's components: the book, the dialogue, the plate, the faces, shared by the sky and the sections.
+include(":pixel-ui")
 // The sky as the navigation of the new interface: constellations by night, floating islands by day.
 include(":sky")
 // A window with the new interface alone over the village, for working on it live. Not shipped.

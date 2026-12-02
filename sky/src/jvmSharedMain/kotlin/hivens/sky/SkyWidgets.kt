@@ -17,6 +17,7 @@ import hivens.widget.api.valueOrNull
 import hivens.widget.api.widgetLabel
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetKind
+import hivens.pixel.ui.Wordmark
 
 /** The widgets of this module, as the processor wrote them for the target built. */
 internal expect val skyWidgets: WidgetRegistry

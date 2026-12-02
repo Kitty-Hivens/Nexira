@@ -1,4 +1,4 @@
-package hivens.sky
+package hivens.pixel.ui
 
 import hivens.look.motion.api.Motion
 import androidx.compose.animation.core.Animatable
@@ -50,6 +50,7 @@ import hivens.background.api.ledge
 import hivens.look.cursor.api.CursorRole
 import hivens.look.cursor.api.cursor
 import hivens.look.sound.api.SoundRole
+import hivens.pixelart.Art
 import hivens.pixelart.PixelGrid
 import hivens.pixelart.artHash
 import hivens.pixelart.imageOf

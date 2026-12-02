@@ -38,22 +38,22 @@ import hivens.sound.SoundMixer
 import hivens.sound.api.LocalSoundOut
 import hivens.sound.api.SoundOut
 import hivens.sound.systemLines
-import hivens.sky.BookSection
-import hivens.sky.DialogueChoice
-import hivens.sky.PackEntry
-import hivens.sky.PackPlate
-import hivens.sky.PixelBook
-import hivens.sky.PixelDialogue
 import hivens.sky.SkyGroups
 import hivens.sky.SkyLandmarks
 import hivens.sky.SkyNavigation
 import hivens.sky.SkyPlace
 import hivens.sky.SkyWords
-import hivens.sky.Wordmark
 import hivens.village.VillageSource
 import hivens.widget.api.ModuleStrings
 import java.time.Duration
 import java.time.LocalDateTime
+import hivens.pixel.ui.BookSection
+import hivens.pixel.ui.DialogueChoice
+import hivens.pixel.ui.PackEntry
+import hivens.pixel.ui.PackPlate
+import hivens.pixel.ui.PixelBook
+import hivens.pixel.ui.PixelDialogue
+import hivens.pixel.ui.Wordmark
 
 /**
  * Opens the bench. `--at=2026-12-02T11:30` starts its clock at that moment instead of now, and lets it run on from

@@ -1,6 +1,6 @@
 package hivens.sky
 
-import hivens.pixelart.ArtCanvas
+import hivens.pixelart.Art
 import hivens.pixelart.Broadleaf
 import hivens.pixelart.PixelGrid
 import hivens.pixelart.Spruce
@@ -12,25 +12,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
-
-/** An ARGB picture in art pixels that the island is painted into, transparent where nothing is. */
-internal class Art(val width: Int, val height: Int) : ArtCanvas {
-    val px = IntArray(width * height)
-
-    /** [c] over what is there at [alpha]. */
-    fun put(x: Int, y: Int, c: Int, alpha: Float = 1f) {
-        if (x !in 0 until width || y !in 0 until height) return
-        val a = alpha.coerceIn(0f, 1f)
-        val under = px[y * width + x]
-        px[y * width + x] = if (under ushr 24 == 0) (c and 0xFFFFFF) or ((a * 255).roundToInt() shl 24) else mix(under, c or OPAQUE, a)
-    }
-
-    override fun plot(x: Int, y: Int, argb: Int) {
-        if (x in 0 until width && y in 0 until height) px[y * width + x] = argb
-    }
-
-    override fun blend(x: Int, y: Int, argb: Int, alpha: Float) = put(x, y, argb, alpha)
-}
 
 private const val OPAQUE = 0xFF shl 24
 

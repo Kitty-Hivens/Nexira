@@ -46,6 +46,12 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import hivens.pixel.ui.bodyFace
+import hivens.pixel.ui.centredAt
+import hivens.pixel.ui.lerp
+import hivens.pixel.ui.px
+import hivens.pixel.ui.shadowOf
+import hivens.pixel.ui.titleFace
 
 /**
  * The places as stars in constellations over the night. A constellation the pointer comes near lights up: its figure
@@ -307,22 +313,6 @@ private fun DrawScope.separatorStar(scale: Int) {
     dot(2, 2, CORE, 1f, scale)
 }
 
-// ── Text placement and colour ─────────────────────────────────────────────
-
-/** Places the element with its top edge's middle at [x], [y] in the parent's pixels. */
-internal fun Modifier.centredAt(x: Float, y: Float): Modifier = this.layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-    layout(placeable.width, placeable.height) { placeable.place((x - placeable.width / 2f).roundToInt(), y.roundToInt()) }
-}
-
-/** A text size of [px] screen pixels, at the person's text scale of one, which grows it where they set it larger. */
-internal fun Density.px(px: Float): TextUnit = (px / density).sp
-
-/** A hard shadow one art pixel down and to the right, as pixel text carries it. */
-internal fun shadowOf(scale: Int): Shadow = Shadow(SHADOW, Offset(scale * 0.66f, scale * 0.66f), 0f)
-
-internal fun lerp(a: Color, b: Color, t: Float): Color = mixColours(a, b, t.coerceIn(0f, 1f))
-
 private val CORE = Color(0xFFFFFAEC)
 private val GLOW_REST = Color(0xFFFFDCA0)
 private val GLOW_WARM = Color(0xFFFFC064)
@@ -337,4 +327,3 @@ private val LABEL_LIT = Color(0xFFFFE0A0)
 private val TITLE = Color(0xFFFFE2AA)
 private val LATIN = Color(0xFFCEC4EC)
 private val SECTIONS = Color(0xFFD6CCF0)
-internal val SHADOW = Color(0xD20A0814)

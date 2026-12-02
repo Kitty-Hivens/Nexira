@@ -18,6 +18,8 @@ import hivens.look.sound.api.SoundRole
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import kotlin.time.Duration.Companion.seconds
+import hivens.pixel.ui.HoverSound
+import hivens.pixel.ui.soundOf
 
 /**
  * The sky as the launcher's navigation, laid over the village: by night [places] are stars in constellations, by day

@@ -34,6 +34,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import hivens.pixel.ui.bodyFace
+import hivens.pixel.ui.centredAt
+import hivens.pixel.ui.lerp
+import hivens.pixel.ui.px
+import hivens.pixel.ui.shadowOf
 
 /**
  * The places as floating islands by day, each with its landmark, drifting gently up and down. An island the pointer
