@@ -188,6 +188,9 @@ include(":news-api")
 include(":background-api")
 include(":backgrounds")
 include(":village")
+// Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
+include(":sound-api")
+include(":sound")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":pixel-art")
 // The sky as the navigation of the new interface: constellations by night, floating islands by day.
@@ -274,6 +277,9 @@ include(":look:cursor-api")
 // The system's pointers, and the nx cursor provider that stands on them, neither with settings of its own.
 include(":look:cursor-system")
 include(":look:cursor-nx")
+include(":look:sound-api")
+// The pixel sound provider: blips and swishes made in code, for the pixel interface, with no settings of its own.
+include(":look:sound-pixel")
 // What previews and tests draw with: the interface it asks, and the
 // implementation, which is in no application.
 include(":look:preview-api")

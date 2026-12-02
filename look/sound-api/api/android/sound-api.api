@@ -1,0 +1,78 @@
+public final class hivens/look/sound/api/Sound : hivens/look/manager/api/LookAxis {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/look/sound/api/Sound;
+	public final fun cue (Lhivens/look/sound/api/SoundRole;Landroidx/compose/runtime/Composer;I)Lhivens/look/sound/api/SoundCue;
+	public fun getLabel ()Ljava/lang/String;
+}
+
+public final class hivens/look/sound/api/SoundAnswers {
+	public static final field $stable I
+	public static final field Companion Lhivens/look/sound/api/SoundAnswers$Companion;
+	public final fun cue (Lhivens/look/sound/api/SoundRole;)Lhivens/look/sound/api/SoundCue;
+}
+
+public final class hivens/look/sound/api/SoundAnswers$Builder {
+	public static final field $stable I
+	public final fun getCue ()Lkotlin/jvm/functions/Function1;
+	public final fun setCue (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class hivens/look/sound/api/SoundAnswers$Companion {
+	public final fun build (Lhivens/look/sound/api/SoundAnswers;Lkotlin/jvm/functions/Function1;)Lhivens/look/sound/api/SoundAnswers;
+	public static synthetic fun build$default (Lhivens/look/sound/api/SoundAnswers$Companion;Lhivens/look/sound/api/SoundAnswers;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lhivens/look/sound/api/SoundAnswers;
+	public final fun getBASE ()Lhivens/look/sound/api/SoundAnswers;
+}
+
+public final class hivens/look/sound/api/SoundApi {
+	public static final field $stable I
+	public static final field AXIS Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/look/sound/api/SoundApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/look/sound/api/SoundCue {
+	public static final field $stable I
+	public fun <init> (Lhivens/sound/api/SoundClip;FF)V
+	public synthetic fun <init> (Lhivens/sound/api/SoundClip;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getClip ()Lhivens/sound/api/SoundClip;
+	public final fun getGain ()F
+	public final fun getPitchSpread ()F
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/look/sound/api/SoundKt {
+	public static final fun rememberSound (Lhivens/look/sound/api/SoundRole;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
+}
+
+public final class hivens/look/sound/api/SoundModule : hivens/widget/api/CompiledModule {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/look/sound/api/SoundModule;
+	public fun getApiPackages ()Ljava/util/Map;
+	public fun getBoot ()Lhivens/widget/api/BootAnswers;
+	public fun getContributionKinds ()Ljava/util/List;
+	public fun getContributions ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getProvides ()Ljava/util/Map;
+	public fun getRequires ()Ljava/util/Map;
+	public fun getStrings ()Lhivens/widget/api/ModuleStrings;
+	public fun getUses ()Ljava/util/Map;
+	public fun getVersion ()Lhivens/widget/model/ApiVersion;
+	public fun getWidgets ()Lhivens/widget/api/WidgetRegistry;
+}
+
+public final class hivens/look/sound/api/SoundRole : java/lang/Enum {
+	public static final field Close Lhivens/look/sound/api/SoundRole;
+	public static final field Hover Lhivens/look/sound/api/SoundRole;
+	public static final field Letter Lhivens/look/sound/api/SoundRole;
+	public static final field Notice Lhivens/look/sound/api/SoundRole;
+	public static final field Open Lhivens/look/sound/api/SoundRole;
+	public static final field Press Lhivens/look/sound/api/SoundRole;
+	public static final field Refused Lhivens/look/sound/api/SoundRole;
+	public static final field Turn Lhivens/look/sound/api/SoundRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/look/sound/api/SoundRole;
+	public static fun values ()[Lhivens/look/sound/api/SoundRole;
+}
+

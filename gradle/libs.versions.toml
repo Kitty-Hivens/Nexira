@@ -145,10 +145,12 @@ skinema           = "0.9.0"
 # an UnsatisfiedLinkError on the first frame. Bump both, or neither.
 skinemaNatives    = "9.0.1-1"
 
-# System audio (Kitty-Hivens/libsound) -- Panama bindings to the libpulse and
-# libdbus the machine already has. Ships no natives of its own, unlike skinema,
-# so there is no per-platform classifier to keep in step: what it needs is on
-# the system or the feature reports itself absent.
+# System audio (Kitty-Hivens/libsound): Panama bindings to the sound server the
+# machine already runs, PipeWire spoken natively with libpulse below it,
+# CoreAudio, WASAPI and JavaSound as the last resort, and to libdbus for the
+# media session. Ships no natives of its own, unlike skinema, so there is no
+# per-platform classifier to keep in step: what it needs is on the system or the
+# feature reports itself absent.
 libsound          = "0.2.0"
 
 # ── Test ─────────────────────────────────────────────────────────────────────

@@ -1,0 +1,58 @@
+public final class hivens/sound/api/LocalSoundOutKt {
+	public static final fun getLocalSoundOut ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class hivens/sound/api/SoundApi {
+	public static final field $stable I
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Lhivens/sound/api/SoundApi;
+	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+}
+
+public final class hivens/sound/api/SoundClip {
+	public static final field $stable I
+	public static final field Companion Lhivens/sound/api/SoundClip$Companion;
+	public fun <init> (II[F)V
+	public final fun get (I)F
+	public final fun getChannels ()I
+	public final fun getFrames ()I
+	public final fun getRate ()I
+	public final fun getSeconds ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/sound/api/SoundClip$Companion {
+	public final fun mono (I[F)Lhivens/sound/api/SoundClip;
+	public final fun wav ([B)Lhivens/sound/api/SoundClip;
+}
+
+public abstract interface class hivens/sound/api/SoundLoop : java/lang/AutoCloseable {
+	public static final field Companion Lhivens/sound/api/SoundLoop$Companion;
+	public abstract fun close ()V
+	public abstract fun getGain ()F
+	public abstract fun getPan ()F
+	public abstract fun setGain (F)V
+	public abstract fun setPan (F)V
+}
+
+public final class hivens/sound/api/SoundLoop$Companion {
+	public final fun getSilent ()Lhivens/sound/api/SoundLoop;
+}
+
+public abstract interface class hivens/sound/api/SoundOut {
+	public static final field Companion Lhivens/sound/api/SoundOut$Companion;
+	public abstract fun loop (Lhivens/sound/api/SoundClip;FF)Lhivens/sound/api/SoundLoop;
+	public static synthetic fun loop$default (Lhivens/sound/api/SoundOut;Lhivens/sound/api/SoundClip;FFILjava/lang/Object;)Lhivens/sound/api/SoundLoop;
+	public abstract fun play (Lhivens/sound/api/SoundClip;FFF)V
+	public static synthetic fun play$default (Lhivens/sound/api/SoundOut;Lhivens/sound/api/SoundClip;FFFILjava/lang/Object;)V
+}
+
+public final class hivens/sound/api/SoundOut$Companion {
+	public final fun getSilent ()Lhivens/sound/api/SoundOut;
+}
+
+public final class hivens/sound/api/SoundOut$DefaultImpls {
+	public static synthetic fun loop$default (Lhivens/sound/api/SoundOut;Lhivens/sound/api/SoundClip;FFILjava/lang/Object;)Lhivens/sound/api/SoundLoop;
+	public static synthetic fun play$default (Lhivens/sound/api/SoundOut;Lhivens/sound/api/SoundClip;FFFILjava/lang/Object;)V
+}
+
