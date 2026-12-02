@@ -410,7 +410,8 @@ private fun DrawScope.ground(depth: Int, scene: Painted, world: World, time: Flo
                 for (gx in 0..1) for (gy in 0..1) pixel((w.x + gx).toFloat(), (w.y + gy).toFloat(), EMBER, flicker)
             }
             world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f) }
-            world.walker?.let { w -> walker(w, light, time, put) }
+            world.openDoor?.let { d -> openDoor(d, light.dark, put) }
+            world.walker?.let { w -> if (!w.inside) walker(w, light, time, put) }
             world.fire?.let { f -> campfire(f, light, time, put) }
             world.snowballs.forEach { b -> snowball(b, put) }
             snow?.let { points(it.flakesOf(Depth.MID, 0), SNOW, 0.8f) }
@@ -597,8 +598,8 @@ private fun campfire(f: Campfire, light: Light, time: Float, put: (Float, Float,
 }
 
 /**
- * Someone out walking the path between the houses: a hat, a face, a coat, legs that step, and at night a lantern swinging
- * at their side, its light round them. Knocked over, they lie in the snow a while, sit up and stand, and their hat lies
+ * Someone out walking the path between the houses, calling in at the doors at either end: a hat, a face, a coat, legs
+ * that step, and at night a lantern swinging at their side, its light round them. Knocked over, they lie in the snow a while, sit up and stand, and their hat lies
  * where it flew until they fetch it.
  */
 private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Float, Color, Float) -> Unit) {
@@ -679,6 +680,25 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
     }
 }
 
+/**
+ * A door standing open: the room beyond it dark by day, lamp-lit at night, the lamp's light spilling over the step on to
+ * the ground in front.
+ */
+private fun openDoor(d: Spot, dark: Boolean, put: (Float, Float, Color, Float) -> Unit) {
+    for (up in 0..5) for (dx in 0..1) {
+        val colour = when {
+            !dark -> if (up == 0) ROOM_FLOOR else ROOM
+            up >= 3 -> LAMPLIGHT_HIGH
+            else -> LAMPLIGHT
+        }
+        put(d.x + dx.toFloat(), d.y.toFloat() - up, colour, 1f)
+    }
+    if (dark) for (dx in -2..3) for (k in 1..3) {
+        if ((dx + k) % 2 != 0 && k > 1) continue
+        put(d.x + dx.toFloat(), d.y.toFloat() + k, EMBER, 0.34f * (1f - k / 4f) * (1f - abs(dx - 0.5f) / 4f))
+    }
+}
+
 /** A hat knocked off: tumbling end over end through the air, then lying in the snow the right way up. */
 private fun hat(h: World.Hat, winter: Boolean, time: Float, put: (Float, Float, Color, Float) -> Unit) {
     val upright = h.lying || sin(time * 24f) > 0f
@@ -738,6 +758,10 @@ private val STRAW = Color(0xFFD8B46A)
 private val STRAW_DARK = Color(0xFFB08A48)
 private val BOOT = Color(0xFF2A2020)
 private val HAIR = Color(0xFF5A3A24)
+private val ROOM = Color(0xFF241618)
+private val ROOM_FLOOR = Color(0xFF3A2620)
+private val LAMPLIGHT = Color(0xFFF6AA54)
+private val LAMPLIGHT_HIGH = Color(0xFFFFD680)
 private val WALKER_LINE = Color(0xFF14101C)
 
 /**
@@ -761,6 +785,16 @@ internal class World(private var layers: VillageLayers, private var light: Light
 
         /** How much kicked up snow at once knocks someone over. */
         const val PELTED = 6f
+
+        /**
+         * A visit, in seconds: the door opens at its start, they step in at [GO_IN], it shuts at [SHUT]. Towards the end
+         * it opens [REOPEN] before the end, they step out [COME_OUT] before it, and it shuts [SHUT_OUT] before it.
+         */
+        const val GO_IN = 0.5f
+        const val SHUT = 0.9f
+        const val REOPEN = 1f
+        const val COME_OUT = 0.6f
+        const val SHUT_OUT = 0.1f
     }
 
     private val random = Random(11)
@@ -780,6 +814,16 @@ internal class World(private var layers: VillageLayers, private var light: Light
 
         /** How much kicked up snow has hit them lately, wearing off as they shake it off. */
         var pelted = 0f
+
+        /** The door they are calling in at, for as long as the visit lasts. */
+        var visiting: Spot? = null
+
+        /** Seconds into the visit, and how long it lasts from the door opening to it shutting behind them on the way out. */
+        var visit = 0f
+        var stay = 0f
+
+        /** Indoors, out of sight. */
+        val inside: Boolean get() = visiting != null && visit in GO_IN..stay - COME_OUT
     }
 
     class Hat(var x: Float, var y: Float, var vx: Float, var vy: Float, var lying: Boolean = false)
@@ -819,6 +863,12 @@ internal class World(private var layers: VillageLayers, private var light: Light
     val birds = ArrayList<Bird>()
     private var nextFlock = 6f + random.nextFloat() * 10f
     private var nextGust = 2f + random.nextFloat() * 3f
+
+    /** The door standing open as the walker goes in or comes out, if one is. */
+    val openDoor: Spot?
+        get() = walker?.let { w ->
+            w.visiting?.takeIf { w.visit < SHUT || w.visit in w.stay - REOPEN..w.stay - SHUT_OUT }
+        }
 
     /** Snowballs in the hand or in the air. */
     val snowballs = ArrayList<Snowball>()
@@ -923,7 +973,7 @@ internal class World(private var layers: VillageLayers, private var light: Light
                 b.x += b.vx * h
                 b.y += b.vy * h
                 val w = walker
-                if (w != null && w.down <= 0f && abs(b.x - w.x) <= 1.5f && b.y in w.ground - 7f..w.ground) {
+                if (w != null && w.down <= 0f && !w.inside && abs(b.x - w.x) <= 1.5f && b.y in w.ground - 7f..w.ground) {
                     knock(w, if (b.vx > 0f) 1 else if (b.vx < 0f) -1 else -w.facing, snow)
                     burst(snow, Depth.MID, b.x, b.y, b.vx, 8)
                     return@removeAll true
@@ -965,7 +1015,7 @@ internal class World(private var layers: VillageLayers, private var light: Light
     /** Snow kicked up by the pointer hits whoever is in its way, and enough of it at once knocks them over. */
     private fun pelt(w: Walker, snow: SnowSim, dt: Float) {
         w.pelted = (w.pelted - dt * 3f).coerceAtLeast(0f)
-        if (w.down > 0f) return
+        if (w.down > 0f || w.inside) return
         for (g in snow.grains) {
             if (!g.kicked || g.depth != Depth.MID || g.age >= g.life || abs(g.vx) < 6f) continue
             if (abs(g.x - w.x) > 1.5f || g.y !in w.ground - 7f..w.ground) continue
@@ -983,6 +1033,7 @@ internal class World(private var layers: VillageLayers, private var light: Light
         w.down = DOWN_SECONDS
         w.fellTo = to
         w.pause = 0f
+        w.visiting = null
         w.pelted = 0f
         if (w.hat == null) w.hat = Hat(w.x, w.ground - 5f, to * (7f + random.nextFloat() * 6f), -16f - random.nextFloat() * 6f)
         snow.heard += SnowSim.Heard(SnowSim.Kind.Knocked, w.x, 1f)
@@ -1047,6 +1098,11 @@ internal class World(private var layers: VillageLayers, private var light: Light
             w.down -= dt
             return
         }
+        if (w.visiting != null) {
+            w.visit += dt
+            if (w.visit >= w.stay) w.visiting = null
+            return
+        }
         if (w.pause > 0f) {
             w.pause -= dt
             return
@@ -1070,9 +1126,17 @@ internal class World(private var layers: VillageLayers, private var light: Light
         if (w.x <= w.path.first || w.x >= w.path.last) {
             w.x = w.x.coerceIn(w.path.first.toFloat(), w.path.last.toFloat())
             w.facing = -w.facing
-            // At a door they stop a while before setting off back. At a burning fire on a dark night, a good while longer.
+            // At a door they go in and stay a while, longer after dark, then come out and set off back. At a burning fire
+            // on a dark night they stand and warm themselves a good while. Anywhere else they stop a moment.
             val warming = fire != null && light.dark && fire.heat > 0.5f && abs(w.x - fire.x) < 7f
-            w.pause = if (warming) 6f + random.nextFloat() * 10f else 2f + random.nextFloat() * 5f
+            val door = layers.doors.firstOrNull { abs(it.x + 0.5f - w.x) <= 1.5f }
+            if (door != null && !warming) {
+                w.visiting = door
+                w.visit = 0f
+                w.stay = if (light.dark) 14f + random.nextFloat() * 26f else 6f + random.nextFloat() * 14f
+            } else {
+                w.pause = if (warming) 6f + random.nextFloat() * 10f else 2f + random.nextFloat() * 5f
+            }
         } else if (random.nextFloat() < dt * 0.04f) {
             w.pause = 1f + random.nextFloat() * 2f
         }

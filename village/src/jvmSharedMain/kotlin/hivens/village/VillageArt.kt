@@ -37,8 +37,8 @@ internal object Depth {
  * the ground in three layers, far, middle and near, transparent above their hills, so the pointer can shift them apart,
  * and the shade the clouds throw on the ground, drifting with them. What moves is drawn over these by the scene from
  * what is kept here: the chimneys and the lit windows on the middle layer, the torches on the near one, the glints of
- * the snow, the ridges the wind blows snow off, the tops of the ground and the paths someone walks, and the campfire's
- * pit.
+ * the snow, the ridges the wind blows snow off, the tops of the ground and the paths someone walks, the doors they go
+ * in at, and the campfire's pit.
  */
 internal class VillageLayers(
     val width: Int,
@@ -67,6 +67,8 @@ internal class VillageLayers(
     val settledSnow: Int,
     /** Where the campfire burns on the middle layer: the middle of its pit and the ground's top there, if there is room for one. */
     val campfire: Spot? = null,
+    /** Each house's door on the middle layer: its left plank and the ground's top under it. The door is two planks wide and six high. */
+    val doors: List<Spot> = emptyList(),
 )
 
 /** Paints [VillageLayers]. Deterministic for a [seed]: the same light gives the same village. */
@@ -150,7 +152,7 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         return VillageLayers(
             width, height, sky, aurora, clouds, farLayer, midLayer, nearLayer, shade, chimneys, windows, torches, twinkling,
             glints, ridges, far, mid, near, walkways, homes.map { it.x - 1..it.x + HOUSE_W }, snowy(FRESH), snowy(rgb(214, 224, 244)),
-            pit,
+            pit, homes.map { Spot(it.x + 3, it.level) },
         )
     }
 
