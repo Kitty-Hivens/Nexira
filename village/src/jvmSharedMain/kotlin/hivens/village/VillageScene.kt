@@ -176,9 +176,10 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
             }
         }
         // The scene is drawn as the games of its kind draw: at its own small size, one art pixel to a pixel, then laid
-        // on the window in one scaled image. A frame costs a few hundred thousand pixels, not the window's millions.
-        val art = remember(artWidth, artHeight) { ImageBitmap(artWidth - MARGIN * 2, artHeight) }
-        val artCanvas = remember(art) { Canvas(art) }
+        // on the window scaled up. A frame costs a few hundred thousand pixels, not the window's millions. The sky and
+        // each ground layer are images of their own, so a layer leaning with the pointer moves by screen pixels, smoothly,
+        // while every art pixel stays whole and sharp.
+        val planes = remember(artWidth, artHeight) { Planes(artWidth, artHeight) }
         val artScope = remember { CanvasDrawScope() }
         Canvas(
             Modifier.fillMaxSize().pointerInput(artWidth, artHeight, scale) {
@@ -190,7 +191,7 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                     if (hypot(down.position.x - bodyX, down.position.y - bodyY) > GRAB_REACH * scale) {
                         // Not the sun or the moon: a press on the campfire throws a log on it.
                         val fire = worldNow.fire ?: return@awaitEachGesture
-                        val fireX = (fire.x - MARGIN - (lean * PARALLAX[Depth.MID]).roundToInt() + 0.5f) * scale
+                        val fireX = (fire.x - MARGIN - lean * PARALLAX[Depth.MID] + 0.5f) * scale
                         val fireY = (fire.ground - 5f) * scale
                         if (abs(down.position.x - fireX) > 6f * scale || abs(down.position.y - fireY) > 8f * scale) return@awaitEachGesture
                         down.consume()
@@ -209,13 +210,37 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
                 }
             },
         ) {
-            val leaning = if (frame.still) (frame.pointer().x - 0.5f) * 2f else lean
-            artScope.draw(this, layoutDirection, artCanvas, Size(art.width.toFloat(), art.height.toFloat())) {
-                draw(scene, world, time, 1, leaning.coerceIn(-1f, 1f), stage.overlaid)
+            val leaning = (if (frame.still) (frame.pointer().x - 0.5f) * 2f else lean).coerceIn(-1f, 1f)
+            val skySize = Size(planes.sky.width.toFloat(), planes.sky.height.toFloat())
+            artScope.draw(this, layoutDirection, planes.skyCanvas, skySize) { sky(scene, world, time) }
+            drawImage(planes.sky, dstSize = IntSize(planes.sky.width * scale, planes.sky.height * scale), filterQuality = FilterQuality.None)
+            for (depth in Depth.FAR..Depth.NEAR) {
+                val image = planes.ground[depth]
+                val shift = leaning * PARALLAX[depth]
+                artScope.draw(this, layoutDirection, planes.groundCanvas[depth], Size(image.width.toFloat(), image.height.toFloat())) {
+                    ground(depth, scene, world, time, shift)
+                }
+                // The layer's margin hangs off the window's left, less or more of it as the layer leans.
+                val left = ((-MARGIN - shift) * scale).roundToInt()
+                drawImage(image, dstOffset = IntOffset(left, 0), dstSize = IntSize(image.width * scale, image.height * scale), filterQuality = FilterQuality.None)
             }
-            drawImage(art, dstSize = IntSize(art.width * scale, art.height * scale), filterQuality = FilterQuality.None)
+            // A burst lights the whole scene in its colour for a moment.
+            world.fireworks?.let { f -> if (f.flash > 0.02f) drawRect(Color(f.flashColour), alpha = f.flash * 0.10f) }
+            // With a layer in front of the interface the nearest snow falls there, in front of it, and otherwise here.
+            if (!stage.overlaid) world.snow?.let { snow ->
+                val near = snow.flakes.filter { it.depth == Depth.NEAR }.map { Offset((it.x.toInt() - MARGIN + 1f) * scale, (it.y.toInt() + 1f) * scale) }
+                if (near.isNotEmpty()) drawPoints(near, PointMode.Points, SNOW, strokeWidth = scale * 2f, cap = StrokeCap.Square, alpha = 0.9f)
+            }
         }
     }
+}
+
+/** The art-sized images the scene is drawn into each frame: the sky as wide as the window, and each ground layer with its margins. */
+private class Planes(width: Int, height: Int) {
+    val sky = ImageBitmap(width - MARGIN * 2, height)
+    val skyCanvas = Canvas(sky)
+    val ground = List(3) { ImageBitmap(width, height) }
+    val groundCanvas = ground.map { Canvas(it) }
 }
 
 /** How far from the sun or the moon a press still takes hold of it, in art pixels. */
@@ -264,45 +289,28 @@ internal class Painted(val layers: VillageLayers, val light: Light) {
     val cloudShade: ImageBitmap = imageOf(layers.cloudShade, layers.width, layers.height)
 }
 
-private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int, lean: Float, overlaid: Boolean) {
+/** One art pixel at [x], [y] of the plane being drawn, [offset] columns along. */
+private fun DrawScope.pixel(x: Float, y: Float, colour: Color, alpha: Float = 1f, offset: Int = 0) =
+    drawRect(colour, Offset((x.toInt() + offset).toFloat(), y.toInt().toFloat()), Size(1f, 1f), alpha.coerceIn(0f, 1f))
+
+/** Many single art pixels of one colour in one call: Skia draws a batch of points far faster than a rectangle each. */
+private fun DrawScope.points(at: List<Offset>, colour: Color, alpha: Float, size: Int = 1) {
+    if (at.isNotEmpty()) drawPoints(at, PointMode.Points, colour, strokeWidth = size.toFloat(), cap = StrokeCap.Square, alpha = alpha)
+}
+
+/** The falling flakes of [depth], [offset] columns along, as points at their pixels' middles. */
+private fun SnowSim.flakesOf(depth: Int, offset: Int): List<Offset> = flakes.filter { it.depth == depth }.map { Offset(it.x.toInt() + offset + 0.5f, it.y.toInt() + 0.5f) }
+
+/**
+ * The sky plane, as wide as the window: the sky and its stars, the aurora, a shooting star, birds, the drifting clouds,
+ * the farthest snow, and fireworks going up behind the hills.
+ */
+private fun DrawScope.sky(scene: Painted, world: World, time: Float) {
     val layers = scene.layers
-    val light = scene.light
-    val snow = world.snow
-    val full = IntSize(layers.width * scale, layers.height * scale)
-    val half = scale / 2f
-    // Each ground layer's shift in whole art pixels: pixel art moves a pixel at a time, never a fraction of one.
-    val shift = IntArray(3) { -MARGIN - (lean * PARALLAX[it]).roundToInt() }
-    fun image(image: ImageBitmap, x: Int = -MARGIN, alpha: Float = 1f, blend: BlendMode = BlendMode.SrcOver) =
-        drawImage(image, dstOffset = IntOffset(x * scale, 0), dstSize = full, alpha = alpha, blendMode = blend, filterQuality = FilterQuality.None)
-    fun pixel(x: Float, y: Float, colour: Color, alpha: Float = 1f, size: Int = 1, depth: Int = -1) {
-        val dx = if (depth >= 0) shift[depth] else -MARGIN
-        drawRect(colour, Offset((x.toInt() + dx) * scale.toFloat(), y.toInt() * scale.toFloat()), Size((scale * size).toFloat(), (scale * size).toFloat()), alpha.coerceIn(0f, 1f))
-    }
-    // Many single pixels of one colour in one call: Skia draws a batch of points far faster than a rectangle each.
-    fun points(at: List<Offset>, colour: Color, alpha: Float, size: Int = 1) {
-        if (at.isNotEmpty()) drawPoints(at, PointMode.Points, colour, strokeWidth = (scale * size).toFloat(), cap = StrokeCap.Square, alpha = alpha)
-    }
-    fun flakes(depth: Int): List<Offset> = snow?.flakes?.filter { it.depth == depth }?.map {
-        Offset((it.x.toInt() - MARGIN) * scale + half * (if (depth == Depth.NEAR) 2 else 1), it.y.toInt() * scale + half * (if (depth == Depth.NEAR) 2 else 1))
-    }.orEmpty()
-    fun lying(depth: Int) {
-        val lying = snow?.pack?.get(depth) ?: return
-        val tops = if (depth == Depth.MID) layers.midTops else layers.nearTops
-        val surface = ArrayList<Offset>()
-        val beneath = ArrayList<Offset>()
-        for (x in lying.indices) {
-            val deep = lying[x]
-            if (deep < 0.15f) continue
-            // A part of a pixel shows as the pixel or not by a fixed pattern, so the surface does not shimmer.
-            val rows = deep.toInt() + (if (deep % 1f > ((x * 5) % 4) / 4f + 0.12f) 1 else 0)
-            if (rows <= 0) continue
-            val cx = (x + shift[depth]) * scale + half
-            surface += Offset(cx, (tops[x] - rows) * scale + half)
-            for (k in 1 until rows) beneath += Offset(cx, (tops[x] - rows + k) * scale + half)
-        }
-        points(beneath, Color(layers.settledSnow), 1f)
-        points(surface, Color(layers.freshSnow), 1f)
-    }
+    val full = IntSize(layers.width, layers.height)
+    fun image(image: ImageBitmap, x: Int = -MARGIN, alpha: Float = 1f) =
+        drawImage(image, dstOffset = IntOffset(x, 0), dstSize = full, alpha = alpha, filterQuality = FilterQuality.None)
+    fun pixel(x: Float, y: Float, colour: Color, alpha: Float = 1f) = pixel(x, y, colour, alpha, -MARGIN)
 
     image(scene.sky)
     layers.stars.forEachIndexed { i, star ->
@@ -333,45 +341,76 @@ private fun DrawScope.draw(scene: Painted, world: World, time: Float, scale: Int
     image(scene.clouds, x = -MARGIN + drift.toInt())
     image(scene.clouds, x = -MARGIN + drift.toInt() - layers.width)
     // Far snow falls behind the far hills.
-    points(flakes(Depth.FAR), SNOW, 0.4f)
+    world.snow?.let { points(it.flakesOf(Depth.FAR, -MARGIN), SNOW, 0.4f) }
     // Fireworks go up from behind the village, so the hills stand in front of where they rise.
     world.fireworks?.let { fireworks(it, time) }
-    // The ground and what lives on it in a layer of their own, so the clouds' shade lands on the ground alone.
-    drawIntoCanvas { canvas ->
-        canvas.saveLayer(Rect(Offset.Zero, size), Paint())
-        image(scene.ground[Depth.FAR], x = shift[Depth.FAR])
-        image(scene.ground[Depth.MID], x = shift[Depth.MID])
-        lying(Depth.MID)
-        layers.windows.forEachIndexed { i, w ->
-            val flicker = 0.10f * (0.5f + 0.5f * sin(time * 2.1f + i * 1.7f)) * (0.5f + 0.5f * sin(time * 0.7f + i))
-            for (gx in 0..2) for (gy in 0..2) if (gx != 1 && gy != 1) pixel((w.x + gx).toFloat(), (w.y + gy).toFloat(), EMBER, flicker, depth = Depth.MID)
+}
+
+/**
+ * One ground plane, [depth], in its own columns, margins and all, with what lives on it: lying snow, lit windows,
+ * smoke, the walker and the campfire on the middle one, the torches and fireflies on the near one, the glints of its
+ * snow, the grains blown about over it, and the shade of the clouds drifting over it, held still against the sky however
+ * far the plane leans ([lean], in art pixels).
+ */
+private fun DrawScope.ground(depth: Int, scene: Painted, world: World, time: Float, lean: Float) {
+    val layers = scene.layers
+    val light = scene.light
+    val snow = world.snow
+    val full = IntSize(layers.width, layers.height)
+    drawRect(Color.Black, size = size, blendMode = BlendMode.Clear)
+    drawImage(scene.ground[depth], dstSize = full, filterQuality = FilterQuality.None)
+    fun lying() {
+        val lying = snow?.pack?.get(depth) ?: return
+        val tops = if (depth == Depth.MID) layers.midTops else layers.nearTops
+        val surface = ArrayList<Offset>()
+        val beneath = ArrayList<Offset>()
+        for (x in lying.indices) {
+            val deep = lying[x]
+            if (deep < 0.15f) continue
+            // A part of a pixel shows as the pixel or not by a fixed pattern, so the surface does not shimmer.
+            val rows = deep.toInt() + (if (deep % 1f > ((x * 5) % 4) / 4f + 0.12f) 1 else 0)
+            if (rows <= 0) continue
+            surface += Offset(x + 0.5f, tops[x] - rows + 0.5f)
+            for (k in 1 until rows) beneath += Offset(x + 0.5f, tops[x] - rows + k + 0.5f)
         }
-        world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f, depth = Depth.MID) }
-        world.walker?.let { w -> walker(w, light, time) { x, y, c, a -> pixel(x, y, c, a, depth = Depth.MID) } }
-        world.fire?.let { f -> campfire(f, light, time) { x, y, c, a -> pixel(x, y, c, a, depth = Depth.MID) } }
-        points(flakes(Depth.MID), SNOW, 0.8f)
-        image(scene.ground[Depth.NEAR], x = shift[Depth.NEAR])
-        lying(Depth.NEAR)
-        layers.torches.forEachIndexed { i, t -> pixel(t.x.toFloat(), (t.y - 1).toFloat(), FLAME, 0.4f + 0.6f * (0.5f + 0.5f * sin(time * 9f + i * 2f)), depth = Depth.NEAR) }
-        val shadeStrength = (light.day * 1.4f - 0.2f).coerceIn(0f, 1f) * 0.24f
-        if (shadeStrength > 0f) {
-            image(scene.cloudShade, x = -MARGIN + drift.toInt(), alpha = shadeStrength, blend = BlendMode.SrcAtop)
-            image(scene.cloudShade, x = -MARGIN + drift.toInt() - layers.width, alpha = shadeStrength, blend = BlendMode.SrcAtop)
-        }
-        canvas.restore()
+        points(beneath, Color(layers.settledSnow), 1f)
+        points(surface, Color(layers.freshSnow), 1f)
     }
-    // A burst lights the whole scene in its colour for a moment.
-    world.fireworks?.let { f -> if (f.flash > 0.02f) drawRect(Color(f.flashColour), alpha = f.flash * 0.10f) }
+    val put: (Float, Float, Color, Float) -> Unit = { x, y, c, a -> pixel(x, y, c, a) }
+    when (depth) {
+        Depth.MID -> {
+            lying()
+            layers.windows.forEachIndexed { i, w ->
+                val flicker = 0.10f * (0.5f + 0.5f * sin(time * 2.1f + i * 1.7f)) * (0.5f + 0.5f * sin(time * 0.7f + i))
+                for (gx in 0..1) for (gy in 0..1) pixel((w.x + gx).toFloat(), (w.y + gy).toFloat(), EMBER, flicker)
+            }
+            world.smoke.forEach { puff -> pixel(puff.x, puff.y, SMOKE, (1f - puff.age / SMOKE_LIFE) * 0.55f) }
+            world.walker?.let { w -> walker(w, light, time, put) }
+            world.fire?.let { f -> campfire(f, light, time, put) }
+            snow?.let { points(it.flakesOf(Depth.MID, 0), SNOW, 0.8f) }
+        }
+        Depth.NEAR -> {
+            lying()
+            layers.torches.forEachIndexed { i, t -> pixel(t.x.toFloat(), (t.y - 1).toFloat(), FLAME, 0.4f + 0.6f * (0.5f + 0.5f * sin(time * 9f + i * 2f))) }
+            world.fireflies.forEach { fly -> pixel(fly.x, fly.y, FIREFLY, 0.25f + 0.75f * (0.5f + 0.5f * sin(time * fly.speed + fly.phase))) }
+        }
+    }
     layers.glints.forEachIndexed { i, g ->
+        if (g.depth != depth) return@forEachIndexed
         // Each glint flashes now and then, briefly, the way snow catches the light, on top of whatever has fallen since.
         val flash = max(0f, sin(time * (0.7f + i % 7 * 0.13f) + i * 2.3f)).pow(12)
         val buried = snow?.pack?.get(g.depth)?.get(g.x) ?: 0f
-        if (flash > 0.02f) pixel(g.x.toFloat(), g.y - buried, if (light.moon) GLINT_MOON else GLINT, flash, depth = g.depth)
+        if (flash > 0.02f) pixel(g.x.toFloat(), g.y - buried, if (light.moon) GLINT_MOON else GLINT, flash)
     }
-    world.fireflies.forEach { fly -> pixel(fly.x, fly.y, FIREFLY, 0.25f + 0.75f * (0.5f + 0.5f * sin(time * fly.speed + fly.phase)), depth = Depth.NEAR) }
-    snow?.grains?.forEach { grain -> if (grain.depth != Depth.OVER) pixel(grain.x, grain.y, SNOW, (1f - grain.age / grain.life) * 0.75f, depth = grain.depth) }
-    // With a layer in front of the interface the nearest snow falls there, in front of it.
-    if (!overlaid) points(flakes(Depth.NEAR), SNOW, 0.9f, size = 2)
+    snow?.grains?.forEach { grain -> if (grain.depth == depth) pixel(grain.x, grain.y, SNOW, (1f - grain.age / grain.life) * 0.75f) }
+    // The clouds' shade lands on what is drawn on the plane alone.
+    val shadeStrength = (light.day * 1.4f - 0.2f).coerceIn(0f, 1f) * 0.24f
+    if (shadeStrength > 0f) {
+        val at = ((time * CLOUD_SPEED) % layers.width).toInt() + lean.roundToInt()
+        for (x in intArrayOf(at, at - layers.width)) {
+            drawImage(scene.cloudShade, dstOffset = IntOffset(x, 0), dstSize = full, alpha = shadeStrength, blendMode = BlendMode.SrcAtop, filterQuality = FilterQuality.None)
+        }
+    }
 }
 
 /**
@@ -541,14 +580,25 @@ private fun walker(w: World.Walker, light: Light, time: Float, put: (Float, Floa
     val stride = w.pause <= 0f && sin(time * 8f) > 0f
     val coat = if (light.winter) COAT_WINTER else COAT_SUMMER
     // Legs: together at rest and on one beat, apart on the other.
-    put(x, y - 1, BOOT, 1f)
-    if (stride) put(x + w.facing, y - 1, BOOT, 1f)
-    put(x, y - 2, coat, 1f)
-    put(x, y - 3, coat, 1f)
-    put(x - w.facing, y - 3, coat, 1f)
-    put(x, y - 4, FACE, 1f)
-    put(x, y - 5, HAT, 1f)
-    put(x - w.facing, y - 5, HAT, 1f)
+    val body = buildList {
+        add(Triple(0, 1, BOOT))
+        if (stride) add(Triple(w.facing, 1, BOOT))
+        add(Triple(0, 2, coat))
+        add(Triple(0, 3, coat))
+        add(Triple(-w.facing, 3, coat))
+        add(Triple(0, 4, FACE))
+        add(Triple(0, 5, HAT))
+        add(Triple(-w.facing, 5, HAT))
+    }
+    // A soft dark line round the figure, as sprites carry, so it reads in front of a tree or a wall as on snow.
+    val taken = body.map { it.first to it.second }.toSet()
+    val rim = HashSet<Pair<Int, Int>>()
+    for ((dx, up, _) in body) for ((ox, oy) in listOf(-1 to 0, 1 to 0, 0 to 1)) {
+        val at = dx + ox to up + oy
+        if (at !in taken) rim += at
+    }
+    rim.forEach { (dx, up) -> put(x + dx, y - up, WALKER_LINE, 0.55f) }
+    body.forEach { (dx, up, c) -> put(x + dx, y - up, c, 1f) }
     if (light.dark) {
         val lx = x + w.facing
         val ly = y - 3 + (if (stride) 1 else 0)
@@ -585,6 +635,7 @@ private val COAT_SUMMER = Color(0xFF3A5E9A)
 private val FACE = Color(0xFFE8C0A0)
 private val HAT = Color(0xFF3A2A24)
 private val BOOT = Color(0xFF2A2020)
+private val WALKER_LINE = Color(0xFF14101C)
 
 /**
  * The small world over the painted village: snow in winter, chimney smoke, fireflies on summer nights, someone walking

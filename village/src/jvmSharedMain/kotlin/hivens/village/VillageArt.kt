@@ -450,7 +450,8 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
             }
             if (base - y < 2 && lobeDepth <= depth) c = mix(c, highlight, warmBelow * 0.5f)
             c = mix(c, shade, band * 0.06f)
-            set(xx, y, posterise(c, xx, y, 10))
+            // The clouds drift round the painting's width, so one across its edge goes on at the other side.
+            set(Math.floorMod(xx, width), y, posterise(c, xx, y, 10))
         }
     }
 
@@ -900,12 +901,19 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         }
         for (y in ground - h - 9 until ground - h - 3) { set(x + 3, y, beam); set(x + 4, y, beam) }
         chimneys += Spot(x + 3, ground - h - 10)
-        val wx = x + 9
-        val wy = ground - h + 2
+        door(x, ground, beam, sunRight)
+        // The window: a frame of the house's beams round two by two panes, a shutter either side, a sill under it.
+        val wx = x + 10
+        val wy = ground - 4
+        val shutter = shaded(rgb(56, 92, 70))
+        val sill = shaded(rgb(150, 112, 78))
+        for (gy in -1..2) for (gx in -1..2) set(wx + gx, wy + gy, beam)
+        for (gy in -1..2) { set(wx - 2, wy + gy, shutter); set(wx + 3, wy + gy, shutter) }
+        for (gx in -2..3) set(wx + gx, wy + 3, sill)
         if (light.dark) {
-            for (gy in -3..5) for (gx in -3..5) {
-                val d = max(abs(gx - 1f), abs(gy - 1f))
-                if (d > 2f) blend(wx + gx, wy + gy, rgb(255, 160, 72), 0.18f / (d - 1f))
+            for (gy in -4..5) for (gx in -4..5) {
+                val d = max(abs(gx - 0.5f), abs(gy - 0.5f))
+                if (d > 2.5f) blend(wx + gx, wy + gy, rgb(255, 160, 72), 0.18f / (d - 1.5f))
             }
             windows += Spot(wx, wy)
             // The window's light falls on the yard in front: a warm pool on the snow, brightest under the window.
@@ -913,10 +921,15 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
                 val fade = (1f - abs(dx - 1) / 9f) * (1f - (k - 1) / 3.5f)
                 if (fade > 0f && bayer(wx + dx, ground + k) < fade + 0.25f) blend(wx + dx, ground + k, rgb(255, 176, 96), 0.34f * fade)
             }
+            // Lit from inside: warm panes, the lower ones a shade deeper where the room is.
+            for (gy in 0..1) for (gx in 0..1) set(wx + gx, wy + gy, if (gy == 0) rgb(255, 214, 128) else rgb(246, 170, 84))
+        } else {
+            // Glass by day holds the sky: pale above, darker below, and a glint in the corner the light comes from.
+            val sky = tone(rgb(150, 110, 150), rgb(150, 190, 226), rgb(40, 50, 90))
+            val deep = tone(rgb(70, 50, 90), rgb(84, 116, 160), rgb(20, 26, 54))
+            for (gy in 0..1) for (gx in 0..1) set(wx + gx, wy + gy, if (gy == 0) sky else deep)
+            set(if (sunRight) wx + 1 else wx, wy, mix(sky, rgb(255, 255, 255), 0.7f))
         }
-        val pane = if (light.dark) rgb(255, 204, 112) else rgb(120, 150, 180)
-        for (gy in 0..2) for (gx in 0..2) set(wx + gx, wy + gy, if (gx == 1 || gy == 1) beam else pane)
-        for (gy in 0..3) { set(x + 3, ground - 4 + gy, rgb(14, 10, 20)); set(x + 4, ground - 4 + gy, rgb(14, 10, 20)) }
         if (!winter) return
         // Snow on the roof: a fresh layer along each slope, packed under it, a crust line between.
         for (step in 0..7) {
@@ -932,7 +945,12 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
         for (dx in -1..w) set(x + dx, ground - h - 2, if (dx == -1 || dx == w) snowy(PACKED) else snow)
         set(x - 2, ground - h - 1, snowy(PACKED)); set(x + w + 1, ground - h - 1, snowy(PACKED))
         val icicles = Random(x)
-        for (dx in 0 until w) if (icicles.nextFloat() < 0.45f) for (dy in 0 until icicles.nextInt(1, 4)) set(x + dx, ground - h + dy, tone(rgb(190, 214, 250), rgb(210, 230, 255), rgb(110, 130, 180)))
+        // Icicles along the eave, short enough to leave the window clear, and none over the door.
+        for (dx in 0 until w) {
+            val long = icicles.nextInt(1, 3)
+            if (icicles.nextFloat() >= 0.45f || dx in 2..5) continue
+            for (dy in 0 until long) set(x + dx, ground - h + dy, tone(rgb(190, 214, 250), rgb(210, 230, 255), rgb(110, 130, 180)))
+        }
         // Drifts against the walls, deeper on the side the wind comes from.
         for (dx in 0..3) for (dy in 0 until 3 - dx) set(x - 1 - dx, ground - 1 - dy, if (dy == 0) snowy(PACKED) else snow)
         for (dx in 0..1) set(x + w + dx, ground - 1, snow)
@@ -944,6 +962,30 @@ internal class VillageArt(private val width: Int, private val height: Int, priva
                 set(x + w - step, ground - h - 1 - step, bulbs[(step + 2) % 4])
             }
         }
+    }
+
+    /**
+     * A plank door in a frame of the house's [beam]s with a lintel over it, the plank turned to the light a shade paler,
+     * an iron handle, and a stone step before it.
+     */
+    private fun door(x: Int, ground: Int, beam: Int, sunRight: Boolean) {
+        // Darker and redder than the log walls, so the door reads as a door set in them.
+        val plank = tone(rgb(46, 24, 30), rgb(92, 44, 30), rgb(22, 12, 18))
+        val plankLit = mix(plank, rim, 0.22f)
+        val seam = tone(rgb(30, 18, 26), rgb(66, 38, 26), rgb(14, 8, 14))
+        for (dx in 2..5) set(x + dx, ground - 6, beam)
+        for (y in ground - 5..ground) { set(x + 2, y, beam); set(x + 5, y, beam) }
+        for (y in ground - 5..ground) {
+            set(x + 3, y, if (sunRight) plank else plankLit)
+            set(x + 4, y, if (sunRight) plankLit else plank)
+        }
+        // A batten across the planks, and the handle.
+        set(x + 3, ground - 4, seam); set(x + 4, ground - 4, seam)
+        set(x + 4, ground - 2, shaded(rgb(40, 38, 44)))
+        val stone = shaded(rgb(140, 136, 142))
+        for (dx in 2..5) set(x + dx, ground + 1, if (dx == 2 || dx == 5) mix(stone, rgb(0, 0, 0), 0.25f) else stone)
+        // At night a thread of light under the door.
+        if (light.dark) { set(x + 3, ground, rgb(255, 190, 100)); set(x + 4, ground, rgb(255, 170, 84)) }
     }
 
     private fun torches(tops: IntArray) {

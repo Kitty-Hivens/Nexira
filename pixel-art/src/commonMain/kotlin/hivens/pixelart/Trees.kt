@@ -100,8 +100,14 @@ class Spruce(
                 val half = narrow + (wide - narrow) * t.pow(0.85f)
                 for (side in intArrayOf(-1, 1)) {
                     var edge = half.roundToInt()
-                    if (t > 0.3f) edge += (artHash(r, side, seed) * 3f).toInt().coerceAtMost(2) - 1
-                    if (t > 0.68f && artHash(r, side + 5, seed) > 0.5f) edge += 1 + (artHash(r, side + 9, seed) * 2f).toInt().coerceAtMost(1)
+                    // A big tree's edge is ragged row by row. On a small one a pixel either way is too much of its
+                    // width and the tree reads lumpy and lopsided, so it keeps a clean cone flaring at the hem.
+                    if (height >= RAGGED) {
+                        if (t > 0.3f) edge += (artHash(r, side, seed) * 3f).toInt().coerceAtMost(2) - 1
+                        if (t > 0.68f && artHash(r, side + 5, seed) > 0.5f) edge += 1 + (artHash(r, side + 9, seed) * 2f).toInt().coerceAtMost(1)
+                    } else if (t > 0.8f) {
+                        edge += 1
+                    }
                     for (d in (if (side == 1) 1 else 0)..edge) {
                         val c = cx + d * side
                         if (!grid.inside(c, r)) continue
@@ -275,6 +281,8 @@ class Spruce(
     }
 
     private companion object {
+        /** From this height up a spruce's tiers are ragged. */
+        const val RAGGED = 18
         const val WHITE = (0xFF shl 24) or 0xFFFFFF
         val NEIGHBOURS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
     }
