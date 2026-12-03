@@ -1,0 +1,68 @@
+package hivens.catalogue.kit
+
+import hivens.accounts.api.AccountsApi
+import hivens.browse.page.api.BrowsePageApi
+import hivens.catalogue.api.CatalogueApi
+import hivens.catalogue.pack.page.api.CataloguePackPageApi
+import hivens.content.kit.ContentKitModule
+import hivens.i18n.api.I18nApi
+import hivens.look.icon.api.IconApi
+import hivens.look.manager.api.LookApi
+import hivens.look.motion.api.MotionApi
+import hivens.look.surface.api.SurfaceApi
+import hivens.pack.page.api.PackPageApi
+import hivens.pack.ui.kit.PackUiKitModule
+import hivens.packs.api.PacksApi
+import hivens.pages.api.PagesApi
+import hivens.project.page.api.ProjectPageApi
+import hivens.widget.api.CompiledModule
+import hivens.widget.api.ModuleContribution
+import hivens.widget.api.ModuleStrings
+import hivens.widget.api.WidgetRegistry
+import hivens.widget.model.ApiVersion
+
+/**
+ * The parts the catalogue's pages share, as the application carries them: compiled in, and brought in by a document
+ * that names [ID] or by a page that requires it. It brings no screen and no key: the header of a project's or a pack's
+ * page and the facts in it, the table of builds and the changelog, the way an install asks where and says how it went,
+ * the search a project's tag opens and the follower that keeps a catalogue link inside the launcher, and the blocks the
+ * right rail describes a project with, which are its widgets. It carries the words they say.
+ */
+object CatalogueKitModule : CompiledModule {
+    const val ID: String = "nexira.catalogue.kit"
+
+    override val id: String = ID
+    override val name: String = "catalogue.kit.name"
+    override val strings: ModuleStrings = ModuleStrings.resources(CatalogueKitModule::class.java, ID)
+
+    // Offered by its id, so a page that draws with it requires it and brings it in.
+    override val version: ApiVersion = ApiVersion(1, 0)
+
+    // A pack's picture is the pack kit's, and a loader's mark and an age the content kit's.
+    override val requires: Map<String, ApiVersion> = mapOf(
+        PackUiKitModule.ID to PackUiKitModule.version,
+        ContentKitModule.ID to ContentKitModule.version,
+    )
+
+    // Each read where it is brought in: the catalogue it describes and installs from, the packs it installs into, the
+    // pages a link, a tag and an install open, the sign-ins a pack asks for, the words by the language module and the
+    // look the kit reads.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        CatalogueApi.ID to CatalogueApi.VERSION,
+        PacksApi.ID to PacksApi.VERSION,
+        PagesApi.ID to PagesApi.VERSION,
+        PackPageApi.ID to PackPageApi.VERSION,
+        BrowsePageApi.ID to BrowsePageApi.VERSION,
+        CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
+        ProjectPageApi.ID to ProjectPageApi.VERSION,
+        AccountsApi.ID to AccountsApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+        LookApi.ID to LookApi.VERSION,
+        MotionApi.ID to MotionApi.VERSION,
+        SurfaceApi.ID to SurfaceApi.VERSION,
+        IconApi.ID to IconApi.VERSION,
+    )
+
+    override val contributions: List<ModuleContribution> = emptyList()
+    override val widgets: WidgetRegistry get() = catalogueKitWidgets
+}

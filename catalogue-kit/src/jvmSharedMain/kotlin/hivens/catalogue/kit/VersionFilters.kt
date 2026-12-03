@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.catalogue.api.GameVersionGroup
 import hivens.catalogue.api.GameVersionTag
@@ -95,6 +95,6 @@ fun facetsOf(versions: List<ProjectBuild>, tags: List<GameVersionTag>): VersionF
  * table that marked every row orange because it did not know the game version
  * would be worse than one that marked none.
  */
-internal fun runsOn(v: ProjectBuild, mcVersion: String, loaders: List<String>): Boolean =
+fun runsOn(v: ProjectBuild, mcVersion: String, loaders: List<String>): Boolean =
     (mcVersion.isBlank() || v.gameVersions.contains(mcVersion)) &&
         (loaders.isEmpty() || v.loaders.any { it in loaders })

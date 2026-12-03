@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.nx.NxDivider
@@ -53,7 +53,7 @@ import hivens.catalogue.api.ProjectPageView
 import hivens.catalogue.api.gameVersionChips
 import hivens.core.update.VersionChannel
 import hivens.i18n.api.Strings
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.press.clickable
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -94,7 +94,7 @@ import hivens.ui.theme.Status
  * belong to the changelog tab next to it.
  */
 @Composable
-internal fun VersionsPane(
+fun VersionsPane(
     view: ProjectPageView,
     /** Opens one build's own page. The row keeps its files expander. */
     onOpenVersion: (ProjectBuild) -> Unit,
@@ -105,7 +105,7 @@ internal fun VersionsPane(
     onReload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val loadVersions = rememberScopedAction(CatalogueKeys.LoadVersions)
     val retryVersions = rememberScopedAction(CatalogueKeys.RetryVersions)
     // Keyed on the project too. The page resolves it asynchronously, and a tab
@@ -222,7 +222,7 @@ internal fun VersionsPane(
  */
 @Composable
 private fun InstallBuildButton(view: ProjectPageView, b: ProjectBuild) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val install = rememberScopedCommand(CatalogueKeys.InstallProject)
     val fits = remember(b, view.packMcVersion, view.packLoaders) {
         runsOn(b, view.packMcVersion, view.packLoaders)
@@ -246,14 +246,14 @@ private fun InstallBuildButton(view: ProjectPageView, b: ProjectBuild) {
  * that counts no downloads but names its mods gets that count in the same place.
  */
 @Composable
-internal fun BuildsTable(
+fun BuildsTable(
     builds: List<ProjectBuild>,
     gameVersionTags: List<GameVersionTag>,
     onOpenBuild: ((ProjectBuild) -> Unit)?,
     rowAction: (@Composable (ProjectBuild) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     var filters by remember(builds) { mutableStateOf(VersionFilters()) }
     val facets = remember(builds, gameVersionTags) { facetsOf(builds, gameVersionTags) }
     val shown = remember(builds, filters) { builds.filter { filters.matches(it) } }
@@ -357,7 +357,7 @@ private fun VersionFilterBar(
     totalCount: Int,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -529,7 +529,7 @@ private const val MAX_PLATFORM_CHIPS = 3
 
 @Composable
 private fun HeaderRow(columns: ScrollState, nameWidth: Dp, count: CountColumn?) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     Row(
         Modifier.fillMaxWidth().horizontalScroll(columns).padding(horizontal = ROW_PADDING, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -574,7 +574,7 @@ private fun VersionTableRow(
     onOpen: (() -> Unit)?,
     action: (@Composable (ProjectBuild) -> Unit)?,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val channel = remember(b) { VersionChannel.of(b.versionType, b.versionNumber) }
     Row(
         Modifier.fillMaxWidth()

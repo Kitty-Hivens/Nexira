@@ -84,13 +84,6 @@ class WidgetRegistryConsistencyTest {
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-            // The project page's metadata blocks, which live in the right rail's
-            // project-view family rather than in the page.
-            "mod.compatibility",
-            "mod.links",
-            "mod.tags",
-            "mod.creators",
-            "mod.details",
             "browse.search",
             "browse.results",
             "browse.scope",

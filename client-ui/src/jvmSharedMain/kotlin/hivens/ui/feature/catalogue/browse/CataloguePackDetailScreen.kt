@@ -41,14 +41,7 @@ import hivens.ui.components.FullscreenVideo
 import hivens.content.kit.ImageGallery
 import hivens.content.kit.galleryMedia
 import hivens.pack.ui.kit.isPlayableVideoUrl
-import hivens.ui.feature.catalogue.project.BuildsTable
-import hivens.ui.feature.catalogue.project.ChangelogList
-import hivens.ui.feature.catalogue.project.HeaderStat
-import hivens.ui.feature.catalogue.project.ProjectHeader
-import hivens.ui.feature.catalogue.project.compactCount
 import hivens.pack.ui.kit.rememberLinkFollower
-import hivens.ui.feature.catalogue.rememberPageVisit
-import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.CenteredProgress
@@ -79,6 +72,16 @@ import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SlotId
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.SourceKey
+import hivens.catalogue.kit.ProjectHeader
+import hivens.catalogue.kit.HeaderStat
+import hivens.catalogue.kit.compactCount
+import hivens.catalogue.kit.ChangelogList
+import hivens.catalogue.kit.BuildsTable
+import hivens.catalogue.kit.ProjectTag
+import hivens.catalogue.kit.tagSearch
+import hivens.catalogue.kit.rememberPageVisit
+import hivens.catalogue.kit.categoryLabel
+import hivens.catalogue.kit.kitWords
 
 /**
  * A pack's page in the catalogue, whichever source lists it.
@@ -355,7 +358,7 @@ private fun PackHeader(
                     ) {
                         details.tags.forEach { tag ->
                             NxMetaChip(
-                                s.modrinthCategory(tag),
+                                kitWords().categoryLabel(tag),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(details.projectType, null, ProjectTag.Category(tag)),
                             )

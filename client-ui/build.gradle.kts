@@ -209,6 +209,8 @@ kotlin {
                 implementation(project(":rich-text"))
                 // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
                 implementation(project(":content-kit"))
+                // The parts the catalogue's pages share, and the blocks the right rail describes a project with.
+                implementation(project(":catalogue-kit"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

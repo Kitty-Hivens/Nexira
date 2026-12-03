@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
@@ -30,8 +30,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import hivens.content.kit.LoaderGlyph
 import hivens.content.kit.hasLoaderGlyph
-import hivens.ui.i18n.modrinthCategory
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -49,19 +48,8 @@ import hivens.catalogue.api.ProjectSource
 import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.content.kit.relativeAge
 import hivens.pack.ui.kit.rememberLinkFollower
-import hivens.ui.feature.catalogue.project.disclosureIsWarning
-import hivens.ui.feature.catalogue.project.disclosuresInReadingOrder
-import hivens.ui.feature.catalogue.project.disclosureLine
-import hivens.ui.feature.catalogue.project.Environment
-import hivens.ui.feature.catalogue.browse.ProjectTag
-import hivens.ui.feature.catalogue.browse.tagSearch
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.feature.catalogue.project.environmentLabel
-import hivens.ui.feature.catalogue.project.environments
-import hivens.ui.feature.catalogue.project.licenseLabel
-import hivens.ui.feature.catalogue.project.linkLabel
-import hivens.ui.feature.catalogue.project.loaderDot
 import hivens.pack.ui.kit.loaderLabel
 import hivens.pack.ui.kit.decorativeColor
 import hivens.pack.ui.kit.humanSize
@@ -97,7 +85,7 @@ import hivens.ui.theme.Status
  * page is still asking, the place holds an ellipsis instead.
  */
 @Composable
-private fun unknown(p: OpenProject) = if (p.pending) PENDING else nexiraStrings().text("modRailUnknownValue")
+private fun unknown(p: OpenProject) = if (p.pending) PENDING else strings(CatalogueKitModule.ID).text("modRailUnknownValue")
 
 /** What a fact reads while the page has not heard back. */
 private const val PENDING = "…"
@@ -121,7 +109,7 @@ private const val PENDING = "…"
 @Composable
 fun ProjectCompatibilityWidget(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
 
     RailBlock(s.text("modRailCompatibility")) {
         RailGroup {
@@ -248,7 +236,7 @@ private fun environmentIcon(environment: Environment): IconKey = when (environme
 @Composable
 fun ProjectTagsWidget(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     if (p.categories.isEmpty()) return
 
     RailBlock(s.text("modRailTags")) {
@@ -258,7 +246,7 @@ fun ProjectTagsWidget(instance: WidgetInstance) {
         ) {
             p.categories.forEach { name ->
                 val tag = ProjectTag.Category(name)
-                NxMetaChip(s.modrinthCategory(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
+                NxMetaChip(s.categoryLabel(name), tone = NxMetaChipTone.Surface, onClick = tagSearch(p.projectType, p.packId, tag))
                 TagPuppet("mod.tag.$name", p, tag)
             }
         }
@@ -284,7 +272,7 @@ fun ProjectTagsWidget(instance: WidgetInstance) {
 @Composable
 fun ProjectLinksWidget(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val follow = rememberLinkFollower(p.packId)
     if (p.links.isEmpty()) return
 
@@ -364,7 +352,7 @@ private fun linkIcon(kind: ProjectLinkKind): IconKey = when (kind) {
 @Composable
 fun ProjectCreatorsWidget(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     if (p.creators.isEmpty()) return
 
     RailBlock(s.text("modRailCreators")) {
@@ -454,7 +442,7 @@ private fun CreatorAvatar(creator: ProjectCreator) {
 @Composable
 fun ProjectDetailsWidget(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
 
     RailBlock(s.text("modRailDetails")) {
         // Declarations come FIRST and in plain text. Only the one that can

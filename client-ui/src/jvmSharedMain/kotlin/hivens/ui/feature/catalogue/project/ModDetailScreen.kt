@@ -39,13 +39,6 @@ import hivens.catalogue.api.ProjectPageView
 import hivens.catalogue.api.ProjectSource
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.ProjectVisit
-import hivens.ui.feature.catalogue.browse.InstallChooser
-import hivens.ui.feature.catalogue.browse.ProjectTag
-import hivens.ui.feature.catalogue.browse.tagSearch
-import hivens.ui.feature.catalogue.browse.label
-import hivens.ui.feature.catalogue.browse.reason
-import hivens.ui.feature.catalogue.rememberPageVisit
-import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton
@@ -73,6 +66,19 @@ import hivens.widget.model.WidgetInstance
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
+import hivens.catalogue.kit.ProjectHeader
+import hivens.catalogue.kit.HeaderStat
+import hivens.catalogue.kit.compactCount
+import hivens.catalogue.kit.ChangelogPane
+import hivens.catalogue.kit.VersionsPane
+import hivens.catalogue.kit.ProjectTag
+import hivens.catalogue.kit.tagSearch
+import hivens.catalogue.kit.InstallChooser
+import hivens.catalogue.kit.InstallNotes
+import hivens.catalogue.kit.rememberProjectVisit
+import hivens.catalogue.kit.rememberProjectPage
+import hivens.catalogue.kit.categoryLabel
+import hivens.catalogue.kit.kitWords
 
 /**
  * The project page: a header, the tabs, and the body.
@@ -157,29 +163,6 @@ fun ModDetailScreen(
             }
         }
     }
-}
-
-/**
- * This showing of the project page for [target], shown to the catalogue module as the
- * screen comes up, so the rail describes it, and hidden as it goes.
- */
-@Composable
-internal fun rememberProjectVisit(target: ProjectTarget): String {
-    val show = rememberScopedCommand(CatalogueKeys.ShowProject)
-    val hide = rememberScopedCommand(CatalogueKeys.HideProject)
-    return rememberPageVisit(target, show?.let { cmd -> { v: String -> cmd(ProjectVisit(target, v)) } }, hide)
-}
-
-/**
- * The project page of [visit] as the catalogue module reads it. Where no catalogue
- * module answers, a page that has nothing to read and names the project by what it
- * was opened on.
- */
-@Composable
-internal fun rememberProjectPage(target: ProjectTarget, visit: String): ProjectPageView {
-    val source = rememberScopedSource(CatalogueKeys.ProjectPage)
-    return source.valueOrNull()?.takeIf { it.visit == visit }
-        ?: remember(target, visit) { ProjectPageView(target = target, visit = visit, loading = false) }
 }
 
 /**
@@ -308,7 +291,7 @@ internal fun Header(state: ProjectPageView) {
                     ) {
                         project.categories.forEach { name ->
                             NxMetaChip(
-                                s.modrinthCategory(name),
+                                kitWords().categoryLabel(name),
                                 tone = NxMetaChipTone.Surface,
                                 onClick = tagSearch(project.projectType, state.packId, ProjectTag.Category(name)),
                             )
@@ -384,70 +367,8 @@ internal fun Header(state: ProjectPageView) {
     )
 }
 
-/**
- * What the last install from this page came to, under the button that was pressed:
- * the project page's header and a single build's page both draw it.
- */
-@Composable
-internal fun InstallNotes(state: ProjectPageView) {
-    val s = nexiraStrings()
-    // Why nothing happened, under the button that was pressed, naming the
-    // two things that decided it. Without this the click did nothing and
-    // said nothing, which reads as the launcher having ignored it.
-    if (state.installNoBuild) {
-        // Names the axes that are actually KNOWN. Filling a blank one with
-        // the unknown placeholder produced "no build for Unknown / Unknown",
-        // which is a sentence about our own ignorance rather than about
-        // the pack.
-        val target = listOf(state.packMcVersion, state.packLoader.takeIf { it.isNotBlank() }?.let(::loaderLabel).orEmpty())
-            .filter { it.isNotBlank() }
-            .joinToString(" / ")
-        NxText(
-            if (target.isBlank()) s.text("modPageNoBuildAny") else s.text("modPageNoBuildFor", target),
-            style = NxType.labelSmall,
-            color = NxColor.status(Status.Warning),
-        )
-    }
-    // Said under the button, where the click was. A mod that landed without
-    // something it requires is installed and will not run, and this is the
-    // only place on the page that would ever mention it.
-    if (state.installMissing.isNotEmpty()) {
-        NxText(
-            s.text("modPageInstallMissing", state.installMissing.size),
-            style = NxType.labelSmall,
-            color = NxColor.status(Status.Warning),
-        )
-    }
-    // Each one by name and why, because the count alone sends the reader
-    // looking for what it means. A long list stops at a few; the rest is a
-    // count, since a column of twenty reasons under a button is not read.
-    state.installLeftOut.take(MAX_LEFT_OUT_LINES).forEach { left ->
-        NxText(
-            s.text("installSkipLine", left.title, left.reason.reason(s)),
-            style = NxType.labelSmall,
-            color = NxInk.quiet,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = LEFT_OUT_MEASURE),
-        )
-    }
-    // Why nothing ran, said where the click was. A refused install and a
-    // broken one are different things to do something about.
-    state.installRefusal?.let { refusal ->
-        NxText(
-            InstallProblem.Refused(refusal).label(s),
-            style = NxType.labelSmall,
-            color = NxColor.status(Status.Warning),
-        )
-    }
-}
-
 /** The mirror by its own name, which is a brand and the same in every language. */
 private const val MIRROR_NAME = "Hivens"
-
-/** How many left-out projects are named under the button before the rest is only counted. */
-private const val MAX_LEFT_OUT_LINES = 3
-private val LEFT_OUT_MEASURE = 320.dp
 
 /**
  * The page's primary action, and nothing where there is none.

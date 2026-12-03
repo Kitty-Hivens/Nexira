@@ -23,7 +23,7 @@ class LoaderChoicesTest {
     )
 
     private fun loaders(type: String) =
-        choicesFor(FilterGroup.Loader, type, tags, NexiraStrings.shipped("en")).map { it.filter.value }
+        choicesFor(FilterGroup.Loader, type, tags, NexiraStrings.shipped("en"), NexiraStrings.shipped("en")).map { it.filter.value }
 
     @Test
     fun `a resource pack is offered no loader, which would undo a chosen resolution`() {

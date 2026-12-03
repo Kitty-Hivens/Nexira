@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.browse
+package hivens.catalogue.kit
 
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.BrowseState
@@ -10,6 +10,7 @@ import hivens.catalogue.api.FilterField
 import hivens.catalogue.api.FilterPick
 import hivens.catalogue.api.ProjectKind
 import hivens.catalogue.api.ProjectTarget
+import hivens.catalogue.api.ProjectTypes
 import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.SourceView
 import hivens.catalogue.api.TagSearch
@@ -17,7 +18,6 @@ import hivens.library.page.api.LibraryPage
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
-import hivens.ui.feature.catalogue.project.Environment
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +49,7 @@ class CatalogueSearchTest {
      * named as the target stays named without being read off a disk the test has not got.
      */
     private fun browse() = BrowseState(
-        sources = MutableStateFlow(listOf(SourceView("Shelf", "test.shelf", "name"), SourceView("Searched", "test.searched", "name", packType = MODPACK))),
+        sources = MutableStateFlow(listOf(SourceView("Shelf", "test.shelf", "name"), SourceView("Searched", "test.searched", "name", packType = ProjectTypes.MODPACK))),
         packOf = { null },
         instancesDir = Path.of("/nonexistent"),
         scope = CoroutineScope(Job().apply { cancel() }),
@@ -124,7 +124,7 @@ class CatalogueSearchTest {
     fun `a modpack tag lists the packs of the source that searches them as modpacks`() {
         val c = browse()
         c.setOrigin("Shelf")
-        c.searchFor(TagSearch(MODPACK, setOf(SearchFilter(FilterField.Category, "adventure")), packId = null))
+        c.searchFor(TagSearch(ProjectTypes.MODPACK, setOf(SearchFilter(FilterField.Category, "adventure")), packId = null))
         assertNull(c.view.value.kind)
         assertEquals("Searched", c.view.value.origin)
     }

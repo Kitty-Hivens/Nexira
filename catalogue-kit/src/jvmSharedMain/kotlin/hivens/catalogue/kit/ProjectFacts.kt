@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import androidx.compose.ui.graphics.Color
 import hivens.catalogue.api.Disclosure

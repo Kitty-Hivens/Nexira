@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.browse
+package hivens.catalogue.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -18,7 +18,6 @@ import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.TagSearch
 import hivens.pages.api.HistoryEntry
 import hivens.pages.api.Show
-import hivens.ui.feature.catalogue.project.Environment
 import hivens.widget.api.LocalScope
 import hivens.widget.api.rememberScopedCommand
 import kotlin.time.Duration
@@ -136,12 +135,15 @@ fun tagSearch(type: String?, packId: String?, tag: ProjectTag): (() -> Unit)? {
     return { search.open(type, tag, packId) }
 }
 
+/** The catalogue's header for the categories that are resolutions, which Browse searches by a field of their own. */
+const val RESOLUTIONS_HEADER: String = "resolutions"
+
 /** The project types Browse searches, with the kind it lists each under. Null is packs. */
 internal val BROWSE_TYPES: Map<String, ProjectKind?> = mapOf(
     ProjectTypes.MOD to ProjectKind.Mod,
     ProjectTypes.RESOURCE_PACK to ProjectKind.ResourcePack,
     ProjectTypes.SHADER to ProjectKind.ShaderPack,
-    MODPACK to null,
+    ProjectTypes.MODPACK to null,
 )
 
 /**
@@ -159,7 +161,7 @@ internal fun filtersFor(tag: ProjectTag, type: String, tags: CatalogueTags?): Se
     return when (tag) {
         is ProjectTag.Category -> {
             val header = tags?.categories?.firstOrNull { it.name == tag.name && it.projectType == type }?.header
-            val field = if (header == FilterGroup.Resolutions.header) FilterField.Resolution else FilterField.Category
+            val field = if (header == RESOLUTIONS_HEADER) FilterField.Resolution else FilterField.Category
             setOf(SearchFilter(field, tag.name))
         }
         is ProjectTag.Loader -> if (type == ProjectTypes.RESOURCE_PACK) null else setOf(SearchFilter(FilterField.Loader, tag.name))
@@ -168,6 +170,6 @@ internal fun filtersFor(tag: ProjectTag, type: String, tags: CatalogueTags?): Se
             Environment.Client -> setOf(SearchFilter(FilterField.Environment, ENV_CLIENT))
             Environment.Server -> setOf(SearchFilter(FilterField.Environment, ENV_SERVER))
             Environment.Both -> setOf(SearchFilter(FilterField.Environment, ENV_CLIENT), SearchFilter(FilterField.Environment, ENV_SERVER))
-        }.takeIf { type == ProjectTypes.MOD || type == MODPACK }
+        }.takeIf { type == ProjectTypes.MOD || type == ProjectTypes.MODPACK }
     }
 }

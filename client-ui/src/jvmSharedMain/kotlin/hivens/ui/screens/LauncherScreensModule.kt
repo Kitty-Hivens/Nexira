@@ -37,6 +37,7 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.flowSource
 import hivens.widget.model.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
+import hivens.catalogue.kit.CatalogueKitModule
 
 /**
  * The launcher's own screens, contributed to the pages module the way a module brings one: each drawn by the widget
@@ -75,11 +76,12 @@ object LauncherScreensModule : CompiledModule {
         ProjectBuildPageApi.ID to packageOf(ProjectBuildPageApi::class.java),
     )
 
-    // Its screens draw packs and content with the kits the pages share, which come in with them.
+    // Its screens draw packs, content and the catalogue with the kits the pages share, which come in with them.
     override val requires: Map<String, ApiVersion> = mapOf(
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,
+        CatalogueKitModule.ID to CatalogueKitModule.version,
     )
 
     // The catalogue's pages read the catalogue, where one is brought in.

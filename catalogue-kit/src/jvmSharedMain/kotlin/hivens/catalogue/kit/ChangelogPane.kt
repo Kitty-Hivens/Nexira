@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -36,7 +36,7 @@ import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.api.ProjectBuild
 import hivens.catalogue.api.ProjectPageView
 import hivens.core.update.VersionChannel
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.widget.api.rememberScopedAction
 import hivens.pack.ui.kit.ChannelChip
 import hivens.ui.nx.ReleaseNotes
@@ -59,13 +59,13 @@ import hivens.ui.theme.Status
  * that is one motion or it is not worth doing.
  */
 @Composable
-internal fun ChangelogPane(
+fun ChangelogPane(
     state: ProjectPageView,
     /** Asks the page to load the project again, the way [VersionsPane] does. */
     onReload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val loadVersions = rememberScopedAction(CatalogueKeys.LoadVersions)
     val retryVersions = rememberScopedAction(CatalogueKeys.RetryVersions)
     // Same key as the versions tab, for the same reason: the project arrives after
@@ -133,8 +133,8 @@ internal fun ChangelogPane(
  * Shared by the project page and the pack page.
  */
 @Composable
-internal fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modifier) {
-    val s = nexiraStrings()
+fun ChangelogList(builds: List<ProjectBuild>, modifier: Modifier = Modifier) {
+    val s = strings(CatalogueKitModule.ID)
     val entries = remember(builds) { changelogEntries(builds) }
     if (entries.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

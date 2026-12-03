@@ -96,6 +96,8 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
+import hivens.catalogue.kit.PackMark
+import hivens.catalogue.kit.kitWords
 
 /**
  * Browse's widgets: the pack being installed into, the search box, the chosen
@@ -334,7 +336,7 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
     val lockedFields = locked.mapTo(HashSet()) { it.field }
     val chosen = type?.let { browse.chosenFor(it).filterNot { f -> f.field in lockedFields } }.orEmpty()
     val versions = rememberScopedSource(CatalogueKeys.Tags).valueOrNull()?.gameVersions.orEmpty()
-    val chips = chosenChips(chosen, versions, s)
+    val chips = chosenChips(chosen, versions, s, kitWords())
     PuppetClick("browse.chips.clear") { type?.let { clear?.invoke(FilterClear(it)) } }
     AnimatedVisibility(visible = chosen.isNotEmpty() || locked.isNotEmpty(), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
         FlowRow(

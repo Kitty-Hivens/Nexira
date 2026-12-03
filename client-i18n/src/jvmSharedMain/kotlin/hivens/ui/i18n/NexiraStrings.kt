@@ -68,21 +68,3 @@ fun ShippedLanguageProvider(tag: String, content: @Composable () -> Unit) {
 @Composable
 @ReadOnlyComposable
 fun nexiraStrings(): Strings = strings(NexiraStrings.NAMESPACE)
-
-/**
- * The label of a Modrinth category id: the language's word for one of the modpack categories,
- * else a casing of the id itself. Loader ids keep their brand casing, everything else is split on
- * `-` and `_` and title-cased ("kitchen-sink" -> "Kitchen Sink").
- */
-fun Strings.modrinthCategory(id: String): String =
-    "modrinthCategory.$id".let { key -> if (has(key)) text(key) else humanizedCategory(id) }
-
-private fun humanizedCategory(raw: String): String = when (raw) {
-    "fabric"   -> "Fabric"
-    "forge"    -> "Forge"
-    "quilt"    -> "Quilt"
-    "neoforge" -> "NeoForge"
-    else -> raw.split('-', '_', ' ')
-        .filter { it.isNotBlank() }
-        .joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
-}

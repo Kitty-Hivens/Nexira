@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue
+package hivens.catalogue.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
@@ -15,7 +15,7 @@ import java.util.UUID
  * brought in, which shows nothing and hides nothing.
  */
 @Composable
-internal fun rememberPageVisit(key: Any, show: ((String) -> Unit)?, hide: ((String) -> Unit)?): String =
+fun rememberPageVisit(key: Any, show: ((String) -> Unit)?, hide: ((String) -> Unit)?): String =
     remember(key, show != null) { PageVisit(UUID.randomUUID().toString(), show, hide) }.id
 
 private class PageVisit(val id: String, show: ((String) -> Unit)?, private val hide: ((String) -> Unit)?) : RememberObserver {

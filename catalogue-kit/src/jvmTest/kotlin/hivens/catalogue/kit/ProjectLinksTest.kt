@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.pack.page.api.CataloguePackPage

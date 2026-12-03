@@ -62,8 +62,6 @@ import hivens.ui.nx.NxMetaChip
 import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxTooltip
 import hivens.ui.nx.RetryStateBlock
-import hivens.ui.feature.catalogue.browse.ProjectTag
-import hivens.ui.feature.catalogue.browse.tagSearch
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.pack.ui.kit.humanSize
@@ -74,6 +72,15 @@ import hivens.widget.api.valueOrNull
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
+import hivens.catalogue.kit.loaderDot
+import hivens.catalogue.kit.compactCount
+import hivens.catalogue.kit.runsOn
+import hivens.catalogue.kit.projectUrl
+import hivens.catalogue.kit.ProjectTag
+import hivens.catalogue.kit.tagSearch
+import hivens.catalogue.kit.InstallNotes
+import hivens.catalogue.kit.rememberProjectVisit
+import hivens.catalogue.kit.rememberProjectPage
 
 /**
  * One build of a project, on its own page.

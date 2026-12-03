@@ -69,7 +69,6 @@ import hivens.i18n.api.Strings
 import hivens.content.kit.LoaderGlyph
 import hivens.content.kit.hasLoaderGlyph
 import hivens.content.kit.relativeAge
-import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
@@ -83,7 +82,6 @@ import hivens.ui.nx.Picture
 import hivens.content.kit.warm
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.feature.catalogue.project.compactCount
 import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
@@ -94,38 +92,13 @@ import hivens.ui.theme.Status
 import hivens.pack.ui.kit.decorativeColor
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
-
-/** What a pack runs, as a reader would write it: "NeoForge 1.21.1". */
-internal fun runtimeLabel(mcVersion: String, loader: String): String =
-    listOf(loader.takeIf { it.isNotBlank() }?.let(::loaderLabel), mcVersion.takeIf { it.isNotBlank() })
-        .filterNotNull()
-        .joinToString(" ")
-
-internal fun InstallProblem.label(s: Strings): String = when (this) {
-    InstallProblem.NoBuild -> s.text("installTargetNoBuild")
-    is InstallProblem.Refused -> when (reason) {
-        InstallRefusal.GameRunning -> s.text("installRefusedGameRunning")
-        InstallRefusal.Busy -> s.text("installRefusedBusy")
-    }
-    InstallProblem.NotLanded -> s.text("contentInstallFailed")
-    is InstallProblem.LeftOut -> reason.reason(s)
-    InstallProblem.SourceCannotInstall -> s.text("installSourceCannotInstall")
-}
-
-/** Why an install left a project out, in the reader's words. */
-internal fun SkipReason.reason(s: Strings): String = when (this) {
-    SkipReason.NoBuild -> s.text("installTargetNoBuild")
-    SkipReason.LookupFailed -> s.text("installSkipLookupFailed")
-    SkipReason.NotPlaceable -> s.text("installSkipNotPlaceable")
-    SkipReason.NotAllowed -> s.text("installTargetNotTaken")
-    SkipReason.NameTaken -> s.text("installSkipNameTaken")
-    SkipReason.Failed -> s.text("contentInstallFailed")
-    SkipReason.NotAttempted -> s.text("installSkipNotAttempted")
-    SkipReason.TooDeep -> s.text("installSkipTooDeep")
-    SkipReason.PackOwned -> s.text("installSkipPackOwned")
-    SkipReason.SwitchedOff -> s.text("installSkipSwitchedOff")
-    SkipReason.Present, SkipReason.AlreadyInstalled -> ""
-}
+import hivens.catalogue.kit.compactCount
+import hivens.catalogue.kit.InstallDialog
+import hivens.catalogue.kit.CardPhase
+import hivens.catalogue.kit.CardInstall
+import hivens.catalogue.kit.label
+import hivens.catalogue.kit.categoryLabel
+import hivens.catalogue.kit.kitWords
 
 /**
  * The catalogue's results for one project type, as the window's search found them.
@@ -226,7 +199,7 @@ internal fun ProjectResults(
                             hit      = hit,
                             iconSize = icon,
                             stacked  = stacked,
-                            note     = problem?.label(s) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
+                            note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
                             onOpen   = open,
                             modifier = Modifier.animateItem(
                                 fadeInSpec    = Motion.fade,
@@ -266,86 +239,6 @@ private fun modpackOf(hit: ProjectHit, origin: String) = CatalogueCard(
     bannerUrl = hit.featuredGallery ?: hit.gallery.firstOrNull(),
     tags = hit.categories,
 )
-
-/** Where a card's install stands. */
-internal enum class CardPhase { Offered, Working, Installed, Failed }
-
-/**
- * A card's install, in the catalogue's outlined accent: offered, under way with a
- * spinner, done and disabled, or failed with the action offered again.
- *
- * One control changing what it says rather than four controls swapped in and out,
- * so the eye stays on the place it clicked. A failure keeps the action and the
- * card says why under its summary: silence after a click reading as success is the
- * failure this replaced.
- */
-@Composable
-internal fun CardInstall(phase: CardPhase, onInstall: () -> Unit) {
-    val s = nexiraStrings()
-    // Resolved here: a role is read in composition, and the transition is built outside it.
-    val tap = Motion.tap
-    AnimatedContent(
-        targetState    = phase,
-        transitionSpec = {
-            (fadeIn(tap.of()) + scaleIn(tap.of(), initialScale = 0.9f)) togetherWith
-                fadeOut(tap.of()) using SizeTransform(clip = false) { _, _ -> tap.of() }
-        },
-        contentAlignment = Alignment.CenterEnd,
-        label          = "cardInstall",
-    ) { p ->
-        when (p) {
-            CardPhase.Offered -> OutlinedAction(s.text("browseDetailInstallButton"), NxColor.lead(), NxColor.lead(), onClick = onInstall) {
-                Symbol(NxIcon.Download, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
-            }
-            CardPhase.Working -> OutlinedAction(s.text("modPageInstalling"), NxInk.line, NxInk.quiet, onClick = null) {
-                NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp, modifier = Modifier.size(ACTION_ICON - 2.dp))
-            }
-            CardPhase.Installed -> OutlinedAction(s.text("installInstalled"), NxInk.line, NxInk.quiet, onClick = null) {
-                Symbol(NxIcon.Check, contentDescription = null, tint = NxColor.lead(), size = ACTION_ICON)
-            }
-            CardPhase.Failed -> OutlinedAction(s.text("contentInstallRetry"), NxColor.status(Status.Error), NxColor.status(Status.Error), onClick = onInstall) {
-                Symbol(NxIcon.Refresh, contentDescription = null, tint = NxColor.status(Status.Error), size = ACTION_ICON)
-            }
-        }
-    }
-}
-
-/**
- * The outlined pill a card's action is drawn as: [edge] for the outline, [ink] for
- * the label. With no [onClick] it is a statement rather than a control, so the
- * outline dims and nothing answers the pointer.
- */
-@Composable
-private fun OutlinedAction(
-    label: String,
-    edge: Color,
-    ink: Color,
-    onClick: (() -> Unit)?,
-    leading: @Composable () -> Unit,
-) {
-    val shape = NxShapes.control
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val fill by animateColorAsState(
-        targetValue   = if (hovered && onClick != null) NxColor.wash(edge, 0.14f) else Color.Transparent,
-        animationSpec = Motion.tap.of(),
-        label         = "actionFill",
-    )
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(fill)
-            .border(1.dp, edge.copy(alpha = if (onClick != null) 0.85f else 0.5f), shape)
-            .hoverable(interaction, enabled = onClick != null)
-            .then(if (onClick != null) Modifier.layerTrigger().clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment     = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        leading()
-        NxText(label, style = NxType.labelLarge, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
 
 /**
  * One search result, laid out the way the catalogue lays its own: the mark on the
@@ -500,7 +393,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
         tags.take(max).forEach { tag ->
             val loader = hasLoaderGlyph(tag)
             NxMetaChip(
-                if (loader) loaderLabel(tag) else s.modrinthCategory(tag),
+                if (loader) loaderLabel(tag) else kitWords().categoryLabel(tag),
                 tone    = NxMetaChipTone.Surface,
                 leading = if (loader) {
                     { LoaderGlyph(tag, tint = NxInk.quiet, size = 12.dp) }
@@ -542,7 +435,6 @@ private val WIDE_CARD = 850.dp
 private val STACKED_CARD = 560.dp
 private val TITLE = 20.sp
 private val STAT_ICON = 20.dp
-private val ACTION_ICON = 16.dp
 
 /** Tags named before counting: one fewer when the action takes part of the width. */
 private const val TAGS = 5

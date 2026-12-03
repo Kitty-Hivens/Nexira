@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
@@ -46,7 +46,7 @@ import hivens.ui.theme.familyForText
  * for what a button just did.
  */
 @Composable
-internal fun ProjectHeader(
+fun ProjectHeader(
     title: String,
     description: String?,
     iconUrl: String?,
@@ -158,7 +158,7 @@ private fun TitleBlock(title: String, description: String?, titleLines: Int, des
 
 /** One count in the header's fact row: the number in the strong ink, what it counts in the quiet one. */
 @Composable
-internal fun HeaderStat(icon: IconKey, value: String, label: String) {
+fun HeaderStat(icon: IconKey, value: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Symbol(icon, contentDescription = null, tint = NxInk.quiet, size = 15.dp)
         NxText(value, style = NxType.labelLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)

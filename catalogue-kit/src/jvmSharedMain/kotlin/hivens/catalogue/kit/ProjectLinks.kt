@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

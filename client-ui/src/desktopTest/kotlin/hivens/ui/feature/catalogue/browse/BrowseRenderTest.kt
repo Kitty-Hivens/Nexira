@@ -81,6 +81,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
+import hivens.catalogue.kit.CardPhase
+import hivens.catalogue.kit.CardInstall
 
 /**
  * Browse drawn off-screen: a project card in each state its install can be in, and

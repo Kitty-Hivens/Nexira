@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.browse
+package hivens.catalogue.kit
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -57,7 +57,7 @@ import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
 import hivens.pages.api.PagesKeys
 import hivens.pack.ui.kit.loaderLabel
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.InitialsAvatar
@@ -105,8 +105,8 @@ import hivens.widget.api.valueOrNull
  * started to finish.
  */
 @Composable
-internal fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
-    val s = nexiraStrings()
+fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
+    val s = strings(CatalogueKitModule.ID)
     val model = rememberInstallDialogModel(subject)
     var tab by remember { mutableStateOf(InstallTab.Existing) }
     val tabs = if (model.newPackLoaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
@@ -197,7 +197,7 @@ private val BODY_HEIGHT = 400.dp
 
 @Composable
 private fun SubjectBlock(subject: InstallSubject) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     Row(
         Modifier.padding(horizontal = 24.dp).padding(top = 12.dp).fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
@@ -319,7 +319,7 @@ private fun compareVersions(a: String, b: String): Int {
 
 @Composable
 private fun ExistingPacks(model: InstallDialogModel) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     var query by remember { mutableStateOf("") }
     var hideUnfit by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(top = 14.dp)) {
@@ -380,7 +380,7 @@ private fun CandidateRow(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val verdict = candidate.verdict
     val fits = verdict == CandidateVerdict.Fits
     val present = verdict == CandidateVerdict.Present || state is CandidateState.Done
@@ -454,7 +454,7 @@ private fun unfitReason(verdict: CandidateVerdict, s: Strings): String? = when (
 
 @Composable
 private fun Note(text: String, retry: (() -> Unit)? = null) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -469,7 +469,7 @@ private fun Note(text: String, retry: (() -> Unit)? = null) {
 
 @Composable
 private fun NewPack(model: InstallDialogModel) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val loaders = model.newPackLoaders
     var loader by remember(loaders) { mutableStateOf(loaders.firstOrNull { it != null } ?: loaders.firstOrNull()) }
     var showAll by remember { mutableStateOf(false) }
@@ -550,7 +550,7 @@ private fun NewPack(model: InstallDialogModel) {
 
 @Composable
 private fun CreatingNote(state: NewPackState) {
-    val s = nexiraStrings()
+    val s = strings(CatalogueKitModule.ID)
     val creating = state as? NewPackState.Creating
     Column(
         Modifier.fillMaxSize(),
@@ -579,7 +579,7 @@ private fun Label(text: String) {
  * read through the packs module, and a pack it does not list draws its initials.
  */
 @Composable
-internal fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
+fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
     val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
     val hue = decorativePair(packId).first
@@ -600,8 +600,8 @@ internal fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = 
  * carries, and the same dialog behind it.
  */
 @Composable
-internal fun InstallChooser(subject: InstallSubject) {
-    val s = nexiraStrings()
+fun InstallChooser(subject: InstallSubject) {
+    val s = strings(CatalogueKitModule.ID)
     var open by remember { mutableStateOf(false) }
     NxButton(label = s.text("modPageInstallChoose"), onClick = { open = true }, icon = NxIcon.Download)
     PuppetClick("modPage.installChoose") { open = true }

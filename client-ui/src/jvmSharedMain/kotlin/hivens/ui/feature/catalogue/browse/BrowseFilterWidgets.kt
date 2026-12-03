@@ -76,6 +76,7 @@ import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
+import hivens.catalogue.kit.kitWords
 
 /**
  * The filter rail: one block per filter, after the catalogue's own sidebar.
@@ -213,7 +214,8 @@ private fun FilterBlock(group: FilterGroup, instance: WidgetInstance) {
     val s = nexiraStrings()
     val type = browse.type ?: return
     var allVersions by rememberSaveable(instance.instanceId) { mutableStateOf(false) }
-    val choices = remember(group, type, tags, s, allVersions) { choicesFor(group, type, tags, s, allVersions) }
+    val categories = kitWords()
+    val choices = remember(group, type, tags, s, categories, allVersions) { choicesFor(group, type, tags, s, categories, allVersions) }
     if (choices.isEmpty()) return
 
     val locked = browse.locked.filter { it.field == group.field }
@@ -290,7 +292,7 @@ private fun SummaryChip(filter: SearchFilter, locked: Boolean) {
             locked -> Symbol(NxIcon.Lock, contentDescription = null, tint = NxInk.quiet, size = 12.dp)
             filter.excluded -> Symbol(NxIcon.Block, contentDescription = null, tint = NxColor.status(Status.Error), size = 12.dp)
         }
-        NxText(filterLabel(filter, s), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
+        NxText(filterLabel(filter, s, kitWords()), style = NxType.labelSmall, color = NxInk.quiet, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -50,7 +50,6 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
-import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +61,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import hivens.ui.theme.NxColor
 import hivens.ui.surface.SurfaceKind
+import hivens.ui.widgets.themepicker.launcherAndControls
 
 /**
  * The project-view rail, drawn off-screen from the real fixtures through the real
@@ -152,7 +152,7 @@ class ProjectRailRenderTest {
     @Composable
     private fun RailInWindow() {
         CompositionLocalProvider(
-            LocalWidgetRegistry provides GeneratedWidgetRegistry,
+            LocalWidgetRegistry provides launcherAndControls,
             LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         ) {
             // The rail as the shell sits it: 300 wide, its own plane, rounded only

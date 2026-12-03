@@ -1,6 +1,7 @@
 package hivens.ui.feature.catalogue.browse
 
 import hivens.catalogue.api.CatalogueTags
+import hivens.catalogue.kit.RESOLUTIONS_HEADER
 import hivens.catalogue.api.Disclosure
 import hivens.catalogue.api.ENV_CLIENT
 import hivens.catalogue.api.ENV_SERVER
@@ -10,10 +11,10 @@ import hivens.catalogue.api.ProjectTypes
 import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.groupGameVersions
 import hivens.i18n.api.Strings
-import hivens.ui.i18n.modrinthCategory
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.pack.ui.kit.loaderLabel
+import hivens.catalogue.kit.categoryLabel
 
 internal const val MODPACK = ProjectTypes.MODPACK
 
@@ -36,7 +37,7 @@ internal enum class FilterGroup(
     Loader(FilterField.Loader),
     Categories(FilterField.Category, header = "categories"),
     Features(FilterField.Category, header = "features"),
-    Resolutions(FilterField.Resolution, header = "resolutions"),
+    Resolutions(FilterField.Resolution, header = RESOLUTIONS_HEADER),
     Performance(FilterField.Category, header = "performance impact"),
     Environment(FilterField.Environment, excludes = false),
     License(FilterField.OpenSource),
@@ -59,7 +60,7 @@ internal fun FilterGroup.title(s: Strings): String = when (this) {
 internal sealed interface ChoiceMark {
     data class Glyph(val icon: IconKey) : ChoiceMark
 
-    /** A loader's own logo, see [hivens.ui.components.LoaderGlyph]. */
+    /** A loader's own logo, see [hivens.content.kit.LoaderGlyph]. */
     data class Loader(val name: String) : ChoiceMark
 
     /** The catalogue's own SVG, drawn in the row's ink. */
@@ -81,13 +82,15 @@ internal class FilterChoice(
 /**
  * The choices [group] offers for [type], from the catalogue's lists. Empty where the
  * group does not apply to the type or the lists are not read yet, which is what
- * keeps a block off the rail.
+ * keeps a block off the rail. A category is named in [categories], the catalogue
+ * kit's words.
  */
 internal fun choicesFor(
     group: FilterGroup,
     type: String,
     tags: CatalogueTags?,
     s: Strings,
+    categories: Strings,
     allVersions: Boolean = false,
 ): List<FilterChoice> = when (group) {
     FilterGroup.GameVersion -> tags?.gameVersions.orEmpty()
@@ -113,7 +116,7 @@ internal fun choicesFor(
             .map { tag ->
                 FilterChoice(
                     SearchFilter(group.field, tag.name),
-                    s.modrinthCategory(tag.name),
+                    categories.categoryLabel(tag.name),
                     tag.icon.takeIf { it.isNotBlank() }?.let { ChoiceMark.Svg(it) },
                 )
             }
@@ -193,11 +196,11 @@ private fun disclosureLabel(kind: String, s: Strings): String = when (kind) {
     else -> s.text("browseFilterArchived")
 }
 
-/** The name a chosen filter is shown by in a chip, when the group's choices are not at hand. */
-internal fun filterLabel(filter: SearchFilter, s: Strings): String = when (filter.field) {
+/** The name a chosen filter is shown by in a chip, when the group's choices are not at hand. A category is named in [categories]. */
+internal fun filterLabel(filter: SearchFilter, s: Strings, categories: Strings): String = when (filter.field) {
     FilterField.GameVersion -> filter.value
     FilterField.Loader -> loaderLabel(filter.value)
-    FilterField.Category, FilterField.Resolution -> s.modrinthCategory(filter.value)
+    FilterField.Category, FilterField.Resolution -> categories.categoryLabel(filter.value)
     FilterField.Environment -> if (filter.value == ENV_CLIENT) s.text("browseFilterClient") else s.text("browseFilterServer")
     FilterField.OpenSource -> s.text("browseFilterOpenSource")
     FilterField.Disclosure -> disclosureLabel(filter.value, s)
@@ -217,12 +220,12 @@ internal class ChosenChip(val label: String, val filters: List<SearchFilter>, va
  * snapshot beside releases, keeps a chip of its own, so every choice stays
  * removable. Without the catalogue's list nothing is folded.
  */
-internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVersionTag>, s: Strings): List<ChosenChip> {
+internal fun chosenChips(chosen: Collection<SearchFilter>, versions: List<GameVersionTag>, s: Strings, categories: Strings): List<ChosenChip> {
     val sorted = chosen.sortedWith(compareBy({ it.field.ordinal }, { it.value }))
     val (picked, rest) = sorted.partition { it.field == FilterField.GameVersion && !it.excluded }
     val groups = groupGameVersions(picked.map { it.value }, versions)
     val folded = groups.map { g -> ChosenChip(g.label, g.versions.map { SearchFilter(FilterField.GameVersion, it) }) }
     val covered = groups.flatMapTo(HashSet()) { it.versions }
     val loose = picked.filter { it.value !in covered }.map { ChosenChip(it.value, listOf(it)) }
-    return folded + loose + rest.map { ChosenChip(filterLabel(it, s), listOf(it), it.excluded) }
+    return folded + loose + rest.map { ChosenChip(filterLabel(it, s, categories), listOf(it), it.excluded) }
 }

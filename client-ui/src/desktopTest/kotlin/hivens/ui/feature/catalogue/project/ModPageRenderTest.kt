@@ -65,7 +65,6 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
 import hivens.widget.api.ProvideScoped
-import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -78,6 +77,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import hivens.ui.theme.NxColor
 import hivens.ui.surface.SurfaceKind
+import hivens.catalogue.kit.ChangelogPane
+import hivens.catalogue.kit.VersionsPane
+import hivens.ui.widgets.themepicker.launcherAndControls
 
 /**
  * The whole screen: the shell's left rail, the page, and the project-view right
@@ -198,7 +200,7 @@ class ModPageRenderTest {
         val window = remember { windowLevel(registry) }
 
         CompositionLocalProvider(
-            LocalWidgetRegistry provides GeneratedWidgetRegistry,
+            LocalWidgetRegistry provides launcherAndControls,
             LocalWidgetDataRegistry provides registry,
             LocalWidgetCommandRegistry provides remember { WidgetCommandRegistry() },
             LocalWidgetSurfaceRenderer provides WidgetSurfaces,

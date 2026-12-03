@@ -1,9 +1,7 @@
-package hivens.ui.feature.catalogue.project
+package hivens.catalogue.kit
 
-import hivens.core.api.dto.modrinth.ModrinthFile
-import hivens.core.api.dto.modrinth.ModrinthHashes
-import hivens.core.api.dto.modrinth.ModrinthVersion
-import hivens.ui.feature.catalogue.toBuild
+import hivens.catalogue.api.BuildFile
+import hivens.catalogue.api.ProjectBuild
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -18,15 +16,16 @@ import kotlin.test.assertTrue
  */
 class VersionCompatibilityTest {
 
-    private fun build(gameVersions: List<String>, loaders: List<String>) = ModrinthVersion(
+    private fun build(gameVersions: List<String>, loaders: List<String>) = ProjectBuild(
         id = "v",
-        projectId = "p",
+        name = "",
+        versionNumber = "",
+        versionType = "release",
         gameVersions = gameVersions,
         loaders = loaders,
-        files = listOf(
-            ModrinthFile(hashes = ModrinthHashes(sha1 = "0"), url = "u", filename = "f.jar", size = 1),
-        ),
-    ).toBuild()
+        datePublished = "",
+        files = listOf(BuildFile("f.jar", 1, primary = true)),
+    )
 
     @Test
     fun `a build matching both axes runs`() {
