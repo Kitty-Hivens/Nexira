@@ -33,30 +33,30 @@ class HostBoundaryTest {
         "import hivens.themes.ThemesModule",
         "import hivens.i18n.I18nModule",
         "import hivens.look.manager.LookManagerModule",
-        "import hivens.look.colour.api.ColourModule",
+        "import hivens.look.colour.ColourModule",
         "import hivens.look.packs.LookPacksModule",
         "import hivens.look.colour.nx.controls.ColourNxControls",
-        "import hivens.look.motion.api.MotionModule",
+        "import hivens.look.motion.MotionModule",
         "import hivens.look.motion.nx.MotionNxModule",
         "import hivens.look.motion.nx.controls.MotionNxControls",
-        "import hivens.look.shape.api.ShapeModule",
+        "import hivens.look.shape.ShapeModule",
         "import hivens.look.shape.nx.ShapeNxModule",
-        "import hivens.look.stroke.api.StrokeModule",
+        "import hivens.look.stroke.StrokeModule",
         "import hivens.look.stroke.nx.StrokeNxModule",
-        "import hivens.look.surface.api.SurfaceModule",
+        "import hivens.look.surface.SurfaceModule",
         "import hivens.look.surface.nx.SurfaceNxModule",
-        "import hivens.look.timing.api.TimingModule",
+        "import hivens.look.timing.TimingModule",
         "import hivens.look.timing.nx.TimingNxModule",
-        "import hivens.look.feedback.api.FeedbackModule",
+        "import hivens.look.feedback.FeedbackModule",
         "import hivens.look.feedback.nx.FeedbackNxModule",
-        "import hivens.look.type.api.TypeModule",
+        "import hivens.look.type.TypeModule",
         "import hivens.look.type.nx.TypeNxModule",
-        "import hivens.look.icon.api.IconModule",
+        "import hivens.look.icon.IconModule",
         "import hivens.look.icon.google.rounded.IconGoogleRoundedModule",
-        "import hivens.look.cursor.api.CursorModule",
+        "import hivens.look.cursor.CursorModule",
         "import hivens.look.cursor.system.CursorSystemModule",
         "import hivens.look.cursor.nx.CursorNxModule",
-        "import hivens.look.sound.api.SoundModule",
+        "import hivens.look.sound.SoundModule",
         "import hivens.look.sound.pixel.SoundPixelModule",
     )
 
@@ -206,7 +206,7 @@ class HostBoundaryTest {
         assertEquals(1, findings(listing, "import hivens.themes.ThemeManager").size, "the listing names the CompiledModule only")
         assertEquals(emptyList(), findings(listing, "import hivens.look.manager.LookManagerModule"))
         assertEquals(1, findings(listing, "import hivens.look.manager.LookManager").size, "the listing names the manager's CompiledModule only")
-        assertEquals(emptyList(), findings(listing, "import hivens.look.colour.api.ColourModule"))
+        assertEquals(emptyList(), findings(listing, "import hivens.look.colour.ColourModule"))
         assertEquals(1, findings(listing, "import hivens.look.colour.api.Colour").size, "the listing names the colour axis's CompiledModule only, not the axis")
         assertEquals(emptyList(), findings(listing, "import hivens.look.colour.nx.controls.ColourNxControls"))
         assertEquals(1, findings(listing, "import hivens.look.colour.nx.controls.ThemePickerGridWidget").size, "the listing names the controls' CompiledModule only")

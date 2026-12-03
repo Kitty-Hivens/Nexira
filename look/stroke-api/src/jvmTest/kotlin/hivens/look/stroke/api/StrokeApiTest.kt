@@ -49,15 +49,11 @@ class StrokeApiTest {
     }
 
     @Test
-    fun `the compiled module brings the stroke axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Stroke), StrokeModule.contributions)
+    fun `the stroke axis is answered in its own type with the base answers where none answers`() {
         assertEquals("stroke", Stroke.id)
         assertEquals(StrokeApi.VERSION, Stroke.contract)
         assertEquals(StrokeAnswers::class, Stroke.type)
         assertSame(StrokeAnswers.BASE, Stroke.base)
-        assertEquals(mapOf(StrokeApi.ID to StrokeApi.VERSION), StrokeModule.provides)
-        assertEquals(mapOf(StrokeApi.ID to setOf("hivens.look.stroke.api")), StrokeModule.apiPackages)
-        assertTrue(StrokeModule.strings.tables.values.all { Stroke.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

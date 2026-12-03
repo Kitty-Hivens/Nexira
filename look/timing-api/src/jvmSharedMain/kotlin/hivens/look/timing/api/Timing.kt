@@ -13,7 +13,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [TimingApi.VERSION] as its contract.
  */
 object Timing : LookAxis<TimingAnswers>(TimingApi.AXIS, TimingApi.VERSION, TimingAnswers::class, TimingAnswers.BASE) {
-    override val label: String = TimingModule.NAME
+    override val label: String = "timing.name"
 
     /** See [TimingAnswers.tooltipDelay]. */
     @Composable

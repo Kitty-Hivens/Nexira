@@ -11,7 +11,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [ColourApi.VERSION] as its contract.
  */
 object Colour : LookAxis<ColourAnswers>(ColourApi.AXIS, ColourApi.VERSION, ColourAnswers::class, ColourAnswers.BASE) {
-    override val label: String = ColourModule.NAME
+    override val label: String = "colour.name"
 }
 
 /**

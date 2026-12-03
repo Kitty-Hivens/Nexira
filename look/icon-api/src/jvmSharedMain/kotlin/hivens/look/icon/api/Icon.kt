@@ -23,7 +23,7 @@ import hivens.look.manager.api.LookAxis
  * as its axis and [IconApi.VERSION] as its contract.
  */
 object Icon : LookAxis<IconAnswers>(IconApi.AXIS, IconApi.VERSION, IconAnswers::class, IconAnswers.BASE) {
-    override val label: String = IconModule.NAME
+    override val label: String = "icon.name"
 
     /** What draws [key] in this look, null where nothing does, see [IconAnswers.drawing]. */
     @Composable

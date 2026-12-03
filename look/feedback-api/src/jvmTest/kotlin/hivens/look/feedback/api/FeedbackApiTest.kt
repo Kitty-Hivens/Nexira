@@ -37,15 +37,11 @@ class FeedbackApiTest {
     }
 
     @Test
-    fun `the compiled module brings the feedback axis, answered in its own type with the base answers where none is chosen`() {
-        assertEquals(listOf<Any>(Feedback), FeedbackModule.contributions)
+    fun `the feedback axis is answered in its own type with the base answers where none is chosen`() {
         assertEquals("feedback", Feedback.id)
         assertEquals(FeedbackApi.VERSION, Feedback.contract)
         assertEquals(FeedbackAnswers::class, Feedback.type)
         assertSame(FeedbackAnswers.BASE, Feedback.base)
-        assertEquals(mapOf(FeedbackApi.ID to FeedbackApi.VERSION), FeedbackModule.provides)
-        assertEquals(mapOf(FeedbackApi.ID to setOf("hivens.look.feedback.api")), FeedbackModule.apiPackages)
-        assertTrue(FeedbackModule.strings.tables.values.all { Feedback.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

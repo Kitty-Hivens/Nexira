@@ -37,15 +37,11 @@ class MotionApiTest {
     }
 
     @Test
-    fun `the compiled module brings the motion axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Motion), MotionModule.contributions)
+    fun `the motion axis is answered in its own type with the base answers where none answers`() {
         assertEquals("motion", Motion.id)
         assertEquals(MotionApi.VERSION, Motion.contract)
         assertEquals(MotionAnswers::class, Motion.type)
         assertSame(MotionAnswers.BASE, Motion.base)
-        assertEquals(mapOf(MotionApi.ID to MotionApi.VERSION), MotionModule.provides)
-        assertEquals(mapOf(MotionApi.ID to setOf("hivens.look.motion.api")), MotionModule.apiPackages)
-        assertTrue(MotionModule.strings.tables.values.all { Motion.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

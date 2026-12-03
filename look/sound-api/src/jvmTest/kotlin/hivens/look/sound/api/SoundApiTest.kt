@@ -30,15 +30,11 @@ class SoundApiTest {
     }
 
     @Test
-    fun `the compiled module brings the sound axis, answered in its own type with the base answers when none is chosen`() {
-        assertEquals(listOf<Any>(Sound), SoundModule.contributions)
+    fun `the sound axis is answered in its own type with the base answers when none is chosen`() {
         assertEquals("sound", Sound.id)
         assertEquals(SoundApi.VERSION, Sound.contract)
         assertEquals(SoundAnswers::class, Sound.type)
         assertSame(SoundAnswers.BASE, Sound.base)
-        assertEquals(mapOf(SoundApi.ID to SoundApi.VERSION), SoundModule.provides)
-        assertEquals(mapOf(SoundApi.ID to setOf("hivens.look.sound.api")), SoundModule.apiPackages)
-        assertTrue(SoundModule.strings.tables.values.all { Sound.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

@@ -14,7 +14,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [StrokeApi.VERSION] as its contract.
  */
 object Stroke : LookAxis<StrokeAnswers>(StrokeApi.AXIS, StrokeApi.VERSION, StrokeAnswers::class, StrokeAnswers.BASE) {
-    override val label: String = StrokeModule.NAME
+    override val label: String = "stroke.name"
 
     /** See [StrokeAnswers.edge]. */
     val edge: StrokeRole

@@ -22,15 +22,11 @@ class TimingApiTest {
     }
 
     @Test
-    fun `the compiled module brings the timing axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Timing), TimingModule.contributions)
+    fun `the timing axis is answered in its own type with the base answers where none answers`() {
         assertEquals("timing", Timing.id)
         assertEquals(TimingApi.VERSION, Timing.contract)
         assertEquals(TimingAnswers::class, Timing.type)
         assertSame(TimingAnswers.BASE, Timing.base)
-        assertEquals(mapOf(TimingApi.ID to TimingApi.VERSION), TimingModule.provides)
-        assertEquals(mapOf(TimingApi.ID to setOf("hivens.look.timing.api")), TimingModule.apiPackages)
-        assertTrue(TimingModule.strings.tables.values.all { Timing.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

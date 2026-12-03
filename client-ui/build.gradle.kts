@@ -287,15 +287,25 @@ kotlin {
                 // take whether a document names them or not. The shell compiles against none of
                 // them beyond listing their CompiledModule.
                 implementation(project(":look:colour-api"))
+                implementation(project(":look:colour"))
                 implementation(project(":look:motion-api"))
+                implementation(project(":look:motion"))
                 implementation(project(":look:shape-api"))
+                implementation(project(":look:shape"))
                 implementation(project(":look:stroke-api"))
+                implementation(project(":look:stroke"))
                 implementation(project(":look:surface-api"))
+                implementation(project(":look:surface"))
                 implementation(project(":look:timing-api"))
+                implementation(project(":look:timing"))
                 implementation(project(":look:feedback-api"))
+                implementation(project(":look:feedback"))
                 implementation(project(":look:type-api"))
+                implementation(project(":look:type"))
                 implementation(project(":look:icon-api"))
+                implementation(project(":look:icon"))
                 implementation(project(":look:cursor-api"))
+                implementation(project(":look:cursor"))
                 implementation(project(":look:packs"))
                 // The nx motion, shape, stroke, surface, timing, feedback and type providers, compiled in like the
                 // colour one.
@@ -312,6 +322,7 @@ kotlin {
                 implementation(project(":look:cursor-nx"))
                 // The sound axis, and its pixel provider for a look that names it. The default pack names none.
                 implementation(project(":look:sound-api"))
+                implementation(project(":look:sound"))
                 implementation(project(":look:sound-pixel"))
                 // The nx providers' controls, compiled in like the providers: the shell names
                 // nothing of them beyond their CompiledModule, and draws their widgets by kind.

@@ -13,7 +13,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [SurfaceApi.VERSION] as its contract.
  */
 object Surface : LookAxis<SurfaceAnswers>(SurfaceApi.AXIS, SurfaceApi.VERSION, SurfaceAnswers::class, SurfaceAnswers.BASE) {
-    override val label: String = SurfaceModule.NAME
+    override val label: String = "surface.name"
 
     /** See [SurfaceAnswers.plane]. */
     @Composable

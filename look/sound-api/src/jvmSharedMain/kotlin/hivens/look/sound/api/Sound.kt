@@ -16,7 +16,7 @@ import kotlin.random.Random
  * and [SoundApi.VERSION] as its contract.
  */
 object Sound : LookAxis<SoundAnswers>(SoundApi.AXIS, SoundApi.VERSION, SoundAnswers::class, SoundAnswers.BASE) {
-    override val label: String = SoundModule.NAME
+    override val label: String = "sound.name"
 
     /** See [SoundAnswers.cue]. */
     @Composable

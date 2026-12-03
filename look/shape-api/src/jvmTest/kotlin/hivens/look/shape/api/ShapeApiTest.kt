@@ -33,15 +33,11 @@ class ShapeApiTest {
     }
 
     @Test
-    fun `the compiled module brings the shape axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Shape), ShapeModule.contributions)
+    fun `the shape axis is answered in its own type with the base answers where none answers`() {
         assertEquals("shape", Shape.id)
         assertEquals(ShapeApi.VERSION, Shape.contract)
         assertEquals(ShapeAnswers::class, Shape.type)
         assertSame(ShapeAnswers.BASE, Shape.base)
-        assertEquals(mapOf(ShapeApi.ID to ShapeApi.VERSION), ShapeModule.provides)
-        assertEquals(mapOf(ShapeApi.ID to setOf("hivens.look.shape.api")), ShapeModule.apiPackages)
-        assertTrue(ShapeModule.strings.tables.values.all { Shape.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

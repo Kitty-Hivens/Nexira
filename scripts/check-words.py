@@ -12,6 +12,10 @@
 # English table lacks: such a word shows on screen as its key, the way a cut that left the key
 # behind in the host's table shows it. The build's translation check says the same as a warning.
 #
+# And it fails where an API module ships a table of words: an API is the lookup and the keys a
+# module compiles against, the words are each module's own, which the language module takes in
+# one module at a time.
+#
 # Mechanical only. Which keys a cut takes is a human question.
 
 from __future__ import annotations
@@ -62,7 +66,20 @@ def violations() -> list[tuple[str, int, str]]:
                 if NAMES.search(strip_comment(line)):
                     found.append((rel, n, "names the host's table of words: read the module's own through i18n-api"))
         found.extend(unknown_lookups(module))
+        found.extend(api_tables(module))
     return found
+
+
+def is_api(module: Path) -> bool:
+    name = module.name
+    return name.endswith("-api") or name in ("widget-api", "widget-model")
+
+
+def api_tables(module: Path) -> list[tuple[str, int, str]]:
+    if not is_api(module):
+        return []
+    tables = [p for p in (module / "src").glob("*Main/resources/**/*.properties") if not any(f in "/" + p.as_posix() for f in EXCLUDE_PATH_FRAGMENTS)]
+    return [(p.relative_to(ROOT).as_posix(), 1, "an API ships a table of words: words are the module's own, not the API's") for p in sorted(tables)]
 
 
 def english_keys(table: Path) -> set[str]:

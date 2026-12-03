@@ -26,14 +26,11 @@ class ColourApiTest {
     }
 
     @Test
-    fun `the compiled module brings the colour axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Colour), ColourModule.contributions)
+    fun `the colour axis is answered in its own type with the base answers where none answers`() {
         assertEquals("colour", Colour.id)
         assertEquals(ColourApi.VERSION, Colour.contract)
         assertEquals(ColourAnswers::class, Colour.type)
         assertSame(ColourAnswers.BASE, Colour.base)
-        assertEquals(mapOf(ColourApi.ID to ColourApi.VERSION), ColourModule.provides)
-        assertEquals(mapOf(ColourApi.ID to setOf("hivens.look.colour.api")), ColourModule.apiPackages)
     }
 
     @Test

@@ -14,7 +14,7 @@ import hivens.widget.model.Entrance
  * id as its axis and [MotionApi.VERSION] as its contract.
  */
 object Motion : LookAxis<MotionAnswers>(MotionApi.AXIS, MotionApi.VERSION, MotionAnswers::class, MotionAnswers.BASE) {
-    override val label: String = MotionModule.NAME
+    override val label: String = "motion.name"
 
     /** See [MotionAnswers.tap]. */
     val tap: MotionRole

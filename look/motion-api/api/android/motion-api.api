@@ -122,23 +122,6 @@ public final class hivens/look/motion/api/MotionLoop$Companion {
 	public final fun tween (ILandroidx/compose/animation/core/Easing;)Lhivens/look/motion/api/MotionLoop;
 }
 
-public final class hivens/look/motion/api/MotionModule : hivens/widget/api/CompiledModule {
-	public static final field $stable I
-	public static final field INSTANCE Lhivens/look/motion/api/MotionModule;
-	public fun getApiPackages ()Ljava/util/Map;
-	public fun getBoot ()Lhivens/widget/api/BootAnswers;
-	public fun getContributionKinds ()Ljava/util/List;
-	public fun getContributions ()Ljava/util/List;
-	public fun getId ()Ljava/lang/String;
-	public fun getName ()Ljava/lang/String;
-	public fun getProvides ()Ljava/util/Map;
-	public fun getRequires ()Ljava/util/Map;
-	public fun getStrings ()Lhivens/widget/api/ModuleStrings;
-	public fun getUses ()Ljava/util/Map;
-	public fun getVersion ()Lhivens/widget/model/ApiVersion;
-	public fun getWidgets ()Lhivens/widget/api/WidgetRegistry;
-}
-
 public abstract class hivens/look/motion/api/MotionRole : androidx/compose/animation/core/FiniteAnimationSpec {
 	public static final field $stable I
 	public static final field Companion Lhivens/look/motion/api/MotionRole$Companion;

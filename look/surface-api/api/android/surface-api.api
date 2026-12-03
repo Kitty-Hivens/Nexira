@@ -116,20 +116,3 @@ public final class hivens/look/surface/api/SurfaceKind : java/lang/Enum {
 	public static fun values ()[Lhivens/look/surface/api/SurfaceKind;
 }
 
-public final class hivens/look/surface/api/SurfaceModule : hivens/widget/api/CompiledModule {
-	public static final field $stable I
-	public static final field INSTANCE Lhivens/look/surface/api/SurfaceModule;
-	public fun getApiPackages ()Ljava/util/Map;
-	public fun getBoot ()Lhivens/widget/api/BootAnswers;
-	public fun getContributionKinds ()Ljava/util/List;
-	public fun getContributions ()Ljava/util/List;
-	public fun getId ()Ljava/lang/String;
-	public fun getName ()Ljava/lang/String;
-	public fun getProvides ()Ljava/util/Map;
-	public fun getRequires ()Ljava/util/Map;
-	public fun getStrings ()Lhivens/widget/api/ModuleStrings;
-	public fun getUses ()Ljava/util/Map;
-	public fun getVersion ()Lhivens/widget/model/ApiVersion;
-	public fun getWidgets ()Lhivens/widget/api/WidgetRegistry;
-}
-

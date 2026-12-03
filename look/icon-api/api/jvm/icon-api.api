@@ -58,23 +58,6 @@ public final class hivens/look/icon/api/IconKt {
 	public static synthetic fun drawIcon-dATYh9I$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lhivens/look/icon/api/IconDrawing;JJJFIILjava/lang/Object;)V
 }
 
-public final class hivens/look/icon/api/IconModule : hivens/widget/api/CompiledModule {
-	public static final field $stable I
-	public static final field INSTANCE Lhivens/look/icon/api/IconModule;
-	public fun getApiPackages ()Ljava/util/Map;
-	public fun getBoot ()Lhivens/widget/api/BootAnswers;
-	public fun getContributionKinds ()Ljava/util/List;
-	public fun getContributions ()Ljava/util/List;
-	public fun getId ()Ljava/lang/String;
-	public fun getName ()Ljava/lang/String;
-	public fun getProvides ()Ljava/util/Map;
-	public fun getRequires ()Ljava/util/Map;
-	public fun getStrings ()Lhivens/widget/api/ModuleStrings;
-	public fun getUses ()Ljava/util/Map;
-	public fun getVersion ()Lhivens/widget/model/ApiVersion;
-	public fun getWidgets ()Lhivens/widget/api/WidgetRegistry;
-}
-
 public final class hivens/look/icon/api/IconStyle {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z

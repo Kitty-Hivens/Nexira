@@ -288,6 +288,7 @@ include(":i18n")
 include(":look:manager-api")
 include(":look:manager")
 include(":look:colour-api")
+include(":look:colour")
 include(":look:packs")
 // The nx colour provider, which is the themes module: the themes that ship, the one made from the
 // wallpaper, the ones modules bring and the person's own, which is in use and what decides dark and
@@ -300,37 +301,47 @@ include(":look:colour-nx")
 // The UI that steers the nx colour provider: the day and night switch, the mode, the theme picker.
 include(":look:colour-nx-controls")
 include(":look:motion-api")
+include(":look:motion")
 // The nx motion provider: nx's durations and curves, and the person's reduce motion, kept in its
 // own settings.
 include(":look:motion-nx")
 // The UI that steers the nx motion provider: the reduce motion switch.
 include(":look:motion-nx-controls")
 include(":look:shape-api")
+include(":look:shape")
 // The nx shape provider: nx's corners, with no settings of its own.
 include(":look:shape-nx")
 include(":look:stroke-api")
+include(":look:stroke")
 // The nx stroke provider: nx's strokes, with no settings of its own.
 include(":look:stroke-nx")
 include(":look:surface-api")
+include(":look:surface")
 // The nx surface provider: nx's planes, with no settings of its own.
 include(":look:surface-nx")
 include(":look:timing-api")
+include(":look:timing")
 // The nx timing provider: how long nx's tooltips wait, with no settings of its own.
 include(":look:timing-nx")
 include(":look:feedback-api")
+include(":look:feedback")
 // The nx feedback provider: nx's state layers, with no settings of its own.
 include(":look:feedback-nx")
 include(":look:type-api")
+include(":look:type")
 // The nx type provider: nx's bundled faces, with no settings of its own.
 include(":look:type-nx")
 include(":look:icon-api")
+include(":look:icon")
 // The Google icon provider: Material Symbols Rounded, every icon of it, with no settings of its own.
 include(":look:icon-google-rounded")
 include(":look:cursor-api")
+include(":look:cursor")
 // The system's pointers, and the nx cursor provider that stands on them, neither with settings of its own.
 include(":look:cursor-system")
 include(":look:cursor-nx")
 include(":look:sound-api")
+include(":look:sound")
 // The pixel sound provider: blips and swishes made in code, for the pixel interface, with no settings of its own.
 include(":look:sound-pixel")
 // What previews and tests draw with: the interface it asks, and the

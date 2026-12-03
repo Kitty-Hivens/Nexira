@@ -25,15 +25,11 @@ class CursorApiTest {
     }
 
     @Test
-    fun `the compiled module brings the cursor axis, answered in its own type with the base answers when none is chosen`() {
-        assertEquals(listOf<Any>(Cursor), CursorModule.contributions)
+    fun `the cursor axis is answered in its own type with the base answers when none is chosen`() {
         assertEquals("cursor", Cursor.id)
         assertEquals(CursorApi.VERSION, Cursor.contract)
         assertEquals(CursorAnswers::class, Cursor.type)
         assertSame(CursorAnswers.BASE, Cursor.base)
-        assertEquals(mapOf(CursorApi.ID to CursorApi.VERSION), CursorModule.provides)
-        assertEquals(mapOf(CursorApi.ID to setOf("hivens.look.cursor.api")), CursorModule.apiPackages)
-        assertTrue(CursorModule.strings.tables.values.all { Cursor.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

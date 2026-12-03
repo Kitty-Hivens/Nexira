@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Shape as Outline
  * id as its axis and [ShapeApi.VERSION] as its contract.
  */
 object Shape : LookAxis<ShapeAnswers>(ShapeApi.AXIS, ShapeApi.VERSION, ShapeAnswers::class, ShapeAnswers.BASE) {
-    override val label: String = ShapeModule.NAME
+    override val label: String = "shape.name"
 
     /** See [ShapeAnswers.control]. */
     val control: Outline

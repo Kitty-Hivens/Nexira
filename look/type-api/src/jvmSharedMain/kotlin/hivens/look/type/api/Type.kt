@@ -13,7 +13,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [TypeApi.VERSION] as its contract.
  */
 object Type : LookAxis<TypeAnswers>(TypeApi.AXIS, TypeApi.VERSION, TypeAnswers::class, TypeAnswers.BASE) {
-    override val label: String = TypeModule.NAME
+    override val label: String = "type.name"
 
     /** See [TypeAnswers.face]. */
     @Composable

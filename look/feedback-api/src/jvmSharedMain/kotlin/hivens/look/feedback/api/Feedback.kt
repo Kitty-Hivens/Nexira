@@ -17,7 +17,7 @@ import hivens.look.manager.api.LookAxis
  * id as its axis and [FeedbackApi.VERSION] as its contract.
  */
 object Feedback : LookAxis<FeedbackAnswers>(FeedbackApi.AXIS, FeedbackApi.VERSION, FeedbackAnswers::class, FeedbackAnswers.BASE) {
-    override val label: String = FeedbackModule.NAME
+    override val label: String = "feedback.name"
 
     /** See [FeedbackAnswers.indication]. */
     @Composable

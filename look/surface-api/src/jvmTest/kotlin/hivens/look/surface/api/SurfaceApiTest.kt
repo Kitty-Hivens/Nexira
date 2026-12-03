@@ -32,15 +32,11 @@ class SurfaceApiTest {
     }
 
     @Test
-    fun `the compiled module brings the surface axis, answered in its own type with the base answers where none answers`() {
-        assertEquals(listOf<Any>(Surface), SurfaceModule.contributions)
+    fun `the surface axis is answered in its own type with the base answers where none answers`() {
         assertEquals("surface", Surface.id)
         assertEquals(SurfaceApi.VERSION, Surface.contract)
         assertEquals(SurfaceAnswers::class, Surface.type)
         assertSame(SurfaceAnswers.BASE, Surface.base)
-        assertEquals(mapOf(SurfaceApi.ID to SurfaceApi.VERSION), SurfaceModule.provides)
-        assertEquals(mapOf(SurfaceApi.ID to setOf("hivens.look.surface.api")), SurfaceModule.apiPackages)
-        assertTrue(SurfaceModule.strings.tables.values.all { Surface.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

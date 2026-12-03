@@ -27,15 +27,11 @@ class TypeApiTest {
     }
 
     @Test
-    fun `the compiled module brings the type axis, answered in its own type with the base answers when none is chosen`() {
-        assertEquals(listOf<Any>(Type), TypeModule.contributions)
+    fun `the type axis is answered in its own type with the base answers when none is chosen`() {
         assertEquals("type", Type.id)
         assertEquals(TypeApi.VERSION, Type.contract)
         assertEquals(TypeAnswers::class, Type.type)
         assertSame(TypeAnswers.BASE, Type.base)
-        assertEquals(mapOf(TypeApi.ID to TypeApi.VERSION), TypeModule.provides)
-        assertEquals(mapOf(TypeApi.ID to setOf("hivens.look.type.api")), TypeModule.apiPackages)
-        assertTrue(TypeModule.strings.tables.values.all { Type.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

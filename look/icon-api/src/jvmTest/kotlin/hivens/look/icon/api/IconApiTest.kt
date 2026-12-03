@@ -37,15 +37,11 @@ class IconApiTest {
     }
 
     @Test
-    fun `the compiled module brings the icon axis, answered in its own type with the base answers when none is chosen`() {
-        assertEquals(listOf<Any>(Icon), IconModule.contributions)
+    fun `the icon axis is answered in its own type with the base answers when none is chosen`() {
         assertEquals("icon", Icon.id)
         assertEquals(IconApi.VERSION, Icon.contract)
         assertEquals(IconAnswers::class, Icon.type)
         assertSame(IconAnswers.BASE, Icon.base)
-        assertEquals(mapOf(IconApi.ID to IconApi.VERSION), IconModule.provides)
-        assertEquals(mapOf(IconApi.ID to setOf("hivens.look.icon.api")), IconModule.apiPackages)
-        assertTrue(IconModule.strings.tables.values.all { Icon.label in it }, "the axis is named in every language the module ships")
     }
 
     @Test

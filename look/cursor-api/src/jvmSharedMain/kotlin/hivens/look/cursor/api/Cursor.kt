@@ -44,7 +44,7 @@ enum class CursorEdge { North, South, West, East, NorthWest, NorthEast, SouthWes
  * as its axis and [CursorApi.VERSION] as its contract.
  */
 object Cursor : LookAxis<CursorAnswers>(CursorApi.AXIS, CursorApi.VERSION, CursorAnswers::class, CursorAnswers.BASE) {
-    override val label: String = CursorModule.NAME
+    override val label: String = "cursor.name"
 
     /** See [CursorAnswers.pointer]. */
     @Composable
