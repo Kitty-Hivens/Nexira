@@ -17,6 +17,7 @@ import hivens.library.page.LibraryPageModule
 import hivens.home.page.HomePageModule
 import hivens.pack.versions.page.PackVersionsPageModule
 import hivens.pack.page.PackPageModule
+import hivens.content.kit.ContentKitModule
 import hivens.ui.launcherServices
 import hivens.accounts.api.AccountsApi
 import hivens.catalogue.api.CatalogueApi
@@ -123,9 +124,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the theme picker's page and , the otherpackpackpackpack pageskitkitkit, the thatlibrarylibrary, the are modulesbuildsbuilds of theiraa ownkitlibrarypackpack, a pack's page, the layout containers, the input bindings, its update, its boot screen, the machine's facts, the running games, the console and its page, the backgrounds and the village, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the pages that are modules of their own and the kits they draw with, the layout containers, the input bindings, its update, its boot screen, the machine's facts, the running games, the console and its page, the backgrounds and the village, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, BackgroundsModule.ID, VillageModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, BackgroundsModule.ID, VillageModule.ID), ContentKitModule.ID,
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")

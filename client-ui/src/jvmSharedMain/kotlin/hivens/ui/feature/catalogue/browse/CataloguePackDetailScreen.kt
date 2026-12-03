@@ -38,8 +38,8 @@ import hivens.packs.api.InstallRequest
 import hivens.packs.api.InstallStatus
 import hivens.packs.api.PackKeys
 import hivens.ui.components.FullscreenVideo
-import hivens.ui.components.ImageGallery
-import hivens.ui.components.galleryMedia
+import hivens.content.kit.ImageGallery
+import hivens.content.kit.galleryMedia
 import hivens.pack.ui.kit.isPlayableVideoUrl
 import hivens.ui.feature.catalogue.project.BuildsTable
 import hivens.ui.feature.catalogue.project.ChangelogList
@@ -461,7 +461,11 @@ private fun PackBody(
         )
         PackTab.Changelog -> ChangelogList(details.versions, Modifier.fillMaxSize())
         PackTab.Gallery -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            ImageGallery(media = remember(details) { galleryMedia(details.gallery) }, modifier = Modifier.fillMaxWidth())
+            ImageGallery(
+                media = remember(details) { galleryMedia(details.gallery) },
+                modifier = Modifier.fillMaxWidth(),
+                fullscreenVideo = { url, poster, dismiss -> FullscreenVideo(url = url, posterUrl = poster, onDismiss = dismiss) },
+            )
         }
     }
     videoLink?.let { url -> FullscreenVideo(url = url, onDismiss = { videoLink = null }) }

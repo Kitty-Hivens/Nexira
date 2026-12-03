@@ -26,6 +26,7 @@
         "nexira.library.page",
         "nexira.pack.versions.page",
         "nexira.pack.page",
+        "nexira.content.kit",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",

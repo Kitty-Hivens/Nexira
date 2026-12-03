@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.content.kit
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size

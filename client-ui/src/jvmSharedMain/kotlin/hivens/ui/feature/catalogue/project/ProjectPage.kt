@@ -9,7 +9,7 @@ import hivens.catalogue.api.ProjectBuild
 import hivens.catalogue.api.ProjectDetails
 import hivens.catalogue.api.ProjectPageView
 import hivens.catalogue.api.ProjectTarget
-import hivens.ui.components.GalleryMedia
+import hivens.content.kit.GalleryMedia
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 

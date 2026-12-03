@@ -1,8 +1,16 @@
-package hivens.ui.components
+package hivens.content.kit
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import hivens.i18n.api.Strings
+import hivens.i18n.api.strings
 import java.time.Duration
 import java.time.Instant
+
+/** [relativeAge] of [iso] in the kit's own words, in the language this part of the composition is drawn in. */
+@Composable
+@ReadOnlyComposable
+fun relativeAge(iso: String?): String = relativeAge(iso, strings(ContentKitModule.ID))
 
 /**
  * How long ago an instant was, in the coarsest unit that still says something.

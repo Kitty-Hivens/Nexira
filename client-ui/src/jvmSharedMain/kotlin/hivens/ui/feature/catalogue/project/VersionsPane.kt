@@ -57,10 +57,10 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
-import hivens.ui.components.LoaderGlyph
+import hivens.content.kit.LoaderGlyph
 import hivens.pack.ui.kit.formatBuildTimestamp
-import hivens.ui.components.relativeAge
-import hivens.ui.components.hasLoaderGlyph
+import hivens.content.kit.relativeAge
+import hivens.content.kit.hasLoaderGlyph
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
@@ -681,7 +681,7 @@ private fun VersionTableRow(
         // and the date itself only when they are checking something specific.
         NxTooltip(text = formatBuildTimestamp(b.datePublished).orEmpty()) {
             NxText(
-                relativeAge(b.datePublished, s),
+                relativeAge(b.datePublished),
                 style = NxType.labelMedium,
                 color = NxInk.quiet,
                 maxLines = 1,

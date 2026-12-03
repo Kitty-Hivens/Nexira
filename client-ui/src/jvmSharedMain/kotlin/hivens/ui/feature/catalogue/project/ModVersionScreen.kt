@@ -48,11 +48,11 @@ import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.VersionDependency
 import hivens.catalogue.api.gameVersionChips
 import hivens.core.update.VersionChannel
-import hivens.ui.components.LoaderGlyph
+import hivens.content.kit.LoaderGlyph
 import hivens.ui.nx.ReleaseNotes
 import hivens.pack.ui.kit.formatBuildTimestamp
-import hivens.ui.components.hasLoaderGlyph
-import hivens.ui.components.relativeAge
+import hivens.content.kit.hasLoaderGlyph
+import hivens.content.kit.relativeAge
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.CenteredProgress
@@ -212,7 +212,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
                     Dot()
                 }
                 NxTooltip(text = formatBuildTimestamp(v.datePublished).orEmpty()) {
-                    Subtle(relativeAge(v.datePublished, s))
+                    Subtle(relativeAge(v.datePublished))
                 }
                 Dot()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

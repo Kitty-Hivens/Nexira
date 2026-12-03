@@ -12,8 +12,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.decode.BlackholeDecoder
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.size.Precision
-import coil3.size.Scale
+import hivens.content.kit.warm
 import hivens.pack.ui.kit.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -21,21 +20,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-
-/**
- * Loads [url] into memory ahead of being drawn, at the size it will be drawn filling, so
- * whoever draws it finds it decoded.
- */
-internal fun ImageLoader.warm(context: PlatformContext, url: String, width: Int, height: Int) {
-    val _ = enqueue(
-        ImageRequest.Builder(context)
-            .data(url)
-            .size(width, height)
-            .scale(Scale.FILL)
-            .precision(Precision.INEXACT)
-            .build(),
-    )
-}
 
 /**
  * Loads [url] onto the disk ahead of being drawn and decodes nothing: for a picture too

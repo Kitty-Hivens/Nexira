@@ -44,8 +44,8 @@ import hivens.core.api.dto.modrinth.ModrinthVersion
 import hivens.launcher.content.ContentKind
 import hivens.launcher.instance.loadersFor
 import hivens.themes.Themes
-import hivens.ui.components.ImageGallery
-import hivens.ui.components.galleryMedia
+import hivens.content.kit.ImageGallery
+import hivens.content.kit.galleryMedia
 import hivens.ui.feature.catalogue.links
 import hivens.ui.feature.catalogue.toBuild
 import hivens.ui.feature.catalogue.toDetails

@@ -11,6 +11,7 @@ import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
+import hivens.content.kit.warm
 import hivens.ui.pictures.PictureServer.Companion.BLUE
 import hivens.ui.pictures.PictureServer.Companion.RED
 import hivens.ui.pictures.PictureServer.Companion.send

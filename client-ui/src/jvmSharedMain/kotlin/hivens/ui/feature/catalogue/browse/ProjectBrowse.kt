@@ -66,9 +66,9 @@ import hivens.catalogue.api.SearchResults
 import hivens.catalogue.api.SearchStatus
 import hivens.catalogue.api.SkipReason
 import hivens.i18n.api.Strings
-import hivens.ui.components.LoaderGlyph
-import hivens.ui.components.hasLoaderGlyph
-import hivens.ui.components.relativeAge
+import hivens.content.kit.LoaderGlyph
+import hivens.content.kit.hasLoaderGlyph
+import hivens.content.kit.relativeAge
 import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
@@ -80,7 +80,7 @@ import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxTooltip
 import hivens.ui.nx.RetryStateBlock
 import hivens.ui.nx.Picture
-import hivens.ui.pictures.warm
+import hivens.content.kit.warm
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.feature.catalogue.project.compactCount
@@ -459,7 +459,7 @@ internal fun ProjectCard(
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Symbol(NxIcon.History, contentDescription = null, tint = NxInk.quiet, size = 16.dp)
                             NxText(
-                                s.text("modUpdatedOn", relativeAge(hit.dateModified, s)),
+                                s.text("modUpdatedOn", relativeAge(hit.dateModified)),
                                 style    = NxType.labelMedium,
                                 color    = NxInk.quiet,
                                 maxLines = 1,

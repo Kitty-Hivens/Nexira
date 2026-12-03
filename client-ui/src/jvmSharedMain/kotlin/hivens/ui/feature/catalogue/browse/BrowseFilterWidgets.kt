@@ -51,8 +51,8 @@ import hivens.catalogue.api.FilterPick
 import hivens.catalogue.api.SearchFilter
 import hivens.catalogue.api.SourceOption
 import hivens.i18n.api.strings
-import hivens.ui.components.LoaderGlyph
-import hivens.ui.components.hasLoaderGlyph
+import hivens.content.kit.LoaderGlyph
+import hivens.content.kit.hasLoaderGlyph
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon

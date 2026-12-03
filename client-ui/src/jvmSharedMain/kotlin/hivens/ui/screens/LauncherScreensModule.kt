@@ -11,6 +11,7 @@ import hivens.catalogue.pack.page.api.CataloguePackPageApi
 import hivens.home.page.api.HomePage
 import hivens.library.page.api.LibraryPage
 import hivens.pack.ui.kit.PackUiKitModule
+import hivens.content.kit.ContentKitModule
 import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PagesApi
 import hivens.pages.api.ScreenContribution
@@ -74,8 +75,12 @@ object LauncherScreensModule : CompiledModule {
         ProjectBuildPageApi.ID to packageOf(ProjectBuildPageApi::class.java),
     )
 
-    // Its screens draw packs with the kit the pages of packs share, which comes in with them.
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION, PackUiKitModule.ID to PackUiKitModule.version)
+    // Its screens draw packs and content with the kits the pages share, which come in with them.
+    override val requires: Map<String, ApiVersion> = mapOf(
+        PagesApi.ID to PagesApi.VERSION,
+        PackUiKitModule.ID to PackUiKitModule.version,
+        ContentKitModule.ID to ContentKitModule.version,
+    )
 
     // The catalogue's pages read the catalogue, where one is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)

@@ -207,6 +207,8 @@ kotlin {
                 implementation(project(":pack-page"))
                 // The rich text a description is written in, which the catalogue draws its pages' bodies with.
                 implementation(project(":rich-text"))
+                // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
+                implementation(project(":content-kit"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

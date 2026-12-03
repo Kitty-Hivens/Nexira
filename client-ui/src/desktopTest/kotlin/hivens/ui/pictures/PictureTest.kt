@@ -14,6 +14,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import hivens.content.kit.warm
 import hivens.ui.FRAME_NANOS
 import hivens.ui.onEventThread
 import hivens.ui.pictures.PictureServer.Companion.RED

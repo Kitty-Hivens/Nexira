@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.content.kit
 
 import hivens.pack.ui.kit.isVideoUrl
 import hivens.ui.nx.NxText
@@ -160,9 +160,16 @@ private val CELL_GAP = 12.dp
  *
  * Tapping a shot opens [GalleryLightbox] over the whole window; arrows /
  * arrow-keys page, the scrim / Esc / close button dismiss.
+ *
+ * A video opens in [fullscreenVideo], the window's own player, which whoever draws
+ * the gallery hands it. Without one a video cell opens nothing.
  */
 @Composable
-fun ImageGallery(media: List<GalleryMedia>, modifier: Modifier = Modifier) {
+fun ImageGallery(
+    media: List<GalleryMedia>,
+    modifier: Modifier = Modifier,
+    fullscreenVideo: (@Composable (url: String, posterUrl: String?, onDismiss: () -> Unit) -> Unit)? = null,
+) {
     if (media.isEmpty()) return
     // The lightbox pages images only; videos open in the player. The image index
     // a cell click sets is into this filtered list.
@@ -200,7 +207,7 @@ fun ImageGallery(media: List<GalleryMedia>, modifier: Modifier = Modifier) {
                             onClick  = {
                                 when (item) {
                                     is GalleryMedia.Image -> lightbox = imageIndices[index]
-                                    is GalleryMedia.Video -> video = item
+                                    is GalleryMedia.Video -> if (fullscreenVideo != null) video = item
                                 }
                             },
                         )
@@ -224,7 +231,7 @@ fun ImageGallery(media: List<GalleryMedia>, modifier: Modifier = Modifier) {
         }
     }
     video?.let { v ->
-        FullscreenVideo(url = v.url, posterUrl = v.thumb, onDismiss = { video = null })
+        fullscreenVideo?.invoke(v.url, v.thumb) { video = null }
     }
 }
 

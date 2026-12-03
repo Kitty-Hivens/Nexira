@@ -28,8 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import hivens.ui.components.LoaderGlyph
-import hivens.ui.components.hasLoaderGlyph
+import hivens.content.kit.LoaderGlyph
+import hivens.content.kit.hasLoaderGlyph
 import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
@@ -47,7 +47,7 @@ import hivens.catalogue.api.ProjectCreator
 import hivens.catalogue.api.ProjectLinkKind
 import hivens.catalogue.api.ProjectSource
 import hivens.pack.ui.kit.formatBuildTimestamp
-import hivens.ui.components.relativeAge
+import hivens.content.kit.relativeAge
 import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.ui.feature.catalogue.project.disclosureIsWarning
 import hivens.ui.feature.catalogue.project.disclosuresInReadingOrder
@@ -495,14 +495,14 @@ fun ProjectDetailsWidget(instance: WidgetInstance) {
         if (p.answersPublished) {
             DatedFact(
                 NxIcon.FiberNew,
-                relativeAge(p.published, s).takeIf { it.isNotBlank() }?.let { s.text("modPublishedOn", it) } ?: if (p.pending) PENDING else s.text("modPublishedUnknown"),
+                relativeAge(p.published).takeIf { it.isNotBlank() }?.let { s.text("modPublishedOn", it) } ?: if (p.pending) PENDING else s.text("modPublishedUnknown"),
                 formatBuildTimestamp(p.published),
             )
         }
         if (p.answersUpdated) {
             DatedFact(
                 NxIcon.Update,
-                relativeAge(p.updated, s).takeIf { it.isNotBlank() }?.let { s.text("modUpdatedOn", it) } ?: if (p.pending) PENDING else s.text("modUpdatedUnknown"),
+                relativeAge(p.updated).takeIf { it.isNotBlank() }?.let { s.text("modUpdatedOn", it) } ?: if (p.pending) PENDING else s.text("modUpdatedUnknown"),
                 formatBuildTimestamp(p.updated),
             )
         }

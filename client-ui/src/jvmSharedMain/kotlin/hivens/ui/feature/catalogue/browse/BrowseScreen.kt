@@ -66,7 +66,7 @@ import hivens.ui.nx.NxBasicTextField
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxIconButton
 import hivens.ui.nx.RetryStateBlock
-import hivens.ui.pictures.warm
+import hivens.content.kit.warm
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
