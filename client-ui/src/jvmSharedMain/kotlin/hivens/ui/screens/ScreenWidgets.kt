@@ -13,10 +13,8 @@ import hivens.pages.api.PageValue
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
-import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.catalogue.pack.page.CataloguePackDetailScreen
 import hivens.catalogue.pack.page.CataloguePackPageHost
-import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.pack.page.PackDetailScreen
 import hivens.pack.page.PackPageHost
 import hivens.ui.components.BannerVideo as WindowBannerVideo
@@ -127,13 +125,5 @@ private fun rememberCataloguePackPageHost(): CataloguePackPageHost = remember {
         override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) =
             WindowFullscreenVideo(url, posterUrl = posterUrl, onDismiss = onDismiss)
     }
-}
-
-@Widget(id = "screen.project.build", enter = "none", removable = false)
-@Composable
-fun BuildScreenWidget() {
-    val target = pageValue(ProjectPage.Project) ?: return
-    val build = pageValue(ProjectBuildPage.Build) ?: return
-    ModVersionScreen(target = target, versionId = build.versionId)
 }
 

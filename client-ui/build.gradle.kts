@@ -217,6 +217,8 @@ kotlin {
                 implementation(project(":catalogue-pack-page"))
                 // A project's page, which answers its page API.
                 implementation(project(":project-page"))
+                // One build of a project as a page, which answers its page API.
+                implementation(project(":project-build-page"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

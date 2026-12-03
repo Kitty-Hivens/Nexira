@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.projectbuild.page
 
 import hivens.pack.ui.kit.loaderLabel
 import hivens.pack.ui.kit.rememberLinkFollower
@@ -6,7 +6,7 @@ import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.press.clickable
 import hivens.pack.ui.kit.decorativeColor
 import hivens.ui.nx.InitialsAvatar
@@ -127,13 +127,13 @@ fun ModVersionScreen(
  * finds it.
  */
 @Composable
-internal fun ModVersionBody(
+fun ModVersionBody(
     project: ProjectPageView,
     build: BuildPageView?,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     NxSurface(SurfaceKind.Panel, modifier = modifier) {
         when (buildPageView(project, build)) {
             BuildPageState.Failed -> RetryStateBlock(
@@ -189,7 +189,7 @@ internal fun buildPageView(project: ProjectPageView, build: BuildPageView?): Bui
  */
 @Composable
 private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     val install = rememberScopedCommand(CatalogueKeys.InstallProject)
     val channel = remember(v) { VersionChannel.of(v.versionType, v.versionNumber) }
     Row(
@@ -274,7 +274,7 @@ private fun BuildHeader(v: ProjectBuild, project: ProjectPageView) {
 
 @Composable
 private fun Compatibility(v: ProjectBuild, project: ProjectPageView) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     val type = project.project?.projectType
     Section(s.text("modRailCompatibility")) {
         Group(s.text("modRailGame")) {
@@ -319,7 +319,7 @@ private fun Compatibility(v: ProjectBuild, project: ProjectPageView) {
  */
 @Composable
 private fun Dependencies(dependencies: List<VersionDependency>, packId: String?) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     val groups = listOf(
         DependencyKind.Required to s.text("modVersionRequires"),
         DependencyKind.Optional to s.text("modVersionOptional"),
@@ -391,7 +391,7 @@ private fun DependencyMark(dep: VersionDependency, kind: DependencyKind) {
 
 @Composable
 private fun Changes(v: ProjectBuild) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     Section(s.text("modPageTabChangelog")) {
         val notes = v.changelog?.takeIf { it.isNotBlank() }
         if (notes == null) {
@@ -416,7 +416,7 @@ private fun Changes(v: ProjectBuild) {
  */
 @Composable
 private fun Files(v: ProjectBuild) {
-    val s = nexiraStrings()
+    val s = strings(ProjectBuildPageModule.ID)
     Section(s.text("modVersionFiles")) {
         Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
             v.files.forEach { file ->

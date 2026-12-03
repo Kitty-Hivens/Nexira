@@ -8,28 +8,20 @@ import hivens.catalogue.api.CatalogueApi
 import hivens.home.page.api.HomePage
 import hivens.library.page.api.LibraryPage
 import hivens.pack.ui.kit.PackUiKitModule
-import hivens.content.kit.ContentKitModule
 import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PagesApi
 import hivens.pages.api.ScreenContribution
 import hivens.pages.api.ScreenId
-import hivens.pages.api.pageValue
 import hivens.profile.page.api.ProfilePage
 import hivens.projectbuild.page.api.ProjectBuildPage
-import hivens.projectbuild.page.api.ProjectBuildPageApi
 import hivens.project.page.api.ProjectPage
 import hivens.settings.page.api.SettingsPage
 import hivens.ui.navigation.LauncherScreens
 import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.CompiledModule
-import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
-import hivens.widget.api.ModuleKeys
 import hivens.widget.api.ModuleStrings
-import hivens.widget.api.flowSource
 import hivens.widget.model.ApiVersion
-import kotlinx.coroutines.flow.MutableStateFlow
-import hivens.catalogue.kit.CatalogueKitModule
 
 /**
  * The launcher's own screens, contributed to the pages module the way a module brings one: each drawn by the widget
@@ -37,7 +29,7 @@ import hivens.catalogue.kit.CatalogueKitModule
  * require is, since the rail and the home page lead to them.
  *
  * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
- * is not one yet: it declares the values the pages are opened with. The pages that are modules of their own and
+ * is not one yet: the home page's, which is opened with no value. The pages that are modules of their own and
  * contribute their screens themselves are [ownPages]. A pack's page and a catalogue pack's page are modules of their own
  * that answer their APIs, and this module contributes their screens and draws each with the page its module brings,
  * handing it the window's video player, and a pack's page the window's selection too.
@@ -48,7 +40,6 @@ object LauncherScreensModule : CompiledModule {
 
     /** The page APIs this module answers while the pages live here, by id. */
     private val pageApis: Map<String, ApiVersion> = mapOf(
-        ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
     )
 
     override val id: String = ID
@@ -59,42 +50,22 @@ object LauncherScreensModule : CompiledModule {
 
     // Each API object lives in its artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(
-        ProjectBuildPageApi.ID to packageOf(ProjectBuildPageApi::class.java),
     )
 
-    // Its screens draw packs, content and the catalogue with the kits the pages share, which come in with them.
-    override val requires: Map<String, ApiVersion> = mapOf(
-        PagesApi.ID to PagesApi.VERSION,
-        PackUiKitModule.ID to PackUiKitModule.version,
-        ContentKitModule.ID to ContentKitModule.version,
-        CatalogueKitModule.ID to CatalogueKitModule.version,
-    )
+    // Its screens draw packs with the kit the pages of packs share, which comes in with them.
+    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION, PackUiKitModule.ID to PackUiKitModule.version)
 
-    // The catalogue's pages read the catalogue, where one is brought in.
+    // A pack's page aims the browse at its pack through the catalogue, where one is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
-    val ownPages: Set<ScreenId> = setOf(HomePage.Screen, ThemePickerPage.Screen, LibraryPage.Screen, PackVersionsPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen, BrowsePage.Screen, ProjectPage.Screen)
+    val ownPages: Set<ScreenId> = setOf(HomePage.Screen, ThemePickerPage.Screen, LibraryPage.Screen, PackVersionsPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen, BrowsePage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
 
     override val contributions: List<ModuleContribution> =
-        (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +
-            PageKeysContribution
+        (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) }
 
     /** The key into this module's words that names the screen [id]. */
     internal fun screenLabel(id: String): String = "screen.$id"
 
     private fun packageOf(api: Class<*>): Set<String> = setOf(api.name.substringBeforeLast('.'))
-}
-
-/**
- * The pages' own keys: the values they are opened with, read on the page, and what a page provides for its own widgets,
- * on that page and nowhere else.
- */
-private object PageKeysContribution : KeyContribution {
-    override val id: String = "launcher.screens.keys"
-    override val label: String = "Page keys"
-
-    override fun declare(keys: ModuleKeys) {
-        keys.pageValue(ProjectBuildPage.Build)
-    }
 }

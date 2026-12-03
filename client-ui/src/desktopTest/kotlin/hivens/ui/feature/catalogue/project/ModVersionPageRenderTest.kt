@@ -19,14 +19,12 @@ import hivens.catalogue.api.VersionDependency
 import hivens.core.api.dto.modrinth.ModrinthGameVersion
 import hivens.core.api.dto.modrinth.ModrinthProject
 import hivens.core.api.dto.modrinth.ModrinthVersion
-import hivens.i18n.api.LocalTranslator
 import hivens.launcher.content.ContentKind
 import hivens.launcher.instance.loadersFor
 import hivens.themes.Themes
 import hivens.ui.feature.catalogue.toBuild
 import hivens.ui.feature.catalogue.toDetails
 import hivens.ui.feature.catalogue.toTags
-import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.WidgetCommandRegistry
@@ -39,6 +37,11 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import hivens.ui.theme.NxColor
+import hivens.projectbuild.page.ModVersionBody
+import hivens.projectbuild.page.ProjectBuildPageModule
+import hivens.catalogue.kit.CatalogueKitModule
+import hivens.content.kit.ContentKitModule
+import hivens.ui.feature.catalogue.browse.ModuleLanguageProvider
 
 /**
  * One build's page, from the fixtures the project page's sheet already uses.
@@ -153,10 +156,8 @@ class ModVersionPageRenderTest {
         SwingUtilities.invokeAndWait {
             val scene = ImageComposeScene(1160, 900, density = Density(1f)) {
                 NxThemed(Themes.default, dark = true) {
-                    CompositionLocalProvider(
-                        LocalTranslator provides NexiraStrings.translator("ru"),
-                        LocalWidgetCommandRegistry provides commands,
-                    ) {
+                    ModuleLanguageProvider("ru", listOf(ProjectBuildPageModule, CatalogueKitModule, ContentKitModule)) {
+                    CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
                         Box(Modifier.fillMaxSize().background(NxColor.page).padding(14.dp)) {
                             ModVersionBody(
                                 project = project,
@@ -165,6 +166,7 @@ class ModVersionPageRenderTest {
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+                    }
                     }
                 }
             }

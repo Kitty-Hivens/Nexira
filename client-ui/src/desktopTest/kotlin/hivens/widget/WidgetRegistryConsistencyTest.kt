@@ -21,7 +21,6 @@ class WidgetRegistryConsistencyTest {
     private val SCREENS = setOf(
         "screen.pack",
         "screen.catalogue.pack",
-        "screen.project.build",
     )
 
     @Test
