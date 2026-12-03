@@ -16,12 +16,29 @@ import kotlin.test.fail
 // production -- this catches it at compile time of the test.
 class WidgetRegistryConsistencyTest {
 
-    // The launcher's own screens, each the one widget of its config. Not removable, which keeps
-    // a whole screen out of the palette.
+    // The launcher's own screens, each the one widget of its config, the host's and its page modules'. Not removable,
+    // which keeps a whole screen out of the palette.
     private val SCREENS = setOf(
+        "screen.home",
+        "screen.library",
+        "screen.browse",
+        "screen.profile",
+        "screen.wardrobe",
+        "screen.settings",
+        "screen.theme.picker",
+        "screen.about",
+        "screen.background",
         "screen.pack",
+        "screen.pack.versions",
         "screen.catalogue.pack",
+        "screen.project",
+        "screen.project.build",
+        "screen.console",
     )
+
+    // Every widget the build carries: the host's own and those of every module compiled in, the ones cut out of the
+    // host among them, which are held to the same proofs as before the cut.
+    private val everyWidget = GeneratedWidgetRegistry.all().values + CompiledModules.flatMap { it.widgets.all().values }
 
     @Test
     fun `every widget kind the standard document names exists in the generated registry or a compiled module's`() {
@@ -38,7 +55,7 @@ class WidgetRegistryConsistencyTest {
     }
 
     @Test
-    fun `registry exposes the kernel-3 + editor sample widget kinds`() {
+    fun `the host's own registry holds exactly these widget kinds`() {
         val expected = setOf(
             // shell-as-surface region widgets
             "appshell.region.left",
@@ -81,7 +98,9 @@ class WidgetRegistryConsistencyTest {
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-        ) + SCREENS
+            "screen.pack",
+            "screen.catalogue.pack",
+        )
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")
     }
@@ -118,7 +137,7 @@ class WidgetRegistryConsistencyTest {
      */
     @Test
     fun `every descriptor can build its plane, serializer and default props`() {
-        GeneratedWidgetRegistry.all().values.forEach { d ->
+        everyWidget.forEach { d ->
             runCatching { d.defaultSurface }
                 .onFailure { fail("${'$'}{d.kind.value}: its declared plane does not decode -- ${'$'}{it.message}") }
             runCatching { d.propsSerializer }
@@ -159,7 +178,7 @@ class WidgetRegistryConsistencyTest {
 
     @Test
     fun `non-removable widgets cover the bundled-rail safety set`() {
-        val nonRemovable = GeneratedWidgetRegistry.all().values
+        val nonRemovable = everyWidget
             .filterNot { it.removable }
             .map { it.kind.value }
             .toSet()
@@ -170,6 +189,11 @@ class WidgetRegistryConsistencyTest {
                 "appshell.region.right",
                 "appshell.region.top",           // title bar: hosts window controls + breadcrumb
                 "appshell.region.body",          // carries the whole app body
+                "profile.signin",                // sign-in form: a user must not strand themselves logged-out
+                "pages.host",                    // the pages module's frame, which every screen is drawn in
+                "editor.arrange",                // the editor, without which nothing can be arranged back
+                "places.host",                   // the places module's frame over the composition
+                "theme.picker.header",           // the colour controls' apply bar of the theme picker
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +
@@ -179,19 +203,50 @@ class WidgetRegistryConsistencyTest {
 
     @Test
     fun `widgets exposing props match the Phase 5 audited set`() {
-        val propful = GeneratedWidgetRegistry.all().values
+        val propful = everyWidget
             .filter { it.propsSerializer != null }
             .map { it.kind.value }
             .toSet()
         val expected = setOf(
             // display widgets
             "home.new.clock",
+            "home.new.spacer",
             "home.new.progress",
+            "home.new.welcome",
+            "home.new.launchbutton",
+            "home.new.player.cover",
+            "home.new.player.seeded",
+            "home.new.player.readout",
+            "home.new.player.timeline",
+            "home.new.player.wave",
+            "home.new.player.ground",
+            "home.new.player.record",
+            "home.new.player.column",
+            "home.new.player.tile",
+            "home.new.player.token",
             "home.new.video",
+            "home.new.recent",
+            "home.new.quicklaunch",
+            "home.new.hero",
+            "home.new.continue",
+            "home.new.packlist",
+            "decor.particles",
+            "home.new.time",
             // About surface (title overrides)
             "about.logo",
+            "about.system.card",
             "about.credits",
+            "about.links.card",
             "about.update.panel",
+            // Library
+            "library.header",
+            "library.body",
+            // right-rail compact news (show-title prop)
+            "appshell.rightrail.compactnews",
+            // expressive knobs on otherwise data-driven sections
+            "profile.skin.section",
+            // tab container (tabCount + labels)
+            "container.tabs",
             // shell regions (width / opacity / blur / divider / collapse frame props)
             "appshell.region.left",
             "appshell.region.center",
@@ -201,12 +256,17 @@ class WidgetRegistryConsistencyTest {
             // unified nav rail item (target prop)
             "nav.entry",
             "nav.screen",
+            // the input bindings, kept by hand in the document
+            "input.bindings",
             // persistent notification history (expand-direction + clock props)
+            "notifications.history",
             // per-instance state widgets (props alongside their runtime state)
             "notes.scratch",
             "checklist",
             // floating activity account (measure / anchor / height props)
             "appshell.activity.pill",
+            // the pages module's frame
+            "pages.host",
         )
         assertEquals(
             expected,
