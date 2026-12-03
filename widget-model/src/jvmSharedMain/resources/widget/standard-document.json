@@ -30,6 +30,7 @@
         "nexira.catalogue.kit",
         "nexira.browse.page",
         "nexira.catalogue.pack.page",
+        "nexira.project.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",

@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.project
+package hivens.project.page
 
 import hivens.pack.ui.kit.loaderLabel
 import hivens.pack.ui.kit.rememberLinkFollower
@@ -39,7 +39,7 @@ import hivens.catalogue.api.ProjectPageView
 import hivens.catalogue.api.ProjectSource
 import hivens.catalogue.api.ProjectTarget
 import hivens.catalogue.api.ProjectVisit
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
@@ -130,7 +130,7 @@ fun ModDetailScreen(
         tab = tabOnceLoaded(tab, view.loading, noGallery = gallery.isEmpty())
     }
 
-    val page = ProjectPage(
+    val page = ProjectPagePart(
         view = view,
         tab = tabState,
         gallery = gallery,
@@ -172,7 +172,7 @@ fun ModDetailScreen(
  * of either.
  */
 @Composable
-internal fun ProjectPageBody(page: ProjectPage, modifier: Modifier = Modifier) {
+internal fun ProjectPageBody(page: ProjectPagePart, modifier: Modifier = Modifier) {
     val view = page.view
     val reload = rememberScopedAction(CatalogueKeys.ReloadProject)
     val onReload = { reload?.invoke(); Unit }
@@ -200,7 +200,7 @@ internal fun ProjectPageBody(page: ProjectPage, modifier: Modifier = Modifier) {
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             ) {
                 // The pack gallery's own component. One strip, one lightbox, one
-                // answer to a shot with no caption.
+                // answer to a shot with no caption. A project's shots are stills, so it is handed no player.
                 ImageGallery(page.gallery, Modifier.fillMaxWidth())
             }
         }
@@ -220,7 +220,7 @@ internal fun tabOnceLoaded(tab: ModPageTab, loading: Boolean, noGallery: Boolean
 
 @Composable
 internal fun Body(state: ProjectPageView, onRetry: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(ProjectPageModule.ID)
     val follow = rememberLinkFollower(state.packId)
     when {
         state.loading -> Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
@@ -265,7 +265,7 @@ private fun Unknown(text: String) = NxText(
 @Composable
 internal fun Header(state: ProjectPageView) {
     val scope = rememberCoroutineScope()
-    val s = nexiraStrings()
+    val s = strings(ProjectPageModule.ID)
     val browse = rememberBrowserOpener()
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
     val project = state.project
@@ -380,7 +380,7 @@ private const val MIRROR_NAME = "Hivens"
  */
 @Composable
 private fun InstallButton(state: ProjectPageView) {
-    val s = nexiraStrings()
+    val s = strings(ProjectPageModule.ID)
     val install = rememberScopedCommand(CatalogueKeys.InstallProject)
     val retry = rememberScopedAction(CatalogueKeys.RetryInstall)
     when (val action = state.install) {
@@ -424,7 +424,7 @@ internal fun Tabs(
     modifier: Modifier = Modifier,
     hasGallery: Boolean = false,
 ) {
-    val s = nexiraStrings()
+    val s = strings(ProjectPageModule.ID)
     // The gallery appears only where there are shots, the way the reference does
     // it. A tab that opens an empty pane is a click that tells a reader nothing
     // its absence would not have told them.

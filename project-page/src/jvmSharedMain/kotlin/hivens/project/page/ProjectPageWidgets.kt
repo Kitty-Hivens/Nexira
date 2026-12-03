@@ -1,14 +1,10 @@
-package hivens.ui.feature.catalogue.project
+package hivens.project.page
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import hivens.ui.feature.catalogue.project.Header
-import hivens.ui.feature.catalogue.project.ProjectPageBody
-import hivens.ui.feature.catalogue.project.ProjectPageSource
-import hivens.ui.feature.catalogue.project.Tabs
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget

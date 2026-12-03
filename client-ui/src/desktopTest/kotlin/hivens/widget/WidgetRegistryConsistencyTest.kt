@@ -21,7 +21,6 @@ class WidgetRegistryConsistencyTest {
     private val SCREENS = setOf(
         "screen.pack",
         "screen.catalogue.pack",
-        "screen.project",
         "screen.project.build",
     )
 
@@ -83,9 +82,6 @@ class WidgetRegistryConsistencyTest {
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-            "project.header",
-            "project.tabs",
-            "project.body",
         ) + SCREENS
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")

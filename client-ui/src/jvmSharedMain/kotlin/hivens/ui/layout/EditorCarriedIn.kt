@@ -5,6 +5,7 @@ import hivens.library.page.api.LibraryPageApi
 import hivens.home.page.api.HomePageApi
 import hivens.browse.page.api.BrowsePageApi
 import hivens.catalogue.pack.page.api.CataloguePackPageApi
+import hivens.project.page.api.ProjectPageApi
 import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
@@ -84,6 +85,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "news-feed" to NewsFeedModule.ID,
     "browse-page" to BrowsePageApi.ID,
     "catalogue-pack-page" to CataloguePackPageApi.ID,
+    "project-page" to ProjectPageApi.ID,
 )
 
 /**

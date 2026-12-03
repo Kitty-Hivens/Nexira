@@ -72,6 +72,7 @@ import hivens.pages.api.PagesApi
 import hivens.catalogue.kit.CatalogueKitModule
 import hivens.browse.page.BrowsePageModule
 import hivens.catalogue.pack.page.CataloguePackPageModule
+import hivens.project.page.ProjectPageModule
 
 /**
  * The ids widgets name in their needs, the keys the launcher declares, and the
@@ -129,7 +130,7 @@ class KeyDeclarationDriftTest {
     @Test
     fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the pages that are modules of their own and the kits they draw with, the layout containers, the input bindings, its update, its boot screen, the machine's facts, the running games, the console and its page, the backgrounds and the village, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, BackgroundsModule.ID, VillageModule.ID), ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID,
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, BackgroundsModule.ID, VillageModule.ID), ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID,
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")
@@ -180,7 +181,7 @@ class KeyDeclarationDriftTest {
     @Test
     fun `every key a page's owner hands is declared by the screen that hands it, and only by one`() {
         val handedOver = declared.filter { it.level == ScopeLevel.Page && it.origin == KeyOrigin.Owner }.map { it.id }.toSet()
-        val listed = GeneratedWidgetRegistry.all().values.flatMap { it.hands }
+        val listed = (GeneratedWidgetRegistry.all().values + CompiledModules.flatMap { it.widgets.all().values }).flatMap { it.hands }
         assertEquals(handedOver, listed.toSet() + PageKeys.Entry.id, "a key a page hands that no screen declares keeps its widgets off that page too")
         assertEquals(listed.size, listed.toSet().size, "a key is handed by one screen")
     }

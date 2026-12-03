@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
@@ -64,7 +63,6 @@ import hivens.widget.api.WidgetCommandRegistry
 import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
-import hivens.widget.api.ProvideScoped
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -80,6 +78,9 @@ import hivens.ui.surface.SurfaceKind
 import hivens.catalogue.kit.ChangelogPane
 import hivens.catalogue.kit.VersionsPane
 import hivens.ui.widgets.themepicker.launcherAndControls
+import hivens.project.page.ProvideProjectPage
+import hivens.project.page.ProjectPageModule
+import hivens.ui.widgets.declareOwned
 
 /**
  * The whole screen: the shell's left rail, the page, and the project-view right
@@ -193,9 +194,9 @@ class ModPageRenderTest {
         val registry = WidgetDataRegistry().apply {
             // The rail reads the open project off its window, which the page publishes into.
             registerFactory(CatalogueKeys.OpenProject) { flowSource(MutableStateFlow<OpenProject?>(railProject)) }
-            // Declared the way the launcher declares it, so the page's widgets know
+            // Declared the way the page's module declares it, so the page's widgets know
             // the key they need lives on the page and find it there.
-            declare(ProjectPageSource)
+            declareOwned(ProjectPageModule)
         }
         val window = remember { windowLevel(registry) }
 
@@ -213,12 +214,9 @@ class ModPageRenderTest {
 
                 // The page as the screen draws it: its surface's two slots on their
                 // panels, the widgets reading the page from the page's own level.
-                val page = remember(pageState) {
-                    ProjectPage(pageState, mutableStateOf(ModPageTab.Description), emptyList(), onOpenVersion = {})
-                }
                 val level = remember { window.child(ScopeLevel.Page) }
                 CompositionLocalProvider(LocalScope provides level) {
-                  ProvideScoped(ProjectPageSource, page) {
+                  ProvideProjectPage(pageState) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         NxSurface(
                             kind = SurfaceKind.Panel,

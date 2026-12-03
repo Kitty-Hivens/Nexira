@@ -16,7 +16,6 @@ import hivens.project.page.api.ProjectPage
 import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.catalogue.pack.page.CataloguePackDetailScreen
 import hivens.catalogue.pack.page.CataloguePackPageHost
-import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.pack.page.PackDetailScreen
 import hivens.pack.page.PackPageHost
@@ -128,14 +127,6 @@ private fun rememberCataloguePackPageHost(): CataloguePackPageHost = remember {
         override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) =
             WindowFullscreenVideo(url, posterUrl = posterUrl, onDismiss = onDismiss)
     }
-}
-
-@Widget(id = "screen.project", enter = "none", removable = false, slots = ["header", "body"], hands = ["project.page"])
-@Composable
-fun ProjectScreenWidget(instance: WidgetInstance) {
-    val target = pageValue(ProjectPage.Project) ?: return
-    val show = rememberShow()
-    ModDetailScreen(instance, target = target, onOpenVersion = { id, number -> show(ProjectBuildPage.show(target, id, number)) })
 }
 
 @Widget(id = "screen.project.build", enter = "none", removable = false)

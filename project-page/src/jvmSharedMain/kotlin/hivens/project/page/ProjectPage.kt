@@ -1,19 +1,22 @@
-package hivens.ui.feature.catalogue.project
+package hivens.project.page
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import hivens.catalogue.api.ProjectBuild
 import hivens.catalogue.api.ProjectDetails
 import hivens.catalogue.api.ProjectPageView
 import hivens.catalogue.api.ProjectTarget
 import hivens.content.kit.GalleryMedia
+import hivens.widget.api.ProvideScoped
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SourceKey
 
-/** The project page's surface, see [ProjectPage]. */
+/** The project page's surface, see [ProjectPagePart]. */
 internal const val PROJECT_SURFACE = "project"
 
 /**
@@ -28,7 +31,7 @@ internal const val PROJECT_SURFACE = "project"
  * and changed through its page commands, which the widgets fire themselves.
  */
 @Stable
-internal class ProjectPage(
+internal class ProjectPagePart(
     val view: ProjectPageView,
     tab: MutableState<ModPageTab>,
     /** The project's shots, which decide whether the gallery tab is offered. */
@@ -46,15 +49,26 @@ internal class ProjectPage(
  * else the key is missing: a widget of the page dropped on another surface has no
  * project to describe.
  */
-internal val ProjectPageSource: SourceKey<ProjectPage> = SourceKey("project.page", ScopeLevel.Page)
+internal val ProjectPageSource: SourceKey<ProjectPagePart> = SourceKey("project.page", ScopeLevel.Page)
+
+/**
+ * Hands the page's widgets drawn in [content] the page of [view] as it stands, on its description, with no shots and no
+ * way to a build's page: for a sheet that draws them from fixtures, with no catalogue module to read the page from.
+ * The screen hands them its own, read from the catalogue module, through [ModDetailScreen].
+ */
+@Composable
+fun ProvideProjectPage(view: ProjectPageView, content: @Composable () -> Unit) {
+    val page = remember(view) { ProjectPagePart(view, mutableStateOf(ModPageTab.Description), emptyList(), onOpenVersion = {}) }
+    ProvideScoped(ProjectPageSource, page, content)
+}
 
 /**
  * A project page to show the page's widgets on where there is no project: the palette,
  * and the editor drawing one of them off its page. Display data only: its commands are
  * the page level's, and where the palette draws it there is no page to answer them.
  */
-internal fun sampleProjectPage(): ProjectPage =
-    ProjectPage(
+internal fun sampleProjectPage(): ProjectPagePart =
+    ProjectPagePart(
         view = ProjectPageView(
             target = ProjectTarget.Catalogue(SAMPLE_PROJECT.id),
             visit = "sample",
