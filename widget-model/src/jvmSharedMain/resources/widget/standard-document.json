@@ -34,6 +34,7 @@
         "nexira.console",
         "nexira.console.page",
         "nexira.notices.nx",
+        "nexira.players",
         "nexira.backgrounds",
         "nexira.village"
     ],

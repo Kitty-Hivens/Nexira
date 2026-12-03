@@ -73,26 +73,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.clock",
             "home.new.progress",
             "home.new.launchbutton",
-            // the cover-led player, first of the new player kinds
-            "home.new.player.cover",
-            // the same artwork leading a differently: the card takes the cover's colour
-            "home.new.player.seeded",
-            // no artwork at all: the time is the hero, for a corpus with no covers
-            "home.new.player.readout",
-            // no bar at all: the filled part of the card IS the position
-            "home.new.player.timeline",
-            // no artwork either: the track's own envelope is the picture and the measure
-            "home.new.player.wave",
-            // both of the file's own pictures at once: the cover blurred into a ground, the envelope on it
-            "home.new.player.ground",
-            // one square and no words: the cover is a disc and the envelope rings it
-            "home.new.player.record",
-            // portrait, for the rail every landscape card was wrong in
-            "home.new.player.column",
-            // nothing but the artwork until the pointer arrives
-            "home.new.player.tile",
-            // the smallest presence that still plays: a ring, a glyph, a tooltip
-            "home.new.player.token",
             // inline video player (URL prop, expand-to-full)
             "home.new.video",
             // unified configurable nav rail item
@@ -109,8 +89,6 @@ class WidgetRegistryConsistencyTest {
             "net.certificate.prompt",
             "update.manager",
             "legacy.retired.clients",
-            // Phase D service-consumer sample
-            "home.new.playback.mini",
             // Phase B.1 widgetized screens (incremental landing)
             "about.logo",
             "about.credits",
@@ -260,16 +238,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.progress",
             "home.new.welcome",
             "home.new.launchbutton",
-            "home.new.player.cover",
-            "home.new.player.seeded",
-            "home.new.player.readout",
-            "home.new.player.timeline",
-            "home.new.player.wave",
-            "home.new.player.ground",
-            "home.new.player.record",
-            "home.new.player.column",
-            "home.new.player.tile",
-            "home.new.player.token",
             "home.new.video",
             "home.new.recent",
             "home.new.quicklaunch",

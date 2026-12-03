@@ -98,7 +98,6 @@ import hivens.ui.settings.LegacySettingsThroughService
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.theme.Backdrop
 import hivens.ui.utils.ConsoleSettingsStore
-import hivens.pack.ui.kit.PickedCopies
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources
@@ -770,7 +769,6 @@ internal fun uiDataRegistry(
     registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }
-    registerFactory(Sources.PickedAudio) { app -> flowSource(MutableStateFlow(PickedCopies.audio(app.hostServices.get<PlatformPaths>().dataDir))) }
     registerFactory(Sources.ScreenEffects) { app -> flowSource(MutableStateFlow(app.hostServices.get<WidgetModules>())) }
     registerFactory(PlaybackKeys.Player, sample = { IdlePlayer }) { app -> flowSource(MutableStateFlow(app.hostServices.get<MusicPlayerService>())) }
     // What the composition's owner provides around every surface it draws, with the

@@ -175,6 +175,8 @@ kotlin {
                 implementation(project(":console-page"))
                 // The notices drawn with the kit: the stack over the window and the history.
                 implementation(project(":notices-nx"))
+                // The music players and the small control, over the player the host answers.
+                implementation(project(":players"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":home-page-api"))
                 implementation(project(":library-page-api"))
