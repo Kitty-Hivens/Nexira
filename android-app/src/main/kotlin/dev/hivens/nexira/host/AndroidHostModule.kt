@@ -4,18 +4,18 @@ import android.content.Context
 import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
-import hivens.core.api.interfaces.IJavaManager
-import hivens.auth.LazySecretVault
-import hivens.core.net.TransferEngine
-import hivens.core.security.IKeyringStorage
-import hivens.launcher.launch.GameHost
-import hivens.launcher.platform.PlatformPaths
-import hivens.launcher.runtime.AndroidJdkInstaller
-import hivens.launcher.runtime.AndroidNativesCatalog
-import hivens.launcher.runtime.AndroidNativesInstaller
-import hivens.launcher.runtime.HostNativeSource
-import hivens.launcher.security.NoOpKeyringStorage
-import hivens.services.Declarations
+import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.auth.LazySecretVault
+import dev.hivens.core.net.TransferEngine
+import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.launcher.launch.GameHost
+import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.launcher.runtime.AndroidJdkInstaller
+import dev.hivens.launcher.runtime.AndroidNativesCatalog
+import dev.hivens.launcher.runtime.AndroidNativesInstaller
+import dev.hivens.launcher.runtime.HostNativeSource
+import dev.hivens.launcher.security.NoOpKeyringStorage
+import dev.hivens.services.Declarations
 import java.nio.file.Path
 
 /**

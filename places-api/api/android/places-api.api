@@ -1,27 +1,27 @@
-public final class hivens/places/api/PlaceContribution : hivens/widget/api/ModuleContribution {
+public final class dev/hivens/places/api/PlaceContribution : dev/hivens/widget/api/ModuleContribution {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getGroup ()Ljava/lang/String;
 	public final fun getHint ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
-	public final fun getKind-8SAbBEg ()Ljava/lang/String;
+	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
 	public fun getLabel ()Ljava/lang/String;
 	public final fun getOrder ()I
 	public fun getSettings ()Ljava/util/List;
 }
 
-public final class hivens/places/api/PlaceGroups {
-	public static final field INSTANCE Lhivens/places/api/PlaceGroups;
+public final class dev/hivens/places/api/PlaceGroups {
+	public static final field INSTANCE Ldev/hivens/places/api/PlaceGroups;
 	public static final field LAUNCHER Ljava/lang/String;
 	public static final field NEWS Ljava/lang/String;
 	public static final field PLAY Ljava/lang/String;
 	public static final field PLAYER Ljava/lang/String;
 }
 
-public final class hivens/places/api/PlaceHints {
+public final class dev/hivens/places/api/PlaceHints {
 	public static final field COTTAGES Ljava/lang/String;
 	public static final field FLAG_HOUSE Ljava/lang/String;
-	public static final field INSTANCE Lhivens/places/api/PlaceHints;
+	public static final field INSTANCE Ldev/hivens/places/api/PlaceHints;
 	public static final field LIGHTHOUSE Ljava/lang/String;
 	public static final field MANNEQUIN Ljava/lang/String;
 	public static final field MARKET Ljava/lang/String;
@@ -30,8 +30,8 @@ public final class hivens/places/api/PlaceHints {
 	public static final field TERMINAL Ljava/lang/String;
 }
 
-public final class hivens/places/api/PlaceView {
-	public static final field Companion Lhivens/places/api/PlaceView$Companion;
+public final class dev/hivens/places/api/PlaceView {
+	public static final field Companion Ldev/hivens/places/api/PlaceView$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -40,14 +40,14 @@ public final class hivens/places/api/PlaceView {
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()I
-	public final fun component7-8SAbBEg ()Ljava/lang/String;
-	public final fun copy-Hc-BBqg (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Lhivens/places/api/PlaceView;
-	public static synthetic fun copy-Hc-BBqg$default (Lhivens/places/api/PlaceView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lhivens/places/api/PlaceView;
+	public final fun component7-8nKQ-Ns ()Ljava/lang/String;
+	public final fun copy-ix20fK8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Ldev/hivens/places/api/PlaceView;
+	public static synthetic fun copy-ix20fK8$default (Ldev/hivens/places/api/PlaceView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ldev/hivens/places/api/PlaceView;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGroup ()Ljava/lang/String;
 	public final fun getHint ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
-	public final fun getKind-8SAbBEg ()Ljava/lang/String;
+	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getOrder ()I
 	public final fun getOwner ()Ljava/lang/String;
@@ -55,31 +55,31 @@ public final class hivens/places/api/PlaceView {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class hivens/places/api/PlaceView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lhivens/places/api/PlaceView$$serializer;
+public final synthetic class dev/hivens/places/api/PlaceView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/places/api/PlaceView$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/places/api/PlaceView;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/places/api/PlaceView;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/places/api/PlaceView;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/places/api/PlaceView;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/places/api/PlaceView$Companion {
+public final class dev/hivens/places/api/PlaceView$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/places/api/PlacesApi {
+public final class dev/hivens/places/api/PlacesApi {
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/places/api/PlacesApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/places/api/PlacesApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 
-public final class hivens/places/api/PlacesKeys {
-	public static final field INSTANCE Lhivens/places/api/PlacesKeys;
-	public final fun getOpen ()Lhivens/widget/model/CommandKey;
-	public final fun getOpened ()Lhivens/widget/model/SourceKey;
-	public final fun getPlaces ()Lhivens/widget/model/SourceKey;
+public final class dev/hivens/places/api/PlacesKeys {
+	public static final field INSTANCE Ldev/hivens/places/api/PlacesKeys;
+	public final fun getOpen ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getOpened ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getPlaces ()Ldev/hivens/widget/model/SourceKey;
 }
 

@@ -2,10 +2,10 @@ package dev.hivens.nexira
 
 import android.content.Context
 import android.util.Log
-import hivens.core.data.PackInstance
-import hivens.core.data.PackOrigin
-import hivens.core.data.PackReference
-import hivens.launcher.XodusPackRepository
+import dev.hivens.core.data.PackInstance
+import dev.hivens.core.data.PackOrigin
+import dev.hivens.core.data.PackReference
+import dev.hivens.launcher.XodusPackRepository
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.io.File

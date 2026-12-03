@@ -22,7 +22,7 @@ tasks.test {
 // and the root registers its callback before this script is evaluated), pinning
 // the agent back to 8. `options.release` makes javac ignore the inherited
 // source/target=27. Verify after a build with:
-//   javap -v build/classes/java/main/hivens/profiler/agent/ProfilerAgent.class | grep major
+//   javap -v build/classes/java/main/dev/hivens/profiler/agent/ProfilerAgent.class | grep major
 // -> must read "major version: 52".
 afterEvaluate {
     tasks.named<JavaCompile>("compileJava") {
@@ -34,6 +34,6 @@ afterEvaluate {
 // when the launcher passes -javaagent:<this-jar>.
 tasks.jar {
     manifest {
-        attributes("Premain-Class" to "hivens.profiler.agent.ProfilerAgent")
+        attributes("Premain-Class" to "dev.hivens.profiler.agent.ProfilerAgent")
     }
 }

@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
@@ -27,7 +27,7 @@ kotlin {
     jvmToolchain(27)
     jvm("desktop")
     android {
-        namespace = "hivens.ui.render3d"
+        namespace = "dev.hivens.ui.render3d"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

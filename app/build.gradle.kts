@@ -1,5 +1,5 @@
-import hivens.android.launcherApi
-import hivens.packaging.PackagingExtension
+import dev.hivens.android.launcherApi
+import dev.hivens.packaging.PackagingExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -77,7 +77,7 @@ kotlin {
     // The host wires the scope tree and the registries, which the widget kernel fences
     // off from modules behind its host marker.
     compilerOptions {
-        optIn.add("hivens.services.HostApi")
+        optIn.add("dev.hivens.services.HostApi")
     }
 
     jvm("desktop") {
@@ -88,7 +88,7 @@ kotlin {
         testRuns["test"].executionTask.configure { useJUnitPlatform() }
     }
     android {
-        namespace = "hivens.ui"
+        namespace = "dev.hivens.ui"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         // Compose resources travel as assets of the Android library, which are only packaged when the library takes part in resource processing.
@@ -383,7 +383,7 @@ kotlin {
                 // name with its own volume, and PipeWire spoken natively rather than
                 // through its PulseAudio server.
                 implementation(libs.libsound.audio)
-                // Video / animated-image backgrounds (hivens.ui.background): FFmpeg via
+                // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.
                 // Each distributable is packaged on its own-OS runner (jpackage and
@@ -422,7 +422,7 @@ kotlin {
             }
         }
 
-        // Puppet HTTP control surface (hivens.ui.puppet.RealPuppetServer +
+        // Puppet HTTP control surface (dev.hivens.ui.puppet.RealPuppetServer +
         // META-INF/services descriptor). Source dir + Ktor server deps are
         // added to the desktop compilation ONLY when `-PnexiraPuppetPort=N`
         // is on the Gradle command line; default production builds do not
@@ -505,7 +505,7 @@ val gitCommitTimeMillis: Long = runCatching {
 }.getOrElse { System.currentTimeMillis() }
 
 buildConfig {
-    packageName("hivens.ui")
+    packageName("dev.hivens.ui")
     buildConfigField("String", "FORK_VERSION",    "\"${project.version}\"")
     buildConfigField("long",   "BUILD_TIME",      "${gitCommitTimeMillis}L")
     buildConfigField("String", "APP_NAME",        "\"Nexira\"")
@@ -593,7 +593,7 @@ val appImageHeap = listOf(
 
 compose.desktop {
     application {
-        mainClass = "hivens.ui.MainKt"
+        mainClass = "dev.hivens.ui.MainKt"
 
         nativeDistributions {
             targetFormats(
@@ -723,7 +723,7 @@ compose.desktop {
         jvmArgs(
             *(launcherJvmBase + cappedHeap).toTypedArray(),
 
-            // Puppet mode (hivens.ui.puppet.PuppetServer): the opt-in HTTP control
+            // Puppet mode (dev.hivens.ui.puppet.PuppetServer): the opt-in HTTP control
             // surface for CLI-driven UI testing, on with `-PnexiraPuppetPort=N`.
             // providers.gradleProperty registers the read with the configuration
             // cache, so a flip invalidates it, where findProperty would bake it in.
@@ -732,7 +732,7 @@ compose.desktop {
                 ?: emptyArray()),
 
             // Boot-threshold dev knob: `-PnexiraBootSlowMs=N` stretches each
-            // boot phase by N ms (hivens.ui.Main) so the threshold screen can
+            // boot phase by N ms (dev.hivens.ui.Main) so the threshold screen can
             // be inspected on a warm machine where real boot is sub-second.
             *(providers.gradleProperty("nexiraBootSlowMs").orNull
                 ?.let { arrayOf("-Dnexira.boot.slowMs=$it") }
@@ -749,7 +749,7 @@ compose.desktop {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "hivens.ui.generated.resources"
+    packageOfResClass = "dev.hivens.ui.generated.resources"
     generateResClass = always
 }
 
@@ -758,7 +758,7 @@ compose.resources {
 // reads it through the profile `emitAppImageProfile` writes.
 packaging {
     appName.set("Nexira")
-    mainClass.set("hivens.ui.MainKt")
+    mainClass.set("dev.hivens.ui.MainKt")
 
     // jpackage's `--app-version` is strict-digits (MAJOR.MINOR[.BUILD[.REVISION]],
     // no pre-release suffix). Reuse Compose Desktop's `safeVersion` derivation
@@ -1096,7 +1096,7 @@ tasks.withType<JavaExec>().configureEach {
     environment("MALLOC_ARENA_MAX", "2")
 
     // `-PnexiraDataDir=...` puts the run on a data directory of its own
-    // (hivens.launcher.platform.PlatformPaths reads NEXIRA_DATA_DIR first).
+    // (dev.hivens.launcher.platform.PlatformPaths reads NEXIRA_DATA_DIR first).
     // Set here rather than exported by the caller: a JavaExec inherits the
     // Gradle daemon's environment, and the daemon outlives -- and predates --
     // the shell that exports the variable.

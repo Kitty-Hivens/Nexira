@@ -53,6 +53,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.look.colour.nx.controls.generated")
+    arg("widgetRegistryPackage", "dev.hivens.look.colour.nx.controls.generated")
     arg("widgetRegistryName", "ControlsWidgetRegistry")
 }

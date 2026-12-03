@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,7 +12,7 @@ kotlin {
     jvmToolchain(27)
     jvm()
     android {
-        namespace = "hivens.auth.smartycraft"
+        namespace = "dev.hivens.auth.smartycraft"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

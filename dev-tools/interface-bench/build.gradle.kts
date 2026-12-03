@@ -27,6 +27,6 @@ tasks.test {
 
 compose.desktop {
     application {
-        mainClass = "hivens.bench.InterfaceBenchKt"
+        mainClass = "dev.hivens.bench.InterfaceBenchKt"
     }
 }

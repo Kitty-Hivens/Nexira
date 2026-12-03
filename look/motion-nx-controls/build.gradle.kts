@@ -46,6 +46,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.look.motion.nx.controls.generated")
+    arg("widgetRegistryPackage", "dev.hivens.look.motion.nx.controls.generated")
     arg("widgetRegistryName", "MotionControlsWidgetRegistry")
 }

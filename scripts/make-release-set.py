@@ -19,7 +19,7 @@ a release publishes, writes the release index naming them, and signs the index.
     openssl, and writes <index>.sig beside it. The key is written to a
     private temporary file for openssl and removed again.
 
-The formats are the launcher's own, read by hivens.core.update.release:
+The formats are the launcher's own, read by dev.hivens.core.update.release:
 
   - A layer's archive is the contents of its files one after another in the
     order of their paths (sorted by UTF-16 code units, as Kotlin sorts

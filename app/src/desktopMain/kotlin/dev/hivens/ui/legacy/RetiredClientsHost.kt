@@ -1,0 +1,393 @@
+package dev.hivens.ui.legacy
+
+import dev.hivens.ui.nx.NxSpinner
+import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.theme.NxType
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.hivens.i18n.api.Strings
+import dev.hivens.ui.i18n.nexiraStrings
+import dev.hivens.ui.retiredParts
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxButton
+import dev.hivens.ui.nx.NxButtonStyle
+import dev.hivens.ui.nx.NxChoiceChip
+import dev.hivens.ui.nx.NxDialog
+import dev.hivens.ui.nx.NxField
+import dev.hivens.ui.nx.NxVerticalScrollbar
+import dev.hivens.ui.surface.NxCard
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
+import kotlinx.coroutines.launch
+import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.Status
+
+/**
+ * The surface for what the retired server path left on disk.
+ *
+ * MUST be composed inside the window's look: it is a dialog on the
+ * window's layers, which takes its theme from where it is opened, and one raised
+ * from outside the theme finds no colours and takes the shell down with it. Same
+ * rule as the two-factor prompt beside it in the shell.
+ *
+ * A dialog and not a screen. This is a chore with an end -- once the folders are
+ * dealt with there is nothing to come back to -- so a route in the back stack
+ * would outlive its own reason. It is also why there is no wizard with steps:
+ * every folder is one row and one choice, and paging that would be ceremony over
+ * a table somebody reads in ten seconds.
+ */
+@Composable
+fun RetiredClientsHost() {
+    val parts = retiredParts()
+    val gate = parts.gate
+    val open by gate.open.collectAsState()
+    if (!open) return
+
+    val state = remember { RetiredClientsState(parts.scanner, parts.adopter, parts.sweeper) }
+    // The process scope, not the composition's. This provisions a runtime, moves
+    // gigabytes and then deletes trees; a shell restart after a crash must not
+    // cut that in half. The install and update services take the same scope for
+    // the same reason.
+    val scope = parts.appScope
+
+    LaunchedEffect(Unit) { state.load() }
+
+    NxDialog(onDismissRequest = { if (!state.running) gate.dismiss() }, paneTitle = nexiraStrings().text("retiredTitle")) {
+        RetiredClientsBody(
+            rows = state.rows,
+            loading = state.loading,
+            finished = state.finished,
+            running = state.running,
+            reclaimedBytes = state.reclaimedBytes,
+            ready = state.ready,
+            onClose = { gate.dismiss() },
+            onApply = { scope.launch { state.run() } },
+        )
+    }
+}
+
+/**
+ * The dialog's contents, apart from the dialog.
+ *
+ * Split out so a render sheet can draw the body on its own, at the size it
+ * takes, without a window, a scrim or the gate's state around it.
+ */
+@Composable
+internal fun RetiredClientsBody(
+    rows: List<RetiredRow>,
+    loading: Boolean,
+    finished: Boolean,
+    running: Boolean,
+    reclaimedBytes: Long,
+    ready: Boolean,
+    onClose: () -> Unit,
+    onApply: () -> Unit,
+) {
+    NxSurface(kind = SurfaceKind.Dialog, modifier = Modifier.widthIn(min = 560.dp, max = 860.dp)) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when {
+                loading -> Loading()
+                finished -> Done(rows, reclaimedBytes, onClose)
+                else -> Chooser(rows, running, ready, onClose, onApply)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Loading() {
+    Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+        NxSpinner(color = NxColor.lead(), strokeWidth = 2.dp)
+    }
+}
+
+@Composable
+private fun Done(rows: List<RetiredRow>, reclaimedBytes: Long, onClose: () -> Unit) {
+    val s = nexiraStrings()
+    NxText(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
+    NxText(
+        text = if (reclaimedBytes > 0) s.text("retiredDone", byteSizeLabel(reclaimedBytes)) else s.text("retiredDoneNothing"),
+        style = NxType.bodyMedium,
+        color = NxInk.quiet,
+    )
+    Column(
+        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rows.forEach { row -> OutcomeLine(row) }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        NxButton(label = s.text("retiredClose"), onClick = onClose, style = NxButtonStyle.Primary)
+    }
+}
+
+@Composable
+private fun OutcomeLine(row: RetiredRow) {
+    val s = nexiraStrings()
+    val outcome = row.outcome
+    val (text, tint) = when (outcome) {
+        // A kept source is a success with a condition attached, and green says
+        // there is nothing left to read. The reader has to go and look at that one.
+        is RetiredOutcome.Adopted -> if (outcome.sourceKept) {
+            s.text("retiredAdoptedSourceKept") to NxColor.status(Status.Warning)
+        } else {
+            s.text("retiredAdopted") to NxColor.status(Status.Success)
+        }
+        RetiredOutcome.Deleted -> s.text("retiredDeleted") to NxInk.quiet
+        RetiredOutcome.PartlyDeleted -> s.text("retiredPartlyDeleted") to NxColor.status(Status.Warning)
+        is RetiredOutcome.Failed ->
+            (if (outcome.reason == "remove") s.text("retiredRemoveFailed") else s.text("retiredFailed")) to NxColor.status(Status.Error)
+        // Left alone, which is an outcome and not an instruction -- naming the
+        // button they did not press would read as one.
+        null -> "\u2014" to NxInk.quiet.copy(alpha = 0.6f)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxText(
+            text = row.client.name,
+            style = NxType.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = NxInk.main,
+            modifier = Modifier.width(150.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        NxText(text, style = NxType.bodySmall, color = tint)
+    }
+}
+
+@Composable
+private fun Chooser(
+    rows: List<RetiredRow>,
+    running: Boolean,
+    ready: Boolean,
+    onClose: () -> Unit,
+    onApply: () -> Unit,
+) {
+    val s = nexiraStrings()
+    val totalBytes = rows.sumOf { it.client.sizeBytes }
+    val anyChosen = rows.any { it.choice != RetiredChoice.Keep }
+    NxText(s.text("retiredTitle"), style = NxType.titleLarge, color = NxInk.main)
+    NxText(s.text("retiredIntro"), style = NxType.bodyMedium, color = NxInk.quiet)
+    NxText(
+        text = s.text("retiredFound", rows.size, byteSizeLabel(totalBytes)),
+        style = NxType.labelLarge,
+        color = NxColor.lead(),
+    )
+
+    // The list carries its own bar. Without one the surface cut a row in half at
+    // the bottom edge and said nothing about the three below it -- on a screen
+    // whose whole job is "here is everything you have", which is the one thing it
+    // must not do.
+    val listState = rememberLazyListState()
+    Box(Modifier.heightIn(max = 420.dp)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.padding(end = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(rows, key = { it.client.name }) { row -> ClientRow(row, running) }
+        }
+        NxVerticalScrollbar(
+            state   = listState,
+            revealed = listState.canScrollForward || listState.canScrollBackward,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+    }
+
+    // The sentence that has to be read before the button is pressed, in the
+    // colour the launcher uses for "this one is on you". Shown only once anything
+    // is set to be deleted: a permanent warning nobody can act on is a warning
+    // people learn to look past.
+    if (rows.any { it.choice == RetiredChoice.Delete }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
+            NxText(s.text("retiredWarning"), style = NxType.bodySmall, color = NxColor.status(Status.Warning))
+        }
+    }
+
+    // Why the button is dead, beside the button. The row that holds the pass back
+    // carries the same sentence, but the list scrolls and the button does not --
+    // so on a long list the explanation sat below the fold while the control it
+    // explained sat in plain sight, greyed out and saying nothing.
+    val blocking = rows.filter { it.choice == RetiredChoice.Adopt && !it.adoptable }
+    if (blocking.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Warning), size = 16.dp)
+            NxText(
+                text = s.text("retiredBlockedBy", blocking.joinToString(", ") { it.client.name }),
+                style = NxType.bodySmall,
+                color = NxColor.status(Status.Warning),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (running) {
+            NxSpinner(
+                color = NxColor.lead(),
+                strokeWidth = 2.dp,
+                modifier = Modifier.width(16.dp).height(16.dp),
+            )
+            NxText(s.text("retiredBusy"), style = NxType.bodySmall, color = NxInk.quiet)
+            Spacer(Modifier.width(8.dp))
+        }
+        NxButton(label = s.text("retiredClose"), onClick = onClose, style = NxButtonStyle.Tertiary, enabled = !running)
+        NxButton(
+            label = s.text("retiredApply"),
+            onClick = onApply,
+            style = NxButtonStyle.Primary,
+            // Nothing chosen is a real answer -- the reader looked and left -- so
+            // the button is simply not live rather than the dialog refusing to close.
+            // Not ready means a folder is set to become a pack and has no version
+            // on it. The row says which one, so the button only has to wait.
+            enabled = anyChosen && ready && !running,
+        )
+    }
+}
+
+@Composable
+private fun ClientRow(row: RetiredRow, running: Boolean) {
+    val s = nexiraStrings()
+    NxCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NxText(
+                    text = row.client.name,
+                    style = NxType.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NxInk.main,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(min = 110.dp),
+                )
+                // What the folder IS, in one line and read-only. The editable
+                // version of the same two values appears only where it can change
+                // something, which is when this folder is being adopted.
+                NxText(
+                    text = factsOf(row, s),
+                    style = NxType.bodySmall,
+                    color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                // Two chips and not three. Leaving a folder alone is the absence of
+                // a choice rather than one to press, and a selected "leave it" chip
+                // was the loudest thing on the row -- the default outshouting the
+                // destructive option it sits next to.
+                // Always live, even with no version read off the folder. The
+                // field that fixes that only appears once this is pressed, so
+                // gating it here made the one row that needs typing the one row
+                // nobody could type into.
+                NxChoiceChip(
+                    label = s.text("retiredChoiceAdopt"),
+                    selected = row.choice == RetiredChoice.Adopt,
+                    enabled = !running,
+                ) {
+                    row.choice = if (row.choice == RetiredChoice.Adopt) RetiredChoice.Keep else RetiredChoice.Adopt
+                }
+                NxChoiceChip(
+                    label = s.text("retiredChoiceDelete"),
+                    selected = row.choice == RetiredChoice.Delete,
+                    enabled = !running,
+                ) {
+                    row.choice = if (row.choice == RetiredChoice.Delete) RetiredChoice.Keep else RetiredChoice.Delete
+                }
+            }
+
+            if (row.choice == RetiredChoice.Adopt) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NxField(
+                        value = row.mcVersion,
+                        onValueChange = { row.mcVersion = it },
+                        placeholder = "1.21.1",
+                        modifier = Modifier.width(96.dp),
+                    )
+                    NxField(
+                        value = row.loader,
+                        onValueChange = { row.loader = it },
+                        placeholder = s.text("retiredLoaderVanilla"),
+                        modifier = Modifier.width(120.dp),
+                    )
+                    // Which sentence depends on whether the fields hold enough to
+                    // act on: an empty version is the one thing holding the pass
+                    // back, and it is said here rather than left to a button that
+                    // does nothing when pressed.
+                    NxText(
+                        text = if (row.adoptable) s.text("retiredDetected") else s.text("retiredNeedsVersion"),
+                        style = NxType.bodySmall,
+                        color = if (row.adoptable) NxInk.quiet else NxColor.status(Status.Warning),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The folder's facts as one line: how big, how many mods, what it runs on.
+ *
+ * A folder that names no Minecraft version says so here instead, in the warning
+ * colour, because that is the fact that decides whether it can become a pack at
+ * all and it belongs beside the other two rather than in a sentence further down.
+ */
+@Composable
+private fun factsOf(row: RetiredRow, s: Strings): String {
+    val parts = buildList {
+        add(byteSizeLabel(row.client.sizeBytes))
+        if (row.client.modCount > 0) add(s.text("retiredMods", row.client.modCount))
+        if (row.adoptable) {
+            add(listOf(row.mcVersion, row.loader.ifBlank { s.text("retiredLoaderVanilla") }).joinToString(" "))
+        } else {
+            add(s.text("retiredNoVersion"))
+        }
+    }
+    return parts.joinToString(" \u00b7 ")
+}
+
+/**
+ * A size a person reads, up to whole gigabytes.
+ *
+ * Megabytes are where the existing file-browser label stops, which reads as
+ * "5120 MB" for a client tree and is a number nobody converts in their head.
+ */
+internal fun byteSizeLabel(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1_048_576L -> "${bytes / 1024L} KB"
+    bytes < 1_073_741_824L -> "${bytes / 1_048_576L} MB"
+    else -> "%.1f GB".format(bytes / 1_073_741_824.0)
+}

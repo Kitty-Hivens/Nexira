@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.news.feed"
+        namespace = "dev.hivens.news.feed"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -80,6 +80,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.news.feed.generated")
+    arg("widgetRegistryPackage", "dev.hivens.news.feed.generated")
     arg("widgetRegistryName", "NewsFeedWidgetRegistry")
 }

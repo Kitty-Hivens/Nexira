@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import hivens.ui.audio.PlaybackState
+import dev.hivens.ui.audio.PlaybackState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

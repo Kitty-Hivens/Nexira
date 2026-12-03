@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.sessions.strip"
+        namespace = "dev.hivens.sessions.strip"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -76,6 +76,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.sessions.strip.generated")
+    arg("widgetRegistryPackage", "dev.hivens.sessions.strip.generated")
     arg("widgetRegistryName", "SessionsStripWidgetRegistry")
 }

@@ -3,7 +3,7 @@ title: Native image (GraalVM / Liberica NIK)
 description: The nexira.native-image build plugin, its tasks and defaults, and why the Compose GUI is not built native today.
 ---
 
-`nexira.native-image` is a `buildSrc` convention plugin (`hivens.nativeimage`)
+`nexira.native-image` is a `buildSrc` convention plugin (`dev.hivens.nativeimage`)
 that builds a JVM application module into a GraalVM / Liberica NIK native
 binary. No module applies it today. It is kept for the day the launcher itself
 is built native; see [Why not the GUI](#why-not-the-gui) for what stands in the

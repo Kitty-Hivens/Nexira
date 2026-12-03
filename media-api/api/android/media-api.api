@@ -1,33 +1,33 @@
-public final class hivens/media/api/MediaApi {
+public final class dev/hivens/media/api/MediaApi {
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/media/api/MediaApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/media/api/MediaApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 
-public final class hivens/media/api/MediaKeys {
-	public static final field INSTANCE Lhivens/media/api/MediaKeys;
-	public final fun getCloseVideo ()Lhivens/widget/model/CommandKey;
-	public final fun getShowVideo ()Lhivens/widget/model/CommandKey;
-	public final fun getShown ()Lhivens/widget/model/SourceKey;
+public final class dev/hivens/media/api/MediaKeys {
+	public static final field INSTANCE Ldev/hivens/media/api/MediaKeys;
+	public final fun getCloseVideo ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShowVideo ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShown ()Ldev/hivens/widget/model/SourceKey;
 }
 
-public final class hivens/media/api/MediaKeysKt {
-	public static final fun videoWidget (Ljava/lang/String;Lhivens/media/api/VideoEmbed;)Lhivens/widget/model/WidgetInstance;
+public final class dev/hivens/media/api/MediaKeysKt {
+	public static final fun videoWidget (Ljava/lang/String;Ldev/hivens/media/api/VideoEmbed;)Ldev/hivens/widget/model/WidgetInstance;
 }
 
-public final class hivens/media/api/MediaUrlKt {
+public final class dev/hivens/media/api/MediaUrlKt {
 	public static final fun isPlayableVideoUrl (Ljava/lang/String;)Z
 	public static final fun isVideoServiceUrl (Ljava/lang/String;)Z
 	public static final fun isVideoUrl (Ljava/lang/String;)Z
 }
 
-public final class hivens/media/api/MediaWidgets {
-	public static final field INSTANCE Lhivens/media/api/MediaWidgets;
-	public final fun getVideo-8SAbBEg ()Ljava/lang/String;
+public final class dev/hivens/media/api/MediaWidgets {
+	public static final field INSTANCE Ldev/hivens/media/api/MediaWidgets;
+	public final fun getVideo-8nKQ-Ns ()Ljava/lang/String;
 }
 
-public final class hivens/media/api/VideoEmbed {
-	public static final field Companion Lhivens/media/api/VideoEmbed$Companion;
+public final class dev/hivens/media/api/VideoEmbed {
+	public static final field Companion Ldev/hivens/media/api/VideoEmbed$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZ)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -38,8 +38,8 @@ public final class hivens/media/api/VideoEmbed {
 	public final fun component5 ()Z
 	public final fun component6 ()Z
 	public final fun component7 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZZZZ)Lhivens/media/api/VideoEmbed;
-	public static synthetic fun copy$default (Lhivens/media/api/VideoEmbed;Ljava/lang/String;Ljava/lang/String;ZZZZZILjava/lang/Object;)Lhivens/media/api/VideoEmbed;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZZZZ)Ldev/hivens/media/api/VideoEmbed;
+	public static synthetic fun copy$default (Ldev/hivens/media/api/VideoEmbed;Ljava/lang/String;Ljava/lang/String;ZZZZZILjava/lang/Object;)Ldev/hivens/media/api/VideoEmbed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAutoPlay ()Z
 	public final fun getControls ()Z
@@ -52,29 +52,29 @@ public final class hivens/media/api/VideoEmbed {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class hivens/media/api/VideoEmbed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lhivens/media/api/VideoEmbed$$serializer;
+public final synthetic class dev/hivens/media/api/VideoEmbed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/media/api/VideoEmbed$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/media/api/VideoEmbed;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/media/api/VideoEmbed;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/media/api/VideoEmbed;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/media/api/VideoEmbed;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/media/api/VideoEmbed$Companion {
+public final class dev/hivens/media/api/VideoEmbed$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/media/api/VideoShow {
-	public static final field Companion Lhivens/media/api/VideoShow$Companion;
+public final class dev/hivens/media/api/VideoShow {
+	public static final field Companion Ldev/hivens/media/api/VideoShow$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lhivens/media/api/VideoShow;
-	public static synthetic fun copy$default (Lhivens/media/api/VideoShow;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lhivens/media/api/VideoShow;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/media/api/VideoShow;
+	public static synthetic fun copy$default (Ldev/hivens/media/api/VideoShow;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/media/api/VideoShow;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPosterUrl ()Ljava/lang/String;
 	public final fun getUrl ()Ljava/lang/String;
@@ -82,18 +82,18 @@ public final class hivens/media/api/VideoShow {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class hivens/media/api/VideoShow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lhivens/media/api/VideoShow$$serializer;
+public final synthetic class dev/hivens/media/api/VideoShow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/media/api/VideoShow$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/media/api/VideoShow;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/media/api/VideoShow;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/media/api/VideoShow;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/media/api/VideoShow;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/media/api/VideoShow$Companion {
+public final class dev/hivens/media/api/VideoShow$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

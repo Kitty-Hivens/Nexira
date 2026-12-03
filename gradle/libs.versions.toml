@@ -179,7 +179,7 @@ ktor-client-mock                = { group = "io.ktor", name = "ktor-client-mock"
 # Self-signed certificates for the TLS-scoping test. Test scope only.
 okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okhttp-tls",          version.ref = "okhttp" }
 
-# Ktor server (puppet HTTP control surface in app — see hivens.ui.puppet)
+# Ktor server (puppet HTTP control surface in app — see dev.hivens.ui.puppet)
 ktor-server-core                = { group = "io.ktor", name = "ktor-server-core",                 version.ref = "ktor" }
 ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",                  version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }

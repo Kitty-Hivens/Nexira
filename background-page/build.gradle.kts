@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -20,7 +20,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.background.page"
+        namespace = "dev.hivens.background.page"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -77,6 +77,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.background.page.generated")
+    arg("widgetRegistryPackage", "dev.hivens.background.page.generated")
     arg("widgetRegistryName", "BackgroundPageWidgetRegistry")
 }

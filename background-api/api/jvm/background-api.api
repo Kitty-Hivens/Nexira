@@ -1,11 +1,11 @@
-public final class hivens/background/api/BackgroundApi {
+public final class dev/hivens/background/api/BackgroundApi {
 	public static final field $stable I
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/background/api/BackgroundApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/background/api/BackgroundApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 
-public final class hivens/background/api/BackgroundFrame {
+public final class dev/hivens/background/api/BackgroundFrame {
 	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;)V
@@ -16,38 +16,38 @@ public final class hivens/background/api/BackgroundFrame {
 	public final fun getStill ()Z
 }
 
-public final class hivens/background/api/BackgroundKeys {
+public final class dev/hivens/background/api/BackgroundKeys {
 	public static final field $stable I
-	public static final field INSTANCE Lhivens/background/api/BackgroundKeys;
+	public static final field INSTANCE Ldev/hivens/background/api/BackgroundKeys;
 	public static final field LEDGES_ID Ljava/lang/String;
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field SOURCES_ID Ljava/lang/String;
 	public static final field UPDATE_ID Ljava/lang/String;
 	public static final field WALLPAPER_ID Ljava/lang/String;
-	public final fun getLedges ()Lhivens/widget/model/SourceKey;
-	public final fun getSettings ()Lhivens/widget/model/SourceKey;
-	public final fun getSources ()Lhivens/widget/model/SourceKey;
-	public final fun getUpdate ()Lhivens/widget/model/CommandKey;
-	public final fun getWallpaper ()Lhivens/widget/model/SourceKey;
+	public final fun getLedges ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getSources ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getUpdate ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getWallpaper ()Ldev/hivens/widget/model/SourceKey;
 }
 
-public final class hivens/background/api/BackgroundLoopMode : java/lang/Enum {
-	public static final field Companion Lhivens/background/api/BackgroundLoopMode$Companion;
-	public static final field LoopForever Lhivens/background/api/BackgroundLoopMode;
-	public static final field PlayOnce Lhivens/background/api/BackgroundLoopMode;
-	public static final field UseCodec Lhivens/background/api/BackgroundLoopMode;
+public final class dev/hivens/background/api/BackgroundLoopMode : java/lang/Enum {
+	public static final field Companion Ldev/hivens/background/api/BackgroundLoopMode$Companion;
+	public static final field LoopForever Ldev/hivens/background/api/BackgroundLoopMode;
+	public static final field PlayOnce Ldev/hivens/background/api/BackgroundLoopMode;
+	public static final field UseCodec Ldev/hivens/background/api/BackgroundLoopMode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lhivens/background/api/BackgroundLoopMode;
-	public static fun values ()[Lhivens/background/api/BackgroundLoopMode;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/background/api/BackgroundLoopMode;
+	public static fun values ()[Ldev/hivens/background/api/BackgroundLoopMode;
 }
 
-public final class hivens/background/api/BackgroundLoopMode$Companion {
+public final class dev/hivens/background/api/BackgroundLoopMode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/background/api/BackgroundSettings {
+public final class dev/hivens/background/api/BackgroundSettings {
 	public static final field $stable I
-	public static final field Companion Lhivens/background/api/BackgroundSettings$Companion;
+	public static final field Companion Ldev/hivens/background/api/BackgroundSettings$Companion;
 	public fun <init> ()V
 	public fun <init> (ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;)V
 	public synthetic fun <init> (ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -71,8 +71,8 @@ public final class hivens/background/api/BackgroundSettings {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()F
 	public final fun component9 ()F
-	public final fun copy (ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;)Lhivens/background/api/BackgroundSettings;
-	public static synthetic fun copy$default (Lhivens/background/api/BackgroundSettings;ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;ILjava/lang/Object;)Lhivens/background/api/BackgroundSettings;
+	public final fun copy (ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;)Ldev/hivens/background/api/BackgroundSettings;
+	public static synthetic fun copy$default (Ldev/hivens/background/api/BackgroundSettings;ZLjava/lang/String;FFFFLjava/lang/String;FFFFLjava/lang/String;FFLjava/lang/String;ZZFZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/background/api/BackgroundSettings;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAlignX ()F
 	public final fun getAlignY ()F
@@ -85,12 +85,12 @@ public final class hivens/background/api/BackgroundSettings {
 	public final fun getHardwareDecode ()Z
 	public final fun getImagePath ()Ljava/lang/String;
 	public final fun getLinkToPlayers ()Z
-	public final fun getLoopMode ()Lhivens/background/api/BackgroundLoopMode;
+	public final fun getLoopMode ()Ldev/hivens/background/api/BackgroundLoopMode;
 	public final fun getLoopModeWire ()Ljava/lang/String;
 	public final fun getOpacity ()F
 	public final fun getParallaxIntensity ()F
 	public final fun getSaturation ()F
-	public final fun getScaleMode ()Lhivens/background/api/ScaleMode;
+	public final fun getScaleMode ()Ldev/hivens/background/api/ScaleMode;
 	public final fun getScaleModeWire ()Ljava/lang/String;
 	public final fun getSource ()Ljava/lang/String;
 	public final fun getTintColor ()Ljava/lang/String;
@@ -98,56 +98,56 @@ public final class hivens/background/api/BackgroundSettings {
 	public final fun getVignetteIntensity ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-	public final fun withLoopMode (Lhivens/background/api/BackgroundLoopMode;)Lhivens/background/api/BackgroundSettings;
-	public final fun withScaleMode (Lhivens/background/api/ScaleMode;)Lhivens/background/api/BackgroundSettings;
+	public final fun withLoopMode (Ldev/hivens/background/api/BackgroundLoopMode;)Ldev/hivens/background/api/BackgroundSettings;
+	public final fun withScaleMode (Ldev/hivens/background/api/ScaleMode;)Ldev/hivens/background/api/BackgroundSettings;
 }
 
-public final synthetic class hivens/background/api/BackgroundSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+public final synthetic class dev/hivens/background/api/BackgroundSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
 	public static final field $stable I
-	public static final field INSTANCE Lhivens/background/api/BackgroundSettings$$serializer;
+	public static final field INSTANCE Ldev/hivens/background/api/BackgroundSettings$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/background/api/BackgroundSettings;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/background/api/BackgroundSettings;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/background/api/BackgroundSettings;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/background/api/BackgroundSettings;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/background/api/BackgroundSettings$Companion {
+public final class dev/hivens/background/api/BackgroundSettings$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/background/api/BackgroundSettingsKt {
-	public static final fun parseLoopMode (Ljava/lang/String;)Lhivens/background/api/BackgroundLoopMode;
-	public static final fun parseScaleMode (Ljava/lang/String;)Lhivens/background/api/ScaleMode;
+public final class dev/hivens/background/api/BackgroundSettingsKt {
+	public static final fun parseLoopMode (Ljava/lang/String;)Ldev/hivens/background/api/BackgroundLoopMode;
+	public static final fun parseScaleMode (Ljava/lang/String;)Ldev/hivens/background/api/ScaleMode;
 }
 
-public abstract interface class hivens/background/api/BackgroundSource : hivens/widget/api/ModuleContribution {
-	public abstract fun Draw (Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
-	public fun DrawOver (Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+public abstract interface class dev/hivens/background/api/BackgroundSource : dev/hivens/widget/api/ModuleContribution {
+	public abstract fun Draw (Ldev/hivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun DrawOver (Ldev/hivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 }
 
-public final class hivens/background/api/BackgroundSource$DefaultImpls {
-	public static fun DrawOver (Lhivens/background/api/BackgroundSource;Lhivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
-	public static fun getSettings (Lhivens/background/api/BackgroundSource;)Ljava/util/List;
+public final class dev/hivens/background/api/BackgroundSource$DefaultImpls {
+	public static fun DrawOver (Ldev/hivens/background/api/BackgroundSource;Ldev/hivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public static fun getSettings (Ldev/hivens/background/api/BackgroundSource;)Ljava/util/List;
 }
 
-public final class hivens/background/api/IdleWallpaperIntake : hivens/background/api/WallpaperIntake {
+public final class dev/hivens/background/api/IdleWallpaperIntake : dev/hivens/background/api/WallpaperIntake {
 	public static final field $stable I
-	public static final field INSTANCE Lhivens/background/api/IdleWallpaperIntake;
+	public static final field INSTANCE Ldev/hivens/background/api/IdleWallpaperIntake;
 	public fun cancel ()V
 	public fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
-	public fun take (Lhivens/widget/api/PickedFile;)V
+	public fun take (Ldev/hivens/widget/api/PickedFile;)V
 }
 
-public final class hivens/background/api/Ledge {
+public final class dev/hivens/background/api/Ledge {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)V
 	public final fun component1 ()Ljava/lang/Object;
 	public final fun component2 ()Landroidx/compose/ui/geometry/Rect;
-	public final fun copy (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)Lhivens/background/api/Ledge;
-	public static synthetic fun copy$default (Lhivens/background/api/Ledge;Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;ILjava/lang/Object;)Lhivens/background/api/Ledge;
+	public final fun copy (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)Ldev/hivens/background/api/Ledge;
+	public static synthetic fun copy$default (Ldev/hivens/background/api/Ledge;Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;ILjava/lang/Object;)Ldev/hivens/background/api/Ledge;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBounds ()Landroidx/compose/ui/geometry/Rect;
 	public final fun getId ()Ljava/lang/Object;
@@ -155,39 +155,39 @@ public final class hivens/background/api/Ledge {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class hivens/background/api/LedgeBoard {
+public final class dev/hivens/background/api/LedgeBoard {
 	public static final field $stable I
 	public fun <init> ()V
 	public final fun ledges ()Ljava/util/List;
 }
 
-public final class hivens/background/api/LedgesKt {
-	public static final fun ledge (Landroidx/compose/ui/Modifier;Lhivens/background/api/LedgeBoard;Ljava/lang/Object;)Landroidx/compose/ui/Modifier;
+public final class dev/hivens/background/api/LedgesKt {
+	public static final fun ledge (Landroidx/compose/ui/Modifier;Ldev/hivens/background/api/LedgeBoard;Ljava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
-public final class hivens/background/api/ScaleMode : java/lang/Enum {
-	public static final field CONTAIN Lhivens/background/api/ScaleMode;
-	public static final field COVER Lhivens/background/api/ScaleMode;
-	public static final field Companion Lhivens/background/api/ScaleMode$Companion;
-	public static final field ORIGINAL Lhivens/background/api/ScaleMode;
-	public static final field STRETCH Lhivens/background/api/ScaleMode;
-	public static final field TILE Lhivens/background/api/ScaleMode;
+public final class dev/hivens/background/api/ScaleMode : java/lang/Enum {
+	public static final field CONTAIN Ldev/hivens/background/api/ScaleMode;
+	public static final field COVER Ldev/hivens/background/api/ScaleMode;
+	public static final field Companion Ldev/hivens/background/api/ScaleMode$Companion;
+	public static final field ORIGINAL Ldev/hivens/background/api/ScaleMode;
+	public static final field STRETCH Ldev/hivens/background/api/ScaleMode;
+	public static final field TILE Ldev/hivens/background/api/ScaleMode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lhivens/background/api/ScaleMode;
-	public static fun values ()[Lhivens/background/api/ScaleMode;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/background/api/ScaleMode;
+	public static fun values ()[Ldev/hivens/background/api/ScaleMode;
 }
 
-public final class hivens/background/api/ScaleMode$Companion {
+public final class dev/hivens/background/api/ScaleMode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/background/api/UsableImageKt {
-	public static final fun hasUsableImage (Lhivens/background/api/BackgroundSettings;)Z
+public final class dev/hivens/background/api/UsableImageKt {
+	public static final fun hasUsableImage (Ldev/hivens/background/api/BackgroundSettings;)Z
 }
 
-public abstract interface class hivens/background/api/WallpaperIntake {
+public abstract interface class dev/hivens/background/api/WallpaperIntake {
 	public abstract fun cancel ()V
 	public abstract fun getBusy ()Lkotlinx/coroutines/flow/StateFlow;
-	public abstract fun take (Lhivens/widget/api/PickedFile;)V
+	public abstract fun take (Ldev/hivens/widget/api/PickedFile;)V
 }
 

@@ -3,7 +3,7 @@ title: Нативная сборка
 description: Плагин сборки nexira.native-image, его задачи и значения по умолчанию, и почему Compose-GUI сегодня не собирается нативно.
 ---
 
-`nexira.native-image` это convention-плагин в `buildSrc` (`hivens.nativeimage`),
+`nexira.native-image` это convention-плагин в `buildSrc` (`dev.hivens.nativeimage`),
 который собирает модуль JVM-приложения в нативный бинарь через GraalVM /
 Liberica NIK. Сегодня его не применяет ни один модуль. Он оставлен на тот день,
 когда нативно будет собираться сам лаунчер, а что этому мешает, см.

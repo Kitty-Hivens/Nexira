@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
@@ -27,7 +27,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.catalogue.api"
+        namespace = "dev.hivens.catalogue.api"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

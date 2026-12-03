@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
@@ -31,12 +31,12 @@ kotlin {
     // The kernel is the plumbing the host marker fences off for modules, so it uses
     // its own host operations freely, in its sources and its tests alike.
     compilerOptions {
-        optIn.add("hivens.services.HostApi")
+        optIn.add("dev.hivens.services.HostApi")
     }
 
     jvm()
     android {
-        namespace = "hivens.widget.api"
+        namespace = "dev.hivens.widget.api"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

@@ -4,7 +4,7 @@
 # Compose leaves the pointer to whoever writes a press: its clickable has none, and
 # neither has a Material control. A press written with either has no pointer a look
 # could answer, and a look that puts a hand over buttons would put it over some. The
-# press modifiers of hivens.ui.press are Compose's with the look's pointer, called the
+# press modifiers of dev.hivens.ui.press are Compose's with the look's pointer, called the
 # same and taking the same, so this scan fails the build on Compose's own, on a
 # Material control whose modifier asks for no pointer, and on a pointer set past the
 # cursor axis.
@@ -30,23 +30,23 @@ TEST_SOURCE_SETS = ("/src/test/", "/src/jvmTest/", "/src/desktopTest/", "/src/co
 OUTSIDE = ("examples/",)
 
 # Where Compose's own presses are wrapped, and where pointers are answered.
-PRESS = "nx-ui/src/jvmSharedMain/kotlin/hivens/ui/press/"
+PRESS = "nx-ui/src/jvmSharedMain/kotlin/dev/hivens/ui/press/"
 POINTERS = ("look/cursor-api/", "look/cursor-system/", "look/cursor-nx/")
 
 # A pointer that is no look's to answer, each with why.
 EXEMPT = {
     # The ghost that is dragged stands in for the pointer, which draws nothing meanwhile.
-    "editor/src/jvmSharedMain/kotlin/hivens/editor/EditorPointerIcons.kt",
-    "editor/src/jvmMain/kotlin/hivens/editor/EditorPointerIcons.jvm.kt",
-    "editor/src/androidMain/kotlin/hivens/editor/EditorPointerIcons.android.kt",
-    "editor/src/jvmSharedMain/kotlin/hivens/editor/EditorWidget.kt",
+    "editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorPointerIcons.kt",
+    "editor/src/jvmMain/kotlin/dev/hivens/editor/EditorPointerIcons.jvm.kt",
+    "editor/src/androidMain/kotlin/dev/hivens/editor/EditorPointerIcons.android.kt",
+    "editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorWidget.kt",
 }
 
 FOUNDATION_PRESS = re.compile(r"^import androidx\.compose\.foundation\.(?:(?:selection\.)?(?:clickable|combinedClickable|selectable|toggleable|triStateToggleable))\b")
 FOUNDATION_WILDCARD = re.compile(r"^import androidx\.compose\.foundation(?:\.selection)?\.\*")
 BARE_PRESS = re.compile(r"\.(clickable|combinedClickable|selectable|toggleable|triStateToggleable)\s*[({]")
 
-# Material's controls that hivens.ui.press wraps whole.
+# Material's controls that dev.hivens.ui.press wraps whole.
 WRAPPED = ("Button", "OutlinedButton", "TextButton", "IconButton")
 # The rest, whose modifier has to ask for the pointer itself.
 ASKING = (
@@ -88,22 +88,22 @@ def faults(rel: str, source: str) -> list[tuple[int, str]]:
     if not rel.startswith(PRESS):
         for n, line in enumerate(lines, start=1):
             if FOUNDATION_PRESS.match(line):
-                out.append((n, "Compose's own press: import it from hivens.ui.press, which has the look's pointer"))
+                out.append((n, "Compose's own press: import it from dev.hivens.ui.press, which has the look's pointer"))
             for name in WRAPPED:
                 if re.match(r"import androidx\.compose\.material3\." + name + r"\b", line):
-                    out.append((n, f"Material's {name}: import it from hivens.ui.press, which has the look's pointer"))
+                    out.append((n, f"Material's {name}: import it from dev.hivens.ui.press, which has the look's pointer"))
         if any(FOUNDATION_WILDCARD.match(line) for line in lines):
             for n, line in enumerate(lines, start=1):
                 m = BARE_PRESS.search(line)
-                if m and f"import hivens.ui.press.{m.group(1)}" not in text:
-                    out.append((n, f"Compose's own {m.group(1)} through a wildcard: import it from hivens.ui.press"))
+                if m and f"import dev.hivens.ui.press.{m.group(1)}" not in text:
+                    out.append((n, f"Compose's own {m.group(1)} through a wildcard: import it from dev.hivens.ui.press"))
         wildcard = "import androidx.compose.material3.*" in text
         if wildcard:
             for name in WRAPPED:
-                if f"import hivens.ui.press.{name}\n" in text:
+                if f"import dev.hivens.ui.press.{name}\n" in text:
                     continue
                 for offset, _ in calls(text, name):
-                    out.append((line_of(offset), f"Material's {name} through a wildcard: import it from hivens.ui.press"))
+                    out.append((line_of(offset), f"Material's {name} through a wildcard: import it from dev.hivens.ui.press"))
         for name in ASKING:
             if not (wildcard or f"import androidx.compose.material3.{name}\n" in text) or re.search(r"\bfun\s+" + name + r"\(", text):
                 continue

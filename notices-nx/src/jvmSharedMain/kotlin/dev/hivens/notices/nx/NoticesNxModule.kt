@@ -1,0 +1,41 @@
+package dev.hivens.notices.nx
+
+import dev.hivens.i18n.api.I18nApi
+import dev.hivens.look.cursor.api.CursorApi
+import dev.hivens.look.icon.api.IconApi
+import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.notices.api.NoticesApi
+import dev.hivens.widget.api.CompiledModule
+import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.widget.model.ApiVersion
+
+/**
+ * The notices drawn with the kit, as the application carries it: compiled in, and brought in by a document that names
+ * [ID]. It brings the stack of live notices over the window and the history of what was posted, both read from the
+ * notices API, whatever module keeps the notices.
+ */
+object NoticesNxModule : CompiledModule {
+    const val ID: String = "nexira.notices.nx"
+
+    override val id: String = ID
+    override val name: String = "notices.nx.name"
+    override val strings: ModuleStrings = ModuleStrings.resources(NoticesNxModule::class.java, ID)
+    override val requires: Map<String, ApiVersion> = mapOf(NoticesApi.ID to NoticesApi.VERSION)
+
+    // The words by the language module, and the kit it is drawn with reads the look's axes, and the notices draw
+    // without any of them.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        I18nApi.ID to I18nApi.VERSION,
+        LookApi.ID to LookApi.VERSION,
+        MotionApi.ID to MotionApi.VERSION,
+        SurfaceApi.ID to SurfaceApi.VERSION,
+        IconApi.ID to IconApi.VERSION,
+        CursorApi.ID to CursorApi.VERSION,
+    )
+    override val contributions: List<ModuleContribution> = emptyList()
+    override val widgets: WidgetRegistry get() = noticesNxWidgets
+}

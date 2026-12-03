@@ -26,7 +26,7 @@
 #     qualified code reference uses, or under java, javax, kotlin or kotlinx.
 #     Library members cannot be checked without the library sources. A
 #     qualified link into a package of this repository is checked like any
-#     other: `[hivens.core.data.Gone]` is a finding.
+#     other: `[dev.hivens.core.data.Gone]` is a finding.
 #
 # A qualified link whose head is a class of this repository is checked one step
 # further: the next segment has to be declared in that class, in a repository

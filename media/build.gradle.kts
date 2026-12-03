@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -20,7 +20,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.media.player"
+        namespace = "dev.hivens.media.player"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -97,6 +97,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.media.player.generated")
+    arg("widgetRegistryPackage", "dev.hivens.media.player.generated")
     arg("widgetRegistryName", "MediaWidgetRegistry")
 }

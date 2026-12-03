@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 RELEASES = "https://github.com/Kitty-Hivens/nexira-android-jdk/releases/download"
-OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/hivens/launcher/runtime/AndroidJdkPins.kt"
+OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidJdkPins.kt"
 
 
 def major_of(version: str) -> int:
@@ -50,7 +50,7 @@ def main(tags: list[str]) -> None:
         for major, reported, version, sha in entries
     )
     OUT.write_text(
-        "package hivens.launcher.runtime\n\n"
+        "package dev.hivens.launcher.runtime\n\n"
         "/**\n"
         " * The Java builds for Android this launcher was released with, one per major.\n"
         " * Written by scripts/pin-android-jdk.py from the releases of the build repository.\n"

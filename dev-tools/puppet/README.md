@@ -1,7 +1,7 @@
 # puppet — CLI driver for Nexira's in-process control surface
 
 Nexira's UI exposes a small HTTP control surface (see
-`app/src/desktopMain/kotlin/hivens/ui/puppet/`) when launched with
+`app/src/desktopMain/kotlin/dev/hivens/ui/puppet/`) when launched with
 `-Dnexira.puppet.port=N`. These scripts are thin curl wrappers around
 that surface, intended for ad-hoc UX debugging and automated regression
 scenarios.

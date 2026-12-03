@@ -77,7 +77,7 @@ gradlePlugin {
     plugins {
         register("packaging") {
             id = "nexira.packaging"
-            implementationClass = "hivens.packaging.PackagingPlugin"
+            implementationClass = "dev.hivens.packaging.PackagingPlugin"
         }
         // GraalVM / Liberica-NIK native-image build. No module applies it yet: it
         // is kept for building the launcher itself native. Same shape as
@@ -85,13 +85,13 @@ gradlePlugin {
         // third-party plugin on the classpath.
         register("nativeImage") {
             id = "nexira.native-image"
-            implementationClass = "hivens.nativeimage.NativeImagePlugin"
+            implementationClass = "dev.hivens.nativeimage.NativeImagePlugin"
         }
         // A module under look/: the targets, Compose and, for an API, its ABI dump
         // and version, so its own build file names only what it depends on.
         register("look") {
             id = "nexira.look"
-            implementationClass = "hivens.look.LookModulePlugin"
+            implementationClass = "dev.hivens.look.LookModulePlugin"
         }
     }
 }

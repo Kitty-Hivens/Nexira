@@ -1,8 +1,8 @@
 package fixture
 
 import androidx.compose.ui.graphics.Color
-import hivens.themes.api.ThemeContribution
-import hivens.themes.api.ThemeScheme
+import dev.hivens.themes.api.ThemeContribution
+import dev.hivens.themes.api.ThemeScheme
 
 /**
  * A theme carried by the fixture module, so the loader finds a kind of contribution a module

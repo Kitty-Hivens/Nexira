@@ -36,7 +36,7 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "hivens.look.type.nx.generated.resources"
+    packageOfResClass = "dev.hivens.look.type.nx.generated.resources"
     generateResClass = always
 }
 

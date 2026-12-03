@@ -1,0 +1,104 @@
+package dev.hivens.ui.host
+
+import dev.hivens.config.Storage
+import dev.hivens.core.data.ModuleStore
+import dev.hivens.core.data.NewerBuildData
+import dev.hivens.core.io.AtomicFiles
+import dev.hivens.widget.api.BootFiles
+import dev.hivens.widget.api.HostFiles
+import org.slf4j.LoggerFactory
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+
+/**
+ * The entries directly under the data directory that the host hands over from before the modules, for the one module
+ * that claims each ([dev.hivens.widget.api.ModuleKeys.files]): what a build from before the module still reads, the theme
+ * file, a person's own translations and the presets. Data history, so it names files and no module.
+ */
+internal val HandedOver: Set<String> = setOf("themes.json", Storage.TRANSLATIONS_DIR, Storage.PRESETS_DIR)
+
+/**
+ * The host's own files from before the modules that a module reads what it carries over from, never written through
+ * [HostFiles.carried]: the interface's customization, where the reduced motion was kept before an axis kept it.
+ */
+internal val Carried: Set<String> = setOf("customization.json")
+
+/** Where under the data directory a module's own folder is. */
+internal fun ownFolder(dataDir: Path, moduleId: String): Path = dataDir.resolve(MODULES_DIR).resolve(moduleId)
+
+private const val MODULES_DIR = "modules"
+
+/**
+ * The module [moduleId]'s files under [dataDir], as the host hands them to it: its own folder, the entries it claimed,
+ * [claims] answering them as they are now, and the host's files it carries over from. Written whole through the
+ * launcher's one atomic write, and only inside what is the module's, saved by [save], the writer the interface's other
+ * choices go through, and a file a newer build wrote put on record, under the name the module gives it, for the notice
+ * that says what this session changes in it is not kept.
+ */
+internal class LauncherFiles(
+    private val dataDir: Path,
+    private val moduleId: String,
+    private val claims: () -> Set<String>,
+    private val save: (what: String, block: () -> Unit) -> Unit = { _, block -> block() },
+) : HostFiles {
+
+    override val own: Path = ownFolder(dataDir, moduleId)
+
+    override fun claimed(name: String): Path {
+        require(name in claims()) { "module '$moduleId' did not claim '$name'" }
+        return dataDir.resolve(name)
+    }
+
+    override fun carried(name: String): Path? = dataDir.resolve(name).takeIf { name in Carried }
+
+    override fun publish(file: Path, content: String) = AtomicFiles.writeString(inside(file), content)
+
+    override fun write(what: String, block: () -> Unit) = save(what, block)
+
+    override fun newerBuild(file: Path, name: String) {
+        log.warn("{} of the module '{}' was written by a newer build and is not written this session", file, moduleId)
+        NewerBuildData.record(ModuleStore(moduleId, name))
+    }
+
+    /**
+     * [file] where it is inside the module's own folder or an entry it claimed, or a refusal. A link on the way there,
+     * the file itself among them, is followed, so one that leads out of them is refused as well.
+     */
+    private fun inside(file: Path): Path {
+        val target = file.toAbsolutePath().normalize()
+        val roots = listOf(own) + claims().map { dataDir.resolve(it) }
+        val root = roots.map { it.toAbsolutePath().normalize() }.firstOrNull { target.startsWith(it) }
+        require(root != null && (target != root || root != own.toAbsolutePath().normalize())) { "$file is none of the files of module '$moduleId'" }
+        // The root as the data directory really is, without following the root itself: a claimed file that is a link
+        // leading out is refused like any other link on the way.
+        val base = dataDir.toAbsolutePath().normalize()
+        val realRoot = realOf(base).resolve(base.relativize(root)).normalize()
+        val real = realOf(target)
+        require(real.startsWith(realRoot)) { "$file leads out of the files of module '$moduleId', to $real" }
+        return target
+    }
+
+    private companion object {
+        val log = LoggerFactory.getLogger(LauncherFiles::class.java)
+    }
+}
+
+/** [path] with the links on the way to it followed, as far as it exists. */
+private fun realOf(path: Path): Path {
+    var existing: Path = path
+    while (!Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.parent ?: return path
+    return existing.toRealPath().resolve(existing.relativize(path)).normalize()
+}
+
+/** [LauncherFiles] as a module reads them before the host is up: the same paths, nothing written. */
+internal class LauncherBootFiles(private val dataDir: Path, moduleId: String, private val claims: Set<String>) : BootFiles {
+    override val own: Path = ownFolder(dataDir, moduleId)
+
+    override fun claimed(name: String): Path {
+        require(name in claims) { "the module did not claim '$name'" }
+        return dataDir.resolve(name)
+    }
+
+    override fun carried(name: String): Path? = dataDir.resolve(name).takeIf { name in Carried }
+}

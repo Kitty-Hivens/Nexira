@@ -1,0 +1,123 @@
+package dev.hivens.ui.widgets.about
+
+import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.theme.NxShapes
+import dev.hivens.ui.theme.NxType
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.hivens.config.Branding
+import dev.hivens.ui.BuildConfig
+import dev.hivens.ui.generated.resources.Res
+import dev.hivens.ui.generated.resources.favicon
+import dev.hivens.ui.i18n.nexiraStrings
+import dev.hivens.widget.api.rememberProps
+import dev.hivens.widget.model.PropLabel
+import dev.hivens.widget.model.Widget
+import dev.hivens.widget.model.WidgetInstance
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.painterResource
+import java.text.SimpleDateFormat
+import java.util.Date
+import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxColor
+
+// Logo + title + version + build-date + description card.
+@Serializable
+data class AboutLogoProps(
+    @PropLabel("widget.about.logo.title") val title: String = "",
+    // The version is already shown in the Updates card, so it is hidden here by
+    // default; build date and tagline stay on but are toggleable.
+    @PropLabel("widget.about.logo.showVersion") val showVersion: Boolean = false,
+    @PropLabel("widget.about.logo.showBuildDate") val showBuildDate: Boolean = true,
+    @PropLabel("widget.about.logo.showTagline") val showTagline: Boolean = true,
+)
+
+@Widget(
+    id = "about.logo",
+    displayName = "widget.about.logo",
+    propsClass = AboutLogoProps::class,
+    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
+)
+@Composable
+fun AboutLogoWidget(instance: WidgetInstance) {
+    val p = instance.rememberProps<AboutLogoProps>()
+    val s = nexiraStrings()
+
+    Column(
+        modifier            = Modifier.fillMaxWidth().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painter            = painterResource(Res.drawable.favicon),
+            contentDescription = s.text("aboutLogoDesc"),
+            modifier           = Modifier.size(86.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+
+        NxText(
+            text       = p.title.ifBlank { Branding.TITLE },
+            style      = NxType.headlineMedium,
+            fontWeight = FontWeight.Black,
+            color      = NxInk.main,
+        )
+        if (p.showVersion) {
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(NxShapes.tooltip)
+                    .background(NxColor.lead().copy(alpha = 0.15f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                NxText(
+                    text       = "v${Branding.VERSION.removePrefix("v")}",
+                    style      = NxType.labelLarge,
+                    color      = NxColor.lead(),
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        if (p.showBuildDate) {
+            // Format with the app locale (s.locale), not Locale.getDefault() --
+            // the latter is the OS locale, so a RU app on an EN system showed
+            // an English month.
+            val buildDate = remember(s.locale) {
+                runCatching {
+                    SimpleDateFormat("dd MMM yyyy, HH:mm", s.locale)
+                        .format(Date(BuildConfig.BUILD_TIME))
+                }.getOrDefault("--")
+            }
+            Spacer(Modifier.height(8.dp))
+            NxText(
+                text  = s.text("aboutBuildDate", buildDate),
+                style = NxType.bodySmall,
+                color = NxInk.quiet.copy(alpha = 0.6f),
+            )
+        }
+
+        if (p.showTagline) {
+            Spacer(Modifier.height(16.dp))
+            NxText(
+                text      = s.text("aboutDescription", Branding.UPSTREAM_NAME),
+                style     = NxType.bodyMedium,
+                color     = NxInk.quiet,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}

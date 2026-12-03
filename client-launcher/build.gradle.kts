@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -11,7 +11,7 @@ plugins {
 // and Android builds. What only a desktop has (child processes, the OS keyrings, the
 // single-instance lock, self-update, other launchers to import from) sits in jvmMain;
 // everything else is in jvmSharedMain and asks the host for those through the graph
-// (see hivens.launcher.di.launcher).
+// (see dev.hivens.launcher.di.launcher).
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
@@ -19,11 +19,11 @@ kotlin {
 
     // The engine declares its services as the host, through the kernel's host plumbing.
     compilerOptions {
-        optIn.add("hivens.services.HostApi")
+        optIn.add("dev.hivens.services.HostApi")
     }
     jvm()
     android {
-        namespace = "hivens.launcher"
+        namespace = "dev.hivens.launcher"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

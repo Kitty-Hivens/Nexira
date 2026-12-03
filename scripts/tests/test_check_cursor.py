@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("check_cursor", SCRIPTS / "check-c
 check_cursor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_cursor)
 
-HERE = "app/src/jvmSharedMain/kotlin/hivens/ui/Somewhere.kt"
+HERE = "app/src/jvmSharedMain/kotlin/dev/hivens/ui/Somewhere.kt"
 
 
 def lines(source, rel=HERE):
@@ -26,13 +26,13 @@ class CheckCursorTest(unittest.TestCase):
             self.assertEqual([1], lines(f"import androidx.compose.foundation.{name} as press\n"), name)
 
     def test_the_look_s_presses_are_not(self):
-        self.assertEqual([], lines("import hivens.ui.press.clickable\nval m = Modifier.clickable { }\n"))
+        self.assertEqual([], lines("import dev.hivens.ui.press.clickable\nval m = Modifier.clickable { }\n"))
 
     def test_a_wildcard_hides_no_press(self):
         self.assertEqual([2], lines("import androidx.compose.foundation.*\nval m = Modifier.clickable { }\n"))
-        self.assertEqual([], lines("import androidx.compose.foundation.*\nimport hivens.ui.press.clickable\nval m = Modifier.clickable { }\n"))
+        self.assertEqual([], lines("import androidx.compose.foundation.*\nimport dev.hivens.ui.press.clickable\nval m = Modifier.clickable { }\n"))
         self.assertEqual([2], lines("import androidx.compose.material3.*\nval b = TextButton(onClick = {}) { }\n"))
-        self.assertEqual([], lines("import androidx.compose.material3.*\nimport hivens.ui.press.TextButton\nval b = TextButton(onClick = {}) { }\n"))
+        self.assertEqual([], lines("import androidx.compose.material3.*\nimport dev.hivens.ui.press.TextButton\nval b = TextButton(onClick = {}) { }\n"))
 
     def test_material_s_buttons_are_refused_by_import(self):
         for name in check_cursor.WRAPPED:

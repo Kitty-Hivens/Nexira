@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -22,7 +22,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.wardrobe.page"
+        namespace = "dev.hivens.wardrobe.page"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -92,6 +92,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.wardrobe.page.generated")
+    arg("widgetRegistryPackage", "dev.hivens.wardrobe.page.generated")
     arg("widgetRegistryName", "WardrobePageWidgetRegistry")
 }

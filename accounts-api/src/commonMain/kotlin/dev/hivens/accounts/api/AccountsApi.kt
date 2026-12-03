@@ -1,0 +1,33 @@
+package dev.hivens.accounts.api
+
+import dev.hivens.widget.model.ApiVersion
+
+/**
+ * The accounts module's API: what another module compiles against to read and fire
+ * the keys in [AccountKeys].
+ *
+ * A module built against it names [ID] and the version it was built against in its
+ * manifest, and the loader refuses it where this launcher carries a version that
+ * does not serve that one (see [ApiVersion.serves]).
+ */
+object AccountsApi {
+    /** What a manifest names this API by, and what a document names the module by to bring it in. */
+    const val ID: String = "nexira.accounts"
+
+    /**
+     * The version of this API. A minor step only adds. A major step removes or
+     * changes a key or a value type, which also covers a new case of a sealed value,
+     * since a module that matched on the old ones has no branch for it.
+     *
+     * The module builds stamp their manifests from the `nexira.accountsApi` Gradle
+     * property, which a test holds equal to this.
+     *
+     * 1.1: `outcomeOf`, how an upload asked of [AccountKeys.UploadSkin] ended, waited for on [AccountKeys.SkinUploads].
+     *
+     * 1.2: the window's sign-out question, [AccountKeys.SignOutAsked], [AccountKeys.AskSignOut] and
+     * [AccountKeys.AnswerSignOut].
+     *
+     * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     */
+    val VERSION: ApiVersion = ApiVersion(2, 0)
+}

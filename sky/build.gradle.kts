@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.sky"
+        namespace = "dev.hivens.sky"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -73,6 +73,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.sky.generated")
+    arg("widgetRegistryPackage", "dev.hivens.sky.generated")
     arg("widgetRegistryName", "SkyWidgetRegistry")
 }

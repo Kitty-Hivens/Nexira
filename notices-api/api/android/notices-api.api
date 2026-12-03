@@ -1,55 +1,55 @@
-public final class hivens/notices/api/Kind : java/lang/Enum {
-	public static final field ActionRequired Lhivens/notices/api/Kind;
-	public static final field OneShot Lhivens/notices/api/Kind;
-	public static final field Progress Lhivens/notices/api/Kind;
-	public static final field Sticky Lhivens/notices/api/Kind;
-	public final fun autoDismissAfter-LV8wdWc (Lhivens/notices/api/Severity;)Lkotlin/time/Duration;
+public final class dev/hivens/notices/api/Kind : java/lang/Enum {
+	public static final field ActionRequired Ldev/hivens/notices/api/Kind;
+	public static final field OneShot Ldev/hivens/notices/api/Kind;
+	public static final field Progress Ldev/hivens/notices/api/Kind;
+	public static final field Sticky Ldev/hivens/notices/api/Kind;
+	public final fun autoDismissAfter-LV8wdWc (Ldev/hivens/notices/api/Severity;)Lkotlin/time/Duration;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lhivens/notices/api/Kind;
-	public static fun values ()[Lhivens/notices/api/Kind;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/notices/api/Kind;
+	public static fun values ()[Ldev/hivens/notices/api/Kind;
 }
 
-public abstract interface class hivens/notices/api/Notices {
+public abstract interface class dev/hivens/notices/api/Notices {
 	public abstract fun dismiss (Ljava/lang/String;)V
 	public abstract fun getDoNotDisturb ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getGroups ()Lkotlinx/coroutines/flow/StateFlow;
-	public abstract fun push (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Lhivens/notices/api/NotifGlyph;)Ljava/lang/String;
-	public static synthetic fun push$default (Lhivens/notices/api/Notices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Lhivens/notices/api/NotifGlyph;ILjava/lang/Object;)Ljava/lang/String;
+	public abstract fun push (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ldev/hivens/notices/api/NotifGlyph;)Ljava/lang/String;
+	public static synthetic fun push$default (Ldev/hivens/notices/api/Notices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ldev/hivens/notices/api/NotifGlyph;ILjava/lang/Object;)Ljava/lang/String;
 }
 
-public final class hivens/notices/api/Notices$DefaultImpls {
-	public static synthetic fun push$default (Lhivens/notices/api/Notices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Lhivens/notices/api/NotifGlyph;ILjava/lang/Object;)Ljava/lang/String;
+public final class dev/hivens/notices/api/Notices$DefaultImpls {
+	public static synthetic fun push$default (Ldev/hivens/notices/api/Notices;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ldev/hivens/notices/api/NotifGlyph;ILjava/lang/Object;)Ljava/lang/String;
 }
 
-public final class hivens/notices/api/NoticesApi {
+public final class dev/hivens/notices/api/NoticesApi {
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/notices/api/NoticesApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/notices/api/NoticesApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 
-public final class hivens/notices/api/NoticesKeys {
+public final class dev/hivens/notices/api/NoticesKeys {
 	public static final field BOARD_ID Ljava/lang/String;
 	public static final field CLEAR_HISTORY_ID Ljava/lang/String;
 	public static final field DISMISS_HISTORY_ID Ljava/lang/String;
 	public static final field DO_NOT_DISTURB_ID Ljava/lang/String;
 	public static final field HISTORY_ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/notices/api/NoticesKeys;
+	public static final field INSTANCE Ldev/hivens/notices/api/NoticesKeys;
 	public static final field SET_DO_NOT_DISTURB_ID Ljava/lang/String;
-	public final fun getBoard ()Lhivens/widget/model/SourceKey;
-	public final fun getClearHistory ()Lhivens/widget/model/CommandKey;
-	public final fun getDismissHistory ()Lhivens/widget/model/CommandKey;
-	public final fun getDoNotDisturb ()Lhivens/widget/model/SourceKey;
-	public final fun getHistory ()Lhivens/widget/model/SourceKey;
-	public final fun getSetDoNotDisturb ()Lhivens/widget/model/CommandKey;
+	public final fun getBoard ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getClearHistory ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getDismissHistory ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getDoNotDisturb ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getHistory ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getSetDoNotDisturb ()Ldev/hivens/widget/model/CommandKey;
 }
 
-public final class hivens/notices/api/NotifAction {
+public final class dev/hivens/notices/api/NotifAction {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lhivens/notices/api/NotifAction;
-	public static synthetic fun copy$default (Lhivens/notices/api/NotifAction;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lhivens/notices/api/NotifAction;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/hivens/notices/api/NotifAction;
+	public static synthetic fun copy$default (Ldev/hivens/notices/api/NotifAction;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/hivens/notices/api/NotifAction;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
@@ -58,115 +58,115 @@ public final class hivens/notices/api/NotifAction {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class hivens/notices/api/NotifGlyph : java/lang/Enum {
-	public static final field Update Lhivens/notices/api/NotifGlyph;
+public final class dev/hivens/notices/api/NotifGlyph : java/lang/Enum {
+	public static final field Update Ldev/hivens/notices/api/NotifGlyph;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lhivens/notices/api/NotifGlyph;
-	public static fun values ()[Lhivens/notices/api/NotifGlyph;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/notices/api/NotifGlyph;
+	public static fun values ()[Ldev/hivens/notices/api/NotifGlyph;
 }
 
-public final class hivens/notices/api/NotificationEvent {
-	public fun <init> (Ljava/util/UUID;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;)V
-	public synthetic fun <init> (Ljava/util/UUID;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+public final class dev/hivens/notices/api/NotificationEvent {
+	public fun <init> (Ljava/util/UUID;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;)V
+	public synthetic fun <init> (Ljava/util/UUID;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/UUID;
-	public final fun component2 ()Lhivens/notices/api/Severity;
-	public final fun component3 ()Lhivens/notices/api/Kind;
+	public final fun component2 ()Ldev/hivens/notices/api/Severity;
+	public final fun component3 ()Ldev/hivens/notices/api/Kind;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/Float;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/time/Instant;
-	public final fun copy (Ljava/util/UUID;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;)Lhivens/notices/api/NotificationEvent;
-	public static synthetic fun copy$default (Lhivens/notices/api/NotificationEvent;Ljava/util/UUID;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;ILjava/lang/Object;)Lhivens/notices/api/NotificationEvent;
+	public final fun copy (Ljava/util/UUID;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;)Ldev/hivens/notices/api/NotificationEvent;
+	public static synthetic fun copy$default (Ldev/hivens/notices/api/NotificationEvent;Ljava/util/UUID;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Float;Ljava/util/List;Ljava/time/Instant;ILjava/lang/Object;)Ldev/hivens/notices/api/NotificationEvent;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Ljava/util/List;
 	public final fun getBody ()Ljava/lang/String;
 	public final fun getCreatedAt ()Ljava/time/Instant;
 	public final fun getId ()Ljava/util/UUID;
-	public final fun getKind ()Lhivens/notices/api/Kind;
+	public final fun getKind ()Ldev/hivens/notices/api/Kind;
 	public final fun getProgress ()Ljava/lang/Float;
-	public final fun getSeverity ()Lhivens/notices/api/Severity;
+	public final fun getSeverity ()Ldev/hivens/notices/api/Severity;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class hivens/notices/api/NotificationGroup {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+public final class dev/hivens/notices/api/NotificationGroup {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Lhivens/notices/api/NotifGlyph;
+	public final fun component4 ()Ldev/hivens/notices/api/NotifGlyph;
 	public final fun component5 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Ljava/util/List;)Lhivens/notices/api/NotificationGroup;
-	public static synthetic fun copy$default (Lhivens/notices/api/NotificationGroup;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Ljava/util/List;ILjava/lang/Object;)Lhivens/notices/api/NotificationGroup;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ljava/util/List;)Ldev/hivens/notices/api/NotificationGroup;
+	public static synthetic fun copy$default (Ldev/hivens/notices/api/NotificationGroup;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/notices/api/NotificationGroup;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCount ()I
 	public final fun getEvents ()Ljava/util/List;
-	public final fun getGlyph ()Lhivens/notices/api/NotifGlyph;
+	public final fun getGlyph ()Ldev/hivens/notices/api/NotifGlyph;
 	public final fun getIconUrl ()Ljava/lang/String;
-	public final fun getKind ()Lhivens/notices/api/Kind;
-	public final fun getLatest ()Lhivens/notices/api/NotificationEvent;
+	public final fun getKind ()Ldev/hivens/notices/api/Kind;
+	public final fun getLatest ()Ldev/hivens/notices/api/NotificationEvent;
 	public final fun getSender ()Ljava/lang/String;
-	public final fun getSeverity ()Lhivens/notices/api/Severity;
+	public final fun getSeverity ()Ldev/hivens/notices/api/Severity;
 	public final fun getSourceKey ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class hivens/notices/api/PersistedNotification {
-	public static final field Companion Lhivens/notices/api/PersistedNotification$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;J)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+public final class dev/hivens/notices/api/PersistedNotification {
+	public static final field Companion Ldev/hivens/notices/api/PersistedNotification$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Lhivens/notices/api/NotifGlyph;
-	public final fun component5 ()Lhivens/notices/api/Severity;
-	public final fun component6 ()Lhivens/notices/api/Kind;
+	public final fun component4 ()Ldev/hivens/notices/api/NotifGlyph;
+	public final fun component5 ()Ldev/hivens/notices/api/Severity;
+	public final fun component6 ()Ldev/hivens/notices/api/Kind;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()J
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;J)Lhivens/notices/api/PersistedNotification;
-	public static synthetic fun copy$default (Lhivens/notices/api/PersistedNotification;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lhivens/notices/api/NotifGlyph;Lhivens/notices/api/Severity;Lhivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lhivens/notices/api/PersistedNotification;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;J)Ldev/hivens/notices/api/PersistedNotification;
+	public static synthetic fun copy$default (Ldev/hivens/notices/api/PersistedNotification;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/notices/api/NotifGlyph;Ldev/hivens/notices/api/Severity;Ldev/hivens/notices/api/Kind;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/hivens/notices/api/PersistedNotification;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBody ()Ljava/lang/String;
 	public final fun getCreatedAtEpoch ()J
-	public final fun getGlyph ()Lhivens/notices/api/NotifGlyph;
+	public final fun getGlyph ()Ldev/hivens/notices/api/NotifGlyph;
 	public final fun getIconUrl ()Ljava/lang/String;
-	public final fun getKind ()Lhivens/notices/api/Kind;
+	public final fun getKind ()Ldev/hivens/notices/api/Kind;
 	public final fun getSender ()Ljava/lang/String;
-	public final fun getSeverity ()Lhivens/notices/api/Severity;
+	public final fun getSeverity ()Ldev/hivens/notices/api/Severity;
 	public final fun getSourceKey ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class hivens/notices/api/PersistedNotification$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lhivens/notices/api/PersistedNotification$$serializer;
+public final synthetic class dev/hivens/notices/api/PersistedNotification$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/notices/api/PersistedNotification$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lhivens/notices/api/PersistedNotification;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/notices/api/PersistedNotification;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lhivens/notices/api/PersistedNotification;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/notices/api/PersistedNotification;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/notices/api/PersistedNotification$Companion {
+public final class dev/hivens/notices/api/PersistedNotification$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class hivens/notices/api/Severity : java/lang/Enum {
-	public static final field Critical Lhivens/notices/api/Severity;
-	public static final field Info Lhivens/notices/api/Severity;
-	public static final field Success Lhivens/notices/api/Severity;
-	public static final field Warn Lhivens/notices/api/Severity;
+public final class dev/hivens/notices/api/Severity : java/lang/Enum {
+	public static final field Critical Ldev/hivens/notices/api/Severity;
+	public static final field Info Ldev/hivens/notices/api/Severity;
+	public static final field Success Ldev/hivens/notices/api/Severity;
+	public static final field Warn Ldev/hivens/notices/api/Severity;
 	public final fun getDefaultDuration-UwyO8pc ()J
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lhivens/notices/api/Severity;
-	public static fun values ()[Lhivens/notices/api/Severity;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/notices/api/Severity;
+	public static fun values ()[Ldev/hivens/notices/api/Severity;
 }
 

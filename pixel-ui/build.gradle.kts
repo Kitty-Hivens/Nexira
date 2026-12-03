@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.pixel.ui"
+        namespace = "dev.hivens.pixel.ui"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -63,6 +63,6 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "hivens.pixel.ui.generated.resources"
+    packageOfResClass = "dev.hivens.pixel.ui.generated.resources"
     generateResClass = always
 }

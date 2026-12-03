@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.decor"
+        namespace = "dev.hivens.decor"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -68,6 +68,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.decor.generated")
+    arg("widgetRegistryPackage", "dev.hivens.decor.generated")
     arg("widgetRegistryName", "DecorWidgetRegistry")
 }

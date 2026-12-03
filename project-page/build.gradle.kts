@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.project.page"
+        namespace = "dev.hivens.project.page"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -81,6 +81,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.project.page.generated")
+    arg("widgetRegistryPackage", "dev.hivens.project.page.generated")
     arg("widgetRegistryName", "ProjectPageWidgetRegistry")
 }

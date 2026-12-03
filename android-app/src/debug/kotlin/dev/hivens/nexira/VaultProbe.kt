@@ -4,9 +4,9 @@ import android.content.Context
 import android.util.Log
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
-import hivens.auth.CredentialsManager
-import hivens.auth.LazySecretVault
-import hivens.core.data.SessionData
+import dev.hivens.auth.CredentialsManager
+import dev.hivens.auth.LazySecretVault
+import dev.hivens.core.data.SessionData
 import kotlinx.serialization.json.Json
 import java.io.File
 

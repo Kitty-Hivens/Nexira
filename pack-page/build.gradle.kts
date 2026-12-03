@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.pack.page"
+        namespace = "dev.hivens.pack.page"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

@@ -1,9 +1,9 @@
 package fixture
 
 import androidx.compose.runtime.Composable
-import hivens.widget.api.ModuleSetting
-import hivens.widget.api.ScreenEffect
-import hivens.widget.api.ScreenEffectState
+import dev.hivens.widget.api.ModuleSetting
+import dev.hivens.widget.api.ScreenEffect
+import dev.hivens.widget.api.ScreenEffectState
 
 /** A screen effect carried by the fixture module, so the loader's tests can find one in a real jar. */
 class FixtureEffect : ScreenEffect {

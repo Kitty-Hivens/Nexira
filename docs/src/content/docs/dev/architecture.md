@@ -102,7 +102,7 @@ The pipeline is split so a window is on screen before the slow work runs.
 
 Progress is reported as four phases (`Data`, `Network`, `Migration`, `Modules`) that drive the threshold's bar.
 
-The toolkit-touching edge lives in `hivens.ui.bootstrap.GuiBootstrap`: the X11 window-class override, the Skiko vsync property, a one-line display diagnostic, and a crash handler that surfaces a Swing dialog.
+The toolkit-touching edge lives in `dev.hivens.ui.bootstrap.GuiBootstrap`: the X11 window-class override, the Skiko vsync property, a one-line display diagnostic, and a crash handler that surfaces a Swing dialog.
 
 ## Shell recovery
 
@@ -114,11 +114,11 @@ A separate recovery entry (environment variable, command-line flag, or a one-sho
 
 ## Dependency graph
 
-There is one system of services, the kernel's (the `services` module, `hivens.services`), for the host and the modules alike. The host is a node of the module graph, `nexira.host`, and declares its own services there by the same rules a module does: each is made the first time something asks for it, closed with its level, and read by type. What the host offers a module it lists in one place (`HostOffers`): to every module, under one of its APIs, or made for each module, and everything else stays the host's own. Static analysis still cannot see the graph: a class asks for an interface and never names the implementation.
+There is one system of services, the kernel's (the `services` module, `dev.hivens.services`), for the host and the modules alike. The host is a node of the module graph, `nexira.host`, and declares its own services there by the same rules a module does: each is made the first time something asks for it, closed with its level, and read by type. What the host offers a module it lists in one place (`HostOffers`): to every module, under one of its APIs, or made for each module, and everything else stays the host's own. Static analysis still cannot see the graph: a class asks for an interface and never names the implementation.
 
 The engine declares its services in parts shared with Android, called from `launcher()` -- `network()`, `auth()`, `cache()`, `runtime()`, `mirror()`, `launchPipeline()`, `app()` -- and three that only the desktop has, called from `desktop()` -- `desktopHost()`, `desktopEntry()`, `desktopImport()`. Membership is grouping only; all are declared together, and `launcherGraph` lays them over nothing and starts them.
 
-The UI declares its own services through the `extra` handed to `GuiBootstrap.completeBoot`, `ui()` in `hivens.ui.Launcher`, which calls the shared `uiCore()`. That is the direction guard: the engine imports no UI type, and the UI still lands in the same graph. The host's own shell reads the graph through `HostGraph`, and a widget reads none of it, only keys.
+The UI declares its own services through the `extra` handed to `GuiBootstrap.completeBoot`, `ui()` in `dev.hivens.ui.Launcher`, which calls the shared `uiCore()`. That is the direction guard: the engine imports no UI type, and the UI still lands in the same graph. The host's own shell reads the graph through `HostGraph`, and a widget reads none of it, only keys.
 
 Some services are eager, made at start in the order declared: platform paths, the data directory, the settings restore hook, the shutdown hook that cancels the app's scope, a pass that puts back any `fml.toml` a session left changed because the launcher closed before its game did, and the interface's drivers. The app's scope itself is made before the services, so the app level's services run under it. Everything else is made on demand.
 
@@ -253,6 +253,6 @@ jlink takes the runtime's native files from the JDK's jmods, where they are unsi
 
 ## Protocol constants
 
-`hivens.config.Protocol` holds the values the SmartyCraft wire format requires: the mimicked launcher version, the default launcher hash, and the signature scheme's inputs. They were derived from the upstream launcher (see [`Kitty-Hivens/smrt-deco`](https://github.com/Kitty-Hivens/smrt-deco)). They are interop constants, not secrets, and are documented as such -- hiding them would only make the protocol harder to reason about.
+`dev.hivens.config.Protocol` holds the values the SmartyCraft wire format requires: the mimicked launcher version, the default launcher hash, and the signature scheme's inputs. They were derived from the upstream launcher (see [`Kitty-Hivens/smrt-deco`](https://github.com/Kitty-Hivens/smrt-deco)). They are interop constants, not secrets, and are documented as such -- hiding them would only make the protocol harder to reason about.
 
 Both the mimicked version and the base URL have runtime overrides behind explicit opt-ins, so an upstream version pin can be answered faster than a release cycle.

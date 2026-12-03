@@ -6,7 +6,7 @@
 // apart in a dependency graph by group and name, so under the root's one group the two would be taken
 // for one module and only one of them would reach a classpath.
 subprojects {
-    group = "hivens.look"
+    group = "dev.hivens.look"
 }
 
 tasks.register("allTests") {

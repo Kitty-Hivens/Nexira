@@ -1,0 +1,60 @@
+package dev.hivens.pack.versions.page
+
+import dev.hivens.core.api.HostApis
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.i18n.api.I18nApi
+import dev.hivens.look.icon.api.IconApi
+import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.ui.kit.PackUiKitModule
+import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.pack.versions.page.api.PackVersionsPageApi
+import dev.hivens.pages.api.PagesApi
+import dev.hivens.pages.api.ScreenContribution
+import dev.hivens.widget.api.CompiledModule
+import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.widget.model.ApiVersion
+import dev.hivens.widget.model.WidgetKind
+
+/**
+ * The builds of an installed pack as the application carries them: compiled in, and brought in by a document that names
+ * [ID]. It contributes the builds' screen to the pages, drawn by its widget `screen.pack.versions`, and answers the
+ * builds' page API.
+ */
+object PackVersionsPageModule : CompiledModule {
+    const val ID: String = PackVersionsPageApi.ID
+
+    override val id: String = ID
+    override val name: String = "pack.versions.page.name"
+    override val strings: ModuleStrings = ModuleStrings.resources(PackVersionsPageModule::class.java, ID)
+    override val provides: Map<String, ApiVersion> = mapOf(PackVersionsPageApi.ID to PackVersionsPageApi.VERSION)
+    override val apiPackages: Map<String, Set<String>> =
+        mapOf(PackVersionsPageApi.ID to setOf(PackVersionsPageApi::class.java.name.substringBeforeLast('.')))
+
+    // The pages show it, the engine keeps the builds, and the kit draws them.
+    override val requires: Map<String, ApiVersion> = mapOf(
+        PagesApi.ID to PagesApi.VERSION,
+        HostApis.ENGINE to ApiVersion(1, 0),
+        PackUiKitModule.ID to PackUiKitModule.version,
+    )
+
+    // Each read where it is brought in: the pack page's value it is opened with, the way back, the words by the
+    // language module and the look the kit reads.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        PackPageApi.ID to PackPageApi.VERSION,
+        HistoryApi.ID to HistoryApi.VERSION,
+        I18nApi.ID to I18nApi.VERSION,
+        LookApi.ID to LookApi.VERSION,
+        SurfaceApi.ID to SurfaceApi.VERSION,
+        IconApi.ID to IconApi.VERSION,
+    )
+
+    override val contributions: List<ModuleContribution> = listOf(
+        ScreenContribution(PackVersionsPage.Screen.value, "screen.${PackVersionsPage.Screen.value}", WidgetKind("screen.${PackVersionsPage.Screen.value}")),
+        PackVersionsKeys,
+    )
+    override val widgets: WidgetRegistry get() = packVersionsPageWidgets
+}

@@ -1,11 +1,11 @@
-public final class hivens/home/page/api/HomePage {
-	public static final field INSTANCE Lhivens/home/page/api/HomePage;
-	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+public final class dev/hivens/home/page/api/HomePage {
+	public static final field INSTANCE Ldev/hivens/home/page/api/HomePage;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
 }
 
-public final class hivens/home/page/api/HomePageApi {
+public final class dev/hivens/home/page/api/HomePageApi {
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/home/page/api/HomePageApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/home/page/api/HomePageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 

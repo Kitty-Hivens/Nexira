@@ -1,5 +1,5 @@
-import hivens.android.launcherApi
-import hivens.android.launcherLint
+import dev.hivens.android.launcherApi
+import dev.hivens.android.launcherLint
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -94,7 +94,7 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
         // The phone declares its part of the host's services through the kernel's host plumbing.
-        optIn.add("hivens.services.HostApi")
+        optIn.add("dev.hivens.services.HostApi")
     }
 }
 

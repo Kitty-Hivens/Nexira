@@ -1,5 +1,5 @@
-import hivens.android.launcherApi
-import hivens.i18n.TranslationCheckTask
+import dev.hivens.android.launcherApi
+import dev.hivens.i18n.TranslationCheckTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
@@ -27,7 +27,7 @@ kotlin {
     jvmToolchain(27)
     jvm("desktop")
     android {
-        namespace = "hivens.ui.i18n"
+        namespace = "dev.hivens.ui.i18n"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

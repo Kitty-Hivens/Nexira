@@ -30,7 +30,7 @@ afterEvaluate {
 tasks.jar {
     manifest {
         attributes(
-            "Premain-Class" to "hivens.authlib.agent.AuthlibRedirectAgent",
+            "Premain-Class" to "dev.hivens.authlib.agent.AuthlibRedirectAgent",
             "Can-Retransform-Classes" to "false",
         )
     }

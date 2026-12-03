@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.theme.picker.page"
+        namespace = "dev.hivens.theme.picker.page"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -69,6 +69,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.theme.picker.page.generated")
+    arg("widgetRegistryPackage", "dev.hivens.theme.picker.page.generated")
     arg("widgetRegistryName", "ThemePickerPageWidgetRegistry")
 }

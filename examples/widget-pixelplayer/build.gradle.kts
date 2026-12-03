@@ -36,11 +36,11 @@ dependencies {
     testImplementation(compose.desktop.currentOs)
 }
 
-// Its own registry object. Two modules emitting hivens.widget.generated.
+// Its own registry object. Two modules emitting dev.hivens.widget.generated.
 // GeneratedWidgetRegistry would collide on the classpath and one would lose its
 // widgets silently, which is what these options exist to prevent.
 ksp {
-    arg("widgetRegistryPackage", "hivens.module.pixelplayer.generated")
+    arg("widgetRegistryPackage", "dev.hivens.module.pixelplayer.generated")
     arg("widgetRegistryName", "PixelPlayerWidgetRegistry")
 }
 
@@ -55,7 +55,7 @@ tasks.test {
 // honest half: a module compiled against a different widget kernel may link and
 // then misbehave, so the launcher refuses it by version rather than finding out
 // on a frame. The number is the root's nexira.widgetApi, held equal to
-// hivens.widget.api.WidgetApi.VERSION by a test.
+// dev.hivens.widget.api.WidgetApi.VERSION by a test.
 tasks.jar {
     manifest {
         attributes(

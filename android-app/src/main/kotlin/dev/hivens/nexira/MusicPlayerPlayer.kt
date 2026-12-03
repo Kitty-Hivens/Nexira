@@ -13,10 +13,10 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import hivens.ui.audio.PlaybackState
-import hivens.ui.audio.RepeatMode
-import hivens.ui.audio.fileTitle
-import hivens.ui.widgets.services.MusicPlayerService
+import dev.hivens.ui.audio.PlaybackState
+import dev.hivens.ui.audio.RepeatMode
+import dev.hivens.ui.audio.fileTitle
+import dev.hivens.ui.widgets.services.MusicPlayerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

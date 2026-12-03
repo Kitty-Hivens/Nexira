@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Keeps the launcher's own table of words inside the host.
 #
-# The host's words (hivens.ui.i18n.nexiraStrings, NexiraStrings, modrinthCategory in
+# The host's words (dev.hivens.ui.i18n.nexiraStrings, NexiraStrings, modrinthCategory in
 # :client-i18n) are the words of the code that still lives in app. A module carries
 # its own words (CompiledModule.strings, read through i18n-api), so a part cut out of the
 # host takes its keys with it. This scan fails the build where a module other than the host

@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -27,7 +27,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.source.modrinth"
+        namespace = "dev.hivens.source.modrinth"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

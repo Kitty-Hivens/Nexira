@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
@@ -27,7 +27,7 @@ kotlin {
     jvmToolchain(27)
     jvm("desktop")
     android {
-        namespace = "hivens.nx.ui"
+        namespace = "dev.hivens.nx.ui"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -120,7 +120,7 @@ kotlin {
 
 // Every class this artifact holds, one binary name per line, for the widget module loader:
 // widget modules are shown the design system class by class from this list, because its
-// packages (hivens.ui.theme, hivens.ui.nx) also hold classes of the launcher's own
+// packages (dev.hivens.ui.theme, dev.hivens.ui.nx) also hold classes of the launcher's own
 // interface, which modules are not shown. The loader reads the list off the application at
 // run time, so it holds in the merged release jar as it does on a class path of separate
 // jars. See SharedClassList in :widget-loader for the format and the path.

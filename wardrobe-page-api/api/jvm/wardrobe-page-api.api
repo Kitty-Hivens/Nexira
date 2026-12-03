@@ -1,11 +1,11 @@
-public final class hivens/wardrobe/page/api/WardrobePage {
-	public static final field INSTANCE Lhivens/wardrobe/page/api/WardrobePage;
-	public final fun getScreen-nQUo3n8 ()Ljava/lang/String;
+public final class dev/hivens/wardrobe/page/api/WardrobePage {
+	public static final field INSTANCE Ldev/hivens/wardrobe/page/api/WardrobePage;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
 }
 
-public final class hivens/wardrobe/page/api/WardrobePageApi {
+public final class dev/hivens/wardrobe/page/api/WardrobePageApi {
 	public static final field ID Ljava/lang/String;
-	public static final field INSTANCE Lhivens/wardrobe/page/api/WardrobePageApi;
-	public final fun getVERSION ()Lhivens/widget/model/ApiVersion;
+	public static final field INSTANCE Ldev/hivens/wardrobe/page/api/WardrobePageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
 }
 

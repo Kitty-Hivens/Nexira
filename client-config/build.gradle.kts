@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -23,7 +23,7 @@ val gitCommitTimeMillis: Long = runCatching {
 }.getOrElse { System.currentTimeMillis() }
 
 buildConfig {
-    packageName("hivens.config")
+    packageName("dev.hivens.config")
     buildConfigField("String", "FORK_VERSION", "\"${project.version}\"")
     buildConfigField("long",   "BUILD_TIME",   "${gitCommitTimeMillis}L")
 }
@@ -34,7 +34,7 @@ kotlin {
     jvmToolchain(27)
     jvm()
     android {
-        namespace = "hivens.config"
+        namespace = "dev.hivens.config"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {

@@ -1,4 +1,4 @@
-import hivens.android.launcherApi
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,7 +19,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "hivens.input.bindings"
+        namespace = "dev.hivens.input.bindings"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
@@ -66,6 +66,6 @@ dependencies {
 }
 
 ksp {
-    arg("widgetRegistryPackage", "hivens.input.bindings.generated")
+    arg("widgetRegistryPackage", "dev.hivens.input.bindings.generated")
     arg("widgetRegistryName", "InputBindingsWidgetRegistry")
 }
