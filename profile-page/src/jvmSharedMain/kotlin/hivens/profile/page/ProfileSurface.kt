@@ -1,5 +1,4 @@
-package hivens.ui.widgets.profile
-import hivens.ui.screens.profileScreens
+package hivens.profile.page
 import hivens.ui.nx.NxSpinner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import hivens.accounts.api.AccountKeys
+import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.puppet.PuppetClick
@@ -30,8 +31,18 @@ import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.SlotId
+import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
 import hivens.ui.theme.NxColor
+
+// The page as the pages draw it, for the session the launcher is signed in as. Not removable, which keeps it out of the
+// palette, and with no arrival of its own, since the page that holds it arrives.
+@Widget(id = "screen.profile", enter = "none", removable = false, slots = ["nav", "skin", "account", "signin"])
+@Composable
+fun ProfileScreenWidget(instance: WidgetInstance) {
+    val state = rememberScopedSource(AccountKeys.Session).valueOrNull()
+    ProfileSurface(instance, session = (state as? SessionState.SignedIn)?.session, authResolving = state is SessionState.Resolving)
+}
 
 /** Under this width the category list stacks above the section instead of standing beside it. */
 private val STACK_BELOW = 560.dp
@@ -70,8 +81,8 @@ fun ProfileSurface(
     session: SessionView?,
     authResolving: Boolean,
 ) {
-    val s = nexiraStrings()
-    val skinManager = profileScreens().skins
+    val s = strings(ProfilePageModule.ID)
+    val skins = profileSkins()
     // The page's own, shared with the nav that picks it. Drawn outside any page,
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }
@@ -81,7 +92,7 @@ fun ProfileSurface(
     // them regardless of the active tab. Skin refresh / top-up are signed-in
     // only, so they no-op without a session.
     PuppetScreen("Profile")
-    PuppetClick("profile.refreshSkin") { session?.let { skinManager.invalidate(it.name) } }
+    PuppetClick("profile.refreshSkin") { session?.let { skins?.skins?.invalidate(it.name) } }
     PuppetClick("profile.topUp", enabled = openUrl != null) { openUrl?.invoke("https://smartycraft.ru/cabinet") }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {

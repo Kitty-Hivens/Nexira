@@ -180,6 +180,8 @@ kotlin {
                 implementation(project(":library-page-api"))
                 implementation(project(":browse-page-api"))
                 implementation(project(":profile-page-api"))
+                // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.
+                implementation(project(":profile-page"))
                 implementation(project(":wardrobe-page-api"))
                 // The wardrobe of skins with the skins themselves, which answers its page API and shows the profile the player's skin.
                 implementation(project(":wardrobe-page"))

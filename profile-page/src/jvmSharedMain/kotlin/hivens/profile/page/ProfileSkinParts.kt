@@ -1,19 +1,13 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
-import hivens.ui.screens.profileScreens
-import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,22 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SkinUpload
 import hivens.accounts.api.SkinUploadStatus
 import hivens.accounts.api.outcomeOf
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.press.IconButton
 import hivens.ui.press.OutlinedButton
-import hivens.ui.skin3d.SkinFraming
-import hivens.ui.skin3d.SkinView3D
-import hivens.ui.skin3d.SkinViewState
-import hivens.ui.skin3d.rememberSkinViewState
-import hivens.ui.utils.PickedCopies
 import java.util.UUID
 import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
@@ -49,72 +37,13 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
 
-// Shared skin pieces for the profile surface: the live 3D view ([SkinHero]),
-// the upload/refresh logic ([rememberSkinUploader]) and its block + status
-// renderers. Reused by the Account tab (skin-forward hero) and the dormant
-// skin-studio widget, so rendering and upload live in exactly one place.
-
-/**
- * Live 3D skin for [playerName]. Loads the raw texture off the IO dispatcher
- * and re-loads when [refreshKey] changes (the uploader bumps it after an upload
- * or a manual refresh). Shows a spinner until the first texture arrives.
- */
-@Composable
-fun SkinHero(
-    playerName: String,
-    refreshKey: Int,
-    modifier: Modifier = Modifier,
-    interactive: Boolean = true,
-    autoSpin: Boolean = true,
-    framing: SkinFraming = SkinFraming.Full,
-    cape: ImageBitmap? = null,
-    state: SkinViewState = rememberSkinViewState(),
-) {
-    val skinManager = profileScreens().skins
-    var skin by remember(playerName) { mutableStateOf<ImageBitmap?>(null) }
-    // Null alone cannot say which of the two states this is. It meant both "still
-    // fetching" and "there is nothing to fetch", so a player with no skin on file,
-    // or no network, got a spinner that never stopped.
-    var resolved by remember(playerName) { mutableStateOf(false) }
-
-    LaunchedEffect(playerName, refreshKey) {
-        resolved = false
-        // finally: a decode that throws -- a corrupt cached PNG reaches
-        // toComposeImageBitmap -- would otherwise leave the spinner running for
-        // good, which is the state this flag was added to end.
-        try {
-            skin = skinManager.getRawSkin(playerName)
-        } finally {
-            resolved = true
-        }
-    }
-
-    Box(modifier, contentAlignment = Alignment.Center) {
-        val current = skin
-        if (current != null) {
-            SkinView3D(
-                current,
-                Modifier.fillMaxSize(),
-                interactive = interactive,
-                autoSpin = autoSpin,
-                framing = framing,
-                cape = cape,
-                state = state,
-            )
-        } else if (!resolved) {
-            NxSpinner(
-                color = NxColor.lead(),
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(28.dp),
-            )
-        } else {
-            Symbol(NxIcon.Person, null, tint = NxInk.quiet, size = 48.dp)
-        }
-    }
-}
+// Shared skin pieces for the profile surface: the upload/refresh logic
+// ([rememberSkinUploader]) and its block + status renderers, beside the
+// wardrobe's live 3D view ([hivens.wardrobe.page.SkinHero]). Reused by the Account tab (skin-forward
+// hero) and the dormant skin-studio widget, so upload lives in exactly one place.
 
 /** Pick-a-PNG-and-upload plus refresh, with a transient [status]. Invalidates the
- *  cache and calls onSkinChanged so a sibling [SkinHero] re-loads. */
+ *  cache and calls onSkinChanged so a sibling [hivens.wardrobe.page.SkinHero] re-loads. */
 class SkinUploader internal constructor(
     val status: UploadStatus,
     val pick: () -> Unit,
@@ -134,19 +63,17 @@ fun rememberSkinUploader(
     asSignedIn: Boolean = false,
     onSkinChanged: () -> Unit,
 ): SkinUploader {
-    val s = nexiraStrings()
-    val skinManager = profileScreens().skins
+    val s = strings(ProfilePageModule.ID)
+    val skins = profileSkins()
     val scope = rememberCoroutineScope()
     // The picker is UI and belongs to the composition. The upload that follows it
     // does not stop because the reader left the screen mid-upload, and neither does
     // the wait for how it ended.
-    val uploadScope = profileScreens().appScope
+    val uploadScope = skins?.appScope
     val upload = rememberScopedCommand(AccountKeys.UploadSkin)
     val level = LocalScope.current
     var status by remember { mutableStateOf<UploadStatus>(UploadStatus.None) }
     val files = rememberScopedCommand(WindowKeys.PickFiles)
-    val dataDir = profileScreens().paths.dataDir
-    val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
 
     val pick: () -> Unit = pick@{
         // One upload at a time, as the diagnostic bundle's button holds one write:
@@ -154,6 +81,8 @@ fun rememberSkinUploader(
         // skin that stayed was whichever POST landed last.
         if (status == UploadStatus.Loading) return@pick
         val files = files ?: return@pick
+        val skins = skins ?: return@pick
+        val uploadScope = uploadScope ?: return@pick
         scope.launch {
             val request = FileRequest(title = s.text("profileUploadSkin"), extensions = listOf("png"))
             val picked = pickFiles(files, request).getOrNull()?.firstOrNull()
@@ -162,8 +91,8 @@ fun rememberSkinUploader(
                 status = UploadStatus.Loading
                 // The upload reads the file by its path, so a file with no path is
                 // copied first, and the copy goes once the upload has ended.
-                val local = copies.onDisk(listOf(picked))
-                val path = local.paths.firstOrNull()
+                val local = PickedSkin.of(picked, skins.dataDir)
+                val path = local.path
                 if (path == null) {
                     local.discard()
                     status = UploadStatus.Error(s.text("profileUploadError", s.text("loginErrorGeneric")))
@@ -175,7 +104,7 @@ fun rememberSkinUploader(
                     try {
                         status = when (val outcome = uploads.outcomeOf(providerKey, ticket)) {
                             SkinUploadStatus.Done -> {
-                                skinManager.invalidate(playerName)
+                                skins.skins.invalidate(playerName)
                                 onSkinChanged()
                                 UploadStatus.Success(s.text("profileUploadSuccess"))
                             }
@@ -190,7 +119,7 @@ fun rememberSkinUploader(
         }
     }
     val refresh: () -> Unit = {
-        skinManager.invalidate(playerName)
+        skins?.skins?.invalidate(playerName)
         onSkinChanged()
     }
     return SkinUploader(status, pick, refresh)
@@ -208,7 +137,7 @@ fun SkinControls(
     modifier: Modifier = Modifier,
     asSignedIn: Boolean = false,
 ) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     val uploader = rememberSkinUploader(providerKey, playerName, asSignedIn, onSkinChanged)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SkinUploadStatusLine(uploader.status)
@@ -223,7 +152,7 @@ fun SkinControls(
 
 @Composable
 fun SkinUploadStatusLine(status: UploadStatus) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     when (status) {
         is UploadStatus.Error -> StatusLine(status.message, NxColor.status(Status.Error))
         UploadStatus.Loading  -> StatusLine(s.text("profileUploadSkinLoading"), NxInk.quiet)

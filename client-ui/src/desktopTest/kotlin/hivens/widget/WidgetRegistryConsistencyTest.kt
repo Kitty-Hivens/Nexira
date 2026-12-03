@@ -22,7 +22,6 @@ class WidgetRegistryConsistencyTest {
         "screen.home",
         "screen.library",
         "screen.browse",
-        "screen.profile",
         "screen.settings",
         "screen.pack",
         "screen.pack.versions",
@@ -125,10 +124,6 @@ class WidgetRegistryConsistencyTest {
             // host's module list holds, both in the appearance page's slots
             "bg.audio",
             "bg.module.effects",
-            "profile.nav",
-            "profile.skin.section",
-            "profile.account.section",
-            "profile.signin",
             // persistent notification history
             // per-instance persisted state widgets
             "notes.scratch",
@@ -246,7 +241,6 @@ class WidgetRegistryConsistencyTest {
             .toSet()
         assertEquals(
             setOf(
-                "profile.signin",                // sign-in form: a user must not strand themselves logged-out
                 "appshell.region.left",          // shell regions: the frame must stay whole
                 "appshell.region.center",
                 "appshell.region.right",
@@ -297,8 +291,6 @@ class WidgetRegistryConsistencyTest {
             "library.body",
             // right-rail compact news (show-title prop)
             "appshell.rightrail.compactnews",
-            // expressive knobs on otherwise data-driven sections
-            "profile.skin.section",
             // shell regions (width / opacity / blur / divider / collapse frame props)
             "appshell.region.left",
             "appshell.region.center",

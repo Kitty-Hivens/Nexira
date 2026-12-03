@@ -8,6 +8,7 @@ import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.PasswordSignIn
 import hivens.accounts.api.ProviderView
 import hivens.accounts.api.SignInFlow
+import hivens.profile.page.LoginPanel
 import hivens.themes.Themes
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.layers.LayerHost
@@ -131,7 +132,7 @@ class LoginPasswordTypingTest {
     // says so. A desktop run cannot see that difference, so the call itself is read.
     @Test
     fun `the password field is set to keep every letter hidden on every platform`() {
-        val form = File("src/jvmSharedMain/kotlin/hivens/ui/LoginPanel.kt")
+        val form = File("../profile-page/src/jvmSharedMain/kotlin/hivens/profile/page/LoginPanel.kt")
         assertTrue(form.isFile, "this test reads the sign-in form's source at ${form.absolutePath}")
         assertTrue(Regex("""secure\s*=\s*true""").containsMatchIn(form.readText()), "the password is not asked of the kit as a secure field")
         val field = File("../nx-ui/src/jvmSharedMain/kotlin/hivens/ui/nx/NxField.kt")

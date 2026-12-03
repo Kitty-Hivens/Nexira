@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import hivens.ui.theme.NxShapes
 import androidx.compose.foundation.background
@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxNavRowContent
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
@@ -41,7 +41,7 @@ import hivens.ui.theme.NxColor
 fun ProfileNavWidget() {
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: return
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     val current = selection.category
 
     // Microsoft / multi-account is deferred: its category shows only when a client

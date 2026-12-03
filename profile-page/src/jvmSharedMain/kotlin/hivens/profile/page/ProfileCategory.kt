@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import hivens.accounts.api.AccountKeys
 import hivens.i18n.api.Strings

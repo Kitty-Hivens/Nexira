@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.profile.page
 
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxDialog
 import hivens.ui.press.TextButton
@@ -50,7 +50,7 @@ fun DeviceCodeDialog(
     onCancel: () -> Unit,
     errorMessage: String? = null,
 ) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     PuppetScreen("Login_DeviceCode")
 
     NxDialog(onDismissRequest = onCancel, defaultWidth = false, paneTitle = s.text("msaTitle")) {

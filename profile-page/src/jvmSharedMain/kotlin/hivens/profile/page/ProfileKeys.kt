@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue

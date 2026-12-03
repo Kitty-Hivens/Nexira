@@ -1,5 +1,6 @@
 package hivens.ui.widgets.profile
 
+import hivens.profile.page.ProfileSignInSectionWidget
 import hivens.ui.testGraph
 import hivens.ui.levelServices
 import hivens.ui.launcherServices

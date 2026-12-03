@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.profile.page
 
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
@@ -38,7 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxBasicTextField
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
@@ -95,7 +95,7 @@ fun ConfirmCodeDialog(
     isSubmitting: Boolean = false,
     puppetPrefix: String = "login.twoFactor",
 ) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     var code by remember { mutableStateOf("") }
 
     val codeFocus = remember { FocusRequester() }
@@ -206,9 +206,9 @@ fun ConfirmCodeDialog(
     }
 }
 
-/** Test seam for [CodeCells]: the cells are the part worth rendering on their own. */
+/** Test seam for [CodeCells]: the cells are the part worth rendering on their own. Public for the host's render test. */
 @Composable
-internal fun ConfirmCodeCellsForTest(code: String, hasError: Boolean = false, dimmed: Boolean = false) =
+fun ConfirmCodeCellsForTest(code: String, hasError: Boolean = false, dimmed: Boolean = false) =
     CodeCells(code = code, hasError = hasError, dimmed = dimmed)
 
 @Composable

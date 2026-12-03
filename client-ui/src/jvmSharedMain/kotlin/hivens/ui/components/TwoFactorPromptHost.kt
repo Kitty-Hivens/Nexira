@@ -2,6 +2,7 @@ package hivens.ui.components
 
 import androidx.compose.runtime.Composable
 import hivens.accounts.api.AccountKeys
+import hivens.profile.page.ConfirmCodeDialog
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource

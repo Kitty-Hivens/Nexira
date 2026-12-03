@@ -24,8 +24,6 @@ import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.testGraph
 import hivens.ui.theme.NxThemed
-import hivens.ui.widgets.profile.ProfileSelection
-import hivens.ui.widgets.profile.ProfileSelectionSource
 import hivens.widget.api.LocalArranging
 import hivens.widget.api.LocalDocument
 import hivens.widget.api.LocalMisplacedWidget
@@ -74,7 +72,7 @@ class ScopedKeysTest {
 
     private val data = WidgetDataRegistry().apply {
         register(SourceKey<String>("test.app"), flowSource(MutableStateFlow("app")))
-        registerFactory(ProfileSelectionSource) { flowSource(MutableStateFlow(ProfileSelection())) }
+        registerFactory(SelectionSource) { flowSource(MutableStateFlow(Selection())) }
         declare(HistoryKeys.History)
         declare(SourceKey<String>("test.page.owned", ScopeLevel.Page))
     }
@@ -187,12 +185,12 @@ class ScopedKeysTest {
 
     @Test
     fun `two pages each make their own selection, and the shell has none`() {
-        val made = HashMap<String, ProfileSelection?>()
+        val made = HashMap<String, Selection?>()
         draw {
             ChildLevel(ScopeLevel.Composition) {
-                ChildLevel(ScopeLevel.Page) { made["first"] = rememberScopedSource(ProfileSelectionSource).valueOrNull() }
-                ChildLevel(ScopeLevel.Page) { made["second"] = rememberScopedSource(ProfileSelectionSource).valueOrNull() }
-                made["shell"] = rememberScopedSource(ProfileSelectionSource).valueOrNull()
+                ChildLevel(ScopeLevel.Page) { made["first"] = rememberScopedSource(SelectionSource).valueOrNull() }
+                ChildLevel(ScopeLevel.Page) { made["second"] = rememberScopedSource(SelectionSource).valueOrNull() }
+                made["shell"] = rememberScopedSource(SelectionSource).valueOrNull()
             }
         }
         val first = assertNotNull(made["first"])
@@ -204,7 +202,7 @@ class ScopedKeysTest {
     @Test
     fun `missing needs are answered the way a read would answer them`() {
         val answers = HashMap<String, List<String>>()
-        val needs = listOf("test.app", "nav.state", "test.page.owned", "profile.category", "nav.back", "nobody.declares")
+        val needs = listOf("test.app", "nav.state", "test.page.owned", SelectionSource.id, "nav.back", "nobody.declares")
         draw {
             ChildLevel(ScopeLevel.Composition) {
                 answers["composition"] = missingNeeds(needs)
@@ -221,7 +219,7 @@ class ScopedKeysTest {
             }
         }
         assertEquals(
-            listOf("nav.state", "test.page.owned", "profile.category", "nav.back", "nobody.declares"),
+            listOf("nav.state", "test.page.owned", SelectionSource.id, "nav.back", "nobody.declares"),
             answers["composition"],
         )
         assertEquals(listOf("test.page.owned", "nav.back", "nobody.declares"), answers["page"])
@@ -329,3 +327,9 @@ class ScopedKeysTest {
         assertTrue(inked > 200, "the placeholder drew next to nothing ($inked pixels)")
     }
 }
+
+/** What a page makes one of its own of, the way the profile page's open section is. */
+private class Selection
+
+/** The key to a [Selection], one per page. */
+private val SelectionSource = SourceKey<Selection>("test.page.selection", ScopeLevel.Page)

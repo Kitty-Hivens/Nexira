@@ -1,6 +1,5 @@
 package hivens.ui.screens
 
-import hivens.wardrobe.page.skins.SkinManager
 import hivens.ui.utils.PreferenceWriter
 import hivens.core.security.SslBypassStore
 import androidx.compose.runtime.Composable
@@ -101,20 +100,7 @@ internal class SettingsScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
 }
 
-/** What the profile is made from: the skins. */
-internal class ProfileScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val skins: SkinManager by lazy { get<SkinManager>() }
-    val paths: PlatformPaths by lazy { get<PlatformPaths>() }
-    /** The app's scope: an upload or an apply outlives the screen that started it. */
-    val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
-}
-
 /** The settings screens' root, which only the launcher's own composition answers. */
 @Composable
 internal fun settingsScreens(): SettingsScreens =
     checkNotNull(rememberScopedSource(Sources.SettingsScreens).valueOrNull()) { "the settings are drawn where nothing answers ${Sources.SettingsScreens.id}" }
-
-/** The profile's root, which only the launcher's own composition answers. */
-@Composable
-internal fun profileScreens(): ProfileScreens =
-    checkNotNull(rememberScopedSource(Sources.ProfileScreens).valueOrNull()) { "the profile is drawn where nothing answers ${Sources.ProfileScreens.id}" }

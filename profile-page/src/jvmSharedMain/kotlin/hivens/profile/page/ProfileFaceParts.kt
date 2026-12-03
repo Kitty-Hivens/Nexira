@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -17,7 +17,7 @@ import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.FaceChoice
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.widget.api.rememberScopedCommand
@@ -54,7 +54,7 @@ internal fun FacePicker(modifier: Modifier = Modifier) {
     val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull() ?: return
     val face =rememberScopedSource(AccountKeys.Face).valueOrNull() ?: return
     val setFace = rememberScopedCommand(AccountKeys.SetFace) ?: return
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     if (accounts.size < 2) return
 
     // The module re-resolves through the store rather than loading the named account

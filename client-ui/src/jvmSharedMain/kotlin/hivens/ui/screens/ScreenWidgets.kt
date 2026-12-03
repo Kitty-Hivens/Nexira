@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
-import hivens.accounts.api.SessionView
 import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
@@ -30,7 +29,6 @@ import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.profile.ProfileSurface
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -59,9 +57,6 @@ private fun <T : Any> pageValue(value: PageValue<T>): T? = rememberScopedSource(
 @Composable
 private fun sessionState(): SessionState? = rememberScopedSource(AccountKeys.Session).valueOrNull()
 
-@Composable
-private fun session(): SessionView? = (sessionState() as? SessionState.SignedIn)?.session
-
 @Widget(id = "screen.home", enter = "none", removable = false, slots = ["main"])
 @Composable
 fun HomeScreenWidget(instance: WidgetInstance) = NewHomeScreen(instance)
@@ -76,11 +71,6 @@ fun LibraryScreenWidget(instance: WidgetInstance) {
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable
 fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(BrowsePage.Into))
-
-@Widget(id = "screen.profile", enter = "none", removable = false, slots = ["nav", "skin", "account", "signin"])
-@Composable
-fun ProfileScreenWidget(instance: WidgetInstance) =
-    ProfileSurface(instance, session = session(), authResolving = sessionState() is SessionState.Resolving)
 
 // The language module's keys where it is brought in, and the one language in use where it is not.
 @Widget(id = "screen.settings", enter = "none", removable = false, slots = ["theme.link", "theme.daynight"])

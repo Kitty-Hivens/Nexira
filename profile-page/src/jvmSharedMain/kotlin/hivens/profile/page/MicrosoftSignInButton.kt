@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.profile.page
 
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
@@ -20,7 +20,7 @@ import hivens.accounts.api.ProviderView
 import hivens.accounts.api.SignInError
 import hivens.accounts.api.SignInFlow
 import hivens.i18n.api.Strings
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.puppet.PuppetClick
@@ -60,7 +60,7 @@ fun MicrosoftSignInButton(
     val signIn = rememberScopedCommand(AccountKeys.SignInMicrosoft) ?: return
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn) ?: return
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     val flow = flows[AccountKeys.MICROSOFT]
 
     // A press while one is under way does nothing: the module holds one at a time.

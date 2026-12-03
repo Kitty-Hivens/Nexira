@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -23,8 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.AccountView
-import hivens.ui.components.MicrosoftSignInButton
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.press.IconButton
@@ -95,7 +94,7 @@ private fun MicrosoftAccount(session: AccountView, othersLeft: Boolean) {
     // is left after it, that is a full logout, which asks first through the window's
     // sign-out question (see the SmartyCraft section for the same shape).
     val signOut = rememberAccountSignOut(MS_KEY, othersLeft) ?: return
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         NxText(

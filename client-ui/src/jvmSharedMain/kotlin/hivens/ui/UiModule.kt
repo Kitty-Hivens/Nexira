@@ -69,7 +69,6 @@ import hivens.ui.host.sourceWorksOf
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.layout.DocumentStore
 import hivens.wardrobe.page.skins.DefaultSkinProvider
-import hivens.wardrobe.page.skins.SkinManager
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
 import hivens.ui.layout.carryEffectsIn
@@ -95,7 +94,6 @@ import hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import hivens.ui.platform.SystemActions
 import hivens.ui.render.openInBrowser
 import hivens.ui.screens.PackScreens
-import hivens.ui.screens.ProfileScreens
 import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.settings.LegacySettingsThroughService
@@ -245,8 +243,6 @@ fun Declarations.uiCore(
     // Notification actions and drivers navigate here, into the main window.
     single { MainWindowRequests() }
 
-    // The profile's skins until it is a module of its own. The wardrobe keeps its own as services of its module.
-    single { SkinManager(get(), get()) }
     // The default skins the retired clients' sweep extracts before it deletes, the wardrobe's own class.
     single {
         val paths: PlatformPaths = get()
@@ -674,10 +670,6 @@ fun Declarations.uiCore(
         val host: Maker = this
         SettingsScreens { type -> host.get(type) }
     }
-    single {
-        val host: Maker = this
-        ProfileScreens { type -> host.get(type) }
-    }
     // Surfaces pack-update outcomes (background auto-updater + manual flows via
     // the status hub) into the notification center. Same lifecycle rationale as
     // InstallDriver.
@@ -783,7 +775,6 @@ internal fun uiDataRegistry(
     }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
     registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
-    registerFactory(Sources.ProfileScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<ProfileScreens>())) }
     registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }

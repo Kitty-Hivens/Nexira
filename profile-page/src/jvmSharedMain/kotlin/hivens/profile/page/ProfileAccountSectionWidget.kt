@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -36,9 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.AccountView
-import hivens.ui.LoginPanel
-import hivens.ui.components.rememberSignOutRequest
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.icons.NxIcon
@@ -51,6 +49,7 @@ import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
+import hivens.wardrobe.page.SkinHero
 import hivens.widget.model.Widget
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
@@ -107,7 +106,8 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
     val signOut = rememberAccountSignOut(SC_KEY, othersLeft) ?: return
     // Automation's full logout asks the window's question directly.
     val signOutAll = rememberSignOutRequest() ?: return
-    val s = nexiraStrings()
+    val skins = profileSkins() ?: return
+    val s = strings(ProfilePageModule.ID)
 
     // Bumped by the skin uploader so the skin re-loads after upload/refresh.
     var skinKey by remember { mutableIntStateOf(0) }
@@ -126,6 +126,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
         // the character inhabits the page; drag still orbits for inspection.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SkinHero(
+                skins.skins,
                 account.name,
                 skinKey,
                 Modifier.width(190.dp).height(300.dp),
@@ -159,7 +160,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
 
 @Composable
 private fun AccountPanel(account: AccountView) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -210,7 +211,7 @@ private fun AccountPanel(account: AccountView) {
 
 @Composable
 private fun StatusPill(online: Boolean) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     val accent = if (online) NxColor.status(Status.Success) else NxColor.status(Status.Error)
     Row(
         modifier = Modifier
@@ -231,7 +232,7 @@ private fun StatusPill(online: Boolean) {
 
 @Composable
 private fun BalanceCard(balance: Int, modifier: Modifier = Modifier) {
-    val s = nexiraStrings()
+    val s = strings(ProfilePageModule.ID)
     Row(
         modifier = modifier
             .clip(NxShapes.card)

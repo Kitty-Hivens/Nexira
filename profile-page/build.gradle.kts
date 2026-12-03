@@ -1,0 +1,90 @@
+import hivens.android.launcherApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
+}
+
+// The player's profile: the page with a section per sign-in provider, the sign-in form, the Microsoft sign-in and the
+// code dialogs they open, the face picker, the skin upload, and the screen widget screen.profile the pages draw it
+// with. It answers the profile page's API and contributes the screen. Over the accounts API, and the wardrobe's skins
+// for the player's skin, drawn with the kit.
+kotlin {
+    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
+    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
+    jvmToolchain(27)
+
+    jvm()
+    android {
+        namespace = "hivens.profile.page"
+        compileSdk { launcherApi(providers) }
+        minSdk = 31
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("commonMain") {
+            dependencies {
+                implementation(libs.compose.runtime)
+            }
+        }
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":profile-page-api"))
+                api(project(":widget-api"))
+                implementation(project(":accounts-api"))
+                implementation(project(":pages-api"))
+                implementation(project(":i18n-api"))
+                // The skins the profile shows are the wardrobe's, and so is the 3D view they are drawn in.
+                implementation(project(":wardrobe-page-api"))
+                implementation(project(":wardrobe-page"))
+                implementation(project(":client-core"))
+                implementation(project(":client-launcher"))
+                implementation(project(":client-render3d"))
+                implementation(project(":nx-ui"))
+                implementation(project(":ui-layers"))
+                implementation(project(":ui-puppet"))
+                implementation(libs.compose.foundation)
+                // The kit's buttons still name Material's types in their parameters.
+                implementation(libs.compose.material3)
+                implementation(libs.slf4j.api)
+            }
+        }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+// The host's registry, one per target, under a name of this module's own: two modules emitting
+// the processor's default object would collide on the classpath and one would lose its widgets.
+dependencies {
+    add("kspJvm", project(":widget-processor"))
+    add("kspAndroid", project(":widget-processor"))
+}
+
+ksp {
+    arg("widgetRegistryPackage", "hivens.profile.page.generated")
+    arg("widgetRegistryName", "ProfilePageWidgetRegistry")
+}

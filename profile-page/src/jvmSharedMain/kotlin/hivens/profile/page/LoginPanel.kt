@@ -1,4 +1,4 @@
-package hivens.ui
+package hivens.profile.page
 
 import hivens.ui.press.NxButtonDefaults
 import hivens.ui.nx.NxSpinner
@@ -24,10 +24,7 @@ import hivens.accounts.api.PasswordSignIn
 import hivens.accounts.api.SignInCode
 import hivens.accounts.api.SignInError
 import hivens.accounts.api.SignInFlow
-import hivens.ui.components.ConfirmCodeDialog
-import hivens.ui.components.MicrosoftSignInButton
-import hivens.ui.components.words
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxField
 import hivens.ui.nx.NxText
@@ -73,7 +70,7 @@ fun LoginPanel(
     val cancel = rememberScopedCommand(AccountKeys.CancelSignIn) ?: return
     val setRemember = rememberScopedCommand(AccountKeys.SetRemember) ?: return
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-    val s            = nexiraStrings()
+    val s            = strings(ProfilePageModule.ID)
     val focusManager = LocalFocusManager.current
 
     var login        by remember { mutableStateOf("") }

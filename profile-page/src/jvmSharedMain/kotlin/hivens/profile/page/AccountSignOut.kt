@@ -1,4 +1,4 @@
-package hivens.ui.widgets.profile
+package hivens.profile.page
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -6,8 +6,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.AccountRemoval
 import hivens.accounts.api.RemovalOutcome
-import hivens.ui.components.rememberSignOutRequest
 import hivens.widget.api.LocalScope
+import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.flow.first
@@ -56,3 +56,7 @@ internal fun rememberAccountSignOut(providerKey: String, othersLeft: Boolean): (
         }
     }
 }
+
+/** Asks the window's sign-out question, null where the accounts module does not answer it. */
+@Composable
+internal fun rememberSignOutRequest(): (() -> Unit)? = rememberScopedAction(AccountKeys.AskSignOut)
