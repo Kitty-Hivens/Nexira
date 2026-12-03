@@ -11,7 +11,7 @@ import java.security.MessageDigest
  * Makes the bundled `-javaagent` jars available on disk so the launcher can pass
  * `-javaagent:<path>` to the game JVM. Each jar ships as an opaque resource
  * inside the launcher (bundled by the build, never on the compile classpath --
- * see client-ui's resource wiring) and is extracted once to `<dataDir>/runtime/`.
+ * see app's resource wiring) and is extracted once to `<dataDir>/runtime/`.
  *
  * Two agents share this path:
  *  - the profiler agent (heap sampling for adaptive memory), and

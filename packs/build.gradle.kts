@@ -12,7 +12,7 @@ plugins {
 // into the application for now and handed to the host as a CompiledModule.
 //
 // It knows the engine (client-core, client-launcher, client-auth) and the kernel, and
-// never client-ui: what it needs from the application around it, the launch notices,
+// never app: what it needs from the application around it, the launch notices,
 // comes in through PacksHost, which the host implements. Who a launch runs as is the
 // accounts module's, read through the service it keeps for the modules that use its API.
 // A catalogue pack is installed from the source that lists it, as the catalogue module

@@ -19,7 +19,7 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     // nexira.packaging: convention plugin from buildSrc/ that owns the
     // jlink + jpackage tasks for distribution builds. Currently registers
-    // `:client-ui:customRuntime` only -- the jpackage path lands in a
+    // `:app:customRuntime` only -- the jpackage path lands in a
     // follow-up commit. Source of truth for jlink flags lives in the
     // `packaging { jlink { ... } }` block below; AppImage shell script
     // consumes the same values via a generated profile fragment (also
@@ -894,7 +894,7 @@ tasks.named("check") { dependsOn(verifyRuntimeModules) }
 tasks.matching { it.name == "customRuntime" || it.name == "emitAppImageProfile" }
     .configureEach { dependsOn(verifyRuntimeModules) }
 
-// Kotlin compiler options for every JVM compile task in client-ui.
+// Kotlin compiler options for every JVM compile task in app.
 // freeCompilerArgs split into "always on" and "opt-in" groups.
 //
 // Flags explicitly NOT set (worth recording so they don't creep back in):

@@ -29,7 +29,7 @@ import hivens.ui.theme.TestTheme
  * scrimmed hero the pill actually lives on -- in both modes (the static ink
  * flips black/white with the theme). Smoke plus a PNG under build/render for a
  * manual look; every state on both grounds is drawn by `PlayButtonStatesProbe`
- * in client-ui, and hover/press are animated and verified live.
+ * in app, and hover/press are animated and verified live.
  */
 class PlayButtonRenderTest {
 

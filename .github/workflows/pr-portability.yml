@@ -118,8 +118,8 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.value }}
         run: |
           ./gradlew \
-            :client-ui:packageReleaseUberJarForCurrentOS \
-            :client-ui:emitAppImageProfile \
+            :app:packageReleaseUberJarForCurrentOS \
+            :app:emitAppImageProfile \
             -PappVersion="$APP_VERSION"
 
       - name: Build AppImage
@@ -127,7 +127,7 @@ jobs:
         env:
           APP_VERSION: ${{ steps.version.outputs.value }}
         run: |
-          JAR=$(ls client-ui/build/compose/jars/*-release*.jar | head -1)
+          JAR=$(ls app/build/compose/jars/*-release*.jar | head -1)
           ./scripts/build-appimage.sh "$APP_VERSION" "$JAR"
 
       - name: Upload AppImage artifact

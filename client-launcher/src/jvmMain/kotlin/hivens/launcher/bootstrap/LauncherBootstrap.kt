@@ -53,7 +53,7 @@ import kotlin.system.exitProcess
  * Anything that should run after the services start but before the Compose entry
  * (puppet server startup) is the caller's responsibility, and so are the services
  * of the interface, which the caller declares through [finishBoot]'s `extra`:
- * those have client-ui dependencies and cannot live here without inverting the
+ * those have app dependencies and cannot live here without inverting the
  * module direction.
  */
 object LauncherBootstrap {

@@ -37,7 +37,7 @@ class ReleaseSetTaskTest {
         val out = dir.resolve("out")
         val task = project.tasks.register("releaseSet", ReleaseSetTask::class.java) {
             runtimeImage.set(runtime)
-            appJar.set(file("project/libs/client-ui-desktop.jar"))
+            appJar.set(file("project/libs/app-desktop.jar"))
             classpath.from(stdlib, own, okio, clash)
             ownJars.from(own)
             this.launchArgs.set(launchArgs)
@@ -53,7 +53,7 @@ class ReleaseSetTaskTest {
         task.layOut()
 
         assertEquals(
-            listOf("lib/client-ui-desktop.jar", "lib/kotlin-stdlib-2.3.0.jar", "lib/client-core-jvm.jar", "lib/okio-jvm-3.9.0.jar", "lib/org.other-okio-jvm-3.9.0.jar"),
+            listOf("lib/app-desktop.jar", "lib/kotlin-stdlib-2.3.0.jar", "lib/client-core-jvm.jar", "lib/okio-jvm-3.9.0.jar", "lib/org.other-okio-jvm-3.9.0.jar"),
             out.resolve("files/classpath").readLines(),
         )
         assertEquals("another okio", out.resolve("files/lib/org.other-okio-jvm-3.9.0.jar").readText(), "a second jar of one name is kept under its group")
@@ -63,7 +63,7 @@ class ReleaseSetTaskTest {
         val layers = out.resolve("layers.json").readText()
         assertTrue(""""runtime": ["runtime"]""" in layers, layers)
         assertTrue(""""libraries": ["lib/kotlin-stdlib-2.3.0.jar", "lib/okio-jvm-3.9.0.jar", "lib/org.other-okio-jvm-3.9.0.jar"]""" in layers, layers)
-        assertTrue(""""app": ["lib/client-ui-desktop.jar", "lib/client-core-jvm.jar", "classpath", "launch.args"]""" in layers, layers)
+        assertTrue(""""app": ["lib/app-desktop.jar", "lib/client-core-jvm.jar", "classpath", "launch.args"]""" in layers, layers)
     }
 
     @Test

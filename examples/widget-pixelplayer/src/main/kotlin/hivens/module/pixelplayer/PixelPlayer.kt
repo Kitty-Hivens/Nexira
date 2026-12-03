@@ -45,7 +45,7 @@ internal data class PlayerState(
  * Playback for one folder of files, owned by this module.
  *
  * It does not reach into the launcher for an audio service on purpose: this
- * module exists to show that a widget can arrive from outside `client-ui` and
+ * module exists to show that a widget can arrive from outside `app` and
  * still work, and a module that borrows the trunk's engine has not shown that.
  *
  * Every engine touch and the poll loop run on one confined dispatcher, so the

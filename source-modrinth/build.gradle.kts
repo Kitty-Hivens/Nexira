@@ -18,7 +18,7 @@ plugins {
 // reattach through the engine's archive updater over Modrinth's version list, and the
 // project's cover. It reads Modrinth through the engine's client (client-launcher), which
 // the content tab and the project pages still share with it, and never knows the
-// catalogue module, client-ui or another source. Nothing compiles against it, so it has
+// catalogue module, app or another source. Nothing compiles against it, so it has
 // no API artifact of its own.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips

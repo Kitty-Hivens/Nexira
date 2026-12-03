@@ -15,7 +15,7 @@
     Falls back to `${java.io.tmpdir}/nexira-fallback-logs/` if the
     property is missing. The /tmp location is deliberate; the previous
     fallback was CWD-relative `logs/`, which silently polluted the project
-    tree (39 MB of `client-ui/logs/` accumulated across 2026-03 to 2026-05
+    tree (39 MB of `app/logs/` accumulated across 2026-03 to 2026-05
     before being noticed during audit chunk 1, item #5). /tmp is OS-managed
     cleanup territory, so any future regression that bypasses Main.kt's
     property setting at least won't accumulate in the source repository.
@@ -44,7 +44,7 @@
 
     Level: the launcher's own loggers (hivens.*) log at INFO unless the
     environment says otherwise. NEXIRA_LOG_LEVEL=DEBUG (or TRACE) opens their
-    debug lines for one run, `NEXIRA_LOG_LEVEL=DEBUG ./gradlew :client-ui:run`.
+    debug lines for one run, `NEXIRA_LOG_LEVEL=DEBUG ./gradlew :app:run`.
     Third-party libraries and the game stream stay where they are.
 -->
 <configuration scan="false" packagingData="false">

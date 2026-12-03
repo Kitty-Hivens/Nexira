@@ -6,7 +6,7 @@ package hivens.core.jvm
  * RAM selector UI and the adaptive heap sizer so both read the same number.
  *
  * That extension lives in the `jdk.management` module: on the jlinked
- * distribution the module MUST be in the runtime image (see client-ui's
+ * distribution the module MUST be in the runtime image (see app's
  * `packaging.modules` + the `verifyRuntimeModules` guard) or the class fails to
  * link and the read is unavailable. [totalPhysicalMb] then substitutes
  * [FALLBACK_MB] for sizing; [totalPhysicalMbOrNull] returns null so a caller

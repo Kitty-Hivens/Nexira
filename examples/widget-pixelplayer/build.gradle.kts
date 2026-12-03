@@ -9,7 +9,7 @@ plugins {
 // A worked example of a widget module, and not part of the launcher.
 //
 // It is what a third party would write: it depends on the widget kernel and on
-// nothing else in-tree -- no client-ui, no nx-ui, no NxTheme, no design tokens.
+// nothing else in-tree -- no app, no nx-ui, no NxTheme, no design tokens.
 // What it draws, it draws itself. The launcher never compiles against it; the
 // jar this produces is discovered from the widgets directory at boot.
 //
@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
-    // Decode and playback. The same engine client-ui's AudioPlayer uses, taken
+    // Decode and playback. The same engine app's AudioPlayer uses, taken
     // directly rather than through it -- a module reaching into the trunk for a
     // service would defeat the point of the exercise.
     implementation(libs.skinema.compose)

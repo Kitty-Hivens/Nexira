@@ -11,7 +11,7 @@ plugins {
 // of the last commit, *1000 for millis). Previous value -- System.currentTimeMillis()
 // at config evaluation -- froze inside Gradle's configuration cache until the
 // next invalidation, so About-screen showed "build time = N hours ago" that
-// never updated even as the user re-ran `./gradlew :client-ui:run`. Git commit
+// never updated even as the user re-ran `./gradlew :app:run`. Git commit
 // time is also more honest: "this binary represents code committed at T", not
 // "this binary went through Gradle config at T". Falls back to wall clock when
 // git is missing (CI checkouts without history, distro packagers, etc.) so

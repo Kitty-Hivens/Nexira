@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // Leaf design-system module (NxUI). Holds tokens, primitives and surfaces that the
 // rest of the UI builds on. Depends in-tree on ui-layers, which draws nothing, and on
-// the contracts of the look's axes, whose answers it draws from. client-ui
+// the contracts of the look's axes, whose answers it draws from. app
 // depends on it one-way.
 // No application/packaging here, no puppet source-set, no client-core: this is
 // the bottom of the UI graph.
@@ -87,7 +87,7 @@ kotlin {
                 // Release notes and other short Markdown the kit draws at the size of the panel it sits in.
                 implementation(libs.multiplatform.markdown.m3)
                 // A picture at an address, which the kit draws over its placeholder. Coil's own Skiko is
-                // excluded so Compose stays the one source of it, see client-ui for the same exclusion.
+                // excluded so Compose stays the one source of it, see app for the same exclusion.
                 val coilCoord = "io.coil-kt.coil3"
                 val coilV     = libs.versions.coil.get()
                 implementation("$coilCoord:coil-compose:$coilV") { exclude(group = "org.jetbrains.skiko") }
@@ -156,7 +156,7 @@ dependencies {
 }
 
 // jvmTarget is also forced project-wide by the root subprojects {} block; set it
-// explicitly here too, matching client-ui, so the module is correct in isolation.
+// explicitly here too, matching app, so the module is correct in isolation.
 tasks.withType<KotlinJvmCompile>().matching { !it.name.contains("Android") }.configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_27)

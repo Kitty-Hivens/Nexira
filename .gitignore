@@ -45,8 +45,8 @@ bin/
 .idea/misc.xml
 .idea/gradle.xml
 /.kotlin/
-client-ui/smarty_hash.cache
-/client-ui/logs/
+app/smarty_hash.cache
+/app/logs/
 client-launcher/smarty_hash.cache
 /docs/node_modules/
 

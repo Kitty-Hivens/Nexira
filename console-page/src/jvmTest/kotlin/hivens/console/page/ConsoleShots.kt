@@ -25,7 +25,7 @@ import kotlin.test.Test
  * Off-screen visual capture of the log canvas -- the headless stand-in for "run it
  * live". Renders wrap + no-wrap, a flood append (sticky-bottom check), and a
  * selection, saving PNGs. @Ignore: run on demand.
- *   ./gradlew :client-ui:desktopTest --tests "hivens.ui.screens.console.ConsoleShots"
+ *   ./gradlew :app:desktopTest --tests "hivens.ui.screens.console.ConsoleShots"
  */
 @Ignore("visual capture harness; run on demand")
 class ConsoleShots {

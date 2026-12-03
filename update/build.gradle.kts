@@ -9,7 +9,7 @@ plugins {
 
 // The launcher's own update: finds the newest release for the person's channel, makes its set
 // beside the running one from the layers that changed, and keeps every state of that as the
-// keys :update-api names. Over the engine's downloader and set store, and never client-ui.
+// keys :update-api names. Over the engine's downloader and set store, and never app.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.

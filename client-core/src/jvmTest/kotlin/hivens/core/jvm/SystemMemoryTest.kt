@@ -13,7 +13,7 @@ class SystemMemoryTest {
      * [SystemMemory.FALLBACK_MB] fallback, and agrees with the typed com.sun bean. The range
      * check is an independent sanity bound that catches a gross unit error in the production
      * read; the missing-module case a unit test can't reach is covered by the build-time
-     * verifyRuntimeModules guard in client-ui.
+     * verifyRuntimeModules guard in app.
      */
     @Test
     fun `read returns real host RAM, not the fallback`() {

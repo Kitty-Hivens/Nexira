@@ -16,7 +16,7 @@ plugins {
 // opens: a build synced from its manifest, updates, reattach and repair against the
 // manifests it publishes per build, and the pack's cover. It reads the mirror through
 // the engine's client (client-launcher), which the launch, the content tab and the pack
-// screens still share with it, and never knows the catalogue module, client-ui or another
+// screens still share with it, and never knows the catalogue module, app or another
 // source. Nothing compiles against it, so it has no API artifact of its own: the catalogue
 // finds it by its contribution, and the engine installs, updates and reattaches through
 // the same contract.

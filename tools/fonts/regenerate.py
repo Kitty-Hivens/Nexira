@@ -4,7 +4,7 @@
 Writes:
   - look/type-nx/src/commonMain/composeResources/font/noto_cjk_jp.ttf (the CJK subset)
   - look/type-nx/src/jvmSharedMain/kotlin/hivens/look/type/nx/CjkOnlyCoverage.kt (generated)
-  - client-ui/src/commonMain/composeResources/files/OFL-NotoSansCJK.txt
+  - app/src/commonMain/composeResources/files/OFL-NotoSansCJK.txt
 
 The coverage table is generated rather than written because hivens.look.type.nx
 decides per string whether Roboto Flex can draw it, and getting that list wrong
@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FONT_OUT = os.path.join(ROOT, "look", "type-nx", "src", "commonMain", "composeResources", "font", "noto_cjk_jp.ttf")
 UI_FACE = os.path.join(ROOT, "look", "type-nx", "src", "commonMain", "composeResources", "font", "roboto_flex_regular.ttf")
 COVERAGE_OUT = os.path.join(ROOT, "look", "type-nx", "src", "jvmSharedMain", "kotlin", "hivens", "look", "type", "nx", "CjkOnlyCoverage.kt")
-LICENSE_OUT = os.path.join(ROOT, "client-ui", "src", "commonMain", "composeResources", "files", "OFL-NotoSansCJK.txt")
+LICENSE_OUT = os.path.join(ROOT, "app", "src", "commonMain", "composeResources", "files", "OFL-NotoSansCJK.txt")
 
 SOURCE_CANDIDATES = [
     "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",

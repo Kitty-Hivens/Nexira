@@ -59,7 +59,7 @@ The checks the project turns off are in `lint.xml`, each with its reason.
 ```
 
 Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
-module and `src/jvmTest/` (or `src/desktopTest/` for client-ui) for a
+module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
 multiplatform one: `client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
 `update/src/jvmTest/` the launcher's own update. The full list the pull requests
 run is in `.github/workflows/tests.yml`.
@@ -84,7 +84,7 @@ you really need to push WIP, but please don't make a habit of it.
 | `client-config`   | Constants, `AppConfig`, `BuildConfig`          |
 | `client-core`     | Domain models, API services, interfaces        |
 | `client-launcher` | DI wiring, file download, update, launch logic |
-| `client-ui`       | Compose Multiplatform desktop UI               |
+| `app`             | Loads the modules and the document             |
 
 ## ── Stack ──
 
@@ -92,9 +92,9 @@ Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 ## ── Platform notes ──
 
-- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in client-ui, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
+- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:client-ui:packageReleaseDmg`.
+- **macOS**: DMG via `:app:packageReleaseDmg`.
 
 ---
 

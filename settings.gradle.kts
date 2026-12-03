@@ -106,7 +106,7 @@ if (androidSdkKnown) include(":android-app")
 // Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
 // Its own seam: consumed by the UI only, unknown to the launch engine.
 include(":client-media")
-// Tray seam carved out of client-ui: :client-tray holds the TrayController SPI
+// Tray seam carved out of app: :client-tray holds the TrayController SPI
 // and its libtray-backed impl. It depends only on libtray -- the launch engine
 // and auth are off-limits by construction, so a tray action can never block on
 // them.
@@ -116,25 +116,25 @@ include(":client-tray")
 // on X11, and the record of how the window was left. No Compose: the UI reads it
 // and asks it, and never keeps a view of the window of its own.
 include(":client-window")
-include(":client-ui")
+include(":app")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
-// client-ui depends on it one-way; it depends on nothing in-tree.
+// app depends on it one-way; it depends on nothing in-tree.
 include(":nx-ui")
 // Layer ordering and the dismiss stack of a window, with no visuals. Below both
 // nx-ui and the widget kernel, and depends on neither.
 include(":ui-layers")
 // The puppet hooks a control registers itself with for the puppet's HTTP control surface, and their
-// registry. A development seam with no visuals, used by client-ui and the modules compiled into it.
+// registry. A development seam with no visuals, used by app and the modules compiled into it.
 include(":ui-puppet")
 // The launcher's own words: the tables of the `nexira` namespace the language module
 // answers, and the composable that reads them. Carved out of
-// client-ui, where it was the single largest package and imported by 150
+// app, where it was the single largest package and imported by 150
 // files while importing nothing back. A string edit no longer recompiles
 // the UI.
 include(":client-i18n")
 // Software 3D: the scene graph and rasteriser (scene3d, render3d) plus the
 // Minecraft skin rig on top of them (skin3d). Consumed by the wardrobe and
-// the profile; kept out of client-ui so the renderer can be exercised on
+// the profile; kept out of app so the renderer can be exercised on
 // its own.
 include(":client-render3d")
 include(":widget-model")
@@ -145,7 +145,7 @@ include(":widget-api")
 include(":widget-processor")
 // Not part of the launcher. A worked example of a widget module: it builds to an
 // ordinary jar, is discovered from the widgets directory at runtime, and depends
-// on the kernel and nothing else in-tree -- no client-ui, no nx-ui, no NxTheme.
+// on the kernel and nothing else in-tree -- no app, no nx-ui, no NxTheme.
 // Kept in the build so it keeps compiling against the API it demonstrates.
 include(":examples:widget-pixelplayer")
 include(":examples:widget-screenfx")

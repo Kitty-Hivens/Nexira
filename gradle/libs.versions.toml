@@ -15,7 +15,7 @@ buildconfigPlugin = "6.1.2"
 versionsPlugin    = "0.67.0"
 # ksp tracks its own release line, decoupled from the Kotlin version. KSP2 runs
 # on the Analysis API it bundles, so it does not need to match the Kotlin minor
-# (:widget-processor / :client-ui kspKotlinDesktop are the check). Bump when a
+# (:widget-processor / :app kspKotlinDesktop are the check). Bump when a
 # newer KSP ships.
 ksp               = "2.3.14"
 # Android Gradle Plugin, KMP library flavour. Only the Android target of shared
@@ -56,7 +56,7 @@ jsoup             = "1.24.1"
 # Coil 3 -- async image loading (pack + mod icons, Browse cards). Deliberately no
 # library aliases: the KMP source-set block has to exclude Coil's skiko copy, and
 # implementation(<catalog accessor>) { ... } is rejected there (Provider vs String),
-# so client-ui builds the coordinates off this version instead.
+# so app builds the coordinates off this version instead.
 coil              = "3.6.0"
 constraintlayoutCompose = "0.8.3"
 # The window's back dispatcher a Compose desktop window feeds with Escape, where its
@@ -179,7 +179,7 @@ ktor-client-mock                = { group = "io.ktor", name = "ktor-client-mock"
 # Self-signed certificates for the TLS-scoping test. Test scope only.
 okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okhttp-tls",          version.ref = "okhttp" }
 
-# Ktor server (puppet HTTP control surface in client-ui — see hivens.ui.puppet)
+# Ktor server (puppet HTTP control surface in app — see hivens.ui.puppet)
 ktor-server-core                = { group = "io.ktor", name = "ktor-server-core",                 version.ref = "ktor" }
 ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",                  version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }
@@ -232,7 +232,7 @@ libvault-android                = { group = "dev.hivens", name = "libvault-andro
 # skinema-compose pulls -core and -skiko at runtime; -skiko (the Skia frame
 # bridge, VideoFrameImage) is also a compile dep -- the background renders
 # frames through its own Painter rather than VideoSurface. Natives are
-# per-platform runtimeOnly classifiers, declared directly in client-ui.
+# per-platform runtimeOnly classifiers, declared directly in app.
 skinema-compose                 = { group = "dev.hivens", name = "skinema-compose", version.ref = "skinema" }
 skinema-skiko                   = { group = "dev.hivens", name = "skinema-skiko",   version.ref = "skinema" }
 

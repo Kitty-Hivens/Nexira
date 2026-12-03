@@ -9,9 +9,9 @@ plugins {
 
 // The puppet hooks: the composables a control registers itself with, by id, for the puppet's
 // HTTP control surface, and the registry they fill. A development seam, not part of the widget
-// contract, so a module of its own rather than the kernel's or the design system's, which client-ui
+// contract, so a module of its own rather than the kernel's or the design system's, which app
 // and the modules compiled into the launcher both use. No visuals and nothing but the Compose
-// runtime: the server and its wire format stay in client-ui, built in only for a puppet build.
+// runtime: the server and its wire format stay in app, built in only for a puppet build.
 kotlin {
     // A KMP module has no `java` plugin, so the root's toolchain pin skips it and
     // org.gradle.jvm.version is matched to the JDK 27 modules here.

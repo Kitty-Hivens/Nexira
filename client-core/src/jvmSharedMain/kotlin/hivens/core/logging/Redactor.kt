@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Redactor for sensitive patterns in log messages. Applied at two seams:
  * the Pulse logback pipeline (via `RedactingMessageConverter` in
- * client-ui) so disk logs never store raw tokens, and the in-app
+ * app) so disk logs never store raw tokens, and the in-app
  * `ConsoleWindow` append path so screenshots / copy-paste don't leak
  * credentials when users share for support.
  *

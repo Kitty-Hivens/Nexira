@@ -286,4 +286,4 @@ gradle.startParameter.apply {
 // existed only to satisfy dorkbox's hardcoded JNA version check; libtray
 // uses java.lang.foreign and never pulls in net.java.dev.jna. JNA still
 // enters the graph transitively via filekit (only on Windows), pinned at
-// 5.18.1 in client-ui/build.gradle.kts; no root-level pin needed.
+// 5.18.1 in app/build.gradle.kts; no root-level pin needed.

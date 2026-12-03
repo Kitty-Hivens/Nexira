@@ -2,7 +2,7 @@ package hivens.ui.puppet
 
 /**
  * Two-method lifecycle for the puppet HTTP control surface. Always
- * present in every build of client-ui; the real Ktor-backed implementation
+ * present in every build of app; the real Ktor-backed implementation
  * (RealPuppetServer) lives in the `desktopPuppetMain` source dir which is
  * only added to the desktop compilation when `-PauraPuppetPort=N` is on
  * the Gradle command line.

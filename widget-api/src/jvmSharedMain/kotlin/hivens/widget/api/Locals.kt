@@ -62,7 +62,7 @@ val LocalWidgetRegistry: ProvidableCompositionLocal<WidgetRegistry> =
 // the identity wrapper -- no overhead when nothing is provided. The
 // editor swaps this for a chrome wrapper that adds drag handles and
 // remove buttons. Keeps widget-api editor-agnostic; the implementation
-// lives in :client-ui.
+// lives in :app.
 typealias WidgetDecorator = @Composable (
     path: NodePath,
     index: Int,
@@ -106,7 +106,7 @@ val LocalWidgetSurfaceRenderer: ProvidableCompositionLocal<WidgetSurfaceRenderer
  *
  * The kernel knows which character a widget asked for, who asked and where it stands,
  * and nothing about time: durations and curves are the look's, which this module
- * cannot see. So the default plays nothing, and :client-ui provides the one that
+ * cannot see. So the default plays nothing, and :app provides the one that
  * moves. A character or a delay the node names is the node's, and is played as set
  * whatever the look holds still. Called inside the widget's movable content, so
  * toggling the editor, which relocates that content, does not play it again.
@@ -137,7 +137,7 @@ val LocalEmptySlotDecorator: ProvidableCompositionLocal<EmptySlotDecorator> =
 // the document, so the widget comes back with its module. The editor draws an
 // "unsupported widget" placeholder in the chrome every widget wears, so it can be
 // seen, moved and removed. Nothing removes one on its own. Kept editor-agnostic
-// here, the implementation lives in :client-ui.
+// here, the implementation lives in :app.
 typealias UnknownWidgetDecorator = @Composable (path: NodePath, index: Int, instance: WidgetInstance) -> Unit
 
 val LocalUnknownWidgetDecorator: ProvidableCompositionLocal<UnknownWidgetDecorator> =
@@ -177,7 +177,7 @@ val LocalHiddenWidget: ProvidableCompositionLocal<HiddenWidgetDecorator?> =
 // and open its orientation menu WITHOUT being a layout child -- the old in-flow
 // control displaced the edited content. Production default is the identity Modifier
 // (no cost). Returns a plain Modifier so no nx-ui / editor type crosses into
-// widget-api; the implementation lives in :client-ui.
+// widget-api; the implementation lives in :app.
 typealias SlotChromeModifier = (path: NodePath, content: SlotContent) -> Modifier
 
 val LocalSlotChromeModifier: ProvidableCompositionLocal<SlotChromeModifier> =

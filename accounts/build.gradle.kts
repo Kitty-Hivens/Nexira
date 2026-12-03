@@ -13,7 +13,7 @@ plugins {
 // the host as a CompiledModule.
 //
 // It knows the engine's credential store and provider contract (client-core,
-// client-auth) and the kernel, and never client-ui, client-launcher or a concrete
+// client-auth) and the kernel, and never app, client-launcher or a concrete
 // provider: providers are found in the registry by key and by what they can do. What
 // it needs from the application around it, a place to say what failed, the writer for
 // the person's choices and the certificate question, comes in through AccountsHost,

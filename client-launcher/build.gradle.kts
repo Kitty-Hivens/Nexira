@@ -60,13 +60,13 @@ kotlin {
                 // it are the host's: libvault on the desktop, libvault-android on a phone.
                 implementation(libs.libvault.core)
                 // MDCContext for tagging launch-flow coroutines with a stable launchId so
-                // a multi-launch log dump can be sliced per Play-click. Was a client-ui
+                // a multi-launch log dump can be sliced per Play-click. Was a app
                 // slf4j-MDC bridge for kotlinx-coroutines lives with the producer of
                 // launch-scoped MDC values (LauncherController).
                 implementation(libs.kotlinx.coroutines.slf4j)
                 // No JNA in client-launcher: Vault keyring and other native bindings
                 // here use Project Panama (`java.lang.foreign.*`, JEP 454). The
-                // remaining JNA presence in the project lives in client-ui,
+                // remaining JNA presence in the project lives in app,
                 // transitively via filekit (Win32 IFileDialog + GTK fallback); not
                 // our dependency to track.
 

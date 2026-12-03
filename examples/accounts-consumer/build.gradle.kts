@@ -6,7 +6,7 @@ plugins {
 
 // A worked example of a module built on the accounts module's API, and not part of the
 // launcher. It compiles against the widget kernel and the accounts API artifact and
-// nothing else in-tree: no client-ui, no client-core, no accounts module. It reads who
+// nothing else in-tree: no app, no client-core, no accounts module. It reads who
 // the launcher is signed in as and fires sign-out, typed, and answers a key of its own
 // made from the session, so the build itself proves a module needs nothing more, and
 // that what it reads carries no secret it could not have compiled against anyway.

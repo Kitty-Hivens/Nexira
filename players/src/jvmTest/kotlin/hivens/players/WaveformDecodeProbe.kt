@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  * skips looks exactly like one that passes:
  *
  * ```
- * ./gradlew :client-ui:desktopTest --tests '*WaveformDecodeProbe*' -Dnexira.probe.audio=1
+ * ./gradlew :app:desktopTest --tests '*WaveformDecodeProbe*' -Dnexira.probe.audio=1
  * ```
  */
 class WaveformDecodeProbe {

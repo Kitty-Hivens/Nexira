@@ -108,7 +108,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The interface's services on the desktop, declared into [graph] beside the engine's through
  * [GuiBootstrap.completeBoot], without inverting the module dependency direction
- * (client-launcher must not know about client-ui types).
+ * (client-launcher must not know about app types).
  */
 fun Declarations.ui(graph: LauncherGraph) {
     uiCore(
@@ -154,7 +154,7 @@ fun Declarations.ui(graph: LauncherGraph) {
     single<TrayController> { LibTrayController() }
     // The leftover-clients chore. The gate is what the reminder's action opens;
     // the sweeper is registered here rather than beside the scanner because its
-    // one hook belongs to a client-ui type: the default skins are read out of a
+    // one hook belongs to a app type: the default skins are read out of a
     // client jar, and on an upgraded install the retired tree is the only place
     // one lives until a pack is installed. Listing them extracts and caches the
     // PNGs for good -- nine off a modern client, the Steve and Alex pair off a

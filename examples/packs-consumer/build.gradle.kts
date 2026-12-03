@@ -6,7 +6,7 @@ plugins {
 
 // A worked example of a module built on another module's API, and not part of the
 // launcher. It compiles against the widget kernel and the packs module's API artifact
-// and nothing else in-tree: no client-ui, no client-core, no packs module. It reads and
+// and nothing else in-tree: no app, no client-core, no packs module. It reads and
 // fires the pack keys typed, and answers a key of its own made from them, so the build
 // itself proves a module needs nothing more to use the packs.
 dependencies {

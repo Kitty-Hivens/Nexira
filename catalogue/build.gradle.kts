@@ -14,7 +14,7 @@ plugins {
 // not name it has none of them. Compiled into the application for now and handed to the
 // host as a CompiledModule.
 //
-// It knows the engine (client-core, client-launcher) and the kernel, and never client-ui
+// It knows the engine (client-core, client-launcher) and the kernel, and never app
 // or a source module: what a person reads is put into words by the widgets, and the module
 // hands them plain data. Installing a whole pack is the packs module's command, which a
 // widget fires with the build a pack page names.

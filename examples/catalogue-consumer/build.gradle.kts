@@ -6,7 +6,7 @@ plugins {
 
 // A worked example of a module built on the catalogue module's API, and not part of the
 // launcher. It compiles against the widget kernel and the catalogue API artifact and
-// nothing else in-tree: no client-ui, no client-launcher, no catalogue module. It asks the
+// nothing else in-tree: no app, no client-launcher, no catalogue module. It asks the
 // window's search for words, reads what it found, typed, and answers a key of its own made
 // from the results, so the build itself proves a module needs nothing more to search.
 dependencies {
