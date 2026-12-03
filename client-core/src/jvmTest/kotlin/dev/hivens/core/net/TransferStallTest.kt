@@ -26,6 +26,11 @@ import kotlin.test.assertTrue
  * A host that stops answering, over a real connection: a mock engine has no socket to fall silent.
  * The client carries the bounds the launcher's does, scaled down, so what is measured is that the
  * engine does not live by them.
+ *
+ * Every pace here is set against [STALL_MS] with room to spare, because the numbers decide what the
+ * test means and a loaded machine stretches them: a server that paces its writes must stay well
+ * inside the stall clock, or the engine reads a scheduling delay as a host gone quiet and asks
+ * again. At a gap of a fifth of the clock a Windows runner still broke it, so the gap is a tenth.
  */
 class TransferStallTest {
 
@@ -45,7 +50,9 @@ class TransferStallTest {
     }
     private val client = HttpClient(OkHttp) {
         install(HttpTimeout) {
-            requestTimeoutMillis = 1_500
+            // Shorter than one paced transfer below, which is the whole point: the engine has to
+            // outlive the client's own bound on a request.
+            requestTimeoutMillis = REQUEST_MS
             socketTimeoutMillis = 60_000
         }
     }
@@ -63,7 +70,7 @@ class TransferStallTest {
         http = HttpClientProvider { client },
         gate = AdaptiveGate(initial = 2, min = 1, max = 2),
         backoffMs = listOf(0L, 0L, 0L),
-        stallMs = 400L,
+        stallMs = STALL_MS,
     )
 
     private fun transfer() = Transfer("http://127.0.0.1:${server.address.port}/mod.jar", dir.resolve("mod.jar"), size = body.size.toLong())
@@ -94,6 +101,7 @@ class TransferStallTest {
         assertFails { runBlocking { engine().fetch(transfer()) } }
         val took = (System.nanoTime() - from) / 1_000_000
         assertEquals(3, asked.get(), "every attempt was spent")
+        // Three attempts of a stall clock each, and nowhere near the twenty seconds the host holds for.
         assertTrue(took < 10_000, "took $took ms")
     }
 
@@ -104,13 +112,21 @@ class TransferStallTest {
             for (part in 0 until 10) {
                 exchange.responseBody.write(body, part * 100, 100)
                 exchange.responseBody.flush()
-                Thread.sleep(200)
+                Thread.sleep(STALL_MS / 10)
             }
         }
         val from = System.nanoTime()
         val _ = engine().fetch(transfer())
-        assertTrue((System.nanoTime() - from) / 1_000_000 > 1_500, "longer than the client lets a request run")
+        assertTrue((System.nanoTime() - from) / 1_000_000 > REQUEST_MS, "longer than the client lets a request run")
         assertContentEquals(body, Files.readAllBytes(dir.resolve("mod.jar")))
         assertEquals(1, asked.get())
+    }
+
+    private companion object {
+        /** How long the engine lets a transfer say nothing before it asks again. */
+        const val STALL_MS = 1_500L
+
+        /** The client's own bound on one request, under the time a paced transfer here takes. */
+        const val REQUEST_MS = 500L
     }
 }
