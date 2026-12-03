@@ -639,8 +639,9 @@ class SmrtSyncServiceTest {
 
     /**
      * A jar built for real, because the rule under test reads a manifest attribute
-     * out of one. The other fixtures here are plain bytes under a `.jar` name,
-     * which is all a name comparison ever needed.
+     * out of one and the copies it carries. Each name it declares sits at its root
+     * holding [RUNTIME]. The other fixtures here are plain bytes under a `.jar`
+     * name, which is all a name comparison ever needed.
      */
     private fun jarDeclaring(vararg contained: String): ByteArray {
         val manifest = Manifest().apply {
@@ -648,7 +649,13 @@ class SmrtSyncServiceTest {
             if (contained.isNotEmpty()) mainAttributes.putValue("ContainedDeps", contained.joinToString(" "))
         }
         val out = ByteArrayOutputStream()
-        JarOutputStream(out, manifest).use { }
+        JarOutputStream(out, manifest).use { jar ->
+            contained.forEach { name ->
+                jar.putNextEntry(java.util.jar.JarEntry(name))
+                jar.write(RUNTIME)
+                jar.closeEntry()
+            }
+        }
         return out.toByteArray()
     }
 
@@ -674,6 +681,66 @@ class SmrtSyncServiceTest {
         assertTrue(verdict.removed.isEmpty(), "the loader unpacked these out of a jar the pack vouches for")
         assertTrue(Files.exists(dir.resolve("mods/1.12.2/scala-library-2.11.1.jar")))
         assertTrue(Files.exists(dir.resolve("mods/1.12.2/scala-reflect-2.11.1.jar")))
+    }
+
+    /** The name a jar declares is no warrant for whatever bytes sit under it. */
+    @Test
+    fun `other bytes under a name a rostered jar declares are foreign`() = runTest {
+        val dir = tempDir("contained-deps-swapped")
+        Files.createDirectories(dir.resolve("mods/1.12.2"))
+        val scalar = jarDeclaring("scala-library-2.11.1.jar")
+        Files.write(dir.resolve("mods/scalar.jar"), scalar)
+        Files.write(dir.resolve("mods/1.12.2/scala-library-2.11.1.jar"), "CHEAT".toByteArray())
+        val baseline = mapOf("scalar.jar" to sha1Hex(scalar))
+
+        assertEquals(listOf("1.12.2/scala-library-2.11.1.jar"), syncService().inspectRoster(dir, baseline).foreign)
+
+        val verdict = syncService().enforceRoster(dir, baseline)
+
+        assertEquals(listOf("1.12.2/scala-library-2.11.1.jar"), verdict.removed, "the loader writes the carried copy there again at the start")
+    }
+
+    /**
+     * The session guard looks while the loader is unpacking, so it can meet a copy
+     * half written. Before a launch the same half is a write that never finished,
+     * and the loader unpacks only where no file is, so it has to go.
+     */
+    @Test
+    fun `a copy the loader is still writing is foreign only before a launch`() = runTest {
+        val dir = tempDir("contained-deps-writing")
+        Files.createDirectories(dir.resolve("mods/1.12.2"))
+        val scalar = jarDeclaring("scala-library-2.11.1.jar")
+        Files.write(dir.resolve("mods/scalar.jar"), scalar)
+        Files.write(dir.resolve("mods/1.12.2/scala-library-2.11.1.jar"), RUNTIME.copyOf(3))
+        val baseline = mapOf("scalar.jar" to sha1Hex(scalar))
+
+        assertTrue(syncService().inspectRoster(dir, baseline).isClean, "the running game's loader is mid-write")
+
+        val verdict = syncService().enforceRoster(dir, baseline)
+
+        assertEquals(listOf("1.12.2/scala-library-2.11.1.jar"), verdict.removed)
+    }
+
+    /**
+     * On a filesystem that ignores case the pack's `JEI.jar` opens the `jei.jar`
+     * on disk, and the sync that measured it there planned nothing for it. Where
+     * the filesystem keeps case apart a hard link stands in: two names, one entry.
+     */
+    @Test
+    fun `a pack mod on disk under another case of its name is kept`() = runTest {
+        val dir = tempDir("case")
+        val mods = Files.createDirectories(dir.resolve("mods"))
+        Files.write(mods.resolve("jei.jar"), "GENUINE".toByteArray())
+        if (!Files.exists(mods.resolve("JEI.jar"))) Files.createLink(mods.resolve("JEI.jar"), mods.resolve("jei.jar"))
+        Files.write(mods.resolve("Freecam.jar"), "CHEAT".toByteArray())
+        val baseline = mapOf("JEI.jar" to sha1Hex("GENUINE".toByteArray()))
+
+        val verdict = syncService().enforceRoster(dir, baseline)
+
+        assertEquals(listOf("Freecam.jar"), verdict.removed, "a name of another case that opens something else is still foreign")
+        assertTrue(Files.exists(mods.resolve("jei.jar")), "the pack's own mod stays")
+        assertTrue(verdict.verified)
+        assertTrue(syncService().inspectRoster(dir, baseline).isClean)
     }
 
     /**
@@ -1057,6 +1124,9 @@ class SmrtSyncServiceTest {
         const val RP_URL = "https://mirror.test/faithful.zip"
         const val CF_URL = "https://edge.forgecdn.test/files/2920/433/served.jar"
         const val GH_URL = "https://github.test/Kitty-Hivens/hidemymods/releases/download/v0.2.0/hidemymods-1.7.10.jar"
+
+        /** What a jar built by [jarDeclaring] carries under each name it declares. */
+        val RUNTIME = "RUNTIME".toByteArray()
     }
 
     /**

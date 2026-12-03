@@ -1,5 +1,6 @@
 package dev.hivens.launcher.util
 
+import java.io.InputStream
 import java.nio.file.Path
 import java.util.jar.JarFile
 
@@ -64,6 +65,15 @@ object ModArchives {
                     .orEmpty()
             }
         }.getOrDefault(emptySet())
+
+    /**
+     * Reads the copy of [name] that [jar] carries at its root, the bytes FML writes out when it unpacks a
+     * contained dependency, through [read]. Null when the jar carries no such entry.
+     */
+    fun <T> readContained(jar: Path, name: String, read: (InputStream) -> T): T? =
+        JarFile(jar.toFile()).use { archive ->
+            archive.getJarEntry(name)?.let { entry -> archive.getInputStream(entry).use(read) }
+        }
 
     private const val CONTAINED_DEPS = "ContainedDeps"
 }

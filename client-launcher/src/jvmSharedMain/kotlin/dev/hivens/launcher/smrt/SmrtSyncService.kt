@@ -484,7 +484,7 @@ class SmrtSyncService(
                 log.warn("mods inspect: no roster for {}, nothing to hold it to", clientDir.fileName)
                 return@withContext RosterInspection(checkable = false)
             }
-            val walk = foreignEntries(clientDir, roster, expected.orEmpty())
+            val walk = foreignEntries(clientDir, roster, expected.orEmpty(), loaderAtWork = true)
             val digests = if (expected == null) DigestScan() else digestScan(clientDir, expected)
             RosterInspection(
                 foreign = walk.foreign.map { (_, relText) -> relText }.sorted(),
@@ -712,17 +712,27 @@ class SmrtSyncService(
      * as foreign has to be the same in both, or a launch would be held to one
      * standard and the session that follows it to another.
      *
+     * A top-level file is the build's when the build's name opens it, as the scan
+     * that measured it opened it: on a filesystem that ignores case, `jei.jar` is
+     * what `JEI.jar` opens, and taking it for a stranger deleted the mod the pack
+     * had just placed. A file whose standing cannot be read is answered as
+     * unreadable and kept.
+     *
+     * In the version folder a file under a name a rostered jar declares as a
+     * `ContainedDeps` is the pack's when its bytes are the copy that jar carries,
+     * see [unpackedFrom]. The name alone vouched for any bytes put under it.
+     * [loaderAtWork] is the reading of a running game, whose loader may be writing
+     * such a file at that moment: what it has written so far is the start of the
+     * carried copy, and it is not foreign while it is. Before a launch the same
+     * start is a write that never finished, and removing it is what makes the
+     * loader write the whole copy, since it unpacks only where no file of that
+     * name exists yet.
+     *
      * [strict] is a reattach's reading, which hands `mods/` to the build whole and
-     * runs no game in between. A name a rostered jar declares as a `ContainedDeps`
-     * is no reason to keep what sits under it in the version folder: the name says
-     * nothing about the bytes, and FML 1.7.10 extracts a contained dependency only
-     * where no file of that name exists yet, so removing it is what makes the next
-     * start put the declaring jar's own copy there. And a top-level file is the
-     * build's when the build's name opens it, as the scan that measured it opened
-     * it: on a filesystem that ignores case, `jei.jar` is what `JEI.jar` opens.
-     * A file whose standing cannot be read is answered as unreadable and kept. The
-     * version folder itself is never one, only what is in it, and a path the build
-     * places itself, [ownPaths], at any depth, is the build's.
+     * runs no game in between, so a declared name keeps nothing in the version
+     * folder there: the next start unpacks it again. The version folder itself is
+     * never one, only what is in it, and a path the build places itself,
+     * [ownPaths], at any depth, is the build's.
      */
     private fun foreignEntries(
         clientDir: Path,
@@ -730,6 +740,7 @@ class SmrtSyncService(
         digests: Map<String, String> = emptyMap(),
         strict: Boolean = false,
         ownPaths: Set<String> = emptySet(),
+        loaderAtWork: Boolean = false,
     ): ForeignWalk {
         val modsDir = clientDir.resolve("mods")
         if (!Files.isDirectory(modsDir)) return ForeignWalk(emptyList(), emptyList())
@@ -739,7 +750,7 @@ class SmrtSyncService(
         // judged, because building it opens every rostered jar to read one
         // manifest. An instance with nothing under a subdirectory, which is
         // almost all of them, never pays for it.
-        val unpacked by lazy { if (strict) emptySet() else unpackedDepNames(modsDir, expected) }
+        val unpacked by lazy { if (strict) emptyMap() else unpackedDepCarriers(modsDir, expected) }
         val byCase by lazy { expected.groupBy { it.lowercase(Locale.ROOT) } }
         Files.walk(modsDir).use { stream ->
             stream.sorted(Comparator.reverseOrder()).forEach { p ->
@@ -785,7 +796,7 @@ class SmrtSyncService(
                 // `mods/carpentersblocks/`, and neither is a way to run code that
                 // the pack did not ship.
                 val keep = when {
-                    p.parent == modsDir -> p.fileName.toString() in expected || strict && when (
+                    p.parent == modsDir -> p.fileName.toString() in expected || when (
                         opensAs(p, modsDir, byCase[p.fileName.toString().lowercase(Locale.ROOT)].orEmpty())
                     ) {
                         Opens.YES -> true
@@ -798,19 +809,22 @@ class SmrtSyncService(
                     p.parent.parent == modsDir && isVersionDir(p.parent.fileName.toString()) -> {
                         // The version directory is read by the loader, so the same
                         // standard as the top level applies, answered by the pack's
-                        // own contents. Either a jar the roster vouches for declared
-                        // it would unpack that name, which is how FML lays out a
-                        // `ContainedDeps`, and that jar's own bytes are held to the
-                        // pack's digests. Or the file IS one of the pack's mods,
+                        // own contents. Either it is the copy a jar the roster vouches
+                        // for carries under a name it declares, which is how FML lays
+                        // out a `ContainedDeps`, and that jar's own bytes are held to
+                        // the pack's digests. Or the file IS one of the pack's mods,
                         // moved down here by something that runs at startup:
                         // CodeChickenCore's dependency loader relocates what it
-                        // finds, leaving nothing at the top level. That one is
-                        // matched on bytes, so the move is recognised and a
+                        // finds, leaving nothing at the top level. Both are matched
+                        // on bytes, so the loader's work is recognised and a
                         // substitution under a familiar name is not. A file that
                         // will not open is neither: it stays, and the instance
                         // stays unchecked, the way an unreadable top-level jar does.
                         val name = p.fileName.toString()
-                        name in unpacked || when (relocation(p, rel, name, digests)) {
+                        val carried = unpacked[name].orEmpty()
+                            .map { carrier -> unpackedFrom(carrier, p, rel, name, loaderAtWork) }
+                            .let { found -> found.firstOrNull { it == Relocation.PACK_MOD } ?: found.firstOrNull { it == Relocation.UNREADABLE } }
+                        when (carried ?: relocation(p, rel, name, digests)) {
                             Relocation.PACK_MOD -> true
                             Relocation.NOT_PACK_MOD -> false
                             Relocation.UNREADABLE -> {
@@ -868,7 +882,8 @@ class SmrtSyncService(
 
     /**
      * The file names the rostered jars in `mods/` declare they carry inside
-     * themselves, which FML unpacks a level down once the game is running.
+     * themselves, which FML unpacks a level down once the game is running, each
+     * with the jars that declare it.
      *
      * Only jars the roster names are asked. A jar that is itself foreign has no
      * say in what else may stay, or planting one jar would launder every name it
@@ -881,17 +896,63 @@ class SmrtSyncService(
      * different build of the carrier gets that build's names, and the previous
      * build's unpacked files stop being declared and are swept on the next pass.
      */
-    private fun unpackedDepNames(modsDir: Path, expected: Set<String>): Set<String> {
-        val names = mutableSetOf<String>()
+    private fun unpackedDepCarriers(modsDir: Path, expected: Set<String>): Map<String, List<Path>> {
+        val carriers = mutableMapOf<String, MutableList<Path>>()
         Files.newDirectoryStream(modsDir).use { entries ->
             for (entry in entries) {
                 if (!Files.isRegularFile(entry)) continue
                 val name = entry.fileName.toString()
                 if (name !in expected || !ModArchives.isLoadable(name)) continue
-                names += ModArchives.containedDeps(entry)
+                ModArchives.containedDeps(entry).forEach { carriers.getOrPut(it) { mutableListOf() }.add(entry) }
             }
         }
-        return names
+        return carriers
+    }
+
+    /**
+     * Whether [file], unpacked under [name] beside the mods, is the copy [carrier] carries: the bytes are
+     * compared with the jar's own entry. With [loaderAtWork] a file that is the start of that copy counts as
+     * the copy, since the loader may be writing it out right now. A file or a carrier that will not open is
+     * answered as unreadable, never as foreign, for the reason [relocation] gives.
+     */
+    private fun unpackedFrom(carrier: Path, file: Path, rel: Path, name: String, loaderAtWork: Boolean): Relocation {
+        val match = runCatching {
+            fileOpRetry("roster unpacked $name") {
+                openForDigest(file).use { written -> ModArchives.readContained(carrier, name) { packed -> compareCopy(written, packed) } }
+            }
+        }.onFailure {
+            log.warn("mods roster: {} would not open to be compared with {}, kept and left unchecked: {}", rel.joinToString("/"), carrier.fileName, it.toString())
+        }.getOrElse { return Relocation.UNREADABLE }
+        return when (match) {
+            CopyMatch.SAME -> Relocation.PACK_MOD
+            CopyMatch.START -> if (loaderAtWork) Relocation.PACK_MOD else Relocation.NOT_PACK_MOD
+            CopyMatch.DIFFERENT, null -> Relocation.NOT_PACK_MOD
+        }
+    }
+
+    /** How a file on disk stands to the copy a jar carries. */
+    private enum class CopyMatch { SAME, START, DIFFERENT }
+
+    /** Compares [written] with [packed] byte for byte: the same, the start of it and shorter, or different. */
+    private fun compareCopy(written: InputStream, packed: InputStream): CopyMatch {
+        val a = ByteArray(1 shl 16)
+        val b = ByteArray(1 shl 16)
+        while (true) {
+            val n = written.fill(a, a.size)
+            if (packed.fill(b, n) != n || !a.copyOf(n).contentEquals(b.copyOf(n))) return CopyMatch.DIFFERENT
+            if (n < a.size) return if (packed.read() == -1) CopyMatch.SAME else CopyMatch.START
+        }
+    }
+
+    /** Reads up to [count] bytes into the start of [into], fewer only at the end of the stream. `readNBytes` is Android 33. */
+    private fun InputStream.fill(into: ByteArray, count: Int): Int {
+        var got = 0
+        while (got < count) {
+            val read = read(into, got, count - got)
+            if (read < 0) break
+            got += read
+        }
+        return got
     }
 
     /** Whether the loader reads this directory's contents as mod candidates. */
