@@ -1,6 +1,9 @@
 package hivens.content.kit
 
-import hivens.pack.ui.kit.isVideoUrl
+import hivens.media.api.MediaKeys
+import hivens.media.api.VideoShow
+import hivens.media.api.isVideoUrl
+import hivens.widget.api.rememberScopedCommand
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
@@ -161,14 +164,13 @@ private val CELL_GAP = 12.dp
  * Tapping a shot opens [GalleryLightbox] over the whole window; arrows /
  * arrow-keys page, the scrim / Esc / close button dismiss.
  *
- * A video opens in [fullscreenVideo], the window's own player, which whoever draws
- * the gallery hands it. Without one a video cell opens nothing.
+ * A video opens over the window through [MediaKeys.ShowVideo], where a media module
+ * plays one. Without one a video cell opens nothing.
  */
 @Composable
 fun ImageGallery(
     media: List<GalleryMedia>,
     modifier: Modifier = Modifier,
-    fullscreenVideo: (@Composable (url: String, posterUrl: String?, onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     if (media.isEmpty()) return
     // The lightbox pages images only; videos open in the player. The image index
@@ -181,7 +183,7 @@ fun ImageGallery(
         media.map { if (it is GalleryMedia.Image) seen++ else -1 }
     }
     var lightbox by remember(media) { mutableStateOf<Int?>(null) }
-    var video by remember(media) { mutableStateOf<GalleryMedia.Video?>(null) }
+    val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // How many cells of at least MIN_CELL fit, counting the gaps between
@@ -207,7 +209,7 @@ fun ImageGallery(
                             onClick  = {
                                 when (item) {
                                     is GalleryMedia.Image -> lightbox = imageIndices[index]
-                                    is GalleryMedia.Video -> if (fullscreenVideo != null) video = item
+                                    is GalleryMedia.Video -> showOverWindow?.invoke(VideoShow(item.url, item.thumb))
                                 }
                             },
                         )
@@ -229,9 +231,6 @@ fun ImageGallery(
                 onDismiss     = { lightbox = null },
             )
         }
-    }
-    video?.let { v ->
-        fullscreenVideo?.invoke(v.url, v.thumb) { video = null }
     }
 }
 

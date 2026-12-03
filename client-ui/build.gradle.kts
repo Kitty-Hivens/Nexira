@@ -148,7 +148,6 @@ kotlin {
                 implementation(project(":client-core"))
                 implementation(project(":client-auth"))
                 implementation(project(":client-launcher"))
-                implementation(project(":client-media"))
                 implementation(project(":widget-api"))
                 implementation(project(":pages-api"))
                 implementation(project(":history-api"))
@@ -179,6 +178,8 @@ kotlin {
                 implementation(project(":players"))
                 // The news feed for a rail, over the news the host answers.
                 implementation(project(":news-feed"))
+                // The media module, which plays a video in place and over the window.
+                implementation(project(":media"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":home-page-api"))
                 implementation(project(":library-page-api"))

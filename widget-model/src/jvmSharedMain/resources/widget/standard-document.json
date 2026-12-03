@@ -45,6 +45,7 @@
         "nexira.notices.nx",
         "nexira.players",
         "nexira.news.feed",
+        "nexira.media",
         "nexira.backgrounds",
         "nexira.village"
     ],
@@ -1124,6 +1125,10 @@
                     {
                         "kind": "legacy.retired.clients",
                         "instance_id": "legacy-retired-clients-default"
+                    },
+                    {
+                        "kind": "media.fullscreen",
+                        "instance_id": "media-fullscreen-default"
                     }
                 ],
                 "flow": null

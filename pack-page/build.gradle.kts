@@ -46,6 +46,8 @@ kotlin {
                 api(project(":activity-api"))
                 api(project(":widget-api"))
                 implementation(project(":pack-ui-kit"))
+                // The banner's video, which the media module plays where one is brought in.
+                implementation(project(":media-api"))
                 implementation(project(":pages-api"))
                 implementation(project(":packs-api"))
                 implementation(project(":accounts-api"))

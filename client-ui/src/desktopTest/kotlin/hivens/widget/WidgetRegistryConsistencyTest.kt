@@ -70,8 +70,6 @@ class WidgetRegistryConsistencyTest {
             // editor-2 sample widgets
             "home.new.clock",
             "home.new.progress",
-            // inline video player (URL prop, expand-to-full)
-            "home.new.video",
             // unified configurable nav rail item
             "nav.entry",
             "nav.screen",
@@ -99,7 +97,6 @@ class WidgetRegistryConsistencyTest {
             "notes.scratch",
             "checklist",
             "screen.pack",
-            "screen.catalogue.pack",
         )
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")
@@ -194,6 +191,7 @@ class WidgetRegistryConsistencyTest {
                 "editor.arrange",                // the editor, without which nothing can be arranged back
                 "places.host",                   // the places module's frame over the composition
                 "theme.picker.header",           // the colour controls' apply bar of the theme picker
+                "media.fullscreen",              // the window's video, without which no video opens over the window
             ) + SCREENS,
             nonRemovable,
             "non-removable set keeps the shell frame and sign-in panel intact; nav items " +
@@ -267,6 +265,8 @@ class WidgetRegistryConsistencyTest {
             "appshell.activity.pill",
             // the pages module's frame
             "pages.host",
+            // the media module's video in place (address, poster, loop, sound, controls, fill)
+            "media.video",
         )
         assertEquals(
             expected,

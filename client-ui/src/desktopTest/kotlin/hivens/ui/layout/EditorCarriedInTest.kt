@@ -107,6 +107,24 @@ class EditorCarriedInTest {
         assertTrue(store.document.value.modules.containsAll(stepped))
     }
 
+    @Test
+    fun `every resident a module brought later reaches an own document once, and stays out once taken out`() {
+        ResidentSteps.forEach { (_, kind) ->
+            assertTrue(standard.compositions.getValue(standard.start).residents.widgets.any { it.kind == kind }, "the standard document stands $kind")
+        }
+        val kinds = ResidentSteps.map { it.second }.toSet()
+        fun Document.withoutThem() = copy(compositions = compositions.mapValues { (_, c) -> c.copy(residents = c.residents.copy(widgets = c.residents.widgets.filterNot { it.kind in kinds })) })
+        fun Document.stands(kind: WidgetKind) = compositions.getValue(start).residents.widgets.any { it.kind == kind }
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(standard.withoutThem())
+        carryResidentsIn(store, steps)
+        kinds.forEach { assertTrue(store.document.value.stands(it), "$it is carried in") }
+
+        val _ = store.update { it.withoutThem() }
+        carryResidentsIn(store, steps)
+        kinds.forEach { assertFalse(store.document.value.stands(it), "the person's own choice after the step is kept") }
+    }
+
     private companion object {
         /** What every own document names that was saved before the first module was cut out of the launcher and stepped in. */
         val NamedBeforeTheCuts: Set<String> = setOf(

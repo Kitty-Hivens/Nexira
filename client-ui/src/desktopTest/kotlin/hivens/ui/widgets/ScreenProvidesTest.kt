@@ -18,7 +18,6 @@ import hivens.themes.api.ThemesKeys
 import hivens.ui.Standing
 import hivens.background.api.BackgroundSettings
 import hivens.catalogue.pack.page.CataloguePackDetailScreen
-import hivens.catalogue.pack.page.CataloguePackPageHost
 import hivens.catalogue.pack.page.CataloguePackPageModule
 import hivens.project.page.ModDetailScreen
 import hivens.project.page.ProjectPageModule
@@ -184,7 +183,7 @@ class ScreenProvidesTest {
     @Test
     fun `a catalogue pack's page hands its widgets what it declares`() {
         val (drew, missed) = probe("catalogue.pack", "screen.catalogue.pack") {
-            CataloguePackDetailScreen(it, origin = "Mirror", packId = "probe", onBack = {}, onInstalled = {}, host = NoPlayer)
+            CataloguePackDetailScreen(it, origin = "Mirror", packId = "probe", onBack = {}, onInstalled = {})
         }
         assertEquals(emptySet(), missed)
         assertTrue(drew.isNotEmpty())
@@ -206,11 +205,5 @@ class ScreenProvidesTest {
         assertEquals(listOf("catalogue.pack.page"), hands("screen.catalogue.pack"))
         assertEquals(listOf("project.page"), hands("screen.project"))
         assertEquals(emptyList(), hands("screen.theme.picker"))
-    }
-
-    /** A window that plays no video, which a probe of what a page hands its widgets never asks for. */
-    private object NoPlayer : CataloguePackPageHost {
-        @Composable
-        override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) = Unit
     }
 }

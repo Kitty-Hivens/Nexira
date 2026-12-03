@@ -48,6 +48,10 @@ kotlin {
                 implementation(project(":catalogue-api"))
                 implementation(project(":packs-api"))
                 implementation(project(":pages-api"))
+                // The way back, the installed pack's page an install goes on to, and the window's video.
+                implementation(project(":history-api"))
+                implementation(project(":pack-page-api"))
+                implementation(project(":media-api"))
                 implementation(project(":pack-ui-kit"))
                 implementation(project(":content-kit"))
                 implementation(project(":catalogue-kit"))

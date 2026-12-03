@@ -6,6 +6,7 @@ import hivens.look.icon.api.IconApi
 import hivens.look.manager.api.LookApi
 import hivens.look.motion.api.MotionApi
 import hivens.look.surface.api.SurfaceApi
+import hivens.media.api.MediaApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleStrings
@@ -27,10 +28,11 @@ object ContentKitModule : CompiledModule {
     // Offered by its id, so a page that draws with it requires it and brings it in.
     override val version: ApiVersion = ApiVersion(1, 0)
 
-    // Each read where it is brought in: the catalogue's shots the gallery is built from, the words by the language module
-    // and the look the kit draws in.
+    // Each read where it is brought in: the catalogue's shots the gallery is built from, the window's video a shot that
+    // is a video opens in, the words by the language module and the look the kit draws in.
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
+        MediaApi.ID to MediaApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

@@ -5,7 +5,6 @@ import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
-import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.history.api.HistoryKeys
 import hivens.pack.page.api.PackPage
 import hivens.pack.versions.page.api.PackVersionsPage
@@ -13,15 +12,10 @@ import hivens.pages.api.PageValue
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
-import hivens.catalogue.pack.page.CataloguePackDetailScreen
-import hivens.catalogue.pack.page.CataloguePackPageHost
 import hivens.pack.page.PackDetailScreen
 import hivens.pack.page.PackPageHost
-import hivens.ui.components.BannerVideo as WindowBannerVideo
-import hivens.ui.components.FullscreenVideo as WindowFullscreenVideo
 import hivens.activity.api.Selection
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import hivens.pack.page.settings.PackSettingsCategory
 import hivens.ui.widgets.Commands
 import hivens.widget.api.rememberScopedAction
@@ -29,7 +23,6 @@ import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget
-import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
 
 // Each of the launcher's own screens as the widget the pages host holds for it, a container whose slots hold the widgets the
@@ -81,47 +74,15 @@ fun PackScreenWidget() {
     )
 }
 
-/** The window's video player and its activity surface's selection, as the pack page reads them. */
+/** The window's activity surface's selection, as the pack page reads it. */
 @Composable
 private fun rememberPackPageHost(): PackPageHost {
     val selections = packScreens().selections
     return remember(selections) {
         object : PackPageHost {
-            @Composable
-            override fun BannerVideo(url: String, modifier: Modifier) = WindowBannerVideo(url, modifier)
-
-            @Composable
-            override fun FullscreenVideo(url: String, onDismiss: () -> Unit) = WindowFullscreenVideo(url, onDismiss = onDismiss)
-
             override fun select(selection: Selection?) = selections.set(selection)
 
             override fun clearSelection(owner: Selection?) = selections.clearIf(owner)
         }
     }
 }
-
-@Widget(id = "screen.catalogue.pack", enter = "none", removable = false, slots = ["header", "body"], hands = ["catalogue.pack.page"])
-@Composable
-fun CataloguePackScreenWidget(instance: WidgetInstance) {
-    val pack = pageValue(CataloguePackPage.Pack) ?: return
-    val show = rememberShow()
-    CataloguePackDetailScreen(
-        instance    = instance,
-        origin      = pack.origin,
-        packId      = pack.packId,
-        onBack      = rememberBack(),
-        onInstalled = { show(PackPage.show(it)) },
-        host        = rememberCataloguePackPageHost(),
-    )
-}
-
-/** The window's video player, as a catalogue pack's page plays a video in it. */
-@Composable
-private fun rememberCataloguePackPageHost(): CataloguePackPageHost = remember {
-    object : CataloguePackPageHost {
-        @Composable
-        override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) =
-            WindowFullscreenVideo(url, posterUrl = posterUrl, onDismiss = onDismiss)
-    }
-}
-

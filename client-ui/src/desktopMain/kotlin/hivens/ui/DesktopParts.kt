@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import hivens.launcher.legacy.RetiredClientAdopter
 import hivens.launcher.legacy.RetiredClientScanner
 import hivens.launcher.legacy.RetiredDataSweeper
-import hivens.media.VideoCacheService
-import hivens.media.YtDlpService
 import hivens.ui.audio.AudioOutput
 import hivens.ui.audio.PlaybackRouter
 import hivens.ui.audio.WallpaperSession
@@ -24,12 +22,10 @@ import java.nio.file.Path
 import kotlin.reflect.KClass
 
 /**
- * What the desktop's media is made from: videos fetched by their address, the wallpaper's player and where its sound
- * goes, and where the wallpaper's pictures are cached. Read through [DesktopSources.Media].
+ * What the desktop's wallpaper is made from: its player and where its sound goes, and where its pictures are cached.
+ * Read through [DesktopSources.Media]. Videos played anywhere else are the media module's.
  */
 internal class MediaParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val videoCache: VideoCacheService by lazy { get<VideoCacheService>() }
-    val ytDlp: YtDlpService by lazy { get<YtDlpService>() }
     val wallpaper: WallpaperSession by lazy { get<WallpaperSession>() }
     val router: PlaybackRouter by lazy { get<PlaybackRouter>() }
 

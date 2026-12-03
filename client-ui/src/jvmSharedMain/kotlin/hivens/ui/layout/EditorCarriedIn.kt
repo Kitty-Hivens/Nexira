@@ -8,6 +8,7 @@ import hivens.layout.containers.LayoutContainersModule
 import hivens.input.bindings.InputBindingsModule
 import hivens.decor.DecorModule
 import hivens.sessions.strip.SessionsStripModule
+import hivens.media.api.MediaApi
 import hivens.library.page.api.LibraryPageApi
 import hivens.home.page.api.HomePageApi
 import hivens.browse.page.api.BrowsePageApi
@@ -102,6 +103,22 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "input-bindings" to InputBindingsModule.ID,
     "decor" to DecorModule.ID,
     "sessions-strip" to SessionsStripModule.ID,
+    "media" to MediaApi.ID,
+)
+
+/**
+ * Puts each resident a module brought after the person's document was saved into its start composition once, as the
+ * standard document has it: the window's video, which the media module draws over everything. A document saved before
+ * names none, and without it nothing could show a video over the window. Done and recorded the way [carryEditorIn] is,
+ * one step a resident, so a person who takes one out afterwards keeps it out.
+ */
+internal fun carryResidentsIn(document: InterfaceDocument, steps: Path) {
+    ResidentSteps.forEach { (step, kind) -> takeStep(document, steps, step) { withResident(it, document.standard, kind) } }
+}
+
+/** The residents [carryResidentsIn] puts in, each by the name of its step. */
+internal val ResidentSteps: List<Pair<String, WidgetKind>> = listOf(
+    "media-fullscreen" to WidgetKind("media.fullscreen"),
 )
 
 /**
@@ -145,14 +162,17 @@ internal fun withModule(document: Document, id: String): Document =
     if (id in document.modules) document else document.copy(modules = document.modules + id)
 
 /** [document] with the editor's module and, where its start composition has none, the editor's resident as [standard] has it. */
-internal fun withEditor(document: Document, standard: Document): Document {
-    val modules = withModule(document, EditorModule.ID).modules
+internal fun withEditor(document: Document, standard: Document): Document =
+    withResident(withModule(document, EditorModule.ID), standard, EDITOR)
+
+/** [document] with the resident of [kind] in its start composition as [standard] has it, where it has none of that kind. */
+internal fun withResident(document: Document, standard: Document, kind: WidgetKind): Document {
     val name = document.start
-    val composition = document.compositions[name] ?: return document.copy(modules = modules)
-    val record = standard.compositions.values.flatMap { it.residents.widgets }.firstOrNull { it.kind == EDITOR } ?: return document.copy(modules = modules)
-    if (composition.widgets().any { it.kind == EDITOR }) return document.copy(modules = modules)
+    val composition = document.compositions[name] ?: return document
+    val record = standard.compositions.values.flatMap { it.residents.widgets }.firstOrNull { it.kind == kind } ?: return document
+    if (composition.widgets().any { it.kind == kind }) return document
     val residents = composition.residents.copy(widgets = composition.residents.widgets + record)
-    return document.copy(modules = modules, compositions = document.compositions + (name to composition.copy(residents = residents)))
+    return document.copy(compositions = document.compositions + (name to composition.copy(residents = residents)))
 }
 
 private fun readDone(steps: Path): Set<String> {

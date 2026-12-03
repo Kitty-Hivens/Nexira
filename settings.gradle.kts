@@ -262,6 +262,8 @@ include(":catalogue")
 // interface with no pages brings in neither.
 // Places: the sections a navigation over a scene leads to, opened one at a time over it, with no pages and no history.
 include(":places-api")
+include(":media-api")
+include(":media")
 include(":places")
 include(":pages-api")
 include(":history-api")

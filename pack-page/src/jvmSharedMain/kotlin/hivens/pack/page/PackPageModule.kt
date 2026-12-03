@@ -10,6 +10,7 @@ import hivens.look.icon.api.IconApi
 import hivens.look.manager.api.LookApi
 import hivens.look.motion.api.MotionApi
 import hivens.look.surface.api.SurfaceApi
+import hivens.media.api.MediaApi
 import hivens.packs.api.PacksApi
 import hivens.pack.page.api.PackPage
 import hivens.pack.page.api.PackPageApi
@@ -35,8 +36,8 @@ import kotlinx.serialization.json.JsonElement
  * An installed pack's page as the application carries it: compiled in, and brought in by a document that names [ID]. It
  * answers the pack page's API: it declares the values the page is opened with and which packs it may still be about,
  * and brings [PackDetailScreen], the page with its hero, its tabs and its settings. The launcher's screens module still
- * contributes the screen and draws it with [PackDetailScreen], since what the page plays its videos with and where its
- * content tab says what it has selected are the window's.
+ * contributes the screen and draws it with [PackDetailScreen], since where its content tab says what it has selected is
+ * the window's. A banner's video plays through the media module, where one is brought in.
  */
 object PackPageModule : CompiledModule {
     const val ID: String = PackPageApi.ID
@@ -57,13 +58,14 @@ object PackPageModule : CompiledModule {
 
     // Each read where it is brought in: the packs and their commands, the session a launch runs as, the catalogue a
     // pack's content is found in, the console a pack's logs are read in, the selection the content tab hands on, the
-    // words by the language module and the look the kit reads.
+    // video a banner plays, the words by the language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
         AccountsApi.ID to AccountsApi.VERSION,
         CatalogueApi.ID to CatalogueApi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,
         ActivityApi.ID to ActivityApi.VERSION,
+        MediaApi.ID to MediaApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

@@ -39,7 +39,9 @@ import hivens.packs.api.InstallStatus
 import hivens.packs.api.PackKeys
 import hivens.content.kit.ImageGallery
 import hivens.content.kit.galleryMedia
-import hivens.pack.ui.kit.isPlayableVideoUrl
+import hivens.media.api.MediaKeys
+import hivens.media.api.VideoShow
+import hivens.media.api.isPlayableVideoUrl
 import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
@@ -98,7 +100,7 @@ import hivens.catalogue.kit.kitWords
  * packs module's installs, so leaving this screen does not cancel the download and
  * coming back finds it again.
  *
- * A video the page opens plays in the window's own player, which [host] is.
+ * A video the page opens plays over the window, where a media module plays one.
  */
 @Composable
 fun CataloguePackDetailScreen(
@@ -107,7 +109,6 @@ fun CataloguePackDetailScreen(
     packId: String,
     onBack: () -> Unit,
     onInstalled: (instanceId: String) -> Unit,
-    host: CataloguePackPageHost,
 ) {
     val show = rememberScopedCommand(CatalogueKeys.ShowPack)
     val hide = rememberScopedCommand(CatalogueKeys.HidePack)
@@ -169,7 +170,6 @@ fun CataloguePackDetailScreen(
         installError = installError,
         onInstall = install,
         onRetry = { retry?.invoke() },
-        host = host,
     )
 
     // A container, the way the project page is: the header and the tabs in
@@ -208,8 +208,7 @@ fun CataloguePackDetailScreen(
 
 /**
  * What the catalogue pack page's widgets share: the page as read, the tab it
- * shows, the install it offers, and the window's player its videos play in. Per
- * visit, for the reason the project page's is.
+ * shows and the install it offers. Per visit, for the reason the project page's is.
  */
 internal class CataloguePackPage(
     val packId: String,
@@ -224,8 +223,6 @@ internal class CataloguePackPage(
     val onInstall: (PackDetails, ProjectBuild) -> Unit,
     /** Reads the pack again after a read that failed. */
     val onRetry: () -> Unit,
-    /** The window's own player, null where the page is drawn with no window around it. */
-    val host: CataloguePackPageHost?,
 ) {
     var tab: PackTab by tab
 
@@ -267,7 +264,6 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
         installError = null,
         onInstall = { _, _ -> },
         onRetry = {},
-        host = null,
     )
 }
 
@@ -314,7 +310,6 @@ internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier =
                 gameVersionTags = page.gameVersionTags,
                 installingVersion = page.installingVersion,
                 onInstall = { v -> page.onInstall(st.details, v) },
-                host = page.host,
             )
         }
     }
@@ -427,13 +422,13 @@ private fun PackBody(
     gameVersionTags: List<GameVersionTag>,
     installingVersion: String?,
     onInstall: (ProjectBuild) -> Unit,
-    host: CataloguePackPageHost?,
 ) {
     val s = strings(CataloguePackPageModule.ID)
-    // A body link to a video (direct file or a service page) opens in-app; a link
-    // to a project opens its page here, and the rest go where links go.
+    // A body link to a video (direct file or a service page) opens over the window
+    // where a media module plays one; a link to a project opens its page here, and
+    // the rest go where links go.
     val follow = rememberLinkFollower()
-    var videoLink by remember { mutableStateOf<String?>(null) }
+    val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     when (tab) {
         PackTab.Description -> Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -443,7 +438,7 @@ private fun PackBody(
                 MarkdownHtml(
                     markdown = body,
                     modifier = Modifier.fillMaxWidth(),
-                    onLink   = { url -> if (isPlayableVideoUrl(url)) videoLink = url else follow(url) },
+                    onLink   = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
                 )
             } else {
                 // A source that says nothing about its pack is not a page that
@@ -475,9 +470,7 @@ private fun PackBody(
             ImageGallery(
                 media = remember(details) { galleryMedia(details.gallery) },
                 modifier = Modifier.fillMaxWidth(),
-                fullscreenVideo = if (host == null) null else { url, poster, dismiss -> host.FullscreenVideo(url, poster, dismiss) },
             )
         }
     }
-    videoLink?.let { url -> host?.FullscreenVideo(url, posterUrl = null) { videoLink = null } }
 }

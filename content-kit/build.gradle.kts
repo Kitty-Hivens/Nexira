@@ -44,8 +44,8 @@ kotlin {
                 api(project(":widget-api"))
                 // The catalogue's shots, which the gallery is built from.
                 implementation(project(":catalogue-api"))
-                // What counts as a video.
-                implementation(project(":pack-ui-kit"))
+                // What counts as a video, and the window's video a shot that is one opens in.
+                implementation(project(":media-api"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
                 implementation(project(":ui-layers"))

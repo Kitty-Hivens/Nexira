@@ -3,6 +3,7 @@ package hivens.pack.page
 import hivens.console.api.ConsoleKeys
 import hivens.widget.api.valueOrNull
 import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
 import hivens.ui.nx.NxDivider
@@ -65,7 +66,13 @@ import hivens.accounts.api.SessionState
 import hivens.i18n.api.Strings
 import hivens.pack.ui.kit.LaunchControl
 import hivens.pack.ui.kit.sourceName
-import hivens.pack.ui.kit.isVideoUrl
+import hivens.media.api.MediaKeys
+import hivens.media.api.MediaWidgets
+import hivens.media.api.VideoEmbed
+import hivens.media.api.VideoShow
+import hivens.media.api.isVideoUrl
+import hivens.media.api.videoWidget
+import hivens.widget.api.LocalWidgetRegistry
 import hivens.pack.ui.kit.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
 import hivens.i18n.api.strings
@@ -204,7 +211,6 @@ fun PackDetailScreen(
             versionLabel   = pack.pinnedPackVersion ?: pack.packRef.version,
             pending        = autoUpdateStatuses[pack.id] as? PackUpdateStatus.Pending,
             onOpenVersions = { onOpenVersions(false) },
-            host           = host,
         )
 
         // Import/provenance notice (e.g. a CurseForge import whose project/file-id
@@ -517,13 +523,13 @@ private fun Hero(
     versionLabel: String?,
     pending: PackUpdateStatus.Pending?,
     onOpenVersions: () -> Unit,
-    host: PackPageHost,
 ) {
     val s = strings(PackPageModule.ID)
     val art = rememberPackArt(pack)
     val bannerUrl = art.bannerUrl
     val bannerIsVideo = bannerUrl != null && isVideoUrl(bannerUrl)
-    var bannerFullscreen by remember(bannerUrl) { mutableStateOf(false) }
+    // The window's video, where a media module plays one: the banner opens in it.
+    val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     val (hueA, hueB) = decorativePair(pack.id)
     // Floated card treatment: the app's cards round via the cardCorner token,
     // and a full-bleed square banner read as a foreign element next to them.
@@ -538,7 +544,7 @@ private fun Hero(
         Box(Modifier.fillMaxSize().pixelArtBackground(pack.id, hueA, hueB))
         if (bannerUrl != null) {
             if (bannerIsVideo) {
-                host.BannerVideo(url = bannerUrl, modifier = Modifier.fillMaxSize())
+                BannerVideo(url = bannerUrl, modifier = Modifier.fillMaxSize())
             } else {
                 AsyncImage(
                     model              = bannerUrl,
@@ -552,7 +558,7 @@ private fun Hero(
 
         val actions: @Composable () -> Unit = {
             Row {
-                if (bannerIsVideo) HeroAction(NxIcon.OpenInFull, s.text("videoFullscreen")) { bannerFullscreen = true }
+                if (bannerIsVideo && showOverWindow != null) HeroAction(NxIcon.OpenInFull, s.text("videoFullscreen")) { showOverWindow(VideoShow(bannerUrl)) }
                 HeroAction(NxIcon.FolderOpen, null, onOpenFolder)
                 HeroAction(NxIcon.Settings, s.text("packCardSettings"), onOpenSettings)
             }
@@ -646,9 +652,19 @@ private fun Hero(
             }
         }
     }
-    if (bannerFullscreen && bannerUrl != null) {
-        host.FullscreenVideo(url = bannerUrl, onDismiss = { bannerFullscreen = false })
+}
+
+/**
+ * A looping, silent video behind the hero, with no controls: the media module's video widget drawn by its kind. Where
+ * no media module brought it, nothing is drawn and the art under it stays.
+ */
+@Composable
+private fun BannerVideo(url: String, modifier: Modifier) {
+    val descriptor = LocalWidgetRegistry.current[MediaWidgets.Video] ?: return
+    val banner = remember(url) {
+        videoWidget("pack.page.banner", VideoEmbed(url = url, autoPlay = true, loop = true, sound = false, controls = false, fill = true))
     }
+    Box(modifier) { descriptor.Render(banner) }
 }
 
 /** A round icon button over the hero's banner. It opens the settings sheet and the fullscreen video, so it marks itself for the focus to come back to. */

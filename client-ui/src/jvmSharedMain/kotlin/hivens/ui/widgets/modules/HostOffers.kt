@@ -10,6 +10,7 @@ import hivens.core.api.HttpClientProvider
 import hivens.core.api.SkinRepository
 import hivens.core.security.SslBypassStore
 import hivens.core.api.interfaces.IJavaManager
+import hivens.core.net.TransferEngine
 import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
@@ -119,6 +120,8 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         ProfilerProfileStore::class,
         IJavaManager::class,
         CacheFactory::class,
+        // The public channel's downloads, which the media module fetches what it plays with.
+        TransferEngine::class,
         SmrtPackClient::class,
         OfflineAuthProvider::class,
     ),

@@ -43,6 +43,8 @@ kotlin {
             dependencies {
                 // The gate a link goes through before the browser, and what counts as a video.
                 implementation(project(":pack-ui-kit"))
+                // Which links are videos, marked with a play badge.
+                implementation(project(":media-api"))
                 implementation(project(":widget-api"))
                 implementation(project(":nx-ui"))
                 implementation(project(":ui-layers"))

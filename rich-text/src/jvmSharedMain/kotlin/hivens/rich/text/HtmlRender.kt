@@ -85,7 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import coil3.size.Size as CoilSize
 import coil3.compose.SubcomposeAsyncImage
-import hivens.pack.ui.kit.isPlayableVideoUrl
+import hivens.media.api.isPlayableVideoUrl
 import androidx.compose.ui.text.style.TextOverflow
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol

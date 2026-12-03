@@ -17,8 +17,6 @@ import hivens.launcher.PackInstallService
 import hivens.launcher.instance.InstanceContentUpdater
 import hivens.launcher.legacy.RetiredDataSweeper
 import hivens.launcher.platform.PlatformPaths
-import hivens.media.VideoCacheService
-import hivens.media.YtDlpService
 import hivens.tray.LibTrayController
 import hivens.tray.TrayController
 import hivens.ui.activity.ActivityCommands
@@ -246,19 +244,6 @@ fun Declarations.ui(graph: LauncherGraph) {
             scope  = get(),
             artDir = get<Path>().resolve("media-session"),
         ).also { it.start() }
-    }
-
-    // Media resolvers feeding the local-only Skinema player (client-media).
-    // Wired here: the UI is their only consumer, the launch engine does not
-    // know the module. "direct" channel: public CDNs / GitHub, not SC-proxied.
-    single { VideoCacheService(dir = get<Path>().resolve("video-cache"), transfers = get(), scope = get()) }
-    single {
-        YtDlpService(
-            toolsDir      = get<Path>().resolve("tools"),
-            videoCacheDir = get<Path>().resolve("video-cache"),
-            transfers     = get(),
-            scope         = get(),
-        )
     }
 
     // Wallpaper transcode. A singleton because the work runs in the app scope and
