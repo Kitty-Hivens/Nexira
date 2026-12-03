@@ -9,8 +9,10 @@ plugins {
 // What decides how the launcher plays sound, with nothing under it that draws or
 // decodes: the queue and its repeat modes, the state machine over an engine, the
 // router that hands the session to the wallpaper, and the MusicPlayerService
-// contract the player widgets read. The engines (skinema on the desktop, a platform
-// player elsewhere) and the cover-art decoder are handed in from outside.
+// contract the player widgets read, and the switch that says whether skinema may be
+// used at all, which the host sets at boot and every part that decodes reads. The
+// engines (skinema on the desktop, a platform player elsewhere) and the cover-art
+// decoder are handed in from outside.
 //
 // The packages are the ones the code had in the UI module, so nothing that imports
 // it had to change.
