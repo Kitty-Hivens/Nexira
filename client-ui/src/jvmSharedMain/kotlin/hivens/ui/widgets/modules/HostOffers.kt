@@ -9,6 +9,7 @@ import hivens.auth.OfflineAuthProvider
 import hivens.core.api.HttpClientProvider
 import hivens.core.api.SkinRepository
 import hivens.core.security.SslBypassStore
+import hivens.core.api.interfaces.IJavaManager
 import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
@@ -20,12 +21,14 @@ import hivens.core.update.PackUpdater
 import hivens.launcher.PackImportService
 import hivens.launcher.PackInstallService
 import hivens.launcher.PackInstaller
+import hivens.launcher.ProfilerProfileStore
 import hivens.launcher.PackOperationService
 import hivens.launcher.cache.CacheFactory
 import hivens.launcher.imports.LocalPackCreator
 import hivens.launcher.instance.InstallTargets
 import hivens.launcher.instance.InstanceContentScanner
 import hivens.launcher.instance.InstanceContentUpdater
+import hivens.launcher.instance.InstanceSizeService
 import hivens.launcher.instance.ModInstaller
 import hivens.launcher.instance.PackInstanceService
 import hivens.launcher.launch.LauncherController
@@ -37,6 +40,7 @@ import hivens.launcher.runtime.RuntimeProvisioner
 import hivens.launcher.smrt.ModStraySweep
 import hivens.launcher.smrt.SmrtPackClient
 import hivens.launcher.sources.PackArtResolver
+import hivens.launcher.sources.SourceWorks
 import hivens.launcher.update.ApplyJournal
 import hivens.launcher.update.PackSnapshotService
 import hivens.launcher.update.PackUpdateService
@@ -110,6 +114,10 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         ModrinthClient::class,
         IMirrorPackClient::class,
         ModIconResolver::class,
+        InstanceSizeService::class,
+        SourceWorks::class,
+        ProfilerProfileStore::class,
+        IJavaManager::class,
         CacheFactory::class,
         SmrtPackClient::class,
         OfflineAuthProvider::class,

@@ -94,7 +94,6 @@ import hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import hivens.ui.platform.SystemActions
 import hivens.pack.ui.kit.openInBrowser
 import hivens.ui.screens.PackScreens
-import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.settings.LegacySettingsThroughService
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.theme.Backdrop
@@ -612,7 +611,6 @@ fun Declarations.uiCore(
     // What the current view has selected. App-scoped so the surface can read it
     // without knowing which screen published it; the view clears it on the way out.
     single { SelectionRegistry() }
-    single { ContentIconStore() }
     // One-slot handoff: the launch driver parks "needs a code", the accounts module answers.
     single { TwoFactorLaunchGate() }
     single {

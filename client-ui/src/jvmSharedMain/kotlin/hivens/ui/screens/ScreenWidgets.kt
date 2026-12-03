@@ -18,8 +18,14 @@ import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
-import hivens.ui.screens.detail.PackDetailScreen
-import hivens.ui.screens.detail.settings.PackSettingsCategory
+import hivens.pack.page.PackDetailScreen
+import hivens.pack.page.PackPageHost
+import hivens.ui.components.BannerVideo as WindowBannerVideo
+import hivens.ui.components.FullscreenVideo as WindowFullscreenVideo
+import hivens.activity.api.Selection
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import hivens.pack.page.settings.PackSettingsCategory
 import hivens.ui.widgets.Commands
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -82,7 +88,27 @@ fun PackScreenWidget() {
             aim?.invoke(pack)
             show(BrowsePage.into(pack))
         },
+        host                   = rememberPackPageHost(),
     )
+}
+
+/** The window's video player and its activity surface's selection, as the pack page reads them. */
+@Composable
+private fun rememberPackPageHost(): PackPageHost {
+    val selections = packScreens().selections
+    return remember(selections) {
+        object : PackPageHost {
+            @Composable
+            override fun BannerVideo(url: String, modifier: Modifier) = WindowBannerVideo(url, modifier)
+
+            @Composable
+            override fun FullscreenVideo(url: String, onDismiss: () -> Unit) = WindowFullscreenVideo(url, onDismiss = onDismiss)
+
+            override fun select(selection: Selection?) = selections.set(selection)
+
+            override fun clearSelection(owner: Selection?) = selections.clearIf(owner)
+        }
+    }
 }
 
 @Widget(id = "screen.catalogue.pack", enter = "none", removable = false, slots = ["header", "body"], hands = ["catalogue.pack.page"])

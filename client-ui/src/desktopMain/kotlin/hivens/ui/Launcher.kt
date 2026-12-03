@@ -57,7 +57,6 @@ import hivens.ui.platform.DesktopHostActions
 import hivens.system.api.HostActions
 import hivens.ui.platform.ImageIoIconProcessor
 import hivens.ui.puppet.PuppetServerLoader
-import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.threshold.BootOutcome
 import hivens.ui.threshold.BootStage
 import hivens.ui.threshold.toStage

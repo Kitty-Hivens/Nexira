@@ -89,7 +89,7 @@ import hivens.notices.api.Kind
 import hivens.ui.notifications.NotificationCenter
 import hivens.notices.api.Severity
 import hivens.ui.screens.MigrationScreen
-import hivens.ui.screens.detail.settings.PackSettingsCategory
+import hivens.pack.page.settings.PackSettingsCategory
 import hivens.ui.system.SystemNotifier
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.ThemeRevealHost

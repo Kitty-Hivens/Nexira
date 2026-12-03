@@ -65,6 +65,7 @@ import hivens.background.page.BackgroundPageModule
 import hivens.pack.ui.kit.PackUiKitModule
 import hivens.library.page.LibraryPageModule
 import hivens.pack.versions.page.PackVersionsPageModule
+import hivens.pack.page.PackPageModule
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.places.PlacesModule
@@ -94,7 +95,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModulePackUiKitModulePackUiKitModule, BackgroundPageModuleLibraryPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModulePackUiKitModuleLibraryPageModulePackVersionsPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule,
+        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModulePackUiKitModulePackUiKitModulePackUiKitModule, BackgroundPageModuleLibraryPageModuleLibraryPageModule, WardrobePageModulePackVersionsPageModule, ProfilePageModule, SettingsPageModulePackUiKitModuleLibraryPageModulePackVersionsPageModulePackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )

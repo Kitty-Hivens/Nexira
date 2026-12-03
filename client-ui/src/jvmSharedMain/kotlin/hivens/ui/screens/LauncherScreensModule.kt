@@ -10,13 +10,8 @@ import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.catalogue.pack.page.api.CataloguePackPageApi
 import hivens.home.page.api.HomePageApi
 import hivens.library.page.api.LibraryPage
-import hivens.pack.page.api.PackPage
 import hivens.pack.ui.kit.PackUiKitModule
-import hivens.pack.page.api.PackPageApi
 import hivens.pack.versions.page.api.PackVersionsPage
-import hivens.packs.api.PackKeys
-import hivens.packs.api.PackView
-import hivens.packs.api.PacksApi
 import hivens.pages.api.PagesApi
 import hivens.pages.api.ScreenContribution
 import hivens.pages.api.ScreenId
@@ -41,10 +36,6 @@ import hivens.widget.api.ModuleStrings
 import hivens.widget.api.flowSource
 import hivens.widget.model.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.serialization.json.JsonElement
 
 /**
  * The launcher's own screens, contributed to the pages module the way a module brings one: each drawn by the widget
@@ -52,9 +43,10 @@ import kotlinx.serialization.json.JsonElement
  * require is, since the rail and the home page lead to them.
  *
  * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
- * is not one yet: it declares the values the pages are opened with, and which packs a pack's page may still be about.
- * The theme picker's page is a module of its own and answers its API, and this module still contributes its screen. The
- * pages that are modules of their own and contribute their screens themselves are [ownPages].
+ * is not one yet: it declares the values the pages are opened with. The pages that are modules of their own and
+ * contribute their screens themselves are [ownPages]. A pack's page is a module of its own that answers its API, and
+ * this module contributes its screen and draws it with the page the module brings, handing it the window's video
+ * player and selection.
  */
 object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
@@ -64,7 +56,6 @@ object LauncherScreensModule : CompiledModule {
     private val pageApis: Map<String, ApiVersion> = mapOf(
         HomePageApi.ID to HomePageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
-        PackPageApi.ID to PackPageApi.VERSION,
         CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
         ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
@@ -80,7 +71,6 @@ object LauncherScreensModule : CompiledModule {
     override val apiPackages: Map<String, Set<String>> = mapOf(
         HomePageApi.ID to packageOf(HomePageApi::class.java),
         BrowsePageApi.ID to packageOf(BrowsePageApi::class.java),
-        PackPageApi.ID to packageOf(PackPageApi::class.java),
         CataloguePackPageApi.ID to packageOf(CataloguePackPageApi::class.java),
         ProjectPageApi.ID to packageOf(ProjectPageApi::class.java),
         ProjectBuildPageApi.ID to packageOf(ProjectBuildPageApi::class.java),
@@ -89,8 +79,8 @@ object LauncherScreensModule : CompiledModule {
     // Its screens draw packs with the kit the pages of packs share, which comes in with them.
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION, PackUiKitModule.ID to PackUiKitModule.version)
 
-    // Which packs a pack's page may still be about is the packs module's library, where one is brought in.
-    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, CatalogueApi.ID to CatalogueApi.VERSION)
+    // The catalogue's pages read the catalogue, where one is brought in.
+    override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
     val ownPages: Set<ScreenId> = setOf(ThemePickerPage.Screen, LibraryPage.Screen, PackVersionsPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen)
@@ -106,8 +96,8 @@ object LauncherScreensModule : CompiledModule {
 }
 
 /**
- * The pages' own keys: the values they are opened with, read on the page, the packs a pack's page may still be about,
- * and what a page provides for its own widgets, on that page and nowhere else.
+ * The pages' own keys: the values they are opened with, read on the page, and what a page provides for its own widgets,
+ * on that page and nowhere else.
  */
 private object PageKeysContribution : KeyContribution {
     override val id: String = "launcher.screens.keys"
@@ -117,18 +107,9 @@ private object PageKeysContribution : KeyContribution {
         keys.owned(ProjectPageSource, ::sampleProjectPage)
         keys.owned(CataloguePackPageSource, ::sampleCataloguePackPage)
 
-        keys.pageValue(PackPage.Pack)
-        keys.pageValue(PackPage.Settings)
         keys.pageValue(BrowsePage.Into)
         keys.pageValue(CataloguePackPage.Pack)
         keys.pageValue(ProjectPage.Project)
         keys.pageValue(ProjectBuildPage.Build)
-        // A pack's page is about a pack the library has: one deleted leaves the history with its page. Without a packs
-        // module there is no pack to be about.
-        keys.source(PackPage.Pack.present, sample = { emptySet() }) { app ->
-            val library = app.find(PackKeys.Library)?.state ?: return@source flowSource(MutableStateFlow(emptySet()))
-            fun ids(packs: List<PackView>): Set<JsonElement> = packs.mapTo(HashSet()) { PackPage.Pack.json(it.id) }
-            flowSource(library.map(::ids).stateIn(app.coroutineScope, SharingStarted.Eagerly, ids(library.value)))
-        }
     }
 }
