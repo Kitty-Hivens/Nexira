@@ -42,6 +42,7 @@ import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshotFlow
 import dev.hivens.editor.dnd.DropTargetRegistry
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -177,6 +178,9 @@ internal fun slotChromeModifier(
 internal data object ShareWithLayersBeneath : ModifierNodeElement<ShareWithLayersBeneathNode>() {
     override fun create() = ShareWithLayersBeneathNode()
     override fun update(node: ShareWithLayersBeneathNode) = Unit
+    override fun InspectorInfo.inspectableProperties() {
+        name = "shareWithLayersBeneath"
+    }
 }
 
 internal class ShareWithLayersBeneathNode : Modifier.Node(), PointerInputModifierNode {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +77,7 @@ fun PixelDialogue(lines: List<String>, choices: List<DialogueChoice>, heightPx: 
 
         var line by remember { mutableIntStateOf(0) }
         var typed by remember { mutableIntStateOf(0) }
-        var time by remember { mutableStateOf(0f) }
+        var time by remember { mutableFloatStateOf(0f) }
         val text = lines.getOrElse(line) { "" }
         val done = typed >= text.length
         val rise = remember { Animatable(1f) }
