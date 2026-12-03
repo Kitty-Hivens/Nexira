@@ -10,6 +10,118 @@ nicht gelesen werden, um eine Version zu verstehen.
 
 ## [Unreleased]
 
+## [2.4.8] - 2026-12-03
+
+2.4.8 ist vor allem ein Umbau unter der Haube. Die Oberfläche wird jetzt aus Modulen gebaut und von einem einzigen Dokument beschrieben, der Launcher aktualisiert sich in Teilen, Ladebildschirm und Wiederherstellung sind neu, und hinter allem lebt ein Pixel-Art-Dorf. Ein Umbau dieser Größe nimmt ein paar Dinge mit, sie stehen weiter unten. Wenn du deine Oberfläche in 2.4.7 umgestellt hast, lies zuerst den ersten Abschnitt.
+
+### Wenn du deine Oberfläche umgestellt hast
+
+Der Layout-Editor arbeitet jetzt mit einer neuen Beschreibung der Oberfläche, und Anordnungen aus 2.4.7 werden nicht übernommen. Beim ersten Start bekommst du die Standardoberfläche. Gelöscht wird nichts von dir: Die alte Anordnung bleibt unangetastet auf der Platte, zusammen mit dem, was deine Widgets enthielten, Notizen und Checklisten eingeschlossen, und ein Wechsel zurück zu 2.4.7 bringt alles so zurück, wie es war. 2.4.8 selbst liest sie nicht.
+
+- Bildschirme, die du selbst angelegt hast, sind weg, und neue lassen sich nicht mehr anlegen. Jeder Bildschirm kommt jetzt von einem Modul.
+- Vorlagen, die du in 2.4.7 gespeichert hast, stehen weiter im Editor, als älter markiert. Exportieren oder löschen geht, anwenden nicht. Die fertigen Vorlagen sind weg. Eine jetzt gespeicherte Vorlage enthält die ganze Oberfläche samt ihrem Aussehen.
+- Wie die linke Leiste den offenen Bereich markiert, bleibt erhalten, ebenso „Weniger Bewegung“.
+- Die Einstellung „Eigene Titelleiste“ wird nicht mehr gelesen, ein Fenster, das du auf die Titelleiste des Systems umgestellt hattest, öffnet sich also wieder mit der des Launchers. Die Wahl steht jetzt im Menü „Fenster“ des Editors und gilt ab dem nächsten Start. Sie ist eine Änderung wie jede andere und stellt die Oberfläche deshalb auch auf manuelle Bearbeitung um (siehe unten).
+- Der Schalter „Unschärfe hinter Flächen“ ist weg, und Flächen, die eine Unschärfe verlangen, bekommen sie.
+
+Die erste Änderung im Editor fragt jetzt nach, bevor sie greift: Sie stellt die Oberfläche auf manuelle Bearbeitung um, und danach erreichen dich Änderungen an der Standardoberfläche in späteren Versionen nicht mehr. Das Zurücksetzen auf die Standardoberfläche im Zurücksetzen-Menü des Editors löscht deine Anordnung endgültig und schaltet diese Änderungen wieder ein. Ein Rückgängig, das genau bei der Standardoberfläche landet, tut dasselbe ohne Nachfrage. Außerdem ordnet der Editor jetzt alles auf einmal an, ohne Reiter pro Bereich, und das Widget-Panel sagt, ob eine Änderung auf jedem Bildschirm oder nur auf diesem zu sehen ist.
+
+### Das Dorf
+
+Wenn kein eigenes Bild als Hintergrund gesetzt ist, zeichnet der Launcher jetzt ein Pixel-Art-Dorf hinter allem, und die Flächen werden darüber zu Glas, wie über einem Bild. Es lebt nach deiner Ortszeit: Sonne und Mond ziehen nach der Uhr über den Himmel, der Mond in seiner echten Phase, mit eigenen Farben für Tag, Dämmerung und Nacht, ziehenden Wolken, rauchenden Schornsteinen und erleuchteten Fenstern. Von Dezember bis Februar ist Winter: Schnee fällt in Schichten und häuft sich auf den Hügeln, weht zu Verwehungen und rutscht ab, liegt auf Dächern und Fichten, Eiszapfen hängen von der Traufe, nachts gibt es Polarlicht, und zum Jahreswechsel wird eine Fichte geschmückt und eine Girlande aufgehängt. Sommernächte haben Glühwürmchen und Sommertage Vögel. Jemand geht den Weg zwischen den Häusern entlang und geht ab und zu hinein.
+
+Es folgt dem Mauszeiger. Die Ebenen neigen sich ein wenig, wenn er sich bewegt, und ein schneller Schwung wirbelt den Schnee auf. Wo das Dorf zwischen den Flächen zu sehen ist, kannst du die Sonne oder den Mond packen und über den Himmel ziehen, und losgelassen kehren sie langsam zur Uhr zurück. Zwischen zwei Häusern brennt vom Abend bis in die Nacht ein Lagerfeuer, und ein Klick legt ein Holzscheit nach, auch tagsüber. Im Winter formt ein Klick einen Schneeball, und beim Loslassen fliegt er, der Passant sollte also lieber in Bewegung bleiben. In einer dunklen Nacht zieht ab und zu eine Sternschnuppe über den Himmel, und um Mitternacht an Silvester gibt es ein Feuerwerk.
+
+Das Dorf hält still, solange das Fenster minimiert ist oder keinen Fokus hat und solange „Weniger Bewegung“ an ist. Ein eigenes Bild nimmt weiterhin seinen Platz ein. Einen Schalter für einen schlichten Hintergrund gibt es noch nicht, und das Dorf macht keinen Ton.
+
+### Den Launcher aktualisieren
+
+Ab dieser Version aktualisiert sich der Launcher in Teilen. Eine Version ist in die Java-Laufzeit, die Bibliotheken und den eigenen Code des Launchers aufgeteilt, jedes Teil signiert, und ein Update lädt nur die Teile, die sich geändert haben. Die neue Version wird neben der laufenden zusammengesetzt und übernimmt beim nächsten Start, ein mittendrin abgebrochenes Update lässt deinen Launcher also, wie er war, und startet die neue Version nicht, geht der Launcher von selbst zur vorherigen zurück. Ohne Netz wartet er darauf, statt mit einem Fehler aufzugeben.
+
+In den Einstellungen wählst du, wann ein Update geladen wird: wenn ich frage, im Hintergrund (Standard) oder beim Start. Beim Start wartet der Ladebildschirm auf eine Version, die schon unterwegs ist, zeigt, wie schnell sie kommt und wie lange es noch dauert, und bietet an, sofort zu starten, während der Download weiterläuft. Wie bisher fragt der Launcher GitHub nach der neuesten Version, und die Teile kommen von dort.
+
+Das Update auf 2.4.8 selbst kommt noch auf dem alten Weg, als eine Datei. Die Handy-Version aktualisiert sich noch nicht selbst.
+
+### Ladebildschirm und Wiederherstellung
+
+Der Ladebildschirm ist ruhiger geworden: das Zeichen und der Name des Launchers, eine dünne Linie, die sich beim Start füllt, und was er gerade tut, mit ehrlichen Prozent, in den Farben deines Themes. Der Pixelrahmen und das gerasterte Ausblenden sind weg.
+
+Wenn der Launcher nicht starten kann, öffnet sich der Fehler als kleiner Desktop aus Fenstern, mit einer Benachrichtigung in der Ecke: was schiefging, das Ende des Logs und die Wiederherstellungsaktionen. Die Fenster lassen sich ziehen, einklappen und schließen, und ein Klick auf die Benachrichtigung holt sie zurück. Die Wiederherstellung bietet Schalter für die Teile deines Systems, die der Launcher benutzt (Tray, Benachrichtigungen, Videohintergründe, Schlüsselbund), und vier Zurücksetzungen, von denen jede sagt, was sie löscht, und vorher noch einmal fragt. Die Wiederherstellung, die du selbst öffnest, und die nach wiederholten Abstürzen sind derselbe Desktop.
+
+Nach einem Absturz kommt die Oberfläche eine Seite vor der zurück, auf der sie abgestürzt ist, und nach einem zweiten Absturz in Folge auf der Startseite, eine kaputte Seite reißt also nicht mehr jeden Neustart mit. Fenster, die neben dem Hauptfenster geöffnet waren, schließen sich nach einem Absturz.
+
+### Themes und Aussehen
+
+- Lotus ist jetzt eine Übertragung des Lotus-Themes für die IDEs von JetBrains, dunkel und hell. Wer Lotus Dark benutzt hat, ist jetzt auf Lotus.
+- Neu ist Signal: neutrale Grautöne mit einem Rot, dunkel und hell.
+- Cyberpunk, Vaporwave, Matrix, Synthwave und Neon Dreams sind nicht mehr dabei. Wer eines davon benutzt hat, ist jetzt auf dem Standard-Theme.
+- Themes werden in den Farben gezeichnet, die ihre Autoren gewählt haben. Früher hat der Launcher Textfarben von sich aus verschoben, um einen Kontrastwert zu erreichen, und manche Themes sahen dadurch anders aus. Ein eigenes Theme wird jetzt ebenfalls genau so gezeichnet, wie du es geschrieben hast.
+- Über Knöpfen zeigt der Mauszeiger die Hand aus dem Cursor-Theme deines Systems, und alle Fortschrittsbalken im Launcher sehen gleich aus. Das Menü, das ein Rechtsklick im Log, in einem Textfeld oder über Text öffnet, ist das eigene des Launchers, in deinem Theme.
+- Der Download-Balken eines Videos liest sich in einem hellen Theme nicht mehr verkehrt herum.
+- Die Inhaltsliste eines Packs liegt auf einer Fläche, jede zweite Zeile ist abgesetzt, und eine Bildlaufbewegung, die ausläuft, hält auf einer ganzen Zeile.
+
+### Fenster, Menüs und Tasten
+
+- Die Konsole öffnet sich in einem eigenen Fenster neben dem Hauptfenster und bleibt offen, wenn das Hauptfenster in den Tray geht. Auf dem Handy öffnet sie sich wie bisher über dem Launcher.
+- Menüs, Listen, Tooltips und Dialoge im Fenster stapeln sich richtig: Ein Menü aus einem Dialog liegt über ihm, Escape schließt zuerst das oberste, und die Tastatur kehrt dorthin zurück, wo es geöffnet wurde.
+- Zurück, über die Seitentaste der Maus oder die Zurück-Geste am Handy, geht durch die besuchten Seiten und führt nie aus dem Launcher hinaus. Die Seite eines Packs, das du inzwischen gelöscht hast, wird übersprungen.
+- Links in Beschreibungen und auf allen anderen Seiten öffnen sich nur, wenn sie Webadressen sind.
+- Beenden bei laufendem Spiel holt erst das Fenster hervor und fragt dann.
+- Die Aktion einer Benachrichtigung öffnet sich im Hauptfenster und bringt es nach vorn.
+
+### Anmelden und Tippen
+
+- Das Passwortfeld hat ein Auge, damit du vor dem Anmelden prüfen kannst, was du getippt hast. Kopieren aus dem Feld bleibt in beiden Fällen gesperrt.
+- Der Code der Zwei-Faktor-Anmeldung nimmt nur Ziffern, und Enter direkt nach der letzten Ziffer schickt den ganzen Code.
+- Mit einer Eingabemethode geht ein Wort, das direkt vor Enter bestätigt wird, nicht mehr verloren, und das Passwortfeld zeigt seinen letzten Buchstaben nicht mehr kurz an.
+- Ein Rückgängig oder Wiederholen in einem Textfeld, auf das sofort Enter folgt, schickt das, was das Feld zeigt.
+- Kann sich das gespeicherte Konto beim Start nicht anmelden, bleibt der Launcher abgemeldet und sagt das, statt ewig zu laden.
+- Ein Konto direkt nach der Wahl eines anderen zu entfernen, konnte dich wieder im entfernten anmelden. Das passiert nicht mehr.
+
+### Packs und Downloads
+
+- Ein Download, der verstummt, wird nach dreißig Sekunden aufgegeben und neu versucht, statt eine Installation zehn Minuten aufzuhalten. Auf einer Verbindung, die oft abreißt, aber noch Daten bewegt, läuft ein Download weiter, solange er vorankommt, und ein abgerissenes Stück macht dort weiter, wo es aufgehört hat.
+- Eine Installation, die fehlschlägt oder abgebrochen wird, behält, was sie geladen hat, und der nächste Versuch oder ein anderes Pack, das dieselbe Datei braucht, macht dort weiter. Aufbewahrte Dateien verschwinden nach sieben Tagen und belegen nie mehr als 4 GB.
+- Cleanroom 0.7 lässt sich installieren, vorher ging das mit keinem 0.7-Build. Ein 64-Bit-PC lädt außerdem nicht mehr die ARM- und RISC-V-Fassungen einiger Bibliotheken.
+- Pack-Cover erscheinen sofort aus dem letzten Start statt erst nach einem Platzhalter, ein Cover, das der Mirror geändert hat, zeigt sein neues Bild, und die Cover installierter Packs werden geladen, bevor du sie öffnest.
+- Ein abgekoppeltes Pack behält sein Cover. Ein abgekoppeltes Pack vom Mirror oder von Modrinth lässt sich wieder an seine Quelle anbinden: Zuerst siehst du, was entfernt und geändert wird, dann wechselt es wie bei einem Update auf den Build der Quelle.
+- Unter Windows und macOS wurde ein Mod, den das Pack mit anderer Groß- und Kleinschreibung nennt als die Datei auf der Platte, etwa JEI.jar gegen jei.jar, vor einem Start als fremd gelöscht. Jetzt bleibt er.
+- Dateien, die der Mod-Loader aus einem Mod auspackt, bleiben nur, wenn sie zu dem passen, was dieser Mod mitbringt, eine veraltete oder halb geschriebene Kopie wird also ersetzt statt geladen.
+
+### Android
+
+- Eine Datei über die Dateiauswahl des Handys zu wählen, funktioniert beim Importieren eines Packs, beim Hinzufügen von Mods, beim Hochladen eines Skins und bei der Musikauswahl. Eine Datei, die die Auswahl ohne Pfad übergab, ging vorher verloren.
+- Unter Android 12 konnte Durchsuchen nicht auf Modrinth suchen, und an einigen weiteren Stellen wurden Aufrufe benutzt, die Handys vor Android 14 nicht haben. Behoben.
+- Zurück schließt den Launcher nie, und Escape auf einer Tastatur schließt Dialoge, Menüs und Seitenleisten.
+- Dialoge, Seitenleisten und die Versionsauswahl enden über der Bildschirmtastatur, ihre Knöpfe bleiben also beim Tippen erreichbar, und Konsole und Versionsauswahl passen auf einen Handybildschirm.
+- Die App hat ein adaptives Symbol, das den Themen-Symbolen des Systems folgt.
+- Die Daten des Launchers bleiben aus Cloud-Backups und der Übertragung auf ein anderes Handy heraus, weil sie Anmeldegeheimnisse enthalten, die nur auf diesem Handy funktionieren.
+
+### Module
+
+Fast alles, was der Launcher zeigt, ist jetzt ein eigenes Modul: die Seiten, die Konsole, die Benachrichtigungen, die Musikplayer, die Neuigkeiten, das Update und das Dorf. Im Alltag ändert das wenig, aber es entscheidet, was ein Modul darf.
+
+- Ein Modul sieht, was ein anderes anbietet, nur wenn es erklärt, dass es das braucht, und ein Modul aus einer jar sieht nichts vom eigenen Code des Launchers.
+- Module können Hintergründe, Quellen für Durchsuchen (eine Quelle aus einer jar kann Packs zeigen, aber nicht installieren) und ihre eigenen Worte mitbringen.
+- Ein Modul, das auf ein anderes wartet, sagt in der Modulliste, warum, mit einem Knopf, der einschaltet, worauf es wartet.
+- Module, die für 2.4.7 gebaut wurden, laden in 2.4.8 nicht und müssen dafür neu gebaut werden.
+
+Jedes Wort, das der Launcher zeigt, lässt sich jetzt ändern und eine eigene Sprache hinzufügen, mit einfachen Textdateien im Ordner translations im Datenordner des Launchers. Die Dokumentation hat eine Seite dazu.
+
+### Entfernt
+
+- Die fertigen Layout-Vorlagen, eigene Bildschirme und das Anwenden von Vorlagen aus 2.4.7 (siehe erster Abschnitt).
+- Die Einstellungen „Unschärfe hinter Flächen“ und „Eigene Titelleiste“. Die Wahl der Titelleiste ist in den Editor gewandert.
+- Die Neon-Themes: Cyberpunk, Vaporwave, Matrix, Synthwave und Neon Dreams.
+- Die Aprilscherze am ersten April, darunter der Schließen-Knopf, der vor dem Mauszeiger davonlief.
+- Die Kommandozeilen-Fassung des Launchers, die nie zu den Downloads gehörte.
+
+### Alles andere
+
+- Auf dem Desktop landeten die Logs des Launchers in einem temporären Ordner statt in seinem Datenordner, und das Diagnosepaket hatte keine. Jetzt landen sie im Datenordner. Das Paket schreibt außerdem deinen Home-Ordner in jeder Datei als ~, Logs und Absturzberichte eingeschlossen.
+- Jeder Teil der Einstellungen liegt in einer eigenen Datei, und Sprache, Theme und dunkler Modus, die du wählst, überstehen einen Schritt zurück zu 2.4.7 und wieder vor.
+- Textgrößen im ganzen Launcher folgen der Schriftskala, ein paar Überschriften in Großbuchstaben lesen sich normal, und unterwegs ist viel Kleinkram repariert worden, wie das eben so ist, wenn man das Ganze auseinandernimmt und wieder zusammensetzt.
+
 ## [2.4.7] - 2026-11-11
 
 2.4.7 bringt zu Ende, was die Beta angefangen hat: Durchsuchen findet Mods, Ressourcenpakete und Shader, und das Installieren in ein Pack wird ordentlich erledigt. Seit der Beta sind ein Handy, ein Fenster, das sich unter Windows endlich benimmt, und eine lange Liste von Korrekturen dazugekommen.
