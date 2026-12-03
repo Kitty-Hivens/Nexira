@@ -1,4 +1,4 @@
-package hivens.ui.render
+package hivens.rich.text
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element

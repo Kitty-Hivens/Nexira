@@ -1,4 +1,4 @@
-package hivens.ui.render
+package hivens.rich.text
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

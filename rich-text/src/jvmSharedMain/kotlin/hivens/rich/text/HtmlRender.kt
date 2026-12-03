@@ -1,4 +1,4 @@
-package hivens.ui.render
+package hivens.rich.text
 
 import hivens.pack.ui.kit.isBrowsableUrl
 import hivens.pack.ui.kit.rememberBrowserOpener

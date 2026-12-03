@@ -205,6 +205,8 @@ kotlin {
                 implementation(project(":pack-versions-page"))
                 // A pack's page, which answers its page API. The launcher draws it in its screen, with the window's video and selection.
                 implementation(project(":pack-page"))
+                // The rich text a description is written in, which the catalogue draws its pages' bodies with.
+                implementation(project(":rich-text"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))
@@ -312,7 +314,6 @@ kotlin {
                 implementation(libs.filekit.dialogs.compose)
                 implementation(libs.ktor.client.core)
                 implementation(libs.jsoup)
-                implementation(libs.markdown.core)
                 // Material You colour science -- wallpaper-seeded palette engine.
                 implementation(libs.material.color.utilities)
             }

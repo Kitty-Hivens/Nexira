@@ -49,7 +49,7 @@ composeMaterial3  = "1.13.0-rc01"
 # the cubics itself (see PolygonShape).
 graphicsShapes    = "1.1.0"
 markdownRenderer  = "0.46.0"
-# org.jetbrains:markdown -- md->html parser under markdown-m3, used directly by the in-launcher HTML renderer (hivens.ui.render).
+# org.jetbrains:markdown -- md->html parser under markdown-m3, used directly by the in-launcher HTML renderer (:rich-text).
 markdown          = "0.7.18"
 # jsoup -- HTML parsing for the in-launcher HTML renderer.
 jsoup             = "1.24.1"

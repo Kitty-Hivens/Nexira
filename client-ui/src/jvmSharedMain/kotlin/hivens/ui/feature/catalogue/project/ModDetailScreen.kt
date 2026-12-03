@@ -58,7 +58,7 @@ import hivens.ui.nx.NxTabRow
 import hivens.ui.nx.RetryStateBlock
 import hivens.ui.components.ImageGallery
 import hivens.ui.components.galleryMedia
-import hivens.ui.render.MarkdownHtml
+import hivens.rich.text.MarkdownHtml
 import hivens.pack.ui.kit.rememberBrowserOpener
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
