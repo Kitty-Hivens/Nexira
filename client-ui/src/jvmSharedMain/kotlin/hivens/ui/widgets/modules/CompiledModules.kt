@@ -95,7 +95,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModulePackUiKitModulePackUiKitModulePackUiKitModule, BackgroundPageModuleLibraryPageModuleLibraryPageModule, WardrobePageModulePackVersionsPageModule, ProfilePageModule, SettingsPageModulePackUiKitModuleLibraryPageModulePackVersionsPageModulePackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule,
+        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )

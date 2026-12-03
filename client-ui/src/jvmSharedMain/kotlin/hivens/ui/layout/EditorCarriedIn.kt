@@ -1,5 +1,7 @@
 package hivens.ui.layout
 
+import hivens.pack.versions.page.api.PackVersionsPageApi
+import hivens.library.page.api.LibraryPageApi
 import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
@@ -70,6 +72,8 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "profile-page" to ProfilePageApi.ID,
     "settings-page" to SettingsPageApi.ID,
     "theme-picker-page" to ThemePickerPageApi.ID,
+    "library-page" to LibraryPageApi.ID,
+    "pack-versions-page" to PackVersionsPageApi.ID,
 )
 
 /**
