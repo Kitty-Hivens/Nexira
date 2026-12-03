@@ -5,8 +5,10 @@ import hivens.about.page.api.AboutPage
 import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueApi
+import hivens.catalogue.pack.page.api.CataloguePackPageApi
 import hivens.home.page.api.HomePage
 import hivens.library.page.api.LibraryPage
+import hivens.pack.page.api.PackPageApi
 import hivens.pack.ui.kit.PackUiKitModule
 import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PagesApi
@@ -28,11 +30,10 @@ import hivens.widget.model.ApiVersion
  * `screen.<id>`, which the launcher compiles in. Brought in whatever the document names, as what the built-in widgets
  * require is, since the rail and the home page lead to them.
  *
- * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
- * is not one yet: the home page's, which is opened with no value. The pages that are modules of their own and
- * contribute their screens themselves are [ownPages]. A pack's page and a catalogue pack's page are modules of their own
- * that answer their APIs, and this module contributes their screens and draws each with the page its module brings,
- * handing it the window's video player, and a pack's page the window's selection too.
+ * The pages that are modules of their own and contribute their screens themselves are [ownPages]. A pack's page and a
+ * catalogue pack's page are modules of their own that answer their APIs, and this module contributes their screens and
+ * draws each with the page its module brings, handing it the window's video player, and a pack's page the window's
+ * selection too, so it requires both.
  */
 object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
@@ -43,8 +44,13 @@ object LauncherScreensModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(LauncherScreensModule::class.java, ID)
     override val version: ApiVersion = ApiVersion(1, 0)
 
-    // Its screens draw packs with the kit the pages of packs share, which comes in with them.
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION, PackUiKitModule.ID to PackUiKitModule.version)
+    // Its screens draw packs with the kit the pages of packs share, and draw the two pages whose modules bring their values.
+    override val requires: Map<String, ApiVersion> = mapOf(
+        PagesApi.ID to PagesApi.VERSION,
+        PackUiKitModule.ID to PackUiKitModule.version,
+        PackPageApi.ID to PackPageApi.VERSION,
+        CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
+    )
 
     // A pack's page aims the browse at its pack through the catalogue, where one is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
@@ -57,6 +63,4 @@ object LauncherScreensModule : CompiledModule {
 
     /** The key into this module's words that names the screen [id]. */
     internal fun screenLabel(id: String): String = "screen.$id"
-
-    private fun packageOf(api: Class<*>): Set<String> = setOf(api.name.substringBeforeLast('.'))
 }

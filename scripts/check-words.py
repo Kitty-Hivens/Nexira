@@ -8,6 +8,10 @@
 # depends on :client-i18n or names the host's table, which is how a cut would carry the old
 # words along instead.
 #
+# It also fails where a module with its own words looks a key up by a literal that its own
+# English table lacks: such a word shows on screen as its key, the way a cut that left the key
+# behind in the host's table shows it. The build's translation check says the same as a warning.
+#
 # Mechanical only. Which keys a cut takes is a human question.
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ OWNERS = ("client-i18n/", "client-ui/")
 
 DEPENDENCY = re.compile(r'project\(":client-i18n"\)')
 NAMES = re.compile(r"\b(?:nexiraStrings|NexiraStrings|modrinthCategory)\b")
+LOOKUP = re.compile(r'\.text\(\s*"([^"\\$]+)"')
 
 
 def strip_comment(line: str) -> str:
@@ -56,6 +61,33 @@ def violations() -> list[tuple[str, int, str]]:
             for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
                 if NAMES.search(strip_comment(line)):
                     found.append((rel, n, "names the host's table of words: read the module's own through i18n-api"))
+        found.extend(unknown_lookups(module))
+    return found
+
+
+def english_keys(table: Path) -> set[str]:
+    keys: set[str] = set()
+    for line in table.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and line[0] not in "#!" and "=" in line:
+            keys.add(line.split("=", 1)[0].strip())
+    return keys
+
+
+def unknown_lookups(module: Path) -> list[tuple[str, int, str]]:
+    tables = sorted((module / "src" / "jvmSharedMain" / "resources" / "i18n").glob("*/en.properties"))
+    if len(tables) != 1:
+        return []
+    own = english_keys(tables[0])
+    found: list[tuple[str, int, str]] = []
+    for path in sorted((module / "src").glob("*Main/**/*.kt")):
+        rel = path.relative_to(ROOT).as_posix()
+        if any(frag in "/" + rel for frag in EXCLUDE_PATH_FRAGMENTS):
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+            for key in LOOKUP.findall(strip_comment(line)):
+                if key not in own:
+                    found.append((rel, n, f"looks up '{key}', which the module's own words lack, so it shows as written"))
     return found
 
 
@@ -68,9 +100,9 @@ def main() -> int:
     for rel, n, message in found:
         print(f"{rel}:{n}: {message}")
     if not found:
-        print("words: only the host reads its own table of words")
+        print("words: only the host reads its own table of words, and every module finds the words it looks up")
         return 0
-    print(f"\n{len(found)} site(s) reach the host's words from outside the host")
+    print(f"\n{len(found)} site(s) reach the host's words from outside the host or look up a word the module lacks")
     return 1 if args.strict else 0
 
 

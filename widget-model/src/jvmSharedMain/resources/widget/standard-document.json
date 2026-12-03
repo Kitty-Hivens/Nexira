@@ -34,6 +34,8 @@
         "nexira.project.build.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
+        "nexira.decor",
+        "nexira.sessions.strip",
         "nexira.update",
         "nexira.boot.screen",
         "nexira.system.info",

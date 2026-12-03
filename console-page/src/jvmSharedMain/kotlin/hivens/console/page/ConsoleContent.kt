@@ -1461,7 +1461,7 @@ private fun brailleArt(rows: List<String>): String {
 
 // Parse files/console_empty_art.txt: '#' lines are comments, "---" on its own line
 // separates pictures. Returns the non-blank blocks verbatim (Braille/ASCII preserved).
-private fun parseArtBlocks(text: String): List<String> {
+internal fun parseArtBlocks(text: String): List<String> {
     val arts = mutableListOf<String>()
     val cur = StringBuilder()
     fun flush() { cur.toString().trim('\n').takeIf { it.isNotBlank() }?.let { arts += it }; cur.clear() }

@@ -1,9 +1,8 @@
 package hivens.ui.layout
 
 import hivens.editor.EditorModule
-import hivens.ui.screens.LauncherScreensModule
 import hivens.ui.widgets.modules.CompiledModules
-import hivens.pages.api.ScreenContribution
+import hivens.ui.widgets.modules.broughtIn
 import hivens.update.api.UpdateApi
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
@@ -97,15 +96,24 @@ class EditorCarriedInTest {
     }
 
     @Test
-    fun `every page that contributes its screen itself is carried into an own document saved before it did`() {
-        val pages = CompiledModules.filter { module -> module !== LauncherScreensModule && module.contributions.any { it is ScreenContribution } }.map { it.id }
-        assertTrue(pages.isNotEmpty())
-        val stepped = ModuleSteps.map { it.second }
-        pages.forEach { assertTrue(it in stepped, "$it has no step, so an own document saved before it loses its screen") }
+    fun `every module the standard document names reaches an own document saved before the modules were cut out of the launcher`() {
+        val stepped = ModuleSteps.map { it.second }.toSet()
+        val reached = broughtIn(NamedBeforeTheCuts + stepped, CompiledModules)
+        val missing = standard.modules.filterNot { it in reached }
+        assertTrue(missing.isEmpty(), "$missing have no step and nothing an older document names requires them, so such a document loses what they do")
 
-        val store = store(standard.copy(modules = standard.modules - pages.toSet()))
+        val store = store(standard.copy(modules = NamedBeforeTheCuts.toList()))
         carryModulesIn(store, dir.resolve(INTERFACE_STEPS_FILE))
-        assertTrue(store.document.value.modules.containsAll(pages))
+        assertTrue(store.document.value.modules.containsAll(stepped))
+    }
+
+    private companion object {
+        /** What every own document names that was saved before the first module was cut out of the launcher and stepped in. */
+        val NamedBeforeTheCuts: Set<String> = setOf(
+            "nexira.i18n", "nexira.themes", "nexira.look.manager", "nexira.look.colour.nx.controls", "nexira.look.motion.nx.controls",
+            "nexira.packs", "nexira.accounts", "nexira.catalogue", "nexira.source.mirror", "nexira.source.modrinth", "nexira.pages",
+            "nexira.editor", "nexira.history", "nexira.launcher.screens",
+        )
     }
 
     @Test

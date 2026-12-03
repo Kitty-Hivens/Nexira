@@ -1,6 +1,13 @@
 package hivens.ui.layout
 
 import hivens.pack.versions.page.api.PackVersionsPageApi
+import hivens.pack.page.api.PackPageApi
+import hivens.console.page.ConsolePageModule
+import hivens.notices.nx.NoticesNxModule
+import hivens.layout.containers.LayoutContainersModule
+import hivens.input.bindings.InputBindingsModule
+import hivens.decor.DecorModule
+import hivens.sessions.strip.SessionsStripModule
 import hivens.library.page.api.LibraryPageApi
 import hivens.home.page.api.HomePageApi
 import hivens.browse.page.api.BrowsePageApi
@@ -55,10 +62,10 @@ internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
 
 /**
  * Puts each module that became one of its own after the person's document was saved into it once, among the modules it
- * names: the launcher's own update, its boot screen, the machine's facts, the running games, the console, the backgrounds, the village,
- * the pages that contribute their screens themselves, the players and the news feed. A document saved before one of them was a module
- * names none, and without it the launcher would lose what the module now does, a page its screen and a placed player or feed its widget. Done and recorded the way
- * [carryEditorIn] is, one step a module, so a person who takes one out afterwards keeps it out.
+ * names: every module the standard document names that a document saved before the module existed neither names nor gets
+ * through what another named module requires. A document saved before one of them was a module names none, and without
+ * it the launcher would lose what the module now does, a page its screen or its values and a placed widget its words.
+ * Done and recorded the way [carryEditorIn] is, one step a module, so a person who takes one out afterwards keeps it out.
  */
 internal fun carryModulesIn(document: InterfaceDocument, steps: Path) {
     ModuleSteps.forEach { (step, id) -> takeStep(document, steps, step) { withModule(it, id) } }
@@ -88,6 +95,13 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "catalogue-pack-page" to CataloguePackPageApi.ID,
     "project-page" to ProjectPageApi.ID,
     "project-build-page" to ProjectBuildPageApi.ID,
+    "pack-page" to PackPageApi.ID,
+    "console-page" to ConsolePageModule.ID,
+    "notices-nx" to NoticesNxModule.ID,
+    "layout-containers" to LayoutContainersModule.ID,
+    "input-bindings" to InputBindingsModule.ID,
+    "decor" to DecorModule.ID,
+    "sessions-strip" to SessionsStripModule.ID,
 )
 
 /**
