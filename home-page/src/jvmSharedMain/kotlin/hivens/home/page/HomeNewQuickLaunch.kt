@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
 import hivens.widget.api.rememberProps
@@ -47,7 +47,7 @@ data class QuickLaunchProps(
 @Composable
 fun HomeNewQuickLaunch(instance: WidgetInstance) {
     val p = instance.rememberProps<QuickLaunchProps>()
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(p.buttonLabel.ifBlank { s.text("homeQuickButton") }) ?: return
     val target = quickLaunch.target
 

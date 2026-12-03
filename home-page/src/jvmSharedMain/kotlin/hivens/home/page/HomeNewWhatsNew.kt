@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +14,7 @@ import hivens.packs.api.PackKeys
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
 import hivens.pages.api.PagesKeys
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxRow
@@ -53,7 +53,7 @@ import hivens.widget.model.WidgetInstance
 fun HomeNewWhatsNew(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val launcher = rememberScopedSource(UpdateKeys.State).valueOrNull()?.takeIf { isNews(it.phase) }?.target
     val showUpdate = rememberScopedAction(UpdateKeys.ShowDetails) ?: {}
     val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return

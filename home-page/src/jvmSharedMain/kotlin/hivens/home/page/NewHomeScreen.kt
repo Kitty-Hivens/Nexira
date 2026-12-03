@@ -1,4 +1,4 @@
-package hivens.ui.screens
+package hivens.home.page
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable

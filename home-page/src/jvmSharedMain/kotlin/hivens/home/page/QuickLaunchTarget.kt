@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

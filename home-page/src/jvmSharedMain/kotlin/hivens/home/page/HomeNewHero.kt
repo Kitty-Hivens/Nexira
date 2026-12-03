@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +28,7 @@ import coil3.compose.SubcomposeAsyncImage
 import hivens.pack.page.api.PackPage
 import hivens.pages.api.PagesKeys
 import hivens.ui.effects.pixelArtBackground
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxText
 import hivens.ui.nx.PlayGround
@@ -85,7 +85,7 @@ data class HeroProps(
 fun HomeNewHero(instance: WidgetInstance) {
     val p = instance.rememberProps<HeroProps>()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val target = quickLaunch.target
     val (hueA, hueB) = decorativePair(target.id)

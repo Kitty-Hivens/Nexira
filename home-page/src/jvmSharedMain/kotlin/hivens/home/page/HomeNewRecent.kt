@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -50,7 +50,7 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.pack.ui.kit.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.nx.NxText
@@ -118,7 +118,7 @@ fun HomeNewRecent(instance: WidgetInstance) {
     val p = instance.rememberProps<RecentProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
 
     if (all.isEmpty()) {
@@ -288,7 +288,7 @@ private val ROOMY_TILE = 300.dp
 
 @Composable
 internal fun EmptyPacksCta(onBrowse: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     Column(
         modifier = Modifier
             .fillMaxWidth()

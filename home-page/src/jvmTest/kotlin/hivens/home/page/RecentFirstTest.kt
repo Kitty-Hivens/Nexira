@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import hivens.packs.api.PackSource
 import hivens.packs.api.PackView

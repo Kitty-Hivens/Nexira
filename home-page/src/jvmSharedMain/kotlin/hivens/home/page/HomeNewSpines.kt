@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -47,7 +47,7 @@ import hivens.pages.api.PagesKeys
 import hivens.pack.ui.kit.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
 import hivens.pack.ui.kit.loaderLabel
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxText
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
@@ -135,7 +135,7 @@ private fun Spine(
     onChoose: () -> Unit,
     modifier: Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
     val shape = RoundedCornerShape(16.dp)
@@ -208,7 +208,7 @@ private fun Spine(
 /** A closed spine: the name up the strip, the hours under it, a dot when a build waits. */
 @Composable
 private fun ClosedFace(pack: PackView, modifier: Modifier) {
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     Column(modifier.padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         NxText(
             text       = pack.name,

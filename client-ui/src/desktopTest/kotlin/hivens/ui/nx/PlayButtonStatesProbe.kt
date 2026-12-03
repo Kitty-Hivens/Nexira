@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.core.launch.LaunchControlMode
 import hivens.pack.ui.kit.LaunchControl
-import hivens.ui.widgets.sample.LaunchTile
+import hivens.home.page.LaunchTile
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon

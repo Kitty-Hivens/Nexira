@@ -55,10 +55,6 @@ private fun <T : Any> pageValue(value: PageValue<T>): T? = rememberScopedSource(
 @Composable
 private fun sessionState(): SessionState? = rememberScopedSource(AccountKeys.Session).valueOrNull()
 
-@Widget(id = "screen.home", enter = "none", removable = false, slots = ["main"])
-@Composable
-fun HomeScreenWidget(instance: WidgetInstance) = NewHomeScreen(instance)
-
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable
 fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(BrowsePage.Into))

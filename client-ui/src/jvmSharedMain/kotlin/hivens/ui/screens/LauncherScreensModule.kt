@@ -8,7 +8,7 @@ import hivens.browse.page.api.BrowsePageApi
 import hivens.catalogue.api.CatalogueApi
 import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.catalogue.pack.page.api.CataloguePackPageApi
-import hivens.home.page.api.HomePageApi
+import hivens.home.page.api.HomePage
 import hivens.library.page.api.LibraryPage
 import hivens.pack.ui.kit.PackUiKitModule
 import hivens.pack.versions.page.api.PackVersionsPage
@@ -54,7 +54,6 @@ object LauncherScreensModule : CompiledModule {
 
     /** The page APIs this module answers while the pages live here, by id. */
     private val pageApis: Map<String, ApiVersion> = mapOf(
-        HomePageApi.ID to HomePageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
         CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
@@ -69,7 +68,6 @@ object LauncherScreensModule : CompiledModule {
 
     // Each API object lives in its artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(
-        HomePageApi.ID to packageOf(HomePageApi::class.java),
         BrowsePageApi.ID to packageOf(BrowsePageApi::class.java),
         CataloguePackPageApi.ID to packageOf(CataloguePackPageApi::class.java),
         ProjectPageApi.ID to packageOf(ProjectPageApi::class.java),
@@ -83,7 +81,7 @@ object LauncherScreensModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
-    val ownPages: Set<ScreenId> = setOf(ThemePickerPage.Screen, LibraryPage.Screen, PackVersionsPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen)
+    val ownPages: Set<ScreenId> = setOf(HomePage.Screen, ThemePickerPage.Screen, LibraryPage.Screen, PackVersionsPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen)
 
     override val contributions: List<ModuleContribution> =
         (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +

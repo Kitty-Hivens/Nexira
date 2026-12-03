@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box

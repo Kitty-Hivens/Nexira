@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -45,7 +45,7 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.pack.ui.kit.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxVerticalScrollbar
@@ -107,7 +107,7 @@ fun HomeNewPackList(instance: WidgetInstance) {
     val p = instance.rememberProps<PackListProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val continued = rememberQuickLaunchTarget()?.target
 
@@ -198,7 +198,7 @@ internal data class PackListColumns(val runsOn: Boolean, val played: Boolean, va
 
 @Composable
 private fun PackRow(pack: PackView, columns: PackListColumns, appState: SessionState?, show: (Show) -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val control = rememberLaunchControl(pack, appState)

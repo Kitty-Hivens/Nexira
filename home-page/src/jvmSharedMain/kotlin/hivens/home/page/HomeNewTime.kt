@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.theme.NxInk
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel
@@ -51,7 +51,7 @@ data class TimeProps(
 @Composable
 fun HomeNewTime(instance: WidgetInstance) {
     val p = instance.rememberProps<TimeProps>()
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {

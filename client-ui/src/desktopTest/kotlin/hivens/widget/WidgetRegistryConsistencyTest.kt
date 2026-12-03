@@ -19,7 +19,6 @@ class WidgetRegistryConsistencyTest {
     // The launcher's own screens, each the one widget of its config. Not removable, which keeps
     // a whole screen out of the palette.
     private val SCREENS = setOf(
-        "screen.home",
         "screen.browse",
         "screen.pack",
         "screen.catalogue.pack",
@@ -44,20 +43,6 @@ class WidgetRegistryConsistencyTest {
     @Test
     fun `registry exposes the kernel-3 + editor sample widget kinds`() {
         val expected = setOf(
-            // kernel-3 surface widgets
-            "home.new.welcome",
-            "home.new.recent",
-            "home.new.quicklaunch",
-            "home.new.hero",
-            // what moved since you last looked: a launcher build, a pack's waiting build
-            "home.new.whatsnew",
-            // the type-led Home: the pack to go back to set large, and the library as a list
-            "home.new.continue",
-            "home.new.packlist",
-            // the library as spines on a shelf, one opened out
-            "home.new.spines",
-            // the time as the largest thing on the surface
-            "home.new.time",
             // shell-as-surface region widgets
             "appshell.region.left",
             "appshell.region.center",
@@ -71,7 +56,6 @@ class WidgetRegistryConsistencyTest {
             // editor-2 sample widgets
             "home.new.clock",
             "home.new.progress",
-            "home.new.launchbutton",
             // inline video player (URL prop, expand-to-full)
             "home.new.video",
             // unified configurable nav rail item
@@ -235,15 +219,7 @@ class WidgetRegistryConsistencyTest {
             // display widgets
             "home.new.clock",
             "home.new.progress",
-            "home.new.welcome",
-            "home.new.launchbutton",
             "home.new.video",
-            "home.new.recent",
-            "home.new.quicklaunch",
-            "home.new.hero",
-            "home.new.continue",
-            "home.new.packlist",
-            "home.new.time",
             // About surface (title overrides)
             "about.logo",
             "about.credits",

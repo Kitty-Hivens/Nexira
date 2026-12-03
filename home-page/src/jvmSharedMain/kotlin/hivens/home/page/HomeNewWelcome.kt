@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
@@ -46,7 +46,7 @@ data class WelcomeProps(
 fun HomeNewWelcome(instance: WidgetInstance) {
     val p = instance.rememberProps<WelcomeProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull() ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val playerName = (appState as? SessionState.SignedIn)?.session?.name
 
     // No plane of its own. The widget's surface is declared in the layout and painted

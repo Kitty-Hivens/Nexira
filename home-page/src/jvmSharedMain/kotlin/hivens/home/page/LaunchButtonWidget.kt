@@ -1,4 +1,4 @@
-package hivens.ui.widgets.sample
+package hivens.home.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.workProgress
 import hivens.ui.nx.PlayTone
 import hivens.ui.icons.NxIcon
@@ -37,7 +37,6 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
 import hivens.ui.theme.familyForText
-import hivens.ui.widgets.home.new.rememberQuickLaunchTarget
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel
 import hivens.widget.model.Widget
@@ -58,7 +57,7 @@ data class LaunchButtonProps(
 @Composable
 fun LaunchButtonWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<LaunchButtonProps>()
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(p.label.ifBlank { s.text("launchTileReady") }) ?: return
     LaunchTile(quickLaunch.control, quickLaunch.target.name)
 }
@@ -68,7 +67,7 @@ fun LaunchButtonWidget(instance: WidgetInstance) {
  * every state without a launcher behind it.
  */
 @Composable
-internal fun LaunchTile(control: LaunchControl, packName: String) {
+fun LaunchTile(control: LaunchControl, packName: String) {
     // Lit whenever the tile has something to do: play, stop the running game, or
     // take a signed-out player to sign in. It used to go grey for every reason at
     // once and say "can't play yet", which answered none of them.

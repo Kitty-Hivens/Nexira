@@ -1,4 +1,4 @@
-package hivens.ui.widgets.home.new
+package hivens.home.page
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +25,7 @@ import hivens.pack.page.api.PackPage
 import hivens.pages.api.PagesKeys
 import hivens.ui.effects.pixelArtBackground
 import hivens.pack.ui.kit.loaderLabel
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxText
 import hivens.ui.nx.Picture
@@ -76,7 +76,7 @@ data class ContinueProps(
 fun HomeNewContinue(instance: WidgetInstance) {
     val p = instance.rememberProps<ContinueProps>()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
-    val s = nexiraStrings()
+    val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(s.text("homeQuickButton")) ?: return
     val pack = quickLaunch.target
     val art = rememberPackArt(pack)

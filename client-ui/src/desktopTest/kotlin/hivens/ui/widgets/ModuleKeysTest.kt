@@ -32,7 +32,7 @@ import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.flowSource
 import hivens.widget.api.rememberCommand
-import hivens.widget.generated.GeneratedWidgetRegistry
+import hivens.home.page.HomePageModule
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.SlotContent
 import hivens.widget.model.WidgetInstance
@@ -48,7 +48,7 @@ import hivens.pages.api.PagesKeys
 
 /**
  * The document decides which modules bring their keys. One that does not name the
- * packs module leaves the pack keys absent, and a built-in widget that needs them
+ * packs module leaves the pack keys absent, and the home page's widget that needs them
  * hands its place to the placeholder rather than drawing on nothing or throwing.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -92,7 +92,7 @@ class ModuleKeysTest {
                     LocalWidgetCommandRegistry provides host.commands,
                     LocalScope provides host.app,
                     LocalDocument provides graph,
-                    LocalWidgetRegistry provides GeneratedWidgetRegistry,
+                    LocalWidgetRegistry provides HomePageModule.widgets,
                     LocalMisplacedWidget provides { descriptor, _, missing -> if (descriptor.kind == packList) placed = missing },
                 ) {
                     ChildLevel(ScopeLevel.Window) {
