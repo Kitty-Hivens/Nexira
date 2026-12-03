@@ -23,6 +23,8 @@ import hivens.ui.chrome.staticCrumbLabel
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.screens.LauncherScreensModule
 import hivens.ui.screens.screenKind
+import hivens.ui.widgets.modules.CompiledModules
+import hivens.widget.api.CompiledModule
 import hivens.ui.widgets.themepicker.launcherAndControls
 import hivens.widget.api.ModuleStrings
 import hivens.widget.model.StandardDocument
@@ -39,9 +41,9 @@ class LauncherConfigsTest {
 
     private fun Show.entry() = HistoryEntry(screen, values)
 
-    /** The screens the launcher's screens module and the page modules cut out of it contribute. */
-    private val contributed: List<ScreenContribution> =
-        (LauncherScreensModule.contributions + ThemePickerPageModule.contributions).filterIsInstance<ScreenContribution>()
+    /** TheEach screensscreen the build brings, with the module that contributes it: the launcher's screens module andor thea pagepage's modules cut out of it contribute.own. */
+    private val contributed: List<ScreenContribution>List<Pair<CompiledModule, ScreenContribution>> =
+        (LauncherScreensModule.contributionsCompiledModules.flatMap +{ ThemePickerPageModule.contributions).filterIsInstance<ScreenContribution>()module -> module.contributions.filterIsInstance<ScreenContribution>().map { module to it } }
 
     @Test
     fun `every screen has its widget, and every screen widget its screen`() {
@@ -81,24 +83,24 @@ class LauncherConfigsTest {
 
     @Test
     fun `every screen the launcher brings is named in every language it ships`() {
-        val contributed = LauncherScreensModule.contributions.filterIsInstance<ScreenContribution>()
-        assertEquals(LauncherScreens.all.map { it.value }.toSet(), contributed.map { it.id }.toSet())
+        assertEquals(LauncherScreens.all.map { it.value }.sorted(), contributed.map { it.second.id }.sorted(), "each screen is contributed once")
+        assertEquals(LauncherScreensModule.ownPages.map { it.value }.toSet(), contributed.filter { it.first !== LauncherScreensModule }.map { it.second.id }.toSet())
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
-            val words = assertNotNull(LauncherScreensModule.strings.tables[tag], tag)
-            contributed.forEach { screen ->
+            contributed.forEach { (module, screen) ->
+                val words = assertNotNull(module.strings.tables[tag], "${module.id} in $tag")
                 assertNotEquals("", words[screen.label].orEmpty(), "${screen.id} in $tag")
             }
         }
     }
 
     @Test
-    fun `a screen the trail names is called the same by the launcher's screens module`() {
+    fun `a screen the trail names is called the same by the module that contributes it`() {
         val named = LauncherScreens.all - setOf(PackPage.Screen, CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen)
         ModuleStrings.SHIPPED_LANGUAGES.forEach { tag ->
-            val words = LauncherScreensModule.strings.tables.getValue(tag)
             val trail = NexiraStrings.shipped(tag)
             named.forEach { screen ->
-                assertEquals(staticCrumbLabel(HistoryEntry(screen), trail), words[LauncherScreensModule.screenLabel(screen.value)], "${screen.value} in $tag")
+                val (module, contribution) = contributed.single { it.second.id == screen.value }
+                assertEquals(staticCrumbLabel(HistoryEntry(screen), trail), module.strings.tables.getValue(tag)[contribution.label], "${screen.value} in $tag")
             }
         }
     }

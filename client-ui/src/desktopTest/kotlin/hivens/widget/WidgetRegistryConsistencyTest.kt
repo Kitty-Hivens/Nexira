@@ -25,7 +25,6 @@ class WidgetRegistryConsistencyTest {
         "screen.profile",
         "screen.wardrobe",
         "screen.settings",
-        "screen.about",
         "screen.background",
         "screen.pack",
         "screen.pack.versions",
@@ -124,8 +123,6 @@ class WidgetRegistryConsistencyTest {
             "about.logo",
             "about.credits",
             "about.update.panel",
-            "about.system.card",
-            "about.links.card",
             "bg.enable.toggle",
             "bg.image.picker",
             "bg.scale.mode",
@@ -307,9 +304,7 @@ class WidgetRegistryConsistencyTest {
             "home.new.time",
             // About surface (title overrides)
             "about.logo",
-            "about.system.card",
             "about.credits",
-            "about.links.card",
             "about.update.panel",
             // Library
             "library.header",

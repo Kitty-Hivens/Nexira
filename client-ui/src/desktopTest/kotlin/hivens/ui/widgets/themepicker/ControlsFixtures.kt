@@ -19,6 +19,7 @@ import hivens.widget.api.flowSource
 import hivens.widget.api.registerModuleKeys
 import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.theme.picker.page.ThemePickerPageModule
+import hivens.about.page.AboutPageModule
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The look's state with [family] drawing the colour axis, nx's by default. */
@@ -29,9 +30,9 @@ internal fun lookDrawingColour(family: String? = ThemesApi.COLOUR_FAMILY): LookS
     emptyList(),
 )
 
-/** The launcher's own widgets, the picker's page and the colour provider's controls, in the order the launcher draws them. */
+/** The launcher's own widgets, the pages that are modules of their own and the colour provider's controls, in the order the launcher draws them. */
 internal val launcherAndControls: WidgetRegistry =
-    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, ColourNxControls.widgets))
+    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, AboutPageModule.widgets, ColourNxControls.widgets))
 
 /**
  * The controls' keys and the look's state with [family] drawing the colour, put into [data] and

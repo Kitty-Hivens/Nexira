@@ -32,7 +32,6 @@ import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.about.AboutSurface
 import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
@@ -108,10 +107,6 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
         onOpenAbout              = { show(Show(AboutPage.Screen)) },
     )
 }
-
-@Widget(id = "screen.about", enter = "none", removable = false, slots = ["left", "right"])
-@Composable
-fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack = rememberBack())
 
 @Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "motion"])
 @Composable

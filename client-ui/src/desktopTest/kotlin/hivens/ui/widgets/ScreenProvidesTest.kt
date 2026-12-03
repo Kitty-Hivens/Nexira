@@ -29,8 +29,8 @@ import hivens.ui.settle
 import hivens.ui.theme.NxThemed
 import hivens.ui.uiCommandRegistry
 import hivens.ui.uiDataRegistry
-import hivens.ui.widgets.about.AboutSurface
-import hivens.theme.picker.page.ThemePickerPageModule
+import hivens.about.page.AboutSurface
+import hivens.ui.widgets.modules.CompiledModules
 import hivens.theme.picker.page.ThemePickerSurface
 import hivens.widget.api.LocalMisplacedWidget
 import hivens.widget.api.LocalScope
@@ -89,9 +89,9 @@ class ScreenProvidesTest {
         services()
     }
 
-    /** The screen widget of [kind], the launcher's own or the picker's page's. */
+    /** The screen widget of [kind], the launcher's own or that of a page that is a module of its own. */
     private fun screenOf(kind: String): WidgetDescriptor? =
-        GeneratedWidgetRegistry[WidgetKind(kind)] ?: ThemePickerPageModule.widgets[WidgetKind(kind)]
+        GeneratedWidgetRegistry[WidgetKind(kind)] ?: CompiledModules.firstNotNullOfOrNull { it.widgets[WidgetKind(kind)] }
 
     private class Probe(override val needs: List<String>, val drew: MutableList<String>) : WidgetDescriptor {
         override val kind = WidgetKind("test.probe")

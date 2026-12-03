@@ -1,5 +1,6 @@
 package hivens.ui.widgets.about
 
+import hivens.about.page.SectionLabel
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column

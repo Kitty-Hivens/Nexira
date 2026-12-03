@@ -1,4 +1,4 @@
-package hivens.ui.widgets.about
+package hivens.about.page
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.system.api.HostSystemKeys
 import hivens.widget.api.rememberProps
@@ -46,7 +46,7 @@ fun AboutSystemCardWidget(instance: WidgetInstance) {
     val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return
     val displayInfo = rememberDisplayInfo()
     val renderer = rememberRendererInfo()
-    val s = nexiraStrings()
+    val s = strings(AboutPageModule.ID)
 
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         SectionLabel(p.title.ifBlank { s.text("aboutSectionSystem") })

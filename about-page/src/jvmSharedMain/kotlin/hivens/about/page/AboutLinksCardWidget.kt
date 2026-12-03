@@ -1,4 +1,4 @@
-package hivens.ui.widgets.about
+package hivens.about.page
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel
@@ -36,7 +36,7 @@ data class AboutLinksProps(
 @Composable
 fun AboutLinksCardWidget(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutLinksProps>()
-    val s = nexiraStrings()
+    val s = strings(AboutPageModule.ID)
 
     // No inner scroll: the surface already scrolls the right slot in narrow
     // layouts, and nesting a second scroll crashes (unbounded height).

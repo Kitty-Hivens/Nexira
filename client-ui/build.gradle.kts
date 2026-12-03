@@ -186,6 +186,8 @@ kotlin {
                 // The theme picker's page, the frame its screen is drawn in, which answers its page API.
                 implementation(project(":theme-picker-page"))
                 implementation(project(":about-page-api"))
+                // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
+                implementation(project(":about-page"))
                 implementation(project(":background-page-api"))
                 implementation(project(":pack-page-api"))
                 implementation(project(":pack-versions-page-api"))

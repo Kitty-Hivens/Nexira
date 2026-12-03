@@ -1,4 +1,4 @@
-package hivens.ui.widgets.about
+package hivens.about.page
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,11 +14,19 @@ import hivens.ui.nx.AdaptiveWidth
 import hivens.ui.nx.WidthClass
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
+import hivens.history.api.HistoryKeys
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.rememberScopedAction
 import hivens.update.api.UpdateKeys
 import hivens.widget.model.SlotId
+import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
+
+// The page as the pages draw it. Not removable, which keeps it out of the palette, and with no arrival of its own,
+// since the page that holds it arrives.
+@Widget(id = "screen.about", enter = "none", removable = false, slots = ["left", "right"])
+@Composable
+fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack = rememberScopedAction(HistoryKeys.Back) ?: {})
 
 // about surface. What the about config holds. Two
 // side-by-side slots: `left` (logo + credits) and `right` (update

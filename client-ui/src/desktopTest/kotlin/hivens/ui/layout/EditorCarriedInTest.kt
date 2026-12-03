@@ -1,6 +1,9 @@
 package hivens.ui.layout
 
 import hivens.editor.EditorModule
+import hivens.ui.screens.LauncherScreensModule
+import hivens.ui.widgets.modules.CompiledModules
+import hivens.pages.api.ScreenContribution
 import hivens.update.api.UpdateApi
 import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
@@ -89,5 +92,17 @@ class EditorCarriedInTest {
         val _ = store.update { it.copy(modules = it.modules - UpdateApi.ID) }
         carryModulesIn(store, steps)
         assertFalse(UpdateApi.ID in store.document.value.modules, "the person's own choice after the step is kept")
+    }
+
+    @Test
+    fun `every page that contributes its screen itself is carried into an own document saved before it did`() {
+        val pages = CompiledModules.filter { module -> module !== LauncherScreensModule && module.contributions.any { it is ScreenContribution } }.map { it.id }
+        assertTrue(pages.isNotEmpty())
+        val stepped = ModuleSteps.map { it.second }
+        pages.forEach { assertTrue(it in stepped, "$it has no step, so an own document saved before it loses its screen") }
+
+        val store = store(standard.copy(modules = standard.modules - pages.toSet()))
+        carryModulesIn(store, dir.resolve(INTERFACE_STEPS_FILE))
+        assertTrue(store.document.value.modules.containsAll(pages))
     }
 }

@@ -1,4 +1,4 @@
-package hivens.ui.widgets.about
+package hivens.about.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -35,8 +35,9 @@ import hivens.widget.api.rememberScopedCommand
 // titles a group, InfoRow renders one label/value pair (5 system
 // rows use this), LinkButton is the outlined external-link affordance.
 
+/** The title over a group of the about page, which the host's about widgets set theirs with too. */
 @Composable
-internal fun SectionLabel(text: String) {
+fun SectionLabel(text: String) {
     NxText(
         text          = text,
         style         = NxType.labelSmall,

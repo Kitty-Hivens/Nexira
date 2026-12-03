@@ -1,6 +1,6 @@
 package hivens.ui.screens
 
-import hivens.about.page.api.AboutPageApi
+import hivens.about.page.api.AboutPage
 import hivens.background.page.api.BackgroundPageApi
 import hivens.browse.page.api.BrowsePage
 import hivens.browse.page.api.BrowsePageApi
@@ -17,6 +17,7 @@ import hivens.packs.api.PackView
 import hivens.packs.api.PacksApi
 import hivens.pages.api.PagesApi
 import hivens.pages.api.ScreenContribution
+import hivens.pages.api.ScreenId
 import hivens.pages.api.pageValue
 import hivens.profile.page.api.ProfilePageApi
 import hivens.projectbuild.page.api.ProjectBuildPage
@@ -52,7 +53,8 @@ import kotlinx.serialization.json.JsonElement
  *
  * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
  * is not one yet: it declares the values the pages are opened with, and which packs a pack's page may still be about.
- * The theme picker's page is a module of its own and answers its API, and this module still contributes its screen.
+ * The theme picker's page is a module of its own and answers its API, and this module still contributes its screen. The
+ * pages that are modules of their own and contribute their screens themselves are [ownPages].
  */
 object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
@@ -66,7 +68,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to ProfilePageApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
         SettingsPageApi.ID to SettingsPageApi.VERSION,
-        AboutPageApi.ID to AboutPageApi.VERSION,
         BackgroundPageApi.ID to BackgroundPageApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
@@ -89,7 +90,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to packageOf(ProfilePageApi::class.java),
         WardrobePageApi.ID to packageOf(WardrobePageApi::class.java),
         SettingsPageApi.ID to packageOf(SettingsPageApi::class.java),
-        AboutPageApi.ID to packageOf(AboutPageApi::class.java),
         BackgroundPageApi.ID to packageOf(BackgroundPageApi::class.java),
         PackPageApi.ID to packageOf(PackPageApi::class.java),
         PackVersionsPageApi.ID to packageOf(PackVersionsPageApi::class.java),
@@ -103,8 +103,11 @@ object LauncherScreensModule : CompiledModule {
     // Which packs a pack's page may still be about is the packs module's library, where one is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, CatalogueApi.ID to CatalogueApi.VERSION)
 
+    /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
+    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen)
+
     override val contributions: List<ModuleContribution> =
-        LauncherScreens.all.map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +
+        (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +
             PageKeysContribution
 
     /** The key into this module's words that names the screen [id]. */

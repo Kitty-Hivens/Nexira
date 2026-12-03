@@ -1,8 +1,10 @@
-package hivens.ui.widgets.about
+package hivens.about.page
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import hivens.ui.diag.RenderBackend
+import hivens.widget.api.SystemKeys
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 
 @Composable
 internal actual fun rememberDisplayInfo(): String = remember {
@@ -22,14 +24,17 @@ internal actual fun rememberDisplayInfo(): String = remember {
 // XWayland) rather than the session type. Native Wayland is the future hook;
 // flip this when Skiko-on-Wayland lands.
 @Composable
-internal actual fun rememberRendererInfo(): String = remember {
-    val windowing = when {
-        System.getenv("DISPLAY") != null ->
-            if (System.getenv("WAYLAND_DISPLAY") != null) "Xorg (XWayland)" else "Xorg"
-        else -> System.getProperty("os.name") ?: "?"
-    }
+internal actual fun rememberRendererInfo(): String {
     // The backend in use, not the one requested: the launcher never sets
     // `skiko.renderApi`, so reading that property said "default" on every
     // machine, including one that had fallen back to software.
-    "$windowing · ${RenderBackend.current}"
+    val backend = rememberScopedSource(SystemKeys.RenderBackend).valueOrNull() ?: "unknown"
+    return remember(backend) {
+        val windowing = when {
+            System.getenv("DISPLAY") != null ->
+                if (System.getenv("WAYLAND_DISPLAY") != null) "Xorg (XWayland)" else "Xorg"
+            else -> System.getProperty("os.name") ?: "?"
+        }
+        "$windowing · $backend"
+    }
 }

@@ -10,6 +10,7 @@ import hivens.sessions.api.SessionsApi
 import hivens.console.api.ConsoleApi
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
+import hivens.about.page.api.AboutPageApi
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
 import hivens.widget.model.WidgetKind
@@ -38,8 +39,9 @@ internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
 
 /**
  * Puts each module that became one of its own after the person's document was saved into it once, among the modules it
- * names: the launcher's own update, its boot screen, the machine's facts, the running games, the console, the backgrounds and the village. A document saved before one of them was a
- * module names none, and without it the launcher would lose what the module now does. Done and recorded the way
+ * names: the launcher's own update, its boot screen, the machine's facts, the running games, the console, the backgrounds, the village
+ * and the pages that contribute their screens themselves. A document saved before one of them was a module names none, and
+ * without it the launcher would lose what the module now does, a page its screen. Done and recorded the way
  * [carryEditorIn] is, one step a module, so a person who takes one out afterwards keeps it out.
  */
 internal fun carryModulesIn(document: InterfaceDocument, steps: Path) {
@@ -55,6 +57,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "console" to ConsoleApi.ID,
     "backgrounds" to BackgroundsModule.ID,
     "village" to VillageModule.ID,
+    "about-page" to AboutPageApi.ID,
 )
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
