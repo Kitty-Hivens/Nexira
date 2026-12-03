@@ -52,8 +52,6 @@ private fun <T : Any> pageValue(value: PageValue<T>): T? = rememberScopedSource(
 @Composable
 private fun sessionState(): SessionState? = rememberScopedSource(AccountKeys.Session).valueOrNull()
 
-@Composable
-
 @Widget(id = "screen.pack", enter = "none", removable = false)
 @Composable
 fun PackScreenWidget() {

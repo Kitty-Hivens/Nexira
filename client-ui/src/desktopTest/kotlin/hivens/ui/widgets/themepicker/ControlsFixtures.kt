@@ -44,7 +44,7 @@ internal fun lookDrawingColour(family: String? = ThemesApi.COLOUR_FAMILY): LookS
 
 /** The launcher's own widgets, the pages that are modules of their own and the colour provider's controls, in the order the launcher draws them. */
 internal val launcherAndControls: WidgetRegistry =
-    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, HomePageModule.widgets, LibraryPageModule.widgets, PackVersionsPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, SettingsPageModule.widgets, WardrobePageModule.widgets, ProfilePageModule.widgets, ColourNxControls.widgets)), CatalogueKitModule.widgets, BrowsePageModule.widgets, CataloguePackPageModule.widgets, ProjectPageModule.widgets, ProjectBuildPageModule.widgets
+    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, HomePageModule.widgets, LibraryPageModule.widgets, PackVersionsPageModule.widgets, CatalogueKitModule.widgets, BrowsePageModule.widgets, CataloguePackPageModule.widgets, ProjectPageModule.widgets, ProjectBuildPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, SettingsPageModule.widgets, WardrobePageModule.widgets, ProfilePageModule.widgets, ColourNxControls.widgets))
 
 /**
  * The controls' keys and the look's state with [family] drawing the colour, put into [data] and

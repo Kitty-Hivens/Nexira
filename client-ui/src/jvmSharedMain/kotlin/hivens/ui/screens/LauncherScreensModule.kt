@@ -38,19 +38,10 @@ object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
     const val ID: String = "nexira.launcher.screens"
 
-    /** The page APIs this module answers while the pages live here, by id. */
-    private val pageApis: Map<String, ApiVersion> = mapOf(
-    )
-
     override val id: String = ID
     override val name: String = "launcher.screens.name"
     override val strings: ModuleStrings = ModuleStrings.resources(LauncherScreensModule::class.java, ID)
     override val version: ApiVersion = ApiVersion(1, 0)
-    override val provides: Map<String, ApiVersion> = pageApis
-
-    // Each API object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(
-    )
 
     // Its screens draw packs with the kit the pages of packs share, which comes in with them.
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION, PackUiKitModule.ID to PackUiKitModule.version)
