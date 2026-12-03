@@ -1,7 +1,5 @@
-package hivens.pack.ui.kit
+package hivens.widget.api
 
-import hivens.core.io.deleteTree
-import hivens.widget.api.PickedFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -15,6 +13,7 @@ import java.nio.file.Paths
 import java.nio.file.attribute.FileTime
 import java.time.Instant
 import java.util.UUID
+import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.time.Duration
@@ -128,6 +127,9 @@ internal fun safeName(file: PickedFile): String {
     return if (extension.isBlank()) "picked" else "picked.$extension"
 }
 
+// Copies are files written here and never marked read-only, so a plain walk deletes them.
 private fun remove(folder: Path) {
-    runCatching { deleteTree(folder) }.onFailure { log.warn("Could not delete the picked copies in {}", folder, it) }
+    runCatching {
+        if (folder.exists()) Files.walk(folder).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+    }.onFailure { log.warn("Could not delete the picked copies in {}", folder, it) }
 }

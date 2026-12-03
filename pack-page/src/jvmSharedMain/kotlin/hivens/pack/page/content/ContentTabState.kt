@@ -40,7 +40,7 @@ import hivens.launcher.instance.swapFor
 import hivens.launcher.launch.LauncherController
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.sources.EngineSources
-import hivens.pack.ui.kit.PickedCopies
+import hivens.widget.api.PickedCopies
 import hivens.widget.api.FilePick
 import hivens.widget.api.FileRequest
 import hivens.widget.api.pickFiles

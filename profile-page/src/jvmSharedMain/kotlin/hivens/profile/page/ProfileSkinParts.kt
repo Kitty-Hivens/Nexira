@@ -29,6 +29,7 @@ import hivens.ui.press.OutlinedButton
 import java.util.UUID
 import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
+import hivens.widget.api.PickedCopies
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
@@ -91,8 +92,8 @@ fun rememberSkinUploader(
                 status = UploadStatus.Loading
                 // The upload reads the file by its path, so a file with no path is
                 // copied first, and the copy goes once the upload has ended.
-                val local = PickedSkin.of(picked, skins.dataDir)
-                val path = local.path
+                val local = PickedCopies.scratch(skins.dataDir).onDisk(listOf(picked))
+                val path = local.paths.firstOrNull()
                 if (path == null) {
                     local.discard()
                     status = UploadStatus.Error(s.text("profileUploadError", s.text("loginErrorGeneric")))

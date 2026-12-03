@@ -1,6 +1,5 @@
-package hivens.pack.ui.kit
+package hivens.widget.api
 
-import hivens.widget.api.PickedFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers

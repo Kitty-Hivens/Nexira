@@ -47,7 +47,6 @@ kotlin {
                 // The player every widget reads and drives, its state and the switch that says whether skinema may decode.
                 implementation(project(":client-playback"))
                 // Where a picked track with no path of its own is copied.
-                implementation(project(":pack-ui-kit"))
                 implementation(project(":i18n-api"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))

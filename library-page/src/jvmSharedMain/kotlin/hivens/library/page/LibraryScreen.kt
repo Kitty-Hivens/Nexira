@@ -56,7 +56,7 @@ import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
-import hivens.pack.ui.kit.PickedCopies
+import hivens.widget.api.PickedCopies
 import hivens.widget.api.FileRequest
 import hivens.widget.api.SlotRenderer
 import hivens.widget.api.WindowKeys

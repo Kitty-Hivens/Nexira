@@ -169,6 +169,12 @@ public final class hivens/widget/api/FileRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class hivens/widget/api/FilesOnDisk {
+	public static final field $stable I
+	public final fun discard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getPaths ()Ljava/util/List;
+}
+
 public final class hivens/widget/api/FrameEdge : java/lang/Enum {
 	public static final field Bottom Lhivens/widget/api/FrameEdge;
 	public static final field BottomLeft Lhivens/widget/api/FrameEdge;
@@ -838,6 +844,20 @@ public final class hivens/widget/api/ParticlePalette {
 	public final fun getQuiet-0d7_KjU ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/PickedCopies {
+	public static final field $stable I
+	public static final field Companion Lhivens/widget/api/PickedCopies$Companion;
+	public final fun getDir ()Ljava/nio/file/Path;
+	public final fun keepOnly (Lhivens/widget/api/FilesOnDisk;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun onDisk (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class hivens/widget/api/PickedCopies$Companion {
+	public final fun audio (Ljava/nio/file/Path;)Lhivens/widget/api/PickedCopies;
+	public final fun scratch (Ljava/nio/file/Path;Lkotlin/jvm/functions/Function0;)Lhivens/widget/api/PickedCopies;
+	public static synthetic fun scratch$default (Lhivens/widget/api/PickedCopies$Companion;Ljava/nio/file/Path;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lhivens/widget/api/PickedCopies;
 }
 
 public abstract interface class hivens/widget/api/PickedFile {

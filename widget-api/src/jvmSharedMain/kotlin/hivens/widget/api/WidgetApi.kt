@@ -90,7 +90,8 @@ import hivens.services.SettingsDomain
  *    their stores ([SettingsDomain], [hivens.services.SettingsStores]) and the host marker
  *    ([hivens.services.HostApi]) moved there from this package.
  * 6: the host and any module tell the person something through the kernel ([NoticeKeys], [Notice]), answered by
- *    whatever keeps the notices, so the host names no notices module.
+ *    whatever keeps the notices, so the host names no notices module. [PickedCopies] turns picked files into files on
+ *    disk for any module, where it sat in one kit that modules outside it reached into.
  */
 object WidgetApi {
     const val VERSION: Int = 6
