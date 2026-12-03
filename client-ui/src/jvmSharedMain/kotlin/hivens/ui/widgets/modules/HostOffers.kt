@@ -9,10 +9,12 @@ import hivens.auth.OfflineAuthProvider
 import hivens.core.api.HttpClientProvider
 import hivens.core.api.SkinRepository
 import hivens.core.security.SslBypassStore
+import hivens.core.api.interfaces.IMirrorPackClient
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
 import hivens.core.launch.InstanceWorkRegistry
 import hivens.core.api.interfaces.ReadingLanguage
+import hivens.core.smrt.ModIconResolver
 import hivens.core.update.PackUpdateStatusHub
 import hivens.core.update.PackUpdater
 import hivens.launcher.PackImportService
@@ -106,6 +108,8 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         RuntimeProvisioner::class,
         LocalPackCreator::class,
         ModrinthClient::class,
+        IMirrorPackClient::class,
+        ModIconResolver::class,
         CacheFactory::class,
         SmrtPackClient::class,
         OfflineAuthProvider::class,

@@ -23,6 +23,7 @@
         "nexira.settings.page",
         "nexira.pack.ui.kit",
         "nexira.library.page",
+        "nexira.pack.versions.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",

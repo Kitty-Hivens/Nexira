@@ -1,4 +1,4 @@
-package hivens.ui.screens.detail.versions
+package hivens.pack.versions.page
 
 import hivens.core.data.CachedManifestSnapshot
 import hivens.core.data.PackInstance

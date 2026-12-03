@@ -195,6 +195,8 @@ kotlin {
                 implementation(project(":pack-ui-kit"))
                 // The library of the player's packs, which answers its page API.
                 implementation(project(":library-page"))
+                // The builds of a pack, which answer their page API.
+                implementation(project(":pack-versions-page"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

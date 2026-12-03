@@ -1,6 +1,5 @@
-package hivens.ui.screens.detail.versions
+package hivens.pack.versions.page
 
-import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -71,7 +70,7 @@ import hivens.pack.ui.kit.formatBuildTime
 import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.pack.ui.kit.label
 import hivens.pack.ui.kit.text
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxButton
@@ -123,13 +122,14 @@ fun PackVersionsScreen(instanceId: String, onBack: () -> Unit) {
     PuppetScreen("PackVersions.$instanceId")
     PuppetClick("packVersions.back") { onBack() }
 
-    val repo = packScreens().repo
-    val updater = packScreens().updater
-    val mirror = packScreens().mirror
-    val icons = packScreens().modIcons
-    val hub = packScreens().hub
-    val operations = packScreens().operations
-    val s = nexiraStrings()
+    val engine = packVersionsEngine()
+    val repo = engine.repo
+    val updater = engine.updater
+    val mirror = engine.mirror
+    val icons = engine.modIcons
+    val hub = engine.hub
+    val operations = engine.operations
+    val s = strings(PackVersionsPageModule.ID)
 
     // Follows the registry rather than reading it once: an apply started in the
     // settings window this screen was opened from lands underneath it, and so does
@@ -351,7 +351,7 @@ private fun BuildListPane(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     when {
         loadFailed -> Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CalloutBanner(body = s.text("packVersionsLoadError"), tone = CalloutTone.Error) {
@@ -444,7 +444,7 @@ private fun BuildRow(
     onToggleRun: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     val shape = NxShapes.card
     val interaction = remember { MutableInteractionSource() }
     val fill = if (isSelected) NxColor.wash(NxColor.lead(), 0.14f) else Color.Transparent
@@ -529,7 +529,7 @@ private fun BuildDetailPane(
     busy: Boolean,
     onSwitch: (UpdateCheck.Available) -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     val isInstalled = build.key == installedKey
 
     // Compat preview for a would-be switch; refreshed when the selection or the
@@ -623,7 +623,7 @@ private fun DiffSection(
     mirror: IMirrorPackClient,
     icons: ModIconResolver,
 ) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     var base by remember(build.key) { mutableStateOf(DiffBase.Previous) }
 
     // Previous distinct-content build: skip same-fingerprint rebuild siblings so
@@ -699,7 +699,7 @@ private fun DiffSection(
 
 @Composable
 private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: ModIconResolver) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     val labels = remember(enriched) { DiffLabels.from(enriched) }
 
     if (diff.identicalContent && diff.minecraft == null && diff.loader == null && diff.java == null) {
@@ -746,7 +746,7 @@ private fun DiffBody(diff: PackVersionDiff, enriched: SmrtBuildDiff?, icons: Mod
 
 @Composable
 private fun DiffGroup(entries: List<DiffEntry<SmrtModEntry>>, labels: DiffLabels, icons: ModIconResolver) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     val added = entries.filter { it.kind == DiffKind.Added }
     val updated = entries.filter { it.kind == DiffKind.Updated }
     val removed = entries.filter { it.kind == DiffKind.Removed }
@@ -771,7 +771,7 @@ private fun DiffGroup(entries: List<DiffEntry<SmrtModEntry>>, labels: DiffLabels
 
 @Composable
 private fun ModDiffRow(entry: DiffEntry<SmrtModEntry>, labels: DiffLabels, icons: ModIconResolver) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     val subject = entry.to ?: entry.from ?: return
     val title = subject.display?.name?.takeIf { it.isNotBlank() } ?: subject.filename
     // The mirror's registry labels beat anything derivable from the manifests:
@@ -858,7 +858,7 @@ private fun SnapshotsSection(
     busy: Boolean,
     onRestore: (PackSnapshot) -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     NxSection(s.text("packVersionSnapshots")) {
         snapshots.forEach { snap ->
             val whenLabel = runCatching {
@@ -889,7 +889,7 @@ private fun SnapshotsSection(
  */
 @Composable
 private fun StatusRow(operation: PackOperation?) {
-    val s = nexiraStrings()
+    val s = strings(PackVersionsPageModule.ID)
     Box(Modifier.fillMaxWidth().height(34.dp).padding(top = 8.dp), contentAlignment = Alignment.CenterStart) {
         when (val phase = operation?.phase) {
             null -> Unit

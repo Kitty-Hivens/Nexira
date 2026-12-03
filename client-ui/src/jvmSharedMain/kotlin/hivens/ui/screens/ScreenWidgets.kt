@@ -20,7 +20,6 @@ import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.ui.screens.detail.PackDetailScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
-import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.widgets.Commands
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -84,13 +83,6 @@ fun PackScreenWidget() {
             show(BrowsePage.into(pack))
         },
     )
-}
-
-@Widget(id = "screen.pack.versions", enter = "none", removable = false)
-@Composable
-fun PackVersionsScreenWidget() {
-    val pack = pageValue(PackPage.Pack) ?: return
-    PackVersionsScreen(instanceId = pack, onBack = rememberBack())
 }
 
 @Widget(id = "screen.catalogue.pack", enter = "none", removable = false, slots = ["header", "body"], hands = ["catalogue.pack.page"])

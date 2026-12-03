@@ -22,7 +22,6 @@ class WidgetRegistryConsistencyTest {
         "screen.home",
         "screen.browse",
         "screen.pack",
-        "screen.pack.versions",
         "screen.catalogue.pack",
         "screen.project",
         "screen.project.build",

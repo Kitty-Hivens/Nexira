@@ -25,6 +25,7 @@ import hivens.profile.page.ProfilePageModule
 import hivens.wardrobe.page.WardrobePageModule
 import hivens.background.page.BackgroundPageModule
 import hivens.library.page.LibraryPageModule
+import hivens.pack.versions.page.PackVersionsPageModule
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The look's state with [family] drawing the colour axis, nx's by default. */
@@ -37,7 +38,7 @@ internal fun lookDrawingColour(family: String? = ThemesApi.COLOUR_FAMILY): LookS
 
 /** The launcher's own widgets, the pages that are modules of their own and the colour provider's controls, in the order the launcher draws them. */
 internal val launcherAndControls: WidgetRegistry =
-    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, LibraryPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, SettingsPageModule.widgets, WardrobePageModule.widgets, ProfilePageModule.widgets, ColourNxControls.widgets))
+    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, LibraryPageModule.widgets, PackVersionsPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, SettingsPageModule.widgets, WardrobePageModule.widgets, ProfilePageModule.widgets, ColourNxControls.widgets))
 
 /**
  * The controls' keys and the look's state with [family] drawing the colour, put into [data] and

@@ -6,6 +6,7 @@ import hivens.ui.host.HostGraph
 import hivens.widget.api.LocalWidgetDataRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import hivens.ui.screens.packScreensFrom
+import hivens.pack.versions.page.PackVersionsScreen
 import androidx.compose.foundation.background
 import hivens.core.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box

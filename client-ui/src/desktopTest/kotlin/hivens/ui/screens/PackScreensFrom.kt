@@ -3,6 +3,7 @@ package hivens.ui.screens
 import hivens.launcher.di.LauncherGraph
 import hivens.library.page.LibraryPageModule
 import hivens.pack.ui.kit.PackUiKitModule
+import hivens.pack.versions.page.PackVersionsPageModule
 import hivens.services.LevelServices
 import hivens.services.ServiceContext
 import hivens.services.SettingsChange
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.reflect.KClass
 
 /** The modules the screens of packs are drawn with, whose own app sources a test answers from its graph. */
-internal val PackScreenModules: List<CompiledModule> = listOf(PackUiKitModule, LibraryPageModule)
+internal val PackScreenModules: List<CompiledModule> = listOf(PackUiKitModule, LibraryPageModule, PackVersionsPageModule)
 
 /**
  * [into] answering the screens of packs made from [application], a test's own graph of what the screen it draws takes,
