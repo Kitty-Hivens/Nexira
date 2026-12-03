@@ -93,13 +93,22 @@ class CampfireTest {
         var before = 0
         var after = 0
         SwingUtilities.invokeAndWait {
+            val stage = Stage()
             val scene = ImageComposeScene(960, 540, density = Density(1f)) {
-                VillageScene(BackgroundFrame(), Modifier) { noon }
+                VillageScene(BackgroundFrame(), Modifier, stage) { noon }
             }
             try {
                 var t = 0L
                 fun frame(): Image = scene.render(t).also { t += 33_000_000L }
-                repeat(40) { frame().close(); Thread.sleep(20) }
+                // The art is painted off the drawing thread, and until it is there the scene draws nothing and takes no
+                // press. A runner short of cores takes longer than any fixed wait, so the frames run until it has come.
+                val deadline = System.nanoTime() + 60_000_000_000L
+                while (stage.world == null) {
+                    check(System.nanoTime() < deadline) { "the village was never painted" }
+                    frame().close()
+                    Thread.sleep(20)
+                }
+                repeat(40) { frame().close() }
                 before = frame().let { fireIn(it).also { _ -> it.close() } }
                 // The pit's middle on screen: the art is scaled two to one at this height, a margin of six art pixels cut off.
                 val layers = VillageArt(width = 960 / 2 + 12, height = 540 / 2, light = Light.at(noon)).paint()
