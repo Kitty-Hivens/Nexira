@@ -266,6 +266,37 @@ subprojects {
     }
 }
 
+// The app loads the modules and the documents and does nothing else, so it compiles against the kernel and the window
+// backend alone: never against a module, a module's API, a kit, or a library a module owns. Nothing depends on the app
+// but the assembly of a distribution, which puts the modules beside it. Checked as the build is configured, in every
+// configuration, tests included, so no build runs while either side does not hold.
+val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
+val assemblies = setOf(":android-app")
+gradle.projectsEvaluated {
+    val broken = sortedMapOf<String, MutableSet<String>>()
+    // The root builds nothing: the dependency report only gathers every project into one of its configurations.
+    rootProject.subprojects.forEach { from ->
+        from.configurations.forEach { configuration ->
+            configuration.dependencies.withType<ProjectDependency>().forEach { dependency ->
+                val to = dependency.path
+                val wrong = when {
+                    from.path == ":app" -> to != ":app" && to !in appMayDependOn
+                    to == ":app" -> from.path != ":app" && from.path !in assemblies
+                    else -> false
+                }
+                if (wrong) broken.getOrPut("${from.path} -> $to") { sortedSetOf() } += configuration.name
+            }
+        }
+    }
+    if (broken.isNotEmpty()) {
+        throw GradleException(
+            "The app depends on the kernel and the window backend alone, and only a distribution's assembly depends on " +
+                "the app. ${broken.size} dependencies break that:\n" +
+                broken.entries.joinToString("\n") { (edge, configurations) -> "  $edge  (${configurations.joinToString()})" },
+        )
+    }
+}
+
 // ========================================================================
 // GRADLE DAEMON OPTIMIZATION
 // ========================================================================
