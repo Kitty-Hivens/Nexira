@@ -1,4 +1,4 @@
-package hivens.ui.widgets.library
+package hivens.library.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.widget.api.rememberProps
 import hivens.widget.model.PropLabel
 import hivens.widget.model.Widget
@@ -33,7 +33,7 @@ data class LibraryHeaderProps(
 fun LibraryHeader(instance: WidgetInstance) {
     val p = instance.rememberProps<LibraryHeaderProps>()
     if (!p.show) return
-    val s = nexiraStrings()
+    val s = strings(LibraryPageModule.ID)
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         NxText(
             text       = p.title.ifBlank { s.text("libraryHeaderTitle") },

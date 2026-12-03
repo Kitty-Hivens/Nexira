@@ -1,9 +1,8 @@
-package hivens.ui.screens.library
+package hivens.library.page
 
 import hivens.pack.ui.kit.LOADER_CHOICES
 import hivens.pack.ui.kit.LoaderPicker
 import hivens.pack.ui.kit.loaderNeedsVersion
-import hivens.ui.screens.packScreens
 import hivens.ui.nx.NxFab
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxSpinner
@@ -37,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.launcher.InstallPhase
 import hivens.launcher.PackInstallService
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
@@ -90,11 +89,12 @@ fun LibraryScreen(
 ) {
     PuppetScreen("Library")
 
-    val s = nexiraStrings()
-    val importService = packScreens().imports
-    val installService = packScreens().installs
-    val creator = packScreens().creator
-    val dataDir = packScreens().paths.dataDir
+    val s = strings(LibraryPageModule.ID)
+    val engine = libraryEngine()
+    val importService = engine.imports
+    val installService = engine.installs
+    val creator = engine.creator
+    val dataDir = engine.paths.dataDir
     val copies = remember(dataDir) { PickedCopies.scratch(dataDir) }
     val scope = rememberCoroutineScope()
 
@@ -262,8 +262,8 @@ private fun NewLocalPackDialog(
     onDismiss: () -> Unit,
     onCreate: (name: String, mc: String, loader: String?, loaderVersion: String) -> Unit,
 ) {
-    val s = nexiraStrings()
-    val provisioner = packScreens().provisioner
+    val s = strings(LibraryPageModule.ID)
+    val provisioner = libraryEngine().provisioner
 
     var name by remember { mutableStateOf("") }
     var mc by remember { mutableStateOf("") }

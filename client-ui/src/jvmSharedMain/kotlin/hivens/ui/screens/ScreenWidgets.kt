@@ -21,7 +21,6 @@ import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.ui.screens.detail.PackDetailScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.versions.PackVersionsScreen
-import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.widgets.Commands
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -54,13 +53,6 @@ private fun sessionState(): SessionState? = rememberScopedSource(AccountKeys.Ses
 @Widget(id = "screen.home", enter = "none", removable = false, slots = ["main"])
 @Composable
 fun HomeScreenWidget(instance: WidgetInstance) = NewHomeScreen(instance)
-
-@Widget(id = "screen.library", enter = "none", removable = false, slots = ["header", "body"])
-@Composable
-fun LibraryScreenWidget(instance: WidgetInstance) {
-    val show = rememberShow()
-    LibraryScreen(instance, onOpenPack = { show(PackPage.show(it)) })
-}
 
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable

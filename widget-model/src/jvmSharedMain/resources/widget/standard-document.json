@@ -22,6 +22,7 @@
         "nexira.profile.page",
         "nexira.settings.page",
         "nexira.pack.ui.kit",
+        "nexira.library.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",

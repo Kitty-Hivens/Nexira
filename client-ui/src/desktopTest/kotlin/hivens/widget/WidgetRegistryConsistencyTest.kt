@@ -20,7 +20,6 @@ class WidgetRegistryConsistencyTest {
     // a whole screen out of the palette.
     private val SCREENS = setOf(
         "screen.home",
-        "screen.library",
         "screen.browse",
         "screen.pack",
         "screen.pack.versions",
@@ -60,8 +59,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.spines",
             // the time as the largest thing on the surface
             "home.new.time",
-            "library.header",
-            "library.body",
             "appshell.rightrail.compactnews",
             // shell-as-surface region widgets
             "appshell.region.left",
@@ -285,9 +282,6 @@ class WidgetRegistryConsistencyTest {
             "about.logo",
             "about.credits",
             "about.update.panel",
-            // Library
-            "library.header",
-            "library.body",
             // right-rail compact news (show-title prop)
             "appshell.rightrail.compactnews",
             // shell regions (width / opacity / blur / divider / collapse frame props)

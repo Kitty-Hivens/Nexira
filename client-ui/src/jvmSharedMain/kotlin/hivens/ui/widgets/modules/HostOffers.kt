@@ -15,6 +15,7 @@ import hivens.core.launch.InstanceWorkRegistry
 import hivens.core.api.interfaces.ReadingLanguage
 import hivens.core.update.PackUpdateStatusHub
 import hivens.core.update.PackUpdater
+import hivens.launcher.PackImportService
 import hivens.launcher.PackInstallService
 import hivens.launcher.PackInstaller
 import hivens.launcher.PackOperationService
@@ -85,6 +86,7 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         IPackRepository::class,
         PackInstanceService::class,
         PackInstallService::class,
+        PackImportService::class,
         PackOperationService::class,
         PackInstaller::class,
         PackUpdater::class,

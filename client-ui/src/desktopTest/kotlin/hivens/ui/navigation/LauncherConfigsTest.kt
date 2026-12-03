@@ -79,6 +79,10 @@ class LauncherConfigsTest {
         assertNull(staticCrumbLabel(HistoryEntry(ScreenId("made")), strings))
     }
 
+    /** Each screen the build contributes, with the module whose words name it: the launcher's screens module or a page module of its own. */
+    private val contributions: Map<String, Pair<ScreenContribution, CompiledModule>> =
+        CompiledModules.flatMap { module -> module.contributions.filterIsInstance<ScreenContribution>().map { it.id to (it to module) } }.toMap()
+
     @Test
     fun `every screen the launcher brings is named in every language it ships`() {
         assertEquals(LauncherScreens.all.map { it.value }.sorted(), contributed.map { it.second.id }.sorted(), "each screen is contributed once")

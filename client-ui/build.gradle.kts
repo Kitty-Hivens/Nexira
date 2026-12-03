@@ -193,6 +193,8 @@ kotlin {
                 implementation(project(":theme-picker-page"))
                 // The parts the pages of packs share, which the home widgets and the catalogue draw with too.
                 implementation(project(":pack-ui-kit"))
+                // The library of the player's packs, which answers its page API.
+                implementation(project(":library-page"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

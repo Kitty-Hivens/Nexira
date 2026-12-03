@@ -1,4 +1,4 @@
-package hivens.ui.widgets.library
+package hivens.library.page
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +25,10 @@ import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.DestructiveConfirmDialog
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxText
-import hivens.ui.screens.library.PackCard
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxInk
@@ -75,7 +74,7 @@ fun LibraryBody(instance: WidgetInstance) {
     // cancelled it halfway through the tree.
     val deletePack = rememberScopedCommand(PackKeys.DeletePack) ?: return
     val openFolder = rememberScopedCommand(PackKeys.OpenFolder)
-    val s = nexiraStrings()
+    val s = strings(LibraryPageModule.ID)
     var pendingDelete by remember { mutableStateOf<PackView?>(null) }
 
     if (instances.isEmpty()) {
@@ -134,7 +133,7 @@ private fun LibraryList(
 
 @Composable
 private fun LibraryEmpty(title: String, body: String, onBrowse: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(LibraryPageModule.ID)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // A panel the size of what it says. The words are the whole screen here, and
         // on the bare page they lay over whatever the wallpaper had in the middle.

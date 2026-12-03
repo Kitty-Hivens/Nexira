@@ -1,4 +1,4 @@
-package hivens.ui.screens.library
+package hivens.library.page
 
 import hivens.pack.ui.kit.PendingUpdateBadge
 import hivens.pack.ui.kit.lastPlayedLabel
@@ -39,7 +39,7 @@ import hivens.pages.api.PagesKeys
 import hivens.pack.ui.kit.SourceBadge
 import hivens.pack.ui.kit.rememberPackDeleteBlock
 import hivens.ui.effects.pixelArtBackground
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxKebabButton
@@ -70,7 +70,7 @@ import kotlin.math.roundToInt
  * gradient), the [PackView.bannerUrl] image on top when the install
  * captured one (transparent while loading / on failure, art shows through),
  * then a dark scrim. Avatar + title + metadata chips overlay it, quick actions
- * on the right. Whole card click-routes to [hivens.ui.screens.detail.PackDetailScreen]; the explicit
+ * on the right. Whole card click-routes to the pack's page; the explicit
  * Play / Settings / Overflow buttons short-circuit common actions without the
  * detail hop.
  *
@@ -86,7 +86,7 @@ fun PackCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(LibraryPageModule.ID)
     val (hueA, hueB) = decorativePair(instance.id)
     val art = rememberPackArt(instance)
     PuppetClick("library.pack.${instance.id}") { onOpenDetail() }
@@ -225,7 +225,7 @@ private val VERSION_CHIP_MAX = 180.dp
 /** Compact launch-state pill overlaid on the card while a launch of this pack is in flight. */
 @Composable
 private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifier) {
-    val s = nexiraStrings()
+    val s = strings(LibraryPageModule.ID)
     val (dotColor, label) = when (indication) {
         PackLaunch.Preparing -> NxColor.status(Status.Info) to s.text("launchPreparing")
         is PackLaunch.Downloading ->
