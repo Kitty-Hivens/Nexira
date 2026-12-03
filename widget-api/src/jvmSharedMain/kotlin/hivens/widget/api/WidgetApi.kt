@@ -89,9 +89,11 @@ import hivens.services.SettingsDomain
  *    [hivens.services.LevelServicesHost], [ServiceContext], [ContributedServices], the settings domains and
  *    their stores ([SettingsDomain], [hivens.services.SettingsStores]) and the host marker
  *    ([hivens.services.HostApi]) moved there from this package.
+ * 6: the host and any module tell the person something through the kernel ([NoticeKeys], [Notice]), answered by
+ *    whatever keeps the notices, so the host names no notices module.
  */
 object WidgetApi {
-    const val VERSION: Int = 5
+    const val VERSION: Int = 6
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

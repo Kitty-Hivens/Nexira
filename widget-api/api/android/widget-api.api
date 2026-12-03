@@ -730,6 +730,54 @@ public final class hivens/widget/api/NoServices : hivens/services/LevelServices 
 	public fun get (Lkotlin/reflect/KClass;)Ljava/lang/Object;
 }
 
+public final class hivens/widget/api/Notice {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lhivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lhivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lhivens/widget/api/NoticeSeverity;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lhivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)Lhivens/widget/api/Notice;
+	public static synthetic fun copy$default (Lhivens/widget/api/Notice;Ljava/lang/String;Ljava/lang/String;Lhivens/widget/api/NoticeSeverity;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILjava/lang/Object;)Lhivens/widget/api/Notice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getLasting ()Z
+	public final fun getSender ()Ljava/lang/String;
+	public final fun getSeverity ()Lhivens/widget/api/NoticeSeverity;
+	public final fun getSourceKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class hivens/widget/api/NoticeAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getRun ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class hivens/widget/api/NoticeKeys {
+	public static final field $stable I
+	public static final field INSTANCE Lhivens/widget/api/NoticeKeys;
+	public final fun getPost ()Lhivens/widget/model/CommandKey;
+	public final fun getWithdraw ()Lhivens/widget/model/CommandKey;
+}
+
+public final class hivens/widget/api/NoticeSeverity : java/lang/Enum {
+	public static final field Critical Lhivens/widget/api/NoticeSeverity;
+	public static final field Info Lhivens/widget/api/NoticeSeverity;
+	public static final field Warning Lhivens/widget/api/NoticeSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lhivens/widget/api/NoticeSeverity;
+	public static fun values ()[Lhivens/widget/api/NoticeSeverity;
+}
+
 public final class hivens/widget/api/PageLevels {
 	public static final field $stable I
 	public final fun getAlive ()Ljava/util/Set;

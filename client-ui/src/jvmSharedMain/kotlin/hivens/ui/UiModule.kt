@@ -1,5 +1,8 @@
 package hivens.ui
 
+import hivens.ui.notifications.post
+import hivens.widget.api.NoticeKeys
+import hivens.notices.api.Notices
 import hivens.accounts.AccountsHost
 import hivens.accounts.TwoFactorLaunchGate
 import hivens.activity.api.Activity
@@ -464,6 +467,7 @@ fun Declarations.uiCore(
                 setDoNotDisturb    = { center.setDoNotDisturb(it) },
                 updateBackground   = { change -> backgrounds.update(change) },
                 toggleDebugOverlay = get<DebugOverlayState>().takeIf { it.available }?.let { overlay -> overlay::toggle },
+                notices            = center,
             ).apply { host.platformCommands(this) },
             services = graph.services.apply {
                 // What the host offers the modules, and what each sees, by what it declared it depends on.
@@ -798,7 +802,13 @@ internal fun uiCommandRegistry(
     browse: (String) -> Unit = SystemActions::openUrl,
     /** What shows and hides the developer overlay, null on a build without one, which then answers nothing for it. */
     toggleDebugOverlay: (() -> Unit)? = null,
+    /** The board the kernel's notices go on while the notices are the host's, none where nothing keeps them. */
+    notices: Notices? = null,
 ): WidgetCommandRegistry = WidgetCommandRegistry().apply {
+    notices?.let { board ->
+        register(NoticeKeys.Post, command { notice -> board.post(notice) })
+        register(NoticeKeys.Withdraw, command(board::dismiss))
+    }
     register(NoticesKeys.ClearHistory, command { clearNotifications() })
     register(NoticesKeys.DismissHistory, command(dismissNotifications))
     register(NoticesKeys.SetDoNotDisturb, command(setDoNotDisturb))
