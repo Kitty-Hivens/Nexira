@@ -164,6 +164,20 @@ class LoginPasswordTypingTest {
         assertEquals("•••••••", drawnText(PASSWORD), "the password after the eye was pressed again")
     }
 
+    @Test
+    fun `a shown password is still not copied out`() = form {
+        focusField(PASSWORD)
+        clipboard.text = "from before"
+        commit("hunter2")
+        settle()
+        click("Show password")
+        focusField(PASSWORD)
+        press(Key.A, shortcut = true)
+        press(Key.C, shortcut = true)
+        settleAWhile()
+        assertEquals("from before", clipboard.text, "a copy of the shown password reached the clipboard")
+    }
+
     /**
      * The password field draws [expected] masked at the next frame, and Enter right then signs
      * in with it: the form holds what the field holds. The name is left empty, so the sign in
