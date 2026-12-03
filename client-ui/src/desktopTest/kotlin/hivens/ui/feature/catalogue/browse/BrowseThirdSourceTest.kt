@@ -36,7 +36,6 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
@@ -49,6 +48,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import hivens.browse.page.BrowseScopeWidget
+import hivens.browse.page.BrowseSourceFiltersWidget
+import hivens.browse.page.sourceLabel
+import hivens.browse.page.BrowsePageModule
+import hivens.ui.widgets.themepicker.launcherAndControls
+import hivens.catalogue.kit.CatalogueKitModule
+import hivens.content.kit.ContentKitModule
 
 /**
  * A source a third module brings, the way a jar would: Browse offers it beside the
@@ -111,10 +117,10 @@ class BrowseThirdSourceTest {
         CompositionLocalProvider(
             LocalWidgetDataRegistry provides sources,
             LocalWidgetCommandRegistry provides commands,
-            LocalWidgetRegistry provides GeneratedWidgetRegistry,
+            LocalWidgetRegistry provides launcherAndControls,
             LocalScope provides window,
         ) {
-            ModuleLanguageProvider("en", listOf(MirrorSourceModule, ShelfModule)) { NxThemed(Themes.default, dark = true) { content() } }
+            ModuleLanguageProvider("en", listOf(MirrorSourceModule, ShelfModule, BrowsePageModule, CatalogueKitModule, ContentKitModule)) { NxThemed(Themes.default, dark = true) { content() } }
         }
     }.also { scenes += it }
 

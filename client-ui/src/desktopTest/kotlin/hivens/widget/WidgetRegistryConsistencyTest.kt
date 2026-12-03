@@ -19,7 +19,6 @@ class WidgetRegistryConsistencyTest {
     // The launcher's own screens, each the one widget of its config. Not removable, which keeps
     // a whole screen out of the palette.
     private val SCREENS = setOf(
-        "screen.browse",
         "screen.pack",
         "screen.catalogue.pack",
         "screen.project",
@@ -84,28 +83,12 @@ class WidgetRegistryConsistencyTest {
             // per-instance persisted state widgets
             "notes.scratch",
             "checklist",
-            "browse.search",
-            "browse.results",
-            "browse.scope",
-            "browse.installing",
-            "browse.chips",
-            "browse.filter.installed",
-            "browse.filter.builtBy",
             "project.header",
             "project.tabs",
             "project.body",
             "catalogue.pack.header",
             "catalogue.pack.tabs",
             "catalogue.pack.body",
-            "browse.filter.version",
-            "browse.filter.loader",
-            "browse.filter.categories",
-            "browse.filter.features",
-            "browse.filter.resolutions",
-            "browse.filter.performance",
-            "browse.filter.environment",
-            "browse.filter.license",
-            "browse.filter.exclusions",
         ) + SCREENS
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")

@@ -14,7 +14,6 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
 import hivens.projectbuild.page.api.ProjectBuildPage
-import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
@@ -55,9 +54,7 @@ private fun <T : Any> pageValue(value: PageValue<T>): T? = rememberScopedSource(
 @Composable
 private fun sessionState(): SessionState? = rememberScopedSource(AccountKeys.Session).valueOrNull()
 
-@Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable
-fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(BrowsePage.Into))
 
 @Widget(id = "screen.pack", enter = "none", removable = false)
 @Composable

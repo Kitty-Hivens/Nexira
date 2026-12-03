@@ -68,7 +68,6 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
 import java.nio.file.Files
 import java.nio.file.Path
@@ -83,6 +82,13 @@ import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
 import hivens.catalogue.kit.CardPhase
 import hivens.catalogue.kit.CardInstall
+import hivens.browse.page.BrowsePackCard
+import hivens.browse.page.ICON_NARROW
+import hivens.browse.page.ProjectCard
+import hivens.browse.page.BrowsePageModule
+import hivens.ui.widgets.themepicker.launcherAndControls
+import hivens.catalogue.kit.CatalogueKitModule
+import hivens.content.kit.ContentKitModule
 
 /**
  * Browse drawn off-screen: a project card in each state its install can be in, and
@@ -276,7 +282,7 @@ class BrowseRenderTest {
     @Composable
     private fun Kernel(content: @Composable () -> Unit) {
         CompositionLocalProvider(
-            LocalWidgetRegistry provides GeneratedWidgetRegistry,
+            LocalWidgetRegistry provides launcherAndControls,
             LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalWidgetDataRegistry provides sources,
             LocalWidgetCommandRegistry provides commands,
@@ -363,7 +369,7 @@ class BrowseRenderTest {
             HostGraph(services) {
                 // A pack card's badge names its source among the ones brought in.
                 CompositionLocalProvider(LocalWidgetDataRegistry provides sources) {
-                    ModuleLanguageProvider("ru", listOf(MirrorSourceModule, ModrinthSourceModule)) {
+                    ModuleLanguageProvider("ru", listOf(MirrorSourceModule, ModrinthSourceModule, BrowsePageModule, CatalogueKitModule, ContentKitModule)) {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().background(NxColor.page).padding(20.dp)) {
                                 if (padded) {

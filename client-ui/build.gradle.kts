@@ -211,6 +211,8 @@ kotlin {
                 implementation(project(":content-kit"))
                 // The parts the catalogue's pages share, and the blocks the right rail describes a project with.
                 implementation(project(":catalogue-kit"))
+                // The catalogue's browse, which answers its page API.
+                implementation(project(":browse-page"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

@@ -35,7 +35,6 @@ import hivens.widget.api.WidgetDataRegistry
 import hivens.widget.api.WidgetScope
 import hivens.widget.api.command
 import hivens.widget.api.flowSource
-import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.model.ScopeLevel
 import hivens.widget.model.WidgetInstance
 import hivens.widget.model.WidgetKind
@@ -47,6 +46,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import hivens.browse.page.BrowseInstalledFilterWidget
+import hivens.browse.page.BrowseScreen
+import hivens.browse.page.BrowseSourceFiltersWidget
+import hivens.browse.page.BrowsePageModule
+import hivens.ui.widgets.themepicker.launcherAndControls
+import hivens.catalogue.kit.CatalogueKitModule
+import hivens.content.kit.ContentKitModule
 
 /**
  * What Browse and its switches fire at the window's search, with the catalogue module
@@ -93,10 +99,10 @@ class BrowseCommandsTest {
         CompositionLocalProvider(
             LocalWidgetDataRegistry provides sources,
             LocalWidgetCommandRegistry provides commands,
-            LocalWidgetRegistry provides GeneratedWidgetRegistry,
+            LocalWidgetRegistry provides launcherAndControls,
             LocalScope provides window,
         ) {
-            ModuleLanguageProvider("en", listOf(MirrorSourceModule)) { NxThemed(Themes.default, dark = true) { content() } }
+            ModuleLanguageProvider("en", listOf(MirrorSourceModule, BrowsePageModule, CatalogueKitModule, ContentKitModule)) { NxThemed(Themes.default, dark = true) { content() } }
         }
     }
 

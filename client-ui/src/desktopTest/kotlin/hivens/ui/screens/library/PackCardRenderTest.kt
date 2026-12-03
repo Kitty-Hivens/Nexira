@@ -35,7 +35,6 @@ import hivens.packs.api.PackKeys
 import hivens.packs.api.PackUpdateView
 import hivens.packs.toPackView
 import hivens.themes.Themes
-import hivens.ui.feature.catalogue.browse.BrowsePackCard
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.navigation.NavRequests
 import hivens.ui.notifications.IndicationCenter
@@ -52,6 +51,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
+import hivens.browse.page.BrowsePackCard
 
 /**
  * Every card that stacks metadata chips over cover art, in one sheet.
