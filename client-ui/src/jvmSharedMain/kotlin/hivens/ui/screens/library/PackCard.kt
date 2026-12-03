@@ -1,5 +1,8 @@
 package hivens.ui.screens.library
 
+import hivens.pack.ui.kit.PendingUpdateBadge
+import hivens.pack.ui.kit.lastPlayedLabel
+import hivens.pack.ui.kit.rememberPackArt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +36,8 @@ import hivens.packs.api.PackLaunch
 import hivens.packs.api.PackUpdateView
 import hivens.packs.api.PackView
 import hivens.pages.api.PagesKeys
-import hivens.ui.components.SourceBadge
-import hivens.ui.components.rememberPackDeleteBlock
+import hivens.pack.ui.kit.SourceBadge
+import hivens.pack.ui.kit.rememberPackDeleteBlock
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
@@ -46,13 +49,13 @@ import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxText
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.theme.Dimens
+import hivens.pack.ui.kit.Dimens
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.theme.Status
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -219,48 +222,6 @@ fun PackCard(
  */
 private val VERSION_CHIP_MAX = 180.dp
 
-/**
- * The pill for a build move waiting on [packId], or nothing when none is. Read from the
- * packs module's update statuses and routed to the versions screen, so every card that
- * carries it says the same thing and leads to the same place. Nothing where that module
- * is not brought in.
- */
-@Composable
-internal fun PendingUpdateBadge(
-    packId: String,
-    modifier: Modifier = Modifier,
-    /** Over a picture by default; a row on a plane passes [NxMetaChipTone.Surface]. */
-    tone: NxMetaChipTone = NxMetaChipTone.OnMedia,
-) {
-    val show = rememberScopedCommand(PagesKeys.Show)
-    val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
-    val pending = statuses[packId] as? PackUpdateView.Pending ?: return
-    UpdateBadgePill(
-        isRollback = pending.direction == PackUpdateView.Pending.OLDER,
-        onClick    = { show?.invoke(PackVersionsPage.show(packId)) },
-        modifier   = modifier,
-        tone       = tone,
-    )
-}
-
-/** Compact pill for a pending build move; the card-corner sibling of [LaunchStatusPill]. */
-@Composable
-private fun UpdateBadgePill(
-    isRollback: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tone: NxMetaChipTone = NxMetaChipTone.OnMedia,
-) {
-    val s = nexiraStrings()
-    NxMetaChip(
-        text     = if (isRollback) s.text("packVersionRollbackBadge") else s.text("packVersionUpdateBadge"),
-        modifier = modifier,
-        tone     = tone,
-        dot      = if (isRollback) NxColor.status(Status.Warning) else NxColor.lead(),
-        onClick  = onClick,
-    )
-}
-
 /** Compact launch-state pill overlaid on the card while a launch of this pack is in flight. */
 @Composable
 private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifier) {
@@ -291,21 +252,6 @@ private fun PackAvatar(iconUrl: String?, displayName: String, hue: Color) {
 @Composable
 private fun LastPlayedChip(lastPlayedEpoch: Long) {
     NxMetaChip(lastPlayedLabel(lastPlayedEpoch), tone = NxMetaChipTone.OnMedia)
-}
-
-/** When a pack was last played, in the words a card uses: "1 h ago", "never played". */
-@Composable
-internal fun lastPlayedLabel(lastPlayedEpoch: Long): String {
-    val s = nexiraStrings()
-    if (lastPlayedEpoch <= 0L) return s.text("packCardNeverPlayed")
-    val dur = Duration.between(Instant.ofEpochSecond(lastPlayedEpoch), Instant.now())
-    return when {
-        dur.toMinutes() < 1   -> s.text("packCardPlayedJustNow")
-        dur.toHours()   < 1   -> s.text("packCardPlayedMinutesAgo", dur.toMinutes())
-        dur.toDays()    < 1   -> s.text("packCardPlayedHoursAgo", dur.toHours())
-        dur.toDays()    < 14  -> s.text("packCardPlayedDaysAgo", dur.toDays())
-        else                  -> s.text("packCardPlayedLongAgo")
-    }
 }
 
 /** The card's on-media meta chip, kept as a named alias for other over-banner surfaces. */

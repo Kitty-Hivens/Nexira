@@ -40,13 +40,13 @@ import hivens.packs.api.PackKeys
 import hivens.ui.components.FullscreenVideo
 import hivens.ui.components.ImageGallery
 import hivens.ui.components.galleryMedia
-import hivens.ui.components.isPlayableVideoUrl
+import hivens.pack.ui.kit.isPlayableVideoUrl
 import hivens.ui.feature.catalogue.project.BuildsTable
 import hivens.ui.feature.catalogue.project.ChangelogList
 import hivens.ui.feature.catalogue.project.HeaderStat
 import hivens.ui.feature.catalogue.project.ProjectHeader
 import hivens.ui.feature.catalogue.project.compactCount
-import hivens.ui.feature.catalogue.project.rememberLinkFollower
+import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.ui.feature.catalogue.rememberPageVisit
 import hivens.ui.i18n.modrinthCategory
 import hivens.ui.i18n.nexiraStrings
@@ -63,7 +63,7 @@ import hivens.ui.nx.RetryStateBlock
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.render.MarkdownHtml
-import hivens.ui.render.rememberBrowserOpener
+import hivens.pack.ui.kit.rememberBrowserOpener
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor

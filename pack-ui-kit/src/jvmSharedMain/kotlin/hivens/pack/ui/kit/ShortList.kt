@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.pack.ui.kit
 
 /**
  * The first few names, then a count for the rest.
@@ -9,7 +9,7 @@ package hivens.ui.utils
  * files these are, which is what the reader does something about. Whatever is
  * cut is still in the log and in the action ring.
  */
-internal fun shortNameList(names: List<String>, shown: Int = 3): String {
+fun shortNameList(names: List<String>, shown: Int = 3): String {
     val head = names.take(shown)
     val rest = names.size - head.size
     return if (rest <= 0) head.joinToString() else "${head.joinToString()} +$rest"

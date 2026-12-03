@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import hivens.i18n.api.LocalTranslator
 import hivens.launcher.sources.EngineSources
 import hivens.themes.Themes
-import hivens.ui.components.SourceBadge
+import hivens.pack.ui.kit.SourceBadge
 import hivens.ui.components.loadedSources
 import hivens.ui.i18n.NexiraStrings
 import hivens.ui.theme.NxThemed

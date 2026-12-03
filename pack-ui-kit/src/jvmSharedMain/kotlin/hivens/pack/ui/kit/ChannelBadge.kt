@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color

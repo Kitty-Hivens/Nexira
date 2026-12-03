@@ -1,5 +1,6 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -57,7 +58,7 @@ import hivens.ui.press.clickable
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.ui.components.LoaderGlyph
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.components.relativeAge
 import hivens.ui.components.hasLoaderGlyph
 import hivens.ui.nx.CenteredProgress
@@ -76,7 +77,7 @@ import hivens.ui.nx.RetryStateBlock
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.OnFill

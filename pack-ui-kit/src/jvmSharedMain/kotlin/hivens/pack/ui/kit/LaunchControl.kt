@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -15,18 +15,18 @@ import hivens.core.launch.launchBlockFor
 import hivens.i18n.api.Strings
 import hivens.launcher.PackOperationPhase
 import hivens.packs.api.PackKeys
+import hivens.packs.api.PackLaunch
 import hivens.packs.api.PackView
 import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.profile.page.api.ProfilePage
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
-import hivens.ui.notifications.IndicationCenter.Companion.controlMode
-import hivens.ui.notifications.IndicationCenter.LaunchIndication
 import hivens.ui.nx.PlayTone
-import hivens.ui.screens.packScreens
 import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -97,21 +97,22 @@ fun rememberLaunchControl(
     playLabel: String? = null,
 ): LaunchControl {
     val session = (appState as? SessionState.SignedIn)?.session
-    val s = nexiraStrings()
-    val controller = packScreens().controller
-    val indications = packScreens().indications
-    val registry = packScreens().work
-    val settingsService = packScreens().settings
+    val s = strings(PackUiKitModule.ID)
+    val kit = packKit()
+    val controller = kit.controller
+    val registry = kit.work
+    val settingsService = kit.settings
     val show = rememberScopedCommand(PagesKeys.Show)
-    val paths = packScreens().paths
-    val operations = packScreens().operations
-    val contentUpdater = packScreens().contentUpdater
+    val paths = kit.paths
+    val operations = kit.operations
+    val contentUpdater = kit.contentUpdater
     // Play and Stop are the pack commands, so a press does here what it does from
     // any other widget: Play runs as the composition's session, or offline.
     val launchPack = rememberScopedCommand(PackKeys.LaunchPack)
     val stopPack = rememberScopedCommand(PackKeys.StopPack)
 
-    val indication by indications.launchIndication(packId).collectAsState()
+    // Where this pack's launch stands, as the packs module tells it: none where nothing is in flight.
+    val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(packId)
     val works by registry.current.collectAsState()
     val work = works[packId]
     // Collapsed to the one question asked of it: Downloading republishes per
@@ -173,10 +174,10 @@ fun rememberLaunchControl(
         )
         mode == LaunchControlMode.Wait -> LaunchControl(
             mode, null,
-            if (indication == LaunchIndication.Stopping) s.text("launchStopping") else s.text("packPlayWait"),
-            if (indication == LaunchIndication.Stopping) NxIcon.Stop else NxIcon.PlayArrow,
+            if (indication == PackLaunch.Stopping) s.text("launchStopping") else s.text("packPlayWait"),
+            if (indication == PackLaunch.Stopping) NxIcon.Stop else NxIcon.PlayArrow,
             PlayTone.Waiting,
-            progress = (indication as? LaunchIndication.Downloading)?.progress,
+            progress = (indication as? PackLaunch.Downloading)?.progress,
             onClick = {},
         )
         block != null -> LaunchControl(
@@ -218,8 +219,11 @@ private fun LaunchBlock.label(s: Strings): String = when (this) {
     LaunchBlock.NoIdentity -> s.text("packDetailPlayLoginRequired")
 }
 
-/** What the work in progress on a pack is called, wherever it is the reason for waiting. */
-internal fun InstanceWork.label(s: Strings): String = when (this) {
+/**
+ * What the work in progress on a pack is called, wherever it is the reason for waiting, in the words of [s], which
+ * carry the keys this reads.
+ */
+fun InstanceWork.label(s: Strings): String = when (this) {
     InstanceWork.Update -> s.text("launchBlockUpdating")
     InstanceWork.Repair -> s.text("launchBlockRepairing")
     InstanceWork.Recovery -> s.text("launchBlockRecovering")
@@ -240,4 +244,14 @@ private fun LaunchBlock.icon(): IconKey = when (this) {
     LaunchBlock.Missing -> NxIcon.Warning
     LaunchBlock.OtherGameRunning -> NxIcon.HourglassEmpty
     LaunchBlock.ResolvingIdentity, LaunchBlock.NoIdentity -> NxIcon.Person
+}
+
+/**
+ * A pack's launch read as the same control mode the whole app uses: null, nothing in flight, and a failed launch are a
+ * plain Play, one on its way or ending is waited on, and a running game is stopped.
+ */
+private fun PackLaunch?.controlMode(): LaunchControlMode = when (this) {
+    null, PackLaunch.Failed -> LaunchControlMode.Play
+    PackLaunch.Preparing, PackLaunch.Stopping, is PackLaunch.Downloading -> LaunchControlMode.Wait
+    PackLaunch.Running -> LaunchControlMode.Stop
 }

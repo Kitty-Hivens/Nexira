@@ -1,8 +1,8 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import hivens.core.update.VersionChannel
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxMetaChip
 import hivens.ui.nx.NxMetaChipTone
 import java.time.Instant
@@ -18,7 +18,7 @@ private val BUILD_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM
  */
 @Composable
 fun ChannelChip(channel: VersionChannel) {
-    val s = nexiraStrings()
+    val s = strings(PackUiKitModule.ID)
     val (label, tone) = when (channel) {
         VersionChannel.Release -> s.text("packVersionsChannelRelease") to NxMetaChipTone.Surface
         VersionChannel.Beta    -> s.text("packVersionsChannelBeta") to NxMetaChipTone.Warning

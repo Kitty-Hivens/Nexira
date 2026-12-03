@@ -42,9 +42,6 @@ object NexiraStrings {
     val languages: Set<String>
         get() = ShippedLanguages.tags.filterTo(LinkedHashSet()) { NexiraStrings::class.java.getResource("/$ROOT/$it.properties") != null }
 
-    /** The keys the binary byte units are under, smallest first: bytes, then kilo-, mega-, giga-, tera-. */
-    val BYTE_UNIT_KEYS: List<String> = listOf("byteUnitBytes", "byteUnitKilo", "byteUnitMega", "byteUnitGiga", "byteUnitTera")
-
     /** An engine with the launcher's own words in it and a person's files from [userDir], speaking [language]. */
     fun engine(userDir: Path?, language: String): I18nEngine =
         I18nEngine(userDir, language).apply { contribute(NAMESPACE, contribution()) }
@@ -71,9 +68,6 @@ fun ShippedLanguageProvider(tag: String, content: @Composable () -> Unit) {
 @Composable
 @ReadOnlyComposable
 fun nexiraStrings(): Strings = strings(NexiraStrings.NAMESPACE)
-
-/** The binary byte units as this language abbreviates them, smallest first. */
-val Strings.byteUnits: List<String> get() = NexiraStrings.BYTE_UNIT_KEYS.map { text(it) }
 
 /**
  * The label of a Modrinth category id: the language's word for one of the modpack categories,

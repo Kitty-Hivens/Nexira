@@ -25,7 +25,7 @@ import hivens.ui.chrome.LocalWindowClass
 import hivens.ui.chrome.rememberWindowClass
 import hivens.ui.feature.catalogue.browse.LocalCatalogueSearch
 import hivens.ui.feature.catalogue.browse.rememberShellCatalogueSearch
-import hivens.ui.feature.catalogue.project.LocalLinkFollower
+import hivens.pack.ui.kit.LocalLinkFollower
 import hivens.ui.feature.catalogue.project.rememberNavigatingLinkFollower
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.hostService

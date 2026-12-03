@@ -35,13 +35,13 @@ import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.screens.library.PendingUpdateBadge
-import hivens.ui.screens.library.lastPlayedLabel
-import hivens.ui.screens.library.rememberPackArt
+import hivens.pack.ui.kit.PendingUpdateBadge
+import hivens.pack.ui.kit.lastPlayedLabel
+import hivens.pack.ui.kit.rememberPackArt
 import hivens.ui.theme.NxMedia
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 import hivens.ui.theme.familyForText
 import hivens.widget.api.rememberProps
 import hivens.widget.api.rememberScopedCommand

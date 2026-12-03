@@ -6,9 +6,9 @@ import androidx.compose.ui.Modifier
 import hivens.accounts.api.AccountKeys
 import hivens.packs.api.PackKeys
 import hivens.packs.api.PackView
-import hivens.ui.components.LaunchControl
-import hivens.ui.components.rememberLaunchControl
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.LaunchControl
+import hivens.pack.ui.kit.rememberLaunchControl
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.nx.PlayButton
 import hivens.ui.nx.PlayGround
 import hivens.ui.nx.PlayLayout

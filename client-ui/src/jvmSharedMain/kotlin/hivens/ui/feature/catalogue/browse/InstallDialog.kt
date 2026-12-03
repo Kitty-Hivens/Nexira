@@ -56,7 +56,7 @@ import hivens.i18n.api.Strings
 import hivens.pack.page.api.PackPage
 import hivens.packs.api.PackKeys
 import hivens.pages.api.PagesKeys
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -75,7 +75,7 @@ import hivens.ui.nx.NxText
 import hivens.ui.nx.NxTooltip
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.screens.library.rememberPackArt
+import hivens.pack.ui.kit.rememberPackArt
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
@@ -84,8 +84,8 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import hivens.ui.theme.Status
-import hivens.ui.theme.decorativeColor
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativeColor
+import hivens.pack.ui.kit.decorativePair
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource

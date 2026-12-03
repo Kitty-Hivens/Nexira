@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import hivens.catalogue.api.CatalogueCard
-import hivens.ui.components.SourceBadge
+import hivens.pack.ui.kit.SourceBadge
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
@@ -40,9 +40,9 @@ import hivens.ui.nx.InitialsAvatar
 import hivens.ui.nx.NxMetaChip
 import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.press.clickable
-import hivens.ui.theme.Dimens
+import hivens.pack.ui.kit.Dimens
 import hivens.ui.theme.NxMedia
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 
 /**
  * One Browse row. Same shape as Library's PackCard (banner-as-bg + avatar +

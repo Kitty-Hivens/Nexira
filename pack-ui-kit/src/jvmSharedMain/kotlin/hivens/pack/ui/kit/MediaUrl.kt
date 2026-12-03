@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import java.net.URI
 import java.util.Locale

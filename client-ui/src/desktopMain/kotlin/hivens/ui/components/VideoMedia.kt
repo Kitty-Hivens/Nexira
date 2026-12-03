@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.pack.ui.kit.isVideoServiceUrl
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -35,9 +36,9 @@ import hivens.ui.i18n.nexiraStrings
 import hivens.ui.mediaParts
 import hivens.ui.nx.NxProgressBar
 import hivens.ui.press.clickable
-import hivens.ui.render.rememberBrowserOpener
+import hivens.pack.ui.kit.rememberBrowserOpener
 import hivens.ui.theme.NxMedia
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

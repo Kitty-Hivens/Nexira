@@ -1,7 +1,6 @@
-package hivens.ui.utils
+package hivens.pack.ui.kit
 
 import hivens.i18n.api.Strings
-import hivens.ui.i18n.byteUnits
 
 /**
  * A byte count as a person reads it: binary units, one decimal, the unit that
@@ -11,9 +10,10 @@ import hivens.ui.i18n.byteUnits
  * Both the unit and the decimal mark come from [strings], i.e. the language the
  * interface is in -- not from the machine's locale, which is a different setting
  * and renders "1.5 GB" in the middle of a Russian sentence (and "1,5 GB" in the
- * middle of an English one) whenever the two disagree.
+ * middle of an English one) whenever the two disagree. The units are words of [strings],
+ * whose table carries the keys of [BYTE_UNIT_KEYS].
  */
-internal fun humanSize(bytes: Long, strings: Strings): String {
+fun humanSize(bytes: Long, strings: Strings): String {
     val units = strings.byteUnits
     if (bytes < 1024) return "$bytes ${units.first()}"
     var value = bytes.toDouble() / 1024.0
@@ -24,3 +24,9 @@ internal fun humanSize(bytes: Long, strings: Strings): String {
     }
     return String.format(strings.locale, "%.1f %s", value, units[unit])
 }
+
+/** The keys of the binary byte units, smallest first. */
+val BYTE_UNIT_KEYS: List<String> = listOf("byteUnitBytes", "byteUnitKilo", "byteUnitMega", "byteUnitGiga", "byteUnitTera")
+
+/** The binary byte units as this language abbreviates them, smallest first. */
+val Strings.byteUnits: List<String> get() = BYTE_UNIT_KEYS.map { text(it) }

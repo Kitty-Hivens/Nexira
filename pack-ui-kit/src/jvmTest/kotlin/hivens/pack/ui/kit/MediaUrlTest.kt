@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import kotlin.test.Test
 import kotlin.test.assertFalse

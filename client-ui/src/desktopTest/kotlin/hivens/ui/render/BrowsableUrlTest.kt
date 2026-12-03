@@ -1,5 +1,6 @@
 package hivens.ui.render
 
+import hivens.pack.ui.kit.isBrowsableUrl
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

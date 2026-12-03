@@ -30,9 +30,9 @@ import hivens.launcher.sources.EngineSources
 import hivens.packs.api.PackKeys
 import hivens.ui.i18n.nexiraStrings
 import hivens.widget.api.rememberScopedCommand
-import hivens.ui.components.ChannelChip
-import hivens.ui.components.formatBuildTimestamp
-import hivens.ui.components.rememberRunningPackGuard
+import hivens.pack.ui.kit.ChannelChip
+import hivens.pack.ui.kit.formatBuildTimestamp
+import hivens.pack.ui.kit.rememberRunningPackGuard
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.CalloutBanner

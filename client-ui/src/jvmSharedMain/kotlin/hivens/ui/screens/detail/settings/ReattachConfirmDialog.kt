@@ -35,7 +35,7 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
-import hivens.ui.utils.shortNameList
+import hivens.pack.ui.kit.shortNameList
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull

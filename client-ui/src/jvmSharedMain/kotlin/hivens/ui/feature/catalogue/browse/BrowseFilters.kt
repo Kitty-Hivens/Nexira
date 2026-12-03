@@ -13,7 +13,7 @@ import hivens.i18n.api.Strings
 import hivens.ui.i18n.modrinthCategory
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 
 internal const val MODPACK = ProjectTypes.MODPACK
 

@@ -3,7 +3,7 @@ package hivens.ui.screens.versions
 import hivens.core.api.dto.modrinth.ModrinthVersion
 import hivens.core.update.VersionChannel
 import hivens.i18n.api.Strings
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 
 /**
  * The catalogue's builds as the picker reads them.

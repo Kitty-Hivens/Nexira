@@ -64,7 +64,7 @@ import hivens.ui.nx.NxSwitch
 import hivens.ui.nx.NxTooltip
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.theme.Motion
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk

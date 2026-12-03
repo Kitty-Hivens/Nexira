@@ -67,10 +67,10 @@ import hivens.accounts.api.SessionState
 import hivens.i18n.api.Strings
 import hivens.ui.components.BannerVideo
 import hivens.ui.components.FullscreenVideo
-import hivens.ui.components.LaunchControl
-import hivens.ui.components.sourceName
-import hivens.ui.components.isVideoUrl
-import hivens.ui.components.rememberLaunchControl
+import hivens.pack.ui.kit.LaunchControl
+import hivens.pack.ui.kit.sourceName
+import hivens.pack.ui.kit.isVideoUrl
+import hivens.pack.ui.kit.rememberLaunchControl
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
@@ -94,20 +94,20 @@ import hivens.ui.puppet.PuppetScreen
 import hivens.console.page.ConsoleContent
 import hivens.console.page.ConsoleSource
 import hivens.catalogue.api.ProjectTarget
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.settings.PackSettingsSheet
 import hivens.ui.screens.library.FileBrowserPane
 import hivens.ui.screens.library.content.ContentTabPane
 import hivens.ui.screens.library.content.ContentVersionsOverlay
 import hivens.ui.screens.library.content.rememberContentTabState
-import hivens.ui.screens.library.rememberPackArt
+import hivens.pack.ui.kit.rememberPackArt
 import hivens.ui.screens.library.worlds.WorldsTabPane
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.familyForText
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 import hivens.console.api.LogEntry
 import java.io.File
 import java.nio.file.Path
@@ -120,7 +120,7 @@ import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
 import hivens.ui.theme.Status
-import hivens.ui.theme.originColor
+import hivens.pack.ui.kit.originColor
 
 /**
  * Library PackDetail. Hero header + Play bar + tabs (Content / Files /

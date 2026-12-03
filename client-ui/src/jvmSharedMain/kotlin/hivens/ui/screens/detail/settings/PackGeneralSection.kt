@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hivens.core.data.PackInstance
-import hivens.ui.components.sourceName
+import hivens.pack.ui.kit.sourceName
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxField
 import hivens.ui.nx.NxSettingBlock

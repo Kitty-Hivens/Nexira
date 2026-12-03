@@ -65,7 +65,7 @@ import hivens.pages.api.PagesKeys
 import hivens.project.page.api.ProjectPage
 import hivens.ui.components.LoaderGlyph
 import hivens.ui.components.hasLoaderGlyph
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon

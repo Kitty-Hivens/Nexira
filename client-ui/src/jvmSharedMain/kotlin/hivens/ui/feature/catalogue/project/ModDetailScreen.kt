@@ -1,5 +1,7 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.pack.ui.kit.loaderLabel
+import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.widget.api.SystemKeys
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
@@ -57,7 +59,7 @@ import hivens.ui.nx.RetryStateBlock
 import hivens.ui.components.ImageGallery
 import hivens.ui.components.galleryMedia
 import hivens.ui.render.MarkdownHtml
-import hivens.ui.render.rememberBrowserOpener
+import hivens.pack.ui.kit.rememberBrowserOpener
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.widget.api.SlotRenderer

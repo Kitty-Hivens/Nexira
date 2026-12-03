@@ -84,14 +84,14 @@ import hivens.ui.pictures.warm
 import hivens.ui.press.clickable
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.feature.catalogue.project.compactCount
-import hivens.ui.feature.catalogue.project.loaderLabel
+import hivens.pack.ui.kit.loaderLabel
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.Status
-import hivens.ui.theme.decorativeColor
+import hivens.pack.ui.kit.decorativeColor
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 

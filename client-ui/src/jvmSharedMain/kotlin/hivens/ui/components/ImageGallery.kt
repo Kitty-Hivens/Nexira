@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.pack.ui.kit.isVideoUrl
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType

@@ -48,7 +48,7 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxThemed
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
 import java.nio.file.Path

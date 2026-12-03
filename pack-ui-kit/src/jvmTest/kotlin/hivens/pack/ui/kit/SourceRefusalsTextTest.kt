@@ -1,11 +1,10 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import hivens.core.data.PackOrigin
 import hivens.launcher.PackOperationPhase
 import hivens.launcher.sources.SourceCannotException
 import hivens.launcher.sources.SourceMissingException
 import hivens.launcher.sources.SourceOperation
-import hivens.ui.i18n.NexiraStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,7 +22,7 @@ class SourceRefusalsTextTest {
     @Test
     fun `every refusal reads in every shipped language and names the source`() {
         for (language in listOf("en", "ru", "de", "ja")) {
-            val s = NexiraStrings.engine(null, language).strings(NexiraStrings.NAMESPACE)
+            val s = kitStrings(language)
             val texts = refusals.map { it.text(s) }
             texts.forEach { text ->
                 assertTrue("Shelf" in text, "$language: $text")
@@ -39,7 +38,7 @@ class SourceRefusalsTextTest {
 
     @Test
     fun `in Russian a missing source reads as not loaded`() {
-        val s = NexiraStrings.engine(null, "ru").strings(NexiraStrings.NAMESPACE)
+        val s = kitStrings("ru")
         assertEquals("Ничего не сделано: источник Shelf не загружен.", PackOperationPhase.SourceRefused("Shelf").text(s))
     }
 }

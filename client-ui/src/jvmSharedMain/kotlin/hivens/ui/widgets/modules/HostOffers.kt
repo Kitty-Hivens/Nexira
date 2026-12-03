@@ -11,6 +11,7 @@ import hivens.core.api.SkinRepository
 import hivens.core.security.SslBypassStore
 import hivens.core.api.interfaces.IPackRepository
 import hivens.core.api.interfaces.ISettingsService
+import hivens.core.launch.InstanceWorkRegistry
 import hivens.core.api.interfaces.ReadingLanguage
 import hivens.core.update.PackUpdateStatusHub
 import hivens.core.update.PackUpdater
@@ -21,14 +22,18 @@ import hivens.launcher.cache.CacheFactory
 import hivens.launcher.imports.LocalPackCreator
 import hivens.launcher.instance.InstallTargets
 import hivens.launcher.instance.InstanceContentScanner
+import hivens.launcher.instance.InstanceContentUpdater
 import hivens.launcher.instance.ModInstaller
 import hivens.launcher.instance.PackInstanceService
 import hivens.launcher.launch.LauncherController
+import hivens.launcher.launch.RunningPackSource
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.mrpack.MrpackInstaller
 import hivens.launcher.platform.PlatformPaths
+import hivens.launcher.runtime.RuntimeProvisioner
 import hivens.launcher.smrt.ModStraySweep
 import hivens.launcher.smrt.SmrtPackClient
+import hivens.launcher.sources.PackArtResolver
 import hivens.launcher.update.ApplyJournal
 import hivens.launcher.update.PackSnapshotService
 import hivens.launcher.update.PackUpdateService
@@ -92,6 +97,11 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         ModInstaller::class,
         InstallTargets::class,
         InstanceContentScanner::class,
+        InstanceContentUpdater::class,
+        InstanceWorkRegistry::class,
+        RunningPackSource::class,
+        PackArtResolver::class,
+        RuntimeProvisioner::class,
         LocalPackCreator::class,
         ModrinthClient::class,
         CacheFactory::class,

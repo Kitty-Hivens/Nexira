@@ -38,9 +38,9 @@ import hivens.catalogue.api.ProjectPageView
 import hivens.core.update.VersionChannel
 import hivens.ui.i18n.nexiraStrings
 import hivens.widget.api.rememberScopedAction
-import hivens.ui.components.ChannelChip
+import hivens.pack.ui.kit.ChannelChip
 import hivens.ui.nx.ReleaseNotes
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.nx.RetryStateBlock

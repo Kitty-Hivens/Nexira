@@ -1,4 +1,4 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -6,10 +6,7 @@ import hivens.catalogue.api.CatalogueKeys
 import hivens.core.api.dto.smrt.SmrtSource
 import hivens.core.data.PackOrigin
 import hivens.i18n.api.strings
-import hivens.ui.i18n.nexiraStrings
 import hivens.ui.nx.NxSourceBadge
-import hivens.ui.theme.originColor
-import hivens.ui.theme.sourceColor
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 
@@ -35,7 +32,7 @@ fun SourceBadge(origin: String, modifier: Modifier = Modifier) = SourceBadge(Pac
  */
 @Composable
 fun sourceName(origin: PackOrigin): String {
-    val s = nexiraStrings()
+    val s = strings(PackUiKitModule.ID)
     // Absent without the catalogue module, and then no source is loaded.
     val declared = rememberScopedSource(CatalogueKeys.Sources).valueOrNull()?.firstOrNull { it.id == origin.id }
     return when {

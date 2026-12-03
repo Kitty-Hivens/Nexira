@@ -46,9 +46,9 @@ import hivens.catalogue.api.OpenProject
 import hivens.catalogue.api.ProjectCreator
 import hivens.catalogue.api.ProjectLinkKind
 import hivens.catalogue.api.ProjectSource
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.components.relativeAge
-import hivens.ui.feature.catalogue.project.rememberLinkFollower
+import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.ui.feature.catalogue.project.disclosureIsWarning
 import hivens.ui.feature.catalogue.project.disclosuresInReadingOrder
 import hivens.ui.feature.catalogue.project.disclosureLine
@@ -62,9 +62,9 @@ import hivens.ui.feature.catalogue.project.environments
 import hivens.ui.feature.catalogue.project.licenseLabel
 import hivens.ui.feature.catalogue.project.linkLabel
 import hivens.ui.feature.catalogue.project.loaderDot
-import hivens.ui.feature.catalogue.project.loaderLabel
-import hivens.ui.theme.decorativeColor
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.loaderLabel
+import hivens.pack.ui.kit.decorativeColor
+import hivens.pack.ui.kit.humanSize
 import hivens.ui.nx.RailBlock
 import hivens.ui.nx.RailGroup
 import hivens.ui.nx.RailLabel

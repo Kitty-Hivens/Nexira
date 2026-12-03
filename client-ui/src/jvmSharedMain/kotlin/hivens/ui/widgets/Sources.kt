@@ -1,7 +1,7 @@
 package hivens.ui.widgets
 
 import hivens.ui.screens.PackScreens
-import hivens.ui.utils.PickedCopies
+import hivens.pack.ui.kit.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.model.SourceKey
 

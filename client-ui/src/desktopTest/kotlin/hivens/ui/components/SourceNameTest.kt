@@ -1,5 +1,7 @@
 package hivens.ui.components
 
+import hivens.pack.ui.kit.PackUiKitModule
+import hivens.pack.ui.kit.sourceName
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -35,6 +37,7 @@ class SourceNameTest {
     private fun named(origin: PackOrigin, loaded: List<SourceView>?, language: String = "en"): String {
         val keys = WidgetDataRegistry().apply { if (loaded != null) register(CatalogueKeys.Sources, flowSource(MutableStateFlow(loaded))) }
         val words = NexiraStrings.engine(null, language).apply {
+            take(PackUiKitModule.ID, PackUiKitModule.strings)
             take(MirrorSourceModule.id, MirrorSourceModule.strings)
             take("test.shelf", ModuleStrings(mapOf("en" to mapOf("shelf.name" to "The Shelf"))))
         }.current.value

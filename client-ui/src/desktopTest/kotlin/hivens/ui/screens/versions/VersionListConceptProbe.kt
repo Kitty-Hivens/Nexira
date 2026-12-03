@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.core.update.VersionChannel
 import hivens.themes.Themes
-import hivens.ui.components.channelColor
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.channelColor
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -45,7 +45,7 @@ import hivens.ui.nx.NxMetaChipTone
 import hivens.ui.nx.NxVerticalScrollbar
 import hivens.ui.surface.NxSurface
 import hivens.ui.theme.NxThemed
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

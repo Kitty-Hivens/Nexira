@@ -87,7 +87,7 @@ import hivens.activity.api.SelectionActionKind
 import hivens.activity.api.SelectionItem
 import hivens.ui.nx.ConfirmDialog
 import hivens.ui.nx.DestructiveConfirmDialog
-import hivens.ui.components.rememberRunningPackGuard
+import hivens.pack.ui.kit.rememberRunningPackGuard
 import hivens.ui.nx.NxAnchoredCard
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxChoiceChip
@@ -108,8 +108,8 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.theme.familyForText
-import hivens.ui.theme.decorativeColor
-import hivens.ui.feature.catalogue.project.rememberLinkFollower
+import hivens.pack.ui.kit.decorativeColor
+import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.ui.screens.versions.pickerIntentFor
 import hivens.ui.screens.versions.pickerVersionsOf
 import hivens.ui.screens.versions.VersionPickerWindow

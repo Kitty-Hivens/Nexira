@@ -1,5 +1,7 @@
 package hivens.ui.render
 
+import hivens.pack.ui.kit.isBrowsableUrl
+import hivens.pack.ui.kit.rememberBrowserOpener
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -83,7 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import coil3.size.Size as CoilSize
 import coil3.compose.SubcomposeAsyncImage
-import hivens.ui.components.isPlayableVideoUrl
+import hivens.pack.ui.kit.isPlayableVideoUrl
 import androidx.compose.ui.text.style.TextOverflow
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -104,8 +106,6 @@ import java.net.URI
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxMedia
-import hivens.widget.api.SystemKeys
-import hivens.widget.api.rememberScopedCommand
 
 /**
  * In-launcher HTML renderer, the velocipede before the standalone lib extraction.
@@ -145,21 +145,6 @@ private fun parseMarkdown(markdown: String): String {
 }
 
 /**
- * True when [url] is safe to hand to the platform opener.
- *
- * Only http and https. These links arrive in pack descriptions and mod
- * metadata -- text a third party wrote -- and `Desktop.browse` passes whatever
- * it gets to the system handler, which acts on `file:`, `smb:` and every
- * scheme some installed application has registered for. A link that reads like
- * a homepage should not be able to open a local file or reach for a network
- * share, and the user sees the label, not the target.
- */
-fun isBrowsableUrl(url: String): Boolean {
-    val scheme = runCatching { URI(url) }.getOrNull()?.scheme?.lowercase(Locale.ROOT) ?: return false
-    return scheme == "http" || scheme == "https"
-}
-
-/**
  * True when [url] is safe for the page to fetch by itself.
  *
  * The same http/https restriction [isBrowsableUrl] applies to a link, plus the
@@ -169,25 +154,6 @@ fun isBrowsableUrl(url: String): Boolean {
  */
 fun isFetchableUrl(url: String): Boolean =
     isBrowsableUrl(url) || url.startsWith("data:", ignoreCase = true)
-
-/** Hands a link to [open] when it is http(s) and refuses it otherwise. Best effort, never throws into the UI. */
-fun openInBrowser(url: String, open: (String) -> Unit) {
-    if (!isBrowsableUrl(url)) {
-        LoggerFactory.getLogger("HtmlRender").warn("Refusing to open a link that is not http(s): {}", url.take(120))
-        return
-    }
-    open(url)
-}
-
-/**
- * Opens a link in the person's browser through the host's [SystemKeys.OpenUrl], behind the gate of [openInBrowser],
- * or null where the host does not answer the key.
- */
-@Composable
-fun rememberBrowserOpener(): ((String) -> Unit)? {
-    val openUrl = rememberScopedCommand(SystemKeys.OpenUrl) ?: return null
-    return remember(openUrl) { { url: String -> openInBrowser(url, openUrl) } }
-}
 
 /**
  * Markdown -> HTML -> [HtmlBody], one path (Modrinth bodies are md with embedded

@@ -33,7 +33,7 @@ import dev.hivens.skinema.compose.VideoScale
 import hivens.ui.components.FullscreenVideoWithHandoff
 import hivens.ui.components.VideoHandoff
 import hivens.ui.components.VideoMedia
-import hivens.ui.components.isPlayableVideoUrl
+import hivens.pack.ui.kit.isPlayableVideoUrl
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol

@@ -27,7 +27,7 @@ import hivens.ui.nx.PlayTone
 import hivens.ui.icons.NxIcon
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hivens.ui.components.LaunchControl
+import hivens.pack.ui.kit.LaunchControl
 import hivens.ui.icons.Symbol
 import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface

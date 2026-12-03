@@ -148,8 +148,8 @@ class JarModuleIsolationTest {
         assertSame(Hct::class.java, loader.loadClass(Hct::class.java.name))
         assertSame(javaClass.classLoader.loadClass(NX_BUTTON), loader.loadClass(NX_BUTTON))
         // Out of client-ui, in the package nx-ui shares: on this class path, and not the jar's to see.
-        javaClass.classLoader.loadClass(CLIENT_UI_THEME_CLASS)
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(CLIENT_UI_THEME_CLASS) }
+        javaClass.classLoader.loadClass(CLIENT_UI_SHARED_PACKAGE_CLASS)
+        assertFailsWith<ClassNotFoundException> { loader.loadClass(CLIENT_UI_SHARED_PACKAGE_CLASS) }
     }
 
     @Test
@@ -296,7 +296,7 @@ class JarModuleIsolationTest {
         /** A file facade of nx-ui in `hivens.ui.nx`. */
         const val NX_BUTTON = "hivens.ui.nx.NxButtonKt"
 
-        /** A file facade of client-ui in `hivens.ui.theme`, the package nx-ui shares. */
-        const val CLIENT_UI_THEME_CLASS = "hivens.ui.theme.BrandColorsKt"
+        /** A class of client-ui in `hivens.ui.customization`, a package nx-ui shares. */
+        const val CLIENT_UI_SHARED_PACKAGE_CLASS = "hivens.ui.customization.CustomizationManager"
     }
 }

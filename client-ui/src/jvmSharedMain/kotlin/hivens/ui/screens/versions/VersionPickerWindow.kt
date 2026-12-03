@@ -53,10 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import hivens.core.update.VersionChannel
-import hivens.ui.components.ChannelChip
+import hivens.pack.ui.kit.ChannelChip
 import hivens.ui.nx.ReleaseNotes
-import hivens.ui.components.channelColor
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.channelColor
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -78,7 +78,7 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
 import hivens.ui.theme.OnFill
 import hivens.ui.theme.Status
-import hivens.ui.theme.decorativeColor
+import hivens.pack.ui.kit.decorativeColor
 
 /**
  * One version as the picker draws it, mapped by whichever host opened it: the

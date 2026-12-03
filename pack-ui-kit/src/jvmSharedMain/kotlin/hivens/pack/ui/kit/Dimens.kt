@@ -1,4 +1,4 @@
-package hivens.ui.theme
+package hivens.pack.ui.kit
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp

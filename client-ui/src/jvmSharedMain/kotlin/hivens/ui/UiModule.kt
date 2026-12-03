@@ -92,14 +92,14 @@ import hivens.ui.notifications.drivers.PackUpdateDriver
 import hivens.ui.packs.ClientPacksHost
 import hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import hivens.ui.platform.SystemActions
-import hivens.ui.render.openInBrowser
+import hivens.pack.ui.kit.openInBrowser
 import hivens.ui.screens.PackScreens
 import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.settings.LegacySettingsThroughService
 import hivens.ui.settings.SettingsDomainFiles
 import hivens.ui.theme.Backdrop
 import hivens.ui.utils.ConsoleSettingsStore
-import hivens.ui.utils.PickedCopies
+import hivens.pack.ui.kit.PickedCopies
 import hivens.ui.utils.PreferenceWriter
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.Sources

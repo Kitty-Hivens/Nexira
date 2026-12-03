@@ -19,14 +19,12 @@ import hivens.launcher.instance.InstanceContentUpdater
 import hivens.launcher.instance.InstanceSizeService
 import hivens.launcher.instance.PackInstanceService
 import hivens.launcher.launch.LauncherController
-import hivens.launcher.launch.RunningPackSource
 import hivens.launcher.modrinth.ModrinthClient
 import hivens.launcher.platform.PlatformPaths
 import hivens.launcher.runtime.RuntimeProvisioner
 import hivens.launcher.sources.PackArtResolver
 import hivens.launcher.sources.SourceWorks
 import hivens.ui.activity.SelectionRegistry
-import hivens.ui.notifications.IndicationCenter
 import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.widgets.Sources
 import hivens.widget.api.rememberScopedSource
@@ -66,9 +64,7 @@ internal class PackScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val installs: PackInstallService by lazy { get<PackInstallService>() }
     val creator: LocalPackCreator by lazy { get<LocalPackCreator>() }
     val provisioner: RuntimeProvisioner by lazy { get<RuntimeProvisioner>() }
-    val running: RunningPackSource by lazy { get<RunningPackSource>() }
     val art: PackArtResolver by lazy { get<PackArtResolver>() }
-    val indications: IndicationCenter by lazy { get<IndicationCenter>() }
     val selections: SelectionRegistry by lazy { get<SelectionRegistry>() }
 }
 

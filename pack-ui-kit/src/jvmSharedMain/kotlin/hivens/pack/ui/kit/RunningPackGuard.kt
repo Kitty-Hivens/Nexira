@@ -1,6 +1,5 @@
-package hivens.ui.components
+package hivens.pack.ui.kit
 
-import hivens.ui.screens.packScreens
 import hivens.ui.nx.DestructiveConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 
 /**
  * Guards the operations that rewrite an installed pack -- update, version switch,
@@ -25,8 +24,8 @@ import hivens.ui.i18n.nexiraStrings
  * Warning there would be noise, and noise is how a warning stops being read.
  */
 @Composable
-internal fun rememberRunningPackGuard(packId: String): RunningPackGuard {
-    val running = packScreens().running
+fun rememberRunningPackGuard(packId: String): RunningPackGuard {
+    val running = packKit().running
     val runningId by running.runningPackInstanceId.collectAsState()
     val guard = remember(packId) { RunningPackGuard() }
     guard.isRunning = runningId == packId
@@ -38,7 +37,7 @@ internal fun rememberRunningPackGuard(packId: String): RunningPackGuard {
  * runs it straight away or parks it behind the warning. Render [Dialog] somewhere
  * in the same composable.
  */
-internal class RunningPackGuard {
+class RunningPackGuard internal constructor() {
     internal var isRunning: Boolean = false
     private var pending by mutableStateOf<(() -> Unit)?>(null)
 
@@ -50,7 +49,7 @@ internal class RunningPackGuard {
     @Composable
     fun Dialog() {
         val action = pending ?: return
-        val s = nexiraStrings()
+        val s = strings(PackUiKitModule.ID)
         DestructiveConfirmDialog(
             title = s.text("packBusyRunningTitle"),
             body = s.text("packBusyRunningBody"),

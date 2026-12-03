@@ -1,12 +1,14 @@
 package hivens.ui.feature.catalogue.project
 
+import hivens.pack.ui.kit.loaderLabel
+import hivens.pack.ui.kit.rememberLinkFollower
 import hivens.ui.nx.NxDivider
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import hivens.ui.i18n.nexiraStrings
 import hivens.ui.press.clickable
-import hivens.ui.theme.decorativeColor
+import hivens.pack.ui.kit.decorativeColor
 import hivens.ui.nx.InitialsAvatar
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -48,7 +50,7 @@ import hivens.catalogue.api.gameVersionChips
 import hivens.core.update.VersionChannel
 import hivens.ui.components.LoaderGlyph
 import hivens.ui.nx.ReleaseNotes
-import hivens.ui.components.formatBuildTimestamp
+import hivens.pack.ui.kit.formatBuildTimestamp
 import hivens.ui.components.hasLoaderGlyph
 import hivens.ui.components.relativeAge
 import hivens.ui.icons.NxIcon
@@ -64,7 +66,7 @@ import hivens.ui.feature.catalogue.browse.ProjectTag
 import hivens.ui.feature.catalogue.browse.tagSearch
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource

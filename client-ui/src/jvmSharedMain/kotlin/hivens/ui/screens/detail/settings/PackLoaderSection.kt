@@ -21,8 +21,8 @@ import hivens.ui.nx.NxSettingBlock
 import hivens.ui.nx.NxSettingGroup
 import hivens.ui.nx.NxSettingRow
 import hivens.ui.puppet.PuppetClick
-import hivens.ui.screens.library.LoaderPicker
-import hivens.ui.screens.library.loaderNeedsVersion
+import hivens.pack.ui.kit.LoaderPicker
+import hivens.pack.ui.kit.loaderNeedsVersion
 import hivens.ui.theme.NxInk
 
 /**

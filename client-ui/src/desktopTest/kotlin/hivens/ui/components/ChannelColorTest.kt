@@ -1,5 +1,6 @@
 package hivens.ui.components
 
+import hivens.pack.ui.kit.channelColor
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.graphics.Color

@@ -34,14 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hivens.core.launch.LaunchControlMode
-import hivens.ui.components.LaunchControl
+import hivens.pack.ui.kit.LaunchControl
 import hivens.ui.widgets.sample.LaunchTile
 import hivens.ui.effects.pixelArtBackground
 import hivens.ui.icons.IconKey
 import hivens.ui.icons.NxIcon
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
-import hivens.ui.theme.decorativePair
+import hivens.pack.ui.kit.decorativePair
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
 import java.nio.file.Path

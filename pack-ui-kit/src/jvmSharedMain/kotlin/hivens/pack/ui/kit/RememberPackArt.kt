@@ -1,6 +1,5 @@
-package hivens.ui.screens.library
+package hivens.pack.ui.kit
 
-import hivens.ui.screens.packScreens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,7 +25,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun rememberPackArt(instance: PackInstance): PackArt {
-    val resolver = packScreens().art
+    val resolver = packKit().art
     // Seeded with what is already known, so a pack the resolver has answered once
     // paints its cover on the first frame. It used to start from the instance's own
     // (usually absent) urls and reach the cache only after a dispatcher hop, so
@@ -60,7 +59,7 @@ fun rememberPackArt(instance: PackInstance): PackArt {
  */
 @Composable
 fun rememberPackArt(pack: PackView): PackArt {
-    val packs = packScreens().repo
+    val packs = packKit().repo
     val library by packs.observe().collectAsState()
     val record = remember(pack.id, library) { library.firstOrNull { it.id == pack.id } }
         ?: return PackArt(pack.iconUrl, pack.bannerUrl)

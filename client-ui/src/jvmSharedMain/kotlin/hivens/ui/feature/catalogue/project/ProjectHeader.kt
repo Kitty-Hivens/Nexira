@@ -33,7 +33,7 @@ import hivens.ui.icons.IconKey
 import hivens.ui.icons.Symbol
 import hivens.ui.theme.NxColor
 import hivens.ui.theme.NxInk
-import hivens.ui.theme.decorativeColor
+import hivens.pack.ui.kit.decorativeColor
 import hivens.ui.theme.familyForText
 
 /**

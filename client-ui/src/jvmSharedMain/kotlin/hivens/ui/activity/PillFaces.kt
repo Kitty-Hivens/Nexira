@@ -24,7 +24,7 @@ import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.LocalPlane
 import hivens.ui.theme.NxColor
-import hivens.ui.theme.decorativeColor
+import hivens.pack.ui.kit.decorativeColor
 import hivens.ui.theme.NxInk
 
 /**

@@ -19,11 +19,11 @@ import hivens.launcher.instance.InstanceBusyException
 import hivens.launcher.instance.PackInstanceService
 import hivens.launcher.sources.PackRepairer
 import hivens.ui.i18n.nexiraStrings
-import hivens.ui.utils.humanSize
+import hivens.pack.ui.kit.humanSize
 import hivens.ui.nx.DestructiveConfirmDialog
-import hivens.ui.components.rememberPackDeleteBlock
-import hivens.ui.components.label
-import hivens.ui.components.rememberRunningPackGuard
+import hivens.pack.ui.kit.rememberPackDeleteBlock
+import hivens.pack.ui.kit.label
+import hivens.pack.ui.kit.rememberRunningPackGuard
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxSettingGroup

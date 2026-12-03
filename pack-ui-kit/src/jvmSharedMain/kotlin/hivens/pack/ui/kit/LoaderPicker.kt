@@ -1,6 +1,5 @@
-package hivens.ui.screens.library
+package hivens.pack.ui.kit
 
-import hivens.ui.screens.packScreens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import hivens.launcher.runtime.loader.LoaderVersionOption
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxChoiceChip
 import hivens.ui.nx.NxChoiceItem
 import hivens.ui.nx.NxChoiceMenu
@@ -27,7 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The loaders a local pack can be made with, as label and registry id. Null is vanilla. */
-internal val LOADER_CHOICES: List<Pair<String, String?>> = listOf(
+val LOADER_CHOICES: List<Pair<String, String?>> = listOf(
     "Vanilla" to null, "Fabric" to "fabric", "Legacy Fabric" to "legacy-fabric", "Forge" to "forge", "NeoForge" to "neoforge",
     "Quilt" to "quilt", "LiteLoader" to "liteloader",
     "Cleanroom" to "cleanroom", "lwjgl3ify" to "lwjgl3ify",
@@ -37,7 +36,7 @@ internal val LOADER_CHOICES: List<Pair<String, String?>> = listOf(
  * Loaders whose builds have no index to resolve a latest from, so a version has to
  * be named.
  */
-internal fun loaderNeedsVersion(loaderId: String?): Boolean = loaderId in LOADERS_WITHOUT_LATEST
+fun loaderNeedsVersion(loaderId: String?): Boolean = loaderId in LOADERS_WITHOUT_LATEST
 
 private val LOADERS_WITHOUT_LATEST = setOf("cleanroom", "lwjgl3ify")
 
@@ -56,7 +55,7 @@ private val LOADERS_WITHOUT_LATEST = setOf("cleanroom", "lwjgl3ify")
  * [label] draws the caption over the version field in the caller's own voice.
  */
 @Composable
-internal fun LoaderPicker(
+fun LoaderPicker(
     mcVersion: String,
     mcKnown: Boolean,
     loaderId: String?,
@@ -66,8 +65,8 @@ internal fun LoaderPicker(
     puppetKey: String,
     label: @Composable (String) -> Unit,
 ) {
-    val s = nexiraStrings()
-    val provisioner = packScreens().provisioner
+    val s = strings(PackUiKitModule.ID)
+    val provisioner = packKit().provisioner
 
     var loaderVersions by remember { mutableStateOf<List<LoaderVersionOption>>(emptyList()) }
     var menuOpen by remember { mutableStateOf(false) }

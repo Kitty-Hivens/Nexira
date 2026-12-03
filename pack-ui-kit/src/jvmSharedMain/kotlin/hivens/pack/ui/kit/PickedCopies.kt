@@ -1,4 +1,4 @@
-package hivens.ui.utils
+package hivens.pack.ui.kit
 
 import hivens.core.io.deleteTree
 import hivens.widget.api.PickedFile
@@ -28,7 +28,7 @@ private val log = LoggerFactory.getLogger("PickedCopies")
  * which is every file a phone's document provider gives, is copied into [dir]: each pick into a folder of its own and
  * each file there under the name the person's file has, so a mod jar keeps its name and an import its extension.
  */
-internal class PickedCopies private constructor(
+class PickedCopies private constructor(
     val dir: Path,
     /** How old a pick's folder is when it counts as left behind by a use that never finished, or null where none is. */
     private val abandonedAfter: Duration?,
@@ -108,7 +108,7 @@ internal class PickedCopies private constructor(
  * What [PickedCopies.onDisk] gives back: a path for each file it could read, and the folder its copies are in, null
  * where every file had a path of its own.
  */
-internal class FilesOnDisk(val paths: List<Path>, internal val folder: Path?) {
+class FilesOnDisk internal constructor(val paths: List<Path>, internal val folder: Path?) {
     /** Deletes the copies, the person's own files left where they are. Runs to the end in a cancelled caller too. */
     suspend fun discard() {
         val folder = folder ?: return
