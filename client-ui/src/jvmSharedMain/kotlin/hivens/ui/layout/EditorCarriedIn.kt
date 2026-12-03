@@ -11,8 +11,11 @@ import hivens.console.api.ConsoleApi
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.about.page.api.AboutPageApi
+import hivens.background.page.api.BackgroundPageApi
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
+import hivens.widget.model.SlotId
+import hivens.widget.model.flatMapWidgets
 import hivens.widget.model.WidgetKind
 import hivens.widget.model.widgets
 import kotlinx.serialization.Serializable
@@ -58,7 +61,28 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "backgrounds" to BackgroundsModule.ID,
     "village" to VillageModule.ID,
     "about-page" to AboutPageApi.ID,
+    "background-page" to BackgroundPageApi.ID,
 )
+
+/**
+ * Puts what the screen effects let a person adjust into the appearance page of the person's own document once, as the
+ * standard document has it. The page drew those rows itself before it was a module of its own, and since then they are
+ * a widget of the host's in the slot the page leaves for them, which a document saved before holds nothing in. Done and
+ * recorded the way [carryEditorIn] is.
+ */
+internal fun carryEffectsIn(document: InterfaceDocument, steps: Path) =
+    takeStep(document, steps, EFFECTS_STEP) { withEffects(it, document.standard) }
+
+/** [document] with every appearance page that has nothing in its effects slot holding what [standard] holds there. */
+internal fun withEffects(document: Document, standard: Document): Document {
+    val held = standard.compositions.values.flatMap { it.widgets().toList() }.firstOrNull { it.kind == BACKGROUND_SCREEN }?.children?.get(EFFECTS_SLOT)
+        ?: return document
+    return document.compositions.keys.fold(document) { changed, name ->
+        changed.flatMapWidgets(name) { widget ->
+            listOf(if (widget.kind == BACKGROUND_SCREEN && EFFECTS_SLOT !in widget.children) widget.copy(children = widget.children + (EFFECTS_SLOT to held)) else widget)
+        }
+    }
+}
 
 /** Changes the person's own document by [change] once, recorded in [steps] as [name]. */
 private fun takeStep(document: InterfaceDocument, steps: Path, name: String, change: (Document) -> Document) {
@@ -110,6 +134,9 @@ private data class Steps(val done: Set<String> = emptySet()) {
 }
 
 private const val EDITOR_STEP = "editor"
+private const val EFFECTS_STEP = "background-effects"
+private val BACKGROUND_SCREEN = WidgetKind("screen.background")
+private val EFFECTS_SLOT = SlotId("effects")
 
 /** Where under the data directory the steps done to the person's document are recorded, beside the document. */
 internal const val INTERFACE_STEPS_FILE = "interface-steps.json"

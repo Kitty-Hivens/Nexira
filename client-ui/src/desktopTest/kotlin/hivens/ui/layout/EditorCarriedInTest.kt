@@ -9,6 +9,8 @@ import hivens.widget.model.Document
 import hivens.widget.model.DocumentCodec
 import hivens.widget.model.StandardDocument
 import hivens.widget.model.WidgetKind
+import hivens.widget.model.SlotId
+import hivens.widget.model.flatMapWidgets
 import hivens.widget.model.widgets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -104,5 +106,23 @@ class EditorCarriedInTest {
         val store = store(standard.copy(modules = standard.modules - pages.toSet()))
         carryModulesIn(store, dir.resolve(INTERFACE_STEPS_FILE))
         assertTrue(store.document.value.modules.containsAll(pages))
+    }
+
+    @Test
+    fun `an own appearance page saved before its effects slot gets the standard one's once, and keeps it out after`() {
+        val screen = WidgetKind("screen.background")
+        val effects = SlotId("effects")
+        fun Document.page() = compositions.values.flatMap { it.widgets().toList() }.single { it.kind == screen }
+        val older = standard.compositions.keys.fold(standard) { doc, name ->
+            doc.flatMapWidgets(name) { w -> listOf(if (w.kind == screen) w.copy(children = w.children - effects) else w) }
+        }
+        val steps = dir.resolve(INTERFACE_STEPS_FILE)
+        val store = store(older)
+        carryEffectsIn(store, steps)
+        assertEquals(standard.page().children[effects], store.document.value.page().children[effects])
+
+        val _ = store.update { older }
+        carryEffectsIn(store, steps)
+        assertFalse(effects in store.document.value.page().children, "the person's own choice after the step is kept")
     }
 }

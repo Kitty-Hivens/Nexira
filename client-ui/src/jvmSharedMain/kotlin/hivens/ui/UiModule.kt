@@ -74,6 +74,7 @@ import hivens.ui.identity.SkinManager
 import hivens.ui.layout.DocumentStore
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
+import hivens.ui.layout.carryEffectsIn
 import hivens.ui.layout.carryModulesIn
 import hivens.ui.logic.TwoFactorMarks
 import hivens.ui.navigation.LauncherConfigs
@@ -232,6 +233,7 @@ fun Declarations.uiCore(
             // of its own names none, and gets it once.
             carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
             carryModulesIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
+            carryEffectsIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
         }
     }
     // The same document as the kernel says it, which the host offers the modules that arrange the interface.

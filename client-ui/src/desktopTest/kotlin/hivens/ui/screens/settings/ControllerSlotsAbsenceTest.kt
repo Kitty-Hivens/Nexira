@@ -34,7 +34,8 @@ import hivens.ui.containerOf
 import hivens.ui.onEventThread
 import hivens.ui.settle
 import hivens.ui.theme.NxThemed
-import hivens.ui.widgets.bgsettings.AppearanceThemeIsland
+import hivens.background.page.AppearanceThemeIsland
+import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.widget.api.CompositeWidgetRegistry
 import hivens.services.ContributedServices
 import hivens.services.HostApi
@@ -94,6 +95,8 @@ class ControllerSlotsAbsenceTest {
         listOf(
             ColourNxControls.widgets,
             MotionNxControls.widgets,
+            // The host's widget the appearance page's effects slot holds, which draws nothing where no module list answers.
+            GeneratedWidgetRegistry,
             object : WidgetRegistry {
                 override fun all(): Map<WidgetKind, WidgetDescriptor> = mapOf(Probe.kind to Probe)
                 override fun get(kind: WidgetKind): WidgetDescriptor? = Probe.takeIf { it.kind == kind }

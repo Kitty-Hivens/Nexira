@@ -1,7 +1,7 @@
 package hivens.ui.screens
 
 import hivens.about.page.api.AboutPage
-import hivens.background.page.api.BackgroundPageApi
+import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.browse.page.api.BrowsePageApi
 import hivens.catalogue.api.CatalogueApi
@@ -68,7 +68,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to ProfilePageApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
         SettingsPageApi.ID to SettingsPageApi.VERSION,
-        BackgroundPageApi.ID to BackgroundPageApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
         CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
@@ -90,7 +89,6 @@ object LauncherScreensModule : CompiledModule {
         ProfilePageApi.ID to packageOf(ProfilePageApi::class.java),
         WardrobePageApi.ID to packageOf(WardrobePageApi::class.java),
         SettingsPageApi.ID to packageOf(SettingsPageApi::class.java),
-        BackgroundPageApi.ID to packageOf(BackgroundPageApi::class.java),
         PackPageApi.ID to packageOf(PackPageApi::class.java),
         PackVersionsPageApi.ID to packageOf(PackVersionsPageApi::class.java),
         CataloguePackPageApi.ID to packageOf(CataloguePackPageApi::class.java),
@@ -104,7 +102,7 @@ object LauncherScreensModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
-    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen)
+    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen, BackgroundPage.Screen)
 
     override val contributions: List<ModuleContribution> =
         (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +

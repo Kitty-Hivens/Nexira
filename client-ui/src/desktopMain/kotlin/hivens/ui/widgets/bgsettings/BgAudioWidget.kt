@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.dp
+import hivens.background.page.rememberBgSettings
 import hivens.ui.background.BackgroundMediaKind
 import hivens.ui.background.backgroundMediaKind
 import hivens.ui.i18n.nexiraStrings

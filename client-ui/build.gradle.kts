@@ -189,6 +189,8 @@ kotlin {
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))
                 implementation(project(":background-page-api"))
+                // The appearance page, its islands and the wallpaper's controls, which answers its page API.
+                implementation(project(":background-page"))
                 implementation(project(":pack-page-api"))
                 implementation(project(":pack-versions-page-api"))
                 implementation(project(":catalogue-pack-page-api"))

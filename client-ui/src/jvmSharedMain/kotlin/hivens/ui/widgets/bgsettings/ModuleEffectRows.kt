@@ -1,5 +1,8 @@
 package hivens.ui.widgets.bgsettings
 
+import hivens.background.page.BgPicker
+import hivens.background.page.SectionTitle
+import hivens.widget.model.Widget
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +37,9 @@ import hivens.widget.api.valueOrNull
  * can be adjusted all come from the module, in the person's language where the module ships it,
  * and what is set is stored by the module system under the effect. Absent altogether while no
  * module carries an effect, since a row offering something nothing can answer is clutter.
+ *
+ * A widget of the host's, [ModuleEffectsWidget], since the module list it reads is the host's own, drawn in the slot
+ * the appearance page leaves for it.
  */
 @Composable
 internal fun ModuleEffectRows(modifier: Modifier = Modifier) {
@@ -120,3 +126,8 @@ private fun SettingRow(
         }
     }
 }
+
+/** The modules' screen effects, in the appearance page's slot for them. */
+@Widget(id = "bg.module.effects", displayName = "widget.bg.module.effects")
+@Composable
+fun ModuleEffectsWidget() = ModuleEffectRows()

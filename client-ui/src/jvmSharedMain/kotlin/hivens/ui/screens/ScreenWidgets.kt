@@ -5,8 +5,6 @@ import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
-import hivens.background.api.BackgroundKeys
-import hivens.background.api.BackgroundSettings
 import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
@@ -32,7 +30,6 @@ import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
-import hivens.ui.widgets.bgsettings.BgSettingsSurface
 import hivens.ui.widgets.profile.ProfileSurface
 import hivens.ui.widgets.wardrobe.WardrobeSurface
 import hivens.widget.api.rememberScopedAction
@@ -105,18 +102,6 @@ fun SettingsScreenWidget(instance: WidgetInstance) {
         onLanguageChanged        = { tag -> update?.invoke(SettingsChange { it.copy(language = tag) }) },
         onOpenBackgroundSettings = { show(Show(BackgroundPage.Screen)) },
         onOpenAbout              = { show(Show(AboutPage.Screen)) },
-    )
-}
-
-@Widget(id = "screen.background", enter = "none", removable = false, slots = ["controls", "theme", "theme.link", "motion"])
-@Composable
-fun BackgroundScreenWidget(instance: WidgetInstance) {
-    val update = rememberScopedCommand(BackgroundKeys.Update)
-    BgSettingsSurface(
-        instance          = instance,
-        currentSettings   = rememberScopedSource(BackgroundKeys.Settings).valueOrNull() ?: BackgroundSettings(),
-        onSettingsChanged = { change -> update?.invoke(change) },
-        onBack            = rememberBack(),
     )
 }
 
