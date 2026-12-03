@@ -1,5 +1,6 @@
-# The old launcher, frozen while the new app is written from nothing: these are the projects it may depend on,
-# and the list only shrinks. The root build fails on any dependency of :legacy-app not listed here.
+# The old launcher's dependencies. It is not frozen but slowed: it takes no new feature, and it still takes tech
+# debt, the window host and repairs to how it looks, behind the new app. So this list is what it may depend on
+# today, and a line is added deliberately, with the change that needs it. The root build fails on anything else.
 :about-page
 :about-page-api
 :accounts
