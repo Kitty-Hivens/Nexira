@@ -6,6 +6,7 @@ import hivens.auth.AccountStore
 import hivens.auth.AuthProvider
 import hivens.auth.AuthProviderRegistry
 import hivens.auth.OfflineAuthProvider
+import hivens.core.api.HttpClientProvider
 import hivens.core.api.SkinRepository
 import hivens.core.security.SslBypassStore
 import hivens.core.api.interfaces.IPackRepository
@@ -66,7 +67,7 @@ internal val HostApiVersions: Map<String, ApiVersion>
 /**
  * What of its own the host offers under each of its APIs ([HostApis]), to the modules that declare they depend on it:
  * the engine's services the modules build packs, installs and sources on, the sign-in machinery with the credentials
- * it keeps, what the launcher's own update needs of the host, the kernel's document with its widgets' state, which a module that arranges the interface reads and
+ * it keeps and the SmartyCraft channel its requests and the skins go over, what the launcher's own update needs of the host, the kernel's document with its widgets' state, which a module that arranges the interface reads and
  * changes, and the kernel's module list, which a module that lets the person manage the modules shows and switches.
  */
 internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
@@ -102,6 +103,9 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         AuthProvider::class,
         AuthProviderRegistry::class,
         SslBypassStore::class,
+        // The SmartyCraft channel, which follows the certificate the person let through, for what a module reads from
+        // the SmartyCraft site: the skins and the player pages.
+        HttpClientProvider::class,
         SkinRepository::class,
         AccountsHost::class,
         TwoFactorLaunchGate::class,
