@@ -83,6 +83,7 @@ import hivens.activity.api.ActivityApi
 import hivens.sessions.SessionsModule
 import hivens.catalogue.kit.CatalogueKitModule
 import hivens.browse.page.BrowsePageModule
+import hivens.catalogue.pack.page.CataloguePackPageModule
 
 /**
  * The modules compiled into this build. Carrying one is not using it: the host brings
@@ -101,7 +102,7 @@ val CompiledModules: List<CompiledModule> =
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
-        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule,
+        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )

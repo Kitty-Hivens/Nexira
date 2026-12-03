@@ -86,9 +86,6 @@ class WidgetRegistryConsistencyTest {
             "project.header",
             "project.tabs",
             "project.body",
-            "catalogue.pack.header",
-            "catalogue.pack.tabs",
-            "catalogue.pack.body",
         ) + SCREENS
         val actual = GeneratedWidgetRegistry.all().keys.map { it.value }.toSet()
         assertEquals(expected, actual, "registry drift -- expected exactly these widgets")

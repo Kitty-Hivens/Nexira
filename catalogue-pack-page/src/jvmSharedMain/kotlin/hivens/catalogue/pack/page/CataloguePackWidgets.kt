@@ -1,12 +1,8 @@
-package hivens.ui.feature.catalogue.browse
+package hivens.catalogue.pack.page
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import hivens.ui.feature.catalogue.browse.CataloguePackPageBody
-import hivens.ui.feature.catalogue.browse.CataloguePackPageHeader
-import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
-import hivens.ui.feature.catalogue.browse.CataloguePackPageTabs
 import hivens.widget.api.rememberScopedSource
 import hivens.widget.api.valueOrNull
 import hivens.widget.model.Widget

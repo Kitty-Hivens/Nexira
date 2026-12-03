@@ -14,7 +14,8 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
 import hivens.projectbuild.page.api.ProjectBuildPage
-import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
+import hivens.catalogue.pack.page.CataloguePackDetailScreen
+import hivens.catalogue.pack.page.CataloguePackPageHost
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.feature.catalogue.project.ModVersionScreen
 import hivens.pack.page.PackDetailScreen
@@ -115,7 +116,18 @@ fun CataloguePackScreenWidget(instance: WidgetInstance) {
         packId      = pack.packId,
         onBack      = rememberBack(),
         onInstalled = { show(PackPage.show(it)) },
+        host        = rememberCataloguePackPageHost(),
     )
+}
+
+/** The window's video player, as a catalogue pack's page plays a video in it. */
+@Composable
+private fun rememberCataloguePackPageHost(): CataloguePackPageHost = remember {
+    object : CataloguePackPageHost {
+        @Composable
+        override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) =
+            WindowFullscreenVideo(url, posterUrl = posterUrl, onDismiss = onDismiss)
+    }
 }
 
 @Widget(id = "screen.project", enter = "none", removable = false, slots = ["header", "body"], hands = ["project.page"])

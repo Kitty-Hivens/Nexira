@@ -5,8 +5,6 @@ import hivens.ui.testGraph
 import hivens.launcher.di.LauncherGraph
 import hivens.ui.host.HostGraph
 import hivens.ui.feature.catalogue.project.ProjectPageSource
-import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
-import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
 import hivens.ui.feature.catalogue.project.sampleProjectPage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +19,9 @@ import hivens.themes.Themes
 import hivens.themes.api.ThemesKeys
 import hivens.ui.Standing
 import hivens.background.api.BackgroundSettings
-import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
+import hivens.catalogue.pack.page.CataloguePackDetailScreen
+import hivens.catalogue.pack.page.CataloguePackPageHost
+import hivens.catalogue.pack.page.CataloguePackPageModule
 import hivens.ui.feature.catalogue.project.ModDetailScreen
 import hivens.ui.i18n.ShippedLanguageProvider
 import hivens.ui.onEventThread
@@ -52,6 +52,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import hivens.widget.api.CompiledModule
+import hivens.widget.api.KeyContribution
+import hivens.widget.api.ModuleKeys
+import hivens.widget.api.SourceFactory
+import hivens.widget.api.CommandFactory
+import hivens.widget.model.SourceKey
+import hivens.widget.model.CommandKey
+import hivens.services.SettingsDomain
+import hivens.services.SettingsChange
+import hivens.services.ServiceContext
+import kotlin.reflect.KClass
 
 /**
  * What a screen declares it hands the widgets in its slots (@Widget(hands = ...)) is what
@@ -77,10 +88,23 @@ class ScreenProvidesTest {
     private val commands = uiCommandRegistry({}, {}, {})
 
     init {
-        // The launcher's screens module declares what its pages hand their widgets. This probe draws the screens
-        // without bringing it in, so it declares the same here.
+        // The launcher's screens module declares what its pages hand their widgets, and a page that is a module of its
+        // own declares its own. This probe draws the screens without bringing either in, so it declares the same here.
         data.declare(ProjectPageSource, ::sampleProjectPage)
-        data.declare(CataloguePackPageSource, ::sampleCataloguePackPage)
+        declareOwned(CataloguePackPageModule)
+    }
+
+    /** Declares into [data] what [module] says its pages hand their own widgets, each with its sample. */
+    private fun declareOwned(module: CompiledModule) {
+        val keys = object : ModuleKeys {
+            override fun <T> source(key: SourceKey<T>, sample: (() -> T)?, factory: SourceFactory<T>) = Unit
+            override fun <P> command(key: CommandKey<P>, factory: CommandFactory<P>) = Unit
+            override fun <T> owned(key: SourceKey<T>, sample: (() -> T)?) = data.declare(key, checkNotNull(sample) { "${key.id} has no sample" })
+            override fun owned(key: CommandKey<*>) = Unit
+            override fun <T : Any> settings(domain: SettingsDomain<T>, source: SourceKey<T>, update: CommandKey<SettingsChange<T>>) = Unit
+            override fun <T : Any> service(level: ScopeLevel, type: KClass<T>, make: (ServiceContext) -> T) = Unit
+        }
+        module.contributions.filterIsInstance<KeyContribution>().forEach { it.declare(keys) }
     }
 
     /** The services of an app level that also holds [services], which is where a screen drawn below it reads from. */
@@ -185,7 +209,7 @@ class ScreenProvidesTest {
     @Test
     fun `a catalogue pack's page hands its widgets what it declares`() {
         val (drew, missed) = probe("catalogue.pack", "screen.catalogue.pack") {
-            CataloguePackDetailScreen(it, origin = "Mirror", packId = "probe", onBack = {}, onInstalled = {})
+            CataloguePackDetailScreen(it, origin = "Mirror", packId = "probe", onBack = {}, onInstalled = {}, host = NoPlayer)
         }
         assertEquals(emptySet(), missed)
         assertTrue(drew.isNotEmpty())
@@ -204,8 +228,14 @@ class ScreenProvidesTest {
     fun `each screen declares the keys it hands, under the ids its keys have`() {
         fun hands(kind: String) = screenOf(kind)?.hands.orEmpty()
         assertEquals(emptyList(), hands("screen.about"), "the update panel reads the update module's keys, the page hands none")
-        assertEquals(listOf(CataloguePackPageSource.id), hands("screen.catalogue.pack"))
+        assertEquals(listOf("catalogue.pack.page"), hands("screen.catalogue.pack"))
         assertEquals(listOf(ProjectPageSource.id), hands("screen.project"))
         assertEquals(emptyList(), hands("screen.theme.picker"))
+    }
+
+    /** A window that plays no video, which a probe of what a page hands its widgets never asks for. */
+    private object NoPlayer : CataloguePackPageHost {
+        @Composable
+        override fun FullscreenVideo(url: String, posterUrl: String?, onDismiss: () -> Unit) = Unit
     }
 }

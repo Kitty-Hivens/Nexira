@@ -1,4 +1,4 @@
-package hivens.ui.feature.catalogue.browse
+package hivens.catalogue.pack.page
 
 import hivens.widget.api.SystemKeys
 import hivens.ui.nx.NxText
@@ -37,12 +37,11 @@ import hivens.i18n.api.Strings
 import hivens.packs.api.InstallRequest
 import hivens.packs.api.InstallStatus
 import hivens.packs.api.PackKeys
-import hivens.ui.components.FullscreenVideo
 import hivens.content.kit.ImageGallery
 import hivens.content.kit.galleryMedia
 import hivens.pack.ui.kit.isPlayableVideoUrl
 import hivens.pack.ui.kit.rememberLinkFollower
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.CenteredProgress
 import hivens.ui.nx.NxButton
@@ -98,6 +97,8 @@ import hivens.catalogue.kit.kitWords
  * install is the packs module's command, and its progress is read back from the
  * packs module's installs, so leaving this screen does not cancel the download and
  * coming back finds it again.
+ *
+ * A video the page opens plays in the window's own player, which [host] is.
  */
 @Composable
 fun CataloguePackDetailScreen(
@@ -106,6 +107,7 @@ fun CataloguePackDetailScreen(
     packId: String,
     onBack: () -> Unit,
     onInstalled: (instanceId: String) -> Unit,
+    host: CataloguePackPageHost,
 ) {
     val show = rememberScopedCommand(CatalogueKeys.ShowPack)
     val hide = rememberScopedCommand(CatalogueKeys.HidePack)
@@ -167,6 +169,7 @@ fun CataloguePackDetailScreen(
         installError = installError,
         onInstall = install,
         onRetry = { retry?.invoke() },
+        host = host,
     )
 
     // A container, the way the project page is: the header and the tabs in
@@ -205,8 +208,8 @@ fun CataloguePackDetailScreen(
 
 /**
  * What the catalogue pack page's widgets share: the page as read, the tab it
- * shows, and the install it offers. Per visit, for the reason the project page's
- * [hivens.ui.feature.catalogue.project.ProjectPage] is.
+ * shows, the install it offers, and the window's player its videos play in. Per
+ * visit, for the reason the project page's is.
  */
 internal class CataloguePackPage(
     val packId: String,
@@ -221,6 +224,8 @@ internal class CataloguePackPage(
     val onInstall: (PackDetails, ProjectBuild) -> Unit,
     /** Reads the pack again after a read that failed. */
     val onRetry: () -> Unit,
+    /** The window's own player, null where the page is drawn with no window around it. */
+    val host: CataloguePackPageHost?,
 ) {
     var tab: PackTab by tab
 
@@ -262,6 +267,7 @@ internal fun sampleCataloguePackPage(): CataloguePackPage {
         installError = null,
         onInstall = { _, _ -> },
         onRetry = {},
+        host = null,
     )
 }
 
@@ -279,7 +285,7 @@ internal fun CataloguePackPageHeader(page: CataloguePackPage) {
 
 @Composable
 internal fun CataloguePackPageTabs(page: CataloguePackPage) {
-    val s = nexiraStrings()
+    val s = strings(CataloguePackPageModule.ID)
     NxTabRow(
         tabs = page.tabs.map { it.label(s) },
         selected = page.tabs.indexOf(page.tab).coerceAtLeast(0),
@@ -291,7 +297,7 @@ internal fun CataloguePackPageTabs(page: CataloguePackPage) {
 /** The tab's pane, or the page's loading and failure where the pack is not read yet. */
 @Composable
 internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier = Modifier) {
-    val s = nexiraStrings()
+    val s = strings(CataloguePackPageModule.ID)
     Box(modifier) {
         when (val st = page.detail) {
             PackPageStatus.Loading -> CenteredProgress(Modifier.fillMaxSize())
@@ -308,6 +314,7 @@ internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier =
                 gameVersionTags = page.gameVersionTags,
                 installingVersion = page.installingVersion,
                 onInstall = { v -> page.onInstall(st.details, v) },
+                host = page.host,
             )
         }
     }
@@ -338,7 +345,7 @@ private fun PackHeader(
     installError: String?,
     onInstall: (PackDetails, ProjectBuild) -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CataloguePackPageModule.ID)
     val scope = rememberCoroutineScope()
     val browse = rememberBrowserOpener()
     val copyText = rememberScopedCommand(SystemKeys.CopyText)
@@ -420,8 +427,9 @@ private fun PackBody(
     gameVersionTags: List<GameVersionTag>,
     installingVersion: String?,
     onInstall: (ProjectBuild) -> Unit,
+    host: CataloguePackPageHost?,
 ) {
-    val s = nexiraStrings()
+    val s = strings(CataloguePackPageModule.ID)
     // A body link to a video (direct file or a service page) opens in-app; a link
     // to a project opens its page here, and the rest go where links go.
     val follow = rememberLinkFollower()
@@ -467,9 +475,9 @@ private fun PackBody(
             ImageGallery(
                 media = remember(details) { galleryMedia(details.gallery) },
                 modifier = Modifier.fillMaxWidth(),
-                fullscreenVideo = { url, poster, dismiss -> FullscreenVideo(url = url, posterUrl = poster, onDismiss = dismiss) },
+                fullscreenVideo = if (host == null) null else { url, poster, dismiss -> host.FullscreenVideo(url, poster, dismiss) },
             )
         }
     }
-    videoLink?.let { url -> FullscreenVideo(url = url, onDismiss = { videoLink = null }) }
+    videoLink?.let { url -> host?.FullscreenVideo(url, posterUrl = null) { videoLink = null } }
 }

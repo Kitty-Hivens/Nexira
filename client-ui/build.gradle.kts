@@ -213,6 +213,8 @@ kotlin {
                 implementation(project(":catalogue-kit"))
                 // The catalogue's browse, which answers its page API.
                 implementation(project(":browse-page"))
+                // A catalogue pack's page, which answers its page API. The launcher draws it in its screen, with the window's video.
+                implementation(project(":catalogue-pack-page"))
                 implementation(project(":about-page-api"))
                 // The page about the launcher, its frame and the cards that read only public keys, which answers its page API.
                 implementation(project(":about-page"))

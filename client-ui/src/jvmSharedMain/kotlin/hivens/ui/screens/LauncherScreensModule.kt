@@ -5,8 +5,6 @@ import hivens.about.page.api.AboutPage
 import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueApi
-import hivens.catalogue.pack.page.api.CataloguePackPage
-import hivens.catalogue.pack.page.api.CataloguePackPageApi
 import hivens.home.page.api.HomePage
 import hivens.library.page.api.LibraryPage
 import hivens.pack.ui.kit.PackUiKitModule
@@ -25,8 +23,6 @@ import hivens.settings.page.api.SettingsPage
 import hivens.ui.navigation.LauncherScreens
 import hivens.ui.feature.catalogue.project.sampleProjectPage
 import hivens.ui.feature.catalogue.project.ProjectPageSource
-import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
-import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
 import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
@@ -45,9 +41,9 @@ import hivens.catalogue.kit.CatalogueKitModule
  *
  * Until each page is a module of its own, this is the module that brings them, so it answers the API of each page that
  * is not one yet: it declares the values the pages are opened with. The pages that are modules of their own and
- * contribute their screens themselves are [ownPages]. A pack's page is a module of its own that answers its API, and
- * this module contributes its screen and draws it with the page the module brings, handing it the window's video
- * player and selection.
+ * contribute their screens themselves are [ownPages]. A pack's page and a catalogue pack's page are modules of their own
+ * that answer their APIs, and this module contributes their screens and draws each with the page its module brings,
+ * handing it the window's video player, and a pack's page the window's selection too.
  */
 object LauncherScreensModule : CompiledModule {
     /** What a document or a module names it by. */
@@ -55,7 +51,6 @@ object LauncherScreensModule : CompiledModule {
 
     /** The page APIs this module answers while the pages live here, by id. */
     private val pageApis: Map<String, ApiVersion> = mapOf(
-        CataloguePackPageApi.ID to CataloguePackPageApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
         ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
     )
@@ -68,7 +63,6 @@ object LauncherScreensModule : CompiledModule {
 
     // Each API object lives in its artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(
-        CataloguePackPageApi.ID to packageOf(CataloguePackPageApi::class.java),
         ProjectPageApi.ID to packageOf(ProjectPageApi::class.java),
         ProjectBuildPageApi.ID to packageOf(ProjectBuildPageApi::class.java),
     )
@@ -107,9 +101,7 @@ private object PageKeysContribution : KeyContribution {
 
     override fun declare(keys: ModuleKeys) {
         keys.owned(ProjectPageSource, ::sampleProjectPage)
-        keys.owned(CataloguePackPageSource, ::sampleCataloguePackPage)
 
-        keys.pageValue(CataloguePackPage.Pack)
         keys.pageValue(ProjectPage.Project)
         keys.pageValue(ProjectBuildPage.Build)
     }
