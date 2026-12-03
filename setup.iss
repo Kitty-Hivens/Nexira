@@ -121,7 +121,7 @@ Name: "desktopicon"; \
 ; Inno's perspective: Nexira\ subdir with bin\Nexira.exe,
 ; lib\runtime\, lib\app\, so the trailing Nexira\* glob and the
 ; {app}\{#MyAppExeName} references below stay correct.
-Source: "app\build\customJpackageImage\Nexira\*"; \
+Source: "legacy-app\build\customJpackageImage\Nexira\*"; \
   DestDir: "{app}"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
 

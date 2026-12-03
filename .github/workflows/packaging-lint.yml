@@ -1,0 +1,50 @@
+name: packaging-lint
+
+# The installer script and the release workflow name a project's build directory as
+# text, and only one OS job of the release ever reads them. So a renamed project
+# leaves them pointing at nothing while every test and every pull request stays
+# green, and the tag is what finds out: the 2.4.8 cut built every artifact, failed
+# Inno Setup on a directory that no longer existed, and published nothing.
+#
+# Same shape as the other scanners, pointed at the packaging files rather than at
+# the source.
+
+on:
+  pull_request:
+    branches: [stable, dev]
+    paths:
+      - "setup.iss"
+      - "scripts/build-appimage.sh"
+      - "scripts/check-packaging-paths.py"
+      - "**/build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/build_release.yml"
+      - ".github/workflows/packaging-lint.yml"
+  push:
+    branches: [dev, stable]
+    paths:
+      - "setup.iss"
+      - "scripts/build-appimage.sh"
+      - "scripts/check-packaging-paths.py"
+      - "**/build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/build_release.yml"
+      - ".github/workflows/packaging-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Packaging paths point at projects
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check every packaging path belongs to a project
+        run: python3 scripts/check-packaging-paths.py --strict

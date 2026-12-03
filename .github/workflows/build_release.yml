@@ -411,7 +411,7 @@ jobs:
           # what the user sees inside the zip is unchanged: Nexira.exe
           # beside its app\ and runtime\ folders, which is the layout
           # portable-readme.txt describes.
-          $src = "app\build\customJpackageImage"
+          $src = "legacy-app\build\customJpackageImage"
           # Drop the bilingual README inside Nexira\ before zipping so
           # users see it immediately on extraction. Without it, the
           # natural-but-wrong "copy just Nexira.exe to Desktop" move

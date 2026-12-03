@@ -267,9 +267,12 @@ subprojects {
 }
 
 // The app loads the modules and the documents and does nothing else, so it compiles against the kernel and the window
-// backend alone: never against a module, a module's API, a kit, or a library a module owns. The old launcher, :legacy-app,
-// is frozen while the app is written from nothing: it may keep the dependencies its list names and gain none. Nothing
-// depends on either but the assembly of a distribution, which puts the modules beside it. Checked as the build is
+// backend alone: never against a module, a module's API, a kit, or a library a module owns. The old launcher,
+// :legacy-app, is not frozen but slowed: it takes no new feature, and it still takes tech debt, the window host and
+// repairs to how it looks, at a lower priority than the new app. So its list is what it may depend on today, and a
+// dependency is added to it deliberately, with the change that needs it, rather than by whatever a build happens to
+// pull in. Nothing depends on either host but the assembly of a distribution, which puts the modules beside it.
+// Checked as the build is
 // configured, in every configuration, tests included, so no build runs while any of this does not hold.
 val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
 val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()

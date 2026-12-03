@@ -94,7 +94,9 @@ class SignInsTest {
         accounts.password("Steve", "secret")
         await(accounts.session.state, "the sign-in") { it.name() == "Steve" }
         assertEquals(steve, accounts.store.accountFor("smartycraft"), "kept")
-        assertTrue(accounts.signIns.flows.value.isEmpty())
+        // Waited for, not read: the sign-in signs the launcher in first and clears the form after, so a reader that
+        // woke on the session alone can be standing in the gap between the two.
+        await(accounts.signIns.flows, "the form to clear") { it.isEmpty() }
         assertEquals(listOf("login Steve@Industrial"), accounts.provider.asked.toList(), "for the provider's own server")
         await(accounts.directory.list, "the list read again") { it?.map { a -> a.name } == listOf("Steve") }
     }
@@ -162,7 +164,7 @@ class SignInsTest {
         accounts.signIns.code(SignInCode("smartycraft", "123456"))
         await(accounts.session.state, "the sign-in") { it.name() == "Steve" }
         assertEquals(listOf("login Steve@Industrial", "code 000000 for uid-1", "code 123456 for uid-1"), accounts.provider.asked.toList())
-        assertTrue(accounts.signIns.flows.value.isEmpty())
+        await(accounts.signIns.flows, "the form to clear") { it.isEmpty() }
         accounts.signIns.code(SignInCode("smartycraft", "123456"))
         assertEquals(3, accounts.provider.asked.size, "a sign-in that ended holds nothing a code could finish")
     }
