@@ -7,6 +7,7 @@ import hivens.look.icon.api.IconApi
 import hivens.look.manager.api.LookApi
 import hivens.look.motion.api.MotionApi
 import hivens.look.surface.api.SurfaceApi
+import hivens.themes.api.ThemesApi
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.ModuleContribution
 import hivens.widget.api.ModuleStrings
@@ -29,8 +30,10 @@ object PlayersModule : CompiledModule {
     // The host offers where the launcher keeps its files, which the picked tracks are copied under, with the engine.
     override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
-    // The words by the language module and the look the kit reads, each read where it is brought in.
+    // The words by the language module, the look the kit reads and the colour a cover seeds a card with, each read where
+    // it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(
+        ThemesApi.ID to ThemesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
