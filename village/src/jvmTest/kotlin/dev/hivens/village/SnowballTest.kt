@@ -123,7 +123,8 @@ class SnowballTest {
                     if (keep) image.encodeToData(EncodedImageFormat.PNG)?.bytes?.let(frames::add)
                     image.close()
                 }
-                repeat(40) { frame(false); Thread.sleep(20) }
+                untilPainted(stage) { frame(false) }
+                repeat(40) { frame(false) }
                 val w = checkNotNull(stage.world?.walker)
                 // The art is scaled two to one at this height, a margin of six art pixels cut off.
                 val head = Offset((w.x - 6f) * 2f, (w.ground - 5f) * 2f)

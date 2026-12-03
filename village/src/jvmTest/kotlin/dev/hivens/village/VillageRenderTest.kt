@@ -16,19 +16,33 @@ import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
+/**
+ * Draws [frame] until the scene holds a painting other than [since]. The painting runs off the drawing thread and the
+ * scene draws nothing and takes no press until it lands, and a runner short of cores takes longer than any fixed wait.
+ */
+internal fun untilPainted(stage: Stage, since: Painted? = null, frame: () -> Unit) {
+    val deadline = System.nanoTime() + 60_000_000_000L
+    while (stage.scene == null || stage.scene === since) {
+        check(System.nanoTime() < deadline) { "the village was never painted" }
+        frame()
+        Thread.sleep(20)
+    }
+}
+
 /** The village drawn off screen at several moments, written to `build/render` to be looked at. */
 class VillageRenderTest {
 
     private fun shoot(name: String, at: LocalDateTime) {
         var out: ByteArray? = null
         SwingUtilities.invokeAndWait {
+            val stage = Stage()
             val scene = ImageComposeScene(1920, 1080, density = Density(1f)) {
-                VillageScene(BackgroundFrame(still = true), Modifier) { at }
+                VillageScene(BackgroundFrame(still = true), Modifier, stage) { at }
             }
             try {
                 var t = 0L
-                // The painting runs off the drawing thread, so frames are drawn until it lands.
-                repeat(40) { scene.render(t).close(); t += 16_000_000L; Thread.sleep(20) }
+                untilPainted(stage) { scene.render(t).close(); t += 16_000_000L }
+                repeat(5) { scene.render(t).close(); t += 16_000_000L }
                 out = scene.render(t).encodeToData(EncodedImageFormat.PNG)?.bytes
             } finally {
                 scene.close()
@@ -74,21 +88,26 @@ class VillageRenderTest {
         var before: Offset? = null
         var dragged: Offset? = null
         SwingUtilities.invokeAndWait {
+            val stage = Stage()
             val scene = ImageComposeScene(1920, 1080, density = Density(1f)) {
-                VillageScene(BackgroundFrame(still = true), Modifier) { noon }
+                VillageScene(BackgroundFrame(still = true), Modifier, stage) { noon }
             }
             try {
                 var t = 0L
-                fun settle(): Image {
-                    repeat(30) { scene.render(t).close(); t += 16_000_000L; Thread.sleep(20) }
+                fun frame() { scene.render(t).close(); t += 16_000_000L }
+                fun settle(since: Painted? = null): Image {
+                    untilPainted(stage, since, ::frame)
+                    repeat(5) { frame() }
                     return scene.render(t)
                 }
                 before = sunIn(settle())
+                val painted = stage.scene
                 val from = checkNotNull(before) { "a sun at noon" }
                 scene.sendPointerEvent(PointerEventType.Press, from)
                 var x = from.x
-                repeat(20) { x -= 30f; scene.sendPointerEvent(PointerEventType.Move, Offset(x, from.y)); scene.render(t).close(); t += 16_000_000L }
-                dragged = sunIn(settle())
+                repeat(20) { x -= 30f; scene.sendPointerEvent(PointerEventType.Move, Offset(x, from.y)); frame() }
+                // The sun held somewhere else is a new light, painted again off the drawing thread.
+                dragged = sunIn(settle(since = painted))
                 scene.sendPointerEvent(PointerEventType.Release, Offset(x, from.y))
             } finally {
                 scene.close()
