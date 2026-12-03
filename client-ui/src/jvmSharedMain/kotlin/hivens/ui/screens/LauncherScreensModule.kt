@@ -1,5 +1,6 @@
 package hivens.ui.screens
 
+import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.about.page.api.AboutPage
 import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
@@ -94,7 +95,7 @@ object LauncherScreensModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
-    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen)
+    val ownPages: Set<ScreenId> = setOf(ThemePickerPage.Screen, AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen, ProfilePage.Screen, SettingsPage.Screen)
 
     override val contributions: List<ModuleContribution> =
         (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +

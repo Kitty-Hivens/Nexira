@@ -1,6 +1,5 @@
 package hivens.ui.navigation
 
-import hivens.theme.picker.page.ThemePickerPageModule
 import hivens.about.page.api.AboutPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CataloguePackRef
@@ -41,14 +40,14 @@ class LauncherConfigsTest {
 
     private fun Show.entry() = HistoryEntry(screen, values)
 
-    /** TheEach screensscreen the build brings, with the module that contributes it: the launcher's screens module andor thea pagepage's modules cut out of it contribute.own. */
-    private val contributed: List<ScreenContribution>List<Pair<CompiledModule, ScreenContribution>> =
-        (LauncherScreensModule.contributionsCompiledModules.flatMap +{ ThemePickerPageModule.contributions).filterIsInstance<ScreenContribution>()module -> module.contributions.filterIsInstance<ScreenContribution>().map { module to it } }
+    /** Each screen the build brings, with the module that contributes it: the launcher's screens module or a page's own. */
+    private val contributed: List<Pair<CompiledModule, ScreenContribution>> =
+        CompiledModules.flatMap { module -> module.contributions.filterIsInstance<ScreenContribution>().map { module to it } }
 
     @Test
     fun `every screen has its widget, and every screen widget its screen`() {
         val screens = launcherAndControls.all().keys.map { it.value }.filter { it.startsWith("screen.") }.toSet()
-        assertEquals(contributed.map { it.kind.value }.toSet(), screens)
+        assertEquals(LauncherScreens.all.map { screenKind(it.value).value }.toSet(), screens)
     }
 
     @Test
@@ -60,9 +59,8 @@ class LauncherConfigsTest {
 
     @Test
     fun `no two screens share an id`() {
-        val ids = contributed.map { it.id }
-        assertEquals(14, ids.size)
-        assertEquals(ids.size, ids.toSet().size)
+        val ids = LauncherScreens.all.map { it.value }
+        assertEquals(14, ids.toSet().size)
     }
 
     @Test

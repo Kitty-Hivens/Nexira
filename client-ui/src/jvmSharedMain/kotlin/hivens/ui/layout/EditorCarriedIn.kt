@@ -1,5 +1,6 @@
 package hivens.ui.layout
 
+import hivens.theme.picker.page.api.ThemePickerPageApi
 import hivens.core.io.AtomicFiles
 import hivens.core.io.readUtf8
 import hivens.editor.EditorModule
@@ -68,6 +69,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "wardrobe-page" to WardrobePageApi.ID,
     "profile-page" to ProfilePageApi.ID,
     "settings-page" to SettingsPageApi.ID,
+    "theme-picker-page" to ThemePickerPageApi.ID,
 )
 
 /**

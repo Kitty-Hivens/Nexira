@@ -14,6 +14,7 @@ import hivens.profile.page.api.ProfilePage
 import hivens.projectbuild.page.api.ProjectBuildPage
 import hivens.project.page.api.ProjectPage
 import hivens.settings.page.api.SettingsPage
+import hivens.theme.picker.page.api.ThemePickerPage
 import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.model.CompositionName
 import hivens.widget.model.ConfigId
@@ -38,7 +39,7 @@ object LauncherConfigs {
 object LauncherScreens {
     val all: Set<ScreenId> = setOf(
         HomePage.Screen, LibraryPage.Screen, BrowsePage.Screen, ProfilePage.Screen, WardrobePage.Screen, SettingsPage.Screen,
-        AboutPage.Screen, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
+        ThemePickerPage.Screen, AboutPage.Screen, BackgroundPage.Screen, PackPage.Screen, PackVersionsPage.Screen,
         CataloguePackPage.Screen, ProjectPage.Screen, ProjectBuildPage.Screen,
     )
 
