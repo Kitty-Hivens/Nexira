@@ -20,6 +20,7 @@ import hivens.widget.api.registerModuleKeys
 import hivens.widget.generated.GeneratedWidgetRegistry
 import hivens.theme.picker.page.ThemePickerPageModule
 import hivens.about.page.AboutPageModule
+import hivens.wardrobe.page.WardrobePageModule
 import hivens.background.page.BackgroundPageModule
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -33,7 +34,7 @@ internal fun lookDrawingColour(family: String? = ThemesApi.COLOUR_FAMILY): LookS
 
 /** The launcher's own widgets, the pages that are modules of their own and the colour provider's controls, in the order the launcher draws them. */
 internal val launcherAndControls: WidgetRegistry =
-    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, ColourNxControls.widgets))
+    CompositeWidgetRegistry(listOf(GeneratedWidgetRegistry, ThemePickerPageModule.widgets, AboutPageModule.widgets, BackgroundPageModule.widgets, WardrobePageModule.widgets, ColourNxControls.widgets))
 
 /**
  * The controls' keys and the look's state with [family] drawing the colour, put into [data] and

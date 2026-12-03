@@ -1,6 +1,6 @@
-package hivens.ui.widgets.wardrobe
+package hivens.wardrobe.page
 
-import hivens.ui.identity.ClanRole
+import hivens.wardrobe.page.skins.ClanRole
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

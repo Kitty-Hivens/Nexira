@@ -31,7 +31,6 @@ import hivens.ui.screens.library.LibraryScreen
 import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
 import hivens.ui.widgets.profile.ProfileSurface
-import hivens.ui.widgets.wardrobe.WardrobeSurface
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
@@ -82,10 +81,6 @@ fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoIn
 @Composable
 fun ProfileScreenWidget(instance: WidgetInstance) =
     ProfileSurface(instance, session = session(), authResolving = sessionState() is SessionState.Resolving)
-
-@Widget(id = "screen.wardrobe", enter = "none", removable = false)
-@Composable
-fun WardrobeScreenWidget() = WardrobeSurface(session = session(), onBack = rememberBack())
 
 // The language module's keys where it is brought in, and the one language in use where it is not.
 @Widget(id = "screen.settings", enter = "none", removable = false, slots = ["theme.link", "theme.daynight"])

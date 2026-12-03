@@ -1,4 +1,4 @@
-package hivens.ui.identity
+package hivens.wardrobe.page.skins
 
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap

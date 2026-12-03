@@ -1,4 +1,4 @@
-package hivens.ui.identity
+package hivens.wardrobe.page.skins
 
 import kotlinx.serialization.json.Json
 import java.nio.file.Files

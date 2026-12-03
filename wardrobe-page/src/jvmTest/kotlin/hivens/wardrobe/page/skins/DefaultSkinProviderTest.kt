@@ -1,4 +1,4 @@
-package hivens.ui.identity
+package hivens.wardrobe.page.skins
 
 import java.nio.file.Files
 import java.nio.file.Path

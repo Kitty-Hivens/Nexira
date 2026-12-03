@@ -1,6 +1,5 @@
-package hivens.ui.widgets.wardrobe
+package hivens.wardrobe.page
 
-import hivens.ui.screens.profileScreens
 import hivens.ui.nx.NxSpinner
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -42,13 +41,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import hivens.accounts.api.AccountKeys
+import hivens.accounts.api.SessionState
 import hivens.accounts.api.SessionView
+import hivens.history.api.HistoryKeys
 import hivens.accounts.api.SkinUpload
 import hivens.accounts.api.SkinUploadStatus
 import hivens.i18n.api.Strings
 import hivens.accounts.api.outcomeOf
 import hivens.ui.nx.DestructiveConfirmDialog
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxChoiceChip
@@ -61,10 +62,10 @@ import hivens.ui.surface.SurfaceKind
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
 import hivens.ui.layers.layerTrigger
-import hivens.ui.identity.ClanRole
-import hivens.ui.identity.DefaultSkinProvider
-import hivens.ui.identity.SkinLibrary
-import hivens.ui.identity.skinContentHash
+import hivens.wardrobe.page.skins.ClanRole
+import hivens.wardrobe.page.skins.DefaultSkinProvider
+import hivens.wardrobe.page.skins.SkinLibrary
+import hivens.wardrobe.page.skins.skinContentHash
 import hivens.ui.puppet.PuppetClick
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.skin3d.Cycles
@@ -75,14 +76,15 @@ import hivens.ui.skin3d.SkinView3D
 import hivens.ui.skin3d.asSource
 import hivens.ui.skin3d.layered
 import hivens.ui.skin3d.rememberSkinViewState
-import hivens.ui.widgets.profile.SkinHero
 import hivens.widget.api.FileRequest
 import hivens.widget.api.LocalScope
 import hivens.widget.api.WindowKeys
 import hivens.widget.api.pickFiles
 import hivens.widget.api.rememberScopedCommand
 import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.valueOrNull
+import hivens.widget.model.Widget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,18 +103,30 @@ private const val SC_KEY = AccountKeys.SMARTYCRAFT
 // the read-only defaults -- the grid does not equalize row heights on its own.
 private val CardCaptionHeight = 24.dp
 
+// The page as the pages draw it, for the session the launcher is signed in as. Not removable, which keeps it out of the
+// palette, and with no arrival of its own, since the page that holds it arrives.
+@Widget(id = "screen.wardrobe", enter = "none", removable = false)
+@Composable
+fun WardrobeScreenWidget() {
+    val session = (rememberScopedSource(AccountKeys.Session).valueOrNull() as? SessionState.SignedIn)?.session
+    WardrobeSurface(session = session, onBack = rememberScopedAction(HistoryKeys.Back) ?: {})
+}
+
 // Wardrobe screen -- the skins workspace. Left: the live 3D preview (the picked
 // library skin, else the current applied look). Right: the local library --
 // import a PNG, pick one to preview, apply it to SmartyCraft, or delete it.
 // Mojang apply + default skins + capes build on this.
 @Composable
 fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(WardrobePageModule.ID)
     PuppetScreen("Wardrobe")
     // The window frame carries the visible back arrow, so the screen draws none.
     // Automation has no frame to click, and without this the wardrobe was the one
     // screen a driver could enter and not leave.
     PuppetClick("wardrobe.back") { onBack() }
+
+    // What the wardrobe is made from, this module's own, which a page drawn where the module is not brought in lacks.
+    val skins = wardrobeSkins() ?: return
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.
@@ -122,7 +136,7 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
                     NxText(s.text("wardrobeSignedOut"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             } else {
-                Wardrobe(session)
+                Wardrobe(session, skins)
             }
         }
     }
@@ -171,16 +185,16 @@ private fun WardrobePose.label(s: Strings): String = when (this) {
 }
 
 @Composable
-private fun Wardrobe(session: SessionView) {
-    val s = nexiraStrings()
-    val library = profileScreens().library
-    val skinManager = profileScreens().skins
-    val defaultSkinProvider = profileScreens().defaultSkins
-    val clanRoles = profileScreens().clanRoles
+private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
+    val s = strings(WardrobePageModule.ID)
+    val library = skins.library
+    val skinManager = skins.skins
+    val defaultSkinProvider = skins.defaults
+    val clanRoles = skins.clanRoles
     val scope = rememberCoroutineScope()
     // The apply does not stop because the reader left the screen, the same as the
     // profile's own upload, and neither does the wait for how it ended.
-    val applyScope = profileScreens().appScope
+    val applyScope = skins.appScope
     // The upload is the accounts module's, signed with the account's own session,
     // which this never holds.
     val uploadSkin = rememberScopedCommand(AccountKeys.UploadSkin)
@@ -374,7 +388,7 @@ private fun Wardrobe(session: SessionView) {
                     SkinView3D(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 } else {
                     // The look an apply here would change, which is the SmartyCraft account's.
-                    SkinHero(scSession?.name ?: session.name, refreshKey, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
+                    SkinHero(skinManager, scSession?.name ?: session.name, refreshKey, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 }
             }
             FlowRow(
@@ -552,7 +566,7 @@ private fun SkinCard(
     onClick: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
-    val s = nexiraStrings()
+    val s = strings(WardrobePageModule.ID)
     NxSurface(
         kind          = SurfaceKind.Card,
         // The ring is the surface's own edge, which is stroked outside its clip: a
@@ -616,7 +630,7 @@ private fun CardCaption(name: String, modifier: Modifier = Modifier) {
 // as one strip (Modrinth's "Add a skin").
 @Composable
 private fun AddTile(onClick: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(WardrobePageModule.ID)
     NxSurface(SurfaceKind.Card) {
         Column(
             modifier = Modifier
@@ -645,7 +659,7 @@ private fun CapeCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(WardrobePageModule.ID)
     NxSurface(
         kind          = SurfaceKind.Card,
         // The ring is the surface's own edge, which is stroked outside its clip: a

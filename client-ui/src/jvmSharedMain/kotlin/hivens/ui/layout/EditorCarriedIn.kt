@@ -11,6 +11,7 @@ import hivens.console.api.ConsoleApi
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.about.page.api.AboutPageApi
+import hivens.wardrobe.page.api.WardrobePageApi
 import hivens.background.page.api.BackgroundPageApi
 import hivens.widget.api.InterfaceDocument
 import hivens.widget.model.Document
@@ -62,6 +63,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "village" to VillageModule.ID,
     "about-page" to AboutPageApi.ID,
     "background-page" to BackgroundPageApi.ID,
+    "wardrobe-page" to WardrobePageApi.ID,
 )
 
 /**

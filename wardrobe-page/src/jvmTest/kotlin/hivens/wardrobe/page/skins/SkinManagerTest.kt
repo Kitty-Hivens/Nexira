@@ -1,4 +1,4 @@
-package hivens.ui.identity
+package hivens.wardrobe.page.skins
 
 import hivens.core.api.HttpClientProvider
 import hivens.core.time.Clock

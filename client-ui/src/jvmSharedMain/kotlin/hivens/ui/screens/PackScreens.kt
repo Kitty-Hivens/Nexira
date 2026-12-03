@@ -1,9 +1,6 @@
 package hivens.ui.screens
 
-import hivens.ui.identity.ClanRoleProvider
-import hivens.ui.identity.DefaultSkinProvider
-import hivens.ui.identity.SkinLibrary
-import hivens.ui.identity.SkinManager
+import hivens.wardrobe.page.skins.SkinManager
 import hivens.ui.utils.PreferenceWriter
 import hivens.core.security.SslBypassStore
 import androidx.compose.runtime.Composable
@@ -104,12 +101,9 @@ internal class SettingsScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
 }
 
-/** What the profile and the wardrobe are made from: the skins, their library, the default skins and the clan roles. */
+/** What the profile is made from: the skins. */
 internal class ProfileScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val skins: SkinManager by lazy { get<SkinManager>() }
-    val library: SkinLibrary by lazy { get<SkinLibrary>() }
-    val defaultSkins: DefaultSkinProvider by lazy { get<DefaultSkinProvider>() }
-    val clanRoles: ClanRoleProvider by lazy { get<ClanRoleProvider>() }
     val paths: PlatformPaths by lazy { get<PlatformPaths>() }
     /** The app's scope: an upload or an apply outlives the screen that started it. */
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
@@ -120,7 +114,7 @@ internal class ProfileScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve)
 internal fun settingsScreens(): SettingsScreens =
     checkNotNull(rememberScopedSource(Sources.SettingsScreens).valueOrNull()) { "the settings are drawn where nothing answers ${Sources.SettingsScreens.id}" }
 
-/** The profile's and the wardrobe's root, which only the launcher's own composition answers. */
+/** The profile's root, which only the launcher's own composition answers. */
 @Composable
 internal fun profileScreens(): ProfileScreens =
     checkNotNull(rememberScopedSource(Sources.ProfileScreens).valueOrNull()) { "the profile is drawn where nothing answers ${Sources.ProfileScreens.id}" }

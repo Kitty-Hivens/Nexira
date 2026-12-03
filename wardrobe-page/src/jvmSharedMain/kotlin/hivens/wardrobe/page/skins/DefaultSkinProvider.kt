@@ -1,4 +1,4 @@
-package hivens.ui.identity
+package hivens.wardrobe.page.skins
 
 import hivens.core.io.AtomicFiles
 import org.slf4j.LoggerFactory

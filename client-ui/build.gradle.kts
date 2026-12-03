@@ -181,6 +181,8 @@ kotlin {
                 implementation(project(":browse-page-api"))
                 implementation(project(":profile-page-api"))
                 implementation(project(":wardrobe-page-api"))
+                // The wardrobe of skins with the skins themselves, which answers its page API and shows the profile the player's skin.
+                implementation(project(":wardrobe-page"))
                 implementation(project(":settings-page-api"))
                 implementation(project(":theme-picker-page-api"))
                 // The theme picker's page, the frame its screen is drawn in, which answers its page API.

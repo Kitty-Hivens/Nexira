@@ -67,11 +67,9 @@ import hivens.ui.host.WindowPolicy
 import hivens.ui.host.WindowRegistry
 import hivens.ui.host.sourceWorksOf
 import hivens.ui.i18n.NexiraStrings
-import hivens.ui.identity.ClanRoleProvider
-import hivens.ui.identity.DefaultSkinProvider
-import hivens.ui.identity.SkinLibrary
-import hivens.ui.identity.SkinManager
 import hivens.ui.layout.DocumentStore
+import hivens.wardrobe.page.skins.DefaultSkinProvider
+import hivens.wardrobe.page.skins.SkinManager
 import hivens.ui.layout.INTERFACE_STEPS_FILE
 import hivens.ui.layout.carryEditorIn
 import hivens.ui.layout.carryEffectsIn
@@ -247,9 +245,9 @@ fun Declarations.uiCore(
     // Notification actions and drivers navigate here, into the main window.
     single { MainWindowRequests() }
 
+    // The profile's skins until it is a module of its own. The wardrobe keeps its own as services of its module.
     single { SkinManager(get(), get()) }
-    single { ClanRoleProvider(get()) }
-    single { SkinLibrary(get<Path>().resolve("skins"), get()) }
+    // The default skins the retired clients' sweep extracts before it deletes, the wardrobe's own class.
     single {
         val paths: PlatformPaths = get()
         DefaultSkinProvider(

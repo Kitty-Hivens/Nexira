@@ -44,10 +44,7 @@ import hivens.ui.diag.ShellRecovery
 import hivens.ui.diag.UiRecoverySignal
 import hivens.ui.host.CompositionWindows
 import hivens.ui.host.InterfaceRestartLog
-import hivens.ui.identity.ClanRoleProvider
-import hivens.ui.identity.DefaultSkinProvider
-import hivens.ui.identity.SkinLibrary
-import hivens.ui.identity.SkinManager
+import hivens.wardrobe.page.skins.DefaultSkinProvider
 import hivens.ui.legacy.RetiredClientsGate
 import hivens.ui.navigation.NavRequests
 import hivens.ui.notifications.IndicationCenter

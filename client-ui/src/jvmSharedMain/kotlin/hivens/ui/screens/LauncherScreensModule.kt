@@ -32,7 +32,7 @@ import hivens.ui.feature.catalogue.project.sampleProjectPage
 import hivens.ui.feature.catalogue.project.ProjectPageSource
 import hivens.ui.feature.catalogue.browse.sampleCataloguePackPage
 import hivens.ui.feature.catalogue.browse.CataloguePackPageSource
-import hivens.wardrobe.page.api.WardrobePageApi
+import hivens.wardrobe.page.api.WardrobePage
 import hivens.widget.api.CompiledModule
 import hivens.widget.api.KeyContribution
 import hivens.widget.api.ModuleContribution
@@ -66,7 +66,6 @@ object LauncherScreensModule : CompiledModule {
         LibraryPageApi.ID to LibraryPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
         ProfilePageApi.ID to ProfilePageApi.VERSION,
-        WardrobePageApi.ID to WardrobePageApi.VERSION,
         SettingsPageApi.ID to SettingsPageApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,
@@ -87,7 +86,6 @@ object LauncherScreensModule : CompiledModule {
         LibraryPageApi.ID to packageOf(LibraryPageApi::class.java),
         BrowsePageApi.ID to packageOf(BrowsePageApi::class.java),
         ProfilePageApi.ID to packageOf(ProfilePageApi::class.java),
-        WardrobePageApi.ID to packageOf(WardrobePageApi::class.java),
         SettingsPageApi.ID to packageOf(SettingsPageApi::class.java),
         PackPageApi.ID to packageOf(PackPageApi::class.java),
         PackVersionsPageApi.ID to packageOf(PackVersionsPageApi::class.java),
@@ -102,7 +100,7 @@ object LauncherScreensModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION, CatalogueApi.ID to CatalogueApi.VERSION)
 
     /** The launcher's screens whose page is a module of its own, which answers its API and contributes the screen. */
-    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen, BackgroundPage.Screen)
+    val ownPages: Set<ScreenId> = setOf(AboutPage.Screen, BackgroundPage.Screen, WardrobePage.Screen)
 
     override val contributions: List<ModuleContribution> =
         (LauncherScreens.all - ownPages).map { screen -> ScreenContribution(screen.value, screenLabel(screen.value), screenKind(screen.value)) } +
