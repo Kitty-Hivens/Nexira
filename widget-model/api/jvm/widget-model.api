@@ -1,0 +1,1362 @@
+public final class dev/hivens/widget/model/ApiVersion : java/lang/Comparable {
+	public static final field Companion Ldev/hivens/widget/model/ApiVersion$Companion;
+	public fun <init> (II)V
+	public fun compareTo (Ldev/hivens/widget/model/ApiVersion;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/widget/model/ApiVersion;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ApiVersion;IIILjava/lang/Object;)Ldev/hivens/widget/model/ApiVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMajor ()I
+	public final fun getMinor ()I
+	public fun hashCode ()I
+	public final fun serves (Ldev/hivens/widget/model/ApiVersion;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ApiVersion$Companion {
+	public final fun parse (Ljava/lang/String;)Ldev/hivens/widget/model/ApiVersion;
+	public final fun parseAll (Ljava/lang/String;)Ljava/util/Map;
+}
+
+public final class dev/hivens/widget/model/CommandKey {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/Composition {
+	public static final field Companion Ldev/hivens/widget/model/Composition$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/Frame;Ljava/util/Map;Ljava/util/Map;Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/Frame;Ljava/util/Map;Ljava/util/Map;Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-2ALgKjQ ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/Frame;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ldev/hivens/widget/model/SlotContent;
+	public final fun component6 ()Ldev/hivens/widget/model/WidgetInstance;
+	public final fun copy-sT08M7Q (Ljava/lang/String;Ldev/hivens/widget/model/Frame;Ljava/util/Map;Ljava/util/Map;Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/Composition;
+	public static synthetic fun copy-sT08M7Q$default (Ldev/hivens/widget/model/Composition;Ljava/lang/String;Ldev/hivens/widget/model/Frame;Ljava/util/Map;Ljava/util/Map;Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;ILjava/lang/Object;)Ldev/hivens/widget/model/Composition;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfigs ()Ljava/util/Map;
+	public final fun getFrame ()Ldev/hivens/widget/model/Frame;
+	public final fun getResidents ()Ldev/hivens/widget/model/SlotContent;
+	public final fun getSingles ()Ljava/util/Map;
+	public final fun getStart-2ALgKjQ ()Ljava/lang/String;
+	public final fun getStartConfig ()Ldev/hivens/widget/model/Config;
+	public final fun getTransition ()Ldev/hivens/widget/model/WidgetInstance;
+	public fun hashCode ()I
+	public final fun standing (Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/WidgetInstance;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/Composition$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/Composition$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/Composition;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/Composition;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Composition$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/CompositionName {
+	public static final field Companion Ldev/hivens/widget/model/CompositionName$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/widget/model/CompositionName;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/CompositionName$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/CompositionName$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-nIoqDWc (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-Ii7UdY0 (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/CompositionName$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Config {
+	public static final field Companion Ldev/hivens/widget/model/Config$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/widget/model/Config;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/Config;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/model/Config;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getLayouts ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun layoutFor (FF)Ldev/hivens/widget/model/ConfigLayout;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/Config$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/Config$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/Config;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/Config;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Config$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ConfigId {
+	public static final field Companion Ldev/hivens/widget/model/ConfigId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/widget/model/ConfigId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/ConfigId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/ConfigId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-OFObYLQ (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-ndL3OXo (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ConfigId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ConfigLayout {
+	public static final field Companion Ldev/hivens/widget/model/ConfigLayout$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/SlotContent;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/SlotContent;FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-iNi82bg ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/SlotContent;
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy-Hl4GHos (Ljava/lang/String;Ldev/hivens/widget/model/SlotContent;FF)Ldev/hivens/widget/model/ConfigLayout;
+	public static synthetic fun copy-Hl4GHos$default (Ldev/hivens/widget/model/ConfigLayout;Ljava/lang/String;Ldev/hivens/widget/model/SlotContent;FFILjava/lang/Object;)Ldev/hivens/widget/model/ConfigLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-iNi82bg ()Ljava/lang/String;
+	public final fun getMinHeight ()F
+	public final fun getMinWidth ()F
+	public final fun getRoot ()Ldev/hivens/widget/model/SlotContent;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/ConfigLayout$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/ConfigLayout$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/ConfigLayout;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/ConfigLayout;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ConfigLayout$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Document {
+	public static final field Companion Ldev/hivens/widget/model/Document$Companion;
+	public synthetic fun <init> (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3-nqjw2Do ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy-ypHwkk8 (ILjava/util/List;Ljava/lang/String;Ljava/util/Map;)Ldev/hivens/widget/model/Document;
+	public static synthetic fun copy-ypHwkk8$default (Ldev/hivens/widget/model/Document;ILjava/util/List;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/widget/model/Document;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompositions ()Ljava/util/Map;
+	public final fun getModules ()Ljava/util/List;
+	public final fun getSchema ()I
+	public final fun getStart-nqjw2Do ()Ljava/lang/String;
+	public final fun getStartComposition ()Ldev/hivens/widget/model/Composition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/Document$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/Document$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/Document;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/Document;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Document$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/DocumentCodec {
+	public static final field INSTANCE Ldev/hivens/widget/model/DocumentCodec;
+	public final fun read (Ljava/lang/String;)Ldev/hivens/widget/model/DocumentRead;
+	public final fun write (Ldev/hivens/widget/model/Document;)Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/DocumentEditsKt {
+	public static final fun contentAt (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun edit (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/Document;
+	public static final fun flatMapWidgets-p36gxpI (Ldev/hivens/widget/model/Document;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/Document;
+	public static final fun heldOwnAnywhere (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;)Z
+	public static final fun holdOwn (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/Document;
+	public static final fun holdsOwn (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;)Z
+	public static final fun isSingleSlot (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;)Z
+	public static final fun keepSingle-p36gxpI (Ldev/hivens/widget/model/Document;Ljava/lang/String;Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/Document;
+	public static final fun moveWidget (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;Ldev/hivens/widget/model/NodePath;Ljava/lang/String;I)Ldev/hivens/widget/model/Document;
+	public static final fun shareOwn (Ldev/hivens/widget/model/Document;Ldev/hivens/widget/model/NodePath;)Ldev/hivens/widget/model/Document;
+	public static final fun widgets (Ldev/hivens/widget/model/Composition;)Lkotlin/sequences/Sequence;
+	public static final fun withConfig-uYhnHoE (Ldev/hivens/widget/model/Document;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/model/Config;)Ldev/hivens/widget/model/Document;
+	public static final fun withOwnNames (Ldev/hivens/widget/model/Document;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/Document;
+	public static final fun withoutConfig-23vr8aI (Ldev/hivens/widget/model/Document;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/Document;
+}
+
+public final class dev/hivens/widget/model/DocumentKt {
+	public static final field DOCUMENT_SCHEMA I
+}
+
+public abstract interface class dev/hivens/widget/model/DocumentRead {
+}
+
+public final class dev/hivens/widget/model/DocumentRead$Broken : dev/hivens/widget/model/DocumentRead {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/widget/model/DocumentRead$Broken;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/DocumentRead$Broken;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/DocumentRead$Broken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/DocumentRead$Newer : dev/hivens/widget/model/DocumentRead {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/widget/model/DocumentRead$Newer;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/DocumentRead$Newer;IILjava/lang/Object;)Ldev/hivens/widget/model/DocumentRead$Newer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSchema ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/DocumentRead$Outdated : dev/hivens/widget/model/DocumentRead {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/widget/model/DocumentRead$Outdated;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/DocumentRead$Outdated;IILjava/lang/Object;)Ldev/hivens/widget/model/DocumentRead$Outdated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSchema ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/DocumentRead$Whole : dev/hivens/widget/model/DocumentRead {
+	public fun <init> (Ldev/hivens/widget/model/Document;)V
+	public final fun component1 ()Ldev/hivens/widget/model/Document;
+	public final fun copy (Ldev/hivens/widget/model/Document;)Ldev/hivens/widget/model/DocumentRead$Whole;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/DocumentRead$Whole;Ldev/hivens/widget/model/Document;ILjava/lang/Object;)Ldev/hivens/widget/model/DocumentRead$Whole;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocument ()Ldev/hivens/widget/model/Document;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/Entrance : java/lang/Enum {
+	public static final field Companion Ldev/hivens/widget/model/Entrance$Companion;
+	public static final field Fade Ldev/hivens/widget/model/Entrance;
+	public static final field None Ldev/hivens/widget/model/Entrance;
+	public static final field Rise Ldev/hivens/widget/model/Entrance;
+	public static final field Settle Ldev/hivens/widget/model/Entrance;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/model/Entrance;
+	public static fun values ()[Ldev/hivens/widget/model/Entrance;
+}
+
+public final class dev/hivens/widget/model/Entrance$Companion {
+	public final fun getDEFAULT ()Ldev/hivens/widget/model/Entrance;
+	public final fun parse (Ljava/lang/String;)Ldev/hivens/widget/model/Entrance;
+}
+
+public abstract interface class dev/hivens/widget/model/FillSource {
+}
+
+public final class dev/hivens/widget/model/FillSource$Inherit : dev/hivens/widget/model/FillSource {
+	public static final field INSTANCE Ldev/hivens/widget/model/FillSource$Inherit;
+}
+
+public final class dev/hivens/widget/model/FillSource$Literal : dev/hivens/widget/model/FillSource {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/widget/model/FillSource$Literal;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/FillSource$Literal;IILjava/lang/Object;)Ldev/hivens/widget/model/FillSource$Literal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgb ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/FillSource$Named : dev/hivens/widget/model/FillSource {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/widget/model/FillSource$Named;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/FillSource$Named;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/FillSource$Named;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/widget/model/FlowPlacement {
+}
+
+public final class dev/hivens/widget/model/FlowPlacement$Bounded : dev/hivens/widget/model/FlowPlacement {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/hivens/widget/model/FlowPlacement$Bounded;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/FlowPlacement$Bounded;FFILjava/lang/Object;)Ldev/hivens/widget/model/FlowPlacement$Bounded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()F
+	public final fun getWidthDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/FlowPlacement$Natural : dev/hivens/widget/model/FlowPlacement {
+	public static final field INSTANCE Ldev/hivens/widget/model/FlowPlacement$Natural;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/FlowPlacement$Weighted : dev/hivens/widget/model/FlowPlacement {
+	public fun <init> (F)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/hivens/widget/model/FlowPlacement$Weighted;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/FlowPlacement$Weighted;FILjava/lang/Object;)Ldev/hivens/widget/model/FlowPlacement$Weighted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWeight ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/FlowPlacementKt {
+	public static final fun flowPlacement (Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/FlowPlacement;
+}
+
+public final class dev/hivens/widget/model/FlowSpec {
+	public static final field Companion Ldev/hivens/widget/model/FlowSpec$Companion;
+	public static final field HORIZONTAL Ljava/lang/String;
+	public static final field VERTICAL Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;IZ)V
+	public synthetic fun <init> (Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;IZ)Ldev/hivens/widget/model/FlowSpec;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/FlowSpec;Ljava/lang/String;IZILjava/lang/Object;)Ldev/hivens/widget/model/FlowSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Ljava/lang/String;
+	public final fun getHorizontal ()Z
+	public final fun getRowLike ()Z
+	public final fun getUniform ()Z
+	public final fun getUniformGrid ()Z
+	public final fun getWrap ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/FlowSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/FlowSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/FlowSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/FlowSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/FlowSpec$Companion {
+	public final fun getColumn ()Ldev/hivens/widget/model/FlowSpec;
+	public final fun getRow ()Ldev/hivens/widget/model/FlowSpec;
+	public final fun grid (I)Ldev/hivens/widget/model/FlowSpec;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Frame {
+	public static final field Companion Ldev/hivens/widget/model/Frame$Companion;
+	public static final field MAXIMIZED Ljava/lang/String;
+	public static final field NONE Ljava/lang/String;
+	public static final field NORMAL Ljava/lang/String;
+	public static final field SYSTEM Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (IIIILjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;)V
+	public synthetic fun <init> (IIIILjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (IIIILjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;)Ldev/hivens/widget/model/Frame;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/Frame;IIIILjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/Frame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChrome ()Ljava/lang/String;
+	public final fun getHeight ()I
+	public final fun getMaximizable ()Z
+	public final fun getMinHeight ()I
+	public final fun getMinWidth ()I
+	public final fun getMinimizable ()Z
+	public final fun getOpensMaximized ()Z
+	public final fun getResizable ()Z
+	public final fun getState ()Ljava/lang/String;
+	public final fun getSystemChrome ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/Frame$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/Frame$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/Frame;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/Frame;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Frame$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/InjectService : java/lang/annotation/Annotation {
+	public abstract fun services ()[Ljava/lang/Class;
+}
+
+public final class dev/hivens/widget/model/InstanceIdsKt {
+	public static final fun instanceIds (Ldev/hivens/widget/model/Document;)Ljava/util/Set;
+	public static final fun instanceIdsIn (Lkotlinx/serialization/json/JsonElement;)Ljava/util/Set;
+}
+
+public final class dev/hivens/widget/model/LayoutId {
+	public static final field Companion Ldev/hivens/widget/model/LayoutId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/widget/model/LayoutId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/LayoutId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/LayoutId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-80fLNmU (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-tACNFhk (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/LayoutId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ModuleGraph {
+	public static final field Companion Ldev/hivens/widget/model/ModuleGraph$Companion;
+	public final fun dependantsOf (Ljava/lang/String;)Ljava/util/List;
+	public final fun getOrder ()Ljava/util/List;
+	public final fun getWaiting ()Ljava/util/Map;
+	public final fun providerOf (Ljava/lang/String;)Ljava/lang/String;
+	public final fun requiredBy (Ljava/util/Collection;)Ljava/util/List;
+	public final fun serves (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)Z
+	public final fun versionOf (Ljava/lang/String;)Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/widget/model/ModuleGraph$Companion {
+	public final fun getEMPTY ()Ldev/hivens/widget/model/ModuleGraph;
+	public final fun of (Ljava/util/List;)Ldev/hivens/widget/model/ModuleGraph;
+}
+
+public final class dev/hivens/widget/model/ModuleNode {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOff ()Z
+	public final fun getOffers ()Ljava/util/Map;
+	public final fun getRequires ()Ljava/util/Map;
+	public final fun getUses ()Ljava/util/Map;
+}
+
+public abstract interface class dev/hivens/widget/model/ModuleWait {
+}
+
+public final class dev/hivens/widget/model/ModuleWait$Cycle : dev/hivens/widget/model/ModuleWait {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/hivens/widget/model/ModuleWait$Cycle;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Cycle;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Cycle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModules ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ModuleWait$Missing : dev/hivens/widget/model/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)Ldev/hivens/widget/model/ModuleWait$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Missing;Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Missing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNeeded ()Ldev/hivens/widget/model/ApiVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ModuleWait$Off : dev/hivens/widget/model/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/ModuleWait$Off;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Off;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Off;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ModuleWait$OtherVersion : dev/hivens/widget/model/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun component3 ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$OtherVersion;Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHere ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNeeded ()Ldev/hivens/widget/model/ApiVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ModuleWait$Stopped : dev/hivens/widget/model/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/ModuleWait$Stopped;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Stopped;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Stopped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/NestedSegment {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-H8ZLoMc ()Ljava/lang/String;
+	public final fun copy-2olYlTQ (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/NestedSegment;
+	public static synthetic fun copy-2olYlTQ$default (Ldev/hivens/widget/model/NestedSegment;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/NestedSegment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getParentInstanceId ()Ljava/lang/String;
+	public final fun getSlot-H8ZLoMc ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/NodePath {
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/NodeRoot;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/NodeRoot;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun child-2olYlTQ (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/NodePath;
+	public final fun component1-nqjw2Do ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/NodeRoot;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy-55Y05Nc (Ljava/lang/String;Ldev/hivens/widget/model/NodeRoot;Ljava/util/List;)Ldev/hivens/widget/model/NodePath;
+	public static synthetic fun copy-55Y05Nc$default (Ldev/hivens/widget/model/NodePath;Ljava/lang/String;Ldev/hivens/widget/model/NodeRoot;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/model/NodePath;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComposition-nqjw2Do ()Ljava/lang/String;
+	public final fun getNested ()Ljava/util/List;
+	public final fun getParentPath ()Ldev/hivens/widget/model/NodePath;
+	public final fun getRoot ()Ldev/hivens/widget/model/NodeRoot;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/widget/model/NodeRoot {
+}
+
+public final class dev/hivens/widget/model/NodeRoot$Layout : dev/hivens/widget/model/NodeRoot {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-2ALgKjQ ()Ljava/lang/String;
+	public final fun component2-iNi82bg ()Ljava/lang/String;
+	public final fun copy-KbbTAlc (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/model/NodeRoot$Layout;
+	public static synthetic fun copy-KbbTAlc$default (Ldev/hivens/widget/model/NodeRoot$Layout;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/NodeRoot$Layout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfig-2ALgKjQ ()Ljava/lang/String;
+	public final fun getLayout-iNi82bg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/NodeRoot$Residents : dev/hivens/widget/model/NodeRoot {
+	public static final field INSTANCE Ldev/hivens/widget/model/NodeRoot$Residents;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/Placement {
+	public static final field BOTTOM_CENTER Ljava/lang/String;
+	public static final field BOTTOM_END Ljava/lang/String;
+	public static final field BOTTOM_START Ljava/lang/String;
+	public static final field CENTER Ljava/lang/String;
+	public static final field CENTER_END Ljava/lang/String;
+	public static final field CENTER_START Ljava/lang/String;
+	public static final field Companion Ldev/hivens/widget/model/Placement$Companion;
+	public static final field TOP_CENTER Ljava/lang/String;
+	public static final field TOP_END Ljava/lang/String;
+	public static final field TOP_START Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;FFFFIFLdev/hivens/widget/model/SurfaceInsets;Z)V
+	public synthetic fun <init> (Ljava/lang/String;FFFFIFLdev/hivens/widget/model/SurfaceInsets;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()I
+	public final fun component7 ()F
+	public final fun component8 ()Ldev/hivens/widget/model/SurfaceInsets;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;FFFFIFLdev/hivens/widget/model/SurfaceInsets;Z)Ldev/hivens/widget/model/Placement;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/Placement;Ljava/lang/String;FFFFIFLdev/hivens/widget/model/SurfaceInsets;ZILjava/lang/Object;)Ldev/hivens/widget/model/Placement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Ljava/lang/String;
+	public final fun getHeight ()F
+	public final fun getPadding ()Ldev/hivens/widget/model/SurfaceInsets;
+	public final fun getPinned ()Z
+	public final fun getWeight ()F
+	public final fun getWidth ()F
+	public final fun getX ()F
+	public final fun getY ()F
+	public final fun getZ ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/Placement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/Placement$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/Placement;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/Placement;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/Placement$Companion {
+	public final fun getANCHORS ()Ljava/util/List;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/PlacementKt {
+	public static final field GRAB_MARGIN_DP F
+	public static final fun anchorDragSignX (Ljava/lang/String;)F
+	public static final fun anchorDragSignY (Ljava/lang/String;)F
+	public static final fun anchorHorizontalBias (Ljava/lang/String;)F
+	public static final fun anchorVerticalBias (Ljava/lang/String;)F
+	public static final fun clampPlacementAxis (FFFFF)F
+	public static synthetic fun clampPlacementAxis$default (FFFFFILjava/lang/Object;)F
+	public static final fun parseAnchor (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/PropChoice : java/lang/annotation/Annotation {
+	public abstract fun options ()[Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/PropChoice$Impl : dev/hivens/widget/model/PropChoice {
+	public fun <init> ([Ljava/lang/String;)V
+	public final synthetic fun options ()[Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/PropColor : java/lang/annotation/Annotation {
+}
+
+public final synthetic class dev/hivens/widget/model/PropColor$Impl : dev/hivens/widget/model/PropColor {
+	public fun <init> ()V
+}
+
+public abstract interface annotation class dev/hivens/widget/model/PropHidden : java/lang/annotation/Annotation {
+}
+
+public final synthetic class dev/hivens/widget/model/PropHidden$Impl : dev/hivens/widget/model/PropHidden {
+	public fun <init> ()V
+}
+
+public abstract interface annotation class dev/hivens/widget/model/PropLabel : java/lang/annotation/Annotation {
+	public abstract fun value ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/PropLabel$Impl : dev/hivens/widget/model/PropLabel {
+	public fun <init> (Ljava/lang/String;)V
+	public final synthetic fun value ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/PropRange : java/lang/annotation/Annotation {
+	public abstract fun max ()D
+	public abstract fun min ()D
+	public abstract fun step ()D
+}
+
+public final synthetic class dev/hivens/widget/model/PropRange$Impl : dev/hivens/widget/model/PropRange {
+	public fun <init> (DDD)V
+	public synthetic fun <init> (DDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun max ()D
+	public final synthetic fun min ()D
+	public final synthetic fun step ()D
+}
+
+public final class dev/hivens/widget/model/PropsDeltaKt {
+	public static final fun propsDelta (Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;)Lkotlinx/serialization/json/JsonObject;
+	public static final fun propsWith (Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/ProvidesService : java/lang/annotation/Annotation {
+	public abstract fun classes ()[Ljava/lang/Class;
+}
+
+public final class dev/hivens/widget/model/ScopeLevel : java/lang/Enum {
+	public static final field App Ldev/hivens/widget/model/ScopeLevel;
+	public static final field Composition Ldev/hivens/widget/model/ScopeLevel;
+	public static final field Page Ldev/hivens/widget/model/ScopeLevel;
+	public static final field Window Ldev/hivens/widget/model/ScopeLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/model/ScopeLevel;
+	public static fun values ()[Ldev/hivens/widget/model/ScopeLevel;
+}
+
+public final class dev/hivens/widget/model/SlotContent {
+	public static final field Companion Ldev/hivens/widget/model/SlotContent$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ldev/hivens/widget/model/FlowSpec;ILdev/hivens/widget/model/ViewportSpec;)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/hivens/widget/model/FlowSpec;ILdev/hivens/widget/model/ViewportSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ldev/hivens/widget/model/FlowSpec;
+	public final fun component3 ()I
+	public final fun component4 ()Ldev/hivens/widget/model/ViewportSpec;
+	public final fun copy (Ljava/util/List;Ldev/hivens/widget/model/FlowSpec;ILdev/hivens/widget/model/ViewportSpec;)Ldev/hivens/widget/model/SlotContent;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SlotContent;Ljava/util/List;Ldev/hivens/widget/model/FlowSpec;ILdev/hivens/widget/model/ViewportSpec;ILjava/lang/Object;)Ldev/hivens/widget/model/SlotContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlow ()Ldev/hivens/widget/model/FlowSpec;
+	public final fun getGrid ()I
+	public final fun getViewport ()Ldev/hivens/widget/model/ViewportSpec;
+	public final fun getWidgets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/SlotContent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SlotContent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SlotContent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SlotContent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SlotContent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SlotEditsKt {
+	public static final fun reordered (Ldev/hivens/widget/model/SlotContent;II)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withFlow (Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/FlowSpec;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withGrid (Ldev/hivens/widget/model/SlotContent;I)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withPlacement (Ldev/hivens/widget/model/SlotContent;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withViewport (Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/ViewportSpec;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withWidget (Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;I)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withWidgetUpdated (Ldev/hivens/widget/model/SlotContent;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withoutWidget (Ldev/hivens/widget/model/SlotContent;Ljava/lang/String;)Ldev/hivens/widget/model/SlotContent;
+}
+
+public final class dev/hivens/widget/model/SlotId {
+	public static final field Companion Ldev/hivens/widget/model/SlotId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/widget/model/SlotId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/SlotId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SlotId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-I0Xzre8 (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-2olYlTQ (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SlotId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SlotsKt {
+	public static final field GRID_MAX I
+	public static final fun placeInGrid (Ldev/hivens/widget/model/SlotContent;Ljava/lang/String;Ldev/hivens/widget/model/Placement;I)Ldev/hivens/widget/model/SlotContent;
+	public static final fun resizeInGrid (Ldev/hivens/widget/model/SlotContent;Ljava/lang/String;FFI)Ldev/hivens/widget/model/SlotContent;
+	public static final fun seedPlacement (IILjava/util/List;Z)Ldev/hivens/widget/model/Placement;
+	public static synthetic fun seedPlacement$default (IILjava/util/List;ZILjava/lang/Object;)Ldev/hivens/widget/model/Placement;
+	public static final fun seedPlacements (Ljava/util/List;IZ)Ljava/util/List;
+	public static synthetic fun seedPlacements$default (Ljava/util/List;IZILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/hivens/widget/model/SourceKey {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/StandardDocument {
+	public static final field CHOICE Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/widget/model/StandardDocument;
+	public final fun load ()Ldev/hivens/widget/model/Document;
+	public final fun load (Ljava/lang/String;)Ldev/hivens/widget/model/Document;
+}
+
+public final class dev/hivens/widget/model/SurfaceBorder {
+	public static final field Companion Ldev/hivens/widget/model/SurfaceBorder$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Float;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun copy (Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Float;)Ldev/hivens/widget/model/SurfaceBorder;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SurfaceBorder;Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Float;ILjava/lang/Object;)Ldev/hivens/widget/model/SurfaceBorder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()Ljava/lang/String;
+	public final fun getOpacity ()Ljava/lang/Float;
+	public final fun getWidthDp ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/SurfaceBorder$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SurfaceBorder$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SurfaceBorder;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SurfaceBorder;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceBorder$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceCorners {
+	public static final field Companion Ldev/hivens/widget/model/SurfaceCorners$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun bottomEnd (F)F
+	public final fun bottomStart (F)F
+	public final fun component1 ()Ljava/lang/Float;
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun component5 ()Ljava/lang/Float;
+	public final fun copy (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;)Ldev/hivens/widget/model/SurfaceCorners;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SurfaceCorners;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/hivens/widget/model/SurfaceCorners;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAll ()Ljava/lang/Float;
+	public final fun getBottomEnd ()Ljava/lang/Float;
+	public final fun getBottomStart ()Ljava/lang/Float;
+	public final fun getTopEnd ()Ljava/lang/Float;
+	public final fun getTopStart ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public final fun isUniform (F)Z
+	public fun toString ()Ljava/lang/String;
+	public final fun topEnd (F)F
+	public final fun topStart (F)F
+}
+
+public final synthetic class dev/hivens/widget/model/SurfaceCorners$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SurfaceCorners$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SurfaceCorners;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SurfaceCorners;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceCorners$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceInsets {
+	public static final field Companion Ldev/hivens/widget/model/SurfaceInsets$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun bottom (F)F
+	public final fun component1 ()Ljava/lang/Float;
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun component5 ()Ljava/lang/Float;
+	public final fun copy (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;)Ldev/hivens/widget/model/SurfaceInsets;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SurfaceInsets;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/hivens/widget/model/SurfaceInsets;
+	public final fun end (F)F
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAll ()Ljava/lang/Float;
+	public final fun getBottom ()Ljava/lang/Float;
+	public final fun getEnd ()Ljava/lang/Float;
+	public final fun getStart ()Ljava/lang/Float;
+	public final fun getTop ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public final fun start (F)F
+	public fun toString ()Ljava/lang/String;
+	public final fun top (F)F
+}
+
+public final synthetic class dev/hivens/widget/model/SurfaceInsets$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SurfaceInsets$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SurfaceInsets;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SurfaceInsets;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceInsets$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceShape {
+	public static final field Companion Ldev/hivens/widget/model/SurfaceShape$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/SurfaceCorners;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/SurfaceCorners;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/widget/model/SurfaceCorners;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ljava/lang/Float;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/SurfaceCorners;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;)Ldev/hivens/widget/model/SurfaceShape;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SurfaceShape;Ljava/lang/String;Ldev/hivens/widget/model/SurfaceCorners;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/hivens/widget/model/SurfaceShape;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCorners ()Ldev/hivens/widget/model/SurfaceCorners;
+	public final fun getInnerRadius ()Ljava/lang/Float;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getPointRounding ()Ljava/lang/Float;
+	public final fun getPoints ()Ljava/lang/Integer;
+	public final fun getSmoothing ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/SurfaceShape$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SurfaceShape$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SurfaceShape;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SurfaceShape;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceShape$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceSpec {
+	public static final field Companion Ldev/hivens/widget/model/SurfaceSpec$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceShape;Ldev/hivens/widget/model/SurfaceBorder;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceInsets;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceShape;Ldev/hivens/widget/model/SurfaceBorder;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceInsets;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ldev/hivens/widget/model/SurfaceShape;
+	public final fun component5 ()Ldev/hivens/widget/model/SurfaceBorder;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun component7 ()Ldev/hivens/widget/model/SurfaceInsets;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceShape;Ldev/hivens/widget/model/SurfaceBorder;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceInsets;)Ldev/hivens/widget/model/SurfaceSpec;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/SurfaceSpec;Ljava/lang/String;Ljava/lang/Float;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceShape;Ldev/hivens/widget/model/SurfaceBorder;Ljava/lang/Float;Ldev/hivens/widget/model/SurfaceInsets;ILjava/lang/Object;)Ldev/hivens/widget/model/SurfaceSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlurDp ()Ljava/lang/Float;
+	public final fun getBorder ()Ldev/hivens/widget/model/SurfaceBorder;
+	public final fun getFill ()Ljava/lang/String;
+	public final fun getOpacity ()Ljava/lang/Float;
+	public final fun getPadding ()Ldev/hivens/widget/model/SurfaceInsets;
+	public final fun getShadowDp ()Ljava/lang/Float;
+	public final fun getShape ()Ldev/hivens/widget/model/SurfaceShape;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/SurfaceSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/SurfaceSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/SurfaceSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/SurfaceSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/SurfaceSpecKt {
+	public static final fun getSURFACE_WORDS ()Ljava/util/List;
+	public static final fun parseFill (Ljava/lang/String;)Ldev/hivens/widget/model/FillSource;
+}
+
+public final class dev/hivens/widget/model/ViewportKt {
+	public static final fun getLatticeTransposed (Ldev/hivens/widget/model/SlotContent;)Z
+	public static final fun getViewportMode (Ldev/hivens/widget/model/SlotContent;)Ldev/hivens/widget/model/ViewportMode;
+}
+
+public abstract interface class dev/hivens/widget/model/ViewportMode {
+}
+
+public final class dev/hivens/widget/model/ViewportMode$Map : dev/hivens/widget/model/ViewportMode {
+	public static final field INSTANCE Ldev/hivens/widget/model/ViewportMode$Map;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ViewportMode$Scroll : dev/hivens/widget/model/ViewportMode {
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/hivens/widget/model/ViewportMode$Scroll;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ViewportMode$Scroll;ZZILjava/lang/Object;)Ldev/hivens/widget/model/ViewportMode$Scroll;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHorizontal ()Z
+	public final fun getPaged ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ViewportMode$Static : dev/hivens/widget/model/ViewportMode {
+	public static final field INSTANCE Ldev/hivens/widget/model/ViewportMode$Static;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/ViewportSpec {
+	public static final field Companion Ldev/hivens/widget/model/ViewportSpec$Companion;
+	public static final field HORIZONTAL Ljava/lang/String;
+	public static final field MAP Ljava/lang/String;
+	public static final field PAGES Ljava/lang/String;
+	public static final field SCROLL Ljava/lang/String;
+	public static final field STATIC Ljava/lang/String;
+	public static final field VERTICAL Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/widget/model/ViewportSpec;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ViewportSpec;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/widget/model/ViewportSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxis ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getMode ()Ldev/hivens/widget/model/ViewportMode;
+	public final fun getScrollbar ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/ViewportSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/ViewportSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/ViewportSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/ViewportSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/ViewportSpec$Companion {
+	public final fun getMap ()Ldev/hivens/widget/model/ViewportSpec;
+	public final fun getScrollDown ()Ldev/hivens/widget/model/ViewportSpec;
+	public final fun getScrollRight ()Ldev/hivens/widget/model/ViewportSpec;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface annotation class dev/hivens/widget/model/Widget : java/lang/annotation/Annotation {
+	public abstract fun displayName ()Ljava/lang/String;
+	public abstract fun drawsOwnSurface ()Z
+	public abstract fun enter ()Ljava/lang/String;
+	public abstract fun hands ()[Ljava/lang/String;
+	public abstract fun id ()Ljava/lang/String;
+	public abstract fun maxHeight ()I
+	public abstract fun maxWidth ()I
+	public abstract fun minHeight ()I
+	public abstract fun minWidth ()I
+	public abstract fun needs ()[Ljava/lang/String;
+	public abstract fun openSlots ()Z
+	public abstract fun prefHeight ()I
+	public abstract fun prefWidth ()I
+	public abstract fun propsClass ()Ljava/lang/Class;
+	public abstract fun removable ()Z
+	public abstract fun shownWhen ()Ljava/lang/String;
+	public abstract fun slots ()[Ljava/lang/String;
+	public abstract fun surface ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/widget/model/WidgetCommand {
+	public abstract fun run (Ljava/lang/Object;)V
+}
+
+public abstract interface class dev/hivens/widget/model/WidgetDataSource {
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/widget/model/WidgetInstance {
+	public static final field Companion Ldev/hivens/widget/model/WidgetInstance$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ldev/hivens/widget/model/Placement;Ldev/hivens/widget/model/SurfaceSpec;Ldev/hivens/widget/model/WidgetMotion;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ldev/hivens/widget/model/Placement;Ldev/hivens/widget/model/SurfaceSpec;Ldev/hivens/widget/model/WidgetMotion;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-8nKQ-Ns ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ldev/hivens/widget/model/Placement;
+	public final fun component6 ()Ldev/hivens/widget/model/SurfaceSpec;
+	public final fun component7 ()Ldev/hivens/widget/model/WidgetMotion;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy-NJn4gpM (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ldev/hivens/widget/model/Placement;Ldev/hivens/widget/model/SurfaceSpec;Ldev/hivens/widget/model/WidgetMotion;Ljava/util/List;Ljava/util/List;)Ldev/hivens/widget/model/WidgetInstance;
+	public static synthetic fun copy-NJn4gpM$default (Ldev/hivens/widget/model/WidgetInstance;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ldev/hivens/widget/model/Placement;Ldev/hivens/widget/model/SurfaceSpec;Ldev/hivens/widget/model/WidgetMotion;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/model/WidgetInstance;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/Map;
+	public final fun getConditional ()Z
+	public final fun getHiddenOn ()Ljava/util/List;
+	public final fun getInstanceId ()Ljava/lang/String;
+	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
+	public final fun getMotion ()Ldev/hivens/widget/model/WidgetMotion;
+	public final fun getPlacement ()Ldev/hivens/widget/model/Placement;
+	public final fun getProps ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getShownOn ()Ljava/util/List;
+	public final fun getSurface ()Ldev/hivens/widget/model/SurfaceSpec;
+	public fun hashCode ()I
+	public final fun shownAt (Ljava/util/Set;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/WidgetInstance$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/WidgetInstance$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/WidgetInstance;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/WidgetInstance;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/WidgetInstance$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/WidgetKind {
+	public static final field Companion Ldev/hivens/widget/model/WidgetKind$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/widget/model/WidgetKind;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/WidgetKind$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/WidgetKind$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-nAqITHw (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-B3YiDIo (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/WidgetKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/WidgetMotion {
+	public static final field Companion Ldev/hivens/widget/model/WidgetMotion$Companion;
+	public static final field MAX_DELAY_MS I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;)Ldev/hivens/widget/model/WidgetMotion;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/WidgetMotion;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/hivens/widget/model/WidgetMotion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayMs ()Ljava/lang/Integer;
+	public final fun getEnter ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/widget/model/WidgetMotion$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/widget/model/WidgetMotion$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/widget/model/WidgetMotion;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/widget/model/WidgetMotion;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/widget/model/WidgetMotion$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/hivens/widget/model/WidgetService {
+}
+
+public final class dev/hivens/widget/model/WidgetSizing {
+	public static final field Companion Ldev/hivens/widget/model/WidgetSizing$Companion;
+	public fun <init> ()V
+	public fun <init> (IIIIII)V
+	public synthetic fun <init> (IIIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun boundHeight (F)F
+	public final fun boundWidth (F)F
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (IIIIII)Ldev/hivens/widget/model/WidgetSizing;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/WidgetSizing;IIIIIIILjava/lang/Object;)Ldev/hivens/widget/model/WidgetSizing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxHeight ()I
+	public final fun getMaxWidth ()I
+	public final fun getMinHeight ()I
+	public final fun getMinWidth ()I
+	public final fun getPrefHeight ()I
+	public final fun getPrefWidth ()I
+	public final fun getUndeclared ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/model/WidgetSizing$Companion {
+	public final fun getUNDECLARED ()Ldev/hivens/widget/model/WidgetSizing;
+}
+

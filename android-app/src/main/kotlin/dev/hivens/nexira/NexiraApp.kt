@@ -4,18 +4,20 @@ import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
-import dev.hivens.nexira.host.androidHostModule
-import hivens.launcher.di.launcherModules
-import hivens.ui.androidUiModule
-import hivens.ui.platform.AndroidAppContext
-import org.koin.core.context.startKoin
-import hivens.ui.audio.AudioPlayer
-import hivens.ui.widgets.services.MusicPlayerService
-import hivens.ui.widgets.services.MusicPlayerServiceImpl
+import dev.hivens.nexira.host.androidHost
+import dev.hivens.launcher.di.LauncherGraph
+import dev.hivens.launcher.di.launcherGraph
+import dev.hivens.ui.androidUi
+import dev.hivens.ui.audio.AudioPlayer
+import dev.hivens.ui.platform.AndroidAppContext
+import dev.hivens.ui.prepareLook
+import dev.hivens.ui.widgets.services.MusicPlayerService
+import dev.hivens.ui.widgets.services.MusicPlayerServiceImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlin.concurrent.thread
 
 /** Owns the one player for the process, so playback outlives any screen that shows it. */
 class NexiraApp : Application() {
@@ -23,13 +25,30 @@ class NexiraApp : Application() {
     /** Built on first use: the process the game runs in has no player to build. */
     val playback: PlaybackHost by lazy { PlaybackHost(this) }
 
+    /**
+     * The launcher's services, in the launcher's own process only. Held here and handed
+     * to the activity's composition, never kept anywhere global.
+     */
+    lateinit var graph: LauncherGraph
+        private set
+
     override fun onCreate() {
         super.onCreate()
         // Every process of the application starts this class, and the game's has no use
         // for the launcher's graph: it would only pay for the databases it opens.
         if (Application.getProcessName() == packageName) {
             AndroidAppContext.install(this)
-            startKoin { modules(launcherModules() + androidHostModule(this@NexiraApp) + androidUiModule(playback.service)) }
+            graph = launcherGraph { launcher ->
+                androidHost(this@NexiraApp)
+                androidUi(launcher, playback.service)
+            }
+            // What the shell is drawn and worded in is made by the modules on its first read, the
+            // language module reading its tables cold for it. Made here, off the main thread, so the
+            // first frame finds it made, or waits on it rather than making it there.
+            val graph = graph
+            thread(name = "nexira-look", isDaemon = true) {
+                val _ = runCatching { prepareLook(graph) }
+            }
         }
     }
 }

@@ -1,0 +1,16 @@
+public final class dev/hivens/pack/page/api/PackPage {
+	public static final field INSTANCE Ldev/hivens/pack/page/api/PackPage;
+	public static final field PACK_ID Ljava/lang/String;
+	public static final field SETTINGS_ID Ljava/lang/String;
+	public final fun getPack ()Ldev/hivens/pages/api/PageValue;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+	public final fun getSettings ()Ldev/hivens/pages/api/PageValue;
+	public final fun show (Ljava/lang/String;)Ldev/hivens/pages/api/Show;
+}
+
+public final class dev/hivens/pack/page/api/PackPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/pack/page/api/PackPageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+

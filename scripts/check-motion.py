@@ -28,9 +28,17 @@ SCAN_EXTS = {".kt"}
 
 EXCLUDE_PATH_FRAGMENTS = ("/build/", "/.gradle/", "/.idea/")
 
-# Where the vocabulary itself lives, and the one place allowed to read the raw
-# axis. Anything else asking these questions is bypassing the scale.
-VOCABULARY = ("nx-ui/src/jvmSharedMain/kotlin/hivens/ui/theme/Motion.kt",)
+# Where the durations themselves are answered, the places allowed to write them:
+# the motion axis's contract with its neutral base answers, and the nx motion
+# provider. Anything else writing a duration is bypassing the axis.
+VOCABULARY = (
+    "look/motion-api/src/jvmSharedMain/",
+    "look/motion-nx/src/jvmSharedMain/",
+)
+
+# Tests hold the answers to the numbers they must equal, so a literal there is the
+# point of the test, not a bypass.
+TEST_SOURCE_SETS = ("/src/test/", "/src/jvmTest/", "/src/desktopTest/", "/src/commonTest/", "/src/androidUnitTest/")
 
 # Deliberate exemptions. Each names why the scale cannot reach it -- not a place
 # to park a site nobody wanted to move.
@@ -38,9 +46,7 @@ EXEMPT = {
     # A state holder, not a composable: a role is a @Composable read and cannot
     # be taken where these defaults are declared, and console scrolling is
     # navigation rather than interface motion.
-    "client-ui/src/jvmSharedMain/kotlin/hivens/ui/screens/console/LogScrollState.kt": {"literal-duration"},
-    # The easter engine scales its own set pieces through that mirrored value.
-    "client-easter": {"literal-duration"},
+    "console-page/src/jvmSharedMain/kotlin/dev/hivens/console/page/LogScrollState.kt": {"literal-duration"},
 }
 
 
@@ -55,7 +61,7 @@ RULES = (
     Rule(
         "literal-duration",
         re.compile(r"\btween\s*(?:<[^>]*>)?\s*\(\s*(?:durationMillis\s*=\s*)?\d[\d_]*"),
-        "literal duration in tween() -- ask Motion for the role that fits, or Motion.ownRhythm if the period belongs to the effect",
+        "literal duration in tween(): ask Motion for the role that fits, or Motion.ambient if the period belongs to the effect",
     ),
 )
 
@@ -90,7 +96,9 @@ def violations() -> list[tuple[str, int, str, str]]:
             rel = path.relative_to(ROOT).as_posix()
             if any(frag in "/" + rel for frag in EXCLUDE_PATH_FRAGMENTS):
                 continue
-            if rel in VOCABULARY:
+            if any(rel == v or (v.endswith("/") and rel.startswith(v)) for v in VOCABULARY):
+                continue
+            if any(t in "/" + rel for t in TEST_SOURCE_SETS):
                 continue
             allowed = exempt_keys(rel)
             text = path.read_text(encoding="utf-8", errors="replace")

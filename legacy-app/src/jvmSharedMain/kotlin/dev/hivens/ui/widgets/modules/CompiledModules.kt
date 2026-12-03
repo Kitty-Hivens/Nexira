@@ -1,0 +1,197 @@
+package dev.hivens.ui.widgets.modules
+
+import dev.hivens.core.api.HostApis
+import dev.hivens.accounts.AccountsModule
+import dev.hivens.catalogue.CatalogueModule
+import dev.hivens.editor.EditorModule
+import dev.hivens.history.HistoryModule
+import dev.hivens.i18n.I18nModule
+import dev.hivens.look.colour.ColourModule
+import dev.hivens.look.colour.nx.controls.ColourNxControls
+import dev.hivens.look.cursor.CursorModule
+import dev.hivens.look.cursor.nx.CursorNxModule
+import dev.hivens.look.cursor.system.CursorSystemModule
+import dev.hivens.look.sound.SoundModule
+import dev.hivens.look.sound.pixel.SoundPixelModule
+import dev.hivens.look.icon.IconModule
+import dev.hivens.look.icon.google.rounded.IconGoogleRoundedModule
+import dev.hivens.look.manager.LookManagerModule
+import dev.hivens.look.motion.MotionModule
+import dev.hivens.look.motion.nx.MotionNxModule
+import dev.hivens.look.motion.nx.controls.MotionNxControls
+import dev.hivens.look.packs.LookPacksModule
+import dev.hivens.look.shape.ShapeModule
+import dev.hivens.look.shape.nx.ShapeNxModule
+import dev.hivens.look.stroke.StrokeModule
+import dev.hivens.look.stroke.nx.StrokeNxModule
+import dev.hivens.look.surface.SurfaceModule
+import dev.hivens.look.surface.nx.SurfaceNxModule
+import dev.hivens.look.timing.TimingModule
+import dev.hivens.look.timing.nx.TimingNxModule
+import dev.hivens.look.feedback.FeedbackModule
+import dev.hivens.look.feedback.nx.FeedbackNxModule
+import dev.hivens.look.type.TypeModule
+import dev.hivens.look.type.nx.TypeNxModule
+import dev.hivens.packs.PacksModule
+import dev.hivens.source.mirror.MirrorSourceModule
+import dev.hivens.source.modrinth.ModrinthSourceModule
+import dev.hivens.themes.ThemesModule
+import dev.hivens.widget.api.CompiledModule
+import dev.hivens.widget.api.InterfaceDocument
+import dev.hivens.widget.api.ModuleList
+import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.model.ApiVersion
+import dev.hivens.widget.model.ModuleGraph
+import dev.hivens.widget.model.ModuleNode
+import dev.hivens.pages.PagesModule
+import dev.hivens.ui.screens.LauncherScreensModule
+import dev.hivens.update.module.UpdateModule
+import dev.hivens.boot.screen.BootScreenModule
+import dev.hivens.system.api.SystemApi
+import dev.hivens.system.info.SystemInfoModule
+import dev.hivens.console.ConsoleModule
+import dev.hivens.console.page.ConsolePageModule
+import dev.hivens.notices.nx.NoticesNxModule
+import dev.hivens.players.PlayersModule
+import dev.hivens.news.feed.NewsFeedModule
+import dev.hivens.layout.containers.LayoutContainersModule
+import dev.hivens.decor.DecorModule
+import dev.hivens.input.bindings.InputBindingsModule
+import dev.hivens.sessions.strip.SessionsStripModule
+import dev.hivens.theme.picker.page.ThemePickerPageModule
+import dev.hivens.about.page.AboutPageModule
+import dev.hivens.settings.page.SettingsPageModule
+import dev.hivens.profile.page.ProfilePageModule
+import dev.hivens.wardrobe.page.WardrobePageModule
+import dev.hivens.background.page.BackgroundPageModule
+import dev.hivens.pack.ui.kit.PackUiKitModule
+import dev.hivens.library.page.LibraryPageModule
+import dev.hivens.home.page.HomePageModule
+import dev.hivens.pack.versions.page.PackVersionsPageModule
+import dev.hivens.pack.page.PackPageModule
+import dev.hivens.content.kit.ContentKitModule
+import dev.hivens.backgrounds.BackgroundsModule
+import dev.hivens.village.VillageModule
+import dev.hivens.places.PlacesModule
+import dev.hivens.media.player.MediaModule
+import dev.hivens.sky.SkyModule
+import dev.hivens.packs.place.PacksPlaceModule
+import dev.hivens.net.api.NetApi
+import dev.hivens.news.api.NewsApi
+import dev.hivens.background.api.BackgroundApi
+import dev.hivens.notices.api.NoticesApi
+import dev.hivens.activity.api.ActivityApi
+import dev.hivens.sessions.SessionsModule
+import dev.hivens.catalogue.kit.CatalogueKitModule
+import dev.hivens.browse.page.BrowsePageModule
+import dev.hivens.catalogue.pack.page.CataloguePackPageModule
+import dev.hivens.project.page.ProjectPageModule
+import dev.hivens.projectbuild.page.ProjectBuildPageModule
+
+/**
+ * The modules compiled into this build. Carrying one is not using it: the host brings
+ * in a module's keys only where the document names it, the same as a jar's.
+ */
+val CompiledModules: List<CompiledModule> =
+    listOf(
+        I18nModule, ThemesModule, LookManagerModule, ColourModule, LookPacksModule, ColourNxControls,
+        MotionModule, MotionNxModule, MotionNxControls,
+        ShapeModule, ShapeNxModule,
+        StrokeModule, StrokeNxModule,
+        SurfaceModule, SurfaceNxModule,
+        TimingModule, TimingNxModule,
+        FeedbackModule, FeedbackNxModule,
+        TypeModule, TypeNxModule,
+        IconModule, IconGoogleRoundedModule,
+        CursorModule, CursorSystemModule, CursorNxModule,
+        PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
+        PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
+        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule, VillageModule,
+        SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
+    )
+
+/**
+ * The kinds of contribution read out of every jar: the ones the widget kernel declares and
+ * the ones the APIs of [modules] add (see [CompiledModule.contributionKinds]).
+ */
+fun offeredContributionKinds(modules: List<CompiledModule> = CompiledModules): List<Class<out ModuleContribution>> =
+    (ModuleContribution.kinds + modules.flatMap { it.contributionKinds }).distinct()
+
+/**
+ * What a jar can require beside [modules]: the APIs they publish, which a jar may have been compiled against, their ids
+ * where they state a version, and the kernel's own APIs the host offers, whose classes every jar sees already.
+ */
+fun offeredApis(modules: List<CompiledModule> = CompiledModules): Map<String, ApiVersion> =
+    modules.fold(KernelApis + HostDomainApis.associate { it.id to it.version }) { all, module -> all + offersOf(module) }
+
+/** The kernel's APIs the host offers under, by id: what a module depends on to be handed the document or the module list. */
+internal val KernelApis: Map<String, ApiVersion> = mapOf(InterfaceDocument.API to InterfaceDocument.VERSION, ModuleList.API to ModuleList.VERSION)
+
+/** [modules] by what they require of each other. */
+fun moduleGraph(modules: List<CompiledModule> = CompiledModules): ModuleGraph =
+    ModuleGraph.of(listOf(HostNode) + modules.map { ModuleNode(it.id, offersOf(it), it.requires, it.uses) })
+
+/**
+ * An API of a domain whose keys the host answers itself, the system's say: by [id] at [version], its classes in
+ * [packageName], which a jar that names it is shown. The host offers it in the module graph, so a module that requires
+ * it is brought in beside the host.
+ */
+internal class HostDomainApi(val id: String, val version: ApiVersion, val packageName: String)
+
+/** The domain APIs the host answers. */
+internal val HostDomainApis: List<HostDomainApi> = listOf(
+    HostDomainApi(SystemApi.ID, SystemApi.VERSION, SystemApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(NetApi.ID, NetApi.VERSION, NetApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(NewsApi.ID, NewsApi.VERSION, NewsApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(BackgroundApi.ID, BackgroundApi.VERSION, BackgroundApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(NoticesApi.ID, NoticesApi.VERSION, NoticesApi::class.java.name.substringBeforeLast('.')),
+    HostDomainApi(ActivityApi.ID, ActivityApi.VERSION, ActivityApi::class.java.name.substringBeforeLast('.')),
+)
+
+/** The host in the graph: what it offers under its own APIs and the domain APIs it answers are there for whatever requires them. */
+private val HostNode = ModuleNode(HOST_ID, HostApiVersions + HostDomainApis.associate { it.id to it.version })
+
+/** The host's id in the module graph, which no module takes. */
+internal const val HOST_ID = HostApis.HOST
+
+private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
+    module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides
+
+/**
+ * What the module [moduleId] declared it depends on, by the names it asks for it by: a module of [compiled] by its
+ * requirements and what it uses, a jar of [jars] by what its manifest requires. Nothing for an id that is neither.
+ */
+internal fun dependsOn(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, moduleId: String): Set<String> =
+    compiled.firstOrNull { it.id == moduleId }?.let { it.requires.keys + it.uses.keys }
+        ?: jars.dependsOn[moduleId]
+        ?: emptySet()
+
+/** The module that answers [name], by an API it provides or its id: one of [compiled] first, then a jar of [jars]. */
+internal fun providerOf(compiled: List<CompiledModule>, jars: WidgetModules.Snapshot, name: String): String? =
+    compiled.firstOrNull { name in it.provides || it.id == name }?.id ?: jars.graph.providerOf(name)
+
+/**
+ * The modules the host brings in where the document names [named] and the jars switched on do not run without
+ * [jarsRequire]: those named, and of [compiled] what any of them requires, and what that requires. Nothing else: the
+ * widgets compiled in force no module on a document, so one that names none of the launcher's draws none of it.
+ */
+internal fun broughtIn(
+    named: Set<String>,
+    compiled: List<CompiledModule>,
+    jarsRequire: Set<String> = emptySet(),
+): Set<String> {
+    val graph = moduleGraph(compiled)
+    val asked = named + jarsRequire.mapNotNull(graph::providerOf)
+    // The host is no module to bring in: what it offers under its APIs is there already.
+    return asked + graph.requiredBy(asked) - HOST_ID
+}
+
+/**
+ * The packages each module API [modules] publish lives in, by API id: what a jar that
+ * names the API in its manifest is shown of the application, beside the widget kernel.
+ * Each module declares them beside the API itself (see [CompiledModule.apiPackages]).
+ * A module that offers itself by its id shares no classes for it, and nor does a kernel
+ * API, whose classes are the kernel's.
+ */
+fun offeredApiPackages(modules: List<CompiledModule> = CompiledModules): Map<String, Set<String>> =
+    modules.fold(KernelApis.mapValues { emptySet<String>() } + HostDomainApis.associate { it.id to setOf(it.packageName) }) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }

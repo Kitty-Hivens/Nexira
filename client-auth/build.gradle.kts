@@ -1,3 +1,4 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,8 +13,8 @@ kotlin {
     jvmToolchain(27)
     jvm()
     android {
-        namespace = "hivens.auth"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.auth"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)

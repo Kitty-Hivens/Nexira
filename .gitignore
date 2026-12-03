@@ -45,8 +45,8 @@ bin/
 .idea/misc.xml
 .idea/gradle.xml
 /.kotlin/
-client-ui/smarty_hash.cache
-/client-ui/logs/
+legacy-app/smarty_hash.cache
+/legacy-app/logs/
 client-launcher/smarty_hash.cache
 /docs/node_modules/
 
@@ -114,3 +114,4 @@ core.[0-9]*
 # went on being committed: an ignore does not reach a file git already has.
 __pycache__/
 *.pyc
+local.properties

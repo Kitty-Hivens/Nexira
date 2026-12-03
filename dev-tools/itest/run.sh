@@ -85,7 +85,7 @@ APP_LOG="$ITEST_DATA_DIR/itest-run.log"
 log "starting the launcher (log: $APP_LOG)"
 # Own process group: the run has to take the whole tree down, and killing
 # Gradle alone leaves the application JVM behind.
-setsid "$ROOT/gradlew" -p "$ROOT" :client-ui:run \
+setsid "$ROOT/gradlew" -p "$ROOT" :legacy-app:run \
     -PnexiraPuppetPort="$ITEST_PORT" \
     -PnexiraDataDir="$ITEST_DATA_DIR" \
     >"$APP_LOG" 2>&1 &

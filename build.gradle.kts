@@ -1,3 +1,7 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+import com.android.build.api.dsl.Lint
+import dev.hivens.android.launcherLint
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import java.time.Duration
 
 plugins {
@@ -83,6 +87,23 @@ allprojects {
 }
 
 subprojects {
+    // Android Lint over every module with code: the multiplatform ones, on their Android
+    // and desktop targets both, and the plain Kotlin ones. The standalone lint plugin is
+    // what runs it on a multiplatform module, and that module's Android target reads
+    // its own lint options, so both are set. The app sets its own in android-app.
+    pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
+        pluginManager.apply("com.android.lint")
+        extensions.configure<Lint> { launcherLint(rootDir) }
+        extensions.configure<KotlinMultiplatformExtension> {
+            targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
+                lint { launcherLint(rootDir) }
+            }
+        }
+    }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        pluginManager.apply("com.android.lint")
+        extensions.configure<Lint> { launcherLint(rootDir) }
+    }
     afterEvaluate {
         if (plugins.hasPlugin("java")) {
             // kotlin("test") carries its own junit-bom, so a module that never
@@ -221,6 +242,11 @@ subprojects {
         systemProperty("junit.jupiter.execution.timeout.default", "2m")
         systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
 
+        // The themes module reads the system's colour scheme as it starts, which on a desktop asks the
+        // session bus or the registry. A test asks nothing of the machine it runs on, and its dark flag
+        // does not follow the desktop of whoever runs it: the scheme reads as not readable.
+        systemProperty("nexira.systemScheme", "off")
+
         // Probe switches reach the test worker. Gradle does not forward -D to a
         // forked test JVM, so the invocation the probes document in their own
         // KDoc was true only through the environment-variable half of it, and a
@@ -237,6 +263,41 @@ subprojects {
         // behind it waits. Failing here converts that silence into a report.
         // The slowest module stays under 8 minutes even on one starved core.
         timeout.set(Duration.ofMinutes(20))
+    }
+}
+
+// The app loads the modules and the documents and does nothing else, so it compiles against the kernel and the window
+// backend alone: never against a module, a module's API, a kit, or a library a module owns. The old launcher, :legacy-app,
+// is frozen while the app is written from nothing: it may keep the dependencies its list names and gain none. Nothing
+// depends on either but the assembly of a distribution, which puts the modules beside it. Checked as the build is
+// configured, in every configuration, tests included, so no build runs while any of this does not hold.
+val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
+val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+val hosts = setOf(":app", ":legacy-app")
+val assemblies = setOf(":android-app")
+gradle.projectsEvaluated {
+    val broken = sortedMapOf<String, MutableSet<String>>()
+    // The root builds nothing: the dependency report only gathers every project into one of its configurations.
+    rootProject.subprojects.forEach { from ->
+        from.configurations.forEach { configuration ->
+            configuration.dependencies.withType<ProjectDependency>().forEach { dependency ->
+                val to = dependency.path
+                val wrong = when {
+                    from.path == ":app" -> to != ":app" && to !in appMayDependOn
+                    from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    to in hosts -> from.path != to && from.path !in assemblies
+                    else -> false
+                }
+                if (wrong) broken.getOrPut("${from.path} -> $to") { sortedSetOf() } += configuration.name
+            }
+        }
+    }
+    if (broken.isNotEmpty()) {
+        throw GradleException(
+            "The app depends on the kernel and the window backend alone, the frozen legacy app on what its list names, and " +
+                "only a distribution's assembly depends on either. ${broken.size} dependencies break that:\n" +
+                broken.entries.joinToString("\n") { (edge, configurations) -> "  $edge  (${configurations.joinToString()})" },
+        )
     }
 }
 
@@ -260,4 +321,4 @@ gradle.startParameter.apply {
 // existed only to satisfy dorkbox's hardcoded JNA version check; libtray
 // uses java.lang.foreign and never pulls in net.java.dev.jna. JNA still
 // enters the graph transitively via filekit (only on Windows), pinned at
-// 5.18.1 in client-ui/build.gradle.kts; no root-level pin needed.
+// 5.18.1 in app/build.gradle.kts; no root-level pin needed.

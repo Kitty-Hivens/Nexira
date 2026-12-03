@@ -1,3 +1,5 @@
+import dev.hivens.android.launcherApi
+import dev.hivens.android.launcherLint
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -31,10 +33,8 @@ val releaseKeystore: String? = providers.environmentVariable("ANDROID_KEYSTORE_F
 
 android {
     namespace = "dev.hivens.nexira"
-    // Compose 1.13 for Android is built against API 37.1, so the app compiles against that and targets 37.
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
+    // The same API the library modules compile against, and the app targets 37.
+    compileSdk { launcherApi(providers) }
 
     defaultConfig {
         applicationId = "dev.hivens.nexira"
@@ -77,11 +77,24 @@ android {
         sourceCompatibility = JavaVersion.VERSION_25
         targetCompatibility = JavaVersion.VERSION_25
     }
+
+    // The IDE's Compose Preview builds its resource APK through the unit tests of the variant it
+    // previews, and AGP refuses to create that task where the unit tests leave the resources out.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
+    // The libraries lint themselves, see the root build: this covers the app's own code.
+    lint { launcherLint(rootDir) }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
+        // The phone declares its part of the host's services through the kernel's host plumbing.
+        optIn.add("dev.hivens.services.HostApi")
     }
 }
 
@@ -90,7 +103,7 @@ dependencies {
     implementation(project(":client-auth"))
     implementation(project(":client-core"))
     implementation(project(":client-launcher"))
-    implementation(project(":client-ui"))
+    implementation(project(":legacy-app"))
     implementation(libs.libvault.android)
     implementation(libs.touchcontroller.proxy.android)
     implementation(libs.kotlinx.serialization.json)
@@ -103,9 +116,14 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.koin.core)
+    // The kernel's services, which the phone declares its host part through.
+    implementation(project(":services"))
     implementation(libs.slf4j.api)
     // The probe wants the shared code's own logging in logcat: slf4j has no binding on
     // Android, and this one writes to System.err, which logcat carries.
     implementation(libs.slf4j.simple)
+
+    // Local tests on the JVM, for what the activity does that needs no device. The
+    // JUnit 4 flavour, the runner the Android plugin's unit tests use.
+    testImplementation(kotlin("test-junit"))
 }

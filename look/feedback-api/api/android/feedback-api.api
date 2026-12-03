@@ -1,0 +1,44 @@
+public final class dev/hivens/look/feedback/api/Feedback : dev/hivens/look/manager/api/LookAxis {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/look/feedback/api/Feedback;
+	public final fun getDisabledAlpha (Landroidx/compose/runtime/Composer;I)F
+	public fun getLabel ()Ljava/lang/String;
+	public final fun indication-gKt5lHk (Ldev/hivens/look/feedback/api/FeedbackTarget;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Color;Landroidx/compose/runtime/Composer;II)Landroidx/compose/foundation/Indication;
+}
+
+public final class dev/hivens/look/feedback/api/FeedbackAnswers {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/feedback/api/FeedbackAnswers$Companion;
+	public final fun getDisabledAlpha ()F
+	public final fun indication-t9lfQc4 (Ldev/hivens/look/feedback/api/FeedbackTarget;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/Color;)Landroidx/compose/foundation/Indication;
+}
+
+public final class dev/hivens/look/feedback/api/FeedbackAnswers$Builder {
+	public static final field $stable I
+	public final fun getDisabledAlpha ()Ljava/lang/Float;
+	public final fun getIndication ()Lkotlin/jvm/functions/Function3;
+	public final fun setDisabledAlpha (Ljava/lang/Float;)V
+	public final fun setIndication (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/hivens/look/feedback/api/FeedbackAnswers$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/feedback/api/FeedbackAnswers;
+	public final fun getBASE ()Ldev/hivens/look/feedback/api/FeedbackAnswers;
+}
+
+public final class dev/hivens/look/feedback/api/FeedbackApi {
+	public static final field $stable I
+	public static final field AXIS Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/look/feedback/api/FeedbackApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/look/feedback/api/FeedbackTarget : java/lang/Enum {
+	public static final field Control Ldev/hivens/look/feedback/api/FeedbackTarget;
+	public static final field Plane Ldev/hivens/look/feedback/api/FeedbackTarget;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/look/feedback/api/FeedbackTarget;
+	public static fun values ()[Ldev/hivens/look/feedback/api/FeedbackTarget;
+}
+

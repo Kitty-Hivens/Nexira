@@ -1,0 +1,244 @@
+public final class dev/hivens/pages/api/HistoryEntry {
+	public static final field Companion Ldev/hivens/pages/api/HistoryEntry$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-SV3-5KA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy-Xa2e8Jo (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;)Ldev/hivens/pages/api/HistoryEntry;
+	public static synthetic fun copy-Xa2e8Jo$default (Ldev/hivens/pages/api/HistoryEntry;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/pages/api/HistoryEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpened ()Ljava/util/Map;
+	public final fun getPage ()Ljava/lang/String;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+	public fun hashCode ()I
+	public final fun rewritten (Ljava/util/Map;)Ldev/hivens/pages/api/HistoryEntry;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/pages/api/HistoryEntry$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/pages/api/HistoryEntry$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/pages/api/HistoryEntry;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/pages/api/HistoryEntry;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/HistoryEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/Opening {
+	public static final field Companion Ldev/hivens/pages/api/Opening$Companion;
+	public fun <init> (Ldev/hivens/pages/api/Show;Ldev/hivens/pages/api/HistoryEntry;)V
+	public final fun component1 ()Ldev/hivens/pages/api/Show;
+	public final fun component2 ()Ldev/hivens/pages/api/HistoryEntry;
+	public final fun copy (Ldev/hivens/pages/api/Show;Ldev/hivens/pages/api/HistoryEntry;)Ldev/hivens/pages/api/Opening;
+	public static synthetic fun copy$default (Ldev/hivens/pages/api/Opening;Ldev/hivens/pages/api/Show;Ldev/hivens/pages/api/HistoryEntry;ILjava/lang/Object;)Ldev/hivens/pages/api/Opening;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeft ()Ldev/hivens/pages/api/HistoryEntry;
+	public final fun getShow ()Ldev/hivens/pages/api/Show;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/pages/api/Opening$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/pages/api/Opening$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/pages/api/Opening;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/pages/api/Opening;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/Opening$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/PageKeys {
+	public static final field INSTANCE Ldev/hivens/pages/api/PageKeys;
+	public final fun getEntry ()Ldev/hivens/widget/model/SourceKey;
+}
+
+public final class dev/hivens/pages/api/PageLevelKt {
+	public static final fun levelFor (Ldev/hivens/widget/api/PageLevels;Ldev/hivens/pages/api/HistoryEntry;)Ldev/hivens/widget/api/WidgetScope;
+	public static final fun pageValue (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun pageValue$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static final fun read (Ldev/hivens/widget/api/LevelContext;Ldev/hivens/pages/api/PageValue;)Ldev/hivens/widget/model/WidgetDataSource;
+}
+
+public final class dev/hivens/pages/api/PageValue {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/KSerializer;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKey ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getPresent ()Ldev/hivens/widget/model/SourceKey;
+	public final fun json (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+	public final fun of (Ljava/lang/Object;)Lkotlin/Pair;
+	public final fun read (Ljava/util/Map;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pages/api/PageValueKt {
+	public static final fun presentKey (Ljava/lang/String;)Ldev/hivens/widget/model/SourceKey;
+}
+
+public final class dev/hivens/pages/api/PagesApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/pages/api/PagesApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/pages/api/PagesHost {
+	public static final field INSTANCE Ldev/hivens/pages/api/PagesHost;
+	public final fun getKIND-8nKQ-Ns ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pages/api/PagesHostProps {
+	public static final field Companion Ldev/hivens/pages/api/PagesHostProps$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/pages/api/PagesHostProps;
+	public static synthetic fun copy$default (Ldev/hivens/pages/api/PagesHostProps;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pages/api/PagesHostProps;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStart ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/pages/api/PagesHostProps$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/pages/api/PagesHostProps$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/pages/api/PagesHostProps;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/pages/api/PagesHostProps;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/PagesHostProps$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/PagesHostRecordKt {
+	public static final fun pagesHost (Ldev/hivens/widget/model/Composition;)Ldev/hivens/widget/model/WidgetInstance;
+	public static final fun pagesHostProps (Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/pages/api/PagesHostProps;
+	public static final fun screenContent-iNvFA54 (Ldev/hivens/widget/model/WidgetInstance;Ljava/lang/String;)Ldev/hivens/widget/model/SlotContent;
+	public static final fun withPagesHost-p36gxpI (Ldev/hivens/widget/model/Document;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/Document;
+	public static final fun withPagesHostProps (Ldev/hivens/widget/model/WidgetInstance;Ldev/hivens/pages/api/PagesHostProps;)Ldev/hivens/widget/model/WidgetInstance;
+	public static final fun withScreenContent-KcyFO6I (Ldev/hivens/widget/model/Document;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/widget/model/SlotContent;)Ldev/hivens/widget/model/Document;
+}
+
+public final class dev/hivens/pages/api/PagesKeys {
+	public static final field INSTANCE Ldev/hivens/pages/api/PagesKeys;
+	public final fun getKept ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getOpened ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getPresent ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getResume ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getRewrite ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getScreens ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getShow ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShown ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getStart ()Ldev/hivens/widget/model/SourceKey;
+}
+
+public final class dev/hivens/pages/api/ScreenContribution : dev/hivens/widget/api/ModuleContribution {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getIcon ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getKind-8nKQ-Ns ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public fun getSettings ()Ljava/util/List;
+}
+
+public final class dev/hivens/pages/api/ScreenId {
+	public static final field Companion Ldev/hivens/pages/api/ScreenId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/hivens/pages/api/ScreenId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/pages/api/ScreenId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/pages/api/ScreenId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-6PA-cxY (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-iNvFA54 (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/ScreenId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/ScreenView {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-SV3-5KA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5-kqBp1Nw ()Ljava/lang/String;
+	public final fun copy-1MRIbvw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/pages/api/ScreenView;
+	public static synthetic fun copy-1MRIbvw$default (Ldev/hivens/pages/api/ScreenView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pages/api/ScreenView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId-SV3-5KA ()Ljava/lang/String;
+	public final fun getKind-kqBp1Nw ()Ljava/lang/String;
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/pages/api/Show {
+	public static final field Companion Ldev/hivens/pages/api/Show$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-SV3-5KA ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3-Y0m9Lfs ()Ljava/lang/String;
+	public final fun copy-jDsUmDo (Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;)Ldev/hivens/pages/api/Show;
+	public static synthetic fun copy-jDsUmDo$default (Ldev/hivens/pages/api/Show;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/pages/api/Show;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOver-Y0m9Lfs ()Ljava/lang/String;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/pages/api/Show$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/pages/api/Show$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/pages/api/Show;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/pages/api/Show;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/pages/api/Show$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

@@ -41,29 +41,26 @@ jobs:
   #     leaves COMMENTED reviews ("If Codex has suggestions, it will
   #     comment; otherwise it will react with 👍" — Codex docs). The
   #     presence of a Codex review entry proves the bot processed the diff.
-  #   - Weak (Qodana): a `github-actions` comment whose body starts with
-  #     `# Qodana`. Qodana posts findings via the comment API, NOT the
-  #     review API, so it never shows in `.reviews[]`. We detect it by
-  #     bot-author + body marker. Qodana is configured `on: pull_request`
-  #     with `post-pr-comment: true`, so this engagement signal is
-  #     independent of Codex availability.
+  #   - Weak (Lint): the Lint job of lint.yml passed on the PR's head commit,
+  #     read from that commit's check runs. Lint runs on every pull request and
+  #     fails on any finding, so a pass says the diff was analysed and came out
+  #     clean, which a bot's comment alone never said. It is independent of
+  #     Codex availability.
   #
   # Failure modes this catches:
   #   1. Direct/force push to stable bypassing PR (no merging PR for SHA).
-  #   2. PR merged but BOTH Codex AND Qodana failed to engage — both rate-
-  #      limited or both bots disabled. See [[release_protection_model]]
-  #      memory for the why-not-tighter explanation.
+  #   2. PR merged with no non-author review AND no passing Lint on its head
+  #      commit: Codex silent and Lint red, missing or still running.
   #   3. Compromised maintainer account opens a PR + self-merges without
   #      bots wired up. Branch protection on stable handles the merge
   #      attempt; this gate handles any release that squeezed through.
   #
-  # Trust model honesty: this is two independent bot-signals, neither of
-  # which inspects code semantics rigorously. Two bots saying "ok" still
-  # is not "a competent human reviewed the diff". Strengthening requires
-  # a non-bot APPROVED review.
+  # Trust model honesty: neither signal inspects code semantics rigorously.
+  # A bot's review and a clean lint still are not "a competent human reviewed
+  # the diff". Strengthening requires a non-bot APPROVED review.
   #
-  # `GH_TOKEN: secrets.GITHUB_TOKEN` has the `pull_requests: read` scope by
-  # default. No extra setup needed.
+  # `GH_TOKEN: secrets.GITHUB_TOKEN` with the permissions below reads the PR
+  # and the check runs of its head commit. No extra setup needed.
   # ─────────────────────────────────────────────────────────────────────────
   review-gate:
     name: Review Gate
@@ -71,6 +68,7 @@ jobs:
     permissions:
       pull-requests: read
       contents: read
+      checks: read
     steps:
       - name: Verify HEAD originates from a reviewed PR
         # Nightlies are unreviewed bleeding-dev builds (tagged off dev HEAD, no
@@ -110,9 +108,9 @@ jobs:
             exit 1
           fi
           echo "Found PR #$PR — checking review engagement..."
-          # Pull author + reviews + comments in one shot so we can correctly
-          # exclude self-reviews and detect Qodana's comment-API engagement.
-          PR_JSON=$(gh pr view "$PR" --repo "$GH_REPO" --json author,reviews,comments)
+          # Author, reviews and the head commit in one shot, so self-reviews are
+          # excluded and the head commit's checks can be read.
+          PR_JSON=$(gh pr view "$PR" --repo "$GH_REPO" --json author,reviews,headRefOid)
           AUTHOR=$(echo "$PR_JSON" | jq -r '.author.login')
           # GitHub's own staleness rule: an APPROVED review is
           # "current" until the same reviewer submits CHANGES_REQUESTED
@@ -148,12 +146,12 @@ jobs:
           # bot signal we have when no human approval exists.
           ANY_REVIEW=$(echo "$PR_JSON" | jq --arg author "$AUTHOR" \
             '[.reviews[] | select(.author.login != $author)] | length')
-          # Qodana posts as `github-actions[bot]` (login `github-actions`)
-          # via the comment API; body starts with `# Qodana ...`. Anchor on
-          # the markdown header start to avoid matching arbitrary text that
-          # happens to mention Qodana lower in a comment.
-          QODANA=$(echo "$PR_JSON" | jq \
-            '[.comments[] | select(.author.login=="github-actions" and (.body | startswith("# Qodana")))] | length')
+          # The Lint job of lint.yml, by its name, on the commit the PR brought.
+          # Only a finished, successful run counts: a red one found something, and
+          # one still running has not said anything yet.
+          HEAD_SHA=$(echo "$PR_JSON" | jq -r '.headRefOid')
+          LINT=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?check_name=Lint" \
+            --jq '[.check_runs[] | select(.status == "completed" and .conclusion == "success")] | length')
           if [ "$APPROVED" -ge 1 ]; then
             echo "::notice title=Review gate::PR #$PR has $APPROVED approving review(s) from non-authors. Gate passes (strong signal)."
             exit 0
@@ -162,11 +160,11 @@ jobs:
             echo "::notice title=Review gate::PR #$PR has $ANY_REVIEW non-author review entry/entries (no APPROVED — typically Codex COMMENTED state). Gate passes (weak signal)."
             exit 0
           fi
-          if [ "$QODANA" -ge 1 ]; then
-            echo "::notice title=Review gate::PR #$PR has $QODANA Qodana scan comment(s) from github-actions and no other reviewer engagement. Gate passes (weak signal — Qodana fallback). Codex was likely rate-limited."
+          if [ "$LINT" -ge 1 ]; then
+            echo "::notice title=Review gate::PR #$PR has no non-author review, and Lint passed on its head commit ${HEAD_SHA:0:8}. Gate passes (weak signal: a clean lint). Codex was likely rate-limited."
             exit 0
           fi
-          echo "::error title=Review gate::PR #$PR has zero non-author reviews AND zero Qodana scan comments. Likely cause: BOTH Codex (rate-limited / disabled) AND Qodana (workflow failure / disabled) failed to engage. Investigate before tagging."
+          echo "::error title=Review gate::PR #$PR has no non-author review, and Lint did not pass on its head commit ${HEAD_SHA:0:8}: it failed, is still running, or never ran. Look at the Lint workflow on that commit before tagging."
           exit 1
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -206,15 +204,24 @@ jobs:
       - name: Run unit tests
         run: >-
           ./gradlew
-          :client-config:test :client-core:test :client-launcher:test :client-update:test
+          :client-config:test :client-core:test :client-core-testing:test :client-launcher:test :client-update:test
           :client-auth:test :client-auth-smartycraft:test :client-auth-microsoft:test
-          :client-cli:test :client-media:test :client-playback:test :client-tray:test :client-window:test
-          :client-ui:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
-          :client-easter:desktopTest :nx-ui:desktopTest
-          :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
+          :client-media:test :client-playback:test :client-tray:test :client-window:test
+          :legacy-app:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
+          :nx-ui:desktopTest :ui-layers:test :ui-puppet:test
+          :services:test :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
+          :packs-api:test :packs:test :update-api:test :update:test :boot-api:test :boot-screen:test :system-api:test :system-info:test :console-api:test :console:test :console-page:test :sessions-api:test :sessions:test :sessions-strip:test :layout-containers:test :decor:test :input-bindings:test :home-page-api:test :library-page-api:test :browse-page-api:test :profile-page-api:test :profile-page:test :wardrobe-page-api:test :wardrobe-page:test :settings-page-api:test :settings-page:test :theme-picker-page-api:test :theme-picker-page:test :pack-ui-kit:test :home-page:test :library-page:test :pack-versions-page:test :pack-page:test :about-page-api:test :about-page:test :background-page-api:test :background-page:test :pack-page-api:test :pack-versions-page-api:test :catalogue-pack-page-api:test :project-page-api:test :project-build-page-api:test :net-api:test :news-api:test :background-api:test :backgrounds:test :sound-api:test :sound:test :places-api:test :places:test :media-api:test :media:test :packs-place:test :village:test :sky:test :dev-tools:interface-bench:test :notices-api:test :notices-nx:test :players:test :news-feed:test :activity-api:test :accounts-api:test :accounts:test :rich-text:test :content-kit:test :catalogue-kit:test :browse-page:test :catalogue-pack-page:test :project-page:test :project-build-page:test
+          :pages-api:test :pages:test :history-api:test :history:test :editor:test
+          :catalogue-api:test :catalogue:test :source-mirror:test :source-modrinth:test :i18n-api:test :i18n:test
+          :look:allTests
           :authlib-agent:test :profiler-agent:test
           :experimental:client-boot:test :examples:widget-pixelplayer:test :examples:widget-screenfx:test :examples:widget-looks:test
+          :examples:packs-consumer:test :examples:accounts-consumer:test :examples:catalogue-consumer:test
           --continue
+
+      # The packaging logic, including the layout of the set an update installs.
+      - name: Run build logic tests
+        run: ./gradlew -p buildSrc test
 
       # Gradle's daemon keeps the .lock files under ~/.gradle/caches open for as
       # long as it lives. On Windows another process cannot read an open file, so
@@ -385,7 +392,7 @@ jobs:
         # the full jlink + jpackage flag surface from the
         # nexira.packaging convention plugin. Inno Setup's Source: path
         # in setup.iss tracks the new output dir (B-3 commit).
-        run: ./gradlew :client-ui:customJpackageImage -PappVersion="$APP_VERSION"
+        run: ./gradlew :legacy-app:customJpackageImage -PappVersion="$APP_VERSION"
 
       - name: Compile Inno Setup EXE
         shell: pwsh
@@ -404,7 +411,7 @@ jobs:
           # what the user sees inside the zip is unchanged: Nexira.exe
           # beside its app\ and runtime\ folders, which is the layout
           # portable-readme.txt describes.
-          $src = "client-ui\build\customJpackageImage"
+          $src = "app\build\customJpackageImage"
           # Drop the bilingual README inside Nexira\ before zipping so
           # users see it immediately on extraction. Without it, the
           # natural-but-wrong "copy just Nexira.exe to Desktop" move
@@ -421,6 +428,20 @@ jobs:
           path: |
             Nexira-${{ env.APP_VERSION }}-Setup.exe
             Nexira-${{ env.APP_VERSION }}-Windows-Portable.zip
+
+      # The launcher as an update installs it: the same runtime, the jars apart,
+      # cut into layers with an index the release job signs. See the release job.
+      - name: Lay out the update set
+        shell: bash
+        run: |
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+            --version "$APP_VERSION" --platform windows-x64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-windows-x64
+          path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
   # LINUX — AppImage only
@@ -495,8 +516,8 @@ jobs:
         # AppImage path (jlink call). See PackagingExtension KDoc.
         run: |
           ./gradlew \
-            :client-ui:packageReleaseUberJarForCurrentOS \
-            :client-ui:emitAppImageProfile \
+            :legacy-app:packageReleaseUberJarForCurrentOS \
+            :legacy-app:emitAppImageProfile \
             -PappVersion="$APP_VERSION"
 
       - name: Validate desktop entry
@@ -511,7 +532,7 @@ jobs:
       - name: Build AppImage
         id: appimage
         run: |
-          JAR=$(ls client-ui/build/compose/jars/*-release*.jar | head -1)
+          JAR=$(ls legacy-app/build/compose/jars/*-release*.jar | head -1)
           ./scripts/build-appimage.sh "$APP_VERSION" "$JAR"
 
       # Both names come from the script, which picks them by channel. zsync is
@@ -522,6 +543,19 @@ jobs:
           path: |
             ${{ steps.appimage.outputs.path }}
             ${{ steps.appimage.outputs.zsync }}
+
+      # The set takes the jars apart, where the AppImage carries one merged jar,
+      # so the libraries are a layer of their own. See the release job.
+      - name: Lay out the update set
+        run: |
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+            --version "$APP_VERSION" --platform linux-x64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-linux-x64
+          path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
   # MACOS — DMG (Apple Silicon only in the release pipeline)
@@ -570,17 +604,30 @@ jobs:
         # --include-locales=en,ru,de, etc.). customDmg dependsOn
         # customJpackageImage transitively, so the single gradle
         # invocation here pulls the whole chain.
-        run: ./gradlew :client-ui:customDmg -PappVersion="$APP_VERSION"
+        run: ./gradlew :legacy-app:customDmg -PappVersion="$APP_VERSION"
 
       - name: Rename DMG with architecture suffix
         run: |
-          mv client-ui/build/customDmg/*.dmg \
+          mv legacy-app/build/customDmg/*.dmg \
              "Nexira-$APP_VERSION-aarch64.dmg"
 
       - uses: actions/upload-artifact@v7
         with:
           name: macos-artifacts-aarch64
           path: Nexira-${{ env.APP_VERSION }}-aarch64.dmg
+
+      # The runtime comes from the bundle customDmg just wrapped, the copy jpackage
+      # signed. See the release job.
+      - name: Lay out the update set
+        run: |
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+            --version "$APP_VERSION" --platform macos-arm64 --out release-set
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: set-macos-arm64
+          path: release-set/
 
   # ─────────────────────────────────────────────────────────────────────────
   # ANDROID: APK, arm64, beta
@@ -609,7 +656,8 @@ jobs:
 
       # The runner image carries an SDK but not necessarily the platforms and NDK
       # this build pins, so they are installed by the names the build scripts use:
-      # 37.1 for the app, 37 for the library modules.
+      # the app and the library modules compile against one platform, set in
+      # buildSrc's LauncherApi.kt.
       - name: Install the SDK platform and NDK
         run: |
           if [ -z "${ANDROID_HOME:-}" ]; then
@@ -618,7 +666,7 @@ jobs:
           fi
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install "platforms;android-37.1" "platforms;android-37" "ndk;28.2.13676358" "build-tools;36.1.0" > /dev/null
+          "$sdkmanager" --install "platforms;android-37.2" "ndk;28.2.13676358" "build-tools;36.1.0" > /dev/null
 
       - name: Build the signed APK
         env:
@@ -718,6 +766,24 @@ jobs:
           name: release-notes
           path: release-notes/
 
+      # The update sets, beside dist/ too: they are what the launcher fetches by
+      # itself, checked against the signed index rather than a checksum list, and
+      # a person downloading by hand never needs them.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: 'set-*'
+          merge-multiple: true
+          path: sets/
+
+      # The launcher runs what an index names only where a key it trusts signed
+      # the index (ReleaseKeys), so an unsigned index would be an update nobody
+      # takes. The key never touches the disk past openssl's private temporary
+      # file, which the script removes.
+      - name: Sign the update indexes
+        env:
+          NEXIRA_RELEASE_KEY: ${{ secrets.NEXIRA_RELEASE_KEY }}
+        run: python3 scripts/make-release-set.py sign --key-id release-1 sets/release-index-*.json
+
       # The redirection creates SHA256SUMS.txt before find enumerates the
       # directory, so without the exclusion find hashed the file while it was
       # still empty and shipped a self-entry of e3b0c442... -- the digest of no
@@ -795,7 +861,9 @@ jobs:
         with:
           name: Nexira v${{ env.APP_VERSION }}
           body_path: release-body.md
-          files: dist/*
+          files: |
+            dist/*
+            sets/*
           draft: false
           # generate_release_notes intentionally OFF: GitHub's auto section is also
           # titled "What's Changed" and duplicated our curated CHANGELOG section of

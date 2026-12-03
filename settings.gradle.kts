@@ -1,8 +1,8 @@
 // `RepositoriesMode.FAIL_ON_PROJECT_REPOS` and the corresponding
 // `repositoriesMode.set(...)` setter are `@Incubating` in Gradle as of
 // 9.x. We accept that risk deliberately (the policy of single-source-of-
-// truth for repositories is worth the API churn cost), but Qodana would
-// otherwise repeatedly flag the four call sites every PR. Suppress at the
+// truth for repositories is worth the API churn cost), but the IDE would
+// otherwise flag the four call sites. Suppress at the
 // file level rather than at every line; if the @Incubating annotation
 // gets removed in a future Gradle release, this annotation becomes a
 // no-op rather than masking a different issue.
@@ -80,6 +80,8 @@ include(":client-config")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")
+// A render of a component in one theme, for the tests that draw with :nx-ui.
+include(":nx-ui-testing")
 // Auth seam carved out of the launcher god-module: :client-auth holds the
 // provider-agnostic AuthProvider SPI, :client-auth-smartycraft the SmartyCraft impl,
 // :client-auth-microsoft the Microsoft (MSA device-code) impl.
@@ -91,12 +93,6 @@ include(":client-launcher")
 // per-platform applicators. Split from pack update, which shared the package name
 // and nothing else and stays in :client-launcher next to the mirror client.
 include(":client-update")
-// Headless native-image entrypoint: a Compose-free CLI over the launch
-// pipeline (auth -> resolve -> download -> JRE -> runtime -> launch),
-// buildable to a GraalVM / Liberica-NIK native binary for Linux. The GUI
-// (:client-ui) stays on the JVM -- Skiko/AWT block native-image of Compose.
-// See docs/src/content/docs/dev/native-image.md.
-include(":client-cli")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an
 // engine. Shared by the desktop and Android builds; the engines are handed in.
 include(":client-playback")
@@ -110,7 +106,7 @@ if (androidSdkKnown) include(":android-app")
 // Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
 // Its own seam: consumed by the UI only, unknown to the launch engine.
 include(":client-media")
-// Tray seam carved out of client-ui: :client-tray holds the TrayController SPI
+// Tray seam carved out of app: :client-tray holds the TrayController SPI
 // and its libtray-backed impl. It depends only on libtray -- the launch engine
 // and auth are off-limits by construction, so a tray action can never block on
 // them.
@@ -120,38 +116,237 @@ include(":client-tray")
 // on X11, and the record of how the window was left. No Compose: the UI reads it
 // and asks it, and never keeps a view of the window of its own.
 include(":client-window")
-include(":client-ui")
-// Leaf design-system module (NxUI): tokens, primitives, surfaces, Flexible.
-// client-ui depends on it one-way; it depends on nothing in-tree.
+include(":legacy-app")
+// Leaf design-system module (NxUI): tokens, primitives, surfaces.
+// app depends on it one-way; it depends on nothing in-tree.
 include(":nx-ui")
-// Localisation layer: the AppStrings interface, the three locale
-// implementations and the LocalStrings CompositionLocal. Carved out of
-// client-ui, where it was the single largest package and imported by 150
+// Layer ordering and the dismiss stack of a window, with no visuals. Below both
+// nx-ui and the widget kernel, and depends on neither.
+include(":ui-layers")
+// The puppet hooks a control registers itself with for the puppet's HTTP control surface, and their
+// registry. A development seam with no visuals, used by app and the modules compiled into it.
+include(":ui-puppet")
+// The launcher's own words: the tables of the `nexira` namespace the language module
+// answers, and the composable that reads them. Carved out of
+// app, where it was the single largest package and imported by 150
 // files while importing nothing back. A string edit no longer recompiles
 // the UI.
 include(":client-i18n")
 // Software 3D: the scene graph and rasteriser (scene3d, render3d) plus the
 // Minecraft skin rig on top of them (skin3d). Consumed by the wardrobe and
-// the profile; kept out of client-ui so the renderer can be exercised on
+// the profile; kept out of app so the renderer can be exercised on
 // its own.
 include(":client-render3d")
-// The April Fools engine and its companions. A self-contained seasonal
-// surface with three imports into the rest of the tree; separate so it
-// cannot be disturbed by, and cannot disturb, ordinary UI work.
-include(":client-easter")
 include(":widget-model")
+// The kernel's services: what a level carries, who declared it and who sees it. No
+// Compose, so the engine declares its services through it as every module does.
+include(":services")
 include(":widget-api")
 include(":widget-processor")
 // Not part of the launcher. A worked example of a widget module: it builds to an
 // ordinary jar, is discovered from the widgets directory at runtime, and depends
-// on the kernel and nothing else in-tree -- no client-ui, no nx-ui, no NxTheme.
+// on the kernel and nothing else in-tree -- no app, no nx-ui, no NxTheme.
 // Kept in the build so it keeps compiling against the API it demonstrates.
 include(":examples:widget-pixelplayer")
 include(":examples:widget-screenfx")
 include(":examples:widget-looks")
+// Not part of the launcher. A module built on the packs module's API artifact and the
+// kernel only, kept in the build so the claim that a module needs nothing else to use
+// the packs keeps compiling.
+include(":examples:packs-consumer")
+// The same for the accounts module's API: reads the session and fires sign-out with
+// the kernel and that API alone.
+include(":examples:accounts-consumer")
+// The same for the catalogue module's API: runs a search and reads what it found with the
+// kernel and that API alone.
+include(":examples:catalogue-consumer")
 // Runtime discovery of widget modules: scans a directory for jars, checks the
 // ABI they declare, and hands back registries. Separate from :widget-api so a
 // module author compiles against the kernel without pulling in its loader.
 include(":widget-loader")
+// The packs and launch module: the keys a widget reads and fires to list, launch, stop,
+// install, update, delete and reattach packs. The API artifact is what another module
+// compiles against, the module answers the keys and is brought in only by a document
+// that names it.
+include(":packs-api")
+include(":packs")
+// The launcher's own update: every state it passes through, as keys any visual reads.
+include(":update-api")
+include(":update")
+// The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
+include(":boot-api")
+include(":boot-screen")
+// The system the launcher runs on: what its host can do, and the machine's facts as a module.
+include(":system-api")
+include(":system-info")
+include(":console-api")
+include(":console-page")
+include(":console")
+include(":sessions-api")
+include(":home-page-api")
+include(":library-page-api")
+include(":browse-page-api")
+include(":profile-page-api")
+include(":profile-page")
+include(":wardrobe-page-api")
+include(":wardrobe-page")
+include(":settings-page-api")
+include(":settings-page")
+include(":theme-picker-page-api")
+include(":theme-picker-page")
+include(":pack-ui-kit")
+include(":home-page")
+include(":library-page")
+include(":pack-versions-page")
+include(":pack-page")
+include(":rich-text")
+include(":content-kit")
+include(":catalogue-kit")
+include(":browse-page")
+include(":catalogue-pack-page")
+include(":project-page")
+include(":project-build-page")
+include(":about-page-api")
+include(":about-page")
+include(":background-page-api")
+include(":background-page")
+include(":pack-page-api")
+include(":pack-versions-page-api")
+include(":catalogue-pack-page-api")
+include(":project-page-api")
+include(":project-build-page-api")
+include(":sessions")
+// Plain containers a document lays its widgets out with.
+include(":layout-containers")
+// Decor a person places where they want it: a field of particles.
+include(":decor")
+// What the person's keys, buttons and the system's back fire, as the document binds them.
+include(":input-bindings")
+// The games running now as a strip for a title bar.
+include(":sessions-strip")
+include(":net-api")
+include(":news-api")
+include(":background-api")
+include(":backgrounds")
+include(":village")
+// Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
+include(":sound-api")
+include(":sound")
+// The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
+include(":pixel-art")
+// The pixel interface's components: the book, the dialogue, the plate, the faces, shared by the sky and the sections.
+include(":pixel-ui")
+// The sky as the navigation of the new interface: constellations by night, floating islands by day.
+include(":sky")
+// The sections of the new interface, each a place a navigation leads to: the player's packs as a book.
+include(":packs-place")
+// A window with the new interface alone over the village, for working on it live. Not shipped.
+include(":dev-tools:interface-bench")
+include(":notices-api")
+include(":notices-nx")
+include(":players")
+include(":news-feed")
+include(":activity-api")
+// The accounts and sign-in module: the keys a widget reads and fires for who the
+// launcher is signed in as, the stored accounts and every way to sign in and out.
+// Its API carries no secret, and the module itself never depends on the interface.
+include(":accounts-api")
+include(":accounts")
+// The catalogue module: the keys a widget reads and fires to search the pack sources and
+// the catalogue, open a project, a build or a pack page, and put a project into a pack.
+// Like the others, brought in only by a document that names it.
+include(":catalogue-api")
+include(":catalogue")
+// Pages and their history, which the kernel does not have: what is shown and with what
+// values, and the keys that open a page, then the stack that back and forward walk. An
+// interface with no pages brings in neither.
+// Places: the sections a navigation over a scene leads to, opened one at a time over it, with no pages and no history.
+include(":places-api")
+include(":media-api")
+include(":media")
+include(":places")
+include(":pages-api")
+include(":history-api")
+include(":history")
+include(":pages")
+include(":editor")
+// The catalogue's sources, one module each: the Hivens mirror and Modrinth. Each brings
+// what it lists, a pack's page and its builds as a contribution of the catalogue API's
+// source contract, which a third party implements the same way.
+include(":source-mirror")
+include(":source-modrinth")
+// The language module: the words of the launcher and of every module, by namespace and
+// key, in the languages that ship and in any a person adds as files. Its API is what a
+// module looks its words up through. The window the launcher boots in already speaks, so
+// the module answers its words before the host is up as well.
+include(":i18n-api")
+include(":i18n")
+// The look: a manager that picks one provider per axis of the look from the person's choice
+// and hands their answers to the composition, knowing no axis itself. The axes, their providers
+// and the packs naming them are modules of their own under look/, built by the nexira.look
+// convention plugin in buildSrc, their suites run together by :look:allTests.
+include(":look:manager-api")
+include(":look:manager")
+include(":look:colour-api")
+include(":look:colour")
+include(":look:packs")
+// The nx colour provider, which is the themes module: the themes that ship, the one made from the
+// wallpaper, the ones modules bring and the person's own, which is in use and what decides dark and
+// light, and where the choice is kept. Its module id, settings and files are still the themes
+// module's, nexira.themes and themes.json, so no choice a person made is lost. Like the language
+// module, it answers the theme before the host is up, since the boot window is drawn in the
+// person's theme.
+include(":look:colour-nx-api")
+include(":look:colour-nx")
+// The UI that steers the nx colour provider: the day and night switch, the mode, the theme picker.
+include(":look:colour-nx-controls")
+include(":look:motion-api")
+include(":look:motion")
+// The nx motion provider: nx's durations and curves, and the person's reduce motion, kept in its
+// own settings.
+include(":look:motion-nx")
+// The UI that steers the nx motion provider: the reduce motion switch.
+include(":look:motion-nx-controls")
+include(":look:shape-api")
+include(":look:shape")
+// The nx shape provider: nx's corners, with no settings of its own.
+include(":look:shape-nx")
+include(":look:stroke-api")
+include(":look:stroke")
+// The nx stroke provider: nx's strokes, with no settings of its own.
+include(":look:stroke-nx")
+include(":look:surface-api")
+include(":look:surface")
+// The nx surface provider: nx's planes, with no settings of its own.
+include(":look:surface-nx")
+include(":look:timing-api")
+include(":look:timing")
+// The nx timing provider: how long nx's tooltips wait, with no settings of its own.
+include(":look:timing-nx")
+include(":look:feedback-api")
+include(":look:feedback")
+// The nx feedback provider: nx's state layers, with no settings of its own.
+include(":look:feedback-nx")
+include(":look:type-api")
+include(":look:type")
+// The nx type provider: nx's bundled faces, with no settings of its own.
+include(":look:type-nx")
+include(":look:icon-api")
+include(":look:icon")
+// The Google icon provider: Material Symbols Rounded, every icon of it, with no settings of its own.
+include(":look:icon-google-rounded")
+include(":look:cursor-api")
+include(":look:cursor")
+// The system's pointers, and the nx cursor provider that stands on them, neither with settings of its own.
+include(":look:cursor-system")
+include(":look:cursor-nx")
+include(":look:sound-api")
+include(":look:sound")
+// The pixel sound provider: blips and swishes made in code, for the pixel interface, with no settings of its own.
+include(":look:sound-pixel")
+// What previews and tests draw with: the interface it asks, and the
+// implementation, which is in no application.
+include(":look:preview-api")
+include(":look:preview")
 include(":profiler-agent")
 include(":authlib-agent")

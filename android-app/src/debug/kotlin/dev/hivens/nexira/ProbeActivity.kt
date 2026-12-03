@@ -10,13 +10,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import hivens.ui.audio.PlaybackState
+import dev.hivens.ui.audio.PlaybackState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.nio.file.Path
+import java.nio.file.Paths
 
 /**
  * Plays files through the shared player, to see the shared code run on a phone.
@@ -85,11 +85,11 @@ class ProbeActivity : Activity() {
         // once must not run a second time on the intent it was started with.
         val fresh = savedInstanceState == null
         if (fresh && intent.getBooleanExtra("vault", false)) Thread { VaultProbe.run(applicationContext) }.start()
-        if (fresh && intent.getBooleanExtra("graph", false)) Thread { runCatching { GraphProbe.run() }.onFailure { Log.e(TAG, "graph probe failed", it) } }.start()
+        if (fresh && intent.getBooleanExtra("graph", false)) Thread { runCatching { GraphProbe.run(applicationContext) }.onFailure { Log.e(TAG, "graph probe failed", it) } }.start()
         intent.getStringExtra("host")?.takeIf { fresh }?.let { scenario -> Thread { runCatching { HostProbe.run(applicationContext, scenario, intent.getStringExtra("jdk")) }.onFailure { Log.e(TAG, "host probe failed", it) } }.start() }
         if (fresh && intent.getBooleanExtra("xodus", false)) Thread { runCatching { XodusProbe.run(applicationContext) }.onFailure { Log.e(TAG, "xodus probe failed", it) } }.start()
 
-        val files = intent.getStringExtra("files")?.split(',')?.map { Path.of(it.trim()) }
+        val files = intent.getStringExtra("files")?.split(',')?.map { Paths.get(it.trim()) }
         if (files != null) {
             player.open(files)
             if (intent.getBooleanExtra("autoplay", false)) player.play()

@@ -1,0 +1,75 @@
+package dev.hivens.pack.ui.kit
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import dev.hivens.i18n.api.strings
+import dev.hivens.pack.versions.page.api.PackVersionsPage
+import dev.hivens.packs.api.PackKeys
+import dev.hivens.packs.api.PackUpdateView
+import dev.hivens.pages.api.PagesKeys
+import dev.hivens.ui.nx.NxMetaChip
+import dev.hivens.ui.nx.NxMetaChipTone
+import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.Status
+import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.widget.api.rememberScopedSource
+import dev.hivens.widget.api.valueOrNull
+import java.time.Duration
+import java.time.Instant
+
+/**
+ * The pill for a build move waiting on [packId], or nothing when none is. Read from the
+ * packs module's update statuses and routed to the versions screen, so every card that
+ * carries it says the same thing and leads to the same place. Nothing where that module
+ * is not brought in.
+ */
+@Composable
+fun PendingUpdateBadge(
+    packId: String,
+    modifier: Modifier = Modifier,
+    /** Over a picture by default; a row on a plane passes [NxMetaChipTone.Surface]. */
+    tone: NxMetaChipTone = NxMetaChipTone.OnMedia,
+) {
+    val show = rememberScopedCommand(PagesKeys.Show)
+    val statuses = rememberScopedSource(PackKeys.Updates).valueOrNull() ?: return
+    val pending = statuses[packId] as? PackUpdateView.Pending ?: return
+    UpdateBadgePill(
+        isRollback = pending.direction == PackUpdateView.Pending.OLDER,
+        onClick    = { show?.invoke(PackVersionsPage.show(packId)) },
+        modifier   = modifier,
+        tone       = tone,
+    )
+}
+
+/** Compact pill for a pending build move, the sibling of the launch pill a library card carries in its corner. */
+@Composable
+private fun UpdateBadgePill(
+    isRollback: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: NxMetaChipTone = NxMetaChipTone.OnMedia,
+) {
+    val s = strings(PackUiKitModule.ID)
+    NxMetaChip(
+        text     = if (isRollback) s.text("packVersionRollbackBadge") else s.text("packVersionUpdateBadge"),
+        modifier = modifier,
+        tone     = tone,
+        dot      = if (isRollback) NxColor.status(Status.Warning) else NxColor.lead(),
+        onClick  = onClick,
+    )
+}
+
+/** When a pack was last played, in the words a card uses: "1 h ago", "never played". */
+@Composable
+fun lastPlayedLabel(lastPlayedEpoch: Long): String {
+    val s = strings(PackUiKitModule.ID)
+    if (lastPlayedEpoch <= 0L) return s.text("packCardNeverPlayed")
+    val dur = Duration.between(Instant.ofEpochSecond(lastPlayedEpoch), Instant.now())
+    return when {
+        dur.toMinutes() < 1   -> s.text("packCardPlayedJustNow")
+        dur.toHours()   < 1   -> s.text("packCardPlayedMinutesAgo", dur.toMinutes())
+        dur.toDays()    < 1   -> s.text("packCardPlayedHoursAgo", dur.toHours())
+        dur.toDays()    < 14  -> s.text("packCardPlayedDaysAgo", dur.toDays())
+        else                  -> s.text("packCardPlayedLongAgo")
+    }
+}

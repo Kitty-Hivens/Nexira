@@ -1,0 +1,11 @@
+public final class dev/hivens/theme/picker/page/api/ThemePickerPage {
+	public static final field INSTANCE Ldev/hivens/theme/picker/page/api/ThemePickerPage;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+}
+
+public final class dev/hivens/theme/picker/page/api/ThemePickerPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/theme/picker/page/api/ThemePickerPageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+

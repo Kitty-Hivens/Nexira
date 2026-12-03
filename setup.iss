@@ -13,7 +13,7 @@
 ; VersionInfoVersion writes into the PE header (VS_FIXEDFILEINFO), which
 ; Windows requires to be MAJOR.MINOR[.BUILD[.REVISION]] — digits only. Strip
 ; any pre-release suffix (e.g. "2.2.7-rc1" -> "2.2.7"). Mirrors the same
-; normalization done in client-ui/build.gradle.kts for Compose's packageVersion.
+; normalization done in legacy-app/build.gradle.kts for Compose's packageVersion.
 #if Pos("-", AppVersion) > 0
   #define VersionInfo Copy(AppVersion, 1, Pos("-", AppVersion) - 1)
 #else
@@ -113,7 +113,7 @@ Name: "desktopicon"; \
   Flags: unchecked
 
 [Files]
-; Entire app directory built by :client-ui:customJpackageImage (buildSrc's
+; Entire app directory built by :legacy-app:customJpackageImage (buildSrc's
 ; nexira.packaging convention plugin). Replaced the Compose Desktop
 ; createReleaseDistributable path in B-3 so we get the same flag surface
 ; (--strip-debug, --vm=server, --include-locales=en,ru,de, etc.) here
@@ -121,7 +121,7 @@ Name: "desktopicon"; \
 ; Inno's perspective: Nexira\ subdir with bin\Nexira.exe,
 ; lib\runtime\, lib\app\, so the trailing Nexira\* glob and the
 ; {app}\{#MyAppExeName} references below stay correct.
-Source: "client-ui\build\customJpackageImage\Nexira\*"; \
+Source: "app\build\customJpackageImage\Nexira\*"; \
   DestDir: "{app}"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
 

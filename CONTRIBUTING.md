@@ -7,7 +7,7 @@ PRs and forks are welcome. Code is GPL-3.0 — take it and do whatever.
 ## ── Branch model ──
 
 ```
-dev  →  (PR + Qodana CI)  →  stable
+dev  →  (PR + tests + Lint)  →  stable
 ```
 
 All changes go through PRs against `dev`. Direct pushes to `stable` are not allowed.  
@@ -47,8 +47,10 @@ chore(deps): pin JNA to 5.18.1 on Windows
 
 ## ── Code quality ──
 
-Every PR is scanned by [Qodana](https://www.jetbrains.com/qodana/) (`qodana_code_quality.yml`).  
-The scan runs in full mode (`pr-mode: false`) — all files, not just changed ones.
+Every PR runs Android Lint over every module (`lint.yml`), on the Android and the
+desktop targets alike. Warnings fail it as errors do, and its findings are marked on
+the lines of the PR. Run it locally with `./gradlew lint :android-app:lintRelease`.
+The checks the project turns off are in `lint.xml`, each with its reason.
 
 ## ── Testing ──
 
@@ -56,11 +58,13 @@ The scan runs in full mode (`pr-mode: false`) — all files, not just changed on
 ./gradlew :client-core:test :client-launcher:test
 ```
 
-Tests live in:
-- `client-core/src/test/` — `AuthServiceTest`, `ServerRepositoryTest`
-- `client-launcher/src/test/` — `UpdateServiceTest`, `GameCommandBuilderTest`
+Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
+module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
+multiplatform one: `client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
+`update/src/jvmTest/` the launcher's own update. The full list the pull requests
+run is in `.github/workflows/tests.yml`.
 
-Shared test fixtures are in `client-core/src/testFixtures/` via `java-test-fixtures`.
+Shared test fixtures are in the `client-core-testing` module.
 
 After cloning, install the pre-push hook so failing tests block your push
 before they hit CI:
@@ -80,17 +84,17 @@ you really need to push WIP, but please don't make a habit of it.
 | `client-config`   | Constants, `AppConfig`, `BuildConfig`          |
 | `client-core`     | Domain models, API services, interfaces        |
 | `client-launcher` | DI wiring, file download, update, launch logic |
-| `client-ui`       | Compose Multiplatform desktop UI               |
+| `legacy-app`      | The old launcher, frozen                       |
 
 ## ── Stack ──
 
-Kotlin · Compose Multiplatform · Ktor · Koin · Skiko · libtray · Logback
+Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 ## ── Platform notes ──
 
-- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in client-ui, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
+- **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:client-ui:packageReleaseDmg`.
+- **macOS**: DMG via `:legacy-app:packageReleaseDmg`.
 
 ---
 

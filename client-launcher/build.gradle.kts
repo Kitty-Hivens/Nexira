@@ -1,3 +1,4 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,15 +11,20 @@ plugins {
 // and Android builds. What only a desktop has (child processes, the OS keyrings, the
 // single-instance lock, self-update, other launchers to import from) sits in jvmMain;
 // everything else is in jvmSharedMain and asks the host for those through the graph
-// (see hivens.launcher.di.launcherModules).
+// (see dev.hivens.launcher.di.launcher).
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
     jvmToolchain(27)
+
+    // The engine declares its services as the host, through the kernel's host plumbing.
+    compilerOptions {
+        optIn.add("dev.hivens.services.HostApi")
+    }
     jvm()
     android {
-        namespace = "hivens.launcher"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.launcher"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -47,19 +53,20 @@ kotlin {
                 // Xodus (JetBrains): pure-JVM embedded KV, backs the disk cache. No JNA/JNI --
                 // fits the no-native-in-launcher policy below.
                 implementation(libs.xodus.environment)
-                implementation(libs.koin.core)
+                // The kernel's services, which the engine declares its own through as the host.
+                api(project(":services"))
                 implementation(libs.slf4j.api)
                 // The secret store's contract (SecretVault, VaultConfig). The keyrings behind
                 // it are the host's: libvault on the desktop, libvault-android on a phone.
                 implementation(libs.libvault.core)
                 // MDCContext for tagging launch-flow coroutines with a stable launchId so
-                // a multi-launch log dump can be sliced per Play-click. Was a client-ui
+                // a multi-launch log dump can be sliced per Play-click. Was a app
                 // slf4j-MDC bridge for kotlinx-coroutines lives with the producer of
                 // launch-scoped MDC values (LauncherController).
                 implementation(libs.kotlinx.coroutines.slf4j)
                 // No JNA in client-launcher: Vault keyring and other native bindings
                 // here use Project Panama (`java.lang.foreign.*`, JEP 454). The
-                // remaining JNA presence in the project lives in client-ui,
+                // remaining JNA presence in the project lives in app,
                 // transitively via filekit (Win32 IFileDialog + GTK fallback); not
                 // our dependency to track.
 

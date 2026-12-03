@@ -1,0 +1,14 @@
+public final class dev/hivens/project/page/api/ProjectPage {
+	public static final field INSTANCE Ldev/hivens/project/page/api/ProjectPage;
+	public static final field PROJECT_ID Ljava/lang/String;
+	public final fun getProject ()Ldev/hivens/pages/api/PageValue;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+	public final fun show (Ldev/hivens/catalogue/api/ProjectTarget;)Ldev/hivens/pages/api/Show;
+}
+
+public final class dev/hivens/project/page/api/ProjectPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/project/page/api/ProjectPageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+

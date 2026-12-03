@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 RELEASES = "https://github.com/Kitty-Hivens/nexira-android-lwjgl/releases/download"
-OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/hivens/launcher/runtime/AndroidNativesPins.kt"
+OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidNativesPins.kt"
 
 
 def archives(version: str) -> list[str]:
@@ -43,7 +43,7 @@ def main(versions: list[str]) -> None:
         )
         releases.append(f'    AndroidNativesRelease("{version}", listOf(\n{assets},\n    )),')
     OUT.write_text(
-        "package hivens.launcher.runtime\n\n"
+        "package dev.hivens.launcher.runtime\n\n"
         "/**\n"
         " * The natives for Android this launcher was released with, one release per LWJGL version.\n"
         " * Written by scripts/pin-android-natives.py from the releases of the build repository.\n"

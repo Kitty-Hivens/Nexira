@@ -1,0 +1,235 @@
+public abstract interface class dev/hivens/look/manager/api/LookAnswers : java/lang/AutoCloseable {
+	public static final field Companion Ldev/hivens/look/manager/api/LookAnswers$Companion;
+	public fun close ()V
+	public abstract fun getAnswers ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/look/manager/api/LookAnswers$Companion {
+	public final fun following (Lkotlinx/coroutines/flow/StateFlow;)Ldev/hivens/look/manager/api/LookAnswers;
+	public final fun of (Ljava/lang/Object;)Ldev/hivens/look/manager/api/LookAnswers;
+	public final fun over (Ldev/hivens/look/manager/api/LookContext;Ldev/hivens/look/manager/api/LookAxis;Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/manager/api/LookAnswers;
+}
+
+public final class dev/hivens/look/manager/api/LookAnswers$DefaultImpls {
+	public static fun close (Ldev/hivens/look/manager/api/LookAnswers;)V
+}
+
+public final class dev/hivens/look/manager/api/LookApi {
+	public static final field $stable I
+	public static final field DEFAULT_PACK Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/look/manager/api/LookApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public abstract class dev/hivens/look/manager/api/LookAxis : dev/hivens/widget/api/ModuleContribution {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Lkotlin/reflect/KClass;Ljava/lang/Object;)V
+	public final fun getBase ()Ljava/lang/Object;
+	public final fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLocal ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public fun getSettings ()Ljava/util/List;
+	public final fun getType ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/hivens/look/manager/api/LookAxisState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;Ldev/hivens/look/manager/api/LookSource;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getFamily ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSource ()Ldev/hivens/look/manager/api/LookSource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/look/manager/api/LookChoice {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/manager/api/LookChoice$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOverrides ()Ljava/util/Map;
+	public final fun getPack ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun overlaidWith (Ldev/hivens/look/manager/api/LookChoice;)Ldev/hivens/look/manager/api/LookChoice;
+	public fun toString ()Ljava/lang/String;
+	public final fun withOverride (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/look/manager/api/LookChoice;
+	public final fun withPack (Ljava/lang/String;)Ldev/hivens/look/manager/api/LookChoice;
+}
+
+public final synthetic class dev/hivens/look/manager/api/LookChoice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/look/manager/api/LookChoice$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/look/manager/api/LookChoice;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/look/manager/api/LookChoice;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/look/manager/api/LookChoice$Builder {
+	public static final field $stable I
+	public final fun getPack ()Ljava/lang/String;
+	public final fun override (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setPack (Ljava/lang/String;)V
+}
+
+public final class dev/hivens/look/manager/api/LookChoice$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/manager/api/LookChoice;
+	public final fun getDEFAULT ()Ldev/hivens/look/manager/api/LookChoice;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/hivens/look/manager/api/LookContext {
+	public abstract fun getBoot ()Ldev/hivens/widget/api/BootContext;
+	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
+	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
+	public fun getUnder ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/look/manager/api/LookContext$DefaultImpls {
+	public static fun getUnder (Ldev/hivens/look/manager/api/LookContext;)Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/look/manager/api/LookContributionsKt {
+	public static final fun under (Ldev/hivens/look/manager/api/LookContext;Ldev/hivens/look/manager/api/LookAxis;)Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/look/manager/api/LookKeys {
+	public static final field $stable I
+	public static final field ANSWERS_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/look/manager/api/LookKeys;
+	public static final field PROVIDE_ID Ljava/lang/String;
+	public static final field SETTINGS_ID Ljava/lang/String;
+	public static final field STATE_ID Ljava/lang/String;
+	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
+	public final fun getAnswers ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getProvide ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getState ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getUpdateSettings ()Ldev/hivens/widget/model/CommandKey;
+}
+
+public abstract interface class dev/hivens/look/manager/api/LookPack : dev/hivens/widget/api/ModuleContribution {
+	public abstract fun getProviders ()Ljava/util/Map;
+}
+
+public final class dev/hivens/look/manager/api/LookPack$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/look/manager/api/LookPack;)Ljava/util/List;
+}
+
+public final class dev/hivens/look/manager/api/LookPackEntry {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModuleId ()Ljava/lang/String;
+	public final fun getProviders ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/look/manager/api/LookProvider : dev/hivens/widget/api/ModuleContribution {
+	public abstract fun getAxis ()Ljava/lang/String;
+	public fun getBasedOn ()Ljava/lang/String;
+	public abstract fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public abstract fun getFamily ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public abstract fun open (Ldev/hivens/look/manager/api/LookContext;)Ldev/hivens/look/manager/api/LookAnswers;
+}
+
+public final class dev/hivens/look/manager/api/LookProvider$DefaultImpls {
+	public static fun getBasedOn (Ldev/hivens/look/manager/api/LookProvider;)Ljava/lang/String;
+	public static fun getId (Ldev/hivens/look/manager/api/LookProvider;)Ljava/lang/String;
+	public static fun getSettings (Ldev/hivens/look/manager/api/LookProvider;)Ljava/util/List;
+}
+
+public final class dev/hivens/look/manager/api/LookProviderEntry {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxis ()Ljava/lang/String;
+	public final fun getFamily ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModuleId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/look/manager/api/LookProvision {
+	public static final field Companion Ldev/hivens/look/manager/api/LookProvision$Companion;
+	public abstract fun Override (Ldev/hivens/look/manager/api/LookChoice;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Provide (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/hivens/look/manager/api/LookProvision$Companion {
+	public final fun getNONE ()Ldev/hivens/look/manager/api/LookProvision;
+}
+
+public final class dev/hivens/look/manager/api/LookProvisionKt {
+	public static final fun OverrideLook (Ldev/hivens/look/manager/api/LookChoice;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalLookProvision ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/hivens/look/manager/api/LookSnapshot {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/manager/api/LookSnapshot$Companion;
+	public fun <init> (Ljava/util/Map;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun of (Ldev/hivens/look/manager/api/LookAxis;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/look/manager/api/LookSnapshot$Companion {
+	public final fun getEMPTY ()Ldev/hivens/look/manager/api/LookSnapshot;
+}
+
+public final class dev/hivens/look/manager/api/LookSource : java/lang/Enum {
+	public static final field Base Ldev/hivens/look/manager/api/LookSource;
+	public static final field DefaultPack Ldev/hivens/look/manager/api/LookSource;
+	public static final field Override Ldev/hivens/look/manager/api/LookSource;
+	public static final field Pack Ldev/hivens/look/manager/api/LookSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/look/manager/api/LookSource;
+	public static fun values ()[Ldev/hivens/look/manager/api/LookSource;
+}
+
+public final class dev/hivens/look/manager/api/LookState {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/manager/api/LookState$Companion;
+	public fun <init> (Ldev/hivens/look/manager/api/LookChoice;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun axis (Ljava/lang/String;)Ldev/hivens/look/manager/api/LookAxisState;
+	public final fun draws (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAxes ()Ljava/util/List;
+	public final fun getChoice ()Ldev/hivens/look/manager/api/LookChoice;
+	public final fun getPacks ()Ljava/util/List;
+	public final fun getProviders ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/look/manager/api/LookState$Companion {
+	public final fun getEMPTY ()Ldev/hivens/look/manager/api/LookState;
+}
+
+public abstract interface class dev/hivens/look/manager/api/LookView {
+	public abstract fun getAnswers ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/hivens/look/manager/api/Status : java/lang/Enum {
+	public static final field Error Ldev/hivens/look/manager/api/Status;
+	public static final field Info Ldev/hivens/look/manager/api/Status;
+	public static final field Success Ldev/hivens/look/manager/api/Status;
+	public static final field Warning Ldev/hivens/look/manager/api/Status;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/look/manager/api/Status;
+	public static fun values ()[Ldev/hivens/look/manager/api/Status;
+}
+

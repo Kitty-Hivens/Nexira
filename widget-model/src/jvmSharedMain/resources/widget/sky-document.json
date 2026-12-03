@@ -1,0 +1,66 @@
+{
+    "schema": 2,
+    "modules": [
+        "nexira.i18n",
+        "nexira.themes",
+        "nexira.look.manager",
+        "nexira.boot.screen",
+        "nexira.backgrounds",
+        "nexira.village",
+        "nexira.places",
+        "nexira.sky",
+        "nexira.packs.place"
+    ],
+    "start": "launcher",
+    "compositions": {
+        "launcher": {
+            "start": "main",
+            "frame": {
+                "width": 1600,
+                "height": 900,
+                "min_width": 960,
+                "min_height": 540,
+                "state": "maximized"
+            },
+            "configs": {
+                "main": {
+                    "layouts": [
+                        {
+                            "id": "main",
+                            "root": {
+                                "widgets": [
+                                    {
+                                        "kind": "backdrop.wallpaper",
+                                        "instance_id": "backdrop-wallpaper"
+                                    },
+                                    {
+                                        "kind": "sky.navigation",
+                                        "instance_id": "sky-navigation"
+                                    },
+                                    {
+                                        "kind": "sky.wordmark",
+                                        "instance_id": "sky-wordmark"
+                                    }
+                                ],
+                                "flow": null
+                            }
+                        }
+                    ]
+                }
+            },
+            "residents": {
+                "widgets": [
+                    {
+                        "kind": "backdrop.front",
+                        "instance_id": "backdrop-front"
+                    },
+                    {
+                        "kind": "places.host",
+                        "instance_id": "places-host"
+                    }
+                ],
+                "flow": null
+            }
+        }
+    }
+}

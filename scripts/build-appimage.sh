@@ -5,7 +5,7 @@
 # Inputs:
 #   $1                    semantic version (e.g. 2.2.7 or 2.2.7-rc1)
 #   $2                    path to the release uber-jar
-#                         (typically client-ui/build/compose/jars/*-release*.jar)
+#                         (typically legacy-app/build/compose/jars/*-release*.jar)
 #
 # Optional env:
 #   APPDIR=AppDir         scratch directory for AppImage contents
@@ -20,9 +20,9 @@
 #                         as `zsync` (empty for any other build).
 #   PACKAGING_PROFILE     override path to the generated packaging
 #                         profile (defaults to the standard
-#                         client-ui/build/generated/packaging/
+#                         legacy-app/build/generated/packaging/
 #                         packaging-profile.sh, produced by the
-#                         `:client-ui:emitAppImageProfile` gradle task)
+#                         `:legacy-app:emitAppImageProfile` gradle task)
 #
 # Requires on PATH: jlink (from JDK), appimagetool (continuous build),
 # zip + unzip (Info-ZIP -- the foreign-JNA strip below), sha256sum (coreutils --
@@ -34,7 +34,7 @@
 #
 # jlink module list + flag set live in the packaging profile, NOT inline
 # here. Single source of truth is the `packaging { ... }` block in
-# client-ui/build.gradle.kts; the gradle `emitAppImageProfile` task
+# legacy-app/build.gradle.kts; the gradle `emitAppImageProfile` task
 # materializes it into the shell-sourceable file we consume below.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -47,8 +47,8 @@ ARCH="${ARCH:-x86_64}"
 # update replaces the file the user already has, so a version in the name would
 # soon describe a build the file no longer holds. Release and beta are one
 # install and share a name. A nightly is kept beside a release, so it has its
-# own. The suffix is read the way ReleaseChannel.classify reads it, and
-# UpdateService.linuxAssetName asks for the same names.
+# own. The suffix is read the way ReleaseChannel.classify reads it, and a
+# launcher before 2.5.0 asks for the same names when it replaces itself.
 CHANNEL_PART=""
 VERSION_SUFFIX="${APP_VERSION#*-}"
 if [ "$VERSION_SUFFIX" != "$APP_VERSION" ]; then
@@ -77,10 +77,10 @@ fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # ── Packaging profile (single source of truth for jlink flags) ──────────────
-PACKAGING_PROFILE="${PACKAGING_PROFILE:-$ROOT/client-ui/build/generated/packaging/packaging-profile.sh}"
+PACKAGING_PROFILE="${PACKAGING_PROFILE:-$ROOT/legacy-app/build/generated/packaging/packaging-profile.sh}"
 if [ ! -f "$PACKAGING_PROFILE" ]; then
     echo "error: packaging profile not found at $PACKAGING_PROFILE" >&2
-    echo "       run \`./gradlew :client-ui:emitAppImageProfile\` first," >&2
+    echo "       run \`./gradlew :legacy-app:emitAppImageProfile\` first," >&2
     echo "       or set PACKAGING_PROFILE=<path> to override." >&2
     exit 1
 fi
@@ -94,7 +94,7 @@ source "$PACKAGING_PROFILE"
 # any of the mkdir steps below.
 # Module list and flag set come from the sourced packaging profile above.
 # Rationale per flag lives in the PackagingExtension KDoc + the per-flag
-# comments in client-ui/build.gradle.kts. Headline: --vm=server (-22 MB),
+# comments in legacy-app/build.gradle.kts. Headline: --vm=server (-22 MB),
 # --include-locales=en,ru,de + jdk.localedata (keeps i18n-relevant locale
 # data, prunes the rest), --strip-debug / --no-header-files / --no-man-pages
 # (size hygiene). No inner --compress: the outer squashfs-zstd compressor
@@ -165,7 +165,7 @@ cp "$ROOT/resources/dev.hivens.nexira.metainfo.xml" \
 # the jar's digest, which the JNA strip above changes.
 #
 # The JVM flags are not typed here. They come from the packaging profile as
-# NEXIRA_APPIMAGE_JVM_OPTIONS, built in client-ui/build.gradle.kts from the
+# NEXIRA_APPIMAGE_JVM_OPTIONS, built in legacy-app/build.gradle.kts from the
 # launch profile every build shares plus the AppImage's own heap delta, with the
 # reasons and measurements for each next to them. A list typed into this script
 # had drifted from the other two. Its module-system subset is what the base
@@ -223,7 +223,7 @@ chmod +x "$APPDIR/AppRun"
 # appimagetool already defaults to zstd, but at the mksquashfs default level (15)
 # with 128 KB blocks; pinning level 22 + 1 MB blocks lets the single squashfs pass
 # get the most out of the now-STORED uber jar (see the release-uber-jar post-process
-# in client-ui/build.gradle.kts). The `=` form keeps the leading-dash mksquashfs
+# in legacy-app/build.gradle.kts). The `=` form keeps the leading-dash mksquashfs
 # flags from being mis-parsed as appimagetool options.
 ARCH="$ARCH" appimagetool \
     --comp zstd \

@@ -4,14 +4,13 @@ import android.content.Context
 import android.util.Log
 import dev.hivens.nexira.host.AndroidGameHost
 import dev.hivens.nexira.host.AndroidJavaManager
-import hivens.core.data.LauncherLogType
-import hivens.launcher.component.GameLaunch
-import hivens.launcher.launch.PackPrepBlocked
-import hivens.launcher.launch.RuntimeRequest
-import hivens.launcher.runtime.AndroidJdkCatalog
-import hivens.launcher.runtime.AndroidJdkInstaller
-import hivens.launcher.runtime.AndroidJdkRelease
-import org.koin.core.context.GlobalContext
+import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launcher.component.GameLaunch
+import dev.hivens.launcher.launch.PackPrepBlocked
+import dev.hivens.launcher.launch.RuntimeRequest
+import dev.hivens.launcher.runtime.AndroidJdkCatalog
+import dev.hivens.launcher.runtime.AndroidJdkInstaller
+import dev.hivens.launcher.runtime.AndroidJdkRelease
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -53,7 +52,7 @@ object HostProbe {
     }
 
     fun run(context: Context, scenario: String, release: String?) = runBlocking {
-        val installer = GlobalContext.get().get<AndroidJdkInstaller>()
+        val installer = (context.applicationContext as NexiraApp).graph.get<AndroidJdkInstaller>()
         val pinned = release?.split('|')?.let { (url, sha, version) -> AndroidJdkRelease(25, version, url, sha) }
         val manager = AndroidJavaManager(installer, AndroidJdkCatalog(listOfNotNull(pinned)))
         val jar = File(context.filesDir, "hello.jar")

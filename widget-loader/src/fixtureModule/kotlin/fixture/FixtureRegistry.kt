@@ -1,10 +1,10 @@
 package fixture
 
 import androidx.compose.runtime.Composable
-import hivens.widget.api.WidgetDescriptor
-import hivens.widget.api.WidgetRegistry
-import hivens.widget.model.WidgetInstance
-import hivens.widget.model.WidgetKind
+import dev.hivens.widget.api.WidgetDescriptor
+import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.widget.model.WidgetInstance
+import dev.hivens.widget.model.WidgetKind
 import kotlinx.serialization.KSerializer
 
 /**

@@ -63,11 +63,11 @@ jobs:
         # (aarch64) and community-tier (x86_64) macOS builds on the
         # same packaging path; otherwise the two could drift on flag
         # surface across releases.
-        run: ./gradlew :client-ui:customDmg -PappVersion="${{ steps.ver.outputs.version }}"
+        run: ./gradlew :legacy-app:customDmg -PappVersion="${{ steps.ver.outputs.version }}"
 
       - name: Rename with -x86_64-community suffix
         run: |
-          src=$(ls client-ui/build/customDmg/*.dmg | head -n 1)
+          src=$(ls legacy-app/build/customDmg/*.dmg | head -n 1)
           mv "$src" "Nexira-${{ steps.ver.outputs.version }}-x86_64-community.dmg"
 
       - name: Upload to existing release
@@ -81,3 +81,22 @@ jobs:
           gh release upload "${{ inputs.tag }}" \
             "Nexira-${{ steps.ver.outputs.version }}-x86_64-community.dmg" \
             --repo "${{ github.repository }}" --clobber
+
+      # The Intel launcher's update set, signed like the main release's. A tag cut
+      # before sets existed has no script for it, and gets the DMG alone.
+      - name: Lay out, sign and upload the update set
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXIRA_RELEASE_KEY: ${{ secrets.NEXIRA_RELEASE_KEY }}
+          TAG: ${{ inputs.tag }}
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          if [ ! -f scripts/make-release-set.py ]; then
+            echo "This tag predates update sets, only the DMG is published."
+            exit 0
+          fi
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+            --version "$APP_VERSION" --platform macos-x64 --out release-set
+          python3 scripts/make-release-set.py sign --key-id release-1 release-set/release-index-macos-x64.json
+          gh release upload "$TAG" release-set/* --repo "${{ github.repository }}" --clobber

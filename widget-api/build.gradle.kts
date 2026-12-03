@@ -1,4 +1,6 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -10,18 +12,32 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// Compose-bound surface for the widget kernel. Data shapes (ids,
-// layout graph, default-layout resource, @Widget annotation) live in
+// Compose-bound surface for the widget kernel. Data shapes (ids, the
+// document and its standard resource, @Widget annotation) live in
 // :widget-model so non-UI surfaces -- launcher persistence today,
 // future CLI / TUI -- can consume them without dragging compose-runtime.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
     jvmToolchain(27)
+
+    // A module jar is compiled against this API and is refused by version when it
+    // changes, so every change to the public surface has to show: the dump in api/
+    // is checked by `check`, and updateKotlinAbi rewrites it on purpose. Calling it
+    // is what switches it on.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
+
+    // The kernel is the plumbing the host marker fences off for modules, so it uses
+    // its own host operations freely, in its sources and its tests alike.
+    compilerOptions {
+        optIn.add("dev.hivens.services.HostApi")
+    }
+
     jvm()
     android {
-        namespace = "hivens.widget.api"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.widget.api"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -38,6 +54,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":widget-model"))
+                // The services a level carries, which every module reads and declares through.
+                api(project(":services"))
                 implementation(libs.compose.runtime)
                 // Color is in the signature of what a theme and a particle field declare.
                 api(libs.compose.ui)
@@ -45,6 +63,9 @@ kotlin {
                 // needs the layout primitives (Column/Row/Box/Modifier). foundation
                 // pulls compose-ui (Modifier) transitively.
                 implementation(libs.compose.foundation)
+                // A level that fails to make or close a source logs it and goes on,
+                // since a throw while a frame applies takes the window down.
+                implementation(libs.slf4j.api)
             }
         }
 
@@ -60,4 +81,7 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // What the module builds stamp into their manifests, for the test that holds it
+    // equal to WidgetApi.VERSION.
+    systemProperty("nexira.widgetApi", providers.gradleProperty("nexira.widgetApi").get())
 }

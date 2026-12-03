@@ -9,7 +9,7 @@ plugins {
 // A worked example of a widget module, and not part of the launcher.
 //
 // It is what a third party would write: it depends on the widget kernel and on
-// nothing else in-tree -- no client-ui, no nx-ui, no NxTheme, no design tokens.
+// nothing else in-tree -- no app, no nx-ui, no NxTheme, no design tokens.
 // What it draws, it draws itself. The launcher never compiles against it; the
 // jar this produces is discovered from the widgets directory at boot.
 //
@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
-    // Decode and playback. The same engine client-ui's AudioPlayer uses, taken
+    // Decode and playback. The same engine app's AudioPlayer uses, taken
     // directly rather than through it -- a module reaching into the trunk for a
     // service would defeat the point of the exercise.
     implementation(libs.skinema.compose)
@@ -36,11 +36,11 @@ dependencies {
     testImplementation(compose.desktop.currentOs)
 }
 
-// Its own registry object. Two modules emitting hivens.widget.generated.
+// Its own registry object. Two modules emitting dev.hivens.widget.generated.
 // GeneratedWidgetRegistry would collide on the classpath and one would lose its
 // widgets silently, which is what these options exist to prevent.
 ksp {
-    arg("widgetRegistryPackage", "hivens.module.pixelplayer.generated")
+    arg("widgetRegistryPackage", "dev.hivens.module.pixelplayer.generated")
     arg("widgetRegistryName", "PixelPlayerWidgetRegistry")
 }
 
@@ -54,11 +54,12 @@ tasks.test {
 // What the loader reads before it opens a single class. The API version is the
 // honest half: a module compiled against a different widget kernel may link and
 // then misbehave, so the launcher refuses it by version rather than finding out
-// on a frame. Keep it in step with hivens.widget.api.WidgetApi.VERSION.
+// on a frame. The number is the root's nexira.widgetApi, held equal to
+// dev.hivens.widget.api.WidgetApi.VERSION by a test.
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to 1,
+            "Nexira-Widget-Api" to providers.gradleProperty("nexira.widgetApi").get(),
             "Nexira-Module-Id" to "pixelplayer",
             "Nexira-Module-Name" to "Pixel Player",
         )

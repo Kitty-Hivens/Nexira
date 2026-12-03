@@ -1,0 +1,35 @@
+public final class dev/hivens/boot/api/BootApi {
+	public static final field $stable I
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/boot/api/BootApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/boot/api/BootIdentity {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;)V
+	public final fun getMark ()Landroidx/compose/ui/graphics/painter/Painter;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class dev/hivens/boot/api/BootKeys {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/boot/api/BootKeys;
+	public static final field SCREEN_ID Ljava/lang/String;
+	public final fun getScreen ()Ldev/hivens/widget/model/SourceKey;
+}
+
+public final class dev/hivens/boot/api/BootProgress {
+	public static final field $stable I
+	public fun <init> (FLjava/lang/String;Ldev/hivens/update/api/UpdateView;FLkotlin/jvm/functions/Function0;)V
+	public final fun getFraction ()F
+	public final fun getStartNow ()Lkotlin/jvm/functions/Function0;
+	public final fun getStep ()Ljava/lang/String;
+	public final fun getUpdate ()Ldev/hivens/update/api/UpdateView;
+	public final fun getUpdateFraction ()F
+}
+
+public abstract interface class dev/hivens/boot/api/BootScreen {
+	public abstract fun Draw (Ldev/hivens/boot/api/BootProgress;Ldev/hivens/boot/api/BootIdentity;Landroidx/compose/runtime/Composer;I)V
+}
+

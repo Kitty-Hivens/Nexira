@@ -1,0 +1,1829 @@
+public final class dev/hivens/catalogue/api/BrowseSort : java/lang/Enum {
+	public static final field Downloads Ldev/hivens/catalogue/api/BrowseSort;
+	public static final field Follows Ldev/hivens/catalogue/api/BrowseSort;
+	public static final field Newest Ldev/hivens/catalogue/api/BrowseSort;
+	public static final field Relevance Ldev/hivens/catalogue/api/BrowseSort;
+	public static final field Updated Ldev/hivens/catalogue/api/BrowseSort;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getIndex ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/BrowseSort;
+	public static fun values ()[Ldev/hivens/catalogue/api/BrowseSort;
+}
+
+public final class dev/hivens/catalogue/api/BrowseTarget {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/BrowseTarget;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BrowseTarget;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/BrowseTarget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKinds ()Ljava/util/List;
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getMcVersion ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun takes (Ldev/hivens/catalogue/api/ProjectKind;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/BrowseView {
+	public fun <init> ()V
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseTarget;Ljava/util/Map;Ljava/util/Set;Ljava/util/List;ZLjava/util/Set;)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseTarget;Ljava/util/Map;Ljava/util/Set;Ljava/util/List;ZLjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun chosenFor (Ljava/lang/String;)Ljava/util/Set;
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun component10 ()Ljava/util/Set;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Z
+	public final fun component13 ()Ljava/util/Set;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/hivens/catalogue/api/BrowseSort;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ldev/hivens/catalogue/api/BrowseTarget;
+	public final fun component9 ()Ljava/util/Map;
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseTarget;Ljava/util/Map;Ljava/util/Set;Ljava/util/List;ZLjava/util/Set;)Ldev/hivens/catalogue/api/BrowseView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BrowseView;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseTarget;Ljava/util/Map;Ljava/util/Set;Ljava/util/List;ZLjava/util/Set;ILjava/lang/Object;)Ldev/hivens/catalogue/api/BrowseView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChosen ()Ljava/util/Map;
+	public final fun getHidden ()Ljava/util/Set;
+	public final fun getHideInstalled ()Z
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun getLocked ()Ljava/util/List;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getOrigins ()Ljava/util/List;
+	public final fun getPickedOrigin ()Ljava/lang/String;
+	public final fun getQuery ()Ljava/lang/String;
+	public final fun getSort ()Ldev/hivens/catalogue/api/BrowseSort;
+	public final fun getSource ()Ldev/hivens/catalogue/api/SourceView;
+	public final fun getSources ()Ljava/util/List;
+	public final fun getTarget ()Ldev/hivens/catalogue/api/BrowseTarget;
+	public final fun getTargetId ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getUnlocked ()Ljava/util/Set;
+	public fun hashCode ()I
+	public final fun lists (Ldev/hivens/catalogue/api/SourceOption;)Z
+	public final fun shows (Ldev/hivens/catalogue/api/CatalogueCard;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/BuildDownload {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;J)Ldev/hivens/catalogue/api/BuildDownload;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BuildDownload;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/hivens/catalogue/api/BuildDownload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSha1 ()Ljava/lang/String;
+	public final fun getSize ()J
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/BuildFile {
+	public fun <init> (Ljava/lang/String;JZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;JZ)Ldev/hivens/catalogue/api/BuildFile;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BuildFile;Ljava/lang/String;JZILjava/lang/Object;)Ldev/hivens/catalogue/api/BuildFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilename ()Ljava/lang/String;
+	public final fun getPrimary ()Z
+	public final fun getSize ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/BuildPageView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectBuild;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectBuild;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/hivens/catalogue/api/ProjectBuild;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectBuild;Ljava/util/List;)Ldev/hivens/catalogue/api/BuildPageView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BuildPageView;Ljava/lang/String;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectBuild;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/BuildPageView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuild ()Ldev/hivens/catalogue/api/ProjectBuild;
+	public final fun getDependencies ()Ljava/util/List;
+	public final fun getFailed ()Z
+	public final fun getLoading ()Z
+	public final fun getVersionId ()Ljava/lang/String;
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/BuildVisit {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/BuildVisit;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/BuildVisit;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/BuildVisit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVersionId ()Ljava/lang/String;
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/CandidateState {
+}
+
+public final class dev/hivens/catalogue/api/CandidateState$Done : dev/hivens/catalogue/api/CandidateState {
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/hivens/catalogue/api/CandidateState$Done;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CandidateState$Done;IILjava/lang/Object;)Ldev/hivens/catalogue/api/CandidateState$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissing ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/CandidateState$Failed : dev/hivens/catalogue/api/CandidateState {
+	public fun <init> (Ldev/hivens/catalogue/api/InstallProblem;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/InstallProblem;
+	public final fun copy (Ldev/hivens/catalogue/api/InstallProblem;)Ldev/hivens/catalogue/api/CandidateState$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CandidateState$Failed;Ldev/hivens/catalogue/api/InstallProblem;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CandidateState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProblem ()Ldev/hivens/catalogue/api/InstallProblem;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/CandidateState$Working : dev/hivens/catalogue/api/CandidateState {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/CandidateState$Working;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/CandidateVerdict : java/lang/Enum {
+	public static final field Fits Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static final field NoBuild Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static final field NotTaken Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static final field Present Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static final field Unknown Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/CandidateVerdict;
+	public static fun values ()[Ldev/hivens/catalogue/api/CandidateVerdict;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/catalogue/api/CatalogueApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueBuildRef {
+	public static final field Companion Ldev/hivens/catalogue/api/CatalogueBuildRef$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/CatalogueBuildRef;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CatalogueBuildRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CatalogueBuildRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVersionId ()Ljava/lang/String;
+	public final fun getVersionNumber ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/catalogue/api/CatalogueBuildRef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/CatalogueBuildRef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/catalogue/api/CatalogueBuildRef;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/catalogue/api/CatalogueBuildRef;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueBuildRef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueCard {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/util/Map;)Ldev/hivens/catalogue/api/CatalogueCard;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CatalogueCard;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CatalogueCard;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getBannerUrl ()Ljava/lang/String;
+	public final fun getCommunity ()Z
+	public final fun getFacets ()Ljava/util/Map;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getMcVersion ()Ljava/lang/String;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getTagline ()Ljava/lang/String;
+	public final fun getTags ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueKeys {
+	public static final field AIM_ID Ljava/lang/String;
+	public static final field BROWSE_ID Ljava/lang/String;
+	public static final field BUILD_ID Ljava/lang/String;
+	public static final field CHOOSE_INSTALL_ID Ljava/lang/String;
+	public static final field CLEAR_FILTERS_ID Ljava/lang/String;
+	public static final field DISMISS_INSTALL_ID Ljava/lang/String;
+	public static final field EXCLUDE_FILTER_ID Ljava/lang/String;
+	public static final field HIDE_INSTALLED_ID Ljava/lang/String;
+	public static final field HIDE_PACK_ID Ljava/lang/String;
+	public static final field HIDE_PROJECT_ID Ljava/lang/String;
+	public static final field HIDE_RESULTS_ID Ljava/lang/String;
+	public static final field INSTALL_CHOICE_ID Ljava/lang/String;
+	public static final field INSTALL_INTO_ID Ljava/lang/String;
+	public static final field INSTALL_NEW_PACK_ID Ljava/lang/String;
+	public static final field INSTALL_PROJECT_ID Ljava/lang/String;
+	public static final field INSTALL_RESULT_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/catalogue/api/CatalogueKeys;
+	public static final field LOAD_TAGS_ID Ljava/lang/String;
+	public static final field LOAD_VERSIONS_ID Ljava/lang/String;
+	public static final field MORE_RESULTS_ID Ljava/lang/String;
+	public static final field NAMES_ID Ljava/lang/String;
+	public static final field OPEN_PROJECT_ID Ljava/lang/String;
+	public static final field PACK_ID Ljava/lang/String;
+	public static final field PROJECT_ID Ljava/lang/String;
+	public static final field RELOAD_PROJECT_ID Ljava/lang/String;
+	public static final field RELOCK_ID Ljava/lang/String;
+	public static final field REMOVE_FILTER_ID Ljava/lang/String;
+	public static final field RESULTS_ID Ljava/lang/String;
+	public static final field RETRY_CHOICE_ID Ljava/lang/String;
+	public static final field RETRY_INSTALL_ID Ljava/lang/String;
+	public static final field RETRY_PACK_ID Ljava/lang/String;
+	public static final field RETRY_RESULTS_ID Ljava/lang/String;
+	public static final field RETRY_VERSIONS_ID Ljava/lang/String;
+	public static final field SCROLL_RESULTS_ID Ljava/lang/String;
+	public static final field SEARCH_FOR_ID Ljava/lang/String;
+	public static final field SET_KIND_ID Ljava/lang/String;
+	public static final field SET_ORIGIN_ID Ljava/lang/String;
+	public static final field SET_QUERY_ID Ljava/lang/String;
+	public static final field SET_SORT_ID Ljava/lang/String;
+	public static final field SET_TARGET_ID Ljava/lang/String;
+	public static final field SHOW_BUILD_ID Ljava/lang/String;
+	public static final field SHOW_PACK_ID Ljava/lang/String;
+	public static final field SHOW_PROJECT_ID Ljava/lang/String;
+	public static final field SHOW_RESULTS_ID Ljava/lang/String;
+	public static final field SOURCES_ID Ljava/lang/String;
+	public static final field SOURCE_OPTION_ID Ljava/lang/String;
+	public static final field TAGS_ID Ljava/lang/String;
+	public static final field TOGGLE_FILTER_ID Ljava/lang/String;
+	public static final field TOGGLE_HIDE_INSTALLED_ID Ljava/lang/String;
+	public static final field TOGGLE_SOURCE_OPTION_ID Ljava/lang/String;
+	public static final field UNLOCK_ID Ljava/lang/String;
+	public final fun getAim ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getBrowse ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getBuildPage ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getChooseInstall ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getClearFilters ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getDismissInstall ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getExcludeFilter ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getHidePack ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getHideProject ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getHideResults ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getInstallChoice ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getInstallInto ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getInstallNewPack ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getInstallProject ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getInstallResult ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getLoadTags ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getLoadVersions ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getMoreResults ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getNames ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getOpenProject ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getPackPage ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getProjectPage ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getReloadProject ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRelock ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRemoveFilter ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getResults ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getRetryChoice ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRetryInstall ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRetryPack ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRetryResults ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getRetryVersions ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getScrollResults ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSearchFor ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetHideInstalled ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetKind ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetOrigin ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetQuery ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetSort ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetSourceOption ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSetTarget ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShowBuild ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShowPack ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShowProject ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getShowResults ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSources ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getTags ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getToggleFilter ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getToggleHideInstalled ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getToggleSourceOption ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getUnlock ()Ldev/hivens/widget/model/CommandKey;
+}
+
+public final class dev/hivens/catalogue/api/CataloguePackRef {
+	public static final field Companion Ldev/hivens/catalogue/api/CataloguePackRef$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/CataloguePackRef;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CataloguePackRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CataloguePackRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/catalogue/api/CataloguePackRef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/CataloguePackRef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/catalogue/api/CataloguePackRef;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/catalogue/api/CataloguePackRef;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/CataloguePackRef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/CatalogueTags {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/hivens/catalogue/api/CatalogueTags;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CatalogueTags;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CatalogueTags;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getGameVersions ()Ljava/util/List;
+	public final fun getLoaders ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/CategoryTag {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/CategoryTag;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/CategoryTag;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/CategoryTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeader ()Ljava/lang/String;
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProjectType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/DependencyKind : java/lang/Enum {
+	public static final field Embedded Ldev/hivens/catalogue/api/DependencyKind;
+	public static final field Incompatible Ldev/hivens/catalogue/api/DependencyKind;
+	public static final field Optional Ldev/hivens/catalogue/api/DependencyKind;
+	public static final field Required Ldev/hivens/catalogue/api/DependencyKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/DependencyKind;
+	public static fun values ()[Ldev/hivens/catalogue/api/DependencyKind;
+}
+
+public final class dev/hivens/catalogue/api/Disclosure {
+	public static final field ADVERTISEMENTS Ljava/lang/String;
+	public static final field AI_CONTENT Ljava/lang/String;
+	public static final field AI_FUNCTIONALITY Ljava/lang/String;
+	public static final field Companion Ldev/hivens/catalogue/api/Disclosure$Companion;
+	public static final field DERIVATIVE_WORK Ljava/lang/String;
+	public static final field EPILEPSY_TRIGGERS Ljava/lang/String;
+	public static final field PAID_FEATURES Ljava/lang/String;
+	public static final field SYSTEM_INTERACTIONS Ljava/lang/String;
+	public static final field TELEMETRY Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/hivens/catalogue/api/Disclosure;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/Disclosure;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/Disclosure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConsent ()Ljava/lang/String;
+	public final fun getDataCollected ()Ljava/util/List;
+	public final fun getFeatures ()Ljava/util/List;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getSources ()Ljava/util/List;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/Disclosure$Companion {
+}
+
+public final class dev/hivens/catalogue/api/DisclosureSource {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/DisclosureSource;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/DisclosureSource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/DisclosureSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLink ()Ljava/lang/String;
+	public final fun getNote ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/FilterClear {
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/String;Ljava/util/Set;)Ldev/hivens/catalogue/api/FilterClear;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/FilterClear;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/catalogue/api/FilterClear;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/Set;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/FilterField : java/lang/Enum {
+	public static final field Category Ldev/hivens/catalogue/api/FilterField;
+	public static final field Disclosure Ldev/hivens/catalogue/api/FilterField;
+	public static final field Environment Ldev/hivens/catalogue/api/FilterField;
+	public static final field GameVersion Ldev/hivens/catalogue/api/FilterField;
+	public static final field Loader Ldev/hivens/catalogue/api/FilterField;
+	public static final field OpenSource Ldev/hivens/catalogue/api/FilterField;
+	public static final field Project Ldev/hivens/catalogue/api/FilterField;
+	public static final field Resolution Ldev/hivens/catalogue/api/FilterField;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/FilterField;
+	public static fun values ()[Ldev/hivens/catalogue/api/FilterField;
+}
+
+public final class dev/hivens/catalogue/api/FilterPick {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/catalogue/api/SearchFilter;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/catalogue/api/SearchFilter;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/catalogue/api/SearchFilter;)Ldev/hivens/catalogue/api/FilterPick;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/FilterPick;Ljava/lang/String;Ldev/hivens/catalogue/api/SearchFilter;ILjava/lang/Object;)Ldev/hivens/catalogue/api/FilterPick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilter ()Ldev/hivens/catalogue/api/SearchFilter;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/GalleryItem {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/catalogue/api/GalleryItem;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/GalleryItem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/catalogue/api/GalleryItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFeatured ()Z
+	public final fun getFull ()Ljava/lang/String;
+	public final fun getThumb ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/GameVersionFoldingKt {
+	public static final fun foldGameVersions (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun gameVersionChips (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun groupGameVersions (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+}
+
+public final class dev/hivens/catalogue/api/GameVersionGroup {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/GameVersionGroup;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/GameVersionGroup;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/GameVersionGroup;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getVersions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/GameVersionTag {
+	public static final field Companion Ldev/hivens/catalogue/api/GameVersionTag$Companion;
+	public static final field RELEASE Ljava/lang/String;
+	public static final field SNAPSHOT Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ldev/hivens/catalogue/api/GameVersionTag;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/GameVersionTag;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/GameVersionTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getMajor ()Z
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun getVersionType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/GameVersionTag$Companion {
+}
+
+public final class dev/hivens/catalogue/api/InstallCandidate {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/CandidateVerdict;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/catalogue/api/CandidateVerdict;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/CandidateVerdict;)Ldev/hivens/catalogue/api/InstallCandidate;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallCandidate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/CandidateVerdict;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallCandidate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getMcVersion ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getVerdict ()Ldev/hivens/catalogue/api/CandidateVerdict;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallChoiceView {
+	public fun <init> (Ldev/hivens/catalogue/api/InstallSubject;Ljava/util/List;ZZLjava/util/List;Ljava/util/Map;Ldev/hivens/catalogue/api/NewPackState;)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/InstallSubject;Ljava/util/List;ZZLjava/util/List;Ljava/util/Map;Ldev/hivens/catalogue/api/NewPackState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/InstallSubject;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ldev/hivens/catalogue/api/NewPackState;
+	public final fun copy (Ldev/hivens/catalogue/api/InstallSubject;Ljava/util/List;ZZLjava/util/List;Ljava/util/Map;Ldev/hivens/catalogue/api/NewPackState;)Ldev/hivens/catalogue/api/InstallChoiceView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallChoiceView;Ldev/hivens/catalogue/api/InstallSubject;Ljava/util/List;ZZLjava/util/List;Ljava/util/Map;Ldev/hivens/catalogue/api/NewPackState;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallChoiceView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCandidates ()Ljava/util/List;
+	public final fun getFailed ()Z
+	public final fun getListing ()Ljava/util/List;
+	public final fun getNewPack ()Ldev/hivens/catalogue/api/NewPackState;
+	public final fun getRows ()Ljava/util/Map;
+	public final fun getSubject ()Ldev/hivens/catalogue/api/InstallSubject;
+	public final fun getUnsupported ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/InstallOffer {
+}
+
+public final class dev/hivens/catalogue/api/InstallOffer$Choose : dev/hivens/catalogue/api/InstallOffer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/InstallOffer$Choose;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallOffer$Install : dev/hivens/catalogue/api/InstallOffer {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/InstallOffer$Install;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallOffer$Install;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallOffer$Install;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallOffer$None : dev/hivens/catalogue/api/InstallOffer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/InstallOffer$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallOffer$Present : dev/hivens/catalogue/api/InstallOffer {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/InstallOffer$Present;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallOffer$Present;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallOffer$Present;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPackName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/InstallProblem {
+}
+
+public final class dev/hivens/catalogue/api/InstallProblem$LeftOut : dev/hivens/catalogue/api/InstallProblem {
+	public fun <init> (Ldev/hivens/catalogue/api/SkipReason;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/SkipReason;
+	public final fun copy (Ldev/hivens/catalogue/api/SkipReason;)Ldev/hivens/catalogue/api/InstallProblem$LeftOut;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallProblem$LeftOut;Ldev/hivens/catalogue/api/SkipReason;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallProblem$LeftOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ldev/hivens/catalogue/api/SkipReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallProblem$NoBuild : dev/hivens/catalogue/api/InstallProblem {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/InstallProblem$NoBuild;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallProblem$NotLanded : dev/hivens/catalogue/api/InstallProblem {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/InstallProblem$NotLanded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallProblem$Refused : dev/hivens/catalogue/api/InstallProblem {
+	public fun <init> (Ldev/hivens/catalogue/api/InstallRefusal;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/InstallRefusal;
+	public final fun copy (Ldev/hivens/catalogue/api/InstallRefusal;)Ldev/hivens/catalogue/api/InstallProblem$Refused;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallProblem$Refused;Ldev/hivens/catalogue/api/InstallRefusal;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallProblem$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ldev/hivens/catalogue/api/InstallRefusal;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallProblem$SourceCannotInstall : dev/hivens/catalogue/api/InstallProblem {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/InstallProblem$SourceCannotInstall;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstallRefusal : java/lang/Enum {
+	public static final field Busy Ldev/hivens/catalogue/api/InstallRefusal;
+	public static final field GameRunning Ldev/hivens/catalogue/api/InstallRefusal;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/InstallRefusal;
+	public static fun values ()[Ldev/hivens/catalogue/api/InstallRefusal;
+}
+
+public final class dev/hivens/catalogue/api/InstallSubject {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/InstallSubject;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstallSubject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstallSubject;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getProjectId ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/InstalledFile {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/InstalledFile;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/InstalledFile;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/InstalledFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getHomepageUrl ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/LeftOut {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/catalogue/api/SkipReason;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/catalogue/api/SkipReason;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/catalogue/api/SkipReason;)Ldev/hivens/catalogue/api/LeftOut;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/LeftOut;Ljava/lang/String;Ldev/hivens/catalogue/api/SkipReason;ILjava/lang/Object;)Ldev/hivens/catalogue/api/LeftOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ldev/hivens/catalogue/api/SkipReason;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/LoaderTag {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ldev/hivens/catalogue/api/LoaderTag;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/LoaderTag;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/LoaderTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSupportedProjectTypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/MirrorProject {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/MirrorProject;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/MirrorProject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/MirrorProject;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilds ()Ljava/util/List;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPublishedOn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/NewPackRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/NewPackRequest;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getMcVersion ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/NewPackState {
+}
+
+public final class dev/hivens/catalogue/api/NewPackState$Creating : dev/hivens/catalogue/api/NewPackState {
+	public fun <init> ()V
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/catalogue/api/NewPackState$Creating;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackState$Creating;IIILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackState$Creating;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDone ()I
+	public final fun getTotal ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/NewPackState$Done : dev/hivens/catalogue/api/NewPackState {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Ldev/hivens/catalogue/api/NewPackState$Done;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackState$Done;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackState$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMissing ()I
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getPackName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/NewPackState$Failed : dev/hivens/catalogue/api/NewPackState {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/NewPackState$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackState$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/NewPackState$Idle : dev/hivens/catalogue/api/NewPackState {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/NewPackState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/NewPackState$Installing : dev/hivens/catalogue/api/NewPackState {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/NewPackState$Installing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/OpenProject {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectSource;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZZLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectSource;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/List;
+	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Ljava/lang/Long;
+	public final fun component23 ()Ljava/lang/String;
+	public final fun component24 ()Ljava/util/List;
+	public final fun component25 ()Ljava/lang/Integer;
+	public final fun component26 ()Z
+	public final fun component27 ()Z
+	public final fun component28 ()Z
+	public final fun component29 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/hivens/catalogue/api/ProjectSource;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectSource;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZZLjava/util/List;)Ldev/hivens/catalogue/api/OpenProject;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/OpenProject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectSource;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZZLjava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/OpenProject;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswersLicence ()Z
+	public final fun getAnswersPublished ()Z
+	public final fun getAnswersUpdated ()Z
+	public final fun getAuthors ()Ljava/util/List;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getClientSide ()Ljava/lang/String;
+	public final fun getCreators ()Ljava/util/List;
+	public final fun getDependencies ()Ljava/util/List;
+	public final fun getDisclosures ()Ljava/util/List;
+	public final fun getGameVersions ()Ljava/util/List;
+	public final fun getLicenseId ()Ljava/lang/String;
+	public final fun getLicenseName ()Ljava/lang/String;
+	public final fun getLinks ()Ljava/util/List;
+	public final fun getLoaders ()Ljava/util/List;
+	public final fun getModsCount ()Ljava/lang/Integer;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getPending ()Z
+	public final fun getProjectType ()Ljava/lang/String;
+	public final fun getPublished ()Ljava/lang/String;
+	public final fun getRuntime ()Ljava/lang/String;
+	public final fun getServerSide ()Ljava/lang/String;
+	public final fun getSignIn ()Ljava/util/List;
+	public final fun getSizeBytes ()Ljava/lang/Long;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getSource ()Ldev/hivens/catalogue/api/ProjectSource;
+	public final fun getTargetKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdated ()Ljava/lang/String;
+	public final fun getUsedBy ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/PackDetails {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/Long;
+	public final fun component16 ()Ljava/lang/Long;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/lang/String;
+	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/String;
+	public final fun component23 ()Ljava/lang/String;
+	public final fun component24 ()Ljava/lang/String;
+	public final fun component25 ()Ljava/util/List;
+	public final fun component26 ()Ljava/util/List;
+	public final fun component27 ()Ljava/lang/String;
+	public final fun component28 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/PackDetails;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/PackDetails;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/PackDetails;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBannerUrl ()Ljava/lang/String;
+	public final fun getBodyMarkdown ()Ljava/lang/String;
+	public final fun getClientSide ()Ljava/lang/String;
+	public final fun getCreators ()Ljava/util/List;
+	public final fun getDownloads ()Ljava/lang/Long;
+	public final fun getFollowers ()Ljava/lang/Long;
+	public final fun getGallery ()Ljava/util/List;
+	public final fun getGameVersions ()Ljava/util/List;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLatest ()Ldev/hivens/catalogue/api/ProjectBuild;
+	public final fun getLatestVersionId ()Ljava/lang/String;
+	public final fun getLicenseId ()Ljava/lang/String;
+	public final fun getLicenseName ()Ljava/lang/String;
+	public final fun getLinks ()Ljava/util/List;
+	public final fun getLoaders ()Ljava/util/List;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getPageUrl ()Ljava/lang/String;
+	public final fun getProjectType ()Ljava/lang/String;
+	public final fun getPublishedAt ()Ljava/lang/String;
+	public final fun getRuntimeLabel ()Ljava/lang/String;
+	public final fun getServerSide ()Ljava/lang/String;
+	public final fun getSignIn ()Ljava/util/List;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getTagline ()Ljava/lang/String;
+	public final fun getTags ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdatedAt ()Ljava/lang/String;
+	public final fun getVersions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/PackListing {
+	public abstract fun details (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun detailsStream (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun search (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun search$default (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun searchStream (Ljava/lang/String;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun searchStream$default (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun versions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/catalogue/api/PackListing$DefaultImpls {
+	public static fun detailsStream (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun search$default (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun searchStream (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun searchStream$default (Ldev/hivens/catalogue/api/PackListing;Ljava/lang/String;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public abstract interface class dev/hivens/catalogue/api/PackPageStatus {
+}
+
+public final class dev/hivens/catalogue/api/PackPageStatus$Failed : dev/hivens/catalogue/api/PackPageStatus {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/PackPageStatus$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/PackPageStatus$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/PackPageStatus$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/PackPageStatus$Loaded : dev/hivens/catalogue/api/PackPageStatus {
+	public fun <init> (Ldev/hivens/catalogue/api/PackDetails;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/PackDetails;
+	public final fun copy (Ldev/hivens/catalogue/api/PackDetails;)Ldev/hivens/catalogue/api/PackPageStatus$Loaded;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/PackPageStatus$Loaded;Ldev/hivens/catalogue/api/PackDetails;ILjava/lang/Object;)Ldev/hivens/catalogue/api/PackPageStatus$Loaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetails ()Ldev/hivens/catalogue/api/PackDetails;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/PackPageStatus$Loading : dev/hivens/catalogue/api/PackPageStatus {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/PackPageStatus$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/PackPageView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/PackPageStatus;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/PackPageStatus;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/hivens/catalogue/api/PackPageStatus;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/PackPageStatus;)Ldev/hivens/catalogue/api/PackPageView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/PackPageView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/PackPageStatus;ILjava/lang/Object;)Ldev/hivens/catalogue/api/PackPageView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetails ()Ldev/hivens/catalogue/api/PackDetails;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getStatus ()Ldev/hivens/catalogue/api/PackPageStatus;
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/PackSourceContribution : dev/hivens/widget/api/ModuleContribution {
+	public fun getFilters ()Ljava/util/List;
+	public fun getIcon ()Ldev/hivens/catalogue/api/SourceIcon;
+	public fun getPackType ()Ljava/lang/String;
+	public fun getPaged ()Z
+	public abstract fun open (Ldev/hivens/services/LevelServices;)Ldev/hivens/catalogue/api/PackListing;
+}
+
+public final class dev/hivens/catalogue/api/PackSourceContribution$DefaultImpls {
+	public static fun getFilters (Ldev/hivens/catalogue/api/PackSourceContribution;)Ljava/util/List;
+	public static fun getIcon (Ldev/hivens/catalogue/api/PackSourceContribution;)Ldev/hivens/catalogue/api/SourceIcon;
+	public static fun getPackType (Ldev/hivens/catalogue/api/PackSourceContribution;)Ljava/lang/String;
+	public static fun getPaged (Ldev/hivens/catalogue/api/PackSourceContribution;)Z
+	public static fun getSettings (Ldev/hivens/catalogue/api/PackSourceContribution;)Ljava/util/List;
+}
+
+public abstract interface class dev/hivens/catalogue/api/PackSources {
+	public abstract fun listing (Ljava/lang/String;)Ldev/hivens/catalogue/api/PackListing;
+}
+
+public final class dev/hivens/catalogue/api/PackVisit {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/PackVisit;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/PackVisit;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/PackVisit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectBuild {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Long;Ldev/hivens/catalogue/api/BuildDownload;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Long;Ldev/hivens/catalogue/api/BuildDownload;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()Ljava/lang/Long;
+	public final fun component13 ()Ldev/hivens/catalogue/api/BuildDownload;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/Long;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Long;Ldev/hivens/catalogue/api/BuildDownload;)Ldev/hivens/catalogue/api/ProjectBuild;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectBuild;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Long;Ldev/hivens/catalogue/api/BuildDownload;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectBuild;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChangelog ()Ljava/lang/String;
+	public final fun getDatePublished ()Ljava/lang/String;
+	public final fun getDownload ()Ldev/hivens/catalogue/api/BuildDownload;
+	public final fun getDownloads ()Ljava/lang/Long;
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getGameVersions ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLoaders ()Ljava/util/List;
+	public final fun getModsCount ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSizeBytes ()Ljava/lang/Long;
+	public final fun getVersionNumber ()Ljava/lang/String;
+	public final fun getVersionType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectCreator {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/catalogue/api/ProjectCreator;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectCreator;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectCreator;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvatarUrl ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOwner ()Z
+	public final fun getRole ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectDetails {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;JJLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;JJLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()J
+	public final fun component12 ()J
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;JJLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectDetails;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectDetails;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;JJLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectDetails;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdditionalCategories ()Ljava/util/List;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getClientSide ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDownloads ()J
+	public final fun getFollowers ()J
+	public final fun getGallery ()Ljava/util/List;
+	public final fun getGameVersions ()Ljava/util/List;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLoaders ()Ljava/util/List;
+	public final fun getProjectType ()Ljava/lang/String;
+	public final fun getServerSide ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectHit {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()J
+	public final fun component11 ()J
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/ProjectHit;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectHit;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;JJLjava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectHit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getDateCreated ()Ljava/lang/String;
+	public final fun getDateModified ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisplayCategories ()Ljava/util/List;
+	public final fun getDownloads ()J
+	public final fun getFeaturedGallery ()Ljava/lang/String;
+	public final fun getFollows ()J
+	public final fun getGallery ()Ljava/util/List;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getProjectId ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectInstall {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectInstall;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectInstall;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectInstall;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVersionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectKind : java/lang/Enum {
+	public static final field Mod Ldev/hivens/catalogue/api/ProjectKind;
+	public static final field ResourcePack Ldev/hivens/catalogue/api/ProjectKind;
+	public static final field ShaderPack Ldev/hivens/catalogue/api/ProjectKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getProjectType ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectKind;
+	public static fun values ()[Ldev/hivens/catalogue/api/ProjectKind;
+}
+
+public final class dev/hivens/catalogue/api/ProjectLink {
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectLinkKind;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/ProjectLinkKind;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectLinkKind;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectLink;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectLink;Ldev/hivens/catalogue/api/ProjectLinkKind;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectLinkKind : java/lang/Enum {
+	public static final field Discord Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static final field Donate Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static final field Issues Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static final field Page Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static final field Source Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static final field Wiki Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectLinkKind;
+	public static fun values ()[Ldev/hivens/catalogue/api/ProjectLinkKind;
+}
+
+public final class dev/hivens/catalogue/api/ProjectPageView {
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectDetails;Ldev/hivens/catalogue/api/MirrorProject;Ldev/hivens/catalogue/api/InstalledFile;Ldev/hivens/catalogue/api/InstallOffer;ZZZLjava/util/List;Ljava/util/List;Ldev/hivens/catalogue/api/InstallRefusal;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectDetails;Ldev/hivens/catalogue/api/MirrorProject;Ldev/hivens/catalogue/api/InstalledFile;Ldev/hivens/catalogue/api/InstallOffer;ZZZLjava/util/List;Ljava/util/List;Ldev/hivens/catalogue/api/InstallRefusal;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectTarget;
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ldev/hivens/catalogue/api/InstallRefusal;
+	public final fun component15 ()Z
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Z
+	public final fun component21 ()Z
+	public final fun component22 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/hivens/catalogue/api/ProjectDetails;
+	public final fun component6 ()Ldev/hivens/catalogue/api/MirrorProject;
+	public final fun component7 ()Ldev/hivens/catalogue/api/InstalledFile;
+	public final fun component8 ()Ldev/hivens/catalogue/api/InstallOffer;
+	public final fun component9 ()Z
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectDetails;Ldev/hivens/catalogue/api/MirrorProject;Ldev/hivens/catalogue/api/InstalledFile;Ldev/hivens/catalogue/api/InstallOffer;ZZZLjava/util/List;Ljava/util/List;Ldev/hivens/catalogue/api/InstallRefusal;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;)Ldev/hivens/catalogue/api/ProjectPageView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectPageView;Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;ZZLdev/hivens/catalogue/api/ProjectDetails;Ldev/hivens/catalogue/api/MirrorProject;Ldev/hivens/catalogue/api/InstalledFile;Ldev/hivens/catalogue/api/InstallOffer;ZZZLjava/util/List;Ljava/util/List;Ldev/hivens/catalogue/api/InstallRefusal;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectPageView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFailed ()Z
+	public final fun getFile ()Ldev/hivens/catalogue/api/InstalledFile;
+	public final fun getGameVersionTags ()Ljava/util/List;
+	public final fun getInstall ()Ldev/hivens/catalogue/api/InstallOffer;
+	public final fun getInstallFailed ()Z
+	public final fun getInstallLeftOut ()Ljava/util/List;
+	public final fun getInstallMissing ()Ljava/util/List;
+	public final fun getInstallNoBuild ()Z
+	public final fun getInstallPossible ()Z
+	public final fun getInstallRefusal ()Ldev/hivens/catalogue/api/InstallRefusal;
+	public final fun getInstalling ()Z
+	public final fun getKnownToCatalogue ()Z
+	public final fun getLoading ()Z
+	public final fun getMirror ()Ldev/hivens/catalogue/api/MirrorProject;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getPackLoader ()Ljava/lang/String;
+	public final fun getPackLoaders ()Ljava/util/List;
+	public final fun getPackMcVersion ()Ljava/lang/String;
+	public final fun getProject ()Ldev/hivens/catalogue/api/ProjectDetails;
+	public final fun getSource ()Ldev/hivens/catalogue/api/ProjectSource;
+	public final fun getTarget ()Ldev/hivens/catalogue/api/ProjectTarget;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVersions ()Ljava/util/List;
+	public final fun getVersionsFailed ()Z
+	public final fun getVersionsLoading ()Z
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/ProjectSearchContribution : dev/hivens/widget/api/ModuleContribution {
+	public abstract fun getTypes ()Ljava/util/Set;
+	public abstract fun open (Ldev/hivens/services/LevelServices;)Ldev/hivens/catalogue/api/ProjectSearcher;
+}
+
+public final class dev/hivens/catalogue/api/ProjectSearchContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/catalogue/api/ProjectSearchContribution;)Ljava/util/List;
+}
+
+public abstract interface class dev/hivens/catalogue/api/ProjectSearcher {
+	public fun gameVersions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun search (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;IILdev/hivens/catalogue/api/BrowseSort;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun tags (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/catalogue/api/ProjectSearcher$DefaultImpls {
+	public static fun gameVersions (Ldev/hivens/catalogue/api/ProjectSearcher;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/catalogue/api/ProjectSource : java/lang/Enum {
+	public static final field Catalogue Ldev/hivens/catalogue/api/ProjectSource;
+	public static final field Local Ldev/hivens/catalogue/api/ProjectSource;
+	public static final field Mirror Ldev/hivens/catalogue/api/ProjectSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectSource;
+	public static fun values ()[Ldev/hivens/catalogue/api/ProjectSource;
+}
+
+public abstract interface class dev/hivens/catalogue/api/ProjectTarget {
+	public static final field Companion Ldev/hivens/catalogue/api/ProjectTarget$Companion;
+	public fun getKey ()Ljava/lang/String;
+	public fun getPackId ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$Catalogue : dev/hivens/catalogue/api/ProjectTarget {
+	public static final field Companion Ldev/hivens/catalogue/api/ProjectTarget$Catalogue$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectTarget$Catalogue;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectTarget$Catalogue;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectTarget$Catalogue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIntoInstanceId ()Ljava/lang/String;
+	public fun getKey ()Ljava/lang/String;
+	public fun getPackId ()Ljava/lang/String;
+	public final fun getProjectId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/catalogue/api/ProjectTarget$Catalogue$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/ProjectTarget$Catalogue$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/catalogue/api/ProjectTarget$Catalogue;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/catalogue/api/ProjectTarget$Catalogue;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$Catalogue$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$DefaultImpls {
+	public static fun getKey (Ldev/hivens/catalogue/api/ProjectTarget;)Ljava/lang/String;
+	public static fun getPackId (Ldev/hivens/catalogue/api/ProjectTarget;)Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$Installed : dev/hivens/catalogue/api/ProjectTarget {
+	public static final field Companion Ldev/hivens/catalogue/api/ProjectTarget$Installed$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectTarget$Installed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectTarget$Installed;Ljava/lang/String;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectTarget$Installed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getInstanceId ()Ljava/lang/String;
+	public fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectKind;
+	public fun getPackId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/catalogue/api/ProjectTarget$Installed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/ProjectTarget$Installed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/catalogue/api/ProjectTarget$Installed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/catalogue/api/ProjectTarget$Installed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTarget$Installed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/catalogue/api/ProjectTypes {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/ProjectTypes;
+	public static final field MOD Ljava/lang/String;
+	public static final field MODPACK Ljava/lang/String;
+	public static final field RESOURCE_PACK Ljava/lang/String;
+	public static final field SHADER Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectValuesKt {
+	public static final fun packTargetKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ProjectVisit {
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectTarget;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;)Ldev/hivens/catalogue/api/ProjectVisit;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ProjectVisit;Ldev/hivens/catalogue/api/ProjectTarget;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ProjectVisit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTarget ()Ldev/hivens/catalogue/api/ProjectTarget;
+	public final fun getVisit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ResultsScroll {
+	public fun <init> (Ldev/hivens/catalogue/api/SearchQuestion;Ldev/hivens/catalogue/api/ScrollMark;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/SearchQuestion;
+	public final fun component2 ()Ldev/hivens/catalogue/api/ScrollMark;
+	public final fun copy (Ldev/hivens/catalogue/api/SearchQuestion;Ldev/hivens/catalogue/api/ScrollMark;)Ldev/hivens/catalogue/api/ResultsScroll;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ResultsScroll;Ldev/hivens/catalogue/api/SearchQuestion;Ldev/hivens/catalogue/api/ScrollMark;ILjava/lang/Object;)Ldev/hivens/catalogue/api/ResultsScroll;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMark ()Ldev/hivens/catalogue/api/ScrollMark;
+	public final fun getQuestion ()Ldev/hivens/catalogue/api/SearchQuestion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/ScrollMark {
+	public fun <init> ()V
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/catalogue/api/ScrollMark;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/ScrollMark;IIILjava/lang/Object;)Ldev/hivens/catalogue/api/ScrollMark;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public final fun getOffset ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchFilter {
+	public fun <init> (Ldev/hivens/catalogue/api/FilterField;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/FilterField;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/FilterField;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ldev/hivens/catalogue/api/FilterField;Ljava/lang/String;Z)Ldev/hivens/catalogue/api/SearchFilter;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SearchFilter;Ldev/hivens/catalogue/api/FilterField;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/catalogue/api/SearchFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExcluded ()Z
+	public final fun getField ()Ldev/hivens/catalogue/api/FilterField;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchQuestion {
+	public fun <init> (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/util/Set;Ljava/lang/String;Z)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/catalogue/api/BrowseSort;
+	public final fun component6 ()Ljava/util/Set;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Z
+	public final fun copy (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/util/Set;Ljava/lang/String;Z)Ldev/hivens/catalogue/api/SearchQuestion;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SearchQuestion;Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/BrowseSort;Ljava/util/Set;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/catalogue/api/SearchQuestion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilters ()Ljava/util/Set;
+	public final fun getHiding ()Z
+	public final fun getKind ()Ldev/hivens/catalogue/api/ProjectKind;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getQuery ()Ljava/lang/String;
+	public final fun getSort ()Ldev/hivens/catalogue/api/BrowseSort;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchResults {
+	public fun <init> ()V
+	public fun <init> (Ldev/hivens/catalogue/api/SearchQuestion;Ljava/lang/String;Ldev/hivens/catalogue/api/SearchStatus;Ljava/util/List;Ljava/util/List;ZLdev/hivens/catalogue/api/ScrollMark;ILjava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/hivens/catalogue/api/SearchQuestion;Ljava/lang/String;Ldev/hivens/catalogue/api/SearchStatus;Ljava/util/List;Ljava/util/List;ZLdev/hivens/catalogue/api/ScrollMark;ILjava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/SearchQuestion;
+	public final fun component10 ()Ljava/util/Set;
+	public final fun component11 ()Ljava/util/Map;
+	public final fun component12 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/hivens/catalogue/api/SearchStatus;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/hivens/catalogue/api/ScrollMark;
+	public final fun component8 ()I
+	public final fun component9 ()Ljava/util/Set;
+	public final fun copy (Ldev/hivens/catalogue/api/SearchQuestion;Ljava/lang/String;Ldev/hivens/catalogue/api/SearchStatus;Ljava/util/List;Ljava/util/List;ZLdev/hivens/catalogue/api/ScrollMark;ILjava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;)Ldev/hivens/catalogue/api/SearchResults;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SearchResults;Ldev/hivens/catalogue/api/SearchQuestion;Ljava/lang/String;Ldev/hivens/catalogue/api/SearchStatus;Ljava/util/List;Ljava/util/List;ZLdev/hivens/catalogue/api/ScrollMark;ILjava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SearchResults;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndReached ()Z
+	public final fun getMissing ()Ljava/util/Map;
+	public final fun getPacks ()Ljava/util/List;
+	public final fun getPresent ()Ljava/util/Set;
+	public final fun getProblems ()Ljava/util/Map;
+	public final fun getProjectSource ()Ljava/lang/String;
+	public final fun getProjects ()Ljava/util/List;
+	public final fun getQuestion ()Ldev/hivens/catalogue/api/SearchQuestion;
+	public final fun getScroll ()Ldev/hivens/catalogue/api/ScrollMark;
+	public final fun getStatus ()Ldev/hivens/catalogue/api/SearchStatus;
+	public final fun getToTop ()I
+	public final fun getWorking ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/SearchStatus {
+}
+
+public final class dev/hivens/catalogue/api/SearchStatus$Empty : dev/hivens/catalogue/api/SearchStatus {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/SearchStatus$Empty;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchStatus$Failed : dev/hivens/catalogue/api/SearchStatus {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/SearchStatus$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SearchStatus$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SearchStatus$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchStatus$Loaded : dev/hivens/catalogue/api/SearchStatus {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/SearchStatus$Loaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchStatus$Loading : dev/hivens/catalogue/api/SearchStatus {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/SearchStatus$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchStatus$NoSource : dev/hivens/catalogue/api/SearchStatus {
+	public static final field INSTANCE Ldev/hivens/catalogue/api/SearchStatus$NoSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SearchValuesKt {
+	public static final field ENV_CLIENT Ljava/lang/String;
+	public static final field ENV_SERVER Ljava/lang/String;
+	public static final fun catalogueTypeOf (Ldev/hivens/catalogue/api/ProjectKind;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun getBROWSE_KINDS ()Ljava/util/List;
+}
+
+public final class dev/hivens/catalogue/api/SkipReason : java/lang/Enum {
+	public static final field AlreadyInstalled Ldev/hivens/catalogue/api/SkipReason;
+	public static final field Failed Ldev/hivens/catalogue/api/SkipReason;
+	public static final field LookupFailed Ldev/hivens/catalogue/api/SkipReason;
+	public static final field NameTaken Ldev/hivens/catalogue/api/SkipReason;
+	public static final field NoBuild Ldev/hivens/catalogue/api/SkipReason;
+	public static final field NotAllowed Ldev/hivens/catalogue/api/SkipReason;
+	public static final field NotAttempted Ldev/hivens/catalogue/api/SkipReason;
+	public static final field NotPlaceable Ldev/hivens/catalogue/api/SkipReason;
+	public static final field PackOwned Ldev/hivens/catalogue/api/SkipReason;
+	public static final field Present Ldev/hivens/catalogue/api/SkipReason;
+	public static final field SwitchedOff Ldev/hivens/catalogue/api/SkipReason;
+	public static final field TooDeep Ldev/hivens/catalogue/api/SkipReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/SkipReason;
+	public static fun values ()[Ldev/hivens/catalogue/api/SkipReason;
+}
+
+public final class dev/hivens/catalogue/api/SourceAbility : java/lang/Enum {
+	public static final field Install Ldev/hivens/catalogue/api/SourceAbility;
+	public static final field Reattach Ldev/hivens/catalogue/api/SourceAbility;
+	public static final field Repair Ldev/hivens/catalogue/api/SourceAbility;
+	public static final field Update Ldev/hivens/catalogue/api/SourceAbility;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/catalogue/api/SourceAbility;
+	public static fun values ()[Ldev/hivens/catalogue/api/SourceAbility;
+}
+
+public final class dev/hivens/catalogue/api/SourceFilter {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/hivens/catalogue/api/SourceFilter;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceFilter;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOptions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SourceFilterOption {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/hivens/catalogue/api/SourceIcon;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;)Ldev/hivens/catalogue/api/SourceFilterOption;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceFilterOption;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceFilterOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ldev/hivens/catalogue/api/SourceIcon;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/catalogue/api/SourceIcon {
+}
+
+public final class dev/hivens/catalogue/api/SourceIcon$Named : dev/hivens/catalogue/api/SourceIcon {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/SourceIcon$Named;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceIcon$Named;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceIcon$Named;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SourceIcon$Svg : dev/hivens/catalogue/api/SourceIcon {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/SourceIcon$Svg;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceIcon$Svg;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceIcon$Svg;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMarkup ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SourceOption {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/SourceOption;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceOption;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilter ()Ljava/lang/String;
+	public final fun getOption ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SourceOptionSet {
+	public fun <init> (Ldev/hivens/catalogue/api/SourceOption;Z)V
+	public final fun component1 ()Ldev/hivens/catalogue/api/SourceOption;
+	public final fun component2 ()Z
+	public final fun copy (Ldev/hivens/catalogue/api/SourceOption;Z)Ldev/hivens/catalogue/api/SourceOptionSet;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceOptionSet;Ldev/hivens/catalogue/api/SourceOption;ZILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceOptionSet;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getListed ()Z
+	public final fun getOption ()Ldev/hivens/catalogue/api/SourceOption;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/SourceView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;Ljava/util/List;Ljava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;Ljava/util/List;Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/hivens/catalogue/api/SourceIcon;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;Ljava/util/List;Ljava/lang/String;Ljava/util/Set;)Ldev/hivens/catalogue/api/SourceView;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/SourceView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/SourceIcon;Ljava/util/List;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/catalogue/api/SourceView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbilities ()Ljava/util/Set;
+	public final fun getFilters ()Ljava/util/List;
+	public final fun getIcon ()Ldev/hivens/catalogue/api/SourceIcon;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getPackType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/TagSearch {
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;)Ldev/hivens/catalogue/api/TagSearch;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/TagSearch;Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/TagSearch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilters ()Ljava/util/Set;
+	public final fun getPackId ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/catalogue/api/VersionDependency {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/DependencyKind;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/catalogue/api/DependencyKind;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/DependencyKind;)Ldev/hivens/catalogue/api/VersionDependency;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/VersionDependency;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/catalogue/api/DependencyKind;ILjava/lang/Object;)Ldev/hivens/catalogue/api/VersionDependency;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/catalogue/api/DependencyKind;
+	public final fun getProjectId ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVersionNumber ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -1,3 +1,4 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
@@ -26,8 +27,8 @@ kotlin {
     jvmToolchain(27)
     jvm("desktop")
     android {
-        namespace = "hivens.ui.render3d"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.ui.render3d"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -58,6 +59,7 @@ kotlin {
 
         getByName("desktopTest") {
             dependencies {
+                implementation(project(":look:motion-nx"))
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 // Skiko native runtime (current OS) so the render tests can create

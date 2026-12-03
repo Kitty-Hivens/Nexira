@@ -1,0 +1,11 @@
+public final class dev/hivens/settings/page/api/SettingsPage {
+	public static final field INSTANCE Ldev/hivens/settings/page/api/SettingsPage;
+	public final fun getScreen-SV3-5KA ()Ljava/lang/String;
+}
+
+public final class dev/hivens/settings/page/api/SettingsPageApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/settings/page/api/SettingsPageApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+

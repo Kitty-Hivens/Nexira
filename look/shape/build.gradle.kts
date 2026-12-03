@@ -1,0 +1,14 @@
+plugins {
+    id("nexira.look")
+}
+
+// The shape axis's module: it brings the axis :look:shape-api defines to the look manager, under the API's id, with
+// the axis's name in its own words. Compiled into the application, and read by the manager whether a document names
+// it or not.
+kotlin.sourceSets.named("jvmSharedMain") {
+    dependencies {
+        api(project(":widget-api"))
+        api(project(":look:shape-api"))
+        implementation(project(":look:manager-api"))
+    }
+}

@@ -1,3 +1,4 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,7 +11,7 @@ plugins {
 // of the last commit, *1000 for millis). Previous value -- System.currentTimeMillis()
 // at config evaluation -- froze inside Gradle's configuration cache until the
 // next invalidation, so About-screen showed "build time = N hours ago" that
-// never updated even as the user re-ran `./gradlew :client-ui:run`. Git commit
+// never updated even as the user re-ran `./gradlew :legacy-app:run`. Git commit
 // time is also more honest: "this binary represents code committed at T", not
 // "this binary went through Gradle config at T". Falls back to wall clock when
 // git is missing (CI checkouts without history, distro packagers, etc.) so
@@ -22,7 +23,7 @@ val gitCommitTimeMillis: Long = runCatching {
 }.getOrElse { System.currentTimeMillis() }
 
 buildConfig {
-    packageName("hivens.config")
+    packageName("dev.hivens.config")
     buildConfigField("String", "FORK_VERSION", "\"${project.version}\"")
     buildConfigField("long",   "BUILD_TIME",   "${gitCommitTimeMillis}L")
 }
@@ -33,8 +34,8 @@ kotlin {
     jvmToolchain(27)
     jvm()
     android {
-        namespace = "hivens.config"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.config"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)

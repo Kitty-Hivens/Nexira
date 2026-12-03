@@ -1,21 +1,23 @@
 # Single source of truth for dependency and plugin versions.
 # Referenced from each subproject's build.gradle.kts via the `libs` accessor.
-# Use ./gradlew dependencyUpdates to surface candidates.
+# Use ./gradlew dependencyUpdates to surface candidates, and
+# ./gradlew -p buildSrc dependencyUpdates for the Kotlin and Android Gradle
+# plugins, which buildSrc carries for the whole build.
 
 [versions]
 # ── Toolchain & language plugins ─────────────────────────────────────────────
 # A beta on purpose: 2.5.0-Beta1 is the first Kotlin line with JvmTarget.JVM_27,
 # and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
 # 2.5.0 when it ships stable.
-kotlin            = "2.5.0-Beta2"
-compose           = "1.13.0-alpha01"
+kotlin            = "2.5.0-RC2"
+compose           = "1.13.0-rc01"
 buildconfigPlugin = "6.1.2"
-versionsPlugin    = "0.66.0"
+versionsPlugin    = "0.67.0"
 # ksp tracks its own release line, decoupled from the Kotlin version. KSP2 runs
 # on the Analysis API it bundles, so it does not need to match the Kotlin minor
-# (:widget-processor / :client-ui kspKotlinDesktop are the check). Bump when a
+# (:widget-processor / :legacy-app kspKotlinDesktop are the check). Bump when a
 # newer KSP ships.
-ksp               = "2.3.12"
+ksp               = "2.3.14"
 # Android Gradle Plugin, KMP library flavour. Only the Android target of shared
 # modules uses it; the desktop launcher does not depend on it.
 agp               = "9.5.0"
@@ -26,13 +28,12 @@ media3            = "1.11.1"
 activityCompose   = "1.13.0"
 
 # ── Core libraries ───────────────────────────────────────────────────────────
-ktor              = "3.6.0"
+ktor              = "3.6.2"
 # Test-only. Pinned to whatever ktor-client-okhttp resolves, so the
 # certificate helper matches the TLS stack under test.
 okhttp            = "5.5.1"
-koin              = "4.2.2"
 xodus             = "2.0.1"
-serialization     = "1.12.0"
+serialization     = "1.13.0"
 coroutines        = "1.11.0"
 
 # ── UI / Compose ecosystem ───────────────────────────────────────────────────
@@ -40,7 +41,7 @@ coroutines        = "1.11.0"
 # which has no stable release on any line the desktop target has used. The
 # version here is the alpha paired with the compose core above; the two move
 # together, and the pairing is the only thing that makes an alpha acceptable.
-composeMaterial3  = "1.13.0-alpha01"
+composeMaterial3  = "1.13.0-rc01"
 # androidx graphics-shapes -- rounded polygons with corner SMOOTHING (squircles)
 # and star/polygon outlines, which RoundedCornerShape cannot express. Already on
 # the classpath transitively; declared so the source depends on it deliberately.
@@ -48,15 +49,20 @@ composeMaterial3  = "1.13.0-alpha01"
 # the cubics itself (see PolygonShape).
 graphicsShapes    = "1.1.0"
 markdownRenderer  = "0.46.0"
-# org.jetbrains:markdown -- md->html parser under markdown-m3, used directly by the in-launcher HTML renderer (hivens.ui.render).
+# org.jetbrains:markdown -- md->html parser under markdown-m3, used directly by the in-launcher HTML renderer (:rich-text).
 markdown          = "0.7.18"
 # jsoup -- HTML parsing for the in-launcher HTML renderer.
-jsoup             = "1.23.2"
+jsoup             = "1.24.1"
 # Coil 3 -- async image loading (pack + mod icons, Browse cards). Deliberately no
 # library aliases: the KMP source-set block has to exclude Coil's skiko copy, and
 # implementation(<catalog accessor>) { ... } is rejected there (Provider vs String),
-# so client-ui builds the coordinates off this version instead.
+# so app builds the coordinates off this version instead.
 coil              = "3.6.0"
+constraintlayoutCompose = "0.8.3"
+# The window's back dispatcher a Compose desktop window feeds with Escape, where its
+# popups and dialogs register. Already on the classpath through compose-ui, which
+# keeps it off the compile classpath. Pinned to what compose resolves.
+navigationEvent   = "1.1.0"
 
 # SVG rasteriser for pack descriptions. Skia's own SVG module is what the image
 # loader uses on this platform and it draws no text at all -- a shields.io badge
@@ -67,12 +73,12 @@ coil              = "3.6.0"
 jsvg              = "2.2.0"
 # Material You colour science (Monet) -- pure Kotlin port, no Compose dep.
 # Seeds a tonal palette from the wallpaper; mapped onto NxColors.
-materialColorUtils = "5.0.1"
-filekit           = "0.17.0"
+materialColorUtils = "6.1.0"
+filekit           = "0.17.1"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 slf4j             = "2.0.20"
-logback           = "1.6.6"
+logback           = "1.6.8"
 
 # ── Misc runtime ─────────────────────────────────────────────────────────────
 commonsCompress   = "1.28.0"
@@ -92,7 +98,7 @@ jbsdiff           = "1.0"
 # longer held until the pump's poll interval expires -- opening the menu cost
 # ~1s per D-Bus round trip. Icon pixmaps marshal in one call instead of one
 # downcall per byte, and oversized icons are scaled before a backend sees them.
-libtray           = "0.2.0"
+libtray           = "0.3.0"
 
 # Pure-Panama desktop notifications (Kitty-Hivens/libnotify) -- freedesktop
 # Notifications over D-Bus on Linux, WinRT toast on Windows, NSUserNotification
@@ -100,7 +106,7 @@ libtray           = "0.2.0"
 # from the in-app NotificationCenter. Maven Central as dev.hivens:libnotify.
 # 0.1.1: same DBusMessageIter buffer-overflow + arena-leak fixes as libtray.
 # 0.1.2: private D-Bus connection -- same shared-bus message-theft fix as libtray.
-libnotify         = "0.1.2"
+libnotify         = "0.2.0"
 
 # Pure-Panama secret storage (Kitty-Hivens/libvault) -- OS keyring (Secret
 # Service / Credential Manager / Keychain) with an AES-256-GCM file fallback.
@@ -114,7 +120,7 @@ libvault          = "0.3.0"
 
 # The launcher's side of the TouchController mod's protocol (LGPL-3.0): the mod
 # draws the on-screen controls and reads the fingers from this client.
-touchcontrollerProxy = "0.0.8"
+touchcontrollerProxy = "0.0.9"
 
 # Media decode/playback (Kitty-Hivens/skinema) -- FFmpeg via Panama, frames
 # out as Skia images, fail-closed/drop-late, built for looping backgrounds.
@@ -139,11 +145,13 @@ skinema           = "0.9.0"
 # an UnsatisfiedLinkError on the first frame. Bump both, or neither.
 skinemaNatives    = "9.0.1-1"
 
-# System audio (Kitty-Hivens/libsound) -- Panama bindings to the libpulse and
-# libdbus the machine already has. Ships no natives of its own, unlike skinema,
-# so there is no per-platform classifier to keep in step: what it needs is on
-# the system or the feature reports itself absent.
-libsound          = "0.2.0"
+# System audio (Kitty-Hivens/libsound): Panama bindings to the sound server the
+# machine already runs, PipeWire spoken natively with libpulse below it,
+# CoreAudio, WASAPI and JavaSound as the last resort, and to libdbus for the
+# media session. Ships no natives of its own, unlike skinema, so there is no
+# per-platform classifier to keep in step: what it needs is on the system or the
+# feature reports itself absent.
+libsound          = "0.3.0"
 
 # ── Test ─────────────────────────────────────────────────────────────────────
 # One version for the whole platform: JUnit 6 merged the Jupiter 5.x and Platform
@@ -151,10 +159,11 @@ libsound          = "0.2.0"
 # their test compilation inherited release 8 from the shipped-agent pin; only the
 # agent classes need Java 8 bytecode, so that pin is now scoped to compileJava and
 # 6.x resolves on every test classpath.
-mockk             = "1.14.11"
+mockk             = "1.14.12"
 junit             = "6.1.3"
 
 [libraries]
+constraintlayout-compose-multiplatform = { module = "tech.annexflow.compose:constraintlayout-compose-multiplatform", version.ref = "constraintlayoutCompose" }
 jsvg = { module = "com.github.weisj:jsvg", version.ref = "jsvg" }
 # Logging
 slf4j-api                       = { group = "org.slf4j",       name = "slf4j-api",                version.ref = "slf4j" }
@@ -170,7 +179,7 @@ ktor-client-mock                = { group = "io.ktor", name = "ktor-client-mock"
 # Self-signed certificates for the TLS-scoping test. Test scope only.
 okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okhttp-tls",          version.ref = "okhttp" }
 
-# Ktor server (puppet HTTP control surface in client-ui — see hivens.ui.puppet)
+# Ktor server (puppet HTTP control surface in app — see dev.hivens.ui.puppet)
 ktor-server-core                = { group = "io.ktor", name = "ktor-server-core",                 version.ref = "ktor" }
 ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",                  version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }
@@ -184,15 +193,17 @@ kotlinx-coroutines-android      = { group = "org.jetbrains.kotlinx", name = "kot
 kotlinx-coroutines-slf4j        = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j",   version.ref = "coroutines" }
 
 # DI
-koin-core                       = { group = "io.insert-koin", name = "koin-core",    version.ref = "koin" }
-koin-compose                    = { group = "io.insert-koin", name = "koin-compose", version.ref = "koin" }
 
 # Compose (explicit refs in addition to plugin DSL accessors)
 compose-runtime                 = { group = "org.jetbrains.compose.runtime",    name = "runtime",             version.ref = "compose" }
 compose-foundation              = { group = "org.jetbrains.compose.foundation", name = "foundation",          version.ref = "compose" }
+compose-animation               = { group = "org.jetbrains.compose.animation",  name = "animation",           version.ref = "compose" }
 compose-material3               = { group = "org.jetbrains.compose.material3",  name = "material3",           version.ref = "composeMaterial3" }
 compose-ui                      = { group = "org.jetbrains.compose.ui",         name = "ui",                  version.ref = "compose" }
 compose-components-resources    = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "compose" }
+compose-ui-tooling-preview      = { group = "org.jetbrains.compose.ui",         name = "ui-tooling-preview",  version.ref = "compose" }
+compose-ui-tooling              = { group = "org.jetbrains.compose.ui",         name = "ui-tooling",          version.ref = "compose" }
+navigationevent-compose         = { group = "org.jetbrains.androidx.navigationevent", name = "navigationevent-compose", version.ref = "navigationEvent" }
 
 # UI add-ons
 androidx-graphics-shapes        = { group = "androidx.graphics", name = "graphics-shapes",        version.ref = "graphicsShapes" }
@@ -221,7 +232,7 @@ libvault-android                = { group = "dev.hivens", name = "libvault-andro
 # skinema-compose pulls -core and -skiko at runtime; -skiko (the Skia frame
 # bridge, VideoFrameImage) is also a compile dep -- the background renders
 # frames through its own Painter rather than VideoSurface. Natives are
-# per-platform runtimeOnly classifiers, declared directly in client-ui.
+# per-platform runtimeOnly classifiers, declared directly in app.
 skinema-compose                 = { group = "dev.hivens", name = "skinema-compose", version.ref = "skinema" }
 skinema-skiko                   = { group = "dev.hivens", name = "skinema-skiko",   version.ref = "skinema" }
 
@@ -247,14 +258,23 @@ junit-platform-launcher         = { group = "org.junit.platform", name = "junit-
 # and emit GeneratedWidgetRegistry at compile time).
 ksp-api                         = { group = "com.google.devtools.ksp", name = "symbol-processing-api", version.ref = "ksp" }
 
+# Gradle plugins buildSrc puts on every build script's classpath, for the look modules'
+# convention plugin. Their aliases under [plugins] carry no version for that reason:
+# Gradle refuses a versioned request for a plugin already on the classpath.
+kotlin-gradle-plugin            = { group = "org.jetbrains.kotlin",     name = "kotlin-gradle-plugin",           version.ref = "kotlin" }
+compose-compiler-gradle-plugin  = { group = "org.jetbrains.kotlin",     name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+android-gradle-plugin           = { group = "com.android.tools.build",  name = "gradle",                         version.ref = "agp" }
+
 [plugins]
-kotlin-jvm                      = { id = "org.jetbrains.kotlin.jvm",                  version.ref = "kotlin" }
-kotlin-multiplatform            = { id = "org.jetbrains.kotlin.multiplatform",        version.ref = "kotlin" }
+# kotlin-jvm, kotlin-multiplatform, kotlin-compose-compiler, android-kmp-library and
+# android-application carry no version: buildSrc's libraries above pin them.
+kotlin-jvm                      = { id = "org.jetbrains.kotlin.jvm" }
+kotlin-multiplatform            = { id = "org.jetbrains.kotlin.multiplatform" }
 kotlin-serialization            = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-kotlin-compose-compiler         = { id = "org.jetbrains.kotlin.plugin.compose",       version.ref = "kotlin" }
+kotlin-compose-compiler         = { id = "org.jetbrains.kotlin.plugin.compose" }
 compose                         = { id = "org.jetbrains.compose",                     version.ref = "compose" }
 buildconfig                     = { id = "com.github.gmazzo.buildconfig",             version.ref = "buildconfigPlugin" }
 versions                        = { id = "io.github.ben-manes.versions",              version.ref = "versionsPlugin" }
 ksp                             = { id = "com.google.devtools.ksp",                   version.ref = "ksp" }
-android-kmp-library             = { id = "com.android.kotlin.multiplatform.library",  version.ref = "agp" }
-android-application             = { id = "com.android.application",                   version.ref = "agp" }
+android-kmp-library             = { id = "com.android.kotlin.multiplatform.library" }
+android-application             = { id = "com.android.application" }

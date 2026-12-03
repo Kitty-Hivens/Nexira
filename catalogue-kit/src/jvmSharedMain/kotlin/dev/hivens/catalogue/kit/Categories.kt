@@ -1,0 +1,29 @@
+package dev.hivens.catalogue.kit
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import dev.hivens.i18n.api.Strings
+import dev.hivens.i18n.api.strings
+
+/**
+ * The label of a catalogue category id in [this], the kit's own words: the language's word for one of the modpack
+ * categories, else a casing of the id itself. Loader ids keep their brand casing, everything else is split on `-` and
+ * `_` and title-cased ("kitchen-sink" -> "Kitchen Sink").
+ */
+fun Strings.categoryLabel(id: String): String =
+    "category.$id".let { key -> if (has(key)) text(key) else humanizedCategory(id) }
+
+/** The kit's own words, which name the catalogue's categories and say how an install went, in the language this part of the composition is drawn in. */
+@Composable
+@ReadOnlyComposable
+fun kitWords(): Strings = strings(CatalogueKitModule.ID)
+
+private fun humanizedCategory(raw: String): String = when (raw) {
+    "fabric"   -> "Fabric"
+    "forge"    -> "Forge"
+    "quilt"    -> "Quilt"
+    "neoforge" -> "NeoForge"
+    else -> raw.split('-', '_', ' ')
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
+}

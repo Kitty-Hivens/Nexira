@@ -24,7 +24,7 @@ ij_kotlin_imports_layout                 = *
 #   —  (em-dash, U+2014)  -> --
 #   →  (right arrow)      -> ->
 #   ←  (left arrow)       -> <-
-# i18n strings (client-ui/src/.../i18n/*Strings.kt) are exempt -- user-facing
+# i18n strings (legacy-app/src/.../i18n/*Strings.kt) are exempt -- user-facing
 # UI text renders Unicode correctly and prose Unicode is appropriate there.
 ij_visual_guides                         = 120
 

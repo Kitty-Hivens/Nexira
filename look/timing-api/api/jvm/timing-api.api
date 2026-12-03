@@ -1,0 +1,41 @@
+public final class dev/hivens/look/timing/api/Timing : dev/hivens/look/manager/api/LookAxis {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/look/timing/api/Timing;
+	public fun getLabel ()Ljava/lang/String;
+	public final fun tooltipDelay (Ldev/hivens/look/timing/api/TooltipKind;Landroidx/compose/runtime/Composer;I)I
+}
+
+public final class dev/hivens/look/timing/api/TimingAnswers {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/timing/api/TimingAnswers$Companion;
+	public final fun tooltipDelay (Ldev/hivens/look/timing/api/TooltipKind;)I
+}
+
+public final class dev/hivens/look/timing/api/TimingAnswers$Builder {
+	public static final field $stable I
+	public final fun getTooltipDelay ()Lkotlin/jvm/functions/Function1;
+	public final fun setTooltipDelay (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/hivens/look/timing/api/TimingAnswers$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/timing/api/TimingAnswers;
+	public final fun getBASE ()Ldev/hivens/look/timing/api/TimingAnswers;
+}
+
+public final class dev/hivens/look/timing/api/TimingApi {
+	public static final field $stable I
+	public static final field AXIS Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/look/timing/api/TimingApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/look/timing/api/TooltipKind : java/lang/Enum {
+	public static final field Explain Ldev/hivens/look/timing/api/TooltipKind;
+	public static final field Label Ldev/hivens/look/timing/api/TooltipKind;
+	public static final field Preview Ldev/hivens/look/timing/api/TooltipKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/look/timing/api/TooltipKind;
+	public static fun values ()[Ldev/hivens/look/timing/api/TooltipKind;
+}
+

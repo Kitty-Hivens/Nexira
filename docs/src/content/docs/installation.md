@@ -31,7 +31,7 @@ chmod +x Nexira-x86_64.AppImage
 ./Nexira-x86_64.AppImage
 ```
 
-The launcher updates this file in place, so it keeps its name and location from one version to the next. A nightly kept in the same folder is a separate file and is never overwritten by the release, nor the other way round.
+The launcher updates itself into its data directory and leaves this file as it is, so it keeps its name and location. A nightly kept in the same folder is a separate file, and the two never touch each other.
 
 :::tip
 Most desktop environments let you right-click → Properties → Allow executing as program.
@@ -82,6 +82,6 @@ If you previously had Aura installed, Nexira detects the old data directory on f
 | macOS    | `~/Library/Application Support/Nexira`                    |
 | Linux    | `$XDG_DATA_HOME/nexira` (default `~/.local/share/nexira`) |
 
-The install directory is separate -- `%LocalAppData%\Nexira\Programs` (Windows installer) or the AppImage location on Linux. User data (clients, settings, skin cache, crash reports, logs) lives at the paths above.
+The install directory is separate -- `%LocalAppData%\Nexira\Programs` (Windows installer) or the AppImage location on Linux. User data (clients, settings, skin cache, crash reports, logs) lives at the paths above, and so do the launcher's own updates, in `app/`: the installed launcher starts the newest one from there, and goes back to the one before if it does not come up.
 
 To override the default location for any platform, set the `NEXIRA_DATA_DIR` environment variable to an absolute path before launching. Alternatively, **Settings → Advanced → Data directory → Move...** picks a new location through a native folder picker and applies the move on next start.

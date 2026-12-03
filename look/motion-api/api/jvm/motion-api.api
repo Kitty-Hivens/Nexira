@@ -1,0 +1,144 @@
+public final class dev/hivens/look/motion/api/Arrival {
+	public static final field $stable I
+	public synthetic fun <init> (Ldev/hivens/look/motion/api/MotionRole;FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromScale ()F
+	public final fun getRole ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getTravel-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/look/motion/api/Motion : dev/hivens/look/manager/api/LookAxis {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/look/motion/api/Motion;
+	public final fun ambient (ILandroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionLoop;
+	public final fun arrival (Ldev/hivens/widget/model/Entrance;Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/Arrival;
+	public final fun decoration (Ldev/hivens/look/motion/api/MotionRole;Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getColourShift (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDismiss (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDrift (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getEmphasis (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getFade (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getLookChange (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPageSwap (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPanelSlide (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPopup (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getReveal (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getScroll (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getSweep (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionLoop;
+	public final fun getTap (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getTrack (Landroidx/compose/runtime/Composer;I)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun stagger (ILandroidx/compose/runtime/Composer;I)I
+}
+
+public final class dev/hivens/look/motion/api/MotionAnswers {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/motion/api/MotionAnswers$Companion;
+	public final fun ambient (I)Ldev/hivens/look/motion/api/MotionLoop;
+	public final fun arrival (Ldev/hivens/widget/model/Entrance;)Ldev/hivens/look/motion/api/Arrival;
+	public final fun decoration (Ldev/hivens/look/motion/api/MotionRole;)Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getColourShift ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDismiss ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDrift ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getEmphasis ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getFade ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getLookChange ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPageSwap ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPanelSlide ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPopup ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getReveal ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getScroll ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getSweep ()Ldev/hivens/look/motion/api/MotionLoop;
+	public final fun getTap ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getTrack ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun stagger (I)I
+}
+
+public final class dev/hivens/look/motion/api/MotionAnswers$Builder {
+	public static final field $stable I
+	public final fun getAmbient ()Lkotlin/jvm/functions/Function1;
+	public final fun getArrival ()Lkotlin/jvm/functions/Function1;
+	public final fun getColourShift ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDecoration ()Lkotlin/jvm/functions/Function1;
+	public final fun getDismiss ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getDrift ()Lkotlin/jvm/functions/Function0;
+	public final fun getEmphasis ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getFade ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getLookChange ()Lkotlin/jvm/functions/Function0;
+	public final fun getPageSwap ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPanelSlide ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getPopup ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getReveal ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getScroll ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getStagger ()Lkotlin/jvm/functions/Function1;
+	public final fun getSweep ()Ldev/hivens/look/motion/api/MotionLoop;
+	public final fun getTap ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun getTrack ()Ldev/hivens/look/motion/api/MotionRole;
+	public final fun setAmbient (Lkotlin/jvm/functions/Function1;)V
+	public final fun setArrival (Lkotlin/jvm/functions/Function1;)V
+	public final fun setColourShift (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setDecoration (Lkotlin/jvm/functions/Function1;)V
+	public final fun setDismiss (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setDrift (Lkotlin/jvm/functions/Function0;)V
+	public final fun setEmphasis (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setFade (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setLookChange (Lkotlin/jvm/functions/Function0;)V
+	public final fun setPageSwap (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setPanelSlide (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setPopup (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setReveal (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setScroll (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setStagger (Lkotlin/jvm/functions/Function1;)V
+	public final fun setSweep (Ldev/hivens/look/motion/api/MotionLoop;)V
+	public final fun setTap (Ldev/hivens/look/motion/api/MotionRole;)V
+	public final fun setTrack (Ldev/hivens/look/motion/api/MotionRole;)V
+}
+
+public final class dev/hivens/look/motion/api/MotionAnswers$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Ldev/hivens/look/motion/api/MotionAnswers;
+	public final fun getBASE ()Ldev/hivens/look/motion/api/MotionAnswers;
+}
+
+public final class dev/hivens/look/motion/api/MotionApi {
+	public static final field $stable I
+	public static final field AXIS Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/look/motion/api/MotionApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public abstract class dev/hivens/look/motion/api/MotionLoop {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/motion/api/MotionLoop$Companion;
+	public fun <init> ()V
+	public abstract fun getPeriodMs ()I
+	public abstract fun of (I)Landroidx/compose/animation/core/DurationBasedAnimationSpec;
+	public static synthetic fun of$default (Ldev/hivens/look/motion/api/MotionLoop;IILjava/lang/Object;)Landroidx/compose/animation/core/DurationBasedAnimationSpec;
+}
+
+public final class dev/hivens/look/motion/api/MotionLoop$Companion {
+	public final fun tween (ILandroidx/compose/animation/core/Easing;)Ldev/hivens/look/motion/api/MotionLoop;
+}
+
+public abstract class dev/hivens/look/motion/api/MotionRole : androidx/compose/animation/core/FiniteAnimationSpec {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/look/motion/api/MotionRole$Companion;
+	public fun <init> ()V
+	public abstract fun enter-__ExYCQ (J)Landroidx/compose/animation/EnterTransition;
+	public abstract fun exit-__ExYCQ (J)Landroidx/compose/animation/ExitTransition;
+	public abstract fun getDurationMs ()I
+	public final fun getEnter ()Landroidx/compose/animation/EnterTransition;
+	public final fun getExit ()Landroidx/compose/animation/ExitTransition;
+	public abstract fun of (I)Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public static synthetic fun of$default (Ldev/hivens/look/motion/api/MotionRole;IILjava/lang/Object;)Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public synthetic fun vectorize (Landroidx/compose/animation/core/TwoWayConverter;)Landroidx/compose/animation/core/VectorizedAnimationSpec;
+	public fun vectorize (Landroidx/compose/animation/core/TwoWayConverter;)Landroidx/compose/animation/core/VectorizedFiniteAnimationSpec;
+}
+
+public final class dev/hivens/look/motion/api/MotionRole$Companion {
+	public final fun tween (ILandroidx/compose/animation/core/Easing;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)Ldev/hivens/look/motion/api/MotionRole;
+	public static synthetic fun tween$default (Ldev/hivens/look/motion/api/MotionRole$Companion;ILandroidx/compose/animation/core/Easing;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/hivens/look/motion/api/MotionRole;
+}
+

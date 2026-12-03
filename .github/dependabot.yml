@@ -24,9 +24,6 @@ updates:
       ktor:
         patterns:
           - "io.ktor*"
-      koin:
-        patterns:
-          - "io.insert-koin*"
       test:
         patterns:
           - "org.junit*"

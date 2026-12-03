@@ -16,7 +16,7 @@ git clone https://github.com/Kitty-Hivens/Nexira.git
 cd Nexira
 
 # Запуск в режиме разработки
-./gradlew :client-ui:run
+./gradlew :legacy-app:run
 
 # Тесты одного модуля
 ./gradlew :client-launcher:test
@@ -28,13 +28,13 @@ cd Nexira
 
 ```bash
 # Windows: образ приложения jpackage, из него Inno Setup (setup.iss) делает установщик
-./gradlew :client-ui:customJpackageImage
+./gradlew :legacy-app:customJpackageImage
 
 # macOS: DMG
-./gradlew :client-ui:customDmg
+./gradlew :legacy-app:customDmg
 
 # Linux: uber JAR, который scripts/build-appimage.sh упаковывает в AppImage
-./gradlew :client-ui:packageReleaseUberJarForCurrentOS
+./gradlew :legacy-app:packageReleaseUberJarForCurrentOS
 
 # Android: APK
 ./gradlew :android-app:assembleRelease

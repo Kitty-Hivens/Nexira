@@ -1,4 +1,6 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -18,10 +20,16 @@ kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
     jvmToolchain(27)
+
+    // Part of what a module jar is compiled against, so its public surface is
+    // checked against the dump in api/ the way :widget-api's is.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
+
     jvm()
     android {
-        namespace = "hivens.widget.model"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.widget.model"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -43,7 +51,7 @@ kotlin {
                 // the compile classpath of modules that depend on :widget-model.
                 api(libs.kotlinx.serialization.json)
                 // api (not implementation): WidgetDataSource.state is a StateFlow on the
-                // public contract, so downstream modules (widget-api, client-ui) need the
+                // public contract, so downstream modules (widget-api, app) need the
                 // coroutines types on their compile classpath. Stays Compose-free.
                 api(libs.kotlinx.coroutines.core)
             }

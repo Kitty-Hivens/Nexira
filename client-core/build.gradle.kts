@@ -1,3 +1,4 @@
+import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,8 +13,8 @@ kotlin {
     jvmToolchain(27)
     jvm()
     android {
-        namespace = "hivens.core"
-        compileSdk = providers.gradleProperty("nexira.android.compileSdk").map(String::toInt).getOrElse(37)
+        namespace = "dev.hivens.core"
+        compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_25)
@@ -68,4 +69,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // ReleaseSetScriptTest runs the release build's script against the launcher's own reader of what it writes.
+    val releaseScript = rootProject.layout.projectDirectory.file("scripts/make-release-set.py")
+    inputs.file(releaseScript).withPropertyName("releaseSetScript").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("nexira.test.releaseSetScript", releaseScript.asFile.absolutePath)
 }

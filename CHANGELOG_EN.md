@@ -18,6 +18,118 @@ verbatim and a hand-wrapped line becomes a staircase of breaks.
 
 ## [Unreleased]
 
+## [2.4.8] - 2026-12-03
+
+2.4.8 is mostly a rebuild under the hood. The interface is now built from modules and described by one document, the launcher updates itself in pieces, the loading screen and recovery are new, and a pixel-art village lives behind everything. A rebuild of this size takes a few things with it, and they are listed near the end. If you rearranged your interface in 2.4.7, read the first section before anything else.
+
+### If you rearranged your interface
+
+The layout editor now works on a new description of the interface, and arrangements made in 2.4.7 are not carried over. On the first start you get the standard interface. Nothing of yours is deleted: the old arrangement stays on disk untouched, together with what your widgets held, notes and checklists included, and going back to 2.4.7 brings all of it back as it was. 2.4.8 itself does not read it.
+
+- Screens you made yourself are gone, and new ones can no longer be made. Every screen now comes from a module.
+- Presets you saved in 2.4.7 are still listed in the editor, marked as older. They can be exported or deleted, not applied. The ready-made presets are gone. A preset saved now holds the whole interface together with its look.
+- How the left rail marks the open section is kept, and so is Reduce motion.
+- The "In-app title bar" setting is no longer read, so a window you had switched to the system title bar opens with the launcher's own again. The choice now sits in the editor's Window menu and applies on the next start. Choosing it is an edit like any other, so it also switches the interface to manual editing (below).
+- The "Blur behind panels" switch is gone, and panels that ask for a blur get it.
+
+The first change you make in the editor now asks before it lands: it switches the interface to manual editing, and from then on changes to the standard interface in later versions no longer reach you. Rolling back to the standard interface, in the editor's reset menu, deletes your arrangement for good and turns those changes back on. An undo that brings you back to exactly the standard interface does the same without asking. The editor also arranges everything at once now, with no tabs per area, and the widget panel says whether a change shows on every screen or on this one only.
+
+### The village
+
+When no picture of your own is set as the background, the launcher now draws a pixel-art village behind everything, and the panels turn to glass over it as they do over a picture. It keeps your local time: the sun and the moon cross the sky by the clock, the moon in its real phase, with colours for day, dusk and night, drifting clouds, smoking chimneys and lit windows. From December to February it is winter: snow falls in layers and piles up on the hills, drifts and slides, roofs and spruces carry it and icicles hang from the eaves, there is an aurora at night, and around the New Year a spruce is dressed and a garland goes up. Summer nights have fireflies and summer days have birds. Someone walks the path between the houses and now and then goes indoors.
+
+It follows the pointer. The layers lean a little as it moves and a quick sweep stirs the snow. Where the village shows between the panels, you can take the sun or the moon and drag it across the sky, and it drifts back to the clock when you let go. A campfire burns between two houses from evening into the night, and a press throws a log on it, by day too. In winter a press makes a snowball and letting go throws it, so the passer-by would do well to keep moving. On a dark night a shooting star crosses the sky now and then, and at midnight on New Year's Eve there are fireworks.
+
+The village holds still while the window is minimised or out of focus and while Reduce motion is on. A picture of your own still takes its place. There is no switch for a plain background yet, and the village makes no sound.
+
+### Updating the launcher
+
+From this version on, the launcher updates itself in pieces. A release is split into the Java runtime, the libraries and the launcher's own code, each piece signed, and an update downloads only the pieces that changed. The new version is put together beside the one you are running and takes over at the next start, so an update cut off halfway leaves your launcher as it was, and if the new version fails to start, the launcher goes back to the one before by itself. Without a network it waits for one instead of failing.
+
+Settings have a choice of when an update is downloaded: when you ask, in the background (the default), or at start. At start, the loading screen waits for a version that is on its way, shows how fast it comes and how long is left, and offers to start right away while the download carries on. As before, the launcher asks GitHub for the newest release, and the pieces come from there.
+
+The update to 2.4.8 itself still arrives the old way, as one file. The phone does not update itself yet.
+
+### Loading screen and recovery
+
+The loading screen is quieter: the launcher's mark and name, one thin line that fills as it starts, and what it is doing with an honest percent, in the colours of your theme. The pixel frame and the dithered fade are gone.
+
+When the launcher fails to start, the failure opens as a small desktop of windows, with a notification in the corner: what went wrong, the end of the log, and the recovery actions. The windows can be dragged, folded and closed, and a press on the notification brings them back. Recovery offers switches for the parts of your system the launcher uses (tray, notifications, video backgrounds, keyring) and four resets, each of which says what it deletes and asks once more before it does. The recovery you open on purpose, and the one that appears after repeated crashes, are the same desktop.
+
+After a crash the interface comes back one page before the one it crashed on, and after a second crash in a row it comes back home, so one broken page no longer takes every restart down with it. Windows opened beside the main one close after a crash.
+
+### Themes and the look
+
+- Lotus is now a port of the Lotus theme for JetBrains IDEs, in dark and light. If you used Lotus Dark, you are on Lotus.
+- Signal is new: neutral greys with one red, in dark and light.
+- Cyberpunk, Vaporwave, Matrix, Synthwave and Neon Dreams no longer ship. If you used one of them, you are on the default theme.
+- Themes are drawn in the colours their authors chose. The launcher used to shift text colours on its own to reach a contrast ratio, which changed how some themes looked. A theme of your own is now drawn exactly as you wrote it as well.
+- Buttons show the pointing hand of your system's cursor theme, and every progress bar in the launcher looks the same. The menu a right click opens in the log, in a text field or over text is the launcher's own, in your theme.
+- A video's download bar no longer reads the wrong way round in a light theme.
+- A pack's content list sits on one panel, every second row is shaded, and a scroll that stops lands on a whole row.
+
+### Windows, menus and keys
+
+- The console opens in a window of its own beside the main one and stays open when the main window hides to the tray. On a phone it opens over the launcher as before.
+- Menus, lists, tooltips and dialogs inside the window stack properly: a menu opened from a dialog shows above it, Escape closes the topmost one first, and the keyboard goes back to whatever opened it.
+- Back, from the mouse's side button or a phone's back gesture, walks through the pages you visited and never takes you out of the launcher. A page of a pack you have since deleted is skipped.
+- Links in descriptions and on every other page open only when they are web addresses.
+- Quitting with a game running brings the window up before it asks.
+- A notification's action opens in the main window and brings it to the front.
+
+### Signing in and typing
+
+- The password field has an eye, so you can check what you typed before signing in. Copying out of it stays blocked either way.
+- The two-factor code takes digits only, and Enter right after the last digit sends the whole code.
+- With an input method, a word committed right before Enter is no longer lost, and the password field no longer shows its last letter for a moment.
+- An undo or a redo in a text field followed at once by Enter sends what the field shows.
+- If the saved account fails to sign in at start, the launcher ends signed out and says so, instead of loading forever.
+- Removing an account right after choosing another could sign you back into the removed one. It no longer does.
+
+### Packs and downloads
+
+- A download that goes silent is given up after thirty seconds and tried again, instead of holding up an install for ten minutes. On a connection that drops often but still moves data, a download keeps going as long as it gets anywhere, and a piece cut off resumes from where it stopped.
+- An install that fails or is cancelled keeps what it downloaded, and the next attempt, or another pack that needs the same file, picks it up from there. Kept files go after seven days and never take more than 4 GB.
+- Cleanroom 0.7 installs, where before no 0.7 build could. A 64-bit PC also stops downloading the ARM and RISC-V copies of some libraries.
+- Pack covers appear at once from the last run instead of after a placeholder, a cover the mirror has changed shows its new picture, and the covers of installed packs are loaded before you open them.
+- A pack you detached keeps its cover. A detached pack from the mirror or Modrinth can be attached back to its source: you first see what it will remove and change, and then it moves to the source's build the way an update does.
+- On Windows and macOS, a mod the pack names with other capital letters than the file on disk, JEI.jar against jei.jar say, was deleted as foreign before a launch. It stays now.
+- Files the mod loader unpacks from inside a mod are kept only when they match what that mod carries, so a stale or half-written copy is replaced instead of loaded.
+
+### Android
+
+- Picking a file through the phone's file picker works for importing a pack, adding mods, uploading a skin and choosing music. A file the picker handed over without a path used to be dropped.
+- Browse could not search Modrinth on Android 12, and a few other places used calls that phones before Android 14 do not have. Fixed.
+- Back never closes the launcher, and a keyboard's Escape closes dialogs, menus and sheets.
+- Dialogs, sheets and the versions picker end above the on-screen keyboard, so their buttons stay reachable while you type, and the console and the versions picker fit a phone's screen.
+- The app has an adaptive icon that follows the system's themed icons.
+- The launcher's data stays out of cloud backups and phone-to-phone transfers, since it holds sign-in secrets that only work on this phone.
+
+### Modules
+
+Almost everything the launcher shows is now a module of its own: the pages, the console, the notices, the music players, the news, the update and the village. Day to day this changes little, but it decides what a module may do.
+
+- A module sees what another module offers only when it declares that it needs it, and a module from a jar sees nothing of the launcher's own code.
+- Modules can bring backgrounds, sources for Browse (a source from a jar can list and show packs, not install them), and their own words.
+- A module that waits for another one says why in the module list, with a button that switches on what it waits for.
+- Modules built for 2.4.7 do not load in 2.4.8 and have to be built again for it.
+
+Every word the launcher shows can now be changed, and a language of your own added, with plain text files in the translations folder of the launcher's data folder. The documentation has a page on how.
+
+### Removed
+
+- The ready-made layout presets, screens of your own, and applying a preset saved in 2.4.7 (see the first section).
+- The "Blur behind panels" and "In-app title bar" settings. The title bar choice moved into the editor.
+- The neon themes: Cyberpunk, Vaporwave, Matrix, Synthwave and Neon Dreams.
+- The April Fools pranks of the first of April, the close button that ran away from the pointer among them.
+- The command-line version of the launcher, which was never among the downloads.
+
+### Everything else
+
+- On the desktop the launcher's logs went to a temporary folder instead of its data folder, so the diagnostic bundle had none. They land in the data folder now. The bundle also writes your home folder as ~ in every file it holds, logs and crash reports included.
+- Each part of the settings is kept in a file of its own, and the language, theme and dark mode you choose survive a step back to 2.4.7 and forward again.
+- Text sizes across the launcher follow the type scale, a few titles stored in capitals read normally, and many smaller things were fixed on the way, as tends to happen when you take the whole thing apart and put it back together.
+
 ## [2.4.7] - 2026-11-11
 
 2.4.7 finishes what the beta started: Browse finds mods, resource packs and shaders, and installing them into a pack is done properly. Since the beta it has picked up a phone, a window that finally behaves on Windows, and a long list of fixes.

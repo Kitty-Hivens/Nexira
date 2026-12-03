@@ -1,0 +1,181 @@
+public final class dev/hivens/activity/api/Activity {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/activity/api/ActivityKind;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/activity/api/ActivityPhase;JJLjava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/activity/api/ActivityKind;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/activity/api/ActivityPhase;JJLjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/activity/api/ActivityKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/activity/api/ActivityPhase;
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/activity/api/ActivityKind;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/activity/api/ActivityPhase;JJLjava/util/Set;)Ldev/hivens/activity/api/Activity;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/Activity;Ljava/lang/String;Ldev/hivens/activity/api/ActivityKind;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/activity/api/ActivityPhase;JJLjava/util/Set;ILjava/lang/Object;)Ldev/hivens/activity/api/Activity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/Set;
+	public final fun getIconUrl ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/activity/api/ActivityKind;
+	public final fun getPhase ()Ldev/hivens/activity/api/ActivityPhase;
+	public final fun getStartedAtMillis ()J
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdatedAtMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/ActivityAction : java/lang/Enum {
+	public static final field Cancel Ldev/hivens/activity/api/ActivityAction;
+	public static final field Dismiss Ldev/hivens/activity/api/ActivityAction;
+	public static final field Pause Ldev/hivens/activity/api/ActivityAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/activity/api/ActivityAction;
+	public static fun values ()[Ldev/hivens/activity/api/ActivityAction;
+}
+
+public final class dev/hivens/activity/api/ActivityApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/activity/api/ActivityApi;
+	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+}
+
+public final class dev/hivens/activity/api/ActivityKeys {
+	public static final field FEED_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/activity/api/ActivityKeys;
+	public static final field PERFORM_ID Ljava/lang/String;
+	public static final field SELECTION_ID Ljava/lang/String;
+	public final fun getFeed ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getPerform ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getSelection ()Ldev/hivens/widget/model/SourceKey;
+}
+
+public final class dev/hivens/activity/api/ActivityKind : java/lang/Enum {
+	public static final field Install Ldev/hivens/activity/api/ActivityKind;
+	public static final field Launch Ldev/hivens/activity/api/ActivityKind;
+	public static final field Repair Ldev/hivens/activity/api/ActivityKind;
+	public static final field Sync Ldev/hivens/activity/api/ActivityKind;
+	public static final field Update Ldev/hivens/activity/api/ActivityKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/activity/api/ActivityKind;
+	public static fun values ()[Ldev/hivens/activity/api/ActivityKind;
+}
+
+public final class dev/hivens/activity/api/ActivityKt {
+	public static final fun isTerminal (Ldev/hivens/activity/api/ActivityPhase;)Z
+}
+
+public abstract interface class dev/hivens/activity/api/ActivityPhase {
+}
+
+public final class dev/hivens/activity/api/ActivityPhase$Cancelled : dev/hivens/activity/api/ActivityPhase {
+	public static final field INSTANCE Ldev/hivens/activity/api/ActivityPhase$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/ActivityPhase$Failed : dev/hivens/activity/api/ActivityPhase {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/activity/api/ActivityPhase$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/ActivityPhase$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/activity/api/ActivityPhase$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/ActivityPhase$Running : dev/hivens/activity/api/ActivityPhase {
+	public fun <init> (JJLjava/lang/String;)V
+	public synthetic fun <init> (JJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JJLjava/lang/String;)Ldev/hivens/activity/api/ActivityPhase$Running;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/ActivityPhase$Running;JJLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/activity/api/ActivityPhase$Running;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getDone ()J
+	public final fun getTotal ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/ActivityPhase$Succeeded : dev/hivens/activity/api/ActivityPhase {
+	public static final field INSTANCE Ldev/hivens/activity/api/ActivityPhase$Succeeded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/ActivityRequest {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/activity/api/ActivityAction;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/activity/api/ActivityAction;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/activity/api/ActivityAction;)Ldev/hivens/activity/api/ActivityRequest;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/ActivityRequest;Ljava/lang/String;Ldev/hivens/activity/api/ActivityAction;ILjava/lang/Object;)Ldev/hivens/activity/api/ActivityRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction ()Ldev/hivens/activity/api/ActivityAction;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/Selection {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function0;)Ldev/hivens/activity/api/Selection;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/Selection;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/hivens/activity/api/Selection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
+	public final fun getClear ()Lkotlin/jvm/functions/Function0;
+	public final fun getItems ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/SelectionAction {
+	public fun <init> (Ldev/hivens/activity/api/SelectionActionKind;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ldev/hivens/activity/api/SelectionActionKind;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/activity/api/SelectionActionKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ldev/hivens/activity/api/SelectionActionKind;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ldev/hivens/activity/api/SelectionAction;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/SelectionAction;Ldev/hivens/activity/api/SelectionActionKind;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/hivens/activity/api/SelectionAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockedReason ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/activity/api/SelectionActionKind;
+	public final fun getRun ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/activity/api/SelectionActionKind : java/lang/Enum {
+	public static final field Delete Ldev/hivens/activity/api/SelectionActionKind;
+	public static final field Disable Ldev/hivens/activity/api/SelectionActionKind;
+	public static final field Enable Ldev/hivens/activity/api/SelectionActionKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/activity/api/SelectionActionKind;
+	public static fun values ()[Ldev/hivens/activity/api/SelectionActionKind;
+}
+
+public final class dev/hivens/activity/api/SelectionItem {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Ldev/hivens/activity/api/SelectionItem;
+	public static synthetic fun copy$default (Ldev/hivens/activity/api/SelectionItem;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;ILjava/lang/Object;)Ldev/hivens/activity/api/SelectionItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIcon ()Ljava/lang/Object;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

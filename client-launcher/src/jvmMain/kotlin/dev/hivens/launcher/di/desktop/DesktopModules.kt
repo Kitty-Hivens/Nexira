@@ -1,0 +1,157 @@
+package dev.hivens.launcher.di.desktop
+
+import dev.hivens.libvault.SecretVault
+import dev.hivens.libvault.Vault
+import dev.hivens.libvault.VaultConfig
+import dev.hivens.libvault.VaultTier
+import dev.hivens.auth.LazySecretVault
+import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.core.api.interfaces.ISettingsService
+import dev.hivens.core.data.ModuleId
+import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.launcher.JavaManagerService
+import dev.hivens.launcher.component.ProcessLogHandler
+import dev.hivens.launcher.imports.FtbAppSource
+import dev.hivens.launcher.imports.ForeignInstanceImporter
+import dev.hivens.launcher.imports.LauncherImportService
+import dev.hivens.launcher.imports.LauncherRootLocator
+import dev.hivens.launcher.imports.MinecraftLauncherSource
+import dev.hivens.launcher.imports.ModrinthAppSource
+import dev.hivens.launcher.imports.PrismLauncherSource
+import dev.hivens.launcher.launch.GameHost
+import dev.hivens.launcher.launch.ProcessGameHost
+import dev.hivens.launcher.legacy.RetiredClientAdopter
+import dev.hivens.launcher.legacy.RetiredClientScanner
+import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launcher.runtime.loader.InstallerRunner
+import dev.hivens.launcher.runtime.loader.ProcessInstallerRunner
+import dev.hivens.launcher.security.KeyringStorageFactory
+import dev.hivens.update.DesktopIntegration
+import dev.hivens.services.Declarations
+import java.nio.file.Path
+
+/**
+ * What the desktop supplies to the shared modules: where the files are, how a secret
+ * is kept, which Java runs the game and how a game process is started.
+ *
+ * The shared services ask for these by type and own none of them, which is what lets
+ * another host (a phone) satisfy the same requests differently without the rest of
+ * the graph being aware.
+ */
+fun Declarations.desktopHost() {
+    /**
+     * Per-OS application paths. See [PlatformPaths] for layout.
+     */
+    single(eager = true) { PlatformPaths.system() }
+
+    /**
+     * Application data directory. Resolved via [PlatformPaths] so that all
+     * subsystems (settings, profiles, credentials, downloaded clients,
+     * skin cache, logs, crash reports) share one platform-correct root.
+     */
+    single<Path>(eager = true) { get<PlatformPaths>().dataDir }
+
+    // Secret storage via libvault: OS keyring (Secret Service / Credential
+    // Manager / Keychain) with an encrypted-file fallback, opened once for the
+    // process. The credentials.vault blob sits next to credentials.json. On a
+    // locked keyring the vault degrades to the file tier rather than prompting
+    // (see CredentialsManager KDoc).
+    single<SecretVault> {
+        // Open lazily, off the Compose first-composition thread: the OsKeyring open
+        // is a ~1.4s D-Bus probe, and resolving the account store eagerly in the
+        // shell would put it on the UI thread and delay the boot-threshold reveal.
+        // Every real consumer runs on Dispatchers.IO, so the open lands there.
+        LazySecretVault {
+            val ns = "io.github.kitty_hivens.Nexira"
+            val file = get<Path>().resolve("credentials.vault")
+            // Keyring disabled by boot recovery -> skip the OsKeyring tier (the DBus /
+            // Secret Service probe that can hang on a hostile session) and fall to the
+            // encrypted file, so saved credentials keep working without the keyring.
+            val keyringOff = ModuleId.Keyring.id in get<ISettingsService>().getSettings().disabledModules
+            val config = if (keyringOff) {
+                VaultConfig(namespace = ns, softwareFilePath = file, preferredTiers = listOf(VaultTier.SoftwareFile, VaultTier.Memory))
+            } else {
+                VaultConfig(namespace = ns, softwareFilePath = file)
+            }
+            Vault.open(config)
+        }
+    }
+
+    // The keyring the retired credential format was written to. Only the migration of
+    // an old credentials file reads it, and it is built when that happens.
+    single<IKeyringStorage> { KeyringStorageFactory.system() }
+
+    // Direct channel -- the BellSoft JDK CDN keeps strict TLS.
+    single<IJavaManager> { JavaManagerService(get(), get()) }
+    single<InstallerRunner> { ProcessInstallerRunner(javaManager = get()) }
+
+    single { ProcessLogHandler() }
+    single<GameHost> { ProcessGameHost(javaManager = get(), logHandler = get()) }
+
+    // Installs the shutdown hook that cancels the app's scope. Separated
+    // from where the scope is made so the hook can be tested on its own.
+    single(eager = true) { AppCoroutineScopeHook(get()) }
+}
+
+/**
+ * The desktop's own place in the system: the menu entry of a Linux AppImage, which the .desktop button in Advanced
+ * installs and the launcher points back at itself where it was moved. Reports unsupported off Linux. The launcher's own
+ * update is the update module's, over the host's sets.
+ */
+fun Declarations.desktopEntry() {
+    single { DesktopIntegration() }
+}
+
+/**
+ * Reading what other launchers left behind, and adopting the clients the retired
+ * SmartyCraft server path wrote. Both look in directories that exist on a desktop.
+ */
+fun Declarations.desktopImport() {
+    // Foreign-launcher import (phase 1: discovery). Candidate-root locator spans
+    // native XDG / Flatpak / Snap; one source per supported launcher.
+    single { LauncherRootLocator() }
+    single {
+        LauncherImportService(
+            sources = listOf(
+                MinecraftLauncherSource(get(), get()),
+                ModrinthAppSource(get()),
+                PrismLauncherSource(get(), get()),
+                FtbAppSource(get(), get()),
+            ),
+        )
+    }
+    // Import engine: copies a discovered instance's content and dedups a
+    // vanilla-layout runtime into the shared roots (see ForeignInstanceImporter).
+    single {
+        ForeignInstanceImporter(
+            runtimeProvisioner = get(),
+            javaManager = get(),
+            repository = get(),
+            dataDir = get(),
+        )
+    }
+
+    // What the retired SmartyCraft server path left under clients/. The scanner
+    // reads it, the adopter turns one tree into a Local pack by hardlinking its
+    // content, and the sweeper removes what the player chose to let go. None of
+    // the three runs on its own; the surface above them asks first.
+    single { RetiredClientScanner(get<PlatformPaths>().clientsDir) }
+    single {
+        val provisioner: RuntimeProvisioner = get()
+        RetiredClientAdopter(
+            ensureRuntime = { mc, loader, progress -> provisioner.ensureRuntime(mc, loader, "", progress).loaderVersion },
+            javaManager = get(),
+            repository = get(),
+            dataDir = get(),
+            assetsDir = get<PlatformPaths>().assetsDir,
+        )
+    }
+}
+
+/** Everything the desktop adds to [dev.hivens.launcher.di.launcher]. */
+fun Declarations.desktop() {
+    desktopHost()
+    desktopEntry()
+    desktopImport()
+}
