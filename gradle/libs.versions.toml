@@ -9,7 +9,7 @@
 # A beta on purpose: 2.5.0-Beta1 is the first Kotlin line with JvmTarget.JVM_27,
 # and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
 # 2.5.0 when it ships stable.
-kotlin            = "2.5.0-RC"
+kotlin            = "2.5.0-RC2"
 compose           = "1.13.0-rc01"
 buildconfigPlugin = "6.1.2"
 versionsPlugin    = "0.67.0"
@@ -28,7 +28,7 @@ media3            = "1.11.1"
 activityCompose   = "1.13.0"
 
 # ── Core libraries ───────────────────────────────────────────────────────────
-ktor              = "3.6.1"
+ktor              = "3.6.2"
 # Test-only. Pinned to whatever ktor-client-okhttp resolves, so the
 # certificate helper matches the TLS stack under test.
 okhttp            = "5.5.1"
@@ -73,7 +73,7 @@ navigationEvent   = "1.1.0"
 jsvg              = "2.2.0"
 # Material You colour science (Monet) -- pure Kotlin port, no Compose dep.
 # Seeds a tonal palette from the wallpaper; mapped onto NxColors.
-materialColorUtils = "6.0.0"
+materialColorUtils = "6.1.0"
 filekit           = "0.17.1"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ jbsdiff           = "1.0"
 # longer held until the pump's poll interval expires -- opening the menu cost
 # ~1s per D-Bus round trip. Icon pixmaps marshal in one call instead of one
 # downcall per byte, and oversized icons are scaled before a backend sees them.
-libtray           = "0.2.0"
+libtray           = "0.3.0"
 
 # Pure-Panama desktop notifications (Kitty-Hivens/libnotify) -- freedesktop
 # Notifications over D-Bus on Linux, WinRT toast on Windows, NSUserNotification
@@ -120,7 +120,7 @@ libvault          = "0.3.0"
 
 # The launcher's side of the TouchController mod's protocol (LGPL-3.0): the mod
 # draws the on-screen controls and reads the fingers from this client.
-touchcontrollerProxy = "0.0.8"
+touchcontrollerProxy = "0.0.9"
 
 # Media decode/playback (Kitty-Hivens/skinema) -- FFmpeg via Panama, frames
 # out as Skia images, fail-closed/drop-late, built for looping backgrounds.
@@ -149,7 +149,7 @@ skinemaNatives    = "9.0.1-1"
 # libdbus the machine already has. Ships no natives of its own, unlike skinema,
 # so there is no per-platform classifier to keep in step: what it needs is on
 # the system or the feature reports itself absent.
-libsound          = "0.2.0"
+libsound          = "0.3.0"
 
 # ── Test ─────────────────────────────────────────────────────────────────────
 # One version for the whole platform: JUnit 6 merged the Jupiter 5.x and Platform
