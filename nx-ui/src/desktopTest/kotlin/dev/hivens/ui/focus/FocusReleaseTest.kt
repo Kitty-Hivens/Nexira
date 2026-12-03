@@ -1,6 +1,12 @@
 package dev.hivens.ui.focus
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.test.assertEquals
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -84,6 +90,41 @@ class FocusReleaseTest {
             }
         }
         LaunchedEffect(Unit) { requester.requestFocus() }
+    }
+
+    private class Beneath {
+        var presses = 0
+        var buttonPresses = 0
+    }
+
+    /**
+     * A background taking the presses nothing over it took, on the last pass the way a background has to, and over it
+     * the 400x200 shell with a 100x100 button in its corner.
+     */
+    private fun layeredScene(beneath: Beneath): ImageComposeScene = ImageComposeScene(400, 200, density = Density(1f)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Final); beneath.presses++ } })
+            Box(Modifier.fillMaxSize().releaseFocusOnPress()) {
+                Box(Modifier.size(100.dp).clickable { beneath.buttonPresses++ })
+            }
+        }
+    }
+
+    @Test
+    fun `a press on a bare stretch of the shell reaches what is drawn beneath it, and one on a button does not`() = onEdt {
+        val beneath = Beneath()
+        val scene = layeredScene(beneath)
+        try {
+            scene.render()
+            scene.press(Offset(300f, 150f))
+            assertEquals(1, beneath.presses, "the background under an empty stretch of the shell is pressed")
+
+            scene.press(Offset(50f, 50f))
+            assertEquals(1, beneath.buttonPresses, "the button takes its own press")
+            assertEquals(1, beneath.presses, "and the background under it is not pressed with it")
+        } finally {
+            scene.close()
+        }
     }
 
     @Test

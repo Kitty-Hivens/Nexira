@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntOffset
@@ -185,7 +186,9 @@ internal fun VillageScene(frame: BackgroundFrame, modifier: Modifier, stage: Sta
         Canvas(
             Modifier.fillMaxSize().pointerInput(artWidth, artHeight, scale) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = true)
+                    // On the last pass: the interface over the scene hands its bare presses down to it, the ones on its
+                    // buttons as well, and only a press none of them took by then is the scene's.
+                    val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Final)
                     val at = lightNow
                     val bodyX = (at.bodyX * artWidth - MARGIN) * scale
                     val bodyY = at.bodyY * artHeight * scale

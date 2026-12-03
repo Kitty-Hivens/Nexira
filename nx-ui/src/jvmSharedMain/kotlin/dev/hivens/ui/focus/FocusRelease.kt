@@ -37,7 +37,10 @@ import androidx.compose.ui.unit.IntSize
  * focus first dropped the selection either one was about to act on.
  *
  * Read on the first pass and never consumed, so every press still reaches what it
- * was meant for.
+ * was meant for. That includes what is drawn beneath the element it stands on: a
+ * press on a bare stretch of it goes on to the sibling under it, such as the
+ * background behind the shell, which Compose would otherwise never hand it to.
+ * A press on something inside that takes presses of its own stays with that.
  */
 fun Modifier.releaseFocusOnPress(): Modifier = this then ReleaseFocusElement
 
@@ -66,6 +69,8 @@ private class ReleaseFocusNode : DelegatingNode(), PointerInputModifierNode, Com
     }
 
     override fun onCancelPointerInput() = Unit
+
+    override fun sharePointerInputWithSiblings(): Boolean = true
 }
 
 /**
