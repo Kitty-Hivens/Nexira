@@ -1,0 +1,85 @@
+import hivens.android.launcherApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.ksp)
+}
+
+// The news feed drawn with the kit: the rows of a news channel for a rail, over the news and the network APIs only.
+// Whatever fetches the channels is another module's or the host's.
+kotlin {
+    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
+    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
+    jvmToolchain(27)
+
+    jvm()
+    android {
+        namespace = "hivens.news.feed"
+        compileSdk { launcherApi(providers) }
+        minSdk = 31
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("commonMain") {
+            dependencies {
+                implementation(libs.compose.runtime)
+            }
+        }
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                api(project(":news-api"))
+                api(project(":widget-api"))
+                implementation(project(":net-api"))
+                implementation(project(":i18n-api"))
+                implementation(project(":nx-ui"))
+                implementation(libs.compose.foundation)
+                // The kit's buttons still name Material's types in their parameters.
+                implementation(libs.compose.material3)
+                implementation(libs.kotlinx.serialization.json)
+                // An entry's picture, drawn by the image loader the host sets up.
+                implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
+            }
+        }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                // A feed drawn in one theme, on the event thread.
+                implementation(project(":nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(compose.desktop.currentOs)
+            }
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+// The host's registry, one per target, under a name of this module's own: two modules emitting
+// the processor's default object would collide on the classpath and one would lose its widgets.
+dependencies {
+    add("kspJvm", project(":widget-processor"))
+    add("kspAndroid", project(":widget-processor"))
+}
+
+ksp {
+    arg("widgetRegistryPackage", "hivens.news.feed.generated")
+    arg("widgetRegistryName", "NewsFeedWidgetRegistry")
+}

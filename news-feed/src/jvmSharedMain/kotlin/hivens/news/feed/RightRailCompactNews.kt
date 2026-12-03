@@ -1,10 +1,9 @@
-package hivens.ui.widgets.shell
+package hivens.news.feed
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import hivens.ui.CompactNewsFeed
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.net.api.NetKeys
 import hivens.news.api.NewsChannel
 import hivens.news.api.NewsKeys
@@ -51,7 +50,7 @@ data class CompactNewsProps(
 fun RightRailCompactNews(instance: WidgetInstance) {
     val sslBypass = rememberScopedSource(NetKeys.SslBypass).valueOrNull() ?: return
     val props = instance.rememberProps<CompactNewsProps>()
-    val s = nexiraStrings()
+    val s = strings(NewsFeedModule.ID)
     val news = rememberScopedSource(NewsKeys.Channels).valueOrNull() ?: return
     CompactNewsFeed(
         sslBypass   = sslBypass,

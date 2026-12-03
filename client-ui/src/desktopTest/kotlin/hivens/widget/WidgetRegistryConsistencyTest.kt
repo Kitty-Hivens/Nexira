@@ -58,7 +58,6 @@ class WidgetRegistryConsistencyTest {
             "home.new.spines",
             // the time as the largest thing on the surface
             "home.new.time",
-            "appshell.rightrail.compactnews",
             // shell-as-surface region widgets
             "appshell.region.left",
             "appshell.region.center",
@@ -249,8 +248,6 @@ class WidgetRegistryConsistencyTest {
             "about.logo",
             "about.credits",
             "about.update.panel",
-            // right-rail compact news (show-title prop)
-            "appshell.rightrail.compactnews",
             // shell regions (width / opacity / blur / divider / collapse frame props)
             "appshell.region.left",
             "appshell.region.center",

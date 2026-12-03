@@ -23,7 +23,11 @@ import hivens.launcher.network.ServerProtocolConfig
 import hivens.launcher.news.CuratedNewsFeed
 import hivens.ui.news.EngineNewsFeed
 import hivens.themes.Themes
-import hivens.ui.i18n.ShippedLanguageProvider
+import hivens.i18n.I18nEngine
+import hivens.i18n.api.LocalTranslator
+import hivens.i18n.take
+import hivens.news.feed.CompactNewsFeed
+import hivens.news.feed.NewsFeedModule
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.SystemKeys
@@ -72,6 +76,9 @@ class NewsChannelRenderTest {
             else NewsPage(items = items, page = 1, totalPages = 1)
     }
 
+    // The feed's own words in Russian, as the language module serves them.
+    private val russian = I18nEngine(null, "ru").apply { take(NewsFeedModule.ID, NewsFeedModule.strings) }.current.value
+
     // On the event thread: the rail subscribes a snapshotFlow (see onEventThread).
     private fun sheet(name: String, dark: Boolean, body: @Composable () -> Unit) = onEventThread { drawSheet(name, dark, body) }
 
@@ -81,7 +88,7 @@ class NewsChannelRenderTest {
         val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
             HostGraph(services) {
               CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
-                ShippedLanguageProvider("ru") {
+                CompositionLocalProvider(LocalTranslator provides russian) {
                     NxThemed(Themes.default, dark = dark) {
                         Box(
                             Modifier.fillMaxSize().background(NxColor.page).padding(8.dp),

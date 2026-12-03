@@ -1,6 +1,5 @@
-package hivens.ui
+package hivens.news.feed
 
-import hivens.ui.host.HostGraph
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -10,13 +9,13 @@ import hivens.news.api.NewsFeed
 import hivens.news.api.NewsPolicy
 import hivens.news.api.NewsItem
 import hivens.news.api.NewsPage
-import hivens.launcher.network.ServerProtocolConfig
 import hivens.themes.Themes
+import hivens.ui.FRAME_NANOS
+import hivens.ui.onEventThread
 import hivens.ui.theme.NxThemed
 import hivens.widget.api.LocalWidgetCommandRegistry
 import hivens.widget.api.WidgetCommandRegistry
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -27,12 +26,7 @@ import kotlin.test.assertTrue
  */
 class CompactNewsFeedChannelTest {
 
-    private val services = testGraph { graph ->
-        single { ServerProtocolConfig() }
-    }
     private val commands = WidgetCommandRegistry()
-
-    @AfterTest fun tearDown() = services.close()
 
     private class CountingFeed(private val title: String) : NewsFeed {
         val firstPages = AtomicInteger()
@@ -52,10 +46,8 @@ class CompactNewsFeedChannelTest {
         // Built and drawn on the event thread: the rail subscribes a snapshotFlow.
         val scene = onEventThread {
             ImageComposeScene(320, 300, density = Density(1f)) {
-                HostGraph(services) {
-                    CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
-                        NxThemed(Themes.default, dark = true) { CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 4, feed = feed.value) }
-                    }
+                CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
+                    NxThemed(Themes.default, dark = true) { CompactNewsFeed(baseUrl = "https://example.invalid", maxItems = 4, feed = feed.value) }
                 }
             }
         }

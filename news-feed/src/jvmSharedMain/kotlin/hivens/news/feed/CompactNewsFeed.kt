@@ -1,4 +1,4 @@
-package hivens.ui
+package hivens.news.feed
 
 import hivens.ui.nx.NxText
 import hivens.ui.nx.NxDivider
@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableIntStateOf
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxBasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +43,6 @@ import hivens.ui.press.clickable
 import hivens.ui.surface.NxSurface
 import hivens.ui.surface.SurfaceKind
 import hivens.ui.theme.Motion
-import hivens.ui.widgets.shell.NewsImageSource
 import hivens.widget.api.SystemKeys
 import hivens.widget.api.rememberScopedCommand
 import kotlinx.coroutines.delay
@@ -97,7 +96,7 @@ private fun CompactNewsFeedOf(
     unavailable: String?,
     modifier: Modifier,
 ) {
-    val s       = nexiraStrings()
+    val s       = strings(NewsFeedModule.ID)
     val policy  = feed.policy
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
 
@@ -376,7 +375,7 @@ private fun FeedTail() {
 /** The way back to the archive when the feed is sitting on the dashboard's three. */
 @Composable
 private fun FeedRetry(onRetry: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(NewsFeedModule.ID)
     Box(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         contentAlignment = Alignment.Center,
@@ -391,7 +390,7 @@ private fun FeedRetry(onRetry: () -> Unit) {
 // stays scannable in the rail.
 @Composable
 private fun NewsFilterField(query: String, onQueryChange: (String) -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(NewsFeedModule.ID)
     NxSurface(
         kind     = SurfaceKind.Field,
         modifier = Modifier

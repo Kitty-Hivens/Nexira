@@ -53,6 +53,7 @@ import hivens.console.ConsoleModule
 import hivens.console.page.ConsolePageModule
 import hivens.notices.nx.NoticesNxModule
 import hivens.players.PlayersModule
+import hivens.news.feed.NewsFeedModule
 import hivens.layout.containers.LayoutContainersModule
 import hivens.decor.DecorModule
 import hivens.input.bindings.InputBindingsModule
@@ -97,7 +98,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule,
-        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, BackgroundsModule, VillageModule,
+        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
     )
 

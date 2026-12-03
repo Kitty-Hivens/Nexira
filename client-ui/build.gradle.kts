@@ -177,6 +177,8 @@ kotlin {
                 implementation(project(":notices-nx"))
                 // The music players and the small control, over the player the host answers.
                 implementation(project(":players"))
+                // The news feed for a rail, over the news the host answers.
+                implementation(project(":news-feed"))
                 // The screens' page APIs, which the launcher's screens module answers while the pages live here.
                 implementation(project(":home-page-api"))
                 implementation(project(":library-page-api"))

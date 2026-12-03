@@ -35,6 +35,7 @@
         "nexira.console.page",
         "nexira.notices.nx",
         "nexira.players",
+        "nexira.news.feed",
         "nexira.backgrounds",
         "nexira.village"
     ],

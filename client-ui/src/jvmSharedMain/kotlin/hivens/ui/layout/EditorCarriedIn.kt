@@ -14,6 +14,7 @@ import hivens.console.api.ConsoleApi
 import hivens.backgrounds.BackgroundsModule
 import hivens.village.VillageModule
 import hivens.players.PlayersModule
+import hivens.news.feed.NewsFeedModule
 import hivens.about.page.api.AboutPageApi
 import hivens.settings.page.api.SettingsPageApi
 import hivens.profile.page.api.ProfilePageApi
@@ -50,8 +51,8 @@ internal fun carryEditorIn(document: InterfaceDocument, steps: Path) =
 /**
  * Puts each module that became one of its own after the person's document was saved into it once, among the modules it
  * names: the launcher's own update, its boot screen, the machine's facts, the running games, the console, the backgrounds, the village,
- * the pages that contribute their screens themselves and the players. A document saved before one of them was a module names none, and
- * without it the launcher would lose what the module now does, a page its screen and a placed player its widget. Done and recorded the way
+ * the pages that contribute their screens themselves, the players and the news feed. A document saved before one of them was a module
+ * names none, and without it the launcher would lose what the module now does, a page its screen and a placed player or feed its widget. Done and recorded the way
  * [carryEditorIn] is, one step a module, so a person who takes one out afterwards keeps it out.
  */
 internal fun carryModulesIn(document: InterfaceDocument, steps: Path) {
@@ -76,6 +77,7 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "library-page" to LibraryPageApi.ID,
     "pack-versions-page" to PackVersionsPageApi.ID,
     "players" to PlayersModule.ID,
+    "news-feed" to NewsFeedModule.ID,
 )
 
 /**

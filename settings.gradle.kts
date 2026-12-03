@@ -237,6 +237,7 @@ include(":dev-tools:interface-bench")
 include(":notices-api")
 include(":notices-nx")
 include(":players")
+include(":news-feed")
 include(":activity-api")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
