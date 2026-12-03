@@ -88,6 +88,20 @@ class TypingScene(width: Int, height: Int, content: @Composable () -> Unit) : Au
         settle()
     }
 
+    /** Presses the control named [name], as a click on it would. */
+    fun click(name: String) {
+        val nodes = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withDescendants() }
+        val named = checkNotNull(
+            nodes.firstOrNull { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() },
+        ) { "nothing is named $name, only ${nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }}" }
+        // The name is the glyph's, and the press is taken by the control around it.
+        val onClick = checkNotNull(
+            generateSequence(named) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action },
+        ) { "nothing named $name takes a press" }
+        check(onClick()) { "$name refused the press" }
+        settle()
+    }
+
     /** What the [index]th field holds, as its semantics report it. */
     fun fieldText(index: Int = 0): String = fields()[index].config[SemanticsProperties.EditableText].text
 

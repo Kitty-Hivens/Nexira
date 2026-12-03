@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,17 +29,20 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hivens.look.shape.api.Shape
+import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -66,8 +70,15 @@ fun NxField(
     textStyle: TextStyle? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
-    /** Hides every letter as it is typed, for a password: single line, and nothing of it is shown or copied. */
+    /**
+     * Hides every letter as it is typed, for a password: single line, and nothing of it is copied. An eye at
+     * the end shows the password while the person wants to check what they typed, and hides it again.
+     */
     secure: Boolean = false,
+    /** The name of the eye while the password is hidden, raised as its tooltip. The caller's words, the kit has none. */
+    revealLabel: String? = null,
+    /** The name of the eye while the password is shown. */
+    concealLabel: String? = null,
 ) {
     NxSurface(
         kind     = SurfaceKind.Field,
@@ -89,6 +100,7 @@ fun NxField(
         }
         if (secure) {
             val field = rememberFieldState(value, onValueChange)
+            var revealed by remember { mutableStateOf(false) }
             TextInputLook { BasicSecureTextField(
                 state               = field.text,
                 modifier            = Modifier.fillMaxWidth(),
@@ -96,11 +108,23 @@ fun NxField(
                 textStyle           = ts,
                 keyboardOptions     = keyboardOptions,
                 onKeyboardAction    = onKeyboardAction,
-                // Every letter stays hidden as it is typed, on every platform. Left to its default the field may
-                // show the last one for a moment, wherever the framework or the system's setting allows it.
-                textObfuscationMode = TextObfuscationMode.Hidden,
+                // Every letter stays hidden as it is typed, on every platform, until the eye is pressed. Left to its
+                // default the field may show the last one for a moment, wherever the framework or the system's setting
+                // allows it.
+                textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 cursorBrush         = SolidColor(NxColor.lead()),
-                decorator           = TextFieldDecorator { inner -> decoration(inner) },
+                decorator           = TextFieldDecorator { inner ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { decoration(inner) }
+                        NxIconButton(
+                            icon               = if (revealed) NxIcon.VisibilityOff else NxIcon.Visibility,
+                            contentDescription = if (revealed) concealLabel else revealLabel,
+                            onClick            = { revealed = !revealed },
+                            iconSize           = 16.dp,
+                            modifier           = Modifier.padding(end = 4.dp),
+                        )
+                    }
+                },
             ) }
         } else {
             NxBasicTextField(

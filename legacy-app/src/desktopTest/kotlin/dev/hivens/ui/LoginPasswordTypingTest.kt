@@ -8,9 +8,11 @@ import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SignInFlow
+import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.profile.page.LoginPanel
+import dev.hivens.profile.page.ProfilePageModule
 import dev.hivens.themes.Themes
-import dev.hivens.ui.i18n.ShippedLanguageProvider
+import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
 import dev.hivens.ui.theme.NxThemed
@@ -59,9 +61,14 @@ class LoginPasswordTypingTest {
         single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
+    // The form's words are its module's own, taken in the way the language module takes them.
+    private val words = NexiraStrings.engine(null, "en").apply {
+        contribute(ProfilePageModule.ID, mapOf(ProfilePageModule.ID to ProfilePageModule.strings.tables))
+    }
+
     private fun form(body: TypingScene.() -> Unit) = onEventThread {
         TypingScene(500, 700) {
-            ShippedLanguageProvider("en") {
+            CompositionLocalProvider(LocalTranslator provides words.current.value) {
                 NxThemed(Themes.default, dark = true) {
                     LayerHost(rememberWindowLayers(), Modifier.fillMaxSize()) {
                         CompositionLocalProvider(
@@ -139,9 +146,22 @@ class LoginPasswordTypingTest {
         assertTrue(field.isFile, "this test reads the kit's field at ${field.absolutePath}")
         val call = field.readText().substringAfter("BasicSecureTextField(").substringBefore("\n            )")
         assertTrue(
-            Regex("""textObfuscationMode\s*=\s*TextObfuscationMode\.Hidden\b""").containsMatchIn(call),
-            "the secure field leaves its masking to the framework's default",
+            Regex("""textObfuscationMode\s*=\s*if\s*\(revealed\)\s*TextObfuscationMode\.Visible\s+else\s+TextObfuscationMode\.Hidden\b""")
+                .containsMatchIn(call),
+            "the secure field leaves its masking to the framework's default while the password is hidden",
         )
+    }
+
+    @Test
+    fun `the eye shows the password and hides it again`() = form {
+        focusField(PASSWORD)
+        commit("hunter2")
+        settle()
+        assertEquals("•••••••", drawnText(PASSWORD))
+        click("Show password")
+        assertEquals("hunter2", drawnText(PASSWORD), "the password after the eye was pressed")
+        click("Hide password")
+        assertEquals("•••••••", drawnText(PASSWORD), "the password after the eye was pressed again")
     }
 
     /**

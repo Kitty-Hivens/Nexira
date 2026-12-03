@@ -193,6 +193,8 @@ fun LoginPanel(
             modifier         = Modifier.fillMaxWidth(),
             textStyle        = NxType.bodyMedium.copy(color = NxInk.main),
             secure           = true,
+            revealLabel      = s.text("loginShowPassword"),
+            concealLabel     = s.text("loginHidePassword"),
             keyboardOptions  = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             onKeyboardAction = KeyboardActionHandler { doLogin() },
         )
