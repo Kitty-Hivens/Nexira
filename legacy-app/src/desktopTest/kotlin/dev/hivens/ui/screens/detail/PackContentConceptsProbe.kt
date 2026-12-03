@@ -80,7 +80,7 @@ import org.jetbrains.skia.Image as SkImage
  * colour instead.
  *
  * ```
- * ./gradlew :app:desktopTest --tests '*PackContentConceptsProbe' -Dnexira.probe.wallpaper=/path/to/picture.png
+ * ./gradlew :legacy-app:desktopTest --tests '*PackContentConceptsProbe' -Dnexira.probe.wallpaper=/path/to/picture.png
  * ```
  *
  * Kept in the tree: this file is the design, the PNGs are its output.

@@ -153,7 +153,7 @@ window. Skiko finds `libjawt` and its Skia library through paths it derives from
 `java.home`, and a native binary has no `java.home`. That is a known upstream
 limitation ([SKIKO-580](https://youtrack.jetbrains.com/issue/SKIKO-580/),
 [skiko#925](https://github.com/JetBrains/skiko/issues/925)) rather than a
-missing setting here, and it is what blocks `:app` today.
+missing setting here, and it is what blocks `:legacy-app` today.
 
 Whether the AWT windowing path itself works in a native image has not been
 tried in this project. It is untested, not known to fail. The known workaround
@@ -161,7 +161,7 @@ replaces AWT windowing with the JWM library, which is
 proof-of-concept grade and does not carry the launcher's stack (skinema,
 FileKit, Coil, libtray).
 
-So `:app` stays on the JVM. If Skiko gains native-image support, for
+So `:legacy-app` stays on the JVM. If Skiko gains native-image support, for
 example by linking `jawt` statically, or the JWM route matures, this plugin is
 the starting point for building the launcher native, with
 `-Djava.awt.headless=true` taken out of its build arguments.

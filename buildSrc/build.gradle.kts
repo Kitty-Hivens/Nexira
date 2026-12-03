@@ -11,7 +11,7 @@
 //     subprojects' toolchain pin).
 //
 // Why buildSrc/ rather than `:build-logic` composite-included module: the
-// consumers are `:app` and the modules under look/, all in this build,
+// consumers are `:legacy-app` and the modules under look/, all in this build,
 // with no library-reuse story and no incremental-build-of-build-logic benefit
 // on a project this size. The kotlin-dsl scaffolding here is enough.
 //

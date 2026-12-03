@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Cuts the launcher, laid out as a set by `:app:releaseSet`, into the layers
+Cuts the launcher, laid out as a set by `:legacy-app:releaseSet`, into the layers
 a release publishes, writes the release index naming them, and signs the index.
 
-  make-release-set.py layers --set app/build/releaseSet --version 2.5.0 \
+  make-release-set.py layers --set legacy-app/build/releaseSet --version 2.5.0 \
       --platform linux-x64 --out release-set/
 
     Reads <set>/files/ and <set>/layers.json. Writes to <out>:

@@ -116,7 +116,7 @@ include(":client-tray")
 // on X11, and the record of how the window was left. No Compose: the UI reads it
 // and asks it, and never keeps a view of the window of its own.
 include(":client-window")
-include(":app")
+include(":legacy-app")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
 // app depends on it one-way; it depends on nothing in-tree.
 include(":nx-ui")

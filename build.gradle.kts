@@ -267,10 +267,13 @@ subprojects {
 }
 
 // The app loads the modules and the documents and does nothing else, so it compiles against the kernel and the window
-// backend alone: never against a module, a module's API, a kit, or a library a module owns. Nothing depends on the app
-// but the assembly of a distribution, which puts the modules beside it. Checked as the build is configured, in every
-// configuration, tests included, so no build runs while either side does not hold.
+// backend alone: never against a module, a module's API, a kit, or a library a module owns. The old launcher, :legacy-app,
+// is frozen while the app is written from nothing: it may keep the dependencies its list names and gain none. Nothing
+// depends on either but the assembly of a distribution, which puts the modules beside it. Checked as the build is
+// configured, in every configuration, tests included, so no build runs while any of this does not hold.
 val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
+val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+val hosts = setOf(":app", ":legacy-app")
 val assemblies = setOf(":android-app")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
@@ -281,7 +284,8 @@ gradle.projectsEvaluated {
                 val to = dependency.path
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
-                    to == ":app" -> from.path != ":app" && from.path !in assemblies
+                    from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    to in hosts -> from.path != to && from.path !in assemblies
                     else -> false
                 }
                 if (wrong) broken.getOrPut("${from.path} -> $to") { sortedSetOf() } += configuration.name
@@ -290,8 +294,8 @@ gradle.projectsEvaluated {
     }
     if (broken.isNotEmpty()) {
         throw GradleException(
-            "The app depends on the kernel and the window backend alone, and only a distribution's assembly depends on " +
-                "the app. ${broken.size} dependencies break that:\n" +
+            "The app depends on the kernel and the window backend alone, the frozen legacy app on what its list names, and " +
+                "only a distribution's assembly depends on either. ${broken.size} dependencies break that:\n" +
                 broken.entries.joinToString("\n") { (edge, configurations) -> "  $edge  (${configurations.joinToString()})" },
         )
     }

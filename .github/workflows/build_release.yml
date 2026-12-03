@@ -207,7 +207,7 @@ jobs:
           :client-config:test :client-core:test :client-core-testing:test :client-launcher:test :client-update:test
           :client-auth:test :client-auth-smartycraft:test :client-auth-microsoft:test
           :client-media:test :client-playback:test :client-tray:test :client-window:test
-          :app:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
+          :legacy-app:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
           :nx-ui:desktopTest :ui-layers:test :ui-puppet:test
           :services:test :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
           :packs-api:test :packs:test :update-api:test :update:test :boot-api:test :boot-screen:test :system-api:test :system-info:test :console-api:test :console:test :console-page:test :sessions-api:test :sessions:test :sessions-strip:test :layout-containers:test :decor:test :input-bindings:test :home-page-api:test :library-page-api:test :browse-page-api:test :profile-page-api:test :profile-page:test :wardrobe-page-api:test :wardrobe-page:test :settings-page-api:test :settings-page:test :theme-picker-page-api:test :theme-picker-page:test :pack-ui-kit:test :home-page:test :library-page:test :pack-versions-page:test :pack-page:test :about-page-api:test :about-page:test :background-page-api:test :background-page:test :pack-page-api:test :pack-versions-page-api:test :catalogue-pack-page-api:test :project-page-api:test :project-build-page-api:test :net-api:test :news-api:test :background-api:test :backgrounds:test :sound-api:test :sound:test :places-api:test :places:test :media-api:test :media:test :packs-place:test :village:test :sky:test :dev-tools:interface-bench:test :notices-api:test :notices-nx:test :players:test :news-feed:test :activity-api:test :accounts-api:test :accounts:test :rich-text:test :content-kit:test :catalogue-kit:test :browse-page:test :catalogue-pack-page:test :project-page:test :project-build-page:test
@@ -392,7 +392,7 @@ jobs:
         # the full jlink + jpackage flag surface from the
         # nexira.packaging convention plugin. Inno Setup's Source: path
         # in setup.iss tracks the new output dir (B-3 commit).
-        run: ./gradlew :app:customJpackageImage -PappVersion="$APP_VERSION"
+        run: ./gradlew :legacy-app:customJpackageImage -PappVersion="$APP_VERSION"
 
       - name: Compile Inno Setup EXE
         shell: pwsh
@@ -434,8 +434,8 @@ jobs:
       - name: Lay out the update set
         shell: bash
         run: |
-          ./gradlew :app:releaseSet -PappVersion="$APP_VERSION"
-          python scripts/make-release-set.py layers --set app/build/releaseSet \
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform windows-x64 --out release-set
 
       - uses: actions/upload-artifact@v7
@@ -516,8 +516,8 @@ jobs:
         # AppImage path (jlink call). See PackagingExtension KDoc.
         run: |
           ./gradlew \
-            :app:packageReleaseUberJarForCurrentOS \
-            :app:emitAppImageProfile \
+            :legacy-app:packageReleaseUberJarForCurrentOS \
+            :legacy-app:emitAppImageProfile \
             -PappVersion="$APP_VERSION"
 
       - name: Validate desktop entry
@@ -532,7 +532,7 @@ jobs:
       - name: Build AppImage
         id: appimage
         run: |
-          JAR=$(ls app/build/compose/jars/*-release*.jar | head -1)
+          JAR=$(ls legacy-app/build/compose/jars/*-release*.jar | head -1)
           ./scripts/build-appimage.sh "$APP_VERSION" "$JAR"
 
       # Both names come from the script, which picks them by channel. zsync is
@@ -548,8 +548,8 @@ jobs:
       # so the libraries are a layer of their own. See the release job.
       - name: Lay out the update set
         run: |
-          ./gradlew :app:releaseSet -PappVersion="$APP_VERSION"
-          python3 scripts/make-release-set.py layers --set app/build/releaseSet \
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform linux-x64 --out release-set
 
       - uses: actions/upload-artifact@v7
@@ -604,11 +604,11 @@ jobs:
         # --include-locales=en,ru,de, etc.). customDmg dependsOn
         # customJpackageImage transitively, so the single gradle
         # invocation here pulls the whole chain.
-        run: ./gradlew :app:customDmg -PappVersion="$APP_VERSION"
+        run: ./gradlew :legacy-app:customDmg -PappVersion="$APP_VERSION"
 
       - name: Rename DMG with architecture suffix
         run: |
-          mv app/build/customDmg/*.dmg \
+          mv legacy-app/build/customDmg/*.dmg \
              "Nexira-$APP_VERSION-aarch64.dmg"
 
       - uses: actions/upload-artifact@v7
@@ -620,8 +620,8 @@ jobs:
       # signed. See the release job.
       - name: Lay out the update set
         run: |
-          ./gradlew :app:releaseSet -PappVersion="$APP_VERSION"
-          python3 scripts/make-release-set.py layers --set app/build/releaseSet \
+          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform macos-arm64 --out release-set
 
       - uses: actions/upload-artifact@v7

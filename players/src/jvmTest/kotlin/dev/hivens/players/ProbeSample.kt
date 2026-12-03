@@ -24,7 +24,7 @@ import java.io.File
  * run without one draws a generated stand-in rather than failing.
  *
  * ```
- * ./gradlew :app:desktopTest -Dnexira.probe.cover=/path/to/cover.jpg
+ * ./gradlew :legacy-app:desktopTest -Dnexira.probe.cover=/path/to/cover.jpg
  * ```
  */
 internal object ProbeSample {

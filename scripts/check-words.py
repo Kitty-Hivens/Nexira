@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE_PATH_FRAGMENTS = ("/build/", "/.gradle/", "/.idea/")
 
 # The table itself, and the host that still reads it.
-OWNERS = ("client-i18n/", "app/")
+OWNERS = ("client-i18n/", "legacy-app/")
 
 DEPENDENCY = re.compile(r'project\(":client-i18n"\)')
 NAMES = re.compile(r"\b(?:nexiraStrings|NexiraStrings|modrinthCategory)\b")

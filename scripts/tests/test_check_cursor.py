@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("check_cursor", SCRIPTS / "check-c
 check_cursor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_cursor)
 
-HERE = "app/src/jvmSharedMain/kotlin/dev/hivens/ui/Somewhere.kt"
+HERE = "legacy-app/src/jvmSharedMain/kotlin/dev/hivens/ui/Somewhere.kt"
 
 
 def lines(source, rel=HERE):

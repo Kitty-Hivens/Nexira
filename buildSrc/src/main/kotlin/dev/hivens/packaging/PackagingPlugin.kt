@@ -35,7 +35,7 @@ import java.io.File
  * out of the box (small, safe, only-want-them-on for distribution builds);
  * compress / vmKind / includeLocales stay unset by default so a consumer
  * who wants the unaltered runtime can omit them. The `nexira.packaging`
- * consumer always sets all three explicitly in app/build.gradle.kts.
+ * consumer always sets all three explicitly in legacy-app/build.gradle.kts.
  */
 class PackagingPlugin : Plugin<Project> {
 

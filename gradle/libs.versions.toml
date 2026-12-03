@@ -15,7 +15,7 @@ buildconfigPlugin = "6.1.2"
 versionsPlugin    = "0.67.0"
 # ksp tracks its own release line, decoupled from the Kotlin version. KSP2 runs
 # on the Analysis API it bundles, so it does not need to match the Kotlin minor
-# (:widget-processor / :app kspKotlinDesktop are the check). Bump when a
+# (:widget-processor / :legacy-app kspKotlinDesktop are the check). Bump when a
 # newer KSP ships.
 ksp               = "2.3.14"
 # Android Gradle Plugin, KMP library flavour. Only the Android target of shared

@@ -103,7 +103,7 @@ dependencies {
     implementation(project(":client-auth"))
     implementation(project(":client-core"))
     implementation(project(":client-launcher"))
-    implementation(project(":app"))
+    implementation(project(":legacy-app"))
     implementation(libs.libvault.android)
     implementation(libs.touchcontroller.proxy.android)
     implementation(libs.kotlinx.serialization.json)

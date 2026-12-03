@@ -84,7 +84,7 @@ you really need to push WIP, but please don't make a habit of it.
 | `client-config`   | Constants, `AppConfig`, `BuildConfig`          |
 | `client-core`     | Domain models, API services, interfaces        |
 | `client-launcher` | DI wiring, file download, update, launch logic |
-| `app`             | Loads the modules and the document             |
+| `legacy-app`      | The old launcher, frozen                       |
 
 ## ── Stack ──
 
@@ -94,7 +94,7 @@ Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 - **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:app:packageReleaseDmg`.
+- **macOS**: DMG via `:legacy-app:packageReleaseDmg`.
 
 ---
 

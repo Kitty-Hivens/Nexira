@@ -66,11 +66,11 @@ class MergeTest(unittest.TestCase):
 
     def test_a_file_named_against_a_module_root_is_named_against_the_repository(self):
         merged = merge_sarif.merge(
-            [report("file:///work/repo/app/", [rule("NewApi")], [finding("NewApi", "src/A.kt", 3)])],
+            [report("file:///work/repo/legacy-app/", [rule("NewApi")], [finding("NewApi", "src/A.kt", 3)])],
             ROOT,
         )
         found = location(merged["runs"][0]["results"][0])
-        self.assertEqual({"uri": "app/src/A.kt", "uriBaseId": "%SRCROOT%"}, found)
+        self.assertEqual({"uri": "legacy-app/src/A.kt", "uriBaseId": "%SRCROOT%"}, found)
         self.assertEqual("file:///work/repo/", merged["runs"][0]["originalUriBaseIds"]["%SRCROOT%"]["uri"])
 
     def test_a_base_without_a_trailing_slash_still_keeps_its_last_folder(self):

@@ -44,7 +44,7 @@
 
     Level: the launcher's own loggers (hivens.*) log at INFO unless the
     environment says otherwise. NEXIRA_LOG_LEVEL=DEBUG (or TRACE) opens their
-    debug lines for one run, `NEXIRA_LOG_LEVEL=DEBUG ./gradlew :app:run`.
+    debug lines for one run, `NEXIRA_LOG_LEVEL=DEBUG ./gradlew :legacy-app:run`.
     Third-party libraries and the game stream stay where they are.
 -->
 <configuration scan="false" packagingData="false">

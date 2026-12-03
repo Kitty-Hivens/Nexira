@@ -9,8 +9,8 @@
 #   resources/branding/tray-icon.png  — simplified silhouette for runtime tray
 #
 # Outputs:
-#   app/src/commonMain/composeResources/drawable/icon.png      (1024×1024)
-#   app/src/commonMain/composeResources/drawable/favicon.png   (64×64)
+#   legacy-app/src/commonMain/composeResources/drawable/icon.png      (1024×1024)
+#   legacy-app/src/commonMain/composeResources/drawable/favicon.png   (64×64)
 #   resources/icons/icon.ico                                         (Inno Setup + Windows Compose iconFile)
 #   resources/icons/icon.icns                                        (macOS Compose iconFile, via png2icns)
 #   resources/icons/256x256.png                                      (AppImage)
@@ -34,7 +34,7 @@ fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_SRC="$ROOT/resources/branding/app-icon.png"
 TRAY_SRC="$ROOT/resources/branding/tray-icon.png"
-DRAWABLE="$ROOT/app/src/commonMain/composeResources/drawable"
+DRAWABLE="$ROOT/legacy-app/src/commonMain/composeResources/drawable"
 HICOLOR="$ROOT/resources/icons"
 
 [[ -f "$APP_SRC"  ]] || { echo "error: $APP_SRC missing"  >&2; exit 1; }

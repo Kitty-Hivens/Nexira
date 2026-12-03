@@ -19,7 +19,7 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     // nexira.packaging: convention plugin from buildSrc/ that owns the
     // jlink + jpackage tasks for distribution builds. Currently registers
-    // `:app:customRuntime` only -- the jpackage path lands in a
+    // `:legacy-app:customRuntime` only -- the jpackage path lands in a
     // follow-up commit. Source of truth for jlink flags lives in the
     // `packaging { jlink { ... } }` block below; AppImage shell script
     // consumes the same values via a generated profile fragment (also

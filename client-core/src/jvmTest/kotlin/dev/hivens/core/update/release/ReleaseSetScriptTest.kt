@@ -48,7 +48,7 @@ class ReleaseSetScriptTest {
         return output
     }
 
-    /** A set laid out the way `:app:releaseSet` lays it out. */
+    /** A set laid out the way `:legacy-app:releaseSet` lays it out. */
     private fun laidOutSet(): Path {
         val set = dir.resolve("set")
         val files = set.resolve("files")
@@ -56,10 +56,10 @@ class ReleaseSetScriptTest {
             "runtime/bin/java" to "#!/bin/sh\n",
             "runtime/lib/modules" to "modules ".repeat(1000),
             "runtime/release" to "JAVA_VERSION=\"27\"\n",
-            "lib/app-desktop.jar" to "ui",
+            "lib/legacy-app-desktop.jar" to "ui",
             "lib/kotlin-stdlib-2.3.0.jar" to "stdlib",
             "lib/okio-jvm-3.9.0.jar" to "okio",
-            "classpath" to "lib/app-desktop.jar\nlib/kotlin-stdlib-2.3.0.jar\nlib/okio-jvm-3.9.0.jar\n",
+            "classpath" to "lib/legacy-app-desktop.jar\nlib/kotlin-stdlib-2.3.0.jar\nlib/okio-jvm-3.9.0.jar\n",
             "launch.args" to "-Xmx512m\n",
         ).forEach { (path, text) ->
             val file = files.resolve(path)
@@ -68,7 +68,7 @@ class ReleaseSetScriptTest {
         }
         if (!windows) files.resolve("runtime/bin/java").toFile().setExecutable(true)
         set.resolve("layers.json").writeText(
-            """{"runtime": ["runtime"], "libraries": ["lib/kotlin-stdlib-2.3.0.jar", "lib/okio-jvm-3.9.0.jar"], "app": ["lib/app-desktop.jar", "classpath", "launch.args"]}""",
+            """{"runtime": ["runtime"], "libraries": ["lib/kotlin-stdlib-2.3.0.jar", "lib/okio-jvm-3.9.0.jar"], "app": ["lib/legacy-app-desktop.jar", "classpath", "launch.args"]}""",
         )
         return set
     }
@@ -96,7 +96,7 @@ class ReleaseSetScriptTest {
         assertEquals("2.5.0-nightly.20261201", index.version)
         assertEquals(listOf("runtime", "libraries", "app"), index.layers.map { it.id })
         assertEquals(
-            setOf("lib/app-desktop.jar", "classpath", "launch.args"),
+            setOf("lib/legacy-app-desktop.jar", "classpath", "launch.args"),
             index.layers.single { it.id == "app" }.files.keys,
         )
         assertEquals(Packed.GZIP, index.layers.single { it.id == "runtime" }.packed?.encoding, "the runtime packs well and is published packed")
