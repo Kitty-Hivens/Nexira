@@ -1,6 +1,5 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
-import hivens.ui.screens.settingsScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.*
@@ -10,10 +9,8 @@ import androidx.compose.ui.unit.dp
 import hivens.config.Branding
 import hivens.launcher.diag.DiagnosticBundle
 import hivens.launcher.diag.IssueReporter
-import hivens.ui.i18n.nexiraStrings
-import hivens.ui.platform.rememberHostActions
+import hivens.i18n.api.strings
 import hivens.launcher.platform.PlatformPaths
-import hivens.ui.diag.reportPrompts
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxNavRow
@@ -48,7 +45,7 @@ internal fun DiagnosticsSection(
     paths: PlatformPaths,
     onOpenAbout: () -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     val host = rememberHostActions()
     val openFolder = rememberScopedCommand(SystemKeys.OpenFolder)
     val openFile = rememberScopedCommand(SystemKeys.OpenFile)
@@ -57,7 +54,8 @@ internal fun DiagnosticsSection(
     val renderBackend by rememberUpdatedState(rememberScopedSource(SystemKeys.RenderBackend).valueOrNull() ?: "unknown")
     // Read at bundle time rather than composition time: recovery can switch a
     // module off mid-session, and the bundle should say what is off now.
-    val settingsService = settingsScreens().settings
+    val parts = settingsParts() ?: return
+    val settingsService = parts.settings
     val disabledModules = { settingsService.getSettings().disabledModules }
 
     // Beacon: one-click ZIP for support -- bundles redacted logs, crash reports, action
@@ -77,7 +75,7 @@ internal fun DiagnosticsSection(
     // The app's scope, not the composition's. Writing the archive does not stop
     // because the reader switched category, and on the composition's scope that
     // switch cancelled it mid-ZIP and left a partial file with the flag raised.
-    val bundleScope = settingsScreens().appScope
+    val bundleScope = parts.appScope
 
     // One implementation for the button and the automation hook. They were two,
     // and had already drifted: the hook reported no failure and revealed nothing.

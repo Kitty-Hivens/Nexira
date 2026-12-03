@@ -1,4 +1,4 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.core.data.AmberUpdatePolicy
 import hivens.core.data.SettingsData

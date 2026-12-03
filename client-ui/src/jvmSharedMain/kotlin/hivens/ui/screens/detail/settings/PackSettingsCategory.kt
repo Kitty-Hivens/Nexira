@@ -6,7 +6,7 @@ import hivens.ui.icons.NxIcon
 
 /**
  * Sections of the pack-settings sheet, in tab order. Mirrors the global
- * [hivens.ui.screens.settings.SettingsCategory] grammar: an icon plus an i18n
+ * [hivens.settings.page.SettingsCategory] grammar: an icon plus an i18n
  * label accessor, order here = display order.
  *
  * [needsVersionFeed] hides a section for an instance whose source cannot offer

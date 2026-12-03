@@ -1,6 +1,5 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
-import hivens.ui.screens.settingsScreens
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import hivens.core.diag.ActionRing
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxSection
@@ -30,8 +29,8 @@ import hivens.ui.theme.NxInk
  */
 @Composable
 internal fun NetworkSection() {
-    val s = nexiraStrings()
-    val bypassStore = settingsScreens().bypasses
+    val s = strings(SettingsPageModule.ID)
+    val bypassStore = settingsParts()?.bypasses ?: return
 
     // The store publishes its grants, so the list follows a revoke made from
     // anywhere -- this section used to re-read a snapshot once a second, which

@@ -1,10 +1,10 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.background
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.press.clickable
 import hivens.ui.theme.NxInk
 import hivens.ui.icons.Symbol
@@ -45,7 +45,7 @@ internal fun SettingsCategoryNav(
     /** Takes the width it is given instead of a fixed column, for a window with no room beside it. */
     fill: Boolean = false,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     Column(
         modifier = modifier
             .then(if (fill) Modifier else Modifier.width(200.dp).padding(end = 12.dp))
@@ -88,7 +88,7 @@ internal fun SettingsCategoryChips(
     onSelect: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

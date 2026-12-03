@@ -1,10 +1,8 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.console.api.ConsoleKeys
 import hivens.widget.api.rememberCommand
 import hivens.widget.api.rememberSource
-import hivens.ui.widgets.Commands
-import hivens.ui.widgets.Sources
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
 import androidx.compose.foundation.horizontalScroll
@@ -28,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.nx.NxButton
 import hivens.ui.nx.NxButtonStyle
 import hivens.ui.nx.NxChoiceChip
@@ -43,7 +41,6 @@ import hivens.ui.surface.NxCard
 import hivens.ui.icons.NxIcon
 import hivens.console.page.nexiraBrailleFamily
 import hivens.console.api.ConsoleSettings
-import hivens.ui.utils.ConsoleSettingsStore
 import hivens.console.api.FilterRule
 import hivens.console.api.HighlightRule
 import kotlin.math.roundToInt
@@ -52,7 +49,7 @@ import hivens.ui.theme.NxColor
 import hivens.ui.theme.Status
 
 /**
- * Settings > Console. Reads and writes through the shared [ConsoleSettingsStore],
+ * Settings > Console. Reads and writes through the console's own keys, over the host's one store,
  * so an edit here reaches a console that is already open instead of waiting for
  * it to be reopened -- and a switch flipped in that console's gear no longer
  * writes a startup copy back over the rules added here.
@@ -63,7 +60,7 @@ import hivens.ui.theme.Status
  */
 @Composable
 internal fun ConsoleSection() {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     val settings by rememberSource(ConsoleKeys.Settings)
     val store = rememberCommand(ConsoleKeys.UpdateSettings)
     var artDraft by rememberSaveable { mutableStateOf("") }
@@ -188,7 +185,7 @@ private fun ConsoleColorRow(label: String, hex: String?, autoLabel: String, onCh
 
 @Composable
 private fun HighlightRuleCard(rule: HighlightRule, onChange: (HighlightRule) -> Unit, onDelete: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     NxCard {
         Column(
             Modifier.fillMaxWidth().padding(12.dp),
@@ -210,7 +207,7 @@ private fun HighlightRuleCard(rule: HighlightRule, onChange: (HighlightRule) -> 
 
 @Composable
 private fun FilterRuleCard(rule: FilterRule, onChange: (FilterRule) -> Unit, onDelete: () -> Unit) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     NxCard {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),

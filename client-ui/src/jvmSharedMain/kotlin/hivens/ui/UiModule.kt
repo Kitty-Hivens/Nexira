@@ -94,7 +94,6 @@ import hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import hivens.ui.platform.SystemActions
 import hivens.ui.render.openInBrowser
 import hivens.ui.screens.PackScreens
-import hivens.ui.screens.SettingsScreens
 import hivens.ui.screens.library.content.ContentIconStore
 import hivens.ui.settings.LegacySettingsThroughService
 import hivens.ui.settings.SettingsDomainFiles
@@ -666,10 +665,6 @@ fun Declarations.uiCore(
         val host: Maker = this
         PackScreens { type -> host.get(type) }
     }
-    single {
-        val host: Maker = this
-        SettingsScreens { type -> host.get(type) }
-    }
     // Surfaces pack-update outcomes (background auto-updater + manual flows via
     // the status hub) into the notification center. Same lifecycle rationale as
     // InstallDriver.
@@ -774,7 +769,6 @@ internal fun uiDataRegistry(
         flowSource(pending.map { it?.host }.stateIn(app.coroutineScope, SharingStarted.Eagerly, pending.value?.host))
     }
     registerFactory(Sources.PackScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<PackScreens>())) }
-    registerFactory(Sources.SettingsScreens) { app -> flowSource(MutableStateFlow(app.hostServices.get<SettingsScreens>())) }
     registerFactory(ActivityKeys.Selection, sample = { null }) { app -> flowSource(app.hostServices.get<SelectionRegistry>().selection) }
     registerFactory(BackgroundKeys.Wallpaper, sample = { IdleWallpaperIntake }) { app -> flowSource(MutableStateFlow(app.hostServices.get<WallpaperIntake>())) }
     registerFactory(HostSystemKeys.Actions, sample = { NoHostActions }) { app -> flowSource(MutableStateFlow(app.hostServices.find<HostActions>() ?: NoHostActions)) }

@@ -1,4 +1,4 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -16,8 +16,9 @@ import hivens.core.data.SettingsData
  * the ten or so `var x by mutableStateOf(initial.x)` declarations that
  * otherwise sit inline in the composable.
  *
- * Internal so the section composables in this package can read / write
- * fields directly without passing each one as a callback.
+ * Its fields are read and written directly by the section composables in this
+ * package, without passing each one as a callback. Public for the host's tests
+ * that draw a section in the host's own harness.
  *
  * [mimicOverrideEnabled] / [mimicVersionText] are UI-only state, not
  * 1:1-mapped to [SettingsData]:
@@ -29,7 +30,7 @@ import hivens.core.data.SettingsData
  *     it (trim + blank-to-null) before writing to [SettingsData].
  */
 @Stable
-internal class SettingsFormState(initial: SettingsData) {
+class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
     var mandatoryUpdates       by mutableStateOf(initial.mandatoryUpdatesEnabled)

@@ -1,4 +1,4 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxShapes
@@ -18,8 +18,7 @@ import hivens.core.data.AmberUpdatePolicy
 import hivens.core.data.LauncherUpdateMode
 import hivens.core.diag.ActionRing
 import hivens.launcher.platform.PlatformPaths
-import hivens.ui.i18n.nexiraStrings
-import hivens.ui.platform.rememberHostActions
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxAlertDialog
 import hivens.ui.nx.NxButton
@@ -75,7 +74,7 @@ internal fun AdvancedSection(
     form: SettingsFormState,
     save: () -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     val host = rememberHostActions()
 
     var pendingTarget by remember { mutableStateOf<Path?>(null) }

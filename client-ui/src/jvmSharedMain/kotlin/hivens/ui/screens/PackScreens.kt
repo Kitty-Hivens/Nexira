@@ -1,7 +1,5 @@
 package hivens.ui.screens
 
-import hivens.ui.utils.PreferenceWriter
-import hivens.core.security.SslBypassStore
 import androidx.compose.runtime.Composable
 import hivens.core.api.interfaces.IJavaManager
 import hivens.core.api.interfaces.IMirrorPackClient
@@ -90,17 +88,3 @@ internal abstract class ScreenRoot(private val resolve: (KClass<*>) -> Any) {
     internal fun take(type: KClass<*>): Any = resolve(type)
 }
 
-/** What the settings screens are made from: the launcher's settings, the writer its choices go through, the certificates. */
-internal class SettingsScreens(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
-    val settings: ISettingsService by lazy { get<ISettingsService>() }
-    val preferences: PreferenceWriter by lazy { get<PreferenceWriter>() }
-    val paths: PlatformPaths by lazy { get<PlatformPaths>() }
-    val bypasses: SslBypassStore by lazy { get<SslBypassStore>() }
-    /** The app's scope: work a screen starts outlives the screen. */
-    val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
-}
-
-/** The settings screens' root, which only the launcher's own composition answers. */
-@Composable
-internal fun settingsScreens(): SettingsScreens =
-    checkNotNull(rememberScopedSource(Sources.SettingsScreens).valueOrNull()) { "the settings are drawn where nothing answers ${Sources.SettingsScreens.id}" }

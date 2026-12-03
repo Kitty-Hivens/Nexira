@@ -1,16 +1,12 @@
 package hivens.ui.screens
 
 import androidx.compose.runtime.Composable
-import hivens.about.page.api.AboutPage
 import hivens.accounts.api.AccountKeys
 import hivens.accounts.api.SessionState
-import hivens.background.page.api.BackgroundPage
 import hivens.browse.page.api.BrowsePage
 import hivens.catalogue.api.CatalogueKeys
 import hivens.catalogue.pack.page.api.CataloguePackPage
 import hivens.history.api.HistoryKeys
-import hivens.i18n.api.I18nKeys
-import hivens.i18n.api.LocalTranslator
 import hivens.pack.page.api.PackPage
 import hivens.pack.versions.page.api.PackVersionsPage
 import hivens.pages.api.PageValue
@@ -18,7 +14,6 @@ import hivens.pages.api.PagesKeys
 import hivens.pages.api.Show
 import hivens.project.page.api.ProjectPage
 import hivens.projectbuild.page.api.ProjectBuildPage
-import hivens.services.SettingsChange
 import hivens.ui.feature.catalogue.browse.BrowseScreen
 import hivens.ui.feature.catalogue.browse.CataloguePackDetailScreen
 import hivens.ui.feature.catalogue.project.ModDetailScreen
@@ -27,7 +22,6 @@ import hivens.ui.screens.detail.PackDetailScreen
 import hivens.ui.screens.detail.settings.PackSettingsCategory
 import hivens.ui.screens.detail.versions.PackVersionsScreen
 import hivens.ui.screens.library.LibraryScreen
-import hivens.ui.screens.settings.SettingsScreen
 import hivens.ui.widgets.Commands
 import hivens.widget.api.rememberScopedAction
 import hivens.widget.api.rememberScopedCommand
@@ -71,24 +65,6 @@ fun LibraryScreenWidget(instance: WidgetInstance) {
 @Widget(id = "screen.browse", enter = "none", removable = false, slots = ["header", "body"])
 @Composable
 fun BrowseScreenWidget(instance: WidgetInstance) = BrowseScreen(instance, intoInstanceId = pageValue(BrowsePage.Into))
-
-// The language module's keys where it is brought in, and the one language in use where it is not.
-@Widget(id = "screen.settings", enter = "none", removable = false, slots = ["theme.link", "theme.daynight"])
-@Composable
-fun SettingsScreenWidget(instance: WidgetInstance) {
-    val show = rememberShow()
-    val language = rememberScopedSource(I18nKeys.Language).valueOrNull() ?: LocalTranslator.current.language
-    val languages = rememberScopedSource(I18nKeys.Languages).valueOrNull() ?: listOf(language)
-    val update = rememberScopedCommand(I18nKeys.UpdateSettings)
-    SettingsScreen(
-        instance                 = instance,
-        currentLanguage          = language,
-        languages                = languages,
-        onLanguageChanged        = { tag -> update?.invoke(SettingsChange { it.copy(language = tag) }) },
-        onOpenBackgroundSettings = { show(Show(BackgroundPage.Screen)) },
-        onOpenAbout              = { show(Show(AboutPage.Screen)) },
-    )
-}
 
 @Widget(id = "screen.pack", enter = "none", removable = false)
 @Composable

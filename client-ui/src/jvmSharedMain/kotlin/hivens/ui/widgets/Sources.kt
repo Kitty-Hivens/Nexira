@@ -1,7 +1,6 @@
 package hivens.ui.widgets
 
 import hivens.ui.screens.PackScreens
-import hivens.ui.screens.SettingsScreens
 import hivens.ui.utils.PickedCopies
 import hivens.ui.widgets.modules.WidgetModules
 import hivens.widget.model.SourceKey
@@ -19,9 +18,6 @@ import hivens.widget.model.SourceKey
 internal object Sources {
     /** What the screens of packs are made from, for them alone. */
     val PackScreens = SourceKey<PackScreens>("packs.screens")
-
-    /** What the settings screens are made from, for them alone. */
-    val SettingsScreens = SourceKey<SettingsScreens>("settings.screens")
 
     /** Where the tracks a player picked with no path of their own are copied, for as long as its queue holds them. */
     val PickedAudio = SourceKey<PickedCopies>("players.picked.copies")

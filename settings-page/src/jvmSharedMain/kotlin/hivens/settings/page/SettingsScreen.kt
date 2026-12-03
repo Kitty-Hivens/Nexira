@@ -1,6 +1,5 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
-import hivens.ui.screens.settingsScreens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,14 +12,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hivens.config.ExperimentalProtocolOverride
 import hivens.config.Protocol
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.i18n.api.LanguageInfo
 import hivens.ui.puppet.PuppetScreen
 import hivens.ui.surface.NxSurface
-import hivens.ui.chrome.LocalWindowClass
-import hivens.ui.chrome.WindowClass
 import hivens.ui.surface.SurfaceKind
+import hivens.about.page.api.AboutPage
+import hivens.background.page.api.BackgroundPage
+import hivens.i18n.api.I18nKeys
+import hivens.i18n.api.LocalTranslator
+import hivens.pages.api.PagesKeys
+import hivens.pages.api.Show
+import hivens.services.SettingsChange
+import hivens.widget.api.WindowKeys
+import hivens.widget.api.rememberScopedCommand
+import hivens.widget.api.rememberScopedSource
+import hivens.widget.api.valueOrNull
+import hivens.widget.model.Widget
 import hivens.widget.model.WidgetInstance
+
+// The page as the pages draw it. The language module's keys where it is brought in, and the one language in use where
+// it is not. Not removable, which keeps it out of the palette, and with no arrival of its own, since the page that holds
+// it arrives.
+@Widget(id = "screen.settings", enter = "none", removable = false, slots = ["theme.link", "theme.daynight"])
+@Composable
+fun SettingsScreenWidget(instance: WidgetInstance) {
+    val show: (Show) -> Unit = rememberScopedCommand(PagesKeys.Show) ?: {}
+    val language = rememberScopedSource(I18nKeys.Language).valueOrNull() ?: LocalTranslator.current.language
+    val languages = rememberScopedSource(I18nKeys.Languages).valueOrNull() ?: listOf(language)
+    val update = rememberScopedCommand(I18nKeys.UpdateSettings)
+    SettingsScreen(
+        instance                 = instance,
+        currentLanguage          = language,
+        languages                = languages,
+        onLanguageChanged        = { tag -> update?.invoke(SettingsChange { it.copy(language = tag) }) },
+        onOpenBackgroundSettings = { show(Show(BackgroundPage.Screen)) },
+        onOpenAbout              = { show(Show(AboutPage.Screen)) },
+    )
+}
+
+/** Under this window width, in dp, the categories go along the top: the width a phone held upright has. */
+private const val COMPACT_BELOW = 600
 
 /**
  * Settings orchestrator: form state, persistence, the "saved" banner,
@@ -43,10 +75,11 @@ fun SettingsScreen(
 ) {
     PuppetScreen("Settings")
 
-    val settingsService = settingsScreens().settings
-    val preferences = settingsScreens().preferences
-    val paths = settingsScreens().paths
-    val s = nexiraStrings()
+    val parts = settingsParts() ?: return
+    val settingsService = parts.settings
+    val preferences = parts.files
+    val paths = parts.paths
+    val s = strings(SettingsPageModule.ID)
 
     val initialSettings = remember { settingsService.getSettings() }
     val form            = remember { SettingsFormState(initialSettings) }
@@ -88,7 +121,7 @@ fun SettingsScreen(
         ) {
             // On a window too narrow for a column beside a page the categories go along the top as
             // pills, and the page takes the rest.
-            val compact = LocalWindowClass.current == WindowClass.Compact
+            val compact = (rememberScopedSource(WindowKeys.State).valueOrNull()?.width ?: Int.MAX_VALUE) < COMPACT_BELOW
             Row(Modifier.fillMaxSize().padding(16.dp)) {
                 if (!compact) {
                     SettingsCategoryNav(

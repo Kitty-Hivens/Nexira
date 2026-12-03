@@ -1,7 +1,7 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import androidx.compose.runtime.Composable
-import hivens.ui.i18n.nexiraStrings
+import hivens.i18n.api.strings
 import hivens.ui.icons.NxIcon
 import hivens.ui.nx.NxSection
 import hivens.ui.nx.NxToggle
@@ -20,7 +20,7 @@ internal fun SmartySection(
     form: SettingsFormState,
     save: () -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
 
     NxSection(s.text("settingsSectionSmarty")) {
         NxToggle(s.text("settingsNetworkAgentTitle"), form.useNetworkAgent, description = s.text("settingsNetworkAgentDesc"), icon = NxIcon.Lan) {

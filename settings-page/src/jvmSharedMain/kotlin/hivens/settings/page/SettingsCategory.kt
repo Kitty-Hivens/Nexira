@@ -1,4 +1,4 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.i18n.api.Strings
 import hivens.ui.icons.IconKey

@@ -1,4 +1,4 @@
-package hivens.ui.screens.settings
+package hivens.settings.page
 
 import hivens.ui.nx.NxText
 import hivens.ui.theme.NxType
@@ -23,8 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import hivens.ui.i18n.nexiraStrings
-import hivens.ui.platform.rememberHostActions
+import hivens.i18n.api.strings
 import hivens.i18n.api.LanguageInfo
 import hivens.ui.icons.NxIcon
 import hivens.ui.icons.Symbol
@@ -64,8 +63,9 @@ import hivens.widget.model.WidgetInstance
  * Network bypasses live separately in [NetworkSection]; update, content,
  * launch and protocol knobs in [AdvancedSection].
  */
+// Public for the host's tests that draw the section in the host's own harness.
 @Composable
-internal fun AppearanceSection(
+fun AppearanceSection(
     instance: WidgetInstance,
     form: SettingsFormState,
     save: () -> Unit,
@@ -74,7 +74,7 @@ internal fun AppearanceSection(
     languages: List<LanguageInfo>,
     onLanguageChanged: (tag: String) -> Unit,
 ) {
-    val s = nexiraStrings()
+    val s = strings(SettingsPageModule.ID)
     var langExpanded by remember { mutableStateOf(false) }
     var langShown by remember { mutableStateOf(false) }
     val langTurn by animateFloatAsState(if (langExpanded) 180f else 0f, animationSpec = Motion.tap, label = "langChevron")

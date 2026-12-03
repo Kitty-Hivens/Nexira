@@ -1,4 +1,4 @@
-package hivens.ui.diag
+package hivens.settings.page
 
 import hivens.i18n.api.Strings
 import hivens.launcher.diag.ReportPrompts
@@ -14,7 +14,7 @@ import hivens.launcher.diag.ReportPrompts
  * because the crash dialog offering it is itself English and a crash can happen
  * before a locale has been resolved at all.
  */
-fun Strings.reportPrompts(): ReportPrompts = ReportPrompts(
+internal fun Strings.reportPrompts(): ReportPrompts = ReportPrompts(
     describeHeading = text("reportDescribeHeading"),
     crashHint       = text("reportCrashHint"),
     bundleHint      = text("reportBundleHint"),

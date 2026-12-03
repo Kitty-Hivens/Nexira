@@ -20,6 +20,7 @@
         "nexira.background.page",
         "nexira.wardrobe.page",
         "nexira.profile.page",
+        "nexira.settings.page",
         "nexira.layout.containers",
         "nexira.input.bindings",
         "nexira.update",
