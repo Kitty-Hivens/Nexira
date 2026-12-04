@@ -49,6 +49,13 @@ class LiveFileDialogProbe {
         val answered = AtomicReference<String?>(null)
         val failure = AtomicReference<Throwable?>(null)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // When each thing happened, so an answer that arrived BEFORE the pump stopped is told apart from one that
+        // arrived after. Without this, a dialog that never opened and a cancel that really came back read the same.
+        val started = System.nanoTime()
+        val asked = AtomicReference(0L)
+        val stopped = AtomicReference(0L)
+        val came = AtomicReference(0L)
+        fun since() = (System.nanoTime() - started) / 1_000_000
 
         val outside = Executors.newSingleThreadScheduledExecutor()
         outside.schedule({
@@ -59,7 +66,12 @@ class LiveFileDialogProbe {
                     )
                     scope.launch {
                         runCatching {
-                            val picked = SdlFileDialogs(platform).openFolder(FileDialog(window = window.handle, title = "Pick any folder"))
+                            asked.set(since())
+                            // No parent unless asked for: the probe's window carries no graphics surface and so is never
+                            // mapped, and a parent the compositor cannot export is a parent a portal may refuse.
+                            val parent = if (System.getenv("NEXIRA_SDL_PROBE_PARENT") == "1") window.handle else null
+                            val picked = SdlFileDialogs(platform).openFolder(FileDialog(window = parent, title = "Pick any folder"))
+                            came.set(since())
                             answered.set(picked?.address ?: "cancelled")
                         }.onFailure(failure::set)
                     }
@@ -68,19 +80,24 @@ class LiveFileDialogProbe {
         }, 200, TimeUnit.MILLISECONDS)
 
         // With the pump stopped the loop returns, and whether the callback still lands is the whole question.
-        if (!pumping) outside.schedule({ platform.stop() }, 2_000, TimeUnit.MILLISECONDS)
+        if (!pumping) outside.schedule({ stopped.set(since()); platform.stop() }, 2_000, TimeUnit.MILLISECONDS)
         outside.schedule({ platform.stop() }, hold, TimeUnit.MILLISECONDS)
 
         platform.run()
-        // The loop has returned. Give the answer a moment to land either way, since with the pump stopped it would
-        // have to arrive from somewhere else entirely.
-        val until = System.nanoTime() + 3_000_000_000L
+        // The loop has returned, and with the pump stopped early this is where the whole measurement happens: the
+        // dialog is still up, somebody closes it, and whether the answer lands with nothing pumping is the question.
+        // So the wait after the loop is as long as the hold, not a token moment.
+        val until = System.nanoTime() + hold * 1_000_000L
         while (answered.get() == null && System.nanoTime() < until) Thread.onSpinWait()
         outside.shutdownNow()
 
         failure.get()?.let { throw AssertionError("opening a desktop file dialog threw", it) }
         println("pump running while waiting: $pumping")
         println("answer: ${answered.get() ?: "none arrived"}")
+        println("milliseconds: asked at ${asked.get()}, pump stopped at ${stopped.get()}, answer at ${came.get()}")
+        if (!pumping && came.get() in 1..stopped.get()) {
+            println("INCONCLUSIVE: the answer beat the pump stopping, so this says nothing about needing one")
+        }
         assertTrue(answered.get() != null, "the dialog never answered, so nothing here can tell a cancel from a hang")
     }
 }
