@@ -62,6 +62,24 @@ sealed interface PlatformEvent {
     /** The window was minimised, maximised or put back. */
     data class StateChanged(override val window: WindowHandle, val state: WindowVisibility) : PlatformEvent
 
+    /**
+     * The window is drawn on the desktop now, or is not.
+     *
+     * Apart from [StateChanged] because it is a different question, which [WindowVisibility] says in its own words: a
+     * window hidden to a tray icon is not minimised, and when it comes back it comes back the way it stood. Folding
+     * the two together would lose that: a launcher put away while maximised would return as a window.
+     */
+    data class VisibleChanged(override val window: WindowHandle, val visible: Boolean) : PlatformEvent
+
+    /**
+     * The window is on another screen now, named by the [Display.id] it moved to.
+     *
+     * Reported rather than worked out from [Moved], because the windowing system already knows and whoever asked
+     * would have to guess at it from the window's corner against every screen's bounds. What it is wanted for: a
+     * smallest size that has to fit the screen the window is actually on, and anything placed where the window is.
+     */
+    data class DisplayChanged(override val window: WindowHandle, val display: Long) : PlatformEvent
+
     /** How many pixels this window draws per logical unit changed, by moving to another display or by a setting. */
     data class ScaleChanged(override val window: WindowHandle, val scale: Float) : PlatformEvent
 
@@ -125,7 +143,12 @@ sealed interface PlatformEvent {
  */
 data class CaretArea(val x: Int, val y: Int, val width: Int, val height: Int)
 
-/** How a window stands on the desktop, which is not the same as whether it is drawn. */
+/**
+ * How a window stands on the desktop, which is not the same as whether it is drawn.
+ *
+ * Whether it is drawn at all is [PlatformEvent.VisibleChanged] and the window's own `visible`. The two are apart on
+ * purpose: a window put away to a tray icon is not minimised, and it comes back standing the way it stood.
+ */
 enum class WindowVisibility { Normal, Minimized, Maximized, Fullscreen }
 
 /**

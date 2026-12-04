@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayForWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPosition
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowSizeInPixels
+import org.lwjgl.sdl.SDLVideo.SDL_HideWindow
 import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_DRAGGABLE
 import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_NORMAL
 import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_BOTTOM
@@ -38,6 +40,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_SetWindowIcon
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowMinimumSize
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowResizable
+import org.lwjgl.sdl.SDLVideo.SDL_ShowWindow
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowTitle
 import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_ARGB8888
 import org.lwjgl.sdl.SDLSurface.SDL_CreateSurfaceFrom
@@ -66,7 +69,7 @@ internal class SdlWindow(
 
     private val log = LoggerFactory.getLogger(SdlWindow::class.java)
 
-    private val _state = MutableStateFlow(readState().copy(allows = asked.copy(maximizable = true, minimizable = true)))
+    private val _state = MutableStateFlow(readState().copy(allows = asked.copy(maximizable = true, minimizable = true, movable = true)))
 
     /** Freed when the window closes or the test changes, or the native callback outlives what it calls. */
     private var hitTestCallback: SDL_HitTest? = null
@@ -95,6 +98,16 @@ internal class SdlWindow(
         }
     }
 
+    /**
+     * Takes the window off the desktop and puts it back, with everything in it alive meanwhile.
+     *
+     * SDL remembers how the window stood, so one hidden while maximised comes back maximised, which is what the
+     * contract promises and what a launcher put away to its tray icon needs.
+     */
+    override fun visible(visible: Boolean) = onPlatform {
+        if (visible) SDL_ShowWindow(pointer) else SDL_HideWindow(pointer)
+    }
+
     override fun raise() = onPlatform { SDL_RaiseWindow(pointer) }
 
     override fun title(title: String) = onPlatform { SDL_SetWindowTitle(pointer, title) }
@@ -104,11 +117,12 @@ internal class SdlWindow(
     /**
      * What SDL can forbid, and what it cannot.
      *
-     * Resizing it can, so that is asked of it. Maximising and minimising it cannot: on every system under SDL those
-     * are hints a window manager reads, and SDL offers no way to set them. So they are reported as allowed whatever
-     * was asked, because the person really can do them, and a frame drawn from this state will not offer a button
-     * that does nothing. Said out loud rather than quietly dropped: the old AWT window DID forbid them, through the
-     * window manager's own properties, so this is something the move costs until a provider does that work again.
+     * Resizing it can, so that is asked of it. Maximising, minimising and moving it cannot: on every system under SDL
+     * those are hints a window manager reads, and SDL offers no way to set or to read them. So they are reported as
+     * allowed whatever was asked, because the person really can do them, and a frame drawn from this state will not
+     * offer a button that does nothing. Said out loud rather than quietly dropped: the old AWT window DID forbid
+     * them, and DID read back what an X11 window manager declared it would honour, so this is something the move
+     * costs until a provider does that work again against the window the system gave.
      */
     override fun allow(allows: WindowAllows) = onPlatform {
         SDL_SetWindowResizable(pointer, allows.resizable)
@@ -122,7 +136,7 @@ internal class SdlWindow(
 
     /** What the person may really do: what was asked, with the two SDL cannot refuse put back. */
     private fun publishAllows() {
-        _state.value = _state.value.copy(allows = asked.copy(maximizable = true, minimizable = true))
+        _state.value = _state.value.copy(allows = asked.copy(maximizable = true, minimizable = true, movable = true))
     }
 
     /**
@@ -192,6 +206,8 @@ internal class SdlWindow(
             x = a[0],
             y = b[0],
             scale = SDL_GetWindowDisplayScale(pointer).takeIf { it > 0f } ?: 1f,
+            // Zero is SDL's way of saying it could not tell, which the contract calls not having been said yet.
+            display = SDL_GetDisplayForWindow(pointer).takeIf { it != 0 }?.toLong(),
         )
     }
 

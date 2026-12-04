@@ -94,6 +94,7 @@ internal class FakeWindow(width: Int, height: Int, focused: Boolean = true, scal
     override fun minimumSize(width: Int, height: Int) = Unit
 
     override fun show(visibility: WindowVisibility) = Unit
+    override fun visible(visible: Boolean) = Unit
     override fun raise() = Unit
     override fun title(title: String) = Unit
     override fun hitTest(test: WindowHitTest?) = Unit

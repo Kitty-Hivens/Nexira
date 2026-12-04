@@ -19,6 +19,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_CreateWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowID
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowMinimumSize
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_BORDERLESS
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIGH_PIXEL_DENSITY
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_MAXIMIZED
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_METAL
@@ -65,6 +66,9 @@ class SdlWindows(private val platform: Platform) : Windows {
         if (spec.allows.resizable) flags = flags or SDL_WINDOW_RESIZABLE
         if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
+        // Opened already put away, rather than shown and hidden a moment later, which would flash. SDL draws a
+        // window as soon as it is made unless it is told this at creation.
+        if (!spec.visible) flags = flags or SDL_WINDOW_HIDDEN
         // Asked at creation, like the surface, because no windowing system adds it afterwards. On a GL window the
         // alpha has to be asked for separately, or the context comes back with none and the clear part is opaque
         // whatever the window says.
@@ -112,6 +116,8 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
             is PlatformEvent.Moved -> state.copy(x = event.x, y = event.y)
             is PlatformEvent.FocusChanged -> state.copy(focused = event.focused)
             is PlatformEvent.StateChanged -> state.copy(visibility = event.state)
+            is PlatformEvent.VisibleChanged -> state.copy(visible = event.visible)
+            is PlatformEvent.DisplayChanged -> state.copy(display = event.display)
             is PlatformEvent.ScaleChanged -> state.copy(scale = event.scale)
             else -> state
         }

@@ -62,6 +62,37 @@ class WindowStateFoldTest {
         assertEquals(WindowVisibility.Normal, state.visibility)
     }
 
+    @Test
+    fun `being taken off the desktop is not the same as how the window stands`() {
+        val state = fold(
+            PlatformEvent.StateChanged(window, WindowVisibility.Maximized),
+            PlatformEvent.VisibleChanged(window, visible = false),
+        )
+        assertEquals(false, state.visible)
+        assertEquals(
+            WindowVisibility.Maximized,
+            state.visibility,
+            "a window put away to a tray icon comes back standing the way it stood",
+        )
+        assertEquals(true, fold(PlatformEvent.VisibleChanged(window, visible = true)).visible)
+        assertEquals(true, WindowState().visible, "a window is drawn until something says otherwise")
+    }
+
+    @Test
+    fun `the screen the window is on is what the system last said, and unsaid before that`() {
+        assertEquals(null, WindowState().display)
+        assertEquals(7L, fold(PlatformEvent.DisplayChanged(window, 7L)).display)
+        assertEquals(
+            2L,
+            fold(PlatformEvent.DisplayChanged(window, 7L), PlatformEvent.DisplayChanged(window, 2L)).display,
+        )
+        assertEquals(
+            null,
+            fold(PlatformEvent.Moved(window, 4000, 0)).display,
+            "moving is not changing screens: the system says which screen, and a corner does not",
+        )
+    }
+
     /** Events a window has nothing to say about leave it as it was, rather than resetting anything. */
     @Test
     fun `what a window does not answer leaves it alone`() {

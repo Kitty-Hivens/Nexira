@@ -192,6 +192,7 @@ class FakeWindow(
     override fun allow(allows: WindowAllows) { _state.value = _state.value.copy(allows = allows) }
     override fun minimumSize(width: Int, height: Int) { minimum = width to height }
     override fun show(visibility: WindowVisibility) { _state.value = _state.value.copy(visibility = visibility) }
+    override fun visible(visible: Boolean) { _state.value = _state.value.copy(visible = visible) }
     override fun raise() { say.it("window ${handle.id} raise") }
     override fun title(title: String) { this.title = title }
     override fun hitTest(test: WindowHitTest?) { hitTest = test }

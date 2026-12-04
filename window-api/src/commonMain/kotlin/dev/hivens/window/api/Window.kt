@@ -63,6 +63,16 @@ interface Window {
     /** Asks the window to stand as [visibility]. Refused silently by a window manager that does not allow it. */
     fun show(visibility: WindowVisibility)
 
+    /**
+     * Asks that the window be drawn on the desktop, or taken off it without being closed.
+     *
+     * Apart from [show] because it is a different question, and folding the two together would lose what the window
+     * was doing: a launcher put away to its tray icon while maximised comes back maximised. Apart from [close]
+     * because the window goes on existing, with everything drawn in it alive, which is the whole point of putting one
+     * away rather than closing it.
+     */
+    fun visible(visible: Boolean)
+
     /** Brings the window in front of the others and gives it the keyboard, where the system allows asking. */
     fun raise()
 
@@ -98,8 +108,20 @@ data class WindowState(
     val x: Int = 0,
     val y: Int = 0,
     val visibility: WindowVisibility = WindowVisibility.Normal,
+    /** Whether the desktop draws it at all, which [visibility] deliberately does not answer. See [Window.visible]. */
+    val visible: Boolean = true,
     val focused: Boolean = false,
     val scale: Float = 1f,
+    /**
+     * Which screen the window is on, as [dev.hivens.platform.api.Display.id] names it, or null before the system has
+     * said.
+     *
+     * Here rather than worked out by each caller from [x] and [y] against every screen: the windowing system knows
+     * which screen it put the window on, and two callers guessing from a corner will disagree about a window that
+     * straddles two. What it is for: a smallest size cut to the screen this window is really on, and anything placed
+     * beside the window.
+     */
+    val display: Long? = null,
     /**
      * What the person may actually do to the window: what was asked for, cut down to what the windowing system left.
      *
@@ -119,6 +141,14 @@ data class WindowAllows(
     val resizable: Boolean = true,
     val maximizable: Boolean = true,
     val minimizable: Boolean = true,
+    /**
+     * Whether the person may move the window at all.
+     *
+     * The fourth of the set and not an afterthought: a window that draws its own frame offers a lane to drag, and a
+     * compositor that places every window itself will not move it however far that lane is dragged. Offering the
+     * lane there is a promise made on the window manager's behalf and broken by it.
+     */
+    val movable: Boolean = true,
 )
 
 /** Answers what is at a point of a window, in the window's own pixels. See [Window.hitTest]. */
@@ -164,6 +194,14 @@ data class WindowSpec(
     val allows: WindowAllows = WindowAllows(),
     val chrome: WindowChrome = WindowChrome.System,
     val visibility: WindowVisibility = WindowVisibility.Normal,
+    /**
+     * Whether it is drawn as soon as it is opened.
+     *
+     * False opens a window that exists, draws and can be commanded, with nothing on screen until [Window.visible]
+     * says so. A launcher told to start in its tray does exactly that, and one that showed itself first and hid
+     * afterwards would flash.
+     */
+    val visible: Boolean = true,
     val surface: WindowSurface = WindowSurface.None,
     /**
      * Whether what is drawn may be see-through where it is not painted.

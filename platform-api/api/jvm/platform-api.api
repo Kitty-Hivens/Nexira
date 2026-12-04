@@ -92,6 +92,20 @@ public final class dev/hivens/platform/api/PlatformEvent$CloseRequested : dev/hi
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/platform/api/PlatformEvent$DisplayChanged : dev/hivens/platform/api/PlatformEvent {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-HdvuiyM ()J
+	public final fun component2 ()J
+	public final fun copy-c0YQ_JM (JJ)Ldev/hivens/platform/api/PlatformEvent$DisplayChanged;
+	public static synthetic fun copy-c0YQ_JM$default (Ldev/hivens/platform/api/PlatformEvent$DisplayChanged;JJILjava/lang/Object;)Ldev/hivens/platform/api/PlatformEvent$DisplayChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisplay ()J
+	public fun getWindow-HdvuiyM ()J
+	public synthetic fun getWindow-U7KlBsA ()Ldev/hivens/platform/api/WindowHandle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/hivens/platform/api/PlatformEvent$DisplaysChanged : dev/hivens/platform/api/PlatformEvent {
 	public static final field INSTANCE Ldev/hivens/platform/api/PlatformEvent$DisplaysChanged;
 	public fun equals (Ljava/lang/Object;)Z
@@ -300,6 +314,20 @@ public final class dev/hivens/platform/api/PlatformEvent$TextComposing : dev/hiv
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCaret ()I
 	public final fun getText ()Ljava/lang/String;
+	public fun getWindow-HdvuiyM ()J
+	public synthetic fun getWindow-U7KlBsA ()Ldev/hivens/platform/api/WindowHandle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/platform/api/PlatformEvent$VisibleChanged : dev/hivens/platform/api/PlatformEvent {
+	public synthetic fun <init> (JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-HdvuiyM ()J
+	public final fun component2 ()Z
+	public final fun copy-c0YQ_JM (JZ)Ldev/hivens/platform/api/PlatformEvent$VisibleChanged;
+	public static synthetic fun copy-c0YQ_JM$default (Ldev/hivens/platform/api/PlatformEvent$VisibleChanged;JZILjava/lang/Object;)Ldev/hivens/platform/api/PlatformEvent$VisibleChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVisible ()Z
 	public fun getWindow-HdvuiyM ()J
 	public synthetic fun getWindow-U7KlBsA ()Ldev/hivens/platform/api/WindowHandle;
 	public fun hashCode ()I

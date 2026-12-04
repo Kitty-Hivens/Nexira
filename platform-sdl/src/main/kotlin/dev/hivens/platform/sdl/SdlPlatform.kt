@@ -24,8 +24,10 @@ import org.lwjgl.sdl.SDLEvents.SDL_EVENT_QUIT
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_EDITING
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_CHANGED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MAXIMIZED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MINIMIZED
@@ -34,6 +36,7 @@ import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOUSE_LEAVE
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOVED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_RESTORED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_SHOWN
 import org.lwjgl.sdl.SDLEvents.SDL_PollEvent
 import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
 import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
@@ -244,6 +247,11 @@ class SdlPlatform private constructor() : Platform {
                 PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Maximized)
             SDL_EVENT_WINDOW_RESTORED ->
                 PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Normal)
+            SDL_EVENT_WINDOW_SHOWN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = true)
+            SDL_EVENT_WINDOW_HIDDEN -> PlatformEvent.VisibleChanged(event.window().handle(), visible = false)
+            // SDL names the screen the window moved to in data1, as the id its own display list uses.
+            SDL_EVENT_WINDOW_DISPLAY_CHANGED ->
+                PlatformEvent.DisplayChanged(event.window().handle(), event.window().data1().toLong())
             SDL_EVENT_WINDOW_MOUSE_ENTER -> PlatformEvent.PointerCrossed(event.window().handle(), inside = true)
             SDL_EVENT_WINDOW_MOUSE_LEAVE -> PlatformEvent.PointerCrossed(event.window().handle(), inside = false)
             // SDL reports the scale as a whole number of hundredths in data1, which is how it avoids a float here.

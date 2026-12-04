@@ -90,4 +90,76 @@ class LiveWindowProbe {
         assertEquals(0, listedAfterClose.get(), "a closed window stayed in the list")
         assertTrue(resized.get(), "the window did not follow a resize, state was ${got.state.value}")
     }
+
+    /**
+     * Putting a window away to a tray icon and bringing it back, which only a compositor can answer: whether it comes
+     * back standing the way it stood is the system's memory, not ours.
+     *
+     * It compares how the window stood before and after rather than asking for one particular standing, because a
+     * compositor that lays windows out itself never says a window is maximised at all. Measured on Hyprland: a
+     * window opened with [WindowVisibility.Maximized] fills the screen and is reported Normal throughout, since the
+     * compositor tiled it and told the client nothing. That is the right answer there, and an assertion naming
+     * Maximized would be testing the compositor rather than this promise.
+     */
+    @Test
+    fun `a window is taken off the desktop and comes back as it was, and says which screen it is on`() {
+        if (System.getenv("NEXIRA_SDL_PROBE") == null) return
+
+        val platform = SdlPlatform.start()
+        val windows = SdlWindows(platform)
+        val opened = AtomicReference<dev.hivens.window.api.Window?>(null)
+        val screenAtOpen = AtomicReference<Long?>(null)
+        val before = AtomicReference<String>("")
+        val backOnScreen = AtomicBoolean(false)
+        val whileAway = AtomicReference<String>("")
+        val whenBack = AtomicReference<String>("")
+
+        val outside = Executors.newSingleThreadScheduledExecutor()
+        outside.schedule({
+            platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) {
+                val window = windows.open(
+                    WindowSpec(title = "nexira-away-probe", width = 640, height = 400, visibility = WindowVisibility.Maximized),
+                )
+                opened.set(window)
+                screenAtOpen.set(window.state.value.display)
+            }
+        }, 200, TimeUnit.MILLISECONDS)
+
+        outside.schedule({
+            platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) {
+                before.set(opened.get()?.state?.value?.let { "${it.visibility} ${it.width}x${it.height}" }.orEmpty())
+                opened.get()?.visible(false)
+            }
+        }, 1_000, TimeUnit.MILLISECONDS)
+
+        outside.schedule({
+            platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) {
+                whileAway.set(opened.get()?.state?.value.toString())
+                opened.get()?.visible(true)
+            }
+        }, 1_800, TimeUnit.MILLISECONDS)
+
+        outside.schedule({
+            platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) {
+                val state = opened.get()?.state?.value
+                whenBack.set(state?.let { "${it.visibility} ${it.width}x${it.height}" }.orEmpty())
+                backOnScreen.set(state?.visible == true)
+                opened.get()?.close()
+            }
+        }, 2_600, TimeUnit.MILLISECONDS)
+
+        outside.schedule({ platform.stop() }, 3_200, TimeUnit.MILLISECONDS)
+        platform.run()
+        outside.shutdownNow()
+
+        println("screen at open: ${screenAtOpen.get()}")
+        println("before: ${before.get()}")
+        println("while away: ${whileAway.get()}")
+        println("when back:  ${whenBack.get()}")
+
+        assertTrue(screenAtOpen.get() != null, "the window did not say which screen it was on")
+        assertTrue("visible=false" in whileAway.get(), "the window was not taken off the desktop")
+        assertTrue(backOnScreen.get(), "the window did not come back onto the desktop")
+        assertEquals(before.get(), whenBack.get(), "the window came back standing differently from how it was put away")
+    }
 }
