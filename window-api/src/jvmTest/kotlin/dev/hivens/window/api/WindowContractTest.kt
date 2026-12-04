@@ -15,7 +15,7 @@ class WindowContractTest {
     fun `a window asked for with nothing said opens visible, resizable and framed by the desktop`() {
         val spec = WindowSpec()
         assertTrue(spec.width > 0 && spec.height > 0, "a window of no size is a window nobody sees")
-        assertTrue(spec.resizable)
+        assertTrue(spec.allows.resizable)
         assertEquals(WindowChrome.System, spec.chrome, "the desktop's frame is what a person expects until asked otherwise")
         assertEquals(WindowVisibility.Normal, spec.visibility)
     }

@@ -6,6 +6,7 @@ import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowRegion
 import dev.hivens.window.api.WindowState
@@ -34,7 +35,9 @@ import org.lwjgl.sdl.SDLVideo.SDL_SetWindowFullscreen
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowHitTest
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowSize
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowIcon
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowMinimumSize
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowResizable
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowTitle
 import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_ARGB8888
 import org.lwjgl.sdl.SDLSurface.SDL_CreateSurfaceFrom
@@ -54,12 +57,16 @@ internal class SdlWindow(
     private val platform: Platform,
     private val pointer: Long,
     override val handle: WindowHandle,
+    asked: WindowAllows,
     private val onClosed: (SdlWindow) -> Unit,
 ) : Window {
 
+    /** What was last asked for. The state reports this cut down to what SDL can really refuse. */
+    private var asked: WindowAllows = asked
+
     private val log = LoggerFactory.getLogger(SdlWindow::class.java)
 
-    private val _state = MutableStateFlow(readState())
+    private val _state = MutableStateFlow(readState().copy(allows = asked.copy(maximizable = true, minimizable = true)))
 
     /** Freed when the window closes or the test changes, or the native callback outlives what it calls. */
     private var hitTestCallback: SDL_HitTest? = null
@@ -93,6 +100,30 @@ internal class SdlWindow(
     override fun title(title: String) = onPlatform { SDL_SetWindowTitle(pointer, title) }
 
     override fun move(x: Int, y: Int) = onPlatform { SDL_SetWindowPosition(pointer, x, y) }
+
+    /**
+     * What SDL can forbid, and what it cannot.
+     *
+     * Resizing it can, so that is asked of it. Maximising and minimising it cannot: on every system under SDL those
+     * are hints a window manager reads, and SDL offers no way to set them. So they are reported as allowed whatever
+     * was asked, because the person really can do them, and a frame drawn from this state will not offer a button
+     * that does nothing. Said out loud rather than quietly dropped: the old AWT window DID forbid them, through the
+     * window manager's own properties, so this is something the move costs until a provider does that work again.
+     */
+    override fun allow(allows: WindowAllows) = onPlatform {
+        SDL_SetWindowResizable(pointer, allows.resizable)
+        asked = allows
+        publishAllows()
+    }
+
+    override fun minimumSize(width: Int, height: Int) = onPlatform {
+        SDL_SetWindowMinimumSize(pointer, width.coerceAtLeast(0), height.coerceAtLeast(0))
+    }
+
+    /** What the person may really do: what was asked, with the two SDL cannot refuse put back. */
+    private fun publishAllows() {
+        _state.value = _state.value.copy(allows = asked.copy(maximizable = true, minimizable = true))
+    }
 
     /**
      * The window's picture, made into a surface SDL can read and let go of again at once.

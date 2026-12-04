@@ -10,6 +10,7 @@ import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
+import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.WindowHitTest
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowState
@@ -85,6 +86,12 @@ internal class FakeWindow(width: Int, height: Int, focused: Boolean = true, scal
     }
 
     override fun icon(icon: WindowIcon?) = Unit
+
+    override fun allow(allows: WindowAllows) {
+        _state.value = _state.value.copy(allows = allows)
+    }
+
+    override fun minimumSize(width: Int, height: Int) = Unit
 
     override fun show(visibility: WindowVisibility) = Unit
     override fun raise() = Unit

@@ -28,6 +28,27 @@ class WindowPlacementTest {
         assertNull(WindowSpec().y)
     }
 
+    /**
+     * What a person may do to a window is STATE, not a property of the moment it was made.
+     *
+     * It comes from the document the composition draws, and a document is edited while the launcher runs, so a
+     * window that could only be told once was a window that could not follow its own configuration. The same goes
+     * for the floor on its size, which the launcher works out from the layout it ended up drawing.
+     */
+    @Test
+    fun `what the person may do can be changed after the window is made`() {
+        val names = Window::class.java.declaredMethods.map { it.name }.toSet()
+        assertTrue("allow" in names, "the contract offers $names")
+        assertTrue("minimumSize" in names, "a window whose floor is fixed at creation cannot follow its own layout")
+    }
+
+    /** And what was asked is not what was given: the state says what the system really left. */
+    @Test
+    fun `the state reports what is allowed, not what was asked for`() {
+        val fields = WindowState::class.java.declaredFields.map { it.name }.toSet()
+        assertTrue("allows" in fields, "the state carries $fields, so nothing can tell a refused wish from a kept one")
+    }
+
     /** Both asked at creation, since no windowing system adds either afterwards. */
     @Test
     fun `transparency and the icon are asked when the window is made`() {

@@ -62,7 +62,7 @@ class SdlWindows(private val platform: Platform) : Windows {
     override fun open(spec: WindowSpec): Window {
         check(platform.onMain()) { "a window is opened on the platform's thread, see Platform.main" }
         var flags = SDL_WINDOW_HIGH_PIXEL_DENSITY
-        if (spec.resizable) flags = flags or SDL_WINDOW_RESIZABLE
+        if (spec.allows.resizable) flags = flags or SDL_WINDOW_RESIZABLE
         if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
         // Asked at creation, like the surface, because no windowing system adds it afterwards. On a GL window the
@@ -89,7 +89,7 @@ class SdlWindows(private val platform: Platform) : Windows {
         if (spec.minWidth > 0 || spec.minHeight > 0) {
             SDL_SetWindowMinimumSize(pointer, spec.minWidth, spec.minHeight)
         }
-        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong())) { closing ->
+        val window = SdlWindow(platform, pointer, WindowHandle(SDL_GetWindowID(pointer).toLong()), spec.allows) { closing ->
             byHandle.remove(closing.handle)
             _all.update { open -> open.filterNot { it === closing } }
         }

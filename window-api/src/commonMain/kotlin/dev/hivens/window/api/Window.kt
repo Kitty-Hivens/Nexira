@@ -40,6 +40,26 @@ interface Window {
      */
     fun icon(icon: WindowIcon?)
 
+    /**
+     * Asks that the person be allowed to do [allows] to the window, and no more.
+     *
+     * A method and not only something said when the window is made, because what a composition allows comes from the
+     * document it draws, and a document is edited while the launcher runs. It was a value of the spec first, which
+     * made a permission into a property of one moment.
+     *
+     * Asked, not set. A windowing system allows no more than this and often less, and [WindowState.allows] is what it
+     * actually left. On a system with no way to forbid maximising, asking still costs nothing and the state says so.
+     */
+    fun allow(allows: WindowAllows)
+
+    /**
+     * The smallest the person may make the window, in pixels, or zero on an axis to put no floor there.
+     *
+     * Here rather than only in the spec for the same reason as [allow]: the launcher works its floor out from the
+     * layout it ended up drawing, which it does not know until it has drawn it.
+     */
+    fun minimumSize(width: Int, height: Int)
+
     /** Asks the window to stand as [visibility]. Refused silently by a window manager that does not allow it. */
     fun show(visibility: WindowVisibility)
 
@@ -80,6 +100,25 @@ data class WindowState(
     val visibility: WindowVisibility = WindowVisibility.Normal,
     val focused: Boolean = false,
     val scale: Float = 1f,
+    /**
+     * What the person may actually do to the window: what was asked for, cut down to what the windowing system left.
+     *
+     * The truth rather than the wish, so a frame drawn by the interface can leave out a button that would do nothing.
+     * A system that cannot forbid something reports it allowed however it was asked, because the person can do it.
+     */
+    val allows: WindowAllows = WindowAllows(),
+)
+
+/**
+ * What a person may do to a window.
+ *
+ * Its own record rather than three flags spread about, because the three travel together: they come from one place in
+ * the document, they are asked for together and they are reported together.
+ */
+data class WindowAllows(
+    val resizable: Boolean = true,
+    val maximizable: Boolean = true,
+    val minimizable: Boolean = true,
 )
 
 /** Answers what is at a point of a window, in the window's own pixels. See [Window.hitTest]. */
@@ -121,7 +160,8 @@ data class WindowSpec(
      */
     val x: Int? = null,
     val y: Int? = null,
-    val resizable: Boolean = true,
+    /** What the person may do to it to begin with. Changed later with [Window.allow]. */
+    val allows: WindowAllows = WindowAllows(),
     val chrome: WindowChrome = WindowChrome.System,
     val visibility: WindowVisibility = WindowVisibility.Normal,
     val surface: WindowSurface = WindowSurface.None,
