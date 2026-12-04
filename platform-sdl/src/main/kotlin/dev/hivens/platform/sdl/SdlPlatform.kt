@@ -1,0 +1,273 @@
+package dev.hivens.platform.sdl
+
+import dev.hivens.platform.api.FrameListener
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.PlatformListener
+import dev.hivens.platform.api.PlatformSubscription
+import dev.hivens.platform.api.WindowHandle
+import dev.hivens.platform.api.WindowVisibility
+import kotlinx.coroutines.CoroutineDispatcher
+import org.lwjgl.sdl.SDLError.SDL_GetError
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_DISPLAY_FIRST
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_DISPLAY_LAST
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_KEY_DOWN
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_KEY_UP
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_MOTION
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_WHEEL
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_QUIT
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_EDITING
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MAXIMIZED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MINIMIZED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOUSE_ENTER
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOUSE_LEAVE
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_MOVED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
+import org.lwjgl.sdl.SDLEvents.SDL_EVENT_WINDOW_RESTORED
+import org.lwjgl.sdl.SDLEvents.SDL_PollEvent
+import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
+import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
+import org.lwjgl.sdl.SDLEvents.SDL_WaitEventTimeout
+import org.lwjgl.sdl.SDLHints.SDL_SetHint
+import org.lwjgl.sdl.SDLInit.SDL_INIT_VIDEO
+import org.lwjgl.sdl.SDLInit.SDL_Init
+import org.lwjgl.sdl.SDLInit.SDL_Quit
+import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentVideoDriver
+import org.lwjgl.sdl.SDL_Event
+import org.slf4j.LoggerFactory
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * SDL3 answering [Platform]: one pump, one thread, and a frame loop that sleeps.
+ *
+ * SDL's event queue is one per process and `SDL_PollEvent` takes an event OFF it, so a second reader would quietly
+ * steal half of everything. That is why this owns the pump and hands events out rather than letting each provider
+ * ask SDL for its own.
+ *
+ * [run] must be called on the thread the process started on. macOS refuses window calls anywhere else, and SDL
+ * refuses them off the thread that initialised video.
+ */
+class SdlPlatform private constructor() : Platform {
+
+    private val log = LoggerFactory.getLogger(SdlPlatform::class.java)
+
+    private val listeners = ConcurrentLinkedQueue<PlatformListener>()
+    private val frameListeners = ConcurrentLinkedQueue<FrameListener>()
+
+    /** Work handed over by [main] from another thread, run at the top of the next pass. */
+    private val tasks = ConcurrentLinkedQueue<Runnable>()
+
+    private val frameWanted = AtomicBoolean(false)
+    private val running = AtomicBoolean(false)
+
+    /** The thread [run] is on, so [onMain] can answer without asking SDL. */
+    @Volatile
+    private var loopThread: Thread? = null
+
+    /** SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it. */
+    private var wakeEvent: Int = 0
+
+    override val main: CoroutineDispatcher = object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            tasks.add(block)
+            wake()
+        }
+
+        // A hop that is already home costs a queue entry and a wake, and the caller is usually a Compose effect
+        // that runs many times a frame.
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean = !onMain()
+    }
+
+    override fun onMain(): Boolean = Thread.currentThread() === loopThread
+
+    override fun listen(listener: PlatformListener): PlatformSubscription {
+        listeners.add(listener)
+        return PlatformSubscription { listeners.remove(listener) }
+    }
+
+    override fun onFrame(listener: FrameListener): PlatformSubscription {
+        frameListeners.add(listener)
+        return PlatformSubscription { frameListeners.remove(listener) }
+    }
+
+    override fun invalidate() {
+        // Already asked for is asked for: the loop draws once however many times this is called before it gets there.
+        if (frameWanted.compareAndSet(false, true)) wake()
+    }
+
+    override fun stop() {
+        running.set(false)
+        wake()
+    }
+
+    override fun run() {
+        check(running.compareAndSet(false, true)) { "the platform is already running" }
+        loopThread = Thread.currentThread()
+        log.info("SDL video driver: {}", SDL_GetCurrentVideoDriver())
+        val event = SDL_Event.malloc()
+        try {
+            while (running.get()) {
+                drainTasks()
+                var pumped = false
+                while (SDL_PollEvent(event)) {
+                    deliver(event)
+                    pumped = true
+                }
+                when {
+                    !running.get() -> Unit
+                    frameWanted.getAndSet(false) -> drawFrame()
+                    // Nothing to draw and nothing in hand: sleep on the queue rather than spin. The timeout is a
+                    // floor, not a frame rate: a wake pushed by [invalidate] or by the dispatcher returns at once,
+                    // and an idle launcher costs a timed wait per IDLE_MILLIS instead of a frame per refresh.
+                    !pumped -> if (SDL_WaitEventTimeout(event, IDLE_MILLIS)) deliver(event)
+                }
+            }
+        } finally {
+            event.free()
+            loopThread = null
+            running.set(false)
+            SDL_Quit()
+        }
+    }
+
+    private fun drainTasks() {
+        while (true) {
+            val task = tasks.poll() ?: return
+            runCatching { task.run() }.onFailure { log.error("a task handed to the platform's thread threw", it) }
+        }
+    }
+
+    private fun drawFrame() {
+        if (frameListeners.isEmpty()) return
+        val now = System.nanoTime()
+        frameListeners.forEach { listener ->
+            runCatching { listener.onFrame(now) }.onFailure { log.error("a frame listener threw", it) }
+        }
+    }
+
+    /**
+     * Ends a sleep from any thread by pushing an event of our own onto the queue. The pass that takes it off
+     * recognises it as nothing and goes round again, which is the point: it is the going round that was wanted.
+     */
+    private fun wake() {
+        if (wakeEvent == 0 || onMain()) return
+        val event = SDL_Event.calloc()
+        try {
+            event.type(wakeEvent)
+            SDL_PushEvent(event)
+        } finally {
+            event.free()
+        }
+    }
+
+    private fun deliver(event: SDL_Event) {
+        val translated = translate(event) ?: return
+        listeners.forEach { listener ->
+            runCatching { listener.onEvent(translated) }.onFailure { log.error("an event listener threw", it) }
+        }
+    }
+
+    /** One SDL event in the contract's words, or null for one nothing above cares about, the wake among them. */
+    private fun translate(event: SDL_Event): PlatformEvent? {
+        val type = event.type()
+        if (type == wakeEvent) return null
+        if (type in SDL_EVENT_DISPLAY_FIRST..SDL_EVENT_DISPLAY_LAST) return PlatformEvent.DisplaysChanged
+        return when (type) {
+            SDL_EVENT_QUIT -> PlatformEvent.QuitRequested
+
+            SDL_EVENT_WINDOW_CLOSE_REQUESTED -> PlatformEvent.CloseRequested(event.window().handle())
+            // The size in pixels, not the one in the desktop's units: everything above draws in pixels.
+            SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ->
+                PlatformEvent.Resized(event.window().handle(), event.window().data1(), event.window().data2())
+            SDL_EVENT_WINDOW_MOVED ->
+                PlatformEvent.Moved(event.window().handle(), event.window().data1(), event.window().data2())
+            SDL_EVENT_WINDOW_FOCUS_GAINED -> PlatformEvent.FocusChanged(event.window().handle(), focused = true)
+            SDL_EVENT_WINDOW_FOCUS_LOST -> PlatformEvent.FocusChanged(event.window().handle(), focused = false)
+            SDL_EVENT_WINDOW_MINIMIZED ->
+                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Minimized)
+            SDL_EVENT_WINDOW_MAXIMIZED ->
+                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Maximized)
+            SDL_EVENT_WINDOW_RESTORED ->
+                PlatformEvent.StateChanged(event.window().handle(), WindowVisibility.Normal)
+            SDL_EVENT_WINDOW_MOUSE_ENTER -> PlatformEvent.PointerCrossed(event.window().handle(), inside = true)
+            SDL_EVENT_WINDOW_MOUSE_LEAVE -> PlatformEvent.PointerCrossed(event.window().handle(), inside = false)
+            // SDL reports the scale as a whole number of hundredths in data1, which is how it avoids a float here.
+            SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ->
+                PlatformEvent.ScaleChanged(event.window().handle(), event.window().data1() / 100f)
+
+            SDL_EVENT_MOUSE_MOTION -> event.motion().let {
+                PlatformEvent.PointerMoved(WindowHandle(it.windowID().toLong()), it.x(), it.y())
+            }
+            SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP -> event.button().let {
+                val button = pointerButton(it.button().toInt()) ?: return null
+                PlatformEvent.PointerButtonChanged(
+                    window = WindowHandle(it.windowID().toLong()),
+                    button = button,
+                    down = it.down(),
+                    x = it.x(),
+                    y = it.y(),
+                )
+            }
+            SDL_EVENT_MOUSE_WHEEL -> event.wheel().let {
+                PlatformEvent.Scrolled(WindowHandle(it.windowID().toLong()), it.x(), it.y(), it.mouse_x(), it.mouse_y())
+            }
+
+            SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP -> event.key().let {
+                PlatformEvent.KeyChanged(
+                    window = WindowHandle(it.windowID().toLong()),
+                    key = platformKey(it.key()),
+                    down = it.down(),
+                    repeat = it.repeat(),
+                    modifiers = modifiersOf(it.mod().toInt()),
+                )
+            }
+            SDL_EVENT_TEXT_INPUT -> event.text().let {
+                PlatformEvent.TextCommitted(WindowHandle(it.windowID().toLong()), it.textString().orEmpty())
+            }
+            SDL_EVENT_TEXT_EDITING -> event.edit().let {
+                PlatformEvent.TextComposing(
+                    window = WindowHandle(it.windowID().toLong()),
+                    text = it.textString().orEmpty(),
+                    // SDL says -1 for a caret it does not place, which the contract reads as the end.
+                    caret = it.start().takeIf { start -> start >= 0 } ?: it.textString().orEmpty().length,
+                )
+            }
+            else -> null
+        }
+    }
+
+    private fun org.lwjgl.sdl.SDL_WindowEvent.handle(): WindowHandle = WindowHandle(windowID().toLong())
+
+    companion object {
+        private val log = LoggerFactory.getLogger(SdlPlatform::class.java)
+
+        /** How long a sleeping pass waits before looking round of its own accord. A wake cuts it short. */
+        private const val IDLE_MILLIS = 250
+
+        /**
+         * Starts SDL's video subsystem and answers with the platform on it, or throws saying what SDL said.
+         *
+         * Called once, on the thread the process started on. Asks for Wayland where the session is Wayland, since
+         * SDL otherwise takes XWayland when both are offered, and XWayland is what the launcher is leaving.
+         */
+        fun start(): SdlPlatform {
+            if (System.getenv("WAYLAND_DISPLAY") != null) SDL_SetHint("SDL_VIDEO_DRIVER", "wayland")
+            check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
+            val platform = SdlPlatform()
+            // One number of our own, used for nothing but ending a sleep. Zero means SDL would not give one, and the
+            // loop then falls back on its timeout, which is slower to answer but not wrong.
+            platform.wakeEvent = SDL_RegisterEvents(1)
+            if (platform.wakeEvent == 0) log.warn("SDL gave no event number to wake with, the loop will wait out its timeout")
+            return platform
+        }
+    }
+}

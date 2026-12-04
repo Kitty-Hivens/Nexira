@@ -1,0 +1,33 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+// SDL3 answering the platform contract: it owns the thread, pumps the events and hands out the frames, and says
+// nothing about what a window is or how it is drawn into. Those are contracts of their own with providers of their
+// own, and the root build fails if this one names any of them.
+//
+// Desktop only. SDL runs on Android too, through an activity that owns the native loop, which is a provider of its
+// own rather than another target of this one.
+dependencies {
+    api(project(":platform-api"))
+    implementation(libs.lwjgl.core)
+    implementation(libs.lwjgl.sdl)
+    implementation(libs.slf4j.api)
+
+    // Every desktop classifier, so a developer's run and a packaged launcher both find the library they are on. The
+    // release packaging keeps only the one its target needs.
+    for (classifier in listOf("natives-linux", "natives-windows", "natives-macos", "natives-macos-arm64")) {
+        runtimeOnly(variantOf(libs.lwjgl.core) { classifier(classifier) })
+        runtimeOnly(variantOf(libs.lwjgl.sdl) { classifier(classifier) })
+    }
+
+    testImplementation(kotlin("test"))
+}
+
+kotlin {
+    jvmToolchain(27)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
