@@ -3,6 +3,7 @@ package dev.hivens.app.windows
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.WindowHandle
+import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowState
@@ -462,6 +463,60 @@ class AppWindowsTest {
         val closed = toolkit.roots.first()
         assertEquals(emptyList<PlatformEvent>(), closed.took)
         assertEquals(0, closed.frames)
+    }
+
+    @Test
+    fun `a window that is not on screen is not drawn, and draws again when it comes back`() {
+        val app = app()
+        platform.will(
+            Step.Frame,
+            Step.Then { (windows.all.value.single() as FakeWindow).became { copy(visible = false) } },
+            Step.Frame,
+            Step.Frame,
+            Step.Then { (windows.all.value.single() as FakeWindow).became { copy(visible = true) } },
+            Step.Frame,
+            Step.Then { app.all.single().close() },
+        )
+
+        app.run { open(WindowSpec(), "shell") }
+
+        assertEquals(
+            2,
+            toolkit.roots.single().frames,
+            "one before it went away and one after it came back: what is drawn in a window nobody can see goes nowhere",
+        )
+    }
+
+    @Test
+    fun `a window out of the way in the desktop's bar is not drawn either`() {
+        val app = app()
+        platform.will(
+            Step.Then { (windows.all.value.single() as FakeWindow).became { copy(visibility = WindowVisibility.Minimized) } },
+            Step.Frame,
+            Step.Frame,
+            Step.Then { app.all.single().close() },
+        )
+
+        app.run { open(WindowSpec(), "shell") }
+
+        assertEquals(0, toolkit.roots.single().frames)
+    }
+
+    @Test
+    fun `the interface of a window that is away is left alone, so it comes back showing what it would have shown`() {
+        val app = app()
+        platform.will(
+            Step.Then { (windows.all.value.single() as FakeWindow).became { copy(visible = false) } },
+            Step.Report(PlatformEvent.PointerMoved(handle(1), 5f, 5f)),
+            Step.Frame,
+            Step.Then { app.all.single().close() },
+        )
+
+        app.run { open(WindowSpec(), "shell") }
+
+        val root = toolkit.roots.single()
+        assertEquals(1, root.took.size, "only the drawing is skipped, the interface goes on living")
+        assertEquals(0, root.frames)
     }
 
     @Test

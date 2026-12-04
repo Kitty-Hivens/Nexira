@@ -185,6 +185,14 @@ data class Display(
     val bounds: ScreenRect,
     val workArea: ScreenRect,
     val scale: Float = 1f,
+    /**
+     * How many times a second the screen shows a new picture, or 0 where the system does not say.
+     *
+     * The one honest cap on how often there is any point drawing. Without it a loop that draws whenever something
+     * changed draws as fast as the machine allows, which on an interface with anything moving in it is a whole core
+     * spent on frames nobody ever sees.
+     */
+    val refreshHz: Float = 0f,
     /** Whether the desktop calls this one the main screen, which is where a window with nowhere else to go opens. */
     val primary: Boolean = false,
 )

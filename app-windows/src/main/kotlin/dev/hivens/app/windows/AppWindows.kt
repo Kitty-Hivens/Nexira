@@ -5,6 +5,7 @@ import dev.hivens.draw.api.DrawTargets
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.textinput.api.TextInput
 import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
@@ -211,6 +212,18 @@ class AppWindows<C : Any>(
     }
 
     /**
+     * Whether there is any point drawing this window at all.
+     *
+     * A window put away to a tray icon or out of the way in the desktop's bar is not on screen, and what is drawn in
+     * it goes nowhere. It carries on living, which is the point of putting one away rather than closing it, so the
+     * interface is left alone and only the drawing is skipped: it comes back showing what it would have shown.
+     */
+    private fun Live.worthDrawing(): Boolean {
+        val now = window.state.value
+        return now.visible && now.visibility != WindowVisibility.Minimized && now.width > 0 && now.height > 0
+    }
+
+    /**
      * Tells the system where the caret is in the window that has the keyboard, and that there is none in the others.
      *
      * Only the focused window, because text entry is switched on per window and two windows both asking for an input
@@ -265,7 +278,7 @@ class AppWindows<C : Any>(
         }
 
         fun drawFrame(nanos: Long) {
-            if (closed || dead) return
+            if (closed || dead || !worthDrawing()) return
             try {
                 root.draw(nanos)
             } catch (crash: Throwable) {

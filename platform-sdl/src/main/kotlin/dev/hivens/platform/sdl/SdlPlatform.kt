@@ -48,6 +48,7 @@ import org.lwjgl.sdl.SDLInit.SDL_SetAppMetadataProperty
 import org.lwjgl.sdl.SDLInit.SDL_INIT_VIDEO
 import org.lwjgl.sdl.SDLInit.SDL_Init
 import org.lwjgl.sdl.SDLInit.SDL_Quit
+import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentDisplayMode
 import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentVideoDriver
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayBounds
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayContentScale
@@ -103,6 +104,25 @@ class SdlPlatform private constructor() : Platform {
     /** SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it. */
     private var wakeEvent: Int = 0
 
+    /**
+     * How long a frame lasts on the fastest screen attached, which is how often there is any point drawing.
+     *
+     * The loop decides when to draw, so the loop is what has to be paced. The drawing target deliberately does NOT
+     * wait for the display: a swap that blocks holds the one thread every window shares, and on a compositor that
+     * stops asking a hidden window for frames it would hold it for good. So the wait happens here, where it is a
+     * timed wait on the event queue and an event still cuts it short.
+     *
+     * Measured before this existed: the launcher's own interface, with the pixel background moving in it, drew as
+     * fast as the machine allowed and cost about half a core doing it, on frames the screen never showed. It also
+     * starved the boot running beside it, which is why the launcher was visibly slower to start.
+     *
+     * The fastest screen rather than the one the window is on, because one loop draws every window and the slower
+     * screen then sees frames it does not show, which costs a little, where the other way round a fast screen would
+     * be held to a slow one, which is visible.
+     */
+    @Volatile
+    private var frameNanos: Long = SECOND_NANOS / DEFAULT_HZ
+
     override val main: CoroutineDispatcher = object : CoroutineDispatcher() {
         override fun dispatch(context: CoroutineContext, block: Runnable) {
             tasks.add(block)
@@ -133,6 +153,7 @@ class SdlPlatform private constructor() : Platform {
                     bounds = whole.rect(),
                     workArea = work,
                     scale = SDL_GetDisplayContentScale(id).takeIf { it > 0f } ?: 1f,
+                    refreshHz = SDL_GetCurrentDisplayMode(id)?.refresh_rate()?.takeIf { it > 0f } ?: 0f,
                     primary = id == primary,
                 )
             }
@@ -165,7 +186,9 @@ class SdlPlatform private constructor() : Platform {
         check(running.compareAndSet(false, true)) { "the platform is already running" }
         loopThread = Thread.currentThread()
         log.info("SDL video driver: {}", SDL_GetCurrentVideoDriver())
+        readFrameRate()
         val event = SDL_Event.malloc()
+        var drawnAt = 0L
         try {
             while (running.get()) {
                 drainTasks()
@@ -174,9 +197,23 @@ class SdlPlatform private constructor() : Platform {
                     deliver(event)
                     pumped = true
                 }
+                if (!running.get()) continue
+                val wantsFrame = frameWanted.get()
+                val now = System.nanoTime()
+                val due = drawnAt + frameNanos
                 when {
-                    !running.get() -> Unit
-                    frameWanted.getAndSet(false) -> drawFrame()
+                    // Something changed and the screen is ready for another picture.
+                    wantsFrame && now >= due -> {
+                        frameWanted.set(false)
+                        drawnAt = now
+                        drawFrame()
+                    }
+                    // Something changed and the screen is not. Waited out on the queue rather than spun, so an event
+                    // that arrives meanwhile is still taken at once and the frame is drawn on the next pass.
+                    wantsFrame -> {
+                        val waitMs = ((due - now) / MILLI_NANOS).toInt().coerceIn(1, IDLE_MILLIS)
+                        if (SDL_WaitEventTimeout(event, waitMs)) deliver(event)
+                    }
                     // Nothing to draw and nothing in hand: sleep on the queue rather than spin. The timeout is a
                     // floor, not a frame rate: a wake pushed by [invalidate] or by the dispatcher returns at once,
                     // and an idle launcher costs a timed wait per IDLE_MILLIS instead of a frame per refresh.
@@ -189,6 +226,14 @@ class SdlPlatform private constructor() : Platform {
             running.set(false)
             SDL_Quit()
         }
+    }
+
+    /** Takes what a frame costs from the fastest screen attached, on the platform's thread. */
+    private fun readFrameRate() {
+        val fastest = runCatching { displays().maxOfOrNull { it.refreshHz } }.getOrNull() ?: 0f
+        val hz = fastest.takeIf { it > 1f } ?: DEFAULT_HZ.toFloat()
+        frameNanos = (SECOND_NANOS / hz).toLong().coerceAtLeast(1L)
+        log.info("drawing at most {} times a second", hz.toInt())
     }
 
     private fun drainTasks() {
@@ -232,7 +277,11 @@ class SdlPlatform private constructor() : Platform {
     private fun translate(event: SDL_Event): PlatformEvent? {
         val type = event.type()
         if (type == wakeEvent) return null
-        if (type in SDL_EVENT_DISPLAY_FIRST..SDL_EVENT_DISPLAY_LAST) return PlatformEvent.DisplaysChanged
+        if (type in SDL_EVENT_DISPLAY_FIRST..SDL_EVENT_DISPLAY_LAST) {
+            // A screen arrived, left or changed its mode, so what a frame costs may have changed with it.
+            readFrameRate()
+            return PlatformEvent.DisplaysChanged
+        }
         return when (type) {
             SDL_EVENT_QUIT -> PlatformEvent.QuitRequested
 
@@ -312,6 +361,12 @@ class SdlPlatform private constructor() : Platform {
 
         /** How long a sleeping pass waits before looking round of its own accord. A wake cuts it short. */
         private const val IDLE_MILLIS = 250
+
+        private const val SECOND_NANOS = 1_000_000_000L
+        private const val MILLI_NANOS = 1_000_000L
+
+        /** What a frame costs where the system says nothing about the screen, which is every ordinary one. */
+        private const val DEFAULT_HZ = 60
 
         /**
          * Starts SDL's video subsystem and answers with the platform on it, or throws saying what SDL said.
