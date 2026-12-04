@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
+    id("nexira.module")
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
 }
@@ -48,4 +49,12 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// What this module says about itself, written into its artifact so a loader that never saw this
+// project can read what it answers to and what it needs. See nexira.module.
+module {
+    id = "nexira.window.api"
+    provides("nexira.window.api" to "1.0")
+    requires("nexira.platform.api" to "1.0")
 }

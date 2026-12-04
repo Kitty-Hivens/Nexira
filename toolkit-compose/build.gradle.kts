@@ -1,4 +1,5 @@
 plugins {
+    id("nexira.module")
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose.compiler)
 }
@@ -43,4 +44,12 @@ tasks.withType<Test>().configureEach {
     // Nothing here opens an AWT window. The typed-character path makes an AWT event out of a Canvas that is never
     // shown, which works headless, and a test that ran otherwise would be testing a different path than a launcher.
     systemProperty("java.awt.headless", "true")
+}
+
+// What this module says about itself, written into its artifact so a loader that never saw this
+// project can read what it answers to and what it needs. See nexira.module.
+module {
+    id = "nexira.toolkit.compose"
+    provides("nexira.toolkit" to "1.0")
+    requires("nexira.toolkit.api" to "1.0")
 }

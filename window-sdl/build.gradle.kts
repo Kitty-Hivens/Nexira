@@ -1,4 +1,5 @@
 plugins {
+    id("nexira.module")
     alias(libs.plugins.kotlin.jvm)
 }
 
@@ -28,4 +29,12 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// What this module says about itself, written into its artifact so a loader that never saw this
+// project can read what it answers to and what it needs. See nexira.module.
+module {
+    id = "nexira.window.sdl"
+    provides("nexira.window" to "1.0")
+    requires("nexira.window.api" to "1.0", "nexira.platform" to "1.0")
 }
