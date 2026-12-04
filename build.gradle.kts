@@ -328,6 +328,42 @@ gradle.projectsEvaluated {
     }
 }
 
+// Every module's test suite, as one task.
+//
+// It exists so the list of what CI runs lives in the build rather than in YAML. It used to be about a hundred task
+// names written out in the pull-request workflow AND again, byte for byte, in the release workflow, with only the
+// first of the two guarded: a suite added to one and forgotten in the other was unguarded on the run that gates a tag,
+// and that is exactly what happened to the toolkit modules. A list nobody can forget to extend has no such failure.
+//
+// It also drops a tax on the thing this project does most. Modules here are deliberately many and small, so a cut that
+// produces four modules used to cost four lines in two files; now it costs nothing.
+//
+// The suite is `desktopTest` where a module has one and `test` otherwise: a multiplatform module runs its JVM target's
+// tests under the first name, and asking for the wrong one fails the whole run rather than skipping quietly. A module
+// with no tests contributes a task Gradle reports as NO-SOURCE, which costs nothing and keeps this free of a list of
+// exceptions that would need maintaining for the same reason the task list did.
+//
+// An Android APPLICATION is left out, and by its plugin rather than by its name, so a second one is left out too. Its
+// `test` is a lifecycle task over the debug and release variants, so asking for it builds the whole application:
+// measured at 2481 tasks, and it needs an SDK the three-OS job deliberately does not install. Its unit tests run in
+// the Android job, which has one. A multiplatform module with an Android target is NOT an application and stays here,
+// reached through its `desktopTest`.
+//
+// buildSrc is not here and cannot be: it is a build of its own and the root build cannot name its tasks.
+val moduleTests = tasks.register("moduleTests") {
+    group = "verification"
+    description = "Runs the JVM test suite of every module, which is what CI runs."
+}
+gradle.projectsEvaluated {
+    moduleTests.configure {
+        dependsOn(
+            rootProject.subprojects
+                .filterNot { it.plugins.hasPlugin("com.android.application") }
+                .mapNotNull { project -> project.tasks.findByName("desktopTest") ?: project.tasks.findByName("test") },
+        )
+    }
+}
+
 // ========================================================================
 // GRADLE DAEMON OPTIMIZATION
 // ========================================================================
