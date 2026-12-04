@@ -1,0 +1,137 @@
+package dev.hivens.platform.api
+
+/**
+ * Which window an event is about. Opaque: it is whatever the provider counts windows by, and nothing reads it apart
+ * from comparing it with another.
+ */
+@JvmInline
+value class WindowHandle(val id: Long)
+
+/** Which pointer button, by the names a person uses rather than the numbers a system does. */
+enum class PointerButton { Primary, Secondary, Middle, Back, Forward }
+
+/** What is held down while something else happens. */
+data class Modifiers(
+    val shift: Boolean = false,
+    val control: Boolean = false,
+    val alt: Boolean = false,
+    /** Command on macOS, the Windows key elsewhere. */
+    val meta: Boolean = false,
+) {
+    companion object {
+        val none: Modifiers = Modifiers()
+    }
+}
+
+/**
+ * Something the windowing system reported, in the vocabulary of this launcher rather than of the system underneath.
+ *
+ * No type here comes from SDL or from any other provider's library, deliberately. A provider may use whatever library
+ * it likes inside itself, and the moment one of those types appears in this file every other provider has to compile
+ * against that library to read an event, and the split into providers is a split in name only. That is the mistake
+ * `HostApis.ENGINE` made in the launcher's own module system, where depending on one id handed a module thirty-eight
+ * concrete classes of the engine.
+ */
+sealed interface PlatformEvent {
+
+    /** Which window this is about, or null for what the whole process is told. */
+    val window: WindowHandle?
+
+    /** The person asked the whole application to close, through the dock, the session or a shortcut the system owns. */
+    data object QuitRequested : PlatformEvent {
+        override val window: WindowHandle? get() = null
+    }
+
+    /** The displays changed: one arrived, left, moved or changed its scale or refresh rate. */
+    data object DisplaysChanged : PlatformEvent {
+        override val window: WindowHandle? get() = null
+    }
+
+    /** The person asked this window to close. Nothing closes until something decides to. */
+    data class CloseRequested(override val window: WindowHandle) : PlatformEvent
+
+    /** The window is a different size in pixels. [width] and [height] are pixels, not the system's logical units. */
+    data class Resized(override val window: WindowHandle, val width: Int, val height: Int) : PlatformEvent
+
+    /** The window moved, in the desktop's coordinates. */
+    data class Moved(override val window: WindowHandle, val x: Int, val y: Int) : PlatformEvent
+
+    /** The window took or lost the keyboard. */
+    data class FocusChanged(override val window: WindowHandle, val focused: Boolean) : PlatformEvent
+
+    /** The window was minimised, maximised or put back. */
+    data class StateChanged(override val window: WindowHandle, val state: WindowVisibility) : PlatformEvent
+
+    /** How many pixels this window draws per logical unit changed, by moving to another display or by a setting. */
+    data class ScaleChanged(override val window: WindowHandle, val scale: Float) : PlatformEvent
+
+    /** The pointer moved to [x], [y] in the window's pixels. */
+    data class PointerMoved(override val window: WindowHandle, val x: Float, val y: Float) : PlatformEvent
+
+    /** A pointer button went down or came up at [x], [y] in the window's pixels. */
+    data class PointerButtonChanged(
+        override val window: WindowHandle,
+        val button: PointerButton,
+        val down: Boolean,
+        val x: Float,
+        val y: Float,
+        val modifiers: Modifiers = Modifiers.none,
+    ) : PlatformEvent
+
+    /** A wheel or a touchpad scrolled. Positive [dy] scrolls the content down, as every system here reports it. */
+    data class Scrolled(
+        override val window: WindowHandle,
+        val dx: Float,
+        val dy: Float,
+        val x: Float,
+        val y: Float,
+    ) : PlatformEvent
+
+    /** The pointer came into the window or left it. */
+    data class PointerCrossed(override val window: WindowHandle, val inside: Boolean) : PlatformEvent
+
+    /**
+     * A key went down or came up. [key] is the physical key in this launcher's own naming, so a layout that moves the
+     * letters does not move the shortcuts, and [repeat] says the system is repeating a key already held.
+     */
+    data class KeyChanged(
+        override val window: WindowHandle,
+        val key: PlatformKey,
+        val down: Boolean,
+        val repeat: Boolean = false,
+        val modifiers: Modifiers = Modifiers.none,
+    ) : PlatformEvent
+
+    /**
+     * Text arrived, finished: typed on a keyboard, committed by an input method, or dropped in. Separate from
+     * [KeyChanged] because a key is not a letter: one key can produce several letters, and several keys one letter.
+     */
+    data class TextCommitted(override val window: WindowHandle, val text: String) : PlatformEvent
+
+    /**
+     * An input method is composing [text], which is not typed yet and is shown underlined until it is. [caret] is
+     * where the caret sits inside it, in characters.
+     */
+    data class TextComposing(override val window: WindowHandle, val text: String, val caret: Int) : PlatformEvent
+}
+
+/** How a window stands on the desktop, which is not the same as whether it is drawn. */
+enum class WindowVisibility { Normal, Minimized, Maximized, Fullscreen }
+
+/**
+ * A key by where it sits, not by what it prints.
+ *
+ * Deliberately small: these are the keys the launcher acts on, and text comes through [PlatformEvent.TextCommitted]
+ * instead. A key a provider has no name for is [Unknown], which nothing acts on, rather than a number nobody can read.
+ */
+enum class PlatformKey {
+    Enter, Escape, Backspace, Delete, Tab, Space,
+    Left, Right, Up, Down, Home, End, PageUp, PageDown,
+    Insert,
+    F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
+    A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+    Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9,
+    Minus, Equals, LeftBracket, RightBracket, Backslash, Semicolon, Quote, Comma, Period, Slash, Grave,
+    Shift, Control, Alt, Meta, CapsLock,
+    Unknown,
+}

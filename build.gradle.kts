@@ -277,6 +277,24 @@ subprojects {
 val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
 val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
 val hosts = setOf(":app", ":legacy-app")
+
+// The host layer answers one contract each: the windowing system, the window, the surface drawn into, the scene, the
+// input, the clipboard and the rest. A provider may depend on contracts and on third-party libraries, its own binding
+// of SDL included, and never on another provider. That is the line between a module system and a set of directories:
+// the launcher's last one had modules reach each other through a single id that handed over thirty-eight concrete
+// classes, and nothing in the build said no. Listed by hand, as the other sets here are, so adding a provider is a
+// deliberate line rather than whatever a name happens to match.
+val hostProviders = setOf(
+    ":platform-sdl",
+    ":window-sdl",
+    ":draw-target-gl",
+    ":scene-compose",
+    ":input-sdl",
+    ":text-input-sdl",
+    ":clipboard-sdl",
+    ":file-dialog-sdl",
+    ":gamepad-sdl",
+)
 val assemblies = setOf(":android-app")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
@@ -288,6 +306,7 @@ gradle.projectsEvaluated {
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
                     from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    from.path in hostProviders -> to != from.path && to in hostProviders
                     to in hosts -> from.path != to && from.path !in assemblies
                     else -> false
                 }
@@ -297,8 +316,9 @@ gradle.projectsEvaluated {
     }
     if (broken.isNotEmpty()) {
         throw GradleException(
-            "The app depends on the kernel and the window backend alone, the frozen legacy app on what its list names, and " +
-                "only a distribution's assembly depends on either. ${broken.size} dependencies break that:\n" +
+            "The app depends on the kernel and the window backend alone, the slowed legacy app on what its list names, a " +
+                "host provider on contracts and libraries but never on another provider, and only a distribution's " +
+                "assembly depends on either host. ${broken.size} dependencies break that:\n" +
                 broken.entries.joinToString("\n") { (edge, configurations) -> "  $edge  (${configurations.joinToString()})" },
         )
     }
