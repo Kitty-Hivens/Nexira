@@ -1,0 +1,43 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.compose.compiler)
+}
+
+// Compose answering the toolkit contract.
+//
+// Two files: the tables that put the platform's vocabulary into Compose's words, and the one file that reaches into
+// Compose's internals. The second is the reason this module is small on purpose, see its header.
+dependencies {
+    api(project(":toolkit-api"))
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.ui)
+    implementation(libs.slf4j.api)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.compose.foundation)
+    // Only a test draws without a launcher round it, so only a test has to bring Skia's own natives. In a launcher
+    // the copy that runs is Compose's, see the catalog.
+    testRuntimeOnly(libs.skiko.awt.runtime)
+    // The live probe needs the real stack under it: a pump, a window and a GL context. Allowed in a test
+    // configuration alone, because a toolkit is only honestly checked against a window a compositor gave.
+    testImplementation(project(":platform-sdl"))
+    testImplementation(project(":window-sdl"))
+    testImplementation(project(":draw-target-gl"))
+}
+
+kotlin {
+    jvmToolchain(27)
+    compilerOptions {
+        // The internals this module exists to keep in one place. Named here rather than per file so the opt-in is
+        // visible in the build, which is where somebody looks when asking what a Compose bump can break.
+        optIn.add("androidx.compose.ui.InternalComposeUiApi")
+        optIn.add("androidx.compose.ui.ExperimentalComposeUiApi")
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Nothing here opens an AWT window. The typed-character path makes an AWT event out of a Canvas that is never
+    // shown, which works headless, and a test that ran otherwise would be testing a different path than a launcher.
+    systemProperty("java.awt.headless", "true")
+}

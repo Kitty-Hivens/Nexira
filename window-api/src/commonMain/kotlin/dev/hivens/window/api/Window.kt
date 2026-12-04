@@ -124,7 +124,7 @@ enum class WindowChrome {
     /** The desktop draws it: a title bar and borders the person's system decides. */
     System,
 
-    /** Nobody does. The interface draws whatever frame it wants and asks for drags with [Window.beginSystemDrag]. */
+    /** Nobody does. The interface draws whatever frame it wants and says where that frame is with [Window.hitTest]. */
     None,
 }
 

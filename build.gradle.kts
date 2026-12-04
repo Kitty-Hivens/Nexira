@@ -278,7 +278,7 @@ val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget
 val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
 val hosts = setOf(":app", ":legacy-app")
 
-// The host layer answers one contract each: the windowing system, the window, the surface drawn into, the scene, the
+// The host layer answers one contract each: the windowing system, the window, the surface drawn into, the toolkit, the
 // input, the clipboard and the rest. A provider may depend on contracts and on third-party libraries, its own binding
 // of SDL included, and never on another provider. That is the line between a module system and a set of directories:
 // the launcher's last one had modules reach each other through a single id that handed over thirty-eight concrete
@@ -288,7 +288,7 @@ val hostProviders = setOf(
     ":platform-sdl",
     ":window-sdl",
     ":draw-target-gl",
-    ":scene-compose",
+    ":toolkit-compose",
     ":input-sdl",
     ":text-input-sdl",
     ":clipboard-sdl",
