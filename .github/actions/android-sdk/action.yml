@@ -1,0 +1,44 @@
+name: Install the Android SDK platform and NDK
+description: >-
+  Installs the platform, NDK and build tools the Android build needs, by the names the build scripts use. One copy,
+  called by every workflow that builds for Android, because it used to be two and a step that exists twice drifts.
+
+inputs:
+  platform:
+    description: The SDK platform package, as sdkmanager names it.
+    required: false
+    default: platforms;android-37.2
+  ndk:
+    description: The NDK package, as sdkmanager names it.
+    required: false
+    default: ndk;28.2.13676358
+  build-tools:
+    description: The build tools package, as sdkmanager names it.
+    required: false
+    default: build-tools;36.1.0
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        if [ -z "${ANDROID_HOME:-}" ]; then
+          echo "::error title=Android SDK::ANDROID_HOME is not set on this runner image."
+          exit 1
+        fi
+        sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        if [ ! -x "$sdkmanager" ]; then
+          echo "::error title=Android SDK::No sdkmanager at $sdkmanager on this runner image."
+          exit 1
+        fi
+        yes | "$sdkmanager" --licenses > /dev/null || true
+        # Kept, not discarded. This used to end in /dev/null, so when the install failed the job reported an exit
+        # code and nothing else: the one line saying which package could not be fetched went the same way as the
+        # progress bars. Noisy on the way through, so it is held and only shown when it matters.
+        log="${RUNNER_TEMP:-/tmp}/android-sdk-install.log"
+        if ! "$sdkmanager" --install "${{ inputs.platform }}" "${{ inputs.ndk }}" "${{ inputs.build-tools }}" > "$log" 2>&1; then
+          echo "::error title=Android SDK::sdkmanager could not install ${{ inputs.platform }}, ${{ inputs.ndk }} or ${{ inputs.build-tools }}"
+          echo "--- the last of what it said ---"
+          tail -40 "$log"
+          exit 1
+        fi

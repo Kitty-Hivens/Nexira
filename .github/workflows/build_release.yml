@@ -588,22 +588,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The runner image carries an SDK but not necessarily the platforms and NDK
-      # this build pins, so they are installed by the names the build scripts use:
-      # the app and the library modules compile against one platform, set in
-      # buildSrc's LauncherApi.kt.
-      - name: Install the SDK platform and NDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "::error title=Android SDK::ANDROID_HOME is not set on this runner image."
-            exit 1
-          fi
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install "platforms;android-37.2" "ndk;28.2.13676358" "build-tools;36.1.0" > /dev/null
+      # The platform, NDK and build tools, by the names the build scripts use: the API is set in buildSrc's
+      # LauncherApi.kt. One copy for every workflow, see the action.
+      - uses: ./.github/actions/android-sdk
 
-      # The Android app's own unit tests, here for the reason the pull-request workflow gives: `:android-app:test` is
-      # a lifecycle task over every variant, so it needs this job's SDK and cannot run with the rest.
       - name: Run the Android app's unit tests
         run: ./gradlew :android-app:test
 

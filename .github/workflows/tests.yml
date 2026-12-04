@@ -113,22 +113,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The same platform and NDK the release job installs, by the names the build
-      # scripts use: the API is set in buildSrc's LauncherApi.kt.
-      - name: Install the SDK platform and NDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "::error title=Android SDK::ANDROID_HOME is not set on this runner image."
-            exit 1
-          fi
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install "platforms;android-37.2" "ndk;28.2.13676358" "build-tools;36.1.0" > /dev/null
+      # The platform, NDK and build tools, by the names the build scripts use: the API is set in buildSrc's
+      # LauncherApi.kt. One copy for every workflow, see the action.
+      - uses: ./.github/actions/android-sdk
 
-      # The Android app's own unit tests. They run HERE and not with the rest, because `:android-app:test` is a
-      # lifecycle task over every variant: asking for it builds the whole application and needs this SDK, which the
-      # three-OS job deliberately does not install. They had never run anywhere until 2026-12-04, since the scanner
-      # that is supposed to catch exactly that could not see a module whose include() sits behind a condition.
       - name: Run the Android app's unit tests
         run: ./gradlew :android-app:test
 
