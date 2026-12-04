@@ -1,0 +1,56 @@
+package dev.hivens.window.api
+
+import dev.hivens.platform.api.WindowVisibility
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * What the contract promises, read rather than run: that a window opens at a size somebody can see, that the frame
+ * is asked for when the window is made, and that nothing in the vocabulary comes from a provider's own library.
+ */
+class WindowContractTest {
+
+    @Test
+    fun `a window asked for with nothing said opens visible, resizable and framed by the desktop`() {
+        val spec = WindowSpec()
+        assertTrue(spec.width > 0 && spec.height > 0, "a window of no size is a window nobody sees")
+        assertTrue(spec.resizable)
+        assertEquals(WindowChrome.System, spec.chrome, "the desktop's frame is what a person expects until asked otherwise")
+        assertEquals(WindowVisibility.Normal, spec.visibility)
+    }
+
+    /** A window that has not been told anything yet is not focused and is at the scale of an ordinary display. */
+    @Test
+    fun `a state nobody has filled in says nothing has happened`() {
+        val state = WindowState()
+        assertEquals(0, state.width)
+        assertEquals(0, state.height)
+        assertEquals(WindowVisibility.Normal, state.visibility)
+        assertEquals(false, state.focused)
+        assertEquals(1f, state.scale)
+    }
+
+    /** Every edge and corner, plus the whole window, or a frame drawn by the interface could not be dragged by one. */
+    @Test
+    fun `a system drag reaches every edge and corner`() {
+        assertEquals(9, WindowEdge.entries.size)
+        listOf(WindowEdge.Top, WindowEdge.Bottom, WindowEdge.Left, WindowEdge.Right).forEach {
+            assertTrue(it in WindowEdge.entries)
+        }
+        listOf(WindowEdge.TopLeft, WindowEdge.TopRight, WindowEdge.BottomLeft, WindowEdge.BottomRight).forEach {
+            assertTrue(it in WindowEdge.entries)
+        }
+        assertTrue(WindowEdge.Move in WindowEdge.entries)
+    }
+
+    /** The same rule the platform's vocabulary is held to, for the same reason: a contract names no provider's library. */
+    @Test
+    fun `nothing in the contract carries a type from a provider's own library`() {
+        val foreign = listOf("org.lwjgl", "org.jetbrains.skia", "java.awt", "androidx.compose", "sdl")
+        val names = listOf(Window::class.java, Windows::class.java, WindowState::class.java, WindowSpec::class.java)
+            .flatMap { type -> type.declaredMethods.flatMap { listOf(it.returnType.name) + it.parameterTypes.map { p -> p.name } } }
+        val wrong = names.filter { name -> foreign.any { name.startsWith(it, ignoreCase = true) } }
+        assertTrue(wrong.isEmpty(), "the window contract names $wrong")
+    }
+}
