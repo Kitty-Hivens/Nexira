@@ -1,6 +1,7 @@
 package dev.hivens.toolkit.api
 
 import dev.hivens.draw.api.DrawTarget
+import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +67,3 @@ interface ToolkitRoot {
     /** Lets go of the interface. Nothing is drawn or delivered afterwards. Does not close the target. */
     fun close()
 }
-
-/** A rectangle of a window, in the window's own pixels. Where an input method puts its candidates. */
-data class CaretArea(val x: Int, val y: Int, val width: Int, val height: Int)

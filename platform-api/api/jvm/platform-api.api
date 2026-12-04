@@ -1,3 +1,20 @@
+public final class dev/hivens/platform/api/CaretArea {
+	public fun <init> (IIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ldev/hivens/platform/api/CaretArea;
+	public static synthetic fun copy$default (Ldev/hivens/platform/api/CaretArea;IIIIILjava/lang/Object;)Ldev/hivens/platform/api/CaretArea;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+	public final fun getX ()I
+	public final fun getY ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class dev/hivens/platform/api/FrameListener {
 	public abstract fun onFrame (J)V
 }

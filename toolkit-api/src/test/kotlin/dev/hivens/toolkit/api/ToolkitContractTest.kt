@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  */
 class ToolkitContractTest {
 
-    private val contract = listOf(Toolkit::class.java, ToolkitRoot::class.java, CaretArea::class.java)
+    private val contract = listOf(Toolkit::class.java, ToolkitRoot::class.java)
 
     /**
      * Read from the GENERIC signature. A member typed as a lambda over a provider's struct erases to `Function1` and

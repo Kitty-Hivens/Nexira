@@ -27,10 +27,10 @@ import androidx.compose.ui.text.input.SetComposingTextCommand
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.draw.api.DrawTarget
+import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PointerButton
-import dev.hivens.toolkit.api.CaretArea
 import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
 import dev.hivens.window.api.Window

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,9 +22,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.draw.gl.GlDrawTargets
+import dev.hivens.platform.api.CaretArea
+import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.platform.sdl.SdlPlatform
-import dev.hivens.toolkit.api.CaretArea
+import dev.hivens.textinput.sdl.SdlTextInput
 import dev.hivens.toolkit.api.ToolkitRoot
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowSurface
@@ -71,6 +74,11 @@ class LiveInterfaceProbe {
         // session ends with the window: reading it afterwards reads the shutdown, which is how this probe first
         // reported a working host as broken.
         val caret = AtomicReference<CaretArea?>(null)
+        // The field's own state, held by the test so what landed in it can be read. Cyrillic on purpose: a path that
+        // loses the encoding somewhere between the pump and the field still carries ASCII perfectly.
+        val typed = TextFieldState()
+        val sent = "привет"
+        val opened = AtomicReference<WindowHandle?>(null)
 
         val outside = Executors.newSingleThreadScheduledExecutor()
         outside.schedule({
@@ -89,17 +97,23 @@ class LiveInterfaceProbe {
                     // framebuffer draws into a corner of it, which looks like nothing was drawn at all.
                     val gave = window.state.value
                     val target = GlDrawTargets().open(window.handle.id, gave.width, gave.height)
-                    val running = ComposeToolkit(platform).open(window, target, ComposeUi { ProbeInterface() })
+                    val running = ComposeToolkit(platform).open(window, target, ComposeUi { ProbeInterface(typed) })
                     root.set(running)
+                    opened.set(window.handle)
                     platform.listen { event ->
                         seen.merge(event::class.simpleName ?: "?", 1, Int::plus)
                         if (event.window == null || event.window == window.handle) running.deliver(event)
                     }
+                    // The loop the whole host exists to close: what draws says where it wants typing, and the
+                    // windowing system is told. Neither knows the other, they meet on the platform's own vocabulary.
+                    val typing = SdlTextInput(platform)
                     platform.onFrame { nanos ->
                         running.draw(nanos)
                         frames.incrementAndGet()
                         state.set(window.state.value.toString())
-                        running.caret.value?.let(caret::set)
+                        val wanted = running.caret.value
+                        if (wanted == null) typing.stop(window.handle) else typing.start(window.handle, wanted)
+                        wanted?.let(caret::set)
                     }
                     platform.invalidate()
                 }.onFailure(failure::set)
@@ -109,6 +123,16 @@ class LiveInterfaceProbe {
         val hold = System.getenv("NEXIRA_SDL_PROBE_HOLD")?.toLongOrNull()?.coerceIn(1_000L, 120_000L) ?: 3_400L
         // Asks for frames for a while, so an interface that only ever draws once is told apart from one that lives.
         for (at in 400L until hold step 200L) outside.schedule({ platform.invalidate() }, at, TimeUnit.MILLISECONDS)
+        // Typed text, in the shape the pump reports it, once the field has had frames enough to take the focus.
+        // This is our half of the path: SDL turns typing on, the system decides what the keys mean, and the vocabulary
+        // in between is what gets exercised here.
+        outside.schedule({
+            platform.main.dispatch(EmptyCoroutineContext) {
+                val handle = opened.get() ?: return@dispatch
+                root.get()?.deliver(PlatformEvent.TextCommitted(handle, sent))
+                platform.invalidate()
+            }
+        }, 1_000, TimeUnit.MILLISECONDS)
         outside.schedule({ platform.stop() }, hold, TimeUnit.MILLISECONDS)
 
         platform.run()
@@ -132,14 +156,20 @@ class LiveInterfaceProbe {
             caret.get() != null,
             "the focused text field never reported a caret, so an input method would have nowhere to put its candidates",
         )
+        assertEquals(sent, typed.text.toString(), "typed text did not reach the field")
     }
+
 }
 
-/** Something with text in it, because text is where a host's input path either works or quietly does not. */
+/**
+ * Something with text in it, because text is where a host's input path either works or quietly does not.
+ *
+ * [typed] is made outside the composition so the test can read what landed in the field. A probe that only looked at
+ * pixels could not tell a field that took the text from one that drew a caret and dropped it.
+ */
 @Composable
-private fun ProbeInterface() {
+private fun ProbeInterface(typed: TextFieldState) {
     Box(Modifier.fillMaxSize().background(Color(0xFF101018))) {
-        val typed = rememberTextFieldState()
         val focus = remember { FocusRequester() }
         Column(Modifier.align(Alignment.Center).background(Color(0xCC202038)).padding(24.dp)) {
             BasicText("Compose on SDL3", style = TextStyle(color = Color.White, fontSize = 22.sp))

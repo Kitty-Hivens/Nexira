@@ -23,6 +23,9 @@ dependencies {
     testImplementation(project(":platform-sdl"))
     testImplementation(project(":window-sdl"))
     testImplementation(project(":draw-target-gl"))
+    // The probe closes the loop this contract opens: what the toolkit says about the caret is what the windowing
+    // system is told. Neither module names the other, so the check that they fit has to stand outside both.
+    testImplementation(project(":text-input-sdl"))
 }
 
 kotlin {

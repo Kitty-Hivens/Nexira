@@ -115,6 +115,16 @@ sealed interface PlatformEvent {
     data class TextComposing(override val window: WindowHandle, val text: String, val caret: Int) : PlatformEvent
 }
 
+/**
+ * Where in a window text is being entered, in the window's own pixels.
+ *
+ * Here beside [PlatformEvent.TextCommitted] and [PlatformEvent.TextComposing] rather than with whatever draws, because
+ * it is the other half of the same conversation: those say what was typed, this says where. Two contracts need it and
+ * neither owns it, the one that draws because it alone knows a text field has the focus, and the one that turns typing
+ * on because it has to tell the system where to put an input method's candidates.
+ */
+data class CaretArea(val x: Int, val y: Int, val width: Int, val height: Int)
+
 /** How a window stands on the desktop, which is not the same as whether it is drawn. */
 enum class WindowVisibility { Normal, Minimized, Maximized, Fullscreen }
 
