@@ -7,7 +7,7 @@ import dev.hivens.widget.api.WidgetApi
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.widgetPropsJson
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ModuleGraph
 import dev.hivens.widget.model.ModuleNode
 import dev.hivens.widget.model.ModuleWait

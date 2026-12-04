@@ -1,6 +1,6 @@
 package dev.hivens.catalogue.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The catalogue module's API: what another module compiles against to read and fire

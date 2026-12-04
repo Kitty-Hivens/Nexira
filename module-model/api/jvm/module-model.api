@@ -1,0 +1,22 @@
+public final class dev/hivens/module/ApiVersion : java/lang/Comparable {
+	public static final field Companion Ldev/hivens/module/ApiVersion$Companion;
+	public fun <init> (II)V
+	public fun compareTo (Ldev/hivens/module/ApiVersion;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/module/ApiVersion;
+	public static synthetic fun copy$default (Ldev/hivens/module/ApiVersion;IIILjava/lang/Object;)Ldev/hivens/module/ApiVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMajor ()I
+	public final fun getMinor ()I
+	public fun hashCode ()I
+	public final fun serves (Ldev/hivens/module/ApiVersion;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ApiVersion$Companion {
+	public final fun parse (Ljava/lang/String;)Ldev/hivens/module/ApiVersion;
+	public final fun parseAll (Ljava/lang/String;)Ljava/util/Map;
+}
+

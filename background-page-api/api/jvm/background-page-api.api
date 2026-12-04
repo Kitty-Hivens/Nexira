@@ -6,6 +6,6 @@ public final class dev/hivens/background/page/api/BackgroundPage {
 public final class dev/hivens/background/page/api/BackgroundPageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/background/page/api/BackgroundPageApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 

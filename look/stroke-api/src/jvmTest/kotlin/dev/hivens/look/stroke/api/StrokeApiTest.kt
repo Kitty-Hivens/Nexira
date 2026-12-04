@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
 import java.lang.reflect.Modifier as Reflected

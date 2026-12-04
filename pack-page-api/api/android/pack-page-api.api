@@ -11,6 +11,6 @@ public final class dev/hivens/pack/page/api/PackPage {
 public final class dev/hivens/pack/page/api/PackPageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/pack/page/api/PackPageApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 

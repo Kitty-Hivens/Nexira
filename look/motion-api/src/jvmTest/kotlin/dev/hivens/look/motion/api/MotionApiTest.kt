@@ -17,7 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.Entrance
 import kotlinx.coroutines.Dispatchers
 import java.lang.reflect.Modifier

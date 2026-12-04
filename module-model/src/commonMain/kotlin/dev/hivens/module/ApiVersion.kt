@@ -1,4 +1,4 @@
-package dev.hivens.widget.model
+package dev.hivens.module
 
 /**
  * The version of an API a module publishes for other modules to compile against,
@@ -13,6 +13,9 @@ package dev.hivens.widget.model
  *
  * Kept apart from the widget API's own number, which says whether a compiled widget
  * can link against the Compose runtime at all and stays one exact number.
+ *
+ * Lives below every layer that asks it, the widget kernel included: a window host says what version it is
+ * without knowing a widget exists.
  */
 data class ApiVersion(val major: Int, val minor: Int) : Comparable<ApiVersion> {
     init {

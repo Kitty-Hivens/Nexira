@@ -1,6 +1,6 @@
 package dev.hivens.look.surface.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The surface axis's API: what a module compiles against to ask planes by kind ([Surface]) and to

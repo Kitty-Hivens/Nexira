@@ -3,7 +3,7 @@ package dev.hivens.projectbuild.page.api
 import dev.hivens.catalogue.api.CatalogueBuildRef
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.project.page.api.ProjectPage
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

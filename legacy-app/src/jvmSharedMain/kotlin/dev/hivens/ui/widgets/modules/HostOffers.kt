@@ -51,7 +51,7 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.core.api.HostApis
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.HostFiles
 import dev.hivens.widget.api.InterfaceDocument

@@ -24,7 +24,7 @@ import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.service
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

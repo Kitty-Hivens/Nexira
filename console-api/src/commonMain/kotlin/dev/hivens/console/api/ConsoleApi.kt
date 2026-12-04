@@ -1,6 +1,6 @@
 package dev.hivens.console.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The console API: what another module compiles against to show the game's console, read and change how it draws

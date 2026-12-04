@@ -24,7 +24,7 @@ public final class dev/hivens/notices/api/Notices$DefaultImpls {
 public final class dev/hivens/notices/api/NoticesApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/notices/api/NoticesApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/notices/api/NoticesKeys {

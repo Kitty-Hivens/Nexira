@@ -49,7 +49,7 @@ import dev.hivens.services.SettingsStores
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.widget.api.current
 import dev.hivens.services.get
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.widget.model.SourceKey

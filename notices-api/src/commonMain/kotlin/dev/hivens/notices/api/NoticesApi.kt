@@ -1,6 +1,6 @@
 package dev.hivens.notices.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The notices API: what another module compiles against to post notices, read what was posted and mute the popups

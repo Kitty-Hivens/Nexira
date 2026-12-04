@@ -1,6 +1,6 @@
 package dev.hivens.look.type.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The type axis's API: what a module compiles against to ask the face text is drawn in ([Type]) and to

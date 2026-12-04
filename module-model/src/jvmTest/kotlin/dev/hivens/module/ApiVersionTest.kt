@@ -1,4 +1,4 @@
-package dev.hivens.widget.model
+package dev.hivens.module
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

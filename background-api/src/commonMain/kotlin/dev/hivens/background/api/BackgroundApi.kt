@@ -1,6 +1,6 @@
 package dev.hivens.background.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The background API: what another module compiles against to read and change the wallpaper ([BackgroundKeys]). The

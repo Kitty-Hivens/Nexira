@@ -6,7 +6,7 @@ import dev.hivens.look.sound.api.SoundApi
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The sound axis as the application carries it: compiled in, and read by the look manager whether a document names

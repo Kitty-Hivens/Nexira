@@ -1,7 +1,7 @@
 package dev.hivens.home.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the home page, where the launcher opens: what another module compiles against to open it ([HomePage]).

@@ -109,7 +109,7 @@ object WidgetApi {
 
     /**
      * Jar manifest attribute naming what the module does not run without, as
-     * `id=major.minor` entries separated by commas (see [dev.hivens.widget.model.ApiVersion.parseAll]):
+     * `id=major.minor` entries separated by commas (see [dev.hivens.module.ApiVersion.parseAll]):
      * the module APIs it was compiled against, and modules that offer themselves by their
      * id. Optional. What it names is brought in with it, and where one is not there, is
      * switched off or is in a version that does not serve the one named, the module waits

@@ -5,7 +5,7 @@ import dev.hivens.look.manager.api.LookPack
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The packs that ship, as the application carries them: compiled in, and read by the look manager

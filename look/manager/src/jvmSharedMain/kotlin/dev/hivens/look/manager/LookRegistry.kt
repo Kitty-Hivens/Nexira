@@ -12,7 +12,7 @@ import dev.hivens.widget.api.BootContext
 import dev.hivens.services.LevelServices
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException
 

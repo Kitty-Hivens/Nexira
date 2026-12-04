@@ -9,6 +9,6 @@ public final class dev/hivens/browse/page/api/BrowsePage {
 public final class dev/hivens/browse/page/api/BrowsePageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/browse/page/api/BrowsePageApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 

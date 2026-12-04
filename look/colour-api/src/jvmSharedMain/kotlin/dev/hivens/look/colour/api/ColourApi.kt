@@ -1,6 +1,6 @@
 package dev.hivens.look.colour.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The colour axis's API: what a module compiles against to ask colour by role ([Ink], [Paint], [Fill],

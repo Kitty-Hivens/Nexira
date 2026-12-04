@@ -5,7 +5,7 @@ import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import java.nio.file.Files
 import java.nio.file.Path
 

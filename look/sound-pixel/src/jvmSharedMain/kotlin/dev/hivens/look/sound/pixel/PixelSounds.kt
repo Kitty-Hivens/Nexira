@@ -20,7 +20,7 @@ import dev.hivens.look.sound.pixel.Chip.triangle
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The pixel sound provider as the application carries it: brought in by the look manager where the person's choice

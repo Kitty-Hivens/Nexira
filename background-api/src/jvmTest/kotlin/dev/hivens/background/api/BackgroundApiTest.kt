@@ -1,7 +1,7 @@
 package dev.hivens.background.api
 
 import androidx.compose.ui.geometry.Rect
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals

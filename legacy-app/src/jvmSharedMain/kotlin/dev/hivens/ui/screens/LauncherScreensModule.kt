@@ -23,7 +23,7 @@ import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The launcher's own screens, contributed to the pages module the way a module brings one: each drawn by the widget

@@ -1,7 +1,7 @@
 package dev.hivens.wardrobe.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the wardrobe of skins: what another module compiles against to open it ([WardrobePage]). Answered by the

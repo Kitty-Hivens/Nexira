@@ -8,7 +8,7 @@ import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.services.find
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.Dispatchers

@@ -1,25 +1,3 @@
-public final class dev/hivens/widget/model/ApiVersion : java/lang/Comparable {
-	public static final field Companion Ldev/hivens/widget/model/ApiVersion$Companion;
-	public fun <init> (II)V
-	public fun compareTo (Ldev/hivens/widget/model/ApiVersion;)I
-	public synthetic fun compareTo (Ljava/lang/Object;)I
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun copy (II)Ldev/hivens/widget/model/ApiVersion;
-	public static synthetic fun copy$default (Ldev/hivens/widget/model/ApiVersion;IIILjava/lang/Object;)Ldev/hivens/widget/model/ApiVersion;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMajor ()I
-	public final fun getMinor ()I
-	public fun hashCode ()I
-	public final fun serves (Ldev/hivens/widget/model/ApiVersion;)Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/model/ApiVersion$Companion {
-	public final fun parse (Ljava/lang/String;)Ldev/hivens/widget/model/ApiVersion;
-	public final fun parseAll (Ljava/lang/String;)Ljava/util/Map;
-}
-
 public final class dev/hivens/widget/model/CommandKey {
 	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;)V
 	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -531,8 +509,8 @@ public final class dev/hivens/widget/model/ModuleGraph {
 	public final fun getWaiting ()Ljava/util/Map;
 	public final fun providerOf (Ljava/lang/String;)Ljava/lang/String;
 	public final fun requiredBy (Ljava/util/Collection;)Ljava/util/List;
-	public final fun serves (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)Z
-	public final fun versionOf (Ljava/lang/String;)Ldev/hivens/widget/model/ApiVersion;
+	public final fun serves (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)Z
+	public final fun versionOf (Ljava/lang/String;)Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/widget/model/ModuleGraph$Companion {
@@ -565,14 +543,14 @@ public final class dev/hivens/widget/model/ModuleWait$Cycle : dev/hivens/widget/
 }
 
 public final class dev/hivens/widget/model/ModuleWait$Missing : dev/hivens/widget/model/ModuleWait {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/hivens/widget/model/ApiVersion;
-	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;)Ldev/hivens/widget/model/ModuleWait$Missing;
-	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Missing;Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Missing;
+	public final fun component2 ()Ldev/hivens/module/ApiVersion;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)Ldev/hivens/widget/model/ModuleWait$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$Missing;Ljava/lang/String;Ldev/hivens/module/ApiVersion;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$Missing;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getName ()Ljava/lang/String;
-	public final fun getNeeded ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getNeeded ()Ldev/hivens/module/ApiVersion;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -591,18 +569,18 @@ public final class dev/hivens/widget/model/ModuleWait$Off : dev/hivens/widget/mo
 }
 
 public final class dev/hivens/widget/model/ModuleWait$OtherVersion : dev/hivens/widget/model/ModuleWait {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/hivens/widget/model/ApiVersion;
-	public final fun component3 ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun component2 ()Ldev/hivens/module/ApiVersion;
+	public final fun component3 ()Ldev/hivens/module/ApiVersion;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
-	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$OtherVersion;Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
+	public static synthetic fun copy$default (Ldev/hivens/widget/model/ModuleWait$OtherVersion;Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/model/ModuleWait$OtherVersion;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHere ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getHere ()Ldev/hivens/module/ApiVersion;
 	public final fun getModule ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
-	public final fun getNeeded ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getNeeded ()Ldev/hivens/module/ApiVersion;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -4,7 +4,7 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.pages.api.PageValue
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of a project's page: what another module compiles against to open it ([ProjectPage]). Answered by the module

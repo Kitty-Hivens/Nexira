@@ -1,6 +1,6 @@
 package dev.hivens.themes.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The themes module's API: what another module compiles against to read the theme the

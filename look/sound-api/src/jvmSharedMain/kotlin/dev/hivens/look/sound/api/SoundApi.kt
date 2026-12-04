@@ -1,6 +1,6 @@
 package dev.hivens.look.sound.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The sound axis's API: what a module compiles against to ask the sound of what happens under the person's hand

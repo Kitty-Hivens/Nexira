@@ -3,7 +3,7 @@ package dev.hivens.pack.page.api
 import dev.hivens.pages.api.PageValue
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.serialization.builtins.serializer
 
 /**

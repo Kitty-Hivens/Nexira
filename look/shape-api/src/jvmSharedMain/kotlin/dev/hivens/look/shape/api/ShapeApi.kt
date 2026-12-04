@@ -1,6 +1,6 @@
 package dev.hivens.look.shape.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The shape axis's API: what a module compiles against to ask corners and outlines by role ([Shape])

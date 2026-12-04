@@ -1,6 +1,6 @@
 package dev.hivens.look.feedback.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The feedback axis's API: what a module compiles against to ask how a widget answers an interaction

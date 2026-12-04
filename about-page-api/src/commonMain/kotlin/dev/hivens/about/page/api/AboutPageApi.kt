@@ -1,7 +1,7 @@
 package dev.hivens.about.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the page about the launcher: what another module compiles against to open it ([AboutPage]). Answered by

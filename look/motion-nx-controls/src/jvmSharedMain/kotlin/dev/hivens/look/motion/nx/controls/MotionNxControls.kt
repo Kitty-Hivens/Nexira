@@ -26,7 +26,7 @@ import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.rememberScopedCommand
 import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.Widget

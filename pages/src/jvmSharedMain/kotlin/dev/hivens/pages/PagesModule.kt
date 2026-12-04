@@ -22,7 +22,7 @@ import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.ofKind
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.flow.MutableStateFlow

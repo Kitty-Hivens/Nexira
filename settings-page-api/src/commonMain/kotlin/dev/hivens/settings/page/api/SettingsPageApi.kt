@@ -1,7 +1,7 @@
 package dev.hivens.settings.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the launcher's settings: what another module compiles against to open it ([SettingsPage]). Answered by the

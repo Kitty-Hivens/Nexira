@@ -13,7 +13,7 @@ import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleList
 import dev.hivens.widget.api.WidgetStates
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import java.lang.classfile.ClassFile
 import java.lang.classfile.constantpool.Utf8Entry
 import java.nio.file.FileSystems

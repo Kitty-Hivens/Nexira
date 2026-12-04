@@ -14,7 +14,7 @@ import dev.hivens.widget.api.BootContext
 import dev.hivens.services.LevelServices
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

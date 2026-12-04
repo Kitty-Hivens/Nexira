@@ -1,6 +1,6 @@
 package dev.hivens.sound.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The sound API: what another module compiles against to make a sound, a [SoundClip] played through the

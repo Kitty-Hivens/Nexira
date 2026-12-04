@@ -6,7 +6,7 @@ import dev.hivens.look.cursor.api.CursorAnswers
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.cursor.api.CursorEdge
 import dev.hivens.look.cursor.api.CursorRole
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import java.awt.Cursor as AwtCursor
 import kotlin.test.Test
 import kotlin.test.assertEquals

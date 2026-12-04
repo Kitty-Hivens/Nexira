@@ -36,7 +36,7 @@ public final class dev/hivens/activity/api/ActivityAction : java/lang/Enum {
 public final class dev/hivens/activity/api/ActivityApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/activity/api/ActivityApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/activity/api/ActivityKeys {

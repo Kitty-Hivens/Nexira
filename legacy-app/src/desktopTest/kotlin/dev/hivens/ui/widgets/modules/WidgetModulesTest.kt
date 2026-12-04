@@ -8,7 +8,7 @@ import dev.hivens.themes.api.ThemesApi
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.api.WidgetApi
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ModuleWait
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope

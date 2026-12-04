@@ -1,5 +1,7 @@
 package dev.hivens.widget.model
 
+import dev.hivens.module.ApiVersion
+
 /**
  * One module as [ModuleGraph] reads it, whatever it is made of: what others can name it by, what it
  * cannot run without and what it only uses where it is there.

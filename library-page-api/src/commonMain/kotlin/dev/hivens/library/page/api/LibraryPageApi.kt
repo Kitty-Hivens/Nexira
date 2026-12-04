@@ -1,7 +1,7 @@
 package dev.hivens.library.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the library of the player's packs: what another module compiles against to open it ([LibraryPage]).

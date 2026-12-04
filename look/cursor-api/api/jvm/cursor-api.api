@@ -32,7 +32,7 @@ public final class dev/hivens/look/cursor/api/CursorApi {
 	public static final field AXIS Ljava/lang/String;
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/look/cursor/api/CursorApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/look/cursor/api/CursorEdge : java/lang/Enum {

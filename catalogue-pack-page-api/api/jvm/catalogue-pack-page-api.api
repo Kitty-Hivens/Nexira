@@ -9,6 +9,6 @@ public final class dev/hivens/catalogue/pack/page/api/CataloguePackPage {
 public final class dev/hivens/catalogue/pack/page/api/CataloguePackPageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/catalogue/pack/page/api/CataloguePackPageApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
