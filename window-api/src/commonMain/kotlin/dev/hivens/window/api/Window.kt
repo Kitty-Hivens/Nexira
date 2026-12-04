@@ -32,13 +32,16 @@ interface Window {
     fun title(title: String)
 
     /**
-     * Starts a move or a resize the window manager carries out, the way dragging a title bar does.
+     * Says what sits where, so the window manager can move and resize a window that draws its own frame. Null, the
+     * default, means the whole window is content.
      *
-     * A window that draws its own frame has no title bar the system knows, so dragging one is this: the drag is
-     * handed to the window manager at the press, and it moves the window from there. Doing it by hand, moving the
-     * window as the pointer moves, is what makes a dragged window lag behind the cursor and fight a tiling layout.
+     * Asked by the system at the moment of a press, BEFORE the press reaches anything that draws, and the system
+     * then carries out the move or the resize itself. Not "start a drag now", which is the shape this contract first
+     * had and no windowing system offers: a drag run by hand, moving the window as the pointer moves, lags behind
+     * the cursor and fights a tiling layout. The call happens on the platform's thread inside the pump, so it
+     * answers from what it already knows and asks nothing.
      */
-    fun beginSystemDrag(edge: WindowEdge)
+    fun hitTest(test: WindowHitTest?)
 
     /** Closes the window and lets go of what the system gave it. The platform reports nothing afterwards. */
     fun close()
@@ -61,9 +64,19 @@ data class WindowState(
     val scale: Float = 1f,
 )
 
-/** Which edge or corner a system drag works on, or the whole window for a move. */
-enum class WindowEdge {
-    Move,
+/** Answers what is at a point of a window, in the window's own pixels. See [Window.hitTest]. */
+fun interface WindowHitTest {
+    fun at(x: Int, y: Int): WindowRegion
+}
+
+/** What a point of a window is, as far as the window manager is concerned. */
+enum class WindowRegion {
+    /** Ordinary content: the press goes on to whatever is drawn there. */
+    Content,
+
+    /** Dragging here moves the window, the way a title bar does. */
+    Drag,
+
     Top, Bottom, Left, Right,
     TopLeft, TopRight, BottomLeft, BottomRight,
 }

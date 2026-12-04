@@ -1,8 +1,8 @@
 public abstract interface class dev/hivens/window/api/Window {
-	public abstract fun beginSystemDrag (Ldev/hivens/window/api/WindowEdge;)V
 	public abstract fun close ()V
 	public abstract fun getHandle-HdvuiyM ()J
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun hitTest (Ldev/hivens/window/api/WindowHitTest;)V
 	public abstract fun raise ()V
 	public abstract fun resize (II)V
 	public abstract fun show (Ldev/hivens/platform/api/WindowVisibility;)V
@@ -17,19 +17,24 @@ public final class dev/hivens/window/api/WindowChrome : java/lang/Enum {
 	public static fun values ()[Ldev/hivens/window/api/WindowChrome;
 }
 
-public final class dev/hivens/window/api/WindowEdge : java/lang/Enum {
-	public static final field Bottom Ldev/hivens/window/api/WindowEdge;
-	public static final field BottomLeft Ldev/hivens/window/api/WindowEdge;
-	public static final field BottomRight Ldev/hivens/window/api/WindowEdge;
-	public static final field Left Ldev/hivens/window/api/WindowEdge;
-	public static final field Move Ldev/hivens/window/api/WindowEdge;
-	public static final field Right Ldev/hivens/window/api/WindowEdge;
-	public static final field Top Ldev/hivens/window/api/WindowEdge;
-	public static final field TopLeft Ldev/hivens/window/api/WindowEdge;
-	public static final field TopRight Ldev/hivens/window/api/WindowEdge;
+public abstract interface class dev/hivens/window/api/WindowHitTest {
+	public abstract fun at (II)Ldev/hivens/window/api/WindowRegion;
+}
+
+public final class dev/hivens/window/api/WindowRegion : java/lang/Enum {
+	public static final field Bottom Ldev/hivens/window/api/WindowRegion;
+	public static final field BottomLeft Ldev/hivens/window/api/WindowRegion;
+	public static final field BottomRight Ldev/hivens/window/api/WindowRegion;
+	public static final field Content Ldev/hivens/window/api/WindowRegion;
+	public static final field Drag Ldev/hivens/window/api/WindowRegion;
+	public static final field Left Ldev/hivens/window/api/WindowRegion;
+	public static final field Right Ldev/hivens/window/api/WindowRegion;
+	public static final field Top Ldev/hivens/window/api/WindowRegion;
+	public static final field TopLeft Ldev/hivens/window/api/WindowRegion;
+	public static final field TopRight Ldev/hivens/window/api/WindowRegion;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/window/api/WindowEdge;
-	public static fun values ()[Ldev/hivens/window/api/WindowEdge;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/window/api/WindowRegion;
+	public static fun values ()[Ldev/hivens/window/api/WindowRegion;
 }
 
 public final class dev/hivens/window/api/WindowSpec {

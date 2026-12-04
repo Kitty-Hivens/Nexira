@@ -31,17 +31,26 @@ class WindowContractTest {
         assertEquals(1f, state.scale)
     }
 
-    /** Every edge and corner, plus the whole window, or a frame drawn by the interface could not be dragged by one. */
+    /** Every edge and corner, plus a region that moves the window, or a frame the interface draws has no handles. */
     @Test
-    fun `a system drag reaches every edge and corner`() {
-        assertEquals(9, WindowEdge.entries.size)
-        listOf(WindowEdge.Top, WindowEdge.Bottom, WindowEdge.Left, WindowEdge.Right).forEach {
-            assertTrue(it in WindowEdge.entries)
+    fun `the hit test can name every edge, every corner, a drag and plain content`() {
+        assertEquals(10, WindowRegion.entries.size)
+        listOf(WindowRegion.Top, WindowRegion.Bottom, WindowRegion.Left, WindowRegion.Right).forEach {
+            assertTrue(it in WindowRegion.entries)
         }
-        listOf(WindowEdge.TopLeft, WindowEdge.TopRight, WindowEdge.BottomLeft, WindowEdge.BottomRight).forEach {
-            assertTrue(it in WindowEdge.entries)
+        listOf(WindowRegion.TopLeft, WindowRegion.TopRight, WindowRegion.BottomLeft, WindowRegion.BottomRight).forEach {
+            assertTrue(it in WindowRegion.entries)
         }
-        assertTrue(WindowEdge.Move in WindowEdge.entries)
+        assertTrue(WindowRegion.Drag in WindowRegion.entries)
+        assertTrue(WindowRegion.Content in WindowRegion.entries)
+    }
+
+    /** A window with no hit test set is all content, so a press reaches what is drawn and nothing is dragged. */
+    @Test
+    fun `a hit test answers in the window's own pixels`() {
+        val test = WindowHitTest { x, y -> if (y < 32 && x > 0) WindowRegion.Drag else WindowRegion.Content }
+        assertEquals(WindowRegion.Drag, test.at(100, 10))
+        assertEquals(WindowRegion.Content, test.at(100, 200))
     }
 
     /** The same rule the platform's vocabulary is held to, for the same reason: a contract names no provider's library. */
