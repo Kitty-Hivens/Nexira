@@ -282,6 +282,9 @@ include(":clipboard-api")
 include(":clipboard-sdl")
 include(":cursor-api")
 include(":cursor-sdl")
+// Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
+// up to and what none of them answers on its own.
+include(":app-windows")
 include(":places-api")
 include(":media-api")
 include(":media")

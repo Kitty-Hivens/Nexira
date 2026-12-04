@@ -20,6 +20,7 @@ dependencies {
 
     // The SDL host, named the way an assembly names it: every provider it wants, and nothing naming it back. The
     // bench is not a provider, so the root build's rule against a provider depending on another does not reach it.
+    implementation(project(":app-windows"))
     implementation(project(":platform-sdl"))
     implementation(project(":window-sdl"))
     implementation(project(":draw-target-gl"))
