@@ -1,0 +1,23 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+// The one table turning SDL's scancodes into this launcher's keys, and back.
+//
+// NOT a provider: it answers no contract. It exists because two providers need the same table and a provider may not
+// depend on another, so a copy in each would be two tables drifting in silence. A third artifact both depend on is
+// what the module rules say to do with a thing two modules need and neither owns.
+dependencies {
+    api(project(":platform-api"))
+    implementation(libs.lwjgl.sdl)
+
+    testImplementation(kotlin("test"))
+}
+
+kotlin {
+    jvmToolchain(27)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

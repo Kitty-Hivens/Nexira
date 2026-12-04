@@ -10,6 +10,9 @@ plugins {
 // own rather than another target of this one.
 dependencies {
     api(project(":platform-api"))
+    // The one scancode table, shared with whatever answers the input contract. A copy in each would be two tables
+    // drifting in silence; see that module for why it is not a provider.
+    implementation(project(":sdl-keys"))
     implementation(libs.lwjgl.core)
     implementation(libs.lwjgl.sdl)
     implementation(libs.slf4j.api)

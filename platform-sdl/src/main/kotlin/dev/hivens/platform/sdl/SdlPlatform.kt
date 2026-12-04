@@ -7,6 +7,7 @@ import dev.hivens.platform.api.PlatformListener
 import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.sdl.keys.scanKey
 import kotlinx.coroutines.CoroutineDispatcher
 import org.lwjgl.sdl.SDLError.SDL_GetError
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_DISPLAY_FIRST
@@ -234,7 +235,10 @@ class SdlPlatform private constructor() : Platform {
             SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP -> event.key().let {
                 PlatformEvent.KeyChanged(
                     window = WindowHandle(it.windowID().toLong()),
-                    key = platformKey(it.key()),
+                    // The scancode, which is where the key SITS, not the keycode, which is what it prints. The
+                    // contract says this is the physical key and the keycode made it the layout's: a shortcut on
+                    // PlatformKey.A did not fire for anyone typing in Cyrillic. What a key prints arrives as text.
+                    key = scanKey(it.scancode()),
                     down = it.down(),
                     repeat = it.repeat(),
                     modifiers = modifiersOf(it.mod().toInt()),

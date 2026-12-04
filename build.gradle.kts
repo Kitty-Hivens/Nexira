@@ -284,6 +284,12 @@ val hosts = setOf(":app", ":legacy-app")
 // the launcher's last one had modules reach each other through a single id that handed over thirty-eight concrete
 // classes, and nothing in the build said no. Listed by hand, as the other sets here are, so adding a provider is a
 // deliberate line rather than whatever a name happens to match.
+//
+// A module that is NOT in this list may be depended on by any number of providers, and that is the sanctioned answer
+// to a thing two of them need and neither owns: a third artifact both depend on. `:sdl-keys` is the first, one table
+// of scancodes that the pump reads one way and the input provider the other. It answers no contract, so it is not a
+// provider; a copy of it in each would be two tables drifting in silence, which is the failure this whole rule is
+// about, one level down.
 val hostProviders = setOf(
     ":platform-sdl",
     ":window-sdl",
