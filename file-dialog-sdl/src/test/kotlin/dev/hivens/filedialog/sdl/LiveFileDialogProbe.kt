@@ -1,6 +1,9 @@
 package dev.hivens.filedialog.sdl
 
 import dev.hivens.filedialog.api.FileDialog
+import org.lwjgl.sdl.SDLError.SDL_GetError
+import org.lwjgl.sdl.SDLHints.SDL_HINT_FILE_DIALOG_DRIVER
+import org.lwjgl.sdl.SDLHints.SDL_SetHint
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.window.api.WindowSpec
@@ -55,6 +58,7 @@ class LiveFileDialogProbe {
         val asked = AtomicReference(0L)
         val stopped = AtomicReference(0L)
         val came = AtomicReference(0L)
+        val said = AtomicReference("")
         fun since() = (System.nanoTime() - started) / 1_000_000
 
         val outside = Executors.newSingleThreadScheduledExecutor()
@@ -69,9 +73,18 @@ class LiveFileDialogProbe {
                             asked.set(since())
                             // No parent unless asked for: the probe's window carries no graphics surface and so is never
                             // mapped, and a parent the compositor cannot export is a parent a portal may refuse.
+                            // Which backend SDL reaches for. Left alone it chooses, and what it chose is not
+                            // reported anywhere, so a dialog that never appears gives no clue which half failed.
+                            System.getenv("NEXIRA_SDL_PROBE_DRIVER")?.let {
+                                println("forcing SDL file dialog driver: $it -> ${SDL_SetHint(SDL_HINT_FILE_DIALOG_DRIVER, it)}")
+                            }
                             val parent = if (System.getenv("NEXIRA_SDL_PROBE_PARENT") == "1") window.handle else null
                             val picked = SdlFileDialogs(platform).openFolder(FileDialog(window = parent, title = "Pick any folder"))
                             came.set(since())
+                            // Read even on a cancel. A cancel is not an error by the contract, so the provider does
+                            // not look; but when a dialog never opened, what the system said is the only clue there
+                            // is, and it was being thrown away.
+                            said.set(SDL_GetError().orEmpty())
                             answered.set(picked?.address ?: "cancelled")
                         }.onFailure(failure::set)
                     }
@@ -94,6 +107,7 @@ class LiveFileDialogProbe {
         failure.get()?.let { throw AssertionError("opening a desktop file dialog threw", it) }
         println("pump running while waiting: $pumping")
         println("answer: ${answered.get() ?: "none arrived"}")
+        println("SDL said: '${said.get()}'")
         println("milliseconds: asked at ${asked.get()}, pump stopped at ${stopped.get()}, answer at ${came.get()}")
         if (!pumping && came.get() in 1..stopped.get()) {
             println("INCONCLUSIVE: the answer beat the pump stopping, so this says nothing about needing one")

@@ -29,6 +29,15 @@ import java.io.InputStream
  * callback completes. The call that opens the dialog goes on the platform's thread, because that is where the
  * windowing system allows it.
  *
+ * **The answer arrives through the platform's PUMP, so one has to be running or the dialog never answers.** Measured
+ * against a real portal, with the dialog closed from outside at the same moment in both runs: pumping, the answer
+ * landed at 20386ms, exactly when the dialog was closed; with the pump stopped at 2009ms, the dialog opened, was
+ * closed the same way, and nothing ever came back. The dialog itself still appears either way, which is what makes
+ * this worth writing down: the failure is a wait that never ends, not an error.
+ *
+ * So this cannot serve an application that has no SDL loop. The old launcher draws on AWT and has none, so it keeps
+ * its own file dialog library until it moves onto this host, and that is a sequencing fact rather than a preference.
+ *
  * It takes the platform's CONTRACT rather than SDL's pump, so it would work against any other pump answering the same
  * contract. The root build fails if this module ever names another provider.
  */
