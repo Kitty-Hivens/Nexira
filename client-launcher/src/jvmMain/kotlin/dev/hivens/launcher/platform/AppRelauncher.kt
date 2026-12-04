@@ -26,6 +26,14 @@ object AppRelauncher {
             // instead of racing this process's shutdown-hook release.
             SingleInstance.release()
             ProcessBuilder(exe.toString())
+                // The child keeps THIS process's own streams instead of being handed fresh pipes.
+                //
+                // Without this it is given pipes whose only reader is this JVM, which exits a moment later. The
+                // child then writes into a pipe nobody holds open and is killed by SIGPIPE, which is the 141 the
+                // update handoff kept reporting: a nightly died 230 ms in, on the very first line its runtime
+                // printed, and took the whole layered update with it. Reproduced both ways, a dead pipe killing it
+                // and a real file letting it start.
+                .inheritIO()
                 // A one-shot env var must not ride into the relaunched process,
                 // or "continue to normal boot" would loop straight back into recovery.
                 .apply { environment().remove("NEXIRA_RECOVERY") }

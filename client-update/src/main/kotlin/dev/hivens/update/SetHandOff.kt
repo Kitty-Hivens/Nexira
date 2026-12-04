@@ -84,7 +84,8 @@ class SetHandOff(
         val healthy = set.dir.resolve(HEALTHY)
         Files.deleteIfExists(healthy)
         Files.writeString(set.dir.resolve(STARTING), clock().toString())
-        val process = runCatching { command(set, args, wrapper, healthy).start() }.getOrElse { e ->
+        val output = set.dir.resolve(OUTPUT)
+        val process = runCatching { command(set, args, wrapper, healthy, output).start() }.getOrElse { e ->
             log.error("The update {} could not be started", set.name, e)
             giveUp(set)
             return false
@@ -99,13 +100,13 @@ class SetHandOff(
                 val code = process.exitValue()
                 // A clean exit before it was up is a quit at the threshold, not a broken set.
                 if (code == 0) return true
-                log.error("The update {} exited with {} before it was up", set.name, code)
+                log.error("The update {} exited with {} before it was up{}", set.name, code, said(output))
                 giveUp(set)
                 return false
             }
             Thread.sleep(POLL_MS)
         }
-        log.error("The update {} was not up within {} s", set.name, wait)
+        log.error("The update {} was not up within {} s{}", set.name, wait, said(output))
         process.destroy()
         giveUp(set)
         return false
@@ -117,7 +118,22 @@ class SetHandOff(
         }
     }
 
-    private fun command(set: InstalledSet, args: Array<String>, wrapper: Path?, healthy: Path): ProcessBuilder {
+    /**
+     * The last lines the set wrote, ready to go on the end of a log line, or nothing where it wrote none.
+     *
+     * This is the whole point of keeping its output. A set that will not start used to leave the launcher with a
+     * number and nothing else: a nightly died with 141 before it was up, its reason went to a stream nobody was
+     * reading, and the only way to learn anything was to run the set by hand afterwards.
+     */
+    private fun said(output: Path): String {
+        val lines = runCatching { output.readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+        if (lines.isEmpty()) return ", and said nothing"
+        val tail = lines.takeLast(OUTPUT_LINES)
+        val cut = if (lines.size > OUTPUT_LINES) " (last $OUTPUT_LINES of ${lines.size} lines)" else ""
+        return ", saying$cut:\n" + tail.joinToString("\n")
+    }
+
+    private fun command(set: InstalledSet, args: Array<String>, wrapper: Path?, healthy: Path, output: Path): ProcessBuilder {
         val files = set.files
         val java = files.resolve(RUNTIME_JAVA).takeIf { Files.isExecutable(it) } ?: files.resolve("$RUNTIME_JAVA.exe")
         val jvmArgs = files.resolve(LAUNCH_ARGS).takeIf { it.exists() }?.readLines()?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }.orEmpty()
@@ -131,7 +147,15 @@ class SetHandOff(
             add(MAIN_CLASS)
             addAll(args)
         }
-        return ProcessBuilder(command).inheritIO().apply { environment()[IN_SET_ENV] = set.name }
+        // The set's own output goes to a file beside it rather than into whatever stream this process was given.
+        // Inheriting looked tidy and threw the one thing away that a failed start leaves behind: by the time the
+        // wrapper notices the set is gone, whatever it printed has gone wherever the wrapper's own stream went, which
+        // for a launcher started from a desktop icon is nowhere at all. Truncated per start, so the file is always
+        // the start it describes, and the two streams are merged because the order between them is the story.
+        return ProcessBuilder(command)
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.to(output.toFile()))
+            .apply { environment()[IN_SET_ENV] = set.name }
     }
 
     /**
@@ -148,6 +172,12 @@ class SetHandOff(
         private const val INDEX = "index.json"
         private const val SIGNATURE = "index.sig"
         private const val STARTING = ".starting"
+
+        /** Where a set's own output is kept while it starts, beside the set. Truncated by each start. */
+        const val OUTPUT = "start.out"
+
+        /** How many of its last lines a failed start puts in the log. Enough for a stack trace's head. */
+        private const val OUTPUT_LINES = 40
 
         /** The file a set writes once it is up, the path of which it is handed in [HEALTH_PROPERTY]. */
         const val HEALTHY = ".healthy"
