@@ -203,6 +203,9 @@ ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }
 
 skiko-awt                       = { group = "org.jetbrains.skiko", name = "skiko-awt",             version.ref = "skiko" }
+# The native libraries behind skiko-awt. In a launcher Compose brings them; a test that draws without Compose
+# has to name them itself, or Skia loads and fails on its first call with a missing .so.
+skiko-awt-runtime               = { group = "org.jetbrains.skiko", name = "skiko-awt-runtime-all", version.ref = "skiko" }
 
 # LWJGL, for the window host's providers alone
 lwjgl-core                      = { group = "org.lwjgl", name = "lwjgl",                           version.ref = "lwjgl" }

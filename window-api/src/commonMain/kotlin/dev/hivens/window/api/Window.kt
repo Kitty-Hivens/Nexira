@@ -97,7 +97,27 @@ data class WindowSpec(
     val resizable: Boolean = true,
     val chrome: WindowChrome = WindowChrome.System,
     val visibility: WindowVisibility = WindowVisibility.Normal,
+    val surface: WindowSurface = WindowSurface.None,
 )
+
+/**
+ * What kind of graphics surface the window has to be able to carry.
+ *
+ * Asked when the window is made and never after, because the windowing systems underneath decide it at creation and
+ * none of them lets it be added later. This is why a window says anything about drawing at all: whoever opens a
+ * window has to know what will draw into it, and a drawing target made for a window that cannot carry its kind of
+ * surface fails at the first frame with nothing useful to say.
+ *
+ * A kind, not a library. The contract names no graphics API of anybody's, only which family of them the window must
+ * be ready for, which every windowing system asks in its own words.
+ */
+enum class WindowSurface {
+    /** Nothing draws into it through a GPU, which is what a window used only as a container is. */
+    None,
+    OpenGL,
+    Vulkan,
+    Metal,
+}
 
 /** Who draws the frame round a window. */
 enum class WindowChrome {

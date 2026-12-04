@@ -8,6 +8,7 @@ import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowState
+import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,9 @@ import org.lwjgl.sdl.SDLVideo.SDL_SetWindowMinimumSize
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_BORDERLESS
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIGH_PIXEL_DENSITY
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_MAXIMIZED
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_METAL
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_OPENGL
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_VULKAN
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_RESIZABLE
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
@@ -56,6 +60,13 @@ class SdlWindows(private val platform: Platform) : Windows {
         if (spec.resizable) flags = flags or SDL_WINDOW_RESIZABLE
         if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
+        // Asked for at creation because SDL, and every system under it, decides this then and never again.
+        flags = flags or when (spec.surface) {
+            WindowSurface.None -> 0L
+            WindowSurface.OpenGL -> SDL_WINDOW_OPENGL
+            WindowSurface.Vulkan -> SDL_WINDOW_VULKAN
+            WindowSurface.Metal -> SDL_WINDOW_METAL
+        }
         val pointer = SDL_CreateWindow(spec.title, spec.width, spec.height, flags)
         check(pointer != 0L) { "SDL opened no window: ${SDL_GetError()}" }
         if (spec.minWidth > 0 || spec.minHeight > 0) {
