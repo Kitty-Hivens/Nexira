@@ -57,9 +57,11 @@ class WindowContractTest {
     @Test
     fun `nothing in the contract carries a type from a provider's own library`() {
         val foreign = listOf("org.lwjgl", "org.jetbrains.skia", "java.awt", "androidx.compose", "sdl")
-        val names = listOf(Window::class.java, Windows::class.java, WindowState::class.java, WindowSpec::class.java)
-            .flatMap { type -> type.declaredMethods.flatMap { listOf(it.returnType.name) + it.parameterTypes.map { p -> p.name } } }
-        val wrong = names.filter { name -> foreign.any { name.startsWith(it, ignoreCase = true) } }
+        // The GENERIC signature, not the erased one: a method taking `(SdlWindow) -> Unit` erases to a `Function1`
+        // and the type inside it disappears, so a check over erased parameters would pass what it exists to stop.
+        val names = listOf(Window::class.java, Windows::class.java, WindowState::class.java, WindowSpec::class.java, WindowHitTest::class.java)
+            .flatMap { type -> type.declaredMethods.map { it.toGenericString() } }
+        val wrong = names.filter { signature -> foreign.any { signature.contains(it, ignoreCase = true) } }
         assertTrue(wrong.isEmpty(), "the window contract names $wrong")
     }
 }

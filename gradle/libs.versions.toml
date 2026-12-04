@@ -163,6 +163,14 @@ libsound          = "0.3.0"
 # without its classifier fails at the first call rather than at build time.
 lwjgl             = "3.4.3"
 
+# Skia through skiko, the medium everything here is drawn in, Compose included. Held
+# at the version Compose brings (1.13.0-rc01 resolves skiko 0.156.1, checked against
+# the runtime classpath, not guessed) and taken compileOnly wherever it is named, so
+# the copy that RUNS is always the one Compose supplies. Two copies of Skia in one
+# process is a crash with no useful stack, and skinema is pinned the same way for the
+# same reason. Raise it when Compose does, never on its own.
+skiko             = "0.156.1"
+
 # ── Test ─────────────────────────────────────────────────────────────────────
 # One version for the whole platform: JUnit 6 merged the Jupiter 5.x and Platform
 # 1.x lines that used to be tracked apart. The agents held the build on 5.x while
@@ -193,6 +201,8 @@ okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okht
 ktor-server-core                = { group = "io.ktor", name = "ktor-server-core",                 version.ref = "ktor" }
 ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",                  version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }
+
+skiko-awt                       = { group = "org.jetbrains.skiko", name = "skiko-awt",             version.ref = "skiko" }
 
 # LWJGL, for the window host's providers alone
 lwjgl-core                      = { group = "org.lwjgl", name = "lwjgl",                           version.ref = "lwjgl" }

@@ -30,9 +30,11 @@ class PlatformContractTest {
     @Test
     fun `no event carries a type from a provider's own library`() {
         val foreign = listOf("org.lwjgl", "org.jetbrains.skia", "java.awt", "androidx.compose", "sdl")
-        val members = PlatformEvent::class.java.permittedSubclasses.orEmpty()
-            .flatMap { subclass -> subclass.declaredFields.map { it.type.name } + subclass.declaredMethods.map { it.returnType.name } }
-        val wrong = members.filter { name -> foreign.any { name.startsWith(it, ignoreCase = true) } }
+        // The GENERIC signature, not the erased one: a member typed `(SdlEvent) -> Unit` erases to a `Function1`
+        // and the type inside it disappears, so a check over erased types would pass exactly what it exists to stop.
+        val members = (PlatformEvent::class.java.permittedSubclasses.orEmpty().toList() + Platform::class.java)
+            .flatMap { type -> type.declaredFields.map { it.toGenericString() } + type.declaredMethods.map { it.toGenericString() } }
+        val wrong = members.filter { signature -> foreign.any { signature.contains(it, ignoreCase = true) } }
         assertTrue(wrong.isEmpty(), "the event vocabulary names $wrong")
     }
 
