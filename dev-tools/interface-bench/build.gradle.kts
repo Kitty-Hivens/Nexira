@@ -18,6 +18,14 @@ dependencies {
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)
 
+    // The SDL host, named the way an assembly names it: every provider it wants, and nothing naming it back. The
+    // bench is not a provider, so the root build's rule against a provider depending on another does not reach it.
+    implementation(project(":platform-sdl"))
+    implementation(project(":window-sdl"))
+    implementation(project(":draw-target-gl"))
+    implementation(project(":toolkit-compose"))
+    implementation(project(":text-input-sdl"))
+
     testImplementation(kotlin("test"))
 }
 
@@ -29,4 +37,17 @@ compose.desktop {
     application {
         mainClass = "dev.hivens.bench.InterfaceBenchKt"
     }
+}
+
+// The same bench on the SDL host, beside the AWT one so the two can be put next to each other. A plain JavaExec,
+// because the Compose plugin overwrites the jvmArgs of the task IT registers and these flags have to survive.
+tasks.register<JavaExec>("runSdl") {
+    group = "application"
+    description = "Runs the interface bench on the SDL host."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("dev.hivens.bench.InterfaceBenchSdlKt")
+    // Panama reaches SDL, and nothing here opens an AWT window: the one AWT type left in the toolkit is an event
+    // source that is never shown.
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true")
+    args = (project.findProperty("benchArgs") as String?)?.split(" ")?.filter { it.isNotBlank() }.orEmpty()
 }

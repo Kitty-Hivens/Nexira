@@ -143,7 +143,7 @@ private val PLACES = listOf(
 ).map { (id, group, hint) -> SkyPlace(id, Words["place.$id"], group, hint) }
 
 /** What the bench has open: the start, a place, the Play button, a pack being installed, the guide, or nothing. */
-private const val NOTHING = "none"
+internal const val NOTHING = "none"
 
 /** The new interface over the village, with a line at the bottom saying what was last opened, heard through [sound] in the pixel look's sounds. */
 @Composable

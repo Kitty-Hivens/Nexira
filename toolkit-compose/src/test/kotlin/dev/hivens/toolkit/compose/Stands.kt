@@ -1,14 +1,17 @@
 package dev.hivens.toolkit.compose
 
 import dev.hivens.draw.api.DrawTarget
+import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.FrameListener
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformListener
 import dev.hivens.platform.api.PlatformSubscription
+import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +80,12 @@ internal class FakeWindow(width: Int, height: Int, focused: Boolean = true, scal
         _state.value = _state.value.copy(width = width, height = height)
     }
 
+    override fun move(x: Int, y: Int) {
+        _state.value = _state.value.copy(x = x, y = y)
+    }
+
+    override fun icon(icon: WindowIcon?) = Unit
+
     override fun show(visibility: WindowVisibility) = Unit
     override fun raise() = Unit
     override fun title(title: String) = Unit
@@ -103,6 +112,11 @@ internal class FakePlatform : Platform {
 
     override fun onMain(): Boolean = true
 
+    /** One screen, so anything that places a window has somewhere to place it. */
+    override fun displays(): List<Display> = listOf(
+        Display(id = 1L, name = "stand", bounds = SCREEN, workArea = SCREEN, scale = 1f, primary = true),
+    )
+
     override fun listen(listener: PlatformListener): PlatformSubscription = PlatformSubscription {}
 
     override fun onFrame(listener: FrameListener): PlatformSubscription = PlatformSubscription {}
@@ -115,3 +129,6 @@ internal class FakePlatform : Platform {
 
     override fun stop() = Unit
 }
+
+/** The one screen a stand-in platform has, big enough that nothing is placed off it. */
+private val SCREEN = ScreenRect(0, 0, 1920, 1080)

@@ -22,6 +22,24 @@ interface Window {
     /** Asks for a size in pixels. A window manager may give another, and [state] says what it gave. */
     fun resize(width: Int, height: Int)
 
+    /**
+     * Asks to sit at [x], [y] in the desktop's coordinates, which run across every screen.
+     *
+     * A request, like [resize]: a window manager that places windows itself, which every tiling one does, will put
+     * it where it decides and [state] will say so. Asking is still right, because the ones that do honour it are the
+     * ones a person arranged their desktop on.
+     */
+    fun move(x: Int, y: Int)
+
+    /**
+     * The picture the desktop shows for this window, in its bar, its switcher and its dock.
+     *
+     * Raw pixels rather than a file or an image type: a contract that named one would name whatever decodes it, and
+     * the one thing every windowing system agrees on is a rectangle of pixels. Whoever opens a window has an icon
+     * already decoded, because it drew it.
+     */
+    fun icon(icon: WindowIcon?)
+
     /** Asks the window to stand as [visibility]. Refused silently by a window manager that does not allow it. */
     fun show(visibility: WindowVisibility)
 
@@ -94,11 +112,52 @@ data class WindowSpec(
     val height: Int = 720,
     val minWidth: Int = 0,
     val minHeight: Int = 0,
+    /**
+     * Where it opens, in the desktop's coordinates, or null to let the system choose.
+     *
+     * Null is not the same as (0, 0): the first is "put it wherever you put windows", which is what a first run
+     * wants, and the second is the top left corner of the leftmost screen. A launcher opening where it was left last
+     * time passes what it saved; one that never ran passes null.
+     */
+    val x: Int? = null,
+    val y: Int? = null,
     val resizable: Boolean = true,
     val chrome: WindowChrome = WindowChrome.System,
     val visibility: WindowVisibility = WindowVisibility.Normal,
     val surface: WindowSurface = WindowSurface.None,
+    /**
+     * Whether what is drawn may be see-through where it is not painted.
+     *
+     * Asked at creation because no windowing system adds it afterwards, the same reason [surface] is asked here. On
+     * Wayland it is only an alpha channel in the surface, which the protocol obliges every compositor to carry;
+     * on X11 it needs a compositing manager and a 32-bit visual, and without them the clear part comes out black.
+     * That was the whole reason it was once put aside, and the move off XWayland is what removes it.
+     */
+    val transparent: Boolean = false,
+    /** The picture the desktop shows for it, or none. See [Window.icon]. */
+    val icon: WindowIcon? = null,
 )
+
+/**
+ * A picture for a window, as pixels.
+ *
+ * [argb] holds [width] times [height] pixels, row by row from the top, each one alpha, red, green and blue packed
+ * into an Int in that order, which is what every toolkit here already has in hand. A size other than that is refused
+ * rather than drawn wrong.
+ */
+data class WindowIcon(val width: Int, val height: Int, val argb: IntArray) {
+    init {
+        require(width > 0 && height > 0) { "an icon of ${width}x$height has no pixels" }
+        require(argb.size == width * height) { "an icon of ${width}x$height wants ${width * height} pixels, got ${argb.size}" }
+    }
+
+    // An array compares by identity, so the generated equals would call two identical icons different. Written out
+    // because an icon is a value: a window asked to wear the one it is already wearing must not flicker.
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is WindowIcon && width == other.width && height == other.height && argb.contentEquals(other.argb))
+
+    override fun hashCode(): Int = (width * 31 + height) * 31 + argb.contentHashCode()
+}
 
 /**
  * What kind of graphics surface the window has to be able to carry.

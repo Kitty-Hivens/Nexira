@@ -145,3 +145,26 @@ enum class PlatformKey {
     Shift, Control, Alt, Meta, CapsLock,
     Unknown,
 }
+
+/**
+ * One screen the windowing system knows about.
+ *
+ * [bounds] is the whole screen in the desktop's coordinates, which run across every screen there is, and [workArea]
+ * is what is left of it once the desktop's own panels and bars are taken out. The two differ on every desktop with a
+ * taskbar, and a window opened at [bounds] there is a window sitting under the panel.
+ *
+ * [scale] is how many pixels the screen draws per logical unit, so 2 on a dense screen. Sizes everywhere else in this
+ * launcher are pixels, and this is what turns somebody's "1280 wide" into them.
+ */
+data class Display(
+    val id: Long,
+    val name: String,
+    val bounds: ScreenRect,
+    val workArea: ScreenRect,
+    val scale: Float = 1f,
+    /** Whether the desktop calls this one the main screen, which is where a window with nowhere else to go opens. */
+    val primary: Boolean = false,
+)
+
+/** A rectangle of the desktop, in its own coordinates, which may be negative on a screen left of the main one. */
+data class ScreenRect(val x: Int, val y: Int, val width: Int, val height: Int)

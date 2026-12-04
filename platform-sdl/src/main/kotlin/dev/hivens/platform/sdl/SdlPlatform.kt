@@ -6,6 +6,8 @@ import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PlatformListener
 import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.platform.api.WindowHandle
+import dev.hivens.platform.api.Display
+import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.sdl.keys.scanKey
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,6 +43,14 @@ import org.lwjgl.sdl.SDLInit.SDL_INIT_VIDEO
 import org.lwjgl.sdl.SDLInit.SDL_Init
 import org.lwjgl.sdl.SDLInit.SDL_Quit
 import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentVideoDriver
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayBounds
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayContentScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayName
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayUsableBounds
+import org.lwjgl.sdl.SDLVideo.SDL_GetDisplays
+import org.lwjgl.sdl.SDLVideo.SDL_GetPrimaryDisplay
+import org.lwjgl.sdl.SDL_Rect
+import org.lwjgl.system.MemoryStack
 import org.lwjgl.sdl.SDL_Event
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -96,6 +106,31 @@ class SdlPlatform private constructor() : Platform {
         // A hop that is already home costs a queue entry and a wake, and the caller is usually a Compose effect
         // that runs many times a frame.
         override fun isDispatchNeeded(context: CoroutineContext): Boolean = !onMain()
+    }
+
+    override fun displays(): List<Display> {
+        check(onMain()) { "the screens are asked on the platform's thread, see Platform.main" }
+        val ids = SDL_GetDisplays() ?: return emptyList()
+        val primary = SDL_GetPrimaryDisplay()
+        return MemoryStack.stackPush().use { stack ->
+            val whole = SDL_Rect.calloc(stack)
+            val usable = SDL_Rect.calloc(stack)
+            (0 until ids.limit()).mapNotNull { at ->
+                val id = ids.get(at)
+                if (!SDL_GetDisplayBounds(id, whole)) return@mapNotNull null
+                // A desktop with no panels reports the same rectangle twice, which is the right answer there and not
+                // a failure, so a usable area that cannot be had falls back to the whole screen rather than to zero.
+                val work = if (SDL_GetDisplayUsableBounds(id, usable)) usable.rect() else whole.rect()
+                Display(
+                    id = id.toLong(),
+                    name = SDL_GetDisplayName(id).orEmpty(),
+                    bounds = whole.rect(),
+                    workArea = work,
+                    scale = SDL_GetDisplayContentScale(id).takeIf { it > 0f } ?: 1f,
+                    primary = id == primary,
+                )
+            }
+        }
     }
 
     override fun onMain(): Boolean = Thread.currentThread() === loopThread
@@ -285,3 +320,6 @@ class SdlPlatform private constructor() : Platform {
         }
     }
 }
+
+/** SDL's rectangle as the contract's, read off the struct before the stack frame it sits in goes. */
+private fun SDL_Rect.rect(): ScreenRect = ScreenRect(x(), y(), w(), h())

@@ -25,6 +25,11 @@ import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_METAL
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_OPENGL
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_VULKAN
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_RESIZABLE
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_TRANSPARENT
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOWPOS_UNDEFINED
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
+import org.lwjgl.sdl.SDLVideo.SDL_GL_SetAttribute
+import org.lwjgl.sdl.SDLVideo.SDL_GL_ALPHA_SIZE
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
@@ -60,6 +65,13 @@ class SdlWindows(private val platform: Platform) : Windows {
         if (spec.resizable) flags = flags or SDL_WINDOW_RESIZABLE
         if (spec.chrome == WindowChrome.None) flags = flags or SDL_WINDOW_BORDERLESS
         if (spec.visibility == WindowVisibility.Maximized) flags = flags or SDL_WINDOW_MAXIMIZED
+        // Asked at creation, like the surface, because no windowing system adds it afterwards. On a GL window the
+        // alpha has to be asked for separately, or the context comes back with none and the clear part is opaque
+        // whatever the window says.
+        if (spec.transparent) {
+            flags = flags or SDL_WINDOW_TRANSPARENT
+            if (spec.surface == WindowSurface.OpenGL) SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, ALPHA_BITS)
+        }
         // Asked for at creation because SDL, and every system under it, decides this then and never again.
         flags = flags or when (spec.surface) {
             WindowSurface.None -> 0L
@@ -69,6 +81,11 @@ class SdlWindows(private val platform: Platform) : Windows {
         }
         val pointer = SDL_CreateWindow(spec.title, spec.width, spec.height, flags)
         check(pointer != 0L) { "SDL opened no window: ${SDL_GetError()}" }
+        // Where it was asked for, or wherever the system puts windows. Null is not (0, 0): one is "you choose",
+        // which is what a first run wants, and the other is the corner of the leftmost screen.
+        if (spec.x != null || spec.y != null) {
+            SDL_SetWindowPosition(pointer, spec.x ?: SDL_WINDOWPOS_UNDEFINED, spec.y ?: SDL_WINDOWPOS_UNDEFINED)
+        }
         if (spec.minWidth > 0 || spec.minHeight > 0) {
             SDL_SetWindowMinimumSize(pointer, spec.minWidth, spec.minHeight)
         }
@@ -76,6 +93,7 @@ class SdlWindows(private val platform: Platform) : Windows {
             byHandle.remove(closing.handle)
             _all.update { open -> open.filterNot { it === closing } }
         }
+        spec.icon?.let(window::icon)
         byHandle[window.handle] = window
         _all.update { it + window }
         log.info("window {} opened, {}x{}, chrome {}", window.handle.id, spec.width, spec.height, spec.chrome)
@@ -99,3 +117,6 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
         }
     }
 }
+
+/** How many bits of alpha a transparent GL window asks for. Eight, which is what every stack here draws with. */
+private const val ALPHA_BITS = 8

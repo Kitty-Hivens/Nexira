@@ -6,6 +6,7 @@ import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowRegion
 import dev.hivens.window.api.WindowState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,14 @@ import org.lwjgl.sdl.SDLVideo.SDL_RestoreWindow
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowFullscreen
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowHitTest
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowSize
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowIcon
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowTitle
+import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_ARGB8888
+import org.lwjgl.sdl.SDLSurface.SDL_CreateSurfaceFrom
+import org.lwjgl.sdl.SDLSurface.SDL_DestroySurface
+import org.lwjgl.system.MemoryUtil
+import java.nio.ByteOrder
 import org.lwjgl.sdl.SDL_HitTest
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.memGetInt
@@ -83,6 +91,32 @@ internal class SdlWindow(
     override fun raise() = onPlatform { SDL_RaiseWindow(pointer) }
 
     override fun title(title: String) = onPlatform { SDL_SetWindowTitle(pointer, title) }
+
+    override fun move(x: Int, y: Int) = onPlatform { SDL_SetWindowPosition(pointer, x, y) }
+
+    /**
+     * The window's picture, made into a surface SDL can read and let go of again at once.
+     *
+     * SDL copies the pixels into the window when the icon is set, so the surface and the memory under it are only
+     * needed for the length of the call. Holding either afterwards would be a leak per icon change, and a window's
+     * icon changes whenever its look does.
+     */
+    override fun icon(icon: WindowIcon?) = onPlatform {
+        if (icon == null) return@onPlatform
+        val pixels = MemoryUtil.memAlloc(icon.argb.size * Int.SIZE_BYTES)
+        try {
+            // Native order, because SDL_PIXELFORMAT_ARGB8888 names the order the bytes sit in on this machine, and
+            // the Ints handed over are in the machine's order already.
+            pixels.order(ByteOrder.nativeOrder()).asIntBuffer().put(icon.argb).flip()
+            val surface = SDL_CreateSurfaceFrom(icon.width, icon.height, SDL_PIXELFORMAT_ARGB8888, pixels, icon.width * Int.SIZE_BYTES)
+            if (surface != null) {
+                SDL_SetWindowIcon(pointer, surface)
+                SDL_DestroySurface(surface)
+            }
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
 
     override fun hitTest(test: WindowHitTest?) = onPlatform {
         hitTestCallback?.free()

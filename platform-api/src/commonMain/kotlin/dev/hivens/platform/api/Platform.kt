@@ -33,6 +33,21 @@ interface Platform {
     fun onMain(): Boolean
 
     /**
+     * The screens the windowing system knows about now, in the order it lists them.
+     *
+     * Asked rather than watched, because the answer is only wanted at the moments something is placed: a window
+     * opening where it was left, a dialog going near its parent, a person dragging a window to another screen. What
+     * CHANGES is already reported as [PlatformEvent.DisplaysChanged], and whoever cares asks again then.
+     *
+     * Here and not on the window's contract because the platform already owns the word: it is the thing that says a
+     * screen arrived or left, and a concept with two owners is a concept the two will disagree about. Empty where the
+     * system reports none, which is a headless session rather than an error.
+     *
+     * On [main], like everything else the windowing system answers.
+     */
+    fun displays(): List<Display>
+
+    /**
      * Takes [listener] into the pump until the returned handle is closed. Listeners are called in the order they
      * registered, on [main], inside the pump, so one that blocks holds up every window.
      */
