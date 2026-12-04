@@ -63,6 +63,16 @@ class SdlPlatform private constructor() : Platform {
     private val listeners = ConcurrentLinkedQueue<PlatformListener>()
     private val frameListeners = ConcurrentLinkedQueue<FrameListener>()
 
+    /**
+     * Which windowing system SDL actually took, "wayland" or "x11" on Linux.
+     *
+     * On this provider and not on the contract, because it is one windowing library's word for its own backends and
+     * nothing above a provider may read it. It is here at all because the whole point of this host is to be a native
+     * Wayland client, and an SDL that quietly fell back to X11 would still open a window, still draw and still pass
+     * every test: the only way to tell is to ask, so asking is possible.
+     */
+    val windowingSystem: String get() = SDL_GetCurrentVideoDriver() ?: "none"
+
     /** Work handed over by [main] from another thread, run at the top of the next pass. */
     private val tasks = ConcurrentLinkedQueue<Runnable>()
 

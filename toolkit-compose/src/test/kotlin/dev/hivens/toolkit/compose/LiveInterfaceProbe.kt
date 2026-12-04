@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -59,6 +60,7 @@ class LiveInterfaceProbe {
         if (System.getenv("NEXIRA_SDL_PROBE") == null) return
 
         val platform = SdlPlatform.start()
+        val driver = platform.windowingSystem
         val windows = SdlWindows(platform)
         val frames = AtomicInteger()
         val failure = AtomicReference<Throwable?>(null)
@@ -114,10 +116,18 @@ class LiveInterfaceProbe {
         root.get()?.close()
 
         failure.get()?.let { throw AssertionError("running a Compose interface on the SDL host threw", it) }
+        // Named rather than inferred. "Native Wayland" is the whole reason for the host move, and an SDL that fell
+        // back to X11 would still open a window, still draw and still pass every assertion below.
+        println("windowing system: $driver")
         println("frames drawn: ${frames.get()}, caret while running: ${caret.get()}")
         println("window state: ${state.get()}")
         println("events seen: ${seen.toSortedMap()}")
         assertTrue(frames.get() >= 3, "only ${frames.get()} frames were drawn")
+        // The whole point of the host move. An SDL that fell back to X11 would open a window, draw into it and pass
+        // every other assertion here, so the one thing it cannot be allowed to do quietly is fall back.
+        if (System.getenv("WAYLAND_DISPLAY") != null) {
+            assertEquals("wayland", driver, "SDL fell back to $driver on a Wayland session, so this is XWayland again")
+        }
         assertTrue(
             caret.get() != null,
             "the focused text field never reported a caret, so an input method would have nowhere to put its candidates",
