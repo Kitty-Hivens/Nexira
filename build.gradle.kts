@@ -299,6 +299,7 @@ val hostProviders = setOf(
     ":text-input-sdl",
     ":clipboard-sdl",
     ":file-dialog-sdl",
+    ":cursor-sdl",
     ":gamepad-sdl",
 )
 val assemblies = setOf(":android-app")
