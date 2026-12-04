@@ -1,0 +1,151 @@
+package dev.hivens.window.sdl
+
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.WindowHandle
+import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.Window
+import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowRegion
+import dev.hivens.window.api.WindowState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPosition
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowSizeInPixels
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_DRAGGABLE
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_NORMAL
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_BOTTOM
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_BOTTOMLEFT
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_BOTTOMRIGHT
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_LEFT
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_RIGHT
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_TOP
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_TOPLEFT
+import org.lwjgl.sdl.SDLVideo.SDL_HITTEST_RESIZE_TOPRIGHT
+import org.lwjgl.sdl.SDLVideo.SDL_MaximizeWindow
+import org.lwjgl.sdl.SDLVideo.SDL_MinimizeWindow
+import org.lwjgl.sdl.SDLVideo.SDL_RaiseWindow
+import org.lwjgl.sdl.SDLVideo.SDL_RestoreWindow
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowFullscreen
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowHitTest
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowSize
+import org.lwjgl.sdl.SDLVideo.SDL_SetWindowTitle
+import org.lwjgl.sdl.SDL_HitTest
+import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.MemoryUtil.memGetInt
+import org.slf4j.LoggerFactory
+
+/**
+ * One SDL window. Every call into SDL happens on the platform's thread: a command made anywhere else is handed over
+ * and lands on the next pass, which is also why none of them answers anything.
+ */
+internal class SdlWindow(
+    private val platform: Platform,
+    private val pointer: Long,
+    override val handle: WindowHandle,
+    private val onClosed: (SdlWindow) -> Unit,
+) : Window {
+
+    private val log = LoggerFactory.getLogger(SdlWindow::class.java)
+
+    private val _state = MutableStateFlow(readState())
+
+    /** Freed when the window closes or the test changes, or the native callback outlives what it calls. */
+    private var hitTestCallback: SDL_HitTest? = null
+
+    @Volatile
+    private var closed = false
+
+    override val state: StateFlow<WindowState> = _state.asStateFlow()
+
+    /** Folds what the platform reported into the state its holder watches. */
+    fun took(event: PlatformEvent) {
+        _state.took(event)
+    }
+
+    override fun resize(width: Int, height: Int) = onPlatform { SDL_SetWindowSize(pointer, width, height) }
+
+    override fun show(visibility: WindowVisibility) = onPlatform {
+        when (visibility) {
+            WindowVisibility.Normal -> {
+                SDL_SetWindowFullscreen(pointer, false)
+                SDL_RestoreWindow(pointer)
+            }
+            WindowVisibility.Minimized -> SDL_MinimizeWindow(pointer)
+            WindowVisibility.Maximized -> SDL_MaximizeWindow(pointer)
+            WindowVisibility.Fullscreen -> SDL_SetWindowFullscreen(pointer, true)
+        }
+    }
+
+    override fun raise() = onPlatform { SDL_RaiseWindow(pointer) }
+
+    override fun title(title: String) = onPlatform { SDL_SetWindowTitle(pointer, title) }
+
+    override fun hitTest(test: WindowHitTest?) = onPlatform {
+        hitTestCallback?.free()
+        if (test == null) {
+            hitTestCallback = null
+            SDL_SetWindowHitTest(pointer, null, 0L)
+            return@onPlatform
+        }
+        // SDL calls this inside the pump, before the press reaches anything drawn, and acts on the answer itself.
+        // `area` points at an SDL_Point, two ints, in the window's own pixels.
+        val callback = SDL_HitTest.create { _, area, _ ->
+            val region = runCatching { test.at(memGetInt(area), memGetInt(area + Int.SIZE_BYTES)) }
+                .onFailure { log.error("a window's hit test threw, the point counts as content", it) }
+                .getOrDefault(WindowRegion.Content)
+            region.toSdl()
+        }
+        hitTestCallback = callback
+        SDL_SetWindowHitTest(pointer, callback, 0L)
+    }
+
+    override fun close() = onPlatform {
+        if (closed) return@onPlatform
+        closed = true
+        hitTestCallback?.free()
+        hitTestCallback = null
+        SDL_DestroyWindow(pointer)
+        onClosed(this)
+        log.info("window {} closed", handle.id)
+    }
+
+    /** What SDL says about the window right now, for the state it starts in before anything is reported. */
+    private fun readState(): WindowState = MemoryStack.stackPush().use { stack ->
+        val a = stack.mallocInt(1)
+        val b = stack.mallocInt(1)
+        SDL_GetWindowSizeInPixels(pointer, a, b)
+        val width = a[0]
+        val height = b[0]
+        SDL_GetWindowPosition(pointer, a, b)
+        WindowState(
+            width = width,
+            height = height,
+            x = a[0],
+            y = b[0],
+            scale = SDL_GetWindowDisplayScale(pointer).takeIf { it > 0f } ?: 1f,
+        )
+    }
+
+    /** Runs [block] on the platform's thread, now if that is where the caller already is. */
+    private inline fun onPlatform(crossinline block: () -> Unit) {
+        if (platform.onMain()) block() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
+    }
+}
+
+/** The contract's regions in SDL's numbers. */
+internal fun WindowRegion.toSdl(): Int = when (this) {
+    WindowRegion.Content -> SDL_HITTEST_NORMAL
+    WindowRegion.Drag -> SDL_HITTEST_DRAGGABLE
+    WindowRegion.Top -> SDL_HITTEST_RESIZE_TOP
+    WindowRegion.Bottom -> SDL_HITTEST_RESIZE_BOTTOM
+    WindowRegion.Left -> SDL_HITTEST_RESIZE_LEFT
+    WindowRegion.Right -> SDL_HITTEST_RESIZE_RIGHT
+    WindowRegion.TopLeft -> SDL_HITTEST_RESIZE_TOPLEFT
+    WindowRegion.TopRight -> SDL_HITTEST_RESIZE_TOPRIGHT
+    WindowRegion.BottomLeft -> SDL_HITTEST_RESIZE_BOTTOMLEFT
+    WindowRegion.BottomRight -> SDL_HITTEST_RESIZE_BOTTOMRIGHT
+}

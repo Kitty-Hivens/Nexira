@@ -306,7 +306,11 @@ gradle.projectsEvaluated {
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
                     from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
-                    from.path in hostProviders -> to != from.path && to in hostProviders
+                    // A provider's own code names contracts alone. Its TESTS may name another provider, because the
+                    // only honest check of a window provider is opening a window against a real pump, and a window
+                    // opened against a stand-in proves nothing about a window manager.
+                    from.path in hostProviders ->
+                        to != from.path && to in hostProviders && !configuration.name.contains("test", ignoreCase = true)
                     to in hosts -> from.path != to && from.path !in assemblies
                     else -> false
                 }
