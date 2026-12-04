@@ -7,7 +7,7 @@ import dev.hivens.widget.api.ParticleContribution
 import dev.hivens.widget.api.ParticlePalette
 import dev.hivens.widget.loader.WidgetModuleLoader
 import androidx.compose.ui.graphics.Color
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ModuleWait
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties

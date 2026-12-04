@@ -54,6 +54,16 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
+// The module system's own vocabulary, compiled in from where it lives rather than copied.
+//
+// `nexira.module` WRITES a manifest and the loader READS one, so they have to agree about the format down to the
+// separators. Two copies of that agreement is one copy drifting in silence, and a manifest the build writes and no
+// loader can read looks like a working build. This is pure Kotlin over the standard library, no Gradle and no
+// launcher type, which is what makes it compilable here at all. See ModuleManifestPlugin.
+sourceSets.main {
+    kotlin.srcDir("../module-model/src/commonMain/kotlin")
+}
+
 // Gradle builds buildSrc without running its tests, so these run only when asked
 // for: `./gradlew -p buildSrc test`, which CI does.
 tasks.test {
@@ -92,6 +102,12 @@ gradlePlugin {
         register("look") {
             id = "nexira.look"
             implementationClass = "dev.hivens.look.LookModulePlugin"
+        }
+        // What makes a project a MODULE rather than a directory on the classpath: it writes what the project
+        // provides, requires and uses into the artifact, where a loader that never saw the project can read it.
+        register("module") {
+            id = "nexira.module"
+            implementationClass = "dev.hivens.module.ModuleManifestPlugin"
         }
     }
 }

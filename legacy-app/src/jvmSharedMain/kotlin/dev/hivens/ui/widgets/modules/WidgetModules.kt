@@ -14,8 +14,8 @@ import dev.hivens.widget.api.nameOf
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.model.ModuleGraph
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ModuleGraph
+import dev.hivens.module.ModuleWait
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -54,7 +54,7 @@ import kotlin.time.Duration.Companion.seconds
  * the words of the module that brought them, as a jar's are.
  *
  * A module that requires another runs only while that one does (see
- * [dev.hivens.widget.model.ModuleGraph]). Until then it waits in the list with the reason.
+ * [dev.hivens.module.ModuleGraph]). Until then it waits in the list with the reason.
  * Switching off a module others require is not refused: those wait too, and come back
  * with it.
  *

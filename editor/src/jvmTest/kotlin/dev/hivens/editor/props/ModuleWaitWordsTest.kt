@@ -3,7 +3,7 @@ package dev.hivens.editor.props
 import dev.hivens.editor.EditorModule
 import dev.hivens.i18n.api.Strings
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ModuleWait
 import java.text.MessageFormat
 import java.util.Locale
 import kotlin.test.Test

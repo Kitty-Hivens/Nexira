@@ -15,7 +15,7 @@ import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.registerModuleKeys
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ModuleWait
 import org.slf4j.Logger
 import java.io.ByteArrayInputStream
 import java.io.InputStream

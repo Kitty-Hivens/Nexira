@@ -1,6 +1,5 @@
-package dev.hivens.widget.model
+package dev.hivens.module
 
-import dev.hivens.module.ApiVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

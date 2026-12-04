@@ -41,8 +41,8 @@ import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.ModuleList
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ModuleGraph
-import dev.hivens.widget.model.ModuleNode
+import dev.hivens.module.ModuleGraph
+import dev.hivens.module.ModuleNode
 import dev.hivens.pages.PagesModule
 import dev.hivens.ui.screens.LauncherScreensModule
 import dev.hivens.update.module.UpdateModule

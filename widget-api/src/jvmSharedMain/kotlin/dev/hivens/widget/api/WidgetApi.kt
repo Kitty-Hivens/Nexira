@@ -113,7 +113,7 @@ object WidgetApi {
      * the module APIs it was compiled against, and modules that offer themselves by their
      * id. Optional. What it names is brought in with it, and where one is not there, is
      * switched off or is in a version that does not serve the one named, the module waits
-     * (see [dev.hivens.widget.model.ModuleGraph]). The classes of an API it names are visible to it.
+     * (see [dev.hivens.module.ModuleGraph]). The classes of an API it names are visible to it.
      */
     const val MANIFEST_REQUIRES = "Nexira-Module-Requires"
 

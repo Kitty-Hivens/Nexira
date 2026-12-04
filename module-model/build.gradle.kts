@@ -12,8 +12,9 @@ plugins {
 // a widget alike. It lived in :widget-model, which made the window host depend on the widget kernel to say what
 // version it was, with the layers the wrong way up: everything that draws stands on the host, not the other way.
 //
-// What else belongs here as it leaves the widget kernel: the module graph, what a module provides, requires and uses,
-// and the manifest a loader reads. Nothing of that has moved yet.
+// With it live the rest of the vocabulary: the graph that puts modules in an order and says why one waits, what a
+// module provides, requires and uses, and the manifest a loader reads out of an artifact. None of it names a widget,
+// a window or anything else a module might be for.
 //
 // Depends on nothing. Pure data, no Compose, no coroutines, no launcher type.
 kotlin {

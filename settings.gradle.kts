@@ -138,6 +138,7 @@ include(":client-i18n")
 // its own.
 include(":client-render3d")
 include(":module-model")
+include(":module-loader")
 include(":widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.
