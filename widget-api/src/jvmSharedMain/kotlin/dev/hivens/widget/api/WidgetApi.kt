@@ -93,7 +93,9 @@ import dev.hivens.services.SettingsDomain
  *    whatever keeps the notices, so the host names no notices module. [PickedCopies] turns picked files into files on
  *    disk for any module, where it sat in one kit that modules outside it reached into.
  * 7: the kernel moved into the package dev.hivens, beside the domain the project has, so a module built for 6 finds
- *    none of its classes.
+ *    none of its classes. A frame a module draws now SAYS where it can be grabbed (WindowKeys.Frame) instead of
+ *    firing a move or a resize from a press: no windowing system offers "drag the window with this press", they ask
+ *    where the frame is first and carry the drag out themselves.
  */
 object WidgetApi {
     const val VERSION: Int = 7

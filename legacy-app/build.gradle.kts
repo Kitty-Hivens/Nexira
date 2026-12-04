@@ -360,6 +360,17 @@ kotlin {
                 implementation(project(":client-tray"))
                 implementation(project(":client-window"))
 
+                // The host, named the way an assembly names it: every provider this launcher wants, and nothing
+                // naming it back. The launcher draws through its own window on every desktop now, so the toolkit's
+                // windows, its event thread and the XWayland path under them are gone.
+                implementation(project(":app-windows"))
+                implementation(project(":platform-sdl"))
+                implementation(project(":window-sdl"))
+                implementation(project(":draw-target-gl"))
+                implementation(project(":toolkit-compose"))
+                implementation(project(":text-input-sdl"))
+                implementation(project(":file-dialog-sdl"))
+
                 // SVG for pack descriptions, which are full of shields.io badges.
                 // Deliberately NOT coil-svg: its renderer on this platform is Skia's
                 // SVG module, which draws no text -- see SvgImageDecoder. Animation

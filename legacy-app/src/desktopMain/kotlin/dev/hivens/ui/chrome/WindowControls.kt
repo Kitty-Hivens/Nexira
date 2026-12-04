@@ -27,7 +27,10 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.window.WindowHost
+import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.maximized
+import dev.hivens.window.toggleMaximize
+import dev.hivens.window.api.Window
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -45,8 +48,8 @@ import kotlin.math.roundToInt
  * fell between pixels and smeared into two grey lines, and a square stroked on
  * its outline drew heavier than the cross beside it.
  *
- * Every button acts through [host], and the maximise glyph shows the state the
- * system reports there (see [WindowHost]), never one the click assumed. Placement
+ * Every button acts on [window], and the maximise glyph shows the state the
+ * system reports, never one the click assumed. Placement
  * (which end of the bar) is the caller's job; on macOS use [HOST_IS_MAC] to put
  * these on the left.
  *
@@ -56,13 +59,13 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun WindowControls(
-    host: WindowHost,
+    window: Window,
     capabilities: WindowCapabilities,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val s = nexiraStrings()
-    val maximized = host.status.collectAsState().value.maximized
+    val maximized = window.state.collectAsState().value.maximized
     val ink = NxInk.main
     val plain = CaptionColours(
         glyph = ink.copy(alpha = GLYPH_ALPHA),
@@ -80,7 +83,7 @@ fun WindowControls(
 
     Row(modifier.fillMaxHeight()) {
         if (capabilities.minimize) {
-            CaptionButton(s.text("windowMinimize"), plain, onClick = host::minimize) { c ->
+            CaptionButton(s.text("windowMinimize"), plain, onClick = { window.show(WindowVisibility.Minimized) }) { c ->
                 val stroke = glyphStroke()
                 val y = snap(size.height / 2f, stroke)
                 drawLine(c, Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Butt)
@@ -88,7 +91,7 @@ fun WindowControls(
         }
 
         if (capabilities.maximize) {
-            CaptionButton(if (maximized) s.text("windowRestore") else s.text("windowMaximize"), plain, onClick = host::toggleMaximize) { c ->
+            CaptionButton(if (maximized) s.text("windowRestore") else s.text("windowMaximize"), plain, onClick = window::toggleMaximize) { c ->
                 val stroke = glyphStroke()
                 if (maximized) {
                     // The window in front, and the edges of the one behind it that show.

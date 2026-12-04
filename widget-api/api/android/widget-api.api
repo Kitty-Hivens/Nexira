@@ -175,18 +175,29 @@ public final class dev/hivens/widget/api/FilesOnDisk {
 	public final fun getPaths ()Ljava/util/List;
 }
 
-public final class dev/hivens/widget/api/FrameEdge : java/lang/Enum {
-	public static final field Bottom Ldev/hivens/widget/api/FrameEdge;
-	public static final field BottomLeft Ldev/hivens/widget/api/FrameEdge;
-	public static final field BottomRight Ldev/hivens/widget/api/FrameEdge;
-	public static final field Left Ldev/hivens/widget/api/FrameEdge;
-	public static final field Right Ldev/hivens/widget/api/FrameEdge;
-	public static final field Top Ldev/hivens/widget/api/FrameEdge;
-	public static final field TopLeft Ldev/hivens/widget/api/FrameEdge;
-	public static final field TopRight Ldev/hivens/widget/api/FrameEdge;
+public final class dev/hivens/widget/api/FramePart {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/geometry/Rect;Ldev/hivens/widget/api/FrameRole;)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/geometry/Rect;Ldev/hivens/widget/api/FrameRole;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Landroidx/compose/ui/geometry/Rect;
+	public final fun component3 ()Ldev/hivens/widget/api/FrameRole;
+	public final fun copy (Ljava/lang/String;Landroidx/compose/ui/geometry/Rect;Ldev/hivens/widget/api/FrameRole;)Ldev/hivens/widget/api/FramePart;
+	public static synthetic fun copy$default (Ldev/hivens/widget/api/FramePart;Ljava/lang/String;Landroidx/compose/ui/geometry/Rect;Ldev/hivens/widget/api/FrameRole;ILjava/lang/Object;)Ldev/hivens/widget/api/FramePart;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Landroidx/compose/ui/geometry/Rect;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getRole ()Ldev/hivens/widget/api/FrameRole;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/api/FrameRole : java/lang/Enum {
+	public static final field Drag Ldev/hivens/widget/api/FrameRole;
+	public static final field Keeps Ldev/hivens/widget/api/FrameRole;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/FrameEdge;
-	public static fun values ()[Ldev/hivens/widget/api/FrameEdge;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/FrameRole;
+	public static fun values ()[Ldev/hivens/widget/api/FrameRole;
 }
 
 public final class dev/hivens/widget/api/GridGeometry {
@@ -1340,13 +1351,12 @@ public final class dev/hivens/widget/api/WindowKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/WindowKeys;
 	public final fun getClose ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getFrame ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getInput ()Ldev/hivens/widget/model/SourceKey;
 	public final fun getMaximize ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getMinimize ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getMove ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getPickFiles ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getPointer ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getResize ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getRestore ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getState ()Ldev/hivens/widget/model/SourceKey;
 }

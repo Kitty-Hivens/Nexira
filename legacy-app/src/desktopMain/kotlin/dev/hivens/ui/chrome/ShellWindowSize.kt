@@ -1,10 +1,10 @@
 package dev.hivens.ui.chrome
 
-import java.awt.Dimension
+import dev.hivens.window.WindowSize
 
 /**
  * What a window born on a very small work area is raised to (see
- * [dev.hivens.window.initialWindowSize]), in AWT user space: below this the rails and the
+ * [dev.hivens.window.initialWindowSize]), in pixels: below this the rails and the
  * centre pane stop fitting side by side.
  */
-val OPENING_FLOOR = Dimension(800, 600)
+val OPENING_FLOOR = WindowSize(800, 600)

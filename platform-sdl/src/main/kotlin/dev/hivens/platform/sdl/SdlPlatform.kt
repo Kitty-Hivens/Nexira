@@ -42,6 +42,9 @@ import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
 import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
 import org.lwjgl.sdl.SDLEvents.SDL_WaitEventTimeout
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
+import org.lwjgl.sdl.SDLInit.SDL_PROP_APP_METADATA_IDENTIFIER_STRING
+import org.lwjgl.sdl.SDLInit.SDL_PROP_APP_METADATA_NAME_STRING
+import org.lwjgl.sdl.SDLInit.SDL_SetAppMetadataProperty
 import org.lwjgl.sdl.SDLInit.SDL_INIT_VIDEO
 import org.lwjgl.sdl.SDLInit.SDL_Init
 import org.lwjgl.sdl.SDLInit.SDL_Quit
@@ -315,9 +318,16 @@ class SdlPlatform private constructor() : Platform {
          *
          * Called once, on the thread the process started on. Asks for Wayland where the session is Wayland, since
          * SDL otherwise takes XWayland when both are offered, and XWayland is what the launcher is leaving.
+         *
+         * [appId] is the name the desktop knows this application by: the Wayland `app_id` and the X11 `WM_CLASS`. It
+         * is what matches a running window to its desktop entry, so without it the window wears a generic icon and
+         * sits apart from its own launcher entry in a dock. Set before the video subsystem starts, because the
+         * backend reads it when it connects.
          */
-        fun start(): SdlPlatform {
+        fun start(appId: String? = null, appName: String? = null): SdlPlatform {
             if (System.getenv("WAYLAND_DISPLAY") != null) SDL_SetHint("SDL_VIDEO_DRIVER", "wayland")
+            if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
+            if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
             val platform = SdlPlatform()
             // One number of our own, used for nothing but ending a sleep. Zero means SDL would not give one, and the

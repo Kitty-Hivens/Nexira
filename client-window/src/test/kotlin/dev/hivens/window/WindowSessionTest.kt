@@ -1,7 +1,6 @@
 package dev.hivens.window
 
-import java.awt.Dimension
-import java.awt.Rectangle
+import dev.hivens.platform.api.ScreenRect
 import java.nio.file.Files
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -13,12 +12,12 @@ import kotlin.test.assertTrue
 class WindowSessionTest {
 
     // A 1920x1080 monitor with a 48 px taskbar at the bottom, and a second one to its right.
-    private val left = Rectangle(0, 0, 1920, 1032)
-    private val right = Rectangle(1920, 0, 2560, 1400)
-    private val restore = Dimension(1100, 720)
-    private val floor = Dimension(800, 600)
+    private val left = ScreenRect(0, 0, 1920, 1032)
+    private val right = ScreenRect(1920, 0, 2560, 1400)
+    private val restore = WindowSize(1100, 720)
+    private val floor = WindowSize(800, 600)
 
-    private fun open(saved: SavedWindow?, areas: List<Rectangle> = listOf(left, right), placeable: Boolean = true, firstMaximized: Boolean = true) =
+    private fun open(saved: SavedWindow?, areas: List<ScreenRect> = listOf(left, right), placeable: Boolean = true, firstMaximized: Boolean = true) =
         openingFrame(saved, areas, areas.first(), restore, floor, placeable, firstMaximized)
 
     @Test
@@ -53,7 +52,7 @@ class WindowSessionTest {
     fun `a window left as a window opens where it was left`() {
         val frame = open(SavedWindow(maximized = false, x = 200, y = 100, width = 1200, height = 800))
         assertEquals(false, frame.maximized)
-        assertEquals(Rectangle(200, 100, 1200, 800), frame.bounds)
+        assertEquals(ScreenRect(200, 100, 1200, 800), frame.bounds)
         assertEquals(frame.bounds, frame.normal)
     }
 
@@ -62,7 +61,7 @@ class WindowSessionTest {
         val frame = open(SavedWindow(maximized = true, x = 2100, y = 200, width = 1200, height = 800))
         assertTrue(frame.maximized)
         assertEquals(right, frame.bounds)
-        assertEquals(Rectangle(2100, 200, 1200, 800), frame.normal)
+        assertEquals(ScreenRect(2100, 200, 1200, 800), frame.normal)
     }
 
     @Test
@@ -74,27 +73,27 @@ class WindowSessionTest {
     @Test
     fun `a window bigger than its screen is shrunk to it`() {
         val frame = open(SavedWindow(maximized = false, x = 0, y = 0, width = 3000, height = 2000), areas = listOf(left))
-        assertEquals(Rectangle(0, 0, 1920, 1032), frame.bounds)
+        assertEquals(ScreenRect(0, 0, 1920, 1032), frame.bounds)
     }
 
     @Test
     fun `a window partly off screen stays where it is while its top can be grabbed`() {
-        assertEquals(Rectangle(1700, 900, 800, 600), fitToScreens(Rectangle(1700, 900, 800, 600), listOf(left)))
+        assertEquals(ScreenRect(1700, 900, 800, 600), fitToScreens(ScreenRect(1700, 900, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window with only a sliver of its top on screen is not kept`() {
-        assertNull(fitToScreens(Rectangle(1880, 1020, 800, 600), listOf(left)))
+        assertNull(fitToScreens(ScreenRect(1880, 1020, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window slightly above the top of the screen is brought down to it`() {
-        assertEquals(Rectangle(100, 0, 800, 600), fitToScreens(Rectangle(100, -10, 800, 600), listOf(left)))
+        assertEquals(ScreenRect(100, 0, 800, 600), fitToScreens(ScreenRect(100, -10, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window whose top is off every screen cannot be grabbed and is not kept`() {
-        assertNull(fitToScreens(Rectangle(100, -400, 800, 600), listOf(left)))
+        assertNull(fitToScreens(ScreenRect(100, -400, 800, 600), listOf(left)))
     }
 
     @Test
@@ -102,6 +101,21 @@ class WindowSessionTest {
         val frame = open(SavedWindow(maximized = false, x = 200, y = 100, width = 1200, height = 800), placeable = false)
         assertTrue(frame.maximized)
         assertEquals(left, frame.bounds)
+    }
+
+    @Test
+    fun `a record from before the host is read in the units it was written in`() {
+        val old = SavedWindow(maximized = false, x = 100, y = 50, width = 1100, height = 720)
+        assertEquals(false, old.pixels, "a record that does not say was written in the toolkit's user space")
+        assertEquals(
+            SavedWindow(maximized = false, x = 200, y = 100, width = 2200, height = 1440, pixels = true),
+            old.inPixels(2f),
+            "read as pixels on a dense screen it would open the window at half the size it was left",
+        )
+        // Already in pixels, or a screen that does not scale: nothing to convert.
+        assertEquals(old.copy(pixels = true), old.inPixels(1f))
+        assertEquals(old.copy(pixels = true), old.copy(pixels = true).inPixels(2f))
+        assertEquals(true, SavedWindow.of(maximized = false, ScreenRect(0, 0, 10, 10)).pixels)
     }
 
     @Test

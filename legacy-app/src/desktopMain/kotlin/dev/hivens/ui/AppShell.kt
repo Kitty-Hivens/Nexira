@@ -16,8 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.window.FrameWindowScope
-import androidx.compose.ui.window.WindowState
 import coil3.disk.directory
 import dev.hivens.config.Branding
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -44,12 +42,10 @@ import dev.hivens.tray.TrayStrings
 import dev.hivens.ui.bootstrap.ShellStartup
 import dev.hivens.ui.bootstrap.StartupPolicy
 import dev.hivens.ui.chrome.LocalChromeClose
-import dev.hivens.ui.chrome.LocalComposeWindow
+import dev.hivens.ui.chrome.LocalFrameRegions
+import dev.hivens.ui.chrome.LocalWindow
 import dev.hivens.ui.chrome.LocalWindowHide
-import dev.hivens.ui.chrome.LocalWindowHost
-import dev.hivens.ui.chrome.LocalWindowState
 import dev.hivens.ui.chrome.ProvideDesktopWindowFrame
-import dev.hivens.ui.chrome.WindowResizeHandles
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
 import dev.hivens.ui.chrome.allows
@@ -64,10 +60,8 @@ import dev.hivens.ui.debug.DebugOverlay
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.debug.IdentitySlotChromeModifier
 import dev.hivens.ui.debug.IdentityWidgetDecorator
-import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.SkinemaGate
 import dev.hivens.ui.diag.UiRecoverySignal
-import dev.hivens.ui.diag.probe
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.DesktopWindowBackend
@@ -103,11 +97,15 @@ import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Frame
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
-import dev.hivens.window.WindowHost
-import dev.hivens.window.WindowManagerProbe
 import dev.hivens.window.WindowSessionRecorder
-import dev.hivens.window.fillUnpainted
+import dev.hivens.window.keepMinimumSize
+import dev.hivens.window.minimized
+import dev.hivens.window.unminimize
+import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -119,8 +117,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.slf4j.LoggerFactory
-import java.awt.Color as AwtColor
-import javax.swing.SwingUtilities
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -147,34 +143,34 @@ private const val NEXIRA_APP_ID = "dev.hivens.nexira"
  * no caller can draw the shell without the graph it injects from.
  */
 @Composable
-fun FrameWindowScope.AppShellContent(
+fun AppShellContent(
     boot: LauncherBootstrap.Result,
-    windowState: WindowState,
-    visibleState: MutableState<Boolean>,
+    window: Window,
+    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
     ownFrame: Boolean,
     look: ShellLook,
-    exitApp: () -> Unit,
+    quitApp: () -> Unit,
 ) {
     HostGraph(boot.graph) {
-        ShellContent(boot, windowState, visibleState, chrome, opening, frame, ownFrame, look, exitApp)
+        ShellContent(boot, window, regions, chrome, opening, frame, ownFrame, look, quitApp)
     }
 }
 
 @OptIn(ExperimentalResourceApi::class)
 @Composable
-private fun FrameWindowScope.ShellContent(
+private fun ShellContent(
     boot: LauncherBootstrap.Result,
-    windowState: WindowState,
-    visibleState: MutableState<Boolean>,
+    window: Window,
+    regions: FrameRegions,
     chrome: WindowChromeHooks,
     opening: OpeningFrame,
     frame: Frame,
     ownFrame: Boolean,
     look: ShellLook,
-    exitApp: () -> Unit,
+    quitApp: () -> Unit,
 ) {
     // Tray teardown is composition-scoped: the tray is re-init'd per
     // composition (see the tray LaunchedEffect below), so disposing it here
@@ -234,34 +230,24 @@ private fun FrameWindowScope.ShellContent(
         onDispose { commands?.close() }
     }
 
-    // The window's state and the one way to change it: maximised and minimised as
-    // the system reports them, what the window manager allows, and the system's own
-    // frame where there is one, which moves, resizes and snaps the window itself
-    // (see WindowHost). Every piece of the custom frame asks it before it offers
-    // itself, and nothing here keeps a view of the window of its own.
-    val windowHost = remember {
-        WindowHost.attach(
-            window       = window,
-            handle       = window.windowHandle,
-            customFrame  = ownFrame,
-            allows       = frame.allows,
-            firstRestore = opening.normal,
-            restoreSize  = frame.size,
-        ).also { host -> frame.minimum?.let(host::keepMinimumSize) }
-    }
-    DisposableEffect(windowHost) { onDispose { windowHost.close() } }
+    // What the window IS comes from the window itself: the contract reports its size, where it sits, how it stands,
+    // whether it has the keyboard and what the window manager left, as one piece of state. There used to be an object
+    // here folding the toolkit's events, an X11 window manager's properties and a frame's extended state into that
+    // answer, and nothing is left of it.
+    val platform: Platform = hostService()
     val windowRegistry: WindowRegistry = hostService()
     val windows: CompositionWindows = hostService()
-    val windowStatus by windowHost.status.collectAsState()
+    val windowStatus by window.state.collectAsState()
+
+    // The smallest the person may make it, cut to the screen the window is actually on and worked out again when it
+    // crosses to another one. A standing promise rather than a setting applied once.
+    frame.minimum?.let { least ->
+        LaunchedEffect(window, least) { window.keepMinimumSize(least, platform) }
+    }
 
     // Remembers how the window is left, for the next start to open it that way.
-    // Only where the window manager lets the window place itself: elsewhere the
-    // next start ignores the record anyway (see openingFrame).
-    if (WindowManagerProbe.allowsCustomFrame) {
-        DisposableEffect(windowHost) {
-            val recorder = WindowSessionRecorder.start(windowHost, boot.paths.dataDir, opening.normal)
-            onDispose { recorder.close() }
-        }
+    LaunchedEffect(window) {
+        WindowSessionRecorder.of(window, boot.paths.dataDir, opening.normal).record()
     }
 
     // Skinema media (FFmpeg natives) can be disabled by boot recovery on an
@@ -269,30 +255,17 @@ private fun FrameWindowScope.ShellContent(
     // or any player composes.
     remember { SkinemaGate.enabled = ModuleId.Skinema.id !in settings.disabledModules }
 
-    // Which backend Skiko settled on. Resolved after the first frame, because
-    // the layer picks its API while it initialises, and recorded once: a shell
-    // that fell back to software rasterises the whole window on the CPU, which
-    // is felt across the machine and is otherwise indistinguishable in a report
-    // from a launcher that is simply busy.
-    LaunchedEffect(window) {
-        withFrameNanos { }
-        LoggerFactory.getLogger("RenderBackend").info("UI render backend: {}", RenderBackend.probe(window))
-    }
+    // Window starts visible. The tray is the dock-style fallback for close-while-game-running, not a launcher
+    // hide-by-default mode: a start-in-tray toggle was tried and dropped, it confused people (launcher invisible
+    // after the first run) without a clear use case. Whether the window is on the desktop is the window's own answer
+    // now, not a flag kept beside it, so nothing can disagree with the system about it.
+    val isWindowVisible = windowStatus.visible
 
-    // Window starts visible. Tray is the dock-style fallback for
-    // close-while-game-running, not a launcher hide-by-default
-    // mode -- a start-in-tray toggle was tried and dropped; it
-    // confused users (launcher invisible after first run) without
-    // a clear use case. The state itself lives in ShellHost (it is a
-    // Window() parameter there); the delegate keeps every reader/writer.
-    var isWindowVisible by visibleState
-
-    // Bringing the window back is two writes, not one: setting visible=true
-    // alone leaves a window that was taskbar-minimized before it was hidden
-    // minimized, so the tray click that asked for it reads as doing nothing.
+    // Bringing the window back is two asks, not one: putting it back on the desktop alone leaves one that was
+    // minimised before it was hidden still minimised, so the tray click that asked for it reads as doing nothing.
     val revealWindow: () -> Unit = {
-        windowHost.unminimize()
-        isWindowVisible = true
+        window.unminimize()
+        window.visible(true)
     }
 
     // Bumped each time the window has to come to the front: the .show signal of a
@@ -314,7 +287,7 @@ private fun FrameWindowScope.ShellContent(
             raiseTick++
             quitGate.request()
         } else {
-            exitApp()
+            quitApp()
         }
     }
 
@@ -366,9 +339,7 @@ private fun FrameWindowScope.ShellContent(
             is LaunchState.GameRunning, is LaunchState.Stopping -> tray.setGameStatus(true, runningName)
             is LaunchState.Error -> {
                 tray.setGameStatus(false)
-                if (!isWindowVisible) {
-                    SwingUtilities.invokeLater { isWindowVisible = true }
-                }
+                if (!isWindowVisible) onPlatform(platform) { window.visible(true) }
             }
             else -> tray.setGameStatus(false)
         }
@@ -398,14 +369,14 @@ private fun FrameWindowScope.ShellContent(
                 // reader only through a diagnostic bundle, which is a lot to collect
                 // for one line while chasing "it did not hide".
                 LoggerFactory.getLogger("PostLaunch").info("Game running: hiding the launcher to the tray")
-                SwingUtilities.invokeLater { isWindowVisible = false }
+                onPlatform(platform) { window.visible(false) }
             }
             PostLaunchMove.Minimize   -> {
                 ActionRing.record("Game started: no tray icon is up, minimizing the window instead")
                 LoggerFactory.getLogger("PostLaunch").info("Game running: no tray icon, minimizing the window")
-                windowHost.minimize()
+                window.show(WindowVisibility.Minimized)
             }
-            PostLaunchMove.Restore    -> windowHost.unminimize()
+            PostLaunchMove.Restore    -> window.unminimize()
         }
     }
 
@@ -590,23 +561,12 @@ private fun FrameWindowScope.ShellContent(
         // so a Unit key is correct -- the assignments need to happen exactly
         // once, not on every recomposition.
         LaunchedEffect(Unit) {
-            tray.onShowWindow = {
-                SwingUtilities.invokeLater { revealWindow() }
-            }
-
-            // libnotify fires on its own thread, so hop to the AWT thread
-            // before touching window state.
-            SystemNotifier.onShowWindow = {
-                SwingUtilities.invokeLater { revealWindow() }
-            }
-
-            tray.onExit = {
-                SwingUtilities.invokeLater { quit() }
-            }
-
-            tray.onShowConsole = {
-                SwingUtilities.invokeLater { windows.show(LauncherConfigs.ConsoleComposition) }
-            }
+            // The tray and the notifier both fire on threads of their own, so everything that touches a window hops
+            // to the one the windowing system insists on.
+            tray.onShowWindow = { onPlatform(platform, revealWindow) }
+            SystemNotifier.onShowWindow = { onPlatform(platform, revealWindow) }
+            tray.onExit = { onPlatform(platform) { quit() } }
+            tray.onShowConsole = { onPlatform(platform) { windows.show(LauncherConfigs.ConsoleComposition) } }
         }
 
         // ── Locale-reactive tray labels ───────────────────────────────
@@ -654,7 +614,7 @@ private fun FrameWindowScope.ShellContent(
                 // tray (when it appears) or kill the process -- strictly
                 // better than exiting on a close request the user clearly
                 // meant as "minimize".
-                isWindowVisible = false
+                window.visible(false)
             } else {
                 quit()
             }
@@ -671,13 +631,15 @@ private fun FrameWindowScope.ShellContent(
         // What the person does in the window that nothing focused took, for whatever in the document takes it.
         val mainInput = remember { WindowInputs() }
         val backendScope = rememberCoroutineScope()
-        val mainBackend = remember(windowHost) {
+        val mainBackend = remember(window) {
             DesktopWindowBackend(
-                host     = MutableStateFlow(windowHost),
+                window   = window,
+                platform = platform,
                 scope    = backendScope,
                 commands = WindowCommand.entries.toSet(),
                 frame    = frame,
                 ownFrame = ownFrame,
+                regions  = regions,
                 onClose  = { closeMain() },
                 onRaise  = {
                     revealWindow()
@@ -708,7 +670,7 @@ private fun FrameWindowScope.ShellContent(
             // user was doing when the launcher started.
             LaunchedEffect(raiseTick) {
                 if (raiseTick == 0) return@LaunchedEffect
-                SwingUtilities.invokeLater { windowHost.raise() }
+                onPlatform(platform) { window.raise() }
             }
 
             KernelLocals {
@@ -725,11 +687,10 @@ private fun FrameWindowScope.ShellContent(
                 LocalSlotChromeModifier                  provides
                     if (debugOverlay.available && debugOverlay.enabled && debugOverlay.needsDecorators)
                         debugOverlay.slotChrome else IdentitySlotChromeModifier,
-                LocalWindowState                         provides windowState,
-                LocalWindowHost                          provides windowHost,
-                LocalComposeWindow                       provides window,
+                LocalWindow                              provides window,
+                LocalFrameRegions                        provides regions,
                 LocalChromeClose                         provides onCloseChrome,
-                LocalWindowHide                          provides { isWindowVisible = false },
+                LocalWindowHide                          provides { window.visible(false) },
             ) {
             // Every axis of the look the manager answers, around all the window draws.
             // The shell knows none of them: it wraps what it draws in the one value.
@@ -740,20 +701,19 @@ private fun FrameWindowScope.ShellContent(
             HostedWindow(WindowId.Main, WindowOwner.Launcher, mainBackend, windowRegistry) {
             // The caption buttons and the drag lane offer what the window allows, read off
             // the window's level, so they stand inside it.
-            ProvideDesktopWindowFrame(window, windowHost, onCloseChrome) {
+            ProvideDesktopWindowFrame(window, regions, onCloseChrome) {
             // A notification action opens here, in the main window, and raises it.
             MainWindowNavigation(raise = mainBackend::raise)
-            // The pointer's thumb buttons, told to the window's input.
-            ThumbButtons(window, windowLayers, mainInput)
-            // A press nothing under the pointer took is the window's input too.
-            LayerHost(windowLayers, Modifier.fillMaxSize().unclaimedPresses(mainInput) { windowLayers.modalOpen }) {
+            // A press nothing under the pointer took is the window's input too, and so are the thumb buttons.
+            LayerHost(
+                windowLayers,
+                Modifier.fillMaxSize()
+                    .thumbButtons(windowLayers, mainInput)
+                    .unclaimedPresses(mainInput) { windowLayers.modalOpen },
+            ) {
             val themeReveal = rememberThemeReveal()
             // The bridge from the look the manager answers above to Compose and Material.
             ProvideInterfaceText(interfaceText) {
-                // What shows where Skia has not drawn yet while the window grows:
-                // the page colour, so a resize shows the theme and not light grey.
-                val page = NxColor.page
-                SideEffect { window.fillUnpainted(AwtColor(page.toArgb(), false)) }
                 ThemeRevealHost(themeReveal) {
                 val migration = boot.pendingMigration
                 if (migration != null) {
@@ -768,7 +728,7 @@ private fun FrameWindowScope.ShellContent(
                     MigrationScreen(
                         source = migration,
                         target = boot.paths.dataDir,
-                        onQuit = exitApp,
+                        onQuit = quitApp,
                     )
                 } else {
                     AppRoot()
@@ -793,7 +753,7 @@ private fun FrameWindowScope.ShellContent(
                     onLeaveRunning = {
                         applicationScope.launch {
                             controller.settleSessionForQuit()
-                            SwingUtilities.invokeLater { exitApp() }
+                            onPlatform(platform) { quitApp() }
                         }
                     },
                     onStopGame = {
@@ -802,16 +762,11 @@ private fun FrameWindowScope.ShellContent(
                             withTimeoutOrNull(QUIT_STOP_WAIT) {
                                 controller.state.first { it is LaunchState.Idle || it is LaunchState.Error }
                             }
-                            SwingUtilities.invokeLater { exitApp() }
+                            onPlatform(platform) { quitApp() }
                         }
                     },
                 )
             }
-            // Synthetic resize grips, since undecorated drops the native border. They
-            // gate themselves on what the window publishes: its own frame (else the
-            // OS frame resizes), Floating, a resize the window allows, and no native
-            // frame that resizes it already. Transparent, so otherwise harmless.
-            WindowResizeHandles(window = window, host = windowHost)
             } // end LayerHost
             } // end ProvideDesktopWindowFrame
             } // end HostedWindow(Main)
@@ -830,3 +785,8 @@ private fun LaunchState.isPreparing(): Boolean = this is LaunchState.Prepare || 
  * termination grace and then a forced kill; this only has to outlast both.
  */
 private val QUIT_STOP_WAIT = 15.seconds
+
+/** Runs [block] on the thread the windowing system insists on, now if that is where the caller already is. */
+private fun onPlatform(platform: Platform, block: () -> Unit) {
+    if (platform.onMain()) block() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
+}

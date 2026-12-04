@@ -26,7 +26,6 @@ import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.ui.utils.FileDialogOwner
 import dev.hivens.ui.utils.answer
-import dev.hivens.ui.utils.pick
 import dev.hivens.ui.utils.rememberFileDialogOwner
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.layout.Box
@@ -143,22 +142,21 @@ private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialo
     backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }
     backend.commands.forEach { which ->
         val _ = when (which) {
-            WindowCommand.Resize -> provideCommand(WindowKeys.Resize, command { edge -> backend.resize(edge) })
+            WindowCommand.Frame -> provideCommand(WindowKeys.Frame, command { part -> backend.frame(part) })
             else -> provideCommand(which.key, command { backend.run(which) })
         }
     }
-    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.answer(request) { pick(dialogs, it) } })
+    val _ = provideCommand(WindowKeys.PickFiles, command { request -> scope.answer(request) { dialogs.pick(it) } })
 }
 
-/** The key of a command that carries nothing. [WindowCommand.Resize] carries its edge and is provided apart. */
+/** The key of a command that carries nothing. [WindowCommand.Frame] carries the part it declares and is provided apart. */
 private val WindowCommand.key: CommandKey<Unit>
     get() = when (this) {
         WindowCommand.Maximize -> WindowKeys.Maximize
         WindowCommand.Minimize -> WindowKeys.Minimize
         WindowCommand.Restore -> WindowKeys.Restore
         WindowCommand.Close -> WindowKeys.Close
-        WindowCommand.Move -> WindowKeys.Move
-        WindowCommand.Resize -> error("the resize carries its edge")
+        WindowCommand.Frame -> error("the frame carries the part it declares")
     }
 
 /**

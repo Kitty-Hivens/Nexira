@@ -41,4 +41,7 @@ object RenderBackend {
     }
 
     internal const val UNKNOWN = "unknown"
+
+    /** Drawn through OpenGL, which is what the desktop host's drawing target answers with. */
+    const val OPENGL = "OPENGL"
 }

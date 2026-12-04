@@ -137,9 +137,10 @@ class AppWindows<C : Any>(
      * [onCloseRequest] is asked when the person closes this window. The default closes it. Anything that does
      * something else, a launcher hiding to its tray icon say, answers here, and a window nobody closes stays open.
      *
-     * [onCrash] is called when the interface in this window threw. By then the window is closed, because a window
-     * whose interface is dead but which still sits on screen is the worst of the two outcomes: it takes the presses
-     * and answers none of them. Whoever opened it may open it again, which is what the launcher's recovery does.
+     * [onCrash] is called when the interface in this window threw. By then the interface is let go of and the window
+     * is drawing nothing, but the WINDOW is still there, so the handler can put a fresh interface in it with
+     * [AppWindow.reopen] and the person never sees it go. A handler that does not, and does not close the window
+     * either, leaves a window that takes presses and answers none of them, so the window is closed for it.
      */
     fun open(
         spec: WindowSpec,
@@ -249,10 +250,13 @@ class AppWindows<C : Any>(
         val id: Long get() = window.handle.id
         private var closed = false
 
-        fun caret(): CaretArea? = root.caret.value
+        /** True between an interface dying and a fresh one being put in, when the window draws nothing. */
+        private var dead = false
+
+        fun caret(): CaretArea? = if (dead) null else root.caret.value
 
         fun deliver(event: PlatformEvent) {
-            if (closed) return
+            if (closed || dead) return
             try {
                 root.deliver(event)
             } catch (crash: Throwable) {
@@ -261,7 +265,7 @@ class AppWindows<C : Any>(
         }
 
         fun drawFrame(nanos: Long) {
-            if (closed) return
+            if (closed || dead) return
             try {
                 root.draw(nanos)
             } catch (crash: Throwable) {
@@ -281,9 +285,10 @@ class AppWindows<C : Any>(
         override fun reopen(content: C) {
             check(platform.onMain()) { "an interface is replaced on the platform's thread, see Platform.main" }
             if (closed) return
-            root.close()
+            if (!dead) root.close()
             if (told.remove(id) != null) typing?.let { input -> val _ = runCatching { input.stop(window.handle) } }
             root = toolkit.open(window, target, content)
+            dead = false
             platform.invalidate()
         }
 
@@ -294,7 +299,7 @@ class AppWindows<C : Any>(
             if (told.remove(id) != null) {
                 typing?.let { input -> val _ = runCatching { input.stop(window.handle) } }
             }
-            runCatching { root.close() }.onFailure { log.warn("The interface of window {} would not close", id, it) }
+            if (!dead) runCatching { root.close() }.onFailure { log.warn("The interface of window {} would not close", id, it) }
             runCatching { target.close() }.onFailure { log.warn("The target of window {} would not close", id, it) }
             runCatching { window.close() }.onFailure { log.warn("Window {} would not close", id, it) }
             log.info("Window {} closed", id)
@@ -307,15 +312,24 @@ class AppWindows<C : Any>(
         /**
          * The interface in this window died.
          *
-         * The window goes FIRST and the report second, so whoever recovers finds nothing of the dead one left. One
-         * interface crashing is not the other windows' fault, which is why this is per window rather than round the
-         * loop: letting it out of the pump would take the whole process down.
+         * The interface is let go of at once, because a tree that threw is a tree nothing more should be asked of,
+         * and the WINDOW is kept, because the handler may put a fresh interface in it and the person should not see
+         * the window go and come back. A handler that does neither leaves a window drawing nothing, so it is closed.
+         *
+         * One interface crashing is not the other windows' fault, which is why this is per window rather than round
+         * the loop: letting it out of the pump would take the whole process down.
          */
         private fun died(crash: Throwable) {
             log.error("The interface in window {} crashed", id, crash)
-            close()
+            dead = true
+            runCatching { root.close() }.onFailure { log.warn("The dead interface of window {} would not close", id, it) }
+            if (told.remove(id) != null) typing?.let { input -> val _ = runCatching { input.stop(window.handle) } }
             runCatching { onCrash(this, crash) }
                 .onFailure { log.error("The crash in window {} could not be reported", id, it) }
+            if (dead && !closed) {
+                log.warn("Nothing put an interface back in window {}, so it closes", id)
+                close()
+            }
         }
     }
 }

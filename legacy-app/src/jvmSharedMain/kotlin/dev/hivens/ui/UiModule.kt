@@ -847,8 +847,7 @@ internal fun uiCommandRegistry(
     declare(WindowKeys.Minimize)
     declare(WindowKeys.Restore)
     declare(WindowKeys.Close)
-    declare(WindowKeys.Move)
-    declare(WindowKeys.Resize)
+    declare(WindowKeys.Frame)
     declare(WindowKeys.PickFiles)
 }
 

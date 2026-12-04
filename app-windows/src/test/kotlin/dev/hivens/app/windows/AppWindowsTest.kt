@@ -194,8 +194,8 @@ class AppWindowsTest {
         assertEquals(listOf<Throwable>(crash), reported)
         assertEquals(Ended.LastWindowClosed, ended)
         val (doomed, fine) = toolkit.roots
-        assertTrue(doomed.closed, "the window of a dead interface is closed, never left frozen on screen")
-        assertTrue(targets.made.first().closed)
+        assertTrue(doomed.closed, "a tree that threw is one nothing more is asked of")
+        assertTrue(targets.made.first().closed, "nothing put an interface back, so the window went")
         // The other window kept drawing both frames: one interface crashing is not the others' fault.
         assertEquals(2, fine.frames)
     }
@@ -217,17 +217,48 @@ class AppWindowsTest {
     }
 
     @Test
-    fun `the window is already closed when the crash is reported, so a recovery finds nothing left`() {
+    fun `the window is still there when the crash is reported, so a fresh interface can go in it`() {
         val app = app()
-        var openAtReport: Int? = null
-        platform.will(Step.Frame)
+        var closedAtReport: Boolean? = null
+        lateinit var window: AppWindow<String>
+        platform.will(
+            Step.Frame,
+            Step.Report(PlatformEvent.PointerMoved(handle(1), 1f, 1f)),
+            Step.Frame,
+            Step.Then { window.close() },
+        )
 
-        app.run {
-            open(WindowSpec(), "doomed", onCrash = { _, _ -> openAtReport = all.size })
+        val ended = app.run {
+            window = open(WindowSpec(), "doomed", onCrash = { it, _ ->
+                closedAtReport = (it.window as FakeWindow).closed
+                it.reopen("recovered")
+            })
             toolkit.roots.single().crashOnDraw = { IllegalStateException("over") }
         }
 
-        assertEquals(0, openAtReport)
+        assertEquals(false, closedAtReport, "the window goes and comes back as a visible flash, so it must not go")
+        assertEquals(Ended.LastWindowClosed, ended)
+        val (doomed, recovered) = toolkit.roots
+        assertTrue(doomed.closed)
+        assertEquals(emptyList<PlatformEvent>(), doomed.took, "a tree that threw is one nothing more is asked of")
+        assertEquals("recovered", recovered.content)
+        assertEquals(1, recovered.frames, "the window drew again with the interface that replaced the dead one")
+        assertEquals(1, recovered.took.size, "and takes what happens in the window from then on")
+        assertEquals(1, targets.made.size, "the same target, so the next frame does not draw into a new surface")
+    }
+
+    @Test
+    fun `a crash nobody answers closes the window rather than leaving it taking presses`() {
+        val app = app()
+        platform.will(Step.Frame)
+
+        val ended = app.run {
+            open(WindowSpec(), "doomed")
+            toolkit.roots.single().crashOnDraw = { IllegalStateException("over") }
+        }
+
+        assertEquals(Ended.LastWindowClosed, ended)
+        assertEquals(emptyList<Window>(), windows.all.value, "the window stayed open with nothing in it")
     }
 
     @Test
