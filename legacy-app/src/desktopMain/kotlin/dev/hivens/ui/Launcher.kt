@@ -184,7 +184,17 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
     // defaults gone for a reason they could not act on.
     single { RetiredClientsGate() }
     single {
-        val skins: DefaultSkinProvider = get()
+        // Made here and declared nowhere, which matters: the class belongs to the wardrobe module, and that module
+        // declares it too. Two declarations of one service collide, and the module that loses the race brings NO
+        // keys at all, so the wardrobe went silent and the profile page fell over asking for a skin manager that
+        // came with them. The host still names a module's class to warm its cache, which is the thing to undo
+        // properly, and this at least stops it taking the module down.
+        val paths: PlatformPaths = get()
+        val skins = DefaultSkinProvider(
+            librariesDir = paths.librariesDir,
+            cacheDir = paths.skinCacheDir.resolve("defaults"),
+            legacyClientsDir = paths.clientsDir,
+        )
         RetiredDataSweeper(
             dataDir = get<Path>(),
             beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
