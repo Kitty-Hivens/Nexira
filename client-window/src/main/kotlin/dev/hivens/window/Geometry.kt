@@ -2,12 +2,16 @@ package dev.hivens.window
 
 import dev.hivens.platform.api.ScreenRect
 
-// Window geometry is in PIXELS throughout this module, which is what the window contract reports and what everything
-// above draws in. It used to be AWT user space, which was the Dp value 1:1 because the toolkit scaled the render and
-// never the frame. Nothing scales a frame now, so a saved record from a build before this needs converting once, see
-// SavedWindow.
+// Window geometry is in the DESKTOP's own units throughout this module, the space a position and a work area live in
+// and the space a window is asked for its size in. Not pixels: a window has two coordinate spaces, and the other one,
+// the pixels of what is drawn inside it, never appears here. The two are the same number on an ordinary screen, which
+// is why mixing them went unnoticed, and differ by the screen's scale on a dense one.
+//
+// What belongs in which is decided by what a number is compared against. Everything here is compared against a work
+// area or handed over as a window's frame, so all of it is the desktop's units. A floor worked out from a drawn layout
+// would be pixels, and there is none: the floor here is the document's own apparent size, cut to the screen.
 
-/** A size in pixels. */
+/** A size in the desktop's own units. See the note above. */
 data class WindowSize(val width: Int, val height: Int)
 
 /**

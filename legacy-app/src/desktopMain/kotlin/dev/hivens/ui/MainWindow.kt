@@ -56,10 +56,10 @@ internal fun mainWindowSpec(
 /**
  * Where the window opens: as it was left, or as the document asks on a first run.
  *
- * The record is converted from the units the old toolkit kept it in, which were the window's size divided by the
- * screen's scale. Converted against the screen the window would open on rather than the one it was saved on, which
- * is the best that can be done with a record that never said: the two are the same screen for almost everybody, and
- * the frame is pulled back onto a screen afterwards either way.
+ * Every number here is in the DESKTOP's own units, which is the one space they can all be in: the work areas are,
+ * the position is, and the document's own size is an apparent size rather than a count of pixels. A size in pixels
+ * mixed in among them would be clamped against a work area it does not share a space with, and on a dense screen
+ * would open a window the screen's scale too large.
  */
 internal fun openingOf(pre: GuiBootstrap.PreBoot, frame: Frame, platform: Platform): OpeningFrame {
     val screens = runCatching { platform.displays() }
@@ -68,7 +68,7 @@ internal fun openingOf(pre: GuiBootstrap.PreBoot, frame: Frame, platform: Platfo
     val primary = screens.firstOrNull { it.primary } ?: screens.firstOrNull()
     val area = primary?.workArea ?: ScreenRect(0, 0, frame.size.width, frame.size.height)
     return openingFrame(
-        saved = SavedWindow.read(pre.core.initialPaths.dataDir)?.inPixels(primary?.scale ?: 1f),
+        saved = SavedWindow.read(pre.core.initialPaths.dataDir),
         workAreas = screens.map { it.workArea },
         primary = area,
         restore = frame.size,

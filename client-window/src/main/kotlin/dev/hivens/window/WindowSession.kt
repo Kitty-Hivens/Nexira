@@ -24,11 +24,11 @@ import java.nio.file.Path
  * Kept in a file of its own beside the settings rather than in them. It changes every time the window is moved, and
  * it is read before the settings service exists, so it never goes through the service's lock or its save path.
  *
- * [pixels] says which units the frame is in, and it is the one field here that is about history rather than about
- * windows. A record written before the launcher drew through its own host is in the toolkit's user space, which
- * scaled with the display; everything is pixels now. Reading one of those on a dense screen without converting would
- * open the window at half the size the person left it, so a record that does not say is converted once, see
- * [inPixels], and written back saying.
+ * The frame is in the DESKTOP's own units, the space positions and work areas live in, and not in pixels. There used
+ * to be a flag here saying which of the two it was, written for a migration that turned out not to be needed: the
+ * old toolkit's user space is the same space, so an old record needs no converting. Where that is not exactly true
+ * on somebody's machine the frame is clamped to the screen it lands on anyway, which costs one start opening larger
+ * than it was left and nothing after it.
  */
 @Serializable
 data class SavedWindow(
@@ -37,22 +37,8 @@ data class SavedWindow(
     val y: Int,
     val width: Int,
     val height: Int,
-    val pixels: Boolean = false,
 ) {
     val normalBounds: ScreenRect get() = ScreenRect(x, y, width, height)
-
-    /** This record in pixels, scaling one written in the old units by [scale]. */
-    fun inPixels(scale: Float): SavedWindow = when {
-        pixels || scale <= 0f || scale == 1f -> copy(pixels = true)
-        else -> SavedWindow(
-            maximized = maximized,
-            x = (x * scale).toInt(),
-            y = (y * scale).toInt(),
-            width = (width * scale).toInt(),
-            height = (height * scale).toInt(),
-            pixels = true,
-        )
-    }
 
     companion object {
         const val FILE = "window.json"
@@ -71,7 +57,7 @@ data class SavedWindow(
         }
 
         fun of(maximized: Boolean, normal: ScreenRect) =
-            SavedWindow(maximized, normal.x, normal.y, normal.width, normal.height, pixels = true)
+            SavedWindow(maximized, normal.x, normal.y, normal.width, normal.height)
     }
 }
 
@@ -154,7 +140,14 @@ class WindowSessionRecorder(private val window: Window, initialNormal: ScreenRec
     fun snapshot(): SavedWindow? {
         val now = window.state.value
         if (!now.maximized && !now.minimized && now.visible && now.width > 0 && now.height > 0) {
-            normal = ScreenRect(now.x, now.y, now.width, now.height)
+            // The size a window REPORTS is pixels, and what is recorded here is the frame it stood in on the
+            // desktop, which is the desktop's own units: it is compared against work areas and handed back as the
+            // size to open at, and both of those live in that space. The two are one number on an ordinary screen.
+            // On a dense one they are not, and recording pixels meant every start asked for a window the screen's
+            // scale larger than the one before, so it grew each time until a work area stopped it. Measured at
+            // scale 2, where a window left at 640 by 400 came back asking for 1280 by 800.
+            val scale = now.scale.takeIf { it > 0f } ?: 1f
+            normal = ScreenRect(now.x, now.y, (now.width / scale).toInt(), (now.height / scale).toInt())
         }
         return normal?.let { SavedWindow.of(now.maximized, it) }
     }

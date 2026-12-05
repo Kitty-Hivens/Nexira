@@ -92,9 +92,18 @@ class DesktopWindowBackend(
         if (platform.onMain()) block() else platform.main.dispatch(EmptyCoroutineContext) { block() }
     }
 
+    /**
+     * The window in the widget kernel's words.
+     *
+     * The size is turned into DP, which is what the kernel's own report promises and what the Android backend beside
+     * it has always given. The window contract reports pixels, so on a dense screen the two differ by the screen's
+     * scale, and handing pixels over was handing a number that means something else: a page that lays itself out
+     * differently below 600 dp stayed wide on a 700 pixel window at double scale, and a widget dividing a pointer
+     * position in dp by the window's size got a fraction of what it should.
+     */
     private fun stateOf(now: HostWindowState) = WindowState(
-        width = now.width,
-        height = now.height,
+        width = now.inDp(now.width),
+        height = now.inDp(now.height),
         maximized = now.maximized,
         minimized = now.minimized,
         focused = now.focused,
@@ -121,3 +130,12 @@ class DesktopWindowBackend(
 /** What the window manager left, in the widget kernel's words. */
 internal fun dev.hivens.window.api.WindowAllows.asCapabilities(): WindowCapabilities =
     WindowCapabilities(move = movable, resize = resizable, maximize = maximizable, minimize = minimizable)
+
+/**
+ * A length of this window's pixels as dp. One for one on an ordinary screen, so this is the same arithmetic on every
+ * machine. A scale the system has not answered yet counts as one rather than as zero.
+ */
+private fun HostWindowState.inDp(pixels: Int): Int {
+    val scale = this.scale.takeIf { it > 0f } ?: 1f
+    return (pixels / scale).toInt()
+}
