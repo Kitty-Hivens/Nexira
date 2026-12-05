@@ -32,7 +32,8 @@ The launcher now opens and draws its own window instead of borrowing one from th
 
 - On Linux the launcher is a native Wayland window now, where it used to run through the X11 compatibility layer. Focus, raising the window and the icon your desktop shows for it all behave the way every other window on your desktop does.
 - Dragging the title bar and pulling the edges is done by your desktop now, not by the launcher. Snapping a window to a screen edge, half the screen, or into a tiling layout works the way it does for any other program, and the window no longer lags behind the pointer while you drag it.
-- The launcher draws fewer frames. It used to draw as fast as the machine allowed whenever anything on screen was moving, which cost about half a processor core and made the launcher itself slower to start. It now draws no faster than your screen can show, and a window that is minimised or hidden in the tray is not drawn at all.
+- The launcher asks a little less of your processor while it sits there. Measured with both versions run one after the other on one machine, same window, same page, doing nothing: about a quarter of a processor core before, about a fifth after. The graphics side is unchanged, because it is the same picture being drawn. A window that is minimised or hidden in the tray is now not drawn at all.
+- It does hold more memory than 2.4.8 did: around 450 MB at rest against 355, and more than that for a moment while it starts. Part of that is how an updated launcher is packaged rather than the change itself, and we have not finished telling the two apart.
 - The pointer changes shape again: a hand over anything you can click, a bar over text you can select, and arrows on the edges you can pull.
 - Scrolling goes the way you turn the wheel, and a trackpad set to scroll naturally is followed too.
 - Holding shift or ctrl while clicking does what it should again, so extending a selection and picking several things at once work.
