@@ -5,7 +5,9 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.config.Branding
 import dev.hivens.config.Storage
+import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.gl.GlDrawTargets
+import dev.hivens.draw.software.SdlSurfaceDrawTargets
 import dev.hivens.filedialog.api.FileDialogs
 import dev.hivens.filedialog.sdl.SdlFileDialogs
 import dev.hivens.platform.sdl.SdlPlatform
@@ -18,6 +20,7 @@ import dev.hivens.widget.model.Frame
 import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
+import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.sdl.SdlWindows
 import dev.hivens.window.useFrameRegions
 import dev.hivens.core.activity.ActivityRegistry
@@ -123,12 +126,15 @@ import kotlin.time.Duration.Companion.seconds
  * [GuiBootstrap.completeBoot], without inverting the module dependency direction
  * (client-launcher must not know about app types).
  */
-fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<ComposeUi>) {
+fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<ComposeUi>, surface: WindowSurface) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
     // one thread the system insists on, and everything that opens one needs the application that owns the loop.
     single { platform }
     single { app }
+    // What kind of graphics surface every window of this application is made with, settled once above. A window
+    // opened for one way of drawing cannot be drawn on the other way, so every window has to agree.
+    single { surface }
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none.
     single<FileDialogs> { SdlFileDialogs(platform) }
@@ -305,14 +311,21 @@ fun runLauncher(args: Array<String>) {
     // The windowing system, on the thread the process started on, which is the one it allows. Before the boot thread,
     // because the services are declared with the application in them and the boot builds those.
     val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
-    // What the window is drawn through, said once rather than probed: the launcher asks for a GL surface and the
-    // window would not have opened without one. It used to be read off the toolkit's own layer, which picked its API
-    // while it initialised and could quietly fall back to rasterising the whole window on the CPU.
-    RenderBackend.publish(RenderBackend.OPENGL)
+    // How this machine can be drawn on, asked BEFORE any window is opened.
+    //
+    // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
+    // so the choice cannot wait until a drawing target fails: by then there is a window of the wrong kind on
+    // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
+    // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
+    // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
+    val gpu = GlDrawTargets.usable()
+    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
+    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
     val app = AppWindows(
         platform = platform,
         windows = SdlWindows(platform),
-        targets = GlDrawTargets(),
+        targets = drawing,
         toolkit = ComposeToolkit(platform),
         typing = SdlTextInput(platform),
     )
@@ -356,7 +369,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
                 bootStage.value = phase.toStage()
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
@@ -414,11 +427,22 @@ fun runLauncher(args: Array<String>) {
         }
     }
 
-    runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app)
+    // A throw out of here is the interface never having started: the window could not be opened or could not be
+    // drawn on. Reported and then EXITED, because the alternative was measured: the launcher threw, nothing was on
+    // screen, and the process stayed up on its own non-daemon threads holding the single-instance lock, so the next
+    // start found an invisible one already running. A launcher with no interface is a launcher that is over.
+    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app, surface) }
+    outcome.onFailure { failure ->
+        LoggerFactory.getLogger("Main").error("The launcher could not run its interface", failure)
+        val _ = runCatching {
+            val reporter = pre.crashReporter.get()
+            reporter.saveToDisk(reporter.generate(failure, Thread.currentThread()))
+        }
+    }
 
     // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
     // (the tray, HTTP pools) must not keep a quit launcher alive as a zombie process.
-    exitProcess(0)
+    exitProcess(if (outcome.isSuccess) 0 else 1)
 }
 
 /**
@@ -457,6 +481,7 @@ private fun runShellWithRecovery(
     startupUpdate: StartupUpdate,
     platform: Platform,
     app: AppWindows<ComposeUi>,
+    surface: WindowSurface,
 ) {
     val log = LoggerFactory.getLogger("ShellRecovery")
     // Where the frame the widgets draw can be grabbed. One per window, written as the bar lays itself out and read
@@ -564,7 +589,7 @@ private fun runShellWithRecovery(
     app.run {
         opening = openingOf(pre, frame, platform)
         val window = open(
-            spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE)),
+            spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE), surface),
             content = ComposeUi {},
             onCloseRequest = { chrome.onCloseRequest() },
             onCrash = { which, crash -> fellOver(which, crash) },

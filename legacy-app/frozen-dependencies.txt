@@ -40,6 +40,7 @@
 :window-sdl
 :draw-target-api
 :draw-target-gl
+:draw-target-software
 :toolkit-api
 :toolkit-compose
 :text-input-api

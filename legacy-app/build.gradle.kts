@@ -367,6 +367,7 @@ kotlin {
                 implementation(project(":platform-sdl"))
                 implementation(project(":window-sdl"))
                 implementation(project(":draw-target-gl"))
+                implementation(project(":draw-target-software"))
                 implementation(project(":toolkit-compose"))
                 implementation(project(":text-input-sdl"))
                 implementation(project(":file-dialog-sdl"))

@@ -14,6 +14,8 @@ import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
 import org.lwjgl.sdl.SDLError.SDL_GetError
+import org.lwjgl.sdl.SDLVideo.SDL_CreateWindow
+import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GL_CreateContext
 import org.lwjgl.sdl.SDLVideo.SDL_GL_DestroyContext
 import org.lwjgl.sdl.SDLVideo.SDL_GL_GetProcAddress
@@ -23,6 +25,8 @@ import org.lwjgl.sdl.SDLVideo.SDL_GL_SetSwapInterval
 import org.lwjgl.sdl.SDLVideo.SDL_GL_STENCIL_SIZE
 import org.lwjgl.sdl.SDLVideo.SDL_GL_SwapWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIDDEN
+import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_OPENGL
 import org.slf4j.LoggerFactory
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
@@ -60,6 +64,56 @@ class GlDrawTargets : DrawTargets {
         SDL_GL_SetSwapInterval(0)
         log.info("GL context on window {}, {}x{}", handle, width, height)
         return GlDrawTarget(pointer, context, width, height)
+    }
+
+    companion object {
+
+        private val log = LoggerFactory.getLogger(GlDrawTargets::class.java)
+
+        /**
+         * Whether this machine can be drawn on through its GPU at all, asked before a window is opened for it.
+         *
+         * It has to be asked, and it has to be asked FIRST. A window belongs to the kind of surface it was made
+         * with and no system lets that be changed afterwards, so by the time a drawing target fails there is a
+         * window of the wrong kind already on screen. And failing is not hypothetical: measured on Windows 11 with
+         * no graphics driver, the context is created happily, because the system has shipped an OpenGL of its own
+         * since the nineties, and Skia then refuses to assemble an interface over something that old. The launcher
+         * died on its first window with nothing drawn and nothing said.
+         *
+         * Asked by making a window nobody sees, taking a context on it and handing that to Skia, which is the whole
+         * of what fails. Everything it made is given back before it answers.
+         *
+         * On the thread that started the windowing system, like everything else that touches a window.
+         */
+        fun usable(): Boolean {
+            val window = SDL_CreateWindow("", 1, 1, SDL_WINDOW_OPENGL or SDL_WINDOW_HIDDEN)
+            if (window == 0L) {
+                log.info("no GPU drawing: the system opened no window to try one on ({})", SDL_GetError())
+                return false
+            }
+            try {
+                SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
+                val context = SDL_GL_CreateContext(window)
+                if (context == 0L) {
+                    log.info("no GPU drawing: the system gave no OpenGL context ({})", SDL_GetError())
+                    return false
+                }
+                try {
+                    SDL_GL_MakeCurrent(window, context)
+                    return runCatching {
+                        DirectContext.makeGLWithInterface(
+                            GLAssembledInterface.createFromNativePointers(0L, GL_LOADER.address()),
+                        ).close()
+                    }.onFailure {
+                        log.warn("no GPU drawing: Skia will not work with this system's OpenGL, drawing by hand instead", it)
+                    }.isSuccess
+                } finally {
+                    SDL_GL_DestroyContext(context)
+                }
+            } finally {
+                SDL_DestroyWindow(window)
+            }
+        }
     }
 }
 

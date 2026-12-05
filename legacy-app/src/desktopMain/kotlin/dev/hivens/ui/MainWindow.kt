@@ -31,7 +31,13 @@ import javax.imageio.ImageIO
  * it without the window flashing, nor can a window be told later what kind of graphics surface it carries. So the
  * document's frame is read off the disk the way the store reads it, before the store exists.
  */
-internal fun mainWindowSpec(frame: Frame, opening: OpeningFrame, ownFrame: Boolean, words: Strings): WindowSpec =
+internal fun mainWindowSpec(
+    frame: Frame,
+    opening: OpeningFrame,
+    ownFrame: Boolean,
+    words: Strings,
+    surface: WindowSurface,
+): WindowSpec =
     WindowSpec(
         title = frame.titleIn(words),
         width = opening.bounds.width,
@@ -43,7 +49,7 @@ internal fun mainWindowSpec(frame: Frame, opening: OpeningFrame, ownFrame: Boole
         allows = frame.allows,
         chrome = if (ownFrame) WindowChrome.None else WindowChrome.System,
         visibility = if (opening.maximized) WindowVisibility.Maximized else WindowVisibility.Normal,
-        surface = WindowSurface.OpenGL,
+        surface = surface,
         icon = launcherIcon(),
     )
 

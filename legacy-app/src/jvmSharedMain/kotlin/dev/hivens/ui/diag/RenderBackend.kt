@@ -42,6 +42,14 @@ object RenderBackend {
 
     internal const val UNKNOWN = "unknown"
 
-    /** Drawn through OpenGL, which is what the desktop host's drawing target answers with. */
+    /** Drawn through OpenGL, which is what the desktop host draws with where the machine allows it. */
     const val OPENGL = "OPENGL"
+
+    /**
+     * Drawn by the processor, into the window's own surface.
+     *
+     * What a machine with no reachable GPU gets: no graphics driver installed, a virtual machine, a remote session.
+     * Worth showing, because it explains a launcher that is slow for a reason nothing else on the machine shares.
+     */
+    const val SOFTWARE = "SOFTWARE"
 }
