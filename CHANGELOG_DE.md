@@ -43,6 +43,8 @@ Nightly-Builds konnten sich nicht selbst aktualisieren: Der neue Build wurde ges
 
 Auch der Wiederherstellungsmodus übersteht jetzt eine Aktualisierung. Auf einem aktualisierten Launcher wurde ein Start im Wiederherstellungsmodus nach anderthalb Minuten beendet und die Aktualisierung zurückgenommen, also genau das, was dieser Modus verhindern soll. Dasselbe galt für einen Launcher, dessen Start hinter einem Fenster mit der Meldung darüber scheiterte: Schuld bekam die Aktualisierung, und sie wurde zurückgenommen, obwohl die Ursache woanders lag.
 
+Ein Launcher, der auf Ihrem Rechner überhaupt nicht starten kann, sagt das jetzt sofort und beendet sich. Bisher blieb anderthalb Minuten lang ein Absturzfenster stehen, ohne dass etwas geschah, und erst danach kam die Version zurück, die Sie hatten.
+
 ## [2.4.8] - 2026-12-03
 
 2.4.8 ist vor allem ein Umbau unter der Haube. Die Oberfläche wird jetzt aus Modulen gebaut und von einem einzigen Dokument beschrieben, der Launcher aktualisiert sich in Teilen, Ladebildschirm und Wiederherstellung sind neu, und hinter allem lebt ein Pixel-Art-Dorf. Ein Umbau dieser Größe nimmt ein paar Dinge mit, sie stehen weiter unten. Wenn du deine Oberfläche in 2.4.7 umgestellt hast, lies zuerst den ersten Abschnitt.

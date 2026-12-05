@@ -51,6 +51,8 @@ Nightly builds could not update themselves: the new build was started and killed
 
 Recovery mode also survives an update now. On an updated launcher, starting in recovery was shut down after a minute and a half and the update was rolled back, which is the one thing recovery exists not to do. The same went for a launcher whose start failed behind a window telling you so: the update was blamed and undone, when the cause was elsewhere.
 
+A launcher that cannot start at all on your machine now says so and closes straight away. It used to leave a crash window on screen for a minute and a half, doing nothing, before the version you had came back.
+
 ## [2.4.8] - 2026-12-03
 
 2.4.8 is mostly a rebuild under the hood. The interface is now built from modules and described by one document, the launcher updates itself in pieces, the loading screen and recovery are new, and a pixel-art village lives behind everything. A rebuild of this size takes a few things with it, and they are listed near the end. If you rearranged your interface in 2.4.7, read the first section before anything else.
