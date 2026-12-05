@@ -201,6 +201,13 @@ class AppWindows<C : Any>(
             return
         }
         val at = live[handle.id] ?: return
+        // Coming back onto the desktop asks for a frame.
+        //
+        // Not an optimisation but the thing that makes skipping frames safe at all. What is drawn asks for the next
+        // frame from inside the one before it, so a frame that is never drawn is a chain that never starts again:
+        // the window would come back showing whatever it last drew, frozen, with nothing left to wake it.
+        if (event is PlatformEvent.VisibleChanged && event.visible) platform.invalidate()
+        if (event is PlatformEvent.StateChanged && event.state != WindowVisibility.Minimized) platform.invalidate()
         // A close request is not handed to the interface: closing is the application's decision and not the tree's,
         // and a toolkit that was told would have to have a word for it.
         if (event is PlatformEvent.CloseRequested) at.asked() else at.deliver(event)

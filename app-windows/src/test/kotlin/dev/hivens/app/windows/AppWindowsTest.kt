@@ -488,6 +488,29 @@ class AppWindowsTest {
     }
 
     @Test
+    fun `a window coming back onto the desktop asks for a frame, or it comes back frozen`() {
+        val app = app()
+        var askedWhenAway = 0
+        platform.will(
+            Step.Frame,
+            Step.Report(PlatformEvent.VisibleChanged(handle(1), visible = false)),
+            Step.Then { askedWhenAway = platform.invalidated },
+            Step.Report(PlatformEvent.VisibleChanged(handle(1), visible = true)),
+            Step.Frame,
+            Step.Then { app.all.single().close() },
+        )
+
+        app.run { open(WindowSpec(), "shell") }
+
+        assertTrue(
+            platform.invalidated > askedWhenAway,
+            "what is drawn asks for the next frame from inside the one before it, so a window that was not drawn " +
+                "has nothing left to wake it",
+        )
+        assertEquals(2, toolkit.roots.single().frames)
+    }
+
+    @Test
     fun `a window out of the way in the desktop's bar is not drawn either`() {
         val app = app()
         platform.will(
