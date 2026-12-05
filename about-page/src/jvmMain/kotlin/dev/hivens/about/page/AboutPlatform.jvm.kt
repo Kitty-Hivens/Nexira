@@ -19,22 +19,15 @@ internal actual fun rememberDisplayInfo(): String = remember {
     }.getOrDefault("Unknown")
 }
 
-// Renderer "future hook". Skiko has no native Wayland yet: on a Wayland session
-// it renders through XWayland, i.e. still Xorg -- so report Xorg (noting
-// XWayland) rather than the session type. Native Wayland is the future hook;
-// flip this when Skiko-on-Wayland lands.
+/**
+ * How the interface is drawn, as the host reports it and not as this page works out for itself.
+ *
+ * It used to name the windowing system from the environment, and that answer was right only while the launcher
+ * always went through the compatibility layer. It stopped being right the day the launcher talked to the session
+ * directly, and nothing noticed, because the variable it read is set on any session that merely HAS a compatibility
+ * layer: the page went on reporting one the launcher was no longer using. The host knows what it took, so the host
+ * is asked. The same goes for the backend, which a request-shaped property reported as "default" on every machine.
+ */
 @Composable
-internal actual fun rememberRendererInfo(): String {
-    // The backend in use, not the one requested: the launcher never sets
-    // `skiko.renderApi`, so reading that property said "default" on every
-    // machine, including one that had fallen back to software.
-    val backend = rememberScopedSource(SystemKeys.RenderBackend).valueOrNull() ?: "unknown"
-    return remember(backend) {
-        val windowing = when {
-            System.getenv("DISPLAY") != null ->
-                if (System.getenv("WAYLAND_DISPLAY") != null) "Xorg (XWayland)" else "Xorg"
-            else -> System.getProperty("os.name") ?: "?"
-        }
-        "$windowing · $backend"
-    }
-}
+internal actual fun rememberRendererInfo(): String =
+    rememberScopedSource(SystemKeys.RenderBackend).valueOrNull() ?: "unknown"

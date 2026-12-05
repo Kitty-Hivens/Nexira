@@ -463,7 +463,8 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
     val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
     val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
-    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
+    // What it talks to and what it draws with, together, because this is the only place that knows both.
+    RenderBackend.publish("${platform.windowingSystem} · ${if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE}")
     val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
     return WindowSystem(
         platform = platform,

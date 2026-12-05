@@ -22,8 +22,14 @@ object SystemKeys {
     val CopyText = CommandKey<String>("system.copy.text")
 
     /**
-     * The graphics backend the interface is drawn through as the host found it, `unknown` until it has, for a report or
-     * a readout of why everything went slow: a driver that refuses the device drops the interface onto the processor.
+     * How the interface is drawn, as the HOST found it, `unknown` until it has: the windowing system it talks to and
+     * the graphics backend it draws through, for a report or a readout of why everything went slow, since a driver
+     * that refuses the device drops the interface onto the processor.
+     *
+     * Both halves come from here because only the host knows either. A reader that worked the windowing system out
+     * for itself from the environment was wrong the day the launcher stopped going through the compatibility layer:
+     * the variable that named it is set on any session that merely HAS one, so the page went on reporting it long
+     * after the launcher had left.
      */
     val RenderBackend = SourceKey<String>("system.render.backend")
 }
