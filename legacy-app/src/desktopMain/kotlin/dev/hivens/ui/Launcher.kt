@@ -310,29 +310,22 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
 fun runLauncher(args: Array<String>) {
     val pre = GuiBootstrap.preWindow()
 
-    // The windowing system, on the thread the process started on, which is the one it allows. Before the boot thread,
-    // because the services are declared with the application in them and the boot builds those.
-    val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
-    // How this machine can be drawn on, asked BEFORE any window is opened.
+    // Opening the windowing system is CAUGHT, and that matters more than it looks.
     //
-    // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
-    // so the choice cannot wait until a drawing target fails: by then there is a window of the wrong kind on
-    // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
-    // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
-    // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
-    val gpu = GlDrawTargets.usable()
-    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
-    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
-    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
-    val app = AppWindows(
-        platform = platform,
-        windows = SdlWindows(platform),
-        targets = drawing,
-        // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather than
-        // declared, like the windowing system itself: it exists before the services do, because the window does.
-        toolkit = ComposeToolkit(platform, SdlCursors(platform)),
-        typing = SdlTextInput(platform),
-    )
+    // Everything in here can fail on a machine nobody here will ever see: a desktop missing a library the windowing
+    // system loads at run time, a graphics stack this cannot draw on. Uncaught, it went to the default handler,
+    // which reports it and then puts up a modal dialog, and a modal dialog does not return: the process SAT there.
+    // Measured against a real set, the launcher that handed the start over then waited out its whole ninety seconds
+    // and killed it, and the person watched a crash dialog for a minute and a half before the old version came back.
+    // Caught here, the same failure is reported and the process is gone in a moment, which is what lets whoever is
+    // waiting act on it.
+    val host = runCatching { openWindowSystem() }.getOrElse { failure ->
+        couldNotStart(pre, "The launcher could not open a window", failure)
+        exitProcess(1)
+    }
+    val platform = host.platform
+    val app = host.app
+    val surface = host.surface
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -433,13 +426,7 @@ fun runLauncher(args: Array<String>) {
     // screen, and the process stayed up on its own non-daemon threads holding the single-instance lock, so the next
     // start found an invisible one already running. A launcher with no interface is a launcher that is over.
     val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app, surface) }
-    outcome.onFailure { failure ->
-        LoggerFactory.getLogger("Main").error("The launcher could not run its interface", failure)
-        val _ = runCatching {
-            val reporter = pre.crashReporter.get()
-            reporter.saveToDisk(reporter.generate(failure, Thread.currentThread()))
-        }
-    }
+    outcome.onFailure { failure -> couldNotStart(pre, "The launcher could not run its interface", failure) }
 
     // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
     // (the tray, HTTP pools) must not keep a quit launcher alive as a zombie process.
@@ -450,6 +437,72 @@ fun runLauncher(args: Array<String>) {
     // compose has to say so or it is kept and fails the same way at every start.
     val gaveUp = outcome.getOrDefault(true)
     exitProcess(if (gaveUp) 1 else 0)
+}
+
+/** The windowing system, the application made of its windows, and the kind of surface every one of them carries. */
+private class WindowSystem(
+    val platform: Platform,
+    val app: AppWindows<ComposeUi>,
+    val surface: WindowSurface,
+)
+
+/**
+ * Opens the windowing system and the application of windows on it, or throws saying which part would not.
+ *
+ * On the thread the process started on, which is the one a windowing system allows, and before the boot thread,
+ * because the services are declared with the application among them and the boot is what builds those.
+ */
+private fun openWindowSystem(): WindowSystem {
+    val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
+    // How this machine can be drawn on, asked BEFORE any window is opened.
+    //
+    // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
+    // so the choice cannot wait until a drawing target fails: by then there is a window of the wrong kind on
+    // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
+    // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
+    // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
+    val gpu = GlDrawTargets.usable()
+    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
+    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
+    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    return WindowSystem(
+        platform = platform,
+        app = AppWindows(
+            platform = platform,
+            windows = SdlWindows(platform),
+            targets = drawing,
+            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather
+            // than declared, like the windowing system itself: it exists before the services do, as the window does.
+            toolkit = ComposeToolkit(platform, SdlCursors(platform)),
+            typing = SdlTextInput(platform),
+        ),
+        surface = surface,
+    )
+}
+
+/**
+ * The launcher got no interface at all: says so in the log, saves a report, and shows it to the person where there
+ * is nobody else to tell.
+ *
+ * The dialog is skipped when a launcher handed this start over, and that is the point of this function rather than
+ * a detail of it. That launcher is watching for this one to say it is up, it has this one's output, and it will put
+ * the version back by itself. A modal dialog then tells the person about a version that is about to be replaced
+ * anyway, and holds the process while the one waiting counts out its timeout. Started by a person instead, nobody
+ * else is watching and the dialog is the only way they learn anything at all.
+ */
+private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Throwable) {
+    LoggerFactory.getLogger("Main").error(what, failure)
+    val saved = runCatching {
+        val reporter = pre.crashReporter.get()
+        val report = reporter.generate(failure, Thread.currentThread())
+        report to reporter.saveToDisk(report)
+    }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
+    if (System.getProperty(SetHandOff.HEALTH_PROPERTY).isNullOrBlank()) {
+        saved?.let { (report, file) ->
+            runCatching { CrashDialog.show(report, file) }
+                .onFailure { LoggerFactory.getLogger("Main").error("The crash dialog could not be shown either", it) }
+        }
+    }
 }
 
 /**
