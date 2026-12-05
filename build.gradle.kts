@@ -294,13 +294,13 @@ val hostProviders = setOf(
     ":platform-sdl",
     ":window-sdl",
     ":draw-target-gl",
+    ":draw-target-software",
     ":toolkit-compose",
     ":input-sdl",
     ":text-input-sdl",
     ":clipboard-sdl",
     ":file-dialog-sdl",
     ":cursor-sdl",
-    ":gamepad-sdl",
 )
 val assemblies = setOf(":android-app")
 gradle.projectsEvaluated {

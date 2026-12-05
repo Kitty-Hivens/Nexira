@@ -53,9 +53,10 @@ class GlDrawTargets : DrawTargets {
         // alternative is a contract that hands out a pointer, and a pointer is one windowing system's private word.
         val pointer = SDL_GetWindowFromID(handle.toInt())
         check(pointer != 0L) { "no window numbered $handle: ${SDL_GetError()}" }
-        // A stencil buffer is what Skia clips and masks with. Without one it still draws and quietly stops
-        // clipping, which looks like a layout bug rather than a missing buffer.
-        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
+        // The stencil buffer Skia clips and masks with is NOT asked for here, although this is what needs it. Every
+        // system under SDL chooses the pixel format when the window is made, so an attribute set afterwards is read
+        // by nobody, and the window provider asks for it beside the window it opens. Asked for here it appeared to
+        // work only because the probe below had already set it for the process before any real window existed.
         val context = SDL_GL_CreateContext(pointer)
         check(context != 0L) { "no GL context for the window: ${SDL_GetError()}" }
         SDL_GL_MakeCurrent(pointer, context)
@@ -86,13 +87,14 @@ class GlDrawTargets : DrawTargets {
          * On the thread that started the windowing system, like everything else that touches a window.
          */
         fun usable(): Boolean {
+            // Before the window, because that is when the attribute is read. See the note in [open].
+            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
             val window = SDL_CreateWindow("", 1, 1, SDL_WINDOW_OPENGL or SDL_WINDOW_HIDDEN)
             if (window == 0L) {
                 log.info("no GPU drawing: the system opened no window to try one on ({})", SDL_GetError())
                 return false
             }
             try {
-                SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
                 val context = SDL_GL_CreateContext(window)
                 if (context == 0L) {
                     log.info("no GPU drawing: the system gave no OpenGL context ({})", SDL_GetError())
@@ -171,6 +173,11 @@ private class GlDrawTarget(
     override fun close() {
         if (closed) return
         closed = true
+        // The context has to be the current one while Skia is taken down. Skia deletes what it made by its GL name,
+        // and a name belongs to one context: with a second window open, the last frame left ITS context current, and
+        // these deletes would then land on the other window's objects, which share those numbers. What follows is a
+        // window drawing rubbish or the driver faulting, in the window that did nothing wrong.
+        SDL_GL_MakeCurrent(window, context)
         surface?.close()
         renderTarget?.close()
         skia.close()

@@ -37,7 +37,13 @@ class SdlSurfaceDrawTargets : DrawTargets {
         // The contract carries the id the windowing system names a window by, and SDL's own calls want a pointer.
         val pointer = SDL_GetWindowFromID(handle.toInt())
         check(pointer != 0L) { "no window numbered $handle: ${SDL_GetError()}" }
-        check(SDL_GetWindowSurface(pointer) != null) { "the window gave no surface to draw into: ${SDL_GetError()}" }
+        val given = SDL_GetWindowSurface(pointer)
+        checkNotNull(given) { "the window gave no surface to draw into: ${SDL_GetError()}" }
+        // The pixel layout is read and refused HERE, not at the first frame. A target that opens happily and throws
+        // on its first frame is reported to the person as the INTERFACE having crashed: the launcher counts it
+        // towards safe mode and puts the same tree back on the same surface it still cannot draw into, so it counts
+        // down to the crash dialog while telling them the wrong thing. The format is already in hand at this point.
+        val _ = colorTypeOf(given.format())
         log.info("drawing window {} with the processor, {}x{}", handle, width, height)
         return SdlSurfaceTarget(pointer, width, height)
     }
