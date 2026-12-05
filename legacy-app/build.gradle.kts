@@ -371,6 +371,7 @@ kotlin {
                 implementation(project(":toolkit-compose"))
                 implementation(project(":text-input-sdl"))
                 implementation(project(":file-dialog-sdl"))
+                implementation(project(":cursor-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges.
                 // Deliberately NOT coil-svg: its renderer on this platform is Skia's

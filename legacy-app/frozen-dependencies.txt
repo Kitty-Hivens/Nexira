@@ -47,6 +47,8 @@
 :text-input-sdl
 :file-dialog-api
 :file-dialog-sdl
+:cursor-api
+:cursor-sdl
 :console
 :console-api
 :console-page

@@ -190,7 +190,15 @@ private class CompositionWindowOpener(
             content = ComposeUi {},
             // Closing the window closes the composition, which is what takes this window out of the list.
             onCloseRequest = { close() },
-            onCrash = { which, _ -> which.close().also { open.remove(name) } },
+            // Closing the window is not enough on its own: the composition it showed would still be in the open set,
+            // so asking for it again would change nothing and the window would never come back for the rest of the
+            // session. The composition goes too, which is what the main window's own crash path does and what
+            // nothing did for these.
+            onCrash = { which, _ ->
+                which.close()
+                open.remove(name)
+                close()
+            },
         )
         open[name] = window
         if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS)

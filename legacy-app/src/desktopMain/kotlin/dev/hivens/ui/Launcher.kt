@@ -3,8 +3,10 @@ package dev.hivens.ui
 import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.config.Branding
 import dev.hivens.config.Storage
+import dev.hivens.cursor.sdl.SdlCursors
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.gl.GlDrawTargets
 import dev.hivens.draw.software.SdlSurfaceDrawTargets
@@ -326,7 +328,9 @@ fun runLauncher(args: Array<String>) {
         platform = platform,
         windows = SdlWindows(platform),
         targets = drawing,
-        toolkit = ComposeToolkit(platform),
+        // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather than
+        // declared, like the windowing system itself: it exists before the services do, because the window does.
+        toolkit = ComposeToolkit(platform, SdlCursors(platform)),
         typing = SdlTextInput(platform),
     )
 
@@ -395,9 +399,6 @@ fun runLauncher(args: Array<String>) {
             // the language module reads its tables cold for it, so that is done here too, on this
             // thread, and the shell's first composition finds it made.
             val _ = runCatching { prepareLook(result.graph) }
-            // Up: the installed launcher that handed this start over, if one did, stops waiting. Before the wait for
-            // an update below, which can take longer than the installed launcher waits.
-            SetHandOff.reportUp()
             awaitStartupUpdate(startupUpdate, result.graph)
             result
         }.onSuccess { result ->
@@ -442,7 +443,13 @@ fun runLauncher(args: Array<String>) {
 
     // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
     // (the tray, HTTP pools) must not keep a quit launcher alive as a zombie process.
-    exitProcess(if (outcome.isSuccess) 0 else 1)
+    //
+    // Giving up on the interface counts as a failure here even though the loop returned normally, because it IS one
+    // and because of who reads the number: the installed launcher treats a clean exit from a set that never reported
+    // up as somebody quitting at the threshold and leaves the update in place, so a set whose interface will not
+    // compose has to say so or it is kept and fails the same way at every start.
+    val gaveUp = outcome.getOrDefault(true)
+    exitProcess(if (gaveUp) 1 else 0)
 }
 
 /**
@@ -473,6 +480,10 @@ private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGrap
  * the shell, and a crash while already in safe mode falls back to the terminal crash dialog. The data dirs and the
  * launcher's services live outside all of it, so a restart keeps the person's data, session, audio playback and
  * history. Only what the composition held is lost.
+ *
+ * Answers whether the interface was GIVEN UP ON, which the loop ending cannot say by itself: the last window closing
+ * because the person closed it and because nothing would compose in it look the same from here, and they must not
+ * leave the process reporting the same thing.
  */
 private fun runShellWithRecovery(
     pre: GuiBootstrap.PreBoot,
@@ -482,7 +493,7 @@ private fun runShellWithRecovery(
     platform: Platform,
     app: AppWindows<ComposeUi>,
     surface: WindowSurface,
-) {
+): Boolean {
     val log = LoggerFactory.getLogger("ShellRecovery")
     // Where the frame the widgets draw can be grabbed. One per window, written as the bar lays itself out and read
     // by the window manager before a press reaches anything drawn.
@@ -499,8 +510,29 @@ private fun runShellWithRecovery(
     // Set where safe mode itself crashed: the interface is given up on, and this is shown after the loop ends, off
     // the thread the windowing system owns.
     var fatal: Pair<CrashReporter.CrashReport, java.io.File>? = null
+    // Whether the interface was given up on, as opposed to the person having closed the launcher. The two end the
+    // loop the same way and must not leave the process saying the same thing, because the installed launcher reads a
+    // clean exit before the set reported up as a quit at the threshold and leaves the update in place.
+    var gaveUp = false
 
     lateinit var opening: OpeningFrame
+
+    // Up: the installed launcher that handed this start over stops waiting once a frame has actually been DRAWN.
+    //
+    // It used to be told once the boot had finished, which is a different and much later event, and it was told only
+    // on the boot's SUCCESS path. So the one surface built for a launcher that starts wrong never reported at all:
+    // recovery skips the boot thread entirely, so nothing wrote the file, and after its wait the installed launcher
+    // killed the recovery window the person was looking at and pointed back at the version before. A boot that
+    // failed behind a window showing the failure went the same way, and the update took the blame for the data.
+    //
+    // A drawn frame rather than a window opened, because an open window that never draws is the one thing the wait
+    // exists to catch, and the frame listener is let go of at once so an ordinary frame costs nothing afterwards.
+    var firstFrame: PlatformSubscription? = null
+    firstFrame = platform.onFrame {
+        firstFrame?.cancel()
+        firstFrame = null
+        SetHandOff.reportUp()
+    }
 
     /** What is drawn in the window now: the recovery surface where one is latched or asked for, the shell otherwise. */
     fun content(window: Window, isRestart: Boolean): ComposeUi {
@@ -568,19 +600,38 @@ private fun runShellWithRecovery(
             report to reporter.saveToDisk(report)
         }.getOrNull()
 
+        /**
+         * Puts a fresh interface in the window that stayed, and gives up where even that will not compose.
+         *
+         * The second throw has to be caught right here. It happens while the first crash is still being reported, so
+         * letting it out reaches nothing but a log line: the window then closes as one with no interface in it, the
+         * loop ends, and the whole thing looks exactly like the person having closed the launcher. No crash dialog,
+         * and an exit code the installed launcher reads as a clean quit rather than as a set that could not run.
+         */
+        fun putBack() {
+            runCatching { window.reopen(content(window.window, isRestart = true)) }
+                .onFailure { second ->
+                    log.error("A fresh interface would not compose either, giving up on the interface", second)
+                    fatal = saved
+                    gaveUp = true
+                    app.quit()
+                }
+        }
+
         when (UiRecoverySignal.recordShellCrash(crash = crash)) {
             ShellRecovery.RETRY -> {
                 log.warn("Restarting the interface with a fresh composition in the window that stayed")
                 UiRecoverySignal.markRecovered()
-                window.reopen(content(window.window, isRestart = true))
+                putBack()
             }
             ShellRecovery.SAFE_MODE -> {
                 log.warn("Crash loop detected, falling back to safe mode")
-                window.reopen(content(window.window, isRestart = true))
+                putBack()
             }
             ShellRecovery.FATAL -> {
                 log.error("Safe mode itself crashed, giving up on the interface")
                 fatal = saved
+                gaveUp = true
                 app.quit()
             }
         }
@@ -605,6 +656,7 @@ private fun runShellWithRecovery(
         runCatching { CrashDialog.show(report, file) }
             .onFailure { log.error("The crash dialog could not be shown either", it) }
     }
+    return gaveUp
 }
 
 /** How wide the band along each edge of a window that draws its own frame is, in pixels. */
