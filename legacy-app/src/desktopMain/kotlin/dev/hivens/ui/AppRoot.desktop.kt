@@ -1,19 +1,19 @@
 package dev.hivens.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import java.awt.Window
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import coil3.ComponentRegistry
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.background.CustomBackground
-import dev.hivens.ui.chrome.ExtraButton
-import dev.hivens.ui.chrome.awtOnX11
-import dev.hivens.ui.chrome.extraButton
-import dev.hivens.ui.chrome.isFrom
-import dev.hivens.ui.chrome.resendAsSidewaysWheel
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.OwnedCompositionWindows
 import dev.hivens.ui.layers.WindowLayers
@@ -23,41 +23,36 @@ import dev.hivens.services.HostApi
 import dev.hivens.widget.api.InputEvent
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Document
-import java.awt.AWTEvent
-import java.awt.Toolkit
-import java.awt.event.AWTEventListener
-import java.awt.event.MouseEvent
 
 /**
- * The pointer's thumb buttons in [window], told to the window's [input]. Compose's pointer layer only surfaces the
- * primary, secondary and tertiary buttons on this platform, so they are heard at the AWT level, where the thumb buttons
- * still arrive. The AWT event thread is the Compose UI thread in Compose Desktop.
+ * The pointer's thumb buttons, told to the window's [input].
  *
- * Which number is which depends on the toolkit (see extraButton): on X11 the sideways wheel arrives here too, and goes
- * back to the window as a wheel. A toolkit listener hears every window the process has, so only a press in [window]
- * is told, and the sideways wheel goes back to whichever window it came from.
+ * Ordinary Compose pointer events now. They used to be read at the AWT level, because Compose Desktop's pointer layer
+ * surfaced only the primary, secondary and tertiary buttons and the toolkit numbered the rest differently per
+ * platform: on X11 the server spent buttons 4 to 7 on the wheel, so reading 4 and 5 as back and forward turned a
+ * sideways swipe into a jump through history. The pump names buttons by what they MEAN, so the numbering, the
+ * per-window filtering and the sideways wheel re-sent as a wheel are all gone with it.
  *
- * The back button is back, as Escape and a phone's gesture are: what the window's dismiss stack has open closes first,
- * an editor step included, and only a press that closed nothing is told.
+ * The back button is back, as Escape and a phone's gesture are: what the window's dismiss stack has open closes
+ * first, an editor step included, and only a press that closed nothing is told.
  */
-@Composable
-internal fun ThumbButtons(window: Window, layers: WindowLayers, input: WindowInputs) {
-    val latestLayers by rememberUpdatedState(layers)
-    DisposableEffect(window, input) {
-        val toolkit = Toolkit.getDefaultToolkit()
-        val listener = AWTEventListener { ev ->
-            if (ev is MouseEvent && ev.id == MouseEvent.MOUSE_PRESSED) {
-                when (extraButton(ev.button, awtOnX11)) {
-                    ExtraButton.Back        -> if (ev.isFrom(window)) thumbBack(latestLayers, input)
-                    ExtraButton.Forward     -> if (ev.isFrom(window)) thumbForward(latestLayers, input)
-                    ExtraButton.ScrollLeft  -> resendAsSidewaysWheel(ev, toRight = false)
-                    ExtraButton.ScrollRight -> resendAsSidewaysWheel(ev, toRight = true)
-                    ExtraButton.None        -> Unit
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun Modifier.thumbButtons(layers: WindowLayers, input: WindowInputs): Modifier = composed {
+    val latest by rememberUpdatedState(layers)
+    pointerInput(input) {
+        awaitPointerEventScope {
+            while (true) {
+                // Before anything drawn under the pointer: the thumb buttons are the window's, not a button's.
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type != PointerEventType.Press) continue
+                when (event.button) {
+                    PointerButton.Back -> thumbBack(latest, input)
+                    PointerButton.Forward -> thumbForward(latest, input)
+                    else -> continue
                 }
+                event.changes.forEach { it.consume() }
             }
         }
-        toolkit.addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
-        onDispose { toolkit.removeAWTEventListener(listener) }
     }
 }
 

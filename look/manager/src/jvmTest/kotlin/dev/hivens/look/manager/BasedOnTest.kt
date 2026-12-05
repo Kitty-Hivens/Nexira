@@ -6,7 +6,7 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.manager.api.LookSource
 import dev.hivens.look.manager.api.under
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test

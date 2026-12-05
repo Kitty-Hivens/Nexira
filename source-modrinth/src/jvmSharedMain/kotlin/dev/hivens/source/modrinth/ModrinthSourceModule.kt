@@ -29,7 +29,7 @@ import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.services.get
 import dev.hivens.widget.api.service
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 
 /**

@@ -11,7 +11,7 @@ import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The notices drawn with the kit, as the application carries it: compiled in, and brought in by a document that names

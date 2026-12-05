@@ -9,12 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.rememberWindowState
-import dev.hivens.config.Branding
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launcher.platform.AppRelauncher
@@ -32,7 +26,7 @@ import java.nio.file.Path
 import java.util.Locale
 
 /**
- * Boot recovery, shown instead of the shell when the entry point resolves a recovery request (see
+ * Boot recovery, drawn in the launcher's window instead of the shell when the entry point resolves a recovery request (see
  * dev.hivens.ui.diag.UiRecoverySignal + Main.runShellWithRecovery): a person asked for it (env / --recovery / marker /
  * hold-key), or the interface crashed until the crash loop latched it, [crash] being the last crash.
  *
@@ -45,7 +39,7 @@ import java.util.Locale
  * every axis after a crash loop, which the look itself may have caused. Worded in [words].
  */
 @Composable
-fun RecoveryWindow(
+fun RecoverySurface(
     dataDir: Path,
     logsDir: Path,
     reason: UiRecoverySignal.RecoveryReason,
@@ -62,29 +56,25 @@ fun RecoveryWindow(
     val strings = remember(words) { words.strings(NexiraStrings.NAMESPACE) }
     val crashed = reason == UiRecoverySignal.RecoveryReason.CrashLoop
     val look = remember(boot, crashed) { if (crashed) LookProvision.NONE else ShellLookValues.Look.atBoot(boot) }
-    val windowState = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(1200.dp, 820.dp))
-
-    Window(onCloseRequest = onExit, state = windowState, title = Branding.TITLE) {
-        look.Provide {
-            BoxWithConstraints(Modifier.fillMaxSize().background(NxColor.page), contentAlignment = Alignment.TopCenter) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = maxHeight * HEAD_TOP)) {
-                    BootHead()
-                }
-                RecoveryDesktop(
-                    strings = strings,
-                    words = RecoveryWords(
-                        notice = strings.text(if (crashed) "recoverySafeModeTitle" else "recoveryTitle"),
-                        noticeAccent = if (crashed) NxColor.status(Status.Error) else NxColor.lead(),
-                        dialog = strings.text(if (crashed) "thresholdWindowError" else "thresholdWindowRecovery"),
-                        proceed = strings.text("recoveryContinue"),
-                    ),
-                    dataDir = dataDir,
-                    logsDir = logsDir,
-                    error = crash,
-                    onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
-                    onQuit = onExit,
-                )
+    look.Provide {
+        BoxWithConstraints(Modifier.fillMaxSize().background(NxColor.page), contentAlignment = Alignment.TopCenter) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = maxHeight * HEAD_TOP)) {
+                BootHead()
             }
+            RecoveryDesktop(
+                strings = strings,
+                words = RecoveryWords(
+                    notice = strings.text(if (crashed) "recoverySafeModeTitle" else "recoveryTitle"),
+                    noticeAccent = if (crashed) NxColor.status(Status.Error) else NxColor.lead(),
+                    dialog = strings.text(if (crashed) "thresholdWindowError" else "thresholdWindowRecovery"),
+                    proceed = strings.text("recoveryContinue"),
+                ),
+                dataDir = dataDir,
+                logsDir = logsDir,
+                error = crash,
+                onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
+                onQuit = onExit,
+            )
         }
     }
 }

@@ -1,7 +1,7 @@
 package dev.hivens.profile.page.api
 
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the player's profile: what another module compiles against to open it ([ProfilePage]). Answered by the

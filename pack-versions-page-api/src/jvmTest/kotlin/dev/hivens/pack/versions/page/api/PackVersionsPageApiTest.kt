@@ -1,7 +1,7 @@
 package dev.hivens.pack.versions.page.api
 
 import dev.hivens.pack.page.api.PackPage
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

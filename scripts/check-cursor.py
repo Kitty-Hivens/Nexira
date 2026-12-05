@@ -40,6 +40,12 @@ EXEMPT = {
     "editor/src/jvmMain/kotlin/dev/hivens/editor/EditorPointerIcons.jvm.kt",
     "editor/src/androidMain/kotlin/dev/hivens/editor/EditorPointerIcons.android.kt",
     "editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorWidget.kt",
+    # The far END of the axis, which is a different thing from stepping around it. Neither of these chooses a
+    # pointer: they take the one the axis already answered and ask the windowing system to draw it, and without
+    # that nothing the axis answers reaches a screen at all. The scan cannot tell a sink from a bypass, and a
+    # toolkit is the only place a sink exists.
+    "toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeKeys.kt",
+    "toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeToolkit.kt",
 }
 
 FOUNDATION_PRESS = re.compile(r"^import androidx\.compose\.foundation\.(?:(?:selection\.)?(?:clickable|combinedClickable|selectable|toggleable|triStateToggleable))\b")

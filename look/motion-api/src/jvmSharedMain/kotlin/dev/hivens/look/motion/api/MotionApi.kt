@@ -1,6 +1,6 @@
 package dev.hivens.look.motion.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The motion axis's API: what a module compiles against to ask movement by role ([Motion]) and to

@@ -18,10 +18,28 @@ import dev.hivens.ui.theme.NxColor
  * thread that draws before the guards below existed, and a hang is worse than a
  * crash: the launcher does not report anything, it simply stops.
  *
- * The assertion is wall-clock. It is a blunt instrument and deliberately loose --
- * what it is separating is milliseconds from minutes.
+ * Measured against a plain line laid out on the same machine, in the same JVM, a
+ * moment before. A budget in milliseconds cannot be set here: the first scene of a
+ * run pays for the JVM warming up and for Skia loading its native library, and on a
+ * loaded shared runner that alone outran a budget of twenty seconds while the worst
+ * of the markup below takes one and a half on a single starved core. What is being
+ * separated is a cost that grows with the nesting from one that does not, so the
+ * nesting is weighed against text of no nesting at all.
  */
 class HtmlRenderHostileTest {
+
+    /**
+     * A line with nothing in it, laid out first so it carries the warm-up, the native library and whatever else the
+     * machine is busy with. Every budget below is a multiple of this rather than a number of milliseconds.
+     */
+    private val plain: Long = layOut("a plain line of description text")
+
+    /** Fails when laying [markdown] out costs far more than plain text did, which is what a runaway nesting is. */
+    private fun assertNoRunaway(markdown: String, what: String) {
+        val ms = layOut(markdown)
+        val budget = plain * RUNAWAY + FLOOR_MS
+        assertTrue(ms < budget, "$what took ${ms}ms against ${budget}ms, which is ${plain}ms of plain text times $RUNAWAY")
+    }
 
     private fun layOut(markdown: String): Long {
         val started = System.nanoTime()
@@ -46,49 +64,41 @@ class HtmlRenderHostileTest {
         // Thirty-six characters. With the quote bar laid out as a sibling stretched
         // to the row height, each level forced an intrinsic measurement of the
         // level inside it: sixteen levels took over a minute for one line of text.
-        val ms = layOut("> ".repeat(16) + "deep")
-
-        assertTrue(ms < BUDGET_MS, "sixteen nested quotes took ${ms}ms")
+        assertNoRunaway("> ".repeat(16) + "deep", "sixteen nested quotes")
     }
 
     @Test
     fun `nesting past anything a person would write is read as text, not followed`() {
-        val ms = layOut("> ".repeat(400) + "deeper")
-
-        assertTrue(ms < BUDGET_MS, "four hundred nested quotes took ${ms}ms")
+        assertNoRunaway("> ".repeat(400) + "deeper", "four hundred nested quotes")
     }
 
     @Test
     fun `a list nested past the parser's patience still shows something`() {
         // The markdown parser overflows its own stack on this. The body must
         // degrade to text rather than stay blank with nothing said.
-        val ms = layOut((0..1200).joinToString("\n") { " ".repeat(it * 2) + "- x" })
-
-        assertTrue(ms < BUDGET_MS, "a deeply indented list took ${ms}ms")
+        assertNoRunaway((0..1200).joinToString("\n") { " ".repeat(it * 2) + "- x" }, "a deeply indented list")
     }
 
     @Test
     fun `a wall of nested tables does not multiply`() {
         val open = "<table><tr><td>".repeat(30)
         val close = "</td></tr></table>".repeat(30)
-        val ms = layOut(open + "cell" + close)
-
-        assertTrue(ms < BUDGET_MS, "thirty nested tables took ${ms}ms")
+        assertNoRunaway(open + "cell" + close, "thirty nested tables")
     }
 
     @Test
     fun `a run of empty paragraphs does not open a hole down the page`() {
-        val ms = layOut("A" + "\n\n<p></p>".repeat(200) + "\n\nB")
-
-        assertTrue(ms < BUDGET_MS, "two hundred empty paragraphs took ${ms}ms")
+        assertNoRunaway("A" + "\n\n<p></p>".repeat(200) + "\n\nB", "two hundred empty paragraphs")
     }
 
     private companion object {
         /**
-         * Generous on purpose: an off-screen scene on a loaded machine is not a
-         * benchmark. The failures this guards against are measured in tens of
-         * seconds and upwards.
+         * How many times plain text a piece of hostile markup may cost. The worst case here runs about three and a
+         * half times plain on one starved core, and the failure this guards against ran a thousand times it.
          */
-        const val BUDGET_MS = 20_000L
+        const val RUNAWAY = 10
+
+        /** Added to every budget so a machine that lays plain text out in no time at all does not fail on noise. */
+        const val FLOOR_MS = 2_000L
     }
 }

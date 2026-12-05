@@ -71,7 +71,6 @@ import dev.hivens.ui.host.WindowRegistry
 import dev.hivens.ui.host.sourceWorksOf
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
 import dev.hivens.ui.layout.carryEditorIn
 import dev.hivens.ui.layout.carryEffectsIn
@@ -244,16 +243,6 @@ fun Declarations.uiCore(
     }
     // Notification actions and drivers navigate here, into the main window.
     single { MainWindowRequests() }
-
-    // The default skins the retired clients' sweep extracts before it deletes, the wardrobe's own class.
-    single {
-        val paths: PlatformPaths = get()
-        DefaultSkinProvider(
-            librariesDir     = paths.librariesDir,
-            cacheDir         = paths.skinCacheDir.resolve("defaults"),
-            legacyClientsDir = paths.clientsDir,
-        )
-    }
 
 
     // What the process does with the launches and the packs whatever the interface draws, started with it: the
@@ -847,8 +836,7 @@ internal fun uiCommandRegistry(
     declare(WindowKeys.Minimize)
     declare(WindowKeys.Restore)
     declare(WindowKeys.Close)
-    declare(WindowKeys.Move)
-    declare(WindowKeys.Resize)
+    declare(WindowKeys.Frame)
     declare(WindowKeys.PickFiles)
 }
 

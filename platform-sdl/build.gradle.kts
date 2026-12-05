@@ -1,0 +1,45 @@
+plugins {
+    id("nexira.module")
+    alias(libs.plugins.kotlin.jvm)
+}
+
+// SDL3 answering the platform contract: it owns the thread, pumps the events and hands out the frames, and says
+// nothing about what a window is or how it is drawn into. Those are contracts of their own with providers of their
+// own, and the root build fails if this one names any of them.
+//
+// Desktop only. SDL runs on Android too, through an activity that owns the native loop, which is a provider of its
+// own rather than another target of this one.
+dependencies {
+    api(project(":platform-api"))
+    // The one scancode table, shared with whatever answers the input contract. A copy in each would be two tables
+    // drifting in silence; see that module for why it is not a provider.
+    implementation(project(":sdl-keys"))
+    implementation(libs.lwjgl.core)
+    implementation(libs.lwjgl.sdl)
+    implementation(libs.slf4j.api)
+
+    // Every desktop classifier, so a developer's run and a packaged launcher both find the library they are on. The
+    // release packaging keeps only the one its target needs.
+    for (classifier in listOf("natives-linux", "natives-windows", "natives-macos", "natives-macos-arm64")) {
+        runtimeOnly(variantOf(libs.lwjgl.core) { classifier(classifier) })
+        runtimeOnly(variantOf(libs.lwjgl.sdl) { classifier(classifier) })
+    }
+
+    testImplementation(kotlin("test"))
+}
+
+kotlin {
+    jvmToolchain(27)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+// What this module says about itself, written into its artifact so a loader that never saw this
+// project can read what it answers to and what it needs. See nexira.module.
+module {
+    id = "nexira.platform.sdl"
+    provides("nexira.platform" to "1.2")
+    requires("nexira.platform.api" to "1.0")
+}

@@ -3,7 +3,7 @@ package dev.hivens.pack.versions.page.api
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The API of the builds of an installed pack: what another module compiles against to open it ([PackVersionsPage]).

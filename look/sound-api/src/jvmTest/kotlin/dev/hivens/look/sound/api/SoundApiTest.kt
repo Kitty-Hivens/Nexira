@@ -9,7 +9,7 @@ import dev.hivens.sound.api.LocalSoundOut
 import dev.hivens.sound.api.SoundClip
 import dev.hivens.sound.api.SoundLoop
 import dev.hivens.sound.api.SoundOut
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import java.lang.reflect.Modifier
 import kotlin.test.Test

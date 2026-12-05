@@ -1,6 +1,6 @@
 package dev.hivens.history.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The history API: what another module compiles against to read where the pages shown have been and to step back

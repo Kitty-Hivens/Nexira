@@ -17,7 +17,7 @@ public final class dev/hivens/i18n/api/I18nApi {
 	public static final field $stable I
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/i18n/api/I18nApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/i18n/api/I18nKeys {

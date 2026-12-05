@@ -14,7 +14,7 @@ import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.services.SettingsDomain
 import dev.hivens.widget.api.TakenContribution
 import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

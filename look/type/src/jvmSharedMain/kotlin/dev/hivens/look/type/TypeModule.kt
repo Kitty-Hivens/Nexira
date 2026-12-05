@@ -6,7 +6,7 @@ import dev.hivens.look.type.api.TypeApi
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The type axis as the application carries it: compiled in, and read by the look manager whether a

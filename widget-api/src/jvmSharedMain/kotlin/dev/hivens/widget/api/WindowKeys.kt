@@ -1,6 +1,7 @@
 package dev.hivens.widget.api
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ScopeLevel
@@ -42,20 +43,19 @@ object WindowKeys {
     val Close = CommandKey<Unit>("window.close", ScopeLevel.Window)
 
     /**
-     * Moves the window with the press under way, for a frame a module draws: fired from a press on its caption once
-     * the press starts to move, it moves the window until the press is let go. The window manager takes the move over
-     * where it can, with its own snapping, and the window follows the pointer otherwise. A maximised window is
-     * restored under the pointer first. Nothing happens where the window does not allow a move
-     * ([WindowCapabilities.move]).
+     * Says where the frame a module draws can be grabbed, so the WINDOW MANAGER carries the move and the resize.
+     *
+     * A declaration and not an action, which is the whole of the difference. It used to be two commands fired from a
+     * press, "move the window with this press" and "resize it from this edge", and the window then followed the
+     * pointer by hand. No windowing system offers that: each one asks where the frame is BEFORE the press reaches
+     * anything drawn, and carries the drag out itself. Done that way the window snaps to the screen's edges, obeys a
+     * tiling layout and keeps up with the cursor, none of which a client moving its own window ever managed.
+     *
+     * Fired as the layout moves, with [FramePart.bounds] null to take a part back. Nothing happens where the window
+     * does not allow a move ([WindowCapabilities.move]), and the edges answer only while it allows a resize and is
+     * not filling the screen, which the window decides rather than the module.
      */
-    val Move = CommandKey<Unit>("window.move", ScopeLevel.Window)
-
-    /**
-     * Resizes the window from the [FrameEdge] given with the press under way, the way [Move] moves it, until the press
-     * is let go. Nothing happens where the window does not allow a resize ([WindowCapabilities.resize]) or while it is
-     * maximised.
-     */
-    val Resize = CommandKey<FrameEdge>("window.resize", ScopeLevel.Window)
+    val Frame = CommandKey<FramePart>("window.frame", ScopeLevel.Window)
 
     /**
      * Asks the person for files or a folder through the system's dialog, owned by this window, so it stands over it and
@@ -136,8 +136,29 @@ data class WindowCapabilities(
     }
 }
 
-/** An edge or a corner of a window, the one [WindowKeys.Resize] pulls. */
-enum class FrameEdge { Top, Bottom, Left, Right, TopLeft, TopRight, BottomLeft, BottomRight }
+/**
+ * A part of the frame a module draws, in the window's own pixels from its top left.
+ *
+ * [id] is whoever said it, so the same part can be moved as the layout moves or taken back with a null [bounds]. The
+ * window keeps the latest word per id and nothing else: a module that forgets to take a part back when it goes leaves
+ * a lane the person can drag the window by, which is wrong but harmless, and the window drops everything when the
+ * frame itself goes.
+ */
+data class FramePart(val id: String, val bounds: Rect?, val role: FrameRole = FrameRole.Drag)
+
+/** What a [FramePart] is. */
+enum class FrameRole {
+    /** Dragging here moves the window, the way a title bar does. */
+    Drag,
+
+    /**
+     * Something sitting INSIDE a drag lane that keeps its own presses: a button, a menu, a field.
+     *
+     * Without it the window manager takes every press in the bar and the bar's own contents are never clicked, which
+     * reads as a caption button that does nothing.
+     */
+    Keeps,
+}
 
 /**
  * What a widget asks the person to pick: a [directory], or files, [multiple] of them or one, with one of [extensions]

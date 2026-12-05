@@ -1,6 +1,6 @@
 package dev.hivens.look.manager.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The look manager's API: what a module compiles against to bring an axis of the look ([LookAxis]),

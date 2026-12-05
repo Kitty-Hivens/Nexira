@@ -49,7 +49,7 @@ import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

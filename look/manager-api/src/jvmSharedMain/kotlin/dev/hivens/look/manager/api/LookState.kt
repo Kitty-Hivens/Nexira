@@ -1,6 +1,6 @@
 package dev.hivens.look.manager.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /** Where the provider answering an axis came from in the choice. */
 enum class LookSource {

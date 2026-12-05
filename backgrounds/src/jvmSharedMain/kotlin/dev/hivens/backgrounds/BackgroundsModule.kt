@@ -14,7 +14,7 @@ import dev.hivens.widget.api.TakenContribution
 import dev.hivens.widget.api.TakenContributions
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.ofKind
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

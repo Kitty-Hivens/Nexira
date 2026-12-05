@@ -51,7 +51,7 @@ public final class dev/hivens/look/stroke/api/StrokeApi {
 	public static final field AXIS Ljava/lang/String;
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/look/stroke/api/StrokeApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public abstract class dev/hivens/look/stroke/api/StrokeRole {

@@ -1,7 +1,15 @@
 package dev.hivens.window
 
-import java.awt.Dimension
-import java.awt.Rectangle
+import dev.hivens.platform.api.ScreenRect
+import dev.hivens.platform.api.WindowHandle
+import dev.hivens.platform.api.WindowVisibility
+import dev.hivens.window.api.Window
+import dev.hivens.window.api.WindowAllows
+import dev.hivens.window.api.WindowHitTest
+import dev.hivens.window.api.WindowIcon
+import dev.hivens.window.api.WindowState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.nio.file.Files
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -13,12 +21,12 @@ import kotlin.test.assertTrue
 class WindowSessionTest {
 
     // A 1920x1080 monitor with a 48 px taskbar at the bottom, and a second one to its right.
-    private val left = Rectangle(0, 0, 1920, 1032)
-    private val right = Rectangle(1920, 0, 2560, 1400)
-    private val restore = Dimension(1100, 720)
-    private val floor = Dimension(800, 600)
+    private val left = ScreenRect(0, 0, 1920, 1032)
+    private val right = ScreenRect(1920, 0, 2560, 1400)
+    private val restore = WindowSize(1100, 720)
+    private val floor = WindowSize(800, 600)
 
-    private fun open(saved: SavedWindow?, areas: List<Rectangle> = listOf(left, right), placeable: Boolean = true, firstMaximized: Boolean = true) =
+    private fun open(saved: SavedWindow?, areas: List<ScreenRect> = listOf(left, right), placeable: Boolean = true, firstMaximized: Boolean = true) =
         openingFrame(saved, areas, areas.first(), restore, floor, placeable, firstMaximized)
 
     @Test
@@ -53,7 +61,7 @@ class WindowSessionTest {
     fun `a window left as a window opens where it was left`() {
         val frame = open(SavedWindow(maximized = false, x = 200, y = 100, width = 1200, height = 800))
         assertEquals(false, frame.maximized)
-        assertEquals(Rectangle(200, 100, 1200, 800), frame.bounds)
+        assertEquals(ScreenRect(200, 100, 1200, 800), frame.bounds)
         assertEquals(frame.bounds, frame.normal)
     }
 
@@ -62,7 +70,7 @@ class WindowSessionTest {
         val frame = open(SavedWindow(maximized = true, x = 2100, y = 200, width = 1200, height = 800))
         assertTrue(frame.maximized)
         assertEquals(right, frame.bounds)
-        assertEquals(Rectangle(2100, 200, 1200, 800), frame.normal)
+        assertEquals(ScreenRect(2100, 200, 1200, 800), frame.normal)
     }
 
     @Test
@@ -74,27 +82,27 @@ class WindowSessionTest {
     @Test
     fun `a window bigger than its screen is shrunk to it`() {
         val frame = open(SavedWindow(maximized = false, x = 0, y = 0, width = 3000, height = 2000), areas = listOf(left))
-        assertEquals(Rectangle(0, 0, 1920, 1032), frame.bounds)
+        assertEquals(ScreenRect(0, 0, 1920, 1032), frame.bounds)
     }
 
     @Test
     fun `a window partly off screen stays where it is while its top can be grabbed`() {
-        assertEquals(Rectangle(1700, 900, 800, 600), fitToScreens(Rectangle(1700, 900, 800, 600), listOf(left)))
+        assertEquals(ScreenRect(1700, 900, 800, 600), fitToScreens(ScreenRect(1700, 900, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window with only a sliver of its top on screen is not kept`() {
-        assertNull(fitToScreens(Rectangle(1880, 1020, 800, 600), listOf(left)))
+        assertNull(fitToScreens(ScreenRect(1880, 1020, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window slightly above the top of the screen is brought down to it`() {
-        assertEquals(Rectangle(100, 0, 800, 600), fitToScreens(Rectangle(100, -10, 800, 600), listOf(left)))
+        assertEquals(ScreenRect(100, 0, 800, 600), fitToScreens(ScreenRect(100, -10, 800, 600), listOf(left)))
     }
 
     @Test
     fun `a window whose top is off every screen cannot be grabbed and is not kept`() {
-        assertNull(fitToScreens(Rectangle(100, -400, 800, 600), listOf(left)))
+        assertNull(fitToScreens(ScreenRect(100, -400, 800, 600), listOf(left)))
     }
 
     @Test
@@ -102,6 +110,50 @@ class WindowSessionTest {
         val frame = open(SavedWindow(maximized = false, x = 200, y = 100, width = 1200, height = 800), placeable = false)
         assertTrue(frame.maximized)
         assertEquals(left, frame.bounds)
+    }
+
+    /**
+     * A record a build before this wrote carried a field saying which units its frame was in. The field is gone,
+     * because the answer was always the same one, and a record that still has it has to read without it.
+     */
+    @Test
+    fun `a record written by an older build still reads`() {
+        val dir = Files.createTempDirectory("window-old")
+        dir.resolve(SavedWindow.FILE)
+            .writeText("""{"maximized":false,"x":100,"y":50,"width":1100,"height":720,"pixels":true}""")
+        assertEquals(SavedWindow(maximized = false, x = 100, y = 50, width = 1100, height = 720), SavedWindow.read(dir))
+    }
+
+    /**
+     * What is written down is the frame the window stood in on the DESKTOP, and a window reports its size in pixels.
+     *
+     * The whole point of the test: on a screen that scales, recording the reported size meant the next start asked
+     * for a window that much larger, and the one after that larger again, so the window grew every time it was
+     * opened until a work area stopped it. It cannot be seen on a screen of scale 1, where the two numbers are one.
+     */
+    @Test
+    fun `the frame written down is in the desktop's units, not the pixels the window reports`() {
+        val dense = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 2f))
+        assertEquals(
+            SavedWindow(maximized = false, x = 200, y = 100, width = 640, height = 400),
+            WindowSessionRecorder(dense, initialNormal = null) {}.snapshot(),
+        )
+
+        val ordinary = WindowStand(WindowState(width = 1280, height = 800, x = 200, y = 100, scale = 1f))
+        assertEquals(
+            SavedWindow(maximized = false, x = 200, y = 100, width = 1280, height = 800),
+            WindowSessionRecorder(ordinary, initialNormal = null) {}.snapshot(),
+        )
+    }
+
+    /** A scale the windowing system has not answered yet counts as one, never as zero. */
+    @Test
+    fun `a window that has not been told its scale is recorded as it stands`() {
+        val unsaid = WindowStand(WindowState(width = 1280, height = 800, x = 0, y = 0, scale = 0f))
+        assertEquals(
+            SavedWindow(maximized = false, x = 0, y = 0, width = 1280, height = 800),
+            WindowSessionRecorder(unsaid, initialNormal = null) {}.snapshot(),
+        )
     }
 
     @Test
@@ -116,5 +168,26 @@ class WindowSessionTest {
         dir.resolve(SavedWindow.FILE).writeText("""{"maximized":false,"x":0,"y":0,"width":0,"height":0}""")
         assertNull(SavedWindow.read(dir), "a frame of no size is not a frame")
         assertNull(SavedWindow.read(Files.createTempDirectory("empty")))
+    }
+
+    /**
+     * A window that only has a state. The recorder reads nothing else of one, and what is being checked is which
+     * units come out, so commanding it is beside the point and every command here says so by doing nothing.
+     */
+    private class WindowStand(state: WindowState) : Window {
+        override val handle = WindowHandle(1)
+        override val state: StateFlow<WindowState> = MutableStateFlow(state)
+
+        override fun resize(width: Int, height: Int) = Unit
+        override fun move(x: Int, y: Int) = Unit
+        override fun icon(icon: WindowIcon?) = Unit
+        override fun allow(allows: WindowAllows) = Unit
+        override fun minimumSize(width: Int, height: Int) = Unit
+        override fun show(visibility: WindowVisibility) = Unit
+        override fun visible(visible: Boolean) = Unit
+        override fun raise() = Unit
+        override fun title(title: String) = Unit
+        override fun hitTest(test: WindowHitTest?) = Unit
+        override fun close() = Unit
     }
 }

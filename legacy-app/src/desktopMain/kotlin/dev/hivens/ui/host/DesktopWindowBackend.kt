@@ -1,136 +1,141 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.FrameEdge
+import dev.hivens.platform.api.Platform
+import dev.hivens.widget.api.FramePart
+import dev.hivens.widget.api.FrameRole
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.api.WindowState
-import dev.hivens.ui.chrome.toCapabilities
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.WindowActions
-import dev.hivens.window.WindowEdge
-import dev.hivens.window.WindowHost
-import dev.hivens.window.WindowManagerProbe
-import dev.hivens.window.WindowSize
-import dev.hivens.window.WindowStatus
+import dev.hivens.window.FrameRegions
+import dev.hivens.window.maximized
+import dev.hivens.window.minimized
+import dev.hivens.window.toggleMaximize
+import dev.hivens.window.unminimize
+import dev.hivens.window.api.Window
+import dev.hivens.platform.api.WindowVisibility
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.awt.EventQueue
+import kotlin.coroutines.EmptyCoroutineContext
+import dev.hivens.window.api.WindowState as HostWindowState
 
 /**
- * A desktop window as the host sees it: what its [WindowHost] reads from the
- * system, and its commands passed to it. [host] is null until the window has a
- * native peer to attach to, and the window reads as [WindowState.Unknown] and
- * takes no command until then. [onClose] is the window's own close path, and
- * [onRaise] how it is brought forward, which for the main window also takes it
- * back out of the tray.
+ * A desktop window as the host sees it: what the window contract says about it, and the commands passed to it.
  *
- * [frame] is the window's config, and what it allows is published cut down to
- * what the window manager and the toolkit allow (see [allowedBy] and
- * [platformCapabilities]). [ownFrame] is whether the window was created
- * undecorated to wear a frame its widgets draw, published as it is from the
- * start, since it cannot change after that, and so is whether the window manager
- * leaves the frame to the window at all.
+ * It used to fold the toolkit's events, an X11 window manager's properties and a frame's extended state into one
+ * answer, with a null state until the window had a native peer to attach to. The window contract answers all of that
+ * outright and a window exists before anything is drawn in it, so what is left here is naming the same facts in the
+ * widget kernel's words.
  *
- * The commands run on the AWT event thread, where [WindowHost] wants them, whoever
- * fires them. One the window does not allow does nothing, the same as the
- * caption button that stands down for it.
+ * [frame] is the window's config, and what it allows is published cut down to what the window manager left.
+ * [ownFrame] is whether the window was created to wear a frame its widgets draw, which cannot change after that.
+ * [regions] is where that frame can be grabbed, which the widgets declare as they lay themselves out.
+ *
+ * The commands run on the platform's thread, whoever fires them. One the window does not allow does nothing, the
+ * same as the caption button that stands down for it.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class DesktopWindowBackend(
-    private val host: StateFlow<WindowHost?>,
+    private val window: Window,
+    private val platform: Platform,
     scope: CoroutineScope,
     override val commands: Set<WindowCommand>,
     private val frame: Frame,
     private val ownFrame: Boolean,
+    private val regions: FrameRegions,
     private val onClose: () -> Unit,
-    private val onRaise: () -> Unit = { host.value?.raise() },
+    private val onRaise: () -> Unit = { window.raise() },
     override val input: WindowInputs? = null,
 ) : WindowBackend {
 
-    private val ownFrameAllowed = WindowManagerProbe.allowsCustomFrame
-
-    private val unattached = WindowState.Unknown.copy(ownFrame = ownFrame, ownFrameAllowed = ownFrameAllowed)
-
     override val state: StateFlow<WindowState> =
-        host.flatMapLatest { attached ->
-            if (attached == null) {
-                flowOf(unattached)
-            } else {
-                combine(attached.status, attached.size, attached.focused, attached.actions) { status, size, focused, actions ->
-                    stateOf(attached, status, size, focused, actions)
-                }
-            }
-        }.stateIn(scope, SharingStarted.Eagerly, host.value?.let(::currentOf) ?: unattached)
+        window.state.map(::stateOf).stateIn(scope, SharingStarted.Eagerly, stateOf(window.state.value))
 
-    override fun run(command: WindowCommand) = onEventThread {
+    override fun run(command: WindowCommand) = onPlatform {
         if (command == WindowCommand.Close) {
             onClose()
-            return@onEventThread
+            return@onPlatform
         }
-        val attached = host.value ?: return@onEventThread
         val allowed = state.value.allowed
         when (command) {
-            WindowCommand.Maximize -> if (allowed.maximize) attached.maximize()
-            WindowCommand.Minimize -> if (allowed.minimize) attached.minimize()
+            WindowCommand.Maximize -> if (allowed.maximize) window.toggleMaximize()
+            WindowCommand.Minimize -> if (allowed.minimize) window.show(WindowVisibility.Minimized)
             WindowCommand.Restore -> {
-                attached.unminimize()
-                if (allowed.maximize && attached.status.value.maximized) attached.restore()
+                window.unminimize()
+                if (allowed.maximize && window.state.value.maximized) window.show(WindowVisibility.Normal)
             }
-            WindowCommand.Move -> if (allowed.move) attached.moveWithPress()
-            WindowCommand.Close, WindowCommand.Resize -> Unit
+            WindowCommand.Close, WindowCommand.Frame -> Unit
         }
     }
 
-    override fun resize(edge: FrameEdge) = onEventThread {
-        val attached = host.value ?: return@onEventThread
-        if (state.value.allowed.resize) attached.resizeWithPress(edge.pulled)
+    /**
+     * Where the frame a module draws can be grabbed.
+     *
+     * Not on the platform's thread: this is written as a layout moves, which is every frame while something animates,
+     * and the regions are made to be written from wherever lays out and read from inside the pump.
+     */
+    override fun frame(part: FramePart) {
+        regions.put(
+            key = part.id,
+            bounds = part.bounds?.let { FrameRegions.Area(it.left, it.top, it.right, it.bottom) },
+            exclusion = part.role == FrameRole.Keeps,
+        )
     }
 
-    override fun raise() = onEventThread(onRaise)
+    override fun raise() = onPlatform(onRaise)
 
-    override fun close() = onEventThread(onClose)
+    override fun close() = onPlatform(onClose)
 
-    private fun onEventThread(block: () -> Unit) {
-        if (EventQueue.isDispatchThread()) block() else EventQueue.invokeLater(block)
+    private fun onPlatform(block: () -> Unit) {
+        if (platform.onMain()) block() else platform.main.dispatch(EmptyCoroutineContext) { block() }
     }
 
-    private fun currentOf(host: WindowHost) = stateOf(host, host.status.value, host.size.value, host.focused.value, host.actions.value)
-
-    private fun stateOf(host: WindowHost, status: WindowStatus, size: WindowSize, focused: Boolean, actions: WindowActions) = WindowState(
-        width = size.width,
-        height = size.height,
-        maximized = status.maximized,
-        minimized = status.minimized,
-        focused = focused,
-        allowed = allowedBy(frame, platformCapabilities(actions, host.maximizeSupported)),
+    /**
+     * The window in the widget kernel's words.
+     *
+     * The size is turned into DP, which is what the kernel's own report promises and what the Android backend beside
+     * it has always given. The window contract reports pixels, so on a dense screen the two differ by the screen's
+     * scale, and handing pixels over was handing a number that means something else: a page that lays itself out
+     * differently below 600 dp stayed wide on a 700 pixel window at double scale, and a widget dividing a pointer
+     * position in dp by the window's size got a fraction of what it should.
+     */
+    private fun stateOf(now: HostWindowState) = WindowState(
+        width = now.inDp(now.width),
+        height = now.inDp(now.height),
+        maximized = now.maximized,
+        minimized = now.minimized,
+        focused = now.focused,
+        allowed = allowedBy(frame, now.allows.asCapabilities()),
         ownFrame = ownFrame,
-        ownFrameAllowed = ownFrameAllowed,
+        ownFrameAllowed = OWN_FRAME_ALLOWED,
         framesItself = true,
     )
+
+    private companion object {
+        /**
+         * Whether the window manager leaves the frame to the window at all.
+         *
+         * Always, now. It used to be asked of the X server, because an undecorated AWT window under a compositor that
+         * manages every window itself ignored its own fullscreen state and the launcher had to keep the system's
+         * frame there. A window opened through the host says at creation whether it wears a frame of its own and the
+         * compositor honours it, and where that frame can be grabbed is told to the window manager rather than acted
+         * on by hand.
+         */
+        const val OWN_FRAME_ALLOWED = true
+    }
 }
 
-/**
- * What the platform lets the person do with a window: what the window manager allows ([actions]), less a maximise
- * where the toolkit cannot maximise a frame at all ([maximizeSupported]), so no reader offers a button that does nothing.
- */
-internal fun platformCapabilities(actions: WindowActions, maximizeSupported: Boolean): WindowCapabilities =
-    actions.toCapabilities().let { if (maximizeSupported) it else it.copy(maximize = false) }
+/** What the window manager left, in the widget kernel's words. */
+internal fun dev.hivens.window.api.WindowAllows.asCapabilities(): WindowCapabilities =
+    WindowCapabilities(move = movable, resize = resizable, maximize = maximizable, minimize = minimizable)
 
-/** The window's edge as the desktop backend names it. */
-internal val FrameEdge.pulled: WindowEdge
-    get() = when (this) {
-        FrameEdge.Top -> WindowEdge.N
-        FrameEdge.Bottom -> WindowEdge.S
-        FrameEdge.Left -> WindowEdge.W
-        FrameEdge.Right -> WindowEdge.E
-        FrameEdge.TopLeft -> WindowEdge.NW
-        FrameEdge.TopRight -> WindowEdge.NE
-        FrameEdge.BottomLeft -> WindowEdge.SW
-        FrameEdge.BottomRight -> WindowEdge.SE
-    }
+/**
+ * A length of this window's pixels as dp. One for one on an ordinary screen, so this is the same arithmetic on every
+ * machine. A scale the system has not answered yet counts as one rather than as zero.
+ */
+private fun HostWindowState.inDp(pixels: Int): Int {
+    val scale = this.scale.takeIf { it > 0f } ?: 1f
+    return (pixels / scale).toInt()
+}

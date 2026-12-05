@@ -1,6 +1,6 @@
 package dev.hivens.widget.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.Document
 import kotlinx.coroutines.flow.StateFlow
 

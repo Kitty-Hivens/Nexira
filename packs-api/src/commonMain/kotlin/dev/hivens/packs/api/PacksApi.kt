@@ -1,6 +1,6 @@
 package dev.hivens.packs.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The packs module's API: what another module compiles against to read and fire the

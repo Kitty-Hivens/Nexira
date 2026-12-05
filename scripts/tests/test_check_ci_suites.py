@@ -61,32 +61,55 @@ class RunLineTest(unittest.TestCase):
 
 
 class AggregateTest(unittest.TestCase):
+    """The task the workflows run, and what the root build has to do for it to reach anything."""
 
-    DEPENDS = check.Aggregate.DEPENDS
+    def test_the_root_build_registers_the_aggregate_over_its_subprojects(self):
+        self.assertTrue(check.aggregate_registered())
 
-    def registers(self, script: str) -> bool:
-        return check.registers_over_subprojects(script, "allTests", self.DEPENDS)
+    def test_a_root_build_that_registers_nothing_reaches_nothing(self):
+        kept = check.ROOT_BUILD
+        try:
+            check.ROOT_BUILD = SCRIPTS / "tests" / "no-such-build.gradle.kts"
+            self.assertFalse(check.aggregate_registered())
+        finally:
+            check.ROOT_BUILD = kept
 
-    def test_the_look_build_file_registers_the_aggregate_over_every_module(self):
-        self.assertTrue(check.AGGREGATES[0].registered())
 
-    def test_an_empty_registration_with_subprojects_in_a_comment_runs_nothing(self):
-        script = '// every subprojects test runs here\ntasks.register("allTests") {}\n'
-        self.assertFalse(self.registers(script))
+class AndroidApplicationTest(unittest.TestCase):
+    """An Android application is left out of the aggregate, and told by its plugin rather than by its name."""
 
-    def test_the_dependency_in_a_comment_does_not_count(self):
-        script = 'tasks.register("allTests") {\n    // dependsOn(subprojects.map { "${it.path}:test" })\n}\n'
-        self.assertFalse(self.registers(script))
-        block = 'tasks.register("allTests") {\n    /* dependsOn(subprojects.map { "${it.path}:test" }) */\n}\n'
-        self.assertFalse(self.registers(block))
+    def test_the_android_app_is_recognised_as_an_application(self):
+        self.assertTrue(check.is_android_application(check.ROOT / "android-app"))
 
-    def test_the_dependency_outside_the_registration_does_not_count(self):
-        script = 'tasks.register("allTests") {}\nval x = dependsOn(subprojects.map { "${it.path}:test" })\n'
-        self.assertFalse(self.registers(script))
+    def test_an_ordinary_module_is_not(self):
+        self.assertFalse(check.is_android_application(check.ROOT / "widget-model"))
 
-    def test_the_dependency_inside_the_registration_counts(self):
-        script = 'tasks.register("allTests") {\n    group = "verification"\n    dependsOn(subprojects.map { "${it.path}:test" })\n}\n'
-        self.assertTrue(self.registers(script))
+    def test_a_module_with_no_build_file_is_not(self):
+        self.assertFalse(check.is_android_application(check.ROOT / "scripts"))
+
+
+class SuiteTest(unittest.TestCase):
+    """What the gate believes about this repository, which is what it is for."""
+
+    def setUp(self):
+        self.suites = check.module_suites()
+
+    def test_the_android_app_is_seen_at_all(self):
+        """Its include() sits behind a condition, and an anchored pattern hid it: three tests ran nowhere."""
+        self.assertIn(":android-app", self.suites, "the scanner cannot see the Android app again")
+        self.assertTrue(self.suites[":android-app"][2], "it is an application and must be marked as one")
+
+    def test_a_multiplatform_module_runs_under_desktopTest(self):
+        self.assertEqual("desktopTest", self.suites[":nx-ui"][0])
+
+    def test_a_plain_module_runs_under_test(self):
+        self.assertEqual("test", self.suites[":widget-model"][0])
+
+    def test_both_workflows_and_what_they_call_are_read(self):
+        names = {f.name for f in check.workflow_files()}
+        self.assertIn("tests.yml", names)
+        self.assertIn("build_release.yml", names)
+        self.assertIn("unit-tests.yml", names, "the workflow they both call carries the steps and must be read")
 
 
 if __name__ == "__main__":

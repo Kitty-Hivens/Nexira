@@ -1,6 +1,6 @@
 package dev.hivens.look.stroke.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The stroke axis's API: what a module compiles against to ask strokes by role ([Stroke]) and to answer

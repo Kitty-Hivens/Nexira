@@ -1,6 +1,6 @@
 package dev.hivens.places.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The places API: what a module compiles against to bring a place a navigation leads to ([PlaceContribution]) and what a

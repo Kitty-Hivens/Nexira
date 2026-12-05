@@ -1,6 +1,6 @@
 package dev.hivens.sound.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.Test

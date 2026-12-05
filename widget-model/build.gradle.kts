@@ -54,6 +54,9 @@ kotlin {
                 // public contract, so downstream modules (widget-api, app) need the
                 // coroutines types on their compile classpath. Stays Compose-free.
                 api(libs.kotlinx.coroutines.core)
+                // api (not implementation): CompiledModule and the module graph answer in ApiVersion, which the
+                // module system owns and this kernel only uses, so every consumer of this needs it in hand.
+                api(project(":module-model"))
             }
         }
 

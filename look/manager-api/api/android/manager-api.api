@@ -19,14 +19,14 @@ public final class dev/hivens/look/manager/api/LookApi {
 	public static final field DEFAULT_PACK Ljava/lang/String;
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/look/manager/api/LookApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public abstract class dev/hivens/look/manager/api/LookAxis : dev/hivens/widget/api/ModuleContribution {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Lkotlin/reflect/KClass;Ljava/lang/Object;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Lkotlin/reflect/KClass;Ljava/lang/Object;)V
 	public final fun getBase ()Ljava/lang/Object;
-	public final fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getContract ()Ldev/hivens/module/ApiVersion;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLocal ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public fun getSettings ()Ljava/util/List;
@@ -35,9 +35,9 @@ public abstract class dev/hivens/look/manager/api/LookAxis : dev/hivens/widget/a
 
 public final class dev/hivens/look/manager/api/LookAxisState {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ApiVersion;Ljava/lang/String;Ldev/hivens/look/manager/api/LookSource;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ljava/lang/String;Ldev/hivens/look/manager/api/LookSource;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getContract ()Ldev/hivens/module/ApiVersion;
 	public final fun getFamily ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getSource ()Ldev/hivens/look/manager/api/LookSource;
@@ -136,7 +136,7 @@ public final class dev/hivens/look/manager/api/LookPackEntry {
 public abstract interface class dev/hivens/look/manager/api/LookProvider : dev/hivens/widget/api/ModuleContribution {
 	public abstract fun getAxis ()Ljava/lang/String;
 	public fun getBasedOn ()Ljava/lang/String;
-	public abstract fun getContract ()Ldev/hivens/widget/model/ApiVersion;
+	public abstract fun getContract ()Ldev/hivens/module/ApiVersion;
 	public abstract fun getFamily ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
 	public abstract fun open (Ldev/hivens/look/manager/api/LookContext;)Ldev/hivens/look/manager/api/LookAnswers;

@@ -17,7 +17,7 @@ import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
 /**

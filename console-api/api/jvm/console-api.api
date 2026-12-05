@@ -18,7 +18,7 @@ public final class dev/hivens/console/api/AnsiRun {
 public final class dev/hivens/console/api/ConsoleApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/console/api/ConsoleApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/console/api/ConsoleCommand {

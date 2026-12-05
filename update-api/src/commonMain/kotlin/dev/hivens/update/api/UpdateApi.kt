@@ -1,6 +1,6 @@
 package dev.hivens.update.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The launcher update's API: what another module compiles against to read the update in [UpdateKeys] and act on it.

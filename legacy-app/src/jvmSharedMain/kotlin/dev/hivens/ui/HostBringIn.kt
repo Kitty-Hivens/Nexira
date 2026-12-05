@@ -6,7 +6,7 @@ import dev.hivens.widget.api.ModuleKeysResult
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.ui.widgets.modules.HOST_ID
 import dev.hivens.ui.widgets.modules.moduleGraph
-import dev.hivens.widget.model.ModuleGraph
+import dev.hivens.module.ModuleGraph
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,6 +1,6 @@
 package dev.hivens.look.icon.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The icon axis's API: what a module compiles against to draw an icon ([Icon], [IconKey]) and to answer

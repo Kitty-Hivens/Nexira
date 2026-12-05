@@ -6,6 +6,6 @@ public final class dev/hivens/home/page/api/HomePage {
 public final class dev/hivens/home/page/api/HomePageApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/home/page/api/HomePageApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 

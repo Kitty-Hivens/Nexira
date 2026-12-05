@@ -1,6 +1,6 @@
 package dev.hivens.system.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 

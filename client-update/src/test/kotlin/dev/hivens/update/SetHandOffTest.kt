@@ -110,6 +110,63 @@ class SetHandOffTest {
         assertEquals("2.5.0", (handOff().decide() as SetHandOff.Decision.Run).set.index.version)
     }
 
+    /**
+     * The FIRST set an installation ever makes has nothing behind it, and no other test here is in that position:
+     * every one of them installs a second set over a first, so there is always somewhere to fall back to. The case
+     * matters because it is the one everybody updating from a freshly installed launcher is in.
+     *
+     * What happens is worth pinning down rather than assuming, and it is not a rollback. `switchTo` records a
+     * previous set only where one was running, so there is none, and `rollback` answers that it could not. The
+     * pointer therefore keeps naming the set that would not start. The person is not stuck: the installed launcher
+     * carries on as itself here, and from the next start the set is refused outright on the marker its failed
+     * attempt left, so nobody waits out the timeout twice. What they do not get is another attempt at the update,
+     * or any sign that there was one.
+     */
+    @Test
+    fun `a first set that fails has nothing to fall back to, and the installed launcher carries on as itself`() {
+        if (windows) return
+        installSet("2.5.0", java = CRASH)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+
+        assertEquals("2.5.0", store.current()?.index?.version, "there was nowhere to go back to, so the pointer stayed")
+        assertEquals(SetHandOff.Decision.RunHere, handOff().decide(), "the set is refused from here on and the installed launcher runs")
+    }
+
+    /**
+     * The reason a set would not start is the one thing the launcher used to throw away. A nightly died with 141
+     * before it was up, said why on a stream nobody read, and left a number and nothing else.
+     */
+    @Test
+    fun `what a set said before it failed is kept and reported`() {
+        if (windows) return
+        installSet("2.5.0")
+        installSet("2.5.1", java = COMPLAIN)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+
+        val said = Files.readString(set.dir.resolve(SetHandOff.OUTPUT))
+        assertTrue("no shared archive here" in said, "what it printed was lost: $said")
+        assertTrue("and on standard error too" in said, "its error stream was lost: $said")
+    }
+
+    /** Each start describes itself: what the last one said must not be read as what this one did. */
+    @Test
+    fun `each start truncates what the one before it said`() {
+        if (windows) return
+        installSet("2.5.0")
+        installSet("2.5.1", java = COMPLAIN)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+        Files.writeString(set.dir.resolve(SetHandOff.OUTPUT), "a line from an older start" + System.lineSeparator())
+
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+
+        val said = Files.readString(set.dir.resolve(SetHandOff.OUTPUT))
+        assertFalse("older start" in said, "the last start's output was carried into this one: $said")
+    }
+
     @Test
     fun `a clean exit before it is up is a quit and keeps the set`() {
         if (windows) return
@@ -168,6 +225,9 @@ echo up > "${'$'}f"
 sleep 1
 """
         const val CRASH = "#!/bin/sh\nexit 1\n"
+
+        /** Says something on each stream and then dies, the way a runtime that will not come up does. */
+        const val COMPLAIN = "#!/bin/sh\necho 'no shared archive here'\necho 'and on standard error too' >&2\nexit 141\n"
         const val QUIT = "#!/bin/sh\nexit 0\n"
         const val SILENT = "#!/bin/sh\nsleep 5\n"
     }

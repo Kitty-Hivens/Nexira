@@ -2,10 +2,10 @@ package dev.hivens.ui.chrome
 
 import dev.hivens.ui.host.allowedBy
 import dev.hivens.ui.host.ownFrameAllowedBy
-import dev.hivens.ui.host.platformCapabilities
+import dev.hivens.ui.host.asCapabilities
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.model.Frame
-import dev.hivens.window.WindowActions
+import dev.hivens.window.api.WindowAllows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,12 +15,15 @@ import kotlin.test.assertTrue
 class WindowCapabilitiesTest {
 
     @Test
-    fun `the window manager's allowed actions reach the frame unchanged`() {
-        assertEquals(WindowCapabilities.Everything, WindowActions.Everything.toCapabilities())
-        assertEquals(WindowCapabilities.Nothing, WindowActions.Nothing.toCapabilities())
+    fun `what the window manager left reaches the frame unchanged`() {
+        assertEquals(WindowCapabilities.Everything, WindowAllows().asCapabilities())
+        assertEquals(
+            WindowCapabilities.Nothing,
+            WindowAllows(resizable = false, maximizable = false, minimizable = false, movable = false).asCapabilities(),
+        )
         assertEquals(
             WindowCapabilities(move = true, resize = false, maximize = true, minimize = false),
-            WindowActions(move = true, resize = false, maximize = true, minimize = false).toCapabilities(),
+            WindowAllows(resizable = false, maximizable = true, minimizable = false, movable = true).asCapabilities(),
         )
     }
 
@@ -49,11 +52,13 @@ class WindowCapabilitiesTest {
     }
 
     @Test
-    fun `a frame of the window's own needs a config that asks for none of the system's and a window manager that leaves it`() {
+    fun `a frame of the window's own is the config asking for none of the system's`() {
         val own = Frame(chrome = Frame.NONE)
         assertTrue(ownFrameAllowedBy(own, wmLeavesFrame = true))
-        assertFalse(ownFrameAllowedBy(own, wmLeavesFrame = false), "the window manager keeps the frame to itself")
         assertFalse(ownFrameAllowedBy(Frame(chrome = Frame.SYSTEM), wmLeavesFrame = true), "the config asks for the system's frame")
+        // The second half is kept for a host that cannot give a window its own frame, and is passed true everywhere
+        // now: a window says at creation what frame it wears and the compositor honours it.
+        assertFalse(ownFrameAllowedBy(own, wmLeavesFrame = false))
     }
 
     @Test
@@ -66,11 +71,13 @@ class WindowCapabilitiesTest {
     }
 
     @Test
-    fun `a window offers no maximise where the toolkit cannot maximise a frame, whatever the window manager allows`() {
-        assertEquals(WindowCapabilities.Everything, platformCapabilities(WindowActions.Everything, maximizeSupported = true))
-        assertEquals(WindowCapabilities.Everything.copy(maximize = false), platformCapabilities(WindowActions.Everything, maximizeSupported = false))
-        assertFalse(allowedBy(Frame(), platformCapabilities(WindowActions.Everything, maximizeSupported = false)).maximize, "and the published state says so")
-        assertEquals(WindowCapabilities.Nothing, platformCapabilities(WindowActions.Nothing, maximizeSupported = true))
+    fun `a window that cannot be maximised offers no maximise, and the published state says so`() {
+        // One question now, where there were two: what the window manager leaves, and separately whether the toolkit
+        // could maximise a frame at all. The window answers the first and there is no second, since nothing is
+        // between the launcher and the windowing system any more.
+        val cannot = WindowAllows(maximizable = false)
+        assertEquals(WindowCapabilities.Everything.copy(maximize = false), cannot.asCapabilities())
+        assertFalse(allowedBy(Frame(), cannot.asCapabilities()).maximize)
     }
 
     @Test

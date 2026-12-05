@@ -51,115 +51,47 @@ env:
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:
-  test:
-    name: Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    # fail-fast: false so one OS failing still reports the others -- we want
-    # every platform-specific failure in one run, not race-of-the-first.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, macos-26, windows-2025]
-    # shell: bash so the gradlew invocation is identical on Windows runners
-    # (PowerShell's default would mangle it).
-    defaults:
-      run:
-        shell: bash
+  # Both triggers fire for a commit pushed to dev while a dev -> stable pull request
+  # is open, so the same three-OS matrix ran twice on it, side by side, in the same
+  # runner pool. On 2026-12-03 ten such pairs went out in an evening, and one of the
+  # doubled Ubuntu jobs was cancelled mid-step while its twin on the same commit
+  # passed. The pull request's run is the one that gates the merge, so the push run
+  # stands down when a pull request already covers the commit.
+  #
+  # Not quite the same commit, and that is accepted: the pull request builds dev
+  # merged into stable, the push builds dev's tip. They differ only while stable
+  # holds something dev does not, which this flow does not produce, since stable only
+  # ever takes dev through these pull requests.
+  decide:
+    name: Decide whether this run is needed
+    runs-on: ubuntu-26.04
+    outputs:
+      wanted: ${{ steps.ask.outputs.wanted }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-          java-version: ${{ env.JAVA_VERSION }}
-          cache: 'gradle'
+      - id: ask
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "wanted=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          open=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.state == "open")] | length')
+          if [ "$open" -gt 0 ]; then
+            echo "A pull request already runs this commit, standing down."
+            echo "wanted=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "wanted=yes" >> "$GITHUB_OUTPUT"
+          fi
 
-      # app carries the UI suites, including the off-screen render tests
-      # that draw through Skiko. They need no display -- verified with DISPLAY
-      # and WAYLAND_DISPLAY unset -- and its one wall-clock assertion holds on a
-      # single starved core. The video-transcode test opts in through
-      # NEXIRA_TEST_VIDEO and no-ops without it, so no media natives are needed.
-      #
-      # Every module that has tests is listed, and check-ci-suites.py fails the
-      # build when that stops being true. A suite left out of this line is a suite
-      # nobody runs: the widget kernel's default-layout drift guard sat red on both
-      # branches through several releases because :widget-model:test was absent
-      # here, and the widget loader -- the runtime half of the same validator the
-      # KSP processor enforces at compile time -- was absent for as long again.
-      #
-      # The worked example module is here for the same reason: it is the only thing
-      # in the tree that compiles against the widget ABI from outside, so its
-      # packaging test is what notices an ABI change the launcher's own modules
-      # cannot see.
-      #
-      # The rest are pure JVM -- no display, no native tray, no network, no spawned
-      # yt-dlp -- so they cost seconds and cover the design system, the widget
-      # kernel, all three auth providers and both java agents.
-      #
-      # The modules the launcher is made of and their API artifacts run beside the
-      # consumers that compile against each API from outside, for the reason the
-      # worked example above is here.
-      #
-      # The look modules run through :look:allTests, which their parent project
-      # registers over every one of them, so a new look module needs no line here.
-      # check-ci-suites.py still fails a look module whose tests that task does not
-      # run.
-      - name: Run unit tests
-        run: >-
-          ./gradlew
-          :client-config:test :client-core:test :client-core-testing:test :client-launcher:test :client-update:test
-          :client-auth:test :client-auth-smartycraft:test :client-auth-microsoft:test
-          :client-media:test :client-playback:test :client-tray:test :client-window:test
-          :legacy-app:desktopTest :client-i18n:desktopTest :client-render3d:desktopTest
-          :nx-ui:desktopTest :ui-layers:test :ui-puppet:test
-          :services:test :widget-api:test :widget-model:test :widget-processor:test :widget-loader:test
-          :packs-api:test :packs:test :update-api:test :update:test :boot-api:test :boot-screen:test :system-api:test :system-info:test :console-api:test :console:test :console-page:test :sessions-api:test :sessions:test :sessions-strip:test :layout-containers:test :decor:test :input-bindings:test :home-page-api:test :library-page-api:test :browse-page-api:test :profile-page-api:test :profile-page:test :wardrobe-page-api:test :wardrobe-page:test :settings-page-api:test :settings-page:test :theme-picker-page-api:test :theme-picker-page:test :pack-ui-kit:test :home-page:test :library-page:test :pack-versions-page:test :pack-page:test :about-page-api:test :about-page:test :background-page-api:test :background-page:test :pack-page-api:test :pack-versions-page-api:test :catalogue-pack-page-api:test :project-page-api:test :project-build-page-api:test :net-api:test :news-api:test :background-api:test :backgrounds:test :sound-api:test :sound:test :places-api:test :places:test :media-api:test :media:test :packs-place:test :village:test :sky:test :dev-tools:interface-bench:test :notices-api:test :notices-nx:test :players:test :news-feed:test :activity-api:test :accounts-api:test :accounts:test :rich-text:test :content-kit:test :catalogue-kit:test :browse-page:test :catalogue-pack-page:test :project-page:test :project-build-page:test
-          :pages-api:test :pages:test :history-api:test :history:test :editor:test
-          :catalogue-api:test :catalogue:test :source-mirror:test :source-modrinth:test :i18n-api:test :i18n:test
-          :look:allTests
-          :authlib-agent:test :profiler-agent:test
-          :experimental:client-boot:test :examples:widget-pixelplayer:test :examples:widget-screenfx:test :examples:widget-looks:test
-          :examples:packs-consumer:test :examples:accounts-consumer:test :examples:catalogue-consumer:test
-          --continue
-
-      # The build logic in buildSrc: what the packaging tasks decide, such as which
-      # of the runtime's Windows binaries take the JDK vendor's signed copies. Gradle
-      # builds buildSrc without its tests and the root build cannot name its tasks,
-      # so the suite runs as a build of its own.
-      - name: Run build logic tests
-        run: ./gradlew -p buildSrc test
-
-      # The runtime-module guard is a config-time read with no compilation behind
-      # it, so it costs nothing here and fails a bad module list at PR time rather
-      # than when a tag is cut and the packaging tasks finally run it.
-      - name: Verify runtime modules
-        run: ./gradlew :legacy-app:verifyRuntimeModules
-
-      # Gradle's daemon keeps the .lock files under ~/.gradle/caches open for as
-      # long as it lives. On Windows another process cannot read an open file, so
-      # setup-java's post-job cache save runs tar into "Device or resource busy"
-      # on modules-2.lock and five others, and abandons the whole archive. The
-      # cache is therefore never written, which is why it is never found either --
-      # every Windows run re-downloads the dependencies it already had.
-      #
-      # POSIX runners have no such rule and save fine, so this is Windows-only.
-      - name: Release Gradle's file locks before the cache is saved
-        if: always() && runner.os == 'Windows'
-        run: ./gradlew --stop
-
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-reports-${{ matrix.os }}
-          # Every module, not a hand-kept subset -- a suite whose report is not
-          # collected is one whose failure has to be read off the raw log. The
-          # look modules sit one directory deeper, under look/.
-          path: |
-            */build/reports/tests/
-            look/*/build/reports/tests/
+  # The tests themselves live in unit-tests.yml and are called from here and from the release workflow, so a
+  # release is checked by exactly what a pull request is checked by. They used to be two copies of one job.
+  test:
+    name: Tests
+    needs: decide
+    if: needs.decide.outputs.wanted == 'yes'
+    uses: ./.github/workflows/unit-tests.yml
 
   # The Android app as the nightly builds it, without the signing key. Nothing else
   # here compiles an Android target, and a release build is the only one that checks
@@ -167,6 +99,8 @@ jobs:
   # asked for API 37.1 passed every check above and failed the nightly's APK.
   android:
     name: Android (release APK)
+    needs: decide
+    if: needs.decide.outputs.wanted == 'yes'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -179,17 +113,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The same platform and NDK the release job installs, by the names the build
-      # scripts use: the API is set in buildSrc's LauncherApi.kt.
-      - name: Install the SDK platform and NDK
-        run: |
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "::error title=Android SDK::ANDROID_HOME is not set on this runner image."
-            exit 1
-          fi
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install "platforms;android-37.2" "ndk;28.2.13676358" "build-tools;36.1.0" > /dev/null
+      # The platform, NDK and build tools, by the names the build scripts use: the API is set in buildSrc's
+      # LauncherApi.kt. One copy for every workflow, see the action.
+      - uses: ./.github/actions/android-sdk
+
+      - name: Run the Android app's unit tests
+        run: ./gradlew :android-app:test
 
       # No key reaches a pull request, so the APK comes out unsigned, which is all
       # this needs: the build is the check.

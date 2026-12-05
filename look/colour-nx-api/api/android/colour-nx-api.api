@@ -149,7 +149,7 @@ public final class dev/hivens/themes/api/ThemesApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/themes/api/ThemesApi;
 	public static final field WALLPAPER_THEME_ID Ljava/lang/String;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/themes/api/ThemesKeys {

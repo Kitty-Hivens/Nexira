@@ -3,8 +3,8 @@ package dev.hivens.ui.widgets.modules
 import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.model.ModuleGraph
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ModuleGraph
+import dev.hivens.module.ModuleWait
 import java.nio.file.Path
 
 /**

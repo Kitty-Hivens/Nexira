@@ -153,6 +153,24 @@ skinemaNatives    = "9.0.1-1"
 # feature reports itself absent.
 libsound          = "0.3.0"
 
+# SDL3 through LWJGL (org.lwjgl:lwjgl-sdl), the window host's own binding. SDL is
+# the one library in the tree that answers a whole platform at once: window, events,
+# keyboard, pointer, clipboard, cursors and file dialogs through the desktop portal,
+# on native Wayland rather than through XWayland. Only the provider modules name it,
+# never a contract, so nothing else in the launcher compiles against LWJGL.
+#
+# The natives ship as per-platform classifier jars, one per target, and a target
+# without its classifier fails at the first call rather than at build time.
+lwjgl             = "3.4.3"
+
+# Skia through skiko, the medium everything here is drawn in, Compose included. Held
+# at the version Compose brings (1.13.0-rc01 resolves skiko 0.156.1, checked against
+# the runtime classpath, not guessed) and taken compileOnly wherever it is named, so
+# the copy that RUNS is always the one Compose supplies. Two copies of Skia in one
+# process is a crash with no useful stack, and skinema is pinned the same way for the
+# same reason. Raise it when Compose does, never on its own.
+skiko             = "0.156.1"
+
 # ── Test ─────────────────────────────────────────────────────────────────────
 # One version for the whole platform: JUnit 6 merged the Jupiter 5.x and Platform
 # 1.x lines that used to be tracked apart. The agents held the build on 5.x while
@@ -183,6 +201,16 @@ okhttp-tls                      = { group = "com.squareup.okhttp3", name = "okht
 ktor-server-core                = { group = "io.ktor", name = "ktor-server-core",                 version.ref = "ktor" }
 ktor-server-cio                 = { group = "io.ktor", name = "ktor-server-cio",                  version.ref = "ktor" }
 ktor-server-content-negotiation = { group = "io.ktor", name = "ktor-server-content-negotiation",  version.ref = "ktor" }
+
+skiko-awt                       = { group = "org.jetbrains.skiko", name = "skiko-awt",             version.ref = "skiko" }
+# The native libraries behind skiko-awt. In a launcher Compose brings them; a test that draws without Compose
+# has to name them itself, or Skia loads and fails on its first call with a missing .so.
+skiko-awt-runtime               = { group = "org.jetbrains.skiko", name = "skiko-awt-runtime-all", version.ref = "skiko" }
+
+# LWJGL, for the window host's providers alone
+lwjgl-core                      = { group = "org.lwjgl", name = "lwjgl",                           version.ref = "lwjgl" }
+lwjgl-sdl                       = { group = "org.lwjgl", name = "lwjgl-sdl",                       version.ref = "lwjgl" }
+lwjgl-opengl                    = { group = "org.lwjgl", name = "lwjgl-opengl",                    version.ref = "lwjgl" }
 
 # Kotlinx
 kotlinx-serialization-json      = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }

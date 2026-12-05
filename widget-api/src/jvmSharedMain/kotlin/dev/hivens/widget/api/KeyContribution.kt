@@ -5,7 +5,7 @@ import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.ScopeLevel
 import dev.hivens.widget.model.SourceKey
@@ -116,7 +116,7 @@ interface CompiledModule {
     /**
      * What it does not run without, each at the version it is built against: the APIs of other
      * modules, and modules by their id. The host brings each in with it, named by the document or
-     * not, and a module whose requirements are not there waits (see [dev.hivens.widget.model.ModuleGraph]).
+     * not, and a module whose requirements are not there waits (see [dev.hivens.module.ModuleGraph]).
      */
     val requires: Map<String, ApiVersion> get() = emptyMap()
 

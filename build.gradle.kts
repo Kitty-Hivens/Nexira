@@ -277,6 +277,31 @@ subprojects {
 val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
 val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
 val hosts = setOf(":app", ":legacy-app")
+
+// The host layer answers one contract each: the windowing system, the window, the surface drawn into, the toolkit, the
+// input, the clipboard and the rest. A provider may depend on contracts and on third-party libraries, its own binding
+// of SDL included, and never on another provider. That is the line between a module system and a set of directories:
+// the launcher's last one had modules reach each other through a single id that handed over thirty-eight concrete
+// classes, and nothing in the build said no. Listed by hand, as the other sets here are, so adding a provider is a
+// deliberate line rather than whatever a name happens to match.
+//
+// A module that is NOT in this list may be depended on by any number of providers, and that is the sanctioned answer
+// to a thing two of them need and neither owns: a third artifact both depend on. `:sdl-keys` is the first, one table
+// of scancodes that the pump reads one way and the input provider the other. It answers no contract, so it is not a
+// provider; a copy of it in each would be two tables drifting in silence, which is the failure this whole rule is
+// about, one level down.
+val hostProviders = setOf(
+    ":platform-sdl",
+    ":window-sdl",
+    ":draw-target-gl",
+    ":draw-target-software",
+    ":toolkit-compose",
+    ":input-sdl",
+    ":text-input-sdl",
+    ":clipboard-sdl",
+    ":file-dialog-sdl",
+    ":cursor-sdl",
+)
 val assemblies = setOf(":android-app")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
@@ -288,6 +313,11 @@ gradle.projectsEvaluated {
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
                     from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    // A provider's own code names contracts alone. Its TESTS may name another provider, because the
+                    // only honest check of a window provider is opening a window against a real pump, and a window
+                    // opened against a stand-in proves nothing about a window manager.
+                    from.path in hostProviders ->
+                        to != from.path && to in hostProviders && !configuration.name.contains("test", ignoreCase = true)
                     to in hosts -> from.path != to && from.path !in assemblies
                     else -> false
                 }
@@ -297,9 +327,46 @@ gradle.projectsEvaluated {
     }
     if (broken.isNotEmpty()) {
         throw GradleException(
-            "The app depends on the kernel and the window backend alone, the frozen legacy app on what its list names, and " +
-                "only a distribution's assembly depends on either. ${broken.size} dependencies break that:\n" +
+            "The app depends on the kernel and the window backend alone, the slowed legacy app on what its list names, a " +
+                "host provider on contracts and libraries but never on another provider, and only a distribution's " +
+                "assembly depends on either host. ${broken.size} dependencies break that:\n" +
                 broken.entries.joinToString("\n") { (edge, configurations) -> "  $edge  (${configurations.joinToString()})" },
+        )
+    }
+}
+
+// Every module's test suite, as one task.
+//
+// It exists so the list of what CI runs lives in the build rather than in YAML. It used to be about a hundred task
+// names written out in the pull-request workflow AND again, byte for byte, in the release workflow, with only the
+// first of the two guarded: a suite added to one and forgotten in the other was unguarded on the run that gates a tag,
+// and that is exactly what happened to the toolkit modules. A list nobody can forget to extend has no such failure.
+//
+// It also drops a tax on the thing this project does most. Modules here are deliberately many and small, so a cut that
+// produces four modules used to cost four lines in two files; now it costs nothing.
+//
+// The suite is `desktopTest` where a module has one and `test` otherwise: a multiplatform module runs its JVM target's
+// tests under the first name, and asking for the wrong one fails the whole run rather than skipping quietly. A module
+// with no tests contributes a task Gradle reports as NO-SOURCE, which costs nothing and keeps this free of a list of
+// exceptions that would need maintaining for the same reason the task list did.
+//
+// An Android APPLICATION is left out, and by its plugin rather than by its name, so a second one is left out too. Its
+// `test` is a lifecycle task over the debug and release variants, so asking for it builds the whole application:
+// measured at 2481 tasks, and it needs an SDK the three-OS job deliberately does not install. Its unit tests run in
+// the Android job, which has one. A multiplatform module with an Android target is NOT an application and stays here,
+// reached through its `desktopTest`.
+//
+// buildSrc is not here and cannot be: it is a build of its own and the root build cannot name its tasks.
+val moduleTests = tasks.register("moduleTests") {
+    group = "verification"
+    description = "Runs the JVM test suite of every module, which is what CI runs."
+}
+gradle.projectsEvaluated {
+    moduleTests.configure {
+        dependsOn(
+            rootProject.subprojects
+                .filterNot { it.plugins.hasPlugin("com.android.application") }
+                .mapNotNull { project -> project.tasks.findByName("desktopTest") ?: project.tasks.findByName("test") },
         )
     }
 }

@@ -1,0 +1,356 @@
+@file:OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
+
+package dev.hivens.toolkit.compose
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.platform.FrameRecomposer
+import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
+import androidx.compose.ui.scene.CanvasLayersComposeScene
+import androidx.compose.ui.text.input.CommitTextCommand
+import androidx.compose.ui.text.input.SetComposingTextCommand
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import dev.hivens.cursor.api.Cursors
+import dev.hivens.draw.api.DrawTarget
+import dev.hivens.platform.api.CaretArea
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformEvent
+import dev.hivens.platform.api.PointerButton
+import dev.hivens.toolkit.api.Toolkit
+import dev.hivens.toolkit.api.ToolkitRoot
+import dev.hivens.window.api.Window
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.slf4j.LoggerFactory
+
+/**
+ * Compose answering the toolkit contract, and THE ONE FILE in this launcher that reaches into Compose's internals.
+ *
+ * `registerSkikoComposeImplementation`, `CanvasLayersComposeScene`, `FrameRecomposer`, `PlatformContext.Empty` and the
+ * AWT-typed path for typed characters are all here and nowhere else, on purpose. None of them is a public contract, so
+ * a Compose bump can move any of them. Kept in one small file, such a bump breaks this file with a clear error and the
+ * test beside it that renders a frame; spread about, it would break the host in pieces and the project would end up
+ * afraid to raise Compose. Anything added here that is public Compose belongs in another file.
+ *
+ * What the scene is: Compose's own name for what the launcher's own scheme calls a composition, one tree in one window
+ * that takes the input and is swapped whole.
+ */
+class ComposeToolkit @JvmOverloads constructor(
+    private val platform: Platform,
+    /**
+     * What the pointer's shape is asked of, where the assembly brought something that draws one.
+     *
+     * Taken here rather than published the way the caret is, and the difference is worth saying out loud because the
+     * caret right below looks like the pattern to copy. The caret is published because it belongs to a WINDOW: text
+     * entry is switched on per window, so only whoever holds every window can decide which one the system is told
+     * about. A cursor names no window, the contract says so in as many words, and it is set from the one thread
+     * Compose already asks on. So there is nothing for anybody in the middle to decide, and a contract member added
+     * to carry it would be a hop for its own sake.
+     *
+     * Optional, like every other way of reaching the system here: an interface nobody points at wants no cursor, and
+     * an assembly that leaves it out draws the one the desktop already had.
+     *
+     * Overloads are generated so that something compiled against the one-argument form goes on calling it. Kotlin
+     * otherwise folds a default into one constructor taking every parameter, which is a binary break dressed as an
+     * addition, and this project has already paid for that lesson once.
+     */
+    private val cursors: Cursors? = null,
+) : Toolkit<ComposeUi> {
+
+    private val log = LoggerFactory.getLogger(ComposeToolkit::class.java)
+
+    override fun open(window: Window, target: DrawTarget, content: ComposeUi): ToolkitRoot {
+        check(platform.onMain()) { "an interface is opened on the platform's thread, see Platform.main" }
+        registerSkiko()
+        log.info("Compose interface on window {}, {}x{}", window.handle.id, target.width, target.height)
+        return ComposeRoot(platform, window, target, cursors, content.body)
+    }
+
+    private companion object {
+        // Process-wide and done once, on the platform's thread, so no lock is needed to guard it.
+        private var registered = false
+
+        fun registerSkiko() {
+            if (registered) return
+            registerSkikoComposeImplementation()
+            registered = true
+        }
+    }
+}
+
+/**
+ * An interface written in Compose, which is what [ComposeToolkit] is given to draw.
+ *
+ * A wrapper round the composable rather than the composable itself, so the toolkit contract's type parameter stays an
+ * ordinary type and nothing about Compose's function types has to hold for the contract to compile.
+ */
+class ComposeUi(val body: @Composable () -> Unit)
+
+/** One Compose tree in one window: the scene, the recomposer, the input bridge and the frame. */
+private class ComposeRoot(
+    private val platform: Platform,
+    window: Window,
+    private val target: DrawTarget,
+    private val cursors: Cursors?,
+    body: @Composable () -> Unit,
+) : ToolkitRoot {
+
+    private val log = LoggerFactory.getLogger(ComposeRoot::class.java)
+
+    private val _caret = MutableStateFlow<CaretArea?>(null)
+    override val caret: StateFlow<CaretArea?> = _caret.asStateFlow()
+
+    /**
+     * What the window is, as SNAPSHOT state rather than as a flow read through a getter.
+     *
+     * This is not a style choice and getting it wrong is silent. Compose reacts to what it read inside a snapshot, so
+     * a plain getter over a `StateFlow` is read once and never again: a window that was not focused yet when the tree
+     * was built stays unfocused as far as Compose is concerned forever, the focus system takes back the focus a field
+     * just got, and a field that looks focused never asks for an input method. Measured behaving exactly that way
+     * before these were state.
+     *
+     * Declared BEFORE the scene, because the scene reads the container's size while it is being constructed.
+     */
+    private var focused by mutableStateOf(window.state.value.focused)
+    private var container by mutableStateOf(IntSize(target.width, target.height))
+
+    private val context = RootContext()
+
+    // The recomposer asks the platform for a frame instead of running a loop of its own. That is what keeps an idle
+    // launcher at no cost: nothing asks, nothing is drawn, and the pump sleeps.
+    private val recomposer = FrameRecomposer(Dispatchers.Unconfined) { platform.invalidate() }
+
+    private val scene = CanvasLayersComposeScene(
+        frameRecomposer = recomposer,
+        density = Density(window.state.value.scale.takeIf { it > 0f } ?: 1f),
+        size = IntSize(target.width, target.height),
+        platformContext = context,
+        // Both of these default to doing nothing, and leaving them so is a frame that is never asked for. The
+        // recomposer above asks for one when a RECOMPOSITION is due, which is the only path that was wired, so a
+        // change that needs no recomposition was simply not drawn: something written into state that only a
+        // measure or a draw lambda reads, which is most of what moves in this launcher. It stayed invisible while
+        // anything on screen was animating, because an animation asks for every frame anyway.
+        invalidateLayout = { platform.invalidate() },
+        invalidateDraw = { platform.invalidate() },
+    )
+
+    /** Which buttons are down, so a move carries them: Compose is told the state, not the change. */
+    private val down = HashSet<PointerButton>()
+
+    /** Where the pointer last was, for the events that report no position of their own. */
+    private var at = Offset.Zero
+
+    /** Whether an input method is mid-word, which decides where the next committed text goes. See [commit]. */
+    private var composing = false
+
+    private var closed = false
+
+    init {
+        scene.setContent { body() }
+    }
+
+    override fun deliver(event: PlatformEvent) {
+        if (closed) return
+        when (event) {
+            is PlatformEvent.Resized -> {
+                target.resize(event.width, event.height)
+                scene.size = IntSize(event.width, event.height)
+                container = IntSize(event.width, event.height)
+            }
+            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) scene.density = Density(event.scale)
+            is PlatformEvent.PointerMoved -> {
+                at = Offset(event.x, event.y)
+                scene.sendPointerEvent(PointerEventType.Move, at, buttons = buttons())
+            }
+            is PlatformEvent.PointerButtonChanged -> {
+                at = Offset(event.x, event.y)
+                if (event.down) down += event.button else down -= event.button
+                scene.sendPointerEvent(
+                    eventType = if (event.down) PointerEventType.Press else PointerEventType.Release,
+                    position = at,
+                    buttons = buttons(),
+                    button = composeButton(event.button),
+                )
+            }
+            is PlatformEvent.Scrolled -> {
+                at = Offset(event.x, event.y)
+                scene.sendPointerEvent(
+                    eventType = PointerEventType.Scroll,
+                    position = at,
+                    scrollDelta = Offset(event.dx, event.dy),
+                    buttons = buttons(),
+                )
+            }
+            // Only leaving is reported. Coming in is the next move, which carries a position, and a crossing does not.
+            is PlatformEvent.PointerCrossed -> if (!event.inside) {
+                scene.sendPointerEvent(PointerEventType.Exit, at, buttons = buttons())
+            }
+            is PlatformEvent.KeyChanged -> scene.sendKeyEvent(
+                KeyEvent(
+                    key = composeKey(event.key),
+                    type = if (event.down) KeyEventType.KeyDown else KeyEventType.KeyUp,
+                    isCtrlPressed = event.modifiers.control,
+                    isShiftPressed = event.modifiers.shift,
+                    isAltPressed = event.modifiers.alt,
+                    isMetaPressed = event.modifiers.meta,
+                ),
+            )
+            is PlatformEvent.TextCommitted -> commit(event.text)
+            is PlatformEvent.TextComposing -> compose(event.text)
+            is PlatformEvent.FocusChanged -> {
+                focused = event.focused
+                // The write happens off a frame, so nothing would publish it and nothing would ask to draw. A
+                // snapshot write on its own is not a request for a frame, and treating it as one is what would make
+                // an idle launcher spin.
+                platform.invalidate()
+            }
+            else -> {}
+        }
+    }
+
+    override fun draw(nanos: Long) {
+        if (closed) return
+        // Changes made off the frame, by a coroutine or by an event just delivered, are published before the frame
+        // reads them. Without this a press is seen a frame late, which feels like the interface lagging the pointer.
+        Snapshot.sendApplyNotifications()
+        recomposer.performFrame(nanos)
+        scene.measureAndLayout()
+        target.frame { canvas -> scene.draw(canvas.asComposeCanvas()) }
+        publishCaret()
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        scene.close()
+        // The recomposer is its own thing to let go of, and letting it go is what cancels the coroutine running the
+        // recomposition loop. The interface is replaced wholesale on every crash and once at every start, so a
+        // recomposer left behind is one per restart, each still holding the callback that asks for a frame.
+        recomposer.close()
+        _caret.value = null
+    }
+
+    private fun buttons(): PointerButtons = PointerButtons(
+        isPrimaryPressed = PointerButton.Primary in down,
+        isSecondaryPressed = PointerButton.Secondary in down,
+        isTertiaryPressed = PointerButton.Middle in down,
+        isBackPressed = PointerButton.Back in down,
+        isForwardPressed = PointerButton.Forward in down,
+    )
+
+    /**
+     * Text that is finished.
+     *
+     * What an input method composed is committed through the input method, so the field replaces what it was showing
+     * underlined. Plain typing goes in as typed key events instead, the way a Compose desktop window delivers it, so
+     * it lands at the caret wherever the caret is rather than only in a field that asked for an input method.
+     */
+    private fun commit(text: String) {
+        if (composing) {
+            composing = false
+            context.request?.onEditCommand?.invoke(listOf(CommitTextCommand(text, 1)))
+            return
+        }
+        text.forEach { scene.sendKeyEvent(typed(it)) }
+    }
+
+    private fun compose(text: String) {
+        composing = text.isNotEmpty()
+        context.request?.onEditCommand?.invoke(listOf(SetComposingTextCommand(text, 1)))
+    }
+
+    private fun publishCaret() {
+        val rect = context.request?.focusedRectInRoot?.invoke()
+        _caret.value = rect?.let {
+            CaretArea(it.left.toInt(), it.top.toInt(), it.width.toInt().coerceAtLeast(1), it.height.toInt().coerceAtLeast(1))
+        }
+    }
+
+    /**
+     * What Compose asks of the thing a scene runs in, which here is almost nothing: the window's focus, and somewhere
+     * for a text field to ask for an input method.
+     *
+     * Starting the input method ITSELF is not done here. That is the windowing system's call, so this records the
+     * request and publishes where the caret is, and whoever owns the system reads [caret] and acts.
+     */
+    private inner class RootContext : PlatformContext.Empty() {
+
+        var request: PlatformTextInputMethodRequest? = null
+
+        override val windowInfo: WindowInfo = object : WindowInfo {
+            override val isWindowFocused: Boolean get() = focused
+            override val containerSize: IntSize get() = container
+        }
+
+        /**
+         * The pointer's shape, which Compose asks for as it crosses what is drawn.
+         *
+         * This default does NOTHING in Compose, which is the whole reason it is written out here: every
+         * `pointerHoverIcon` in the launcher, and the look's entire cursor axis, went into that empty body, so no
+         * hand appeared over a button and no bar over a text field.
+         *
+         * Asked while a press is being handled or a layout measured, which is the platform's own thread, so the
+         * contract's rule about which thread is already kept. Held to rather than asserted all the same: a pointer's
+         * shape is not worth taking an interface down for.
+         */
+        override fun setPointerIcon(pointerIcon: PointerIcon) {
+            val system = cursors ?: return
+            runCatching { system.show(cursorShape(pointerIcon)) }
+                .onFailure { log.warn("The pointer could not be given the shape the interface asked for", it) }
+        }
+
+        override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing {
+            this.request = request
+            publishCaret()
+            try {
+                awaitCancellation()
+            } finally {
+                this.request = null
+                _caret.value = null
+            }
+        }
+    }
+}
+
+/**
+ * The source of the AWT key events Compose's text field reads typed characters from. No window is ever made of it, and
+ * it is made only once somebody types, so a launcher nobody typed in never touches AWT.
+ *
+ * This is the one AWT type left in the host, and it is here rather than hidden because it is a thing to be rid of: the
+ * typed-character path on Compose desktop carries `java.awt.event.KeyEvent` as the native event, and until that
+ * changes upstream a key typed on SDL has to arrive dressed as one.
+ */
+private val eventSource: java.awt.Component by lazy { java.awt.Canvas() }
+
+/** One typed character, as Compose on the desktop expects it: a key event of no key carrying a typed AWT event. */
+private fun typed(ch: Char): KeyEvent {
+    val awt = java.awt.event.KeyEvent(
+        eventSource,
+        java.awt.event.KeyEvent.KEY_TYPED,
+        System.currentTimeMillis(),
+        0,
+        java.awt.event.KeyEvent.VK_UNDEFINED,
+        ch,
+    )
+    return KeyEvent(key = Key.Unknown, type = KeyEventType.Unknown, codePoint = ch.code, nativeEvent = awt)
+}

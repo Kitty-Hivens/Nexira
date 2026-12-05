@@ -187,7 +187,7 @@ public final class dev/hivens/catalogue/api/CandidateVerdict : java/lang/Enum {
 public final class dev/hivens/catalogue/api/CatalogueApi {
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/catalogue/api/CatalogueApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public final class dev/hivens/catalogue/api/CatalogueBuildRef {

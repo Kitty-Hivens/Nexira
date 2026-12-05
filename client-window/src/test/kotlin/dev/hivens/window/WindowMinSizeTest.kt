@@ -1,6 +1,7 @@
 package dev.hivens.window
 
-import java.awt.Dimension
+import dev.hivens.platform.api.ScreenRect
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -14,9 +15,9 @@ class WindowMinSizeTest {
         val result = computeSafeWindowMinSize(
             designWidthPx = 1920,
             designHeightPx = 1200,
-            screen = Dimension(3840, 2160),
+            screen = WindowSize(3840, 2160),
         )
-        assertEquals(Dimension(1920, 1200), result)
+        assertEquals(WindowSize(1920, 1200), result)
     }
 
     @Test
@@ -27,9 +28,9 @@ class WindowMinSizeTest {
         val result = computeSafeWindowMinSize(
             designWidthPx = 1920,
             designHeightPx = 1200,
-            screen = Dimension(1366, 768),
+            screen = WindowSize(1366, 768),
         )
-        assertEquals(Dimension((1366 * 0.9f).toInt(), (768 * 0.9f).toInt()), result)
+        assertEquals(WindowSize((1366 * 0.9f).toInt(), (768 * 0.9f).toInt()), result)
     }
 
     @Test
@@ -40,7 +41,7 @@ class WindowMinSizeTest {
         val result = computeSafeWindowMinSize(
             designWidthPx = 1280,
             designHeightPx = 1500,
-            screen = Dimension(3440, 1440),
+            screen = WindowSize(3440, 1440),
         )
         assertEquals(1280, result.width, "width fit under the cap; should not be clamped")
         assertEquals((1440 * 0.9f).toInt(), result.height, "height exceeded the cap; should be clamped")
@@ -55,10 +56,10 @@ class WindowMinSizeTest {
         val result = computeSafeWindowMinSize(
             designWidthPx = 1366,
             designHeightPx = 768,
-            screen = Dimension(1366, 768),
+            screen = WindowSize(1366, 768),
             maxScreenFraction = 1.0f,
         )
-        assertEquals(Dimension(1366, 768), result)
+        assertEquals(WindowSize(1366, 768), result)
     }
 
     @Test
@@ -69,9 +70,9 @@ class WindowMinSizeTest {
         val result = computeSafeWindowMinSize(
             designWidthPx = 1920,
             designHeightPx = 1200,
-            screen = Dimension(3840, 2160),
+            screen = WindowSize(3840, 2160),
             maxScreenFraction = 0.5f,
         )
-        assertEquals(Dimension(1920, 1080), result, "design width fits under 50% cap; height does not")
+        assertEquals(WindowSize(1920, 1080), result, "design width fits under 50% cap; height does not")
     }
 }

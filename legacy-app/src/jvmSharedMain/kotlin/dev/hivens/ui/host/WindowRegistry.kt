@@ -1,6 +1,6 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.FrameEdge
+import dev.hivens.widget.api.FramePart
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.api.WindowState
@@ -67,8 +67,11 @@ sealed interface WindowOwner {
     data class Composition(val composition: CompositionId) : WindowOwner
 }
 
-/** What a widget may ask of the window it is drawn in. [Resize] comes with the edge it pulls, see [WindowBackend.resize]. */
-enum class WindowCommand { Maximize, Minimize, Restore, Close, Move, Resize }
+/**
+ * What a widget may ask of the window it is drawn in. [Frame] carries where the frame it draws can be grabbed, see
+ * [WindowBackend.frame], and is a declaration rather than an action, which is why it is not run like the others.
+ */
+enum class WindowCommand { Maximize, Minimize, Restore, Close, Frame }
 
 /**
  * What a window of [frame] lets the person do: what its config allows, cut down to what the window manager lets
@@ -106,8 +109,11 @@ interface WindowBackend {
     /** Runs [command], which is one of [commands]. One the platform does not allow right now does nothing. */
     fun run(command: WindowCommand)
 
-    /** Resizes the window from [edge] with the press under way, where [commands] has [WindowCommand.Resize]. */
-    fun resize(edge: FrameEdge) = Unit
+    /**
+     * Says where [part] of the frame a module draws is, so the window manager can move and resize the window itself.
+     * Where [commands] has [WindowCommand.Frame].
+     */
+    fun frame(part: FramePart) = Unit
 
     /** Brings the window to the front and gives it the focus. */
     fun raise()

@@ -171,7 +171,7 @@ public final class dev/hivens/look/colour/api/ColourApi {
 	public static final field AXIS Ljava/lang/String;
 	public static final field ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/look/colour/api/ColourApi;
-	public final fun getVERSION ()Ldev/hivens/widget/model/ApiVersion;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
 public abstract interface class dev/hivens/look/colour/api/ColourCategory {

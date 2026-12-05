@@ -1,6 +1,6 @@
 package dev.hivens.look.timing.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The timing axis's API: what a module compiles against to ask how long a transient piece of the

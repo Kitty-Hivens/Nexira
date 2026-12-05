@@ -1,6 +1,6 @@
 package dev.hivens.notices.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.ScopeLevel
 import java.time.Instant
 import java.util.UUID

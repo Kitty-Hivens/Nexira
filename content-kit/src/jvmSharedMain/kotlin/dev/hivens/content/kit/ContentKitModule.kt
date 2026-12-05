@@ -10,7 +10,7 @@ import dev.hivens.media.api.MediaApi
 import dev.hivens.widget.api.CompiledModule
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The parts the pages of content share, as the application carries them: compiled in, and brought in by a document

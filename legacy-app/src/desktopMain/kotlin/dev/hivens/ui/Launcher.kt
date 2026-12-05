@@ -1,18 +1,36 @@
 package dev.hivens.ui
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
-import androidx.compose.ui.window.WindowExceptionHandler
-import androidx.compose.ui.window.WindowExceptionHandlerFactory
-import androidx.compose.ui.window.application
+import dev.hivens.app.windows.AppWindow
+import dev.hivens.app.windows.AppWindows
+import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformSubscription
+import dev.hivens.config.Branding
 import dev.hivens.config.Storage
+import dev.hivens.cursor.sdl.SdlCursors
+import dev.hivens.draw.api.DrawTargets
+import dev.hivens.draw.gl.GlDrawTargets
+import dev.hivens.draw.software.SdlSurfaceDrawTargets
+import dev.hivens.filedialog.api.FileDialogs
+import dev.hivens.filedialog.sdl.SdlFileDialogs
+import dev.hivens.platform.sdl.SdlPlatform
+import dev.hivens.textinput.sdl.SdlTextInput
+import dev.hivens.toolkit.compose.ComposeToolkit
+import dev.hivens.toolkit.compose.ComposeUi
+import dev.hivens.ui.host.ownFrameAllowedBy
+import dev.hivens.ui.i18n.NexiraStrings
+import dev.hivens.widget.model.Frame
+import dev.hivens.window.FrameRegions
+import dev.hivens.window.OpeningFrame
+import dev.hivens.window.api.Window
+import dev.hivens.window.api.WindowSurface
+import dev.hivens.window.sdl.SdlWindows
+import dev.hivens.window.useFrameRegions
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.io.IconProcessor
 import dev.hivens.core.update.PackUpdateStatusHub
+import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.legacy.RetiredDataSweeper
@@ -38,6 +56,7 @@ import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.CrashDialog
+import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.ShellRecovery
 import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
@@ -98,7 +117,6 @@ import dev.hivens.services.Maker
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
-import javax.swing.SwingUtilities
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
@@ -110,7 +128,18 @@ import kotlin.time.Duration.Companion.seconds
  * [GuiBootstrap.completeBoot], without inverting the module dependency direction
  * (client-launcher must not know about app types).
  */
-fun Declarations.ui(graph: LauncherGraph) {
+fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<ComposeUi>, surface: WindowSurface) {
+    // The windowing system and the application made of its windows, made before the boot because the window goes up
+    // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
+    // one thread the system insists on, and everything that opens one needs the application that owns the loop.
+    single { platform }
+    single { app }
+    // What kind of graphics surface every window of this application is made with, settled once above. A window
+    // opened for one way of drawing cannot be drawn on the other way, so every window has to agree.
+    single { surface }
+    // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
+    // finally be asked at all: the answer comes back through the pump, and the old shell had none.
+    single<FileDialogs> { SdlFileDialogs(platform) }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -163,7 +192,17 @@ fun Declarations.ui(graph: LauncherGraph) {
     // defaults gone for a reason they could not act on.
     single { RetiredClientsGate() }
     single {
-        val skins: DefaultSkinProvider = get()
+        // Made here and declared nowhere, which matters: the class belongs to the wardrobe module, and that module
+        // declares it too. Two declarations of one service collide, and the module that loses the race brings NO
+        // keys at all, so the wardrobe went silent and the profile page fell over asking for a skin manager that
+        // came with them. The host still names a module's class to warm its cache, which is the thing to undo
+        // properly, and this at least stops it taking the module down.
+        val paths: PlatformPaths = get()
+        val skins = DefaultSkinProvider(
+            librariesDir = paths.librariesDir,
+            cacheDir = paths.skinCacheDir.resolve("defaults"),
+            legacyClientsDir = paths.clientsDir,
+        )
         RetiredDataSweeper(
             dataDir = get<Path>(),
             beforeFirstDelete = { withContext(Dispatchers.IO) { skins.list() } },
@@ -271,6 +310,23 @@ fun Declarations.ui(graph: LauncherGraph) {
 fun runLauncher(args: Array<String>) {
     val pre = GuiBootstrap.preWindow()
 
+    // Opening the windowing system is CAUGHT, and that matters more than it looks.
+    //
+    // Everything in here can fail on a machine nobody here will ever see: a desktop missing a library the windowing
+    // system loads at run time, a graphics stack this cannot draw on. Uncaught, it went to the default handler,
+    // which reports it and then puts up a modal dialog, and a modal dialog does not return: the process SAT there.
+    // Measured against a real set, the launcher that handed the start over then waited out its whole ninety seconds
+    // and killed it, and the person watched a crash dialog for a minute and a half before the old version came back.
+    // Caught here, the same failure is reported and the process is gone in a moment, which is what lets whoever is
+    // waiting act on it.
+    val host = runCatching { openWindowSystem(pre.core.initialPaths.dataDir) }.getOrElse { failure ->
+        couldNotStart(pre, "The launcher could not open a window", failure)
+        exitProcess(1)
+    }
+    val platform = host.platform
+    val app = host.app
+    val surface = host.surface
+
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
     // Recovery needs only the data dir, so we skip the whole boot -- services, vault,
@@ -310,7 +366,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
                 bootStage.value = phase.toStage()
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
@@ -336,9 +392,6 @@ fun runLauncher(args: Array<String>) {
             // the language module reads its tables cold for it, so that is done here too, on this
             // thread, and the shell's first composition finds it made.
             val _ = runCatching { prepareLook(result.graph) }
-            // Up: the installed launcher that handed this start over, if one did, stops waiting. Before the wait for
-            // an update below, which can take longer than the installed launcher waits.
-            SetHandOff.reportUp()
             awaitStartupUpdate(startupUpdate, result.graph)
             result
         }.onSuccess { result ->
@@ -368,13 +421,88 @@ fun runLauncher(args: Array<String>) {
         }
     }
 
-    runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate)
+    // A throw out of here is the interface never having started: the window could not be opened or could not be
+    // drawn on. Reported and then EXITED, because the alternative was measured: the launcher threw, nothing was on
+    // screen, and the process stayed up on its own non-daemon threads holding the single-instance lock, so the next
+    // start found an invisible one already running. A launcher with no interface is a launcher that is over.
+    val outcome = runCatching { runShellWithRecovery(pre, bootOutcome, bootStage, startupUpdate, platform, app, surface) }
+    outcome.onFailure { failure -> couldNotStart(pre, "The launcher could not run its interface", failure) }
 
-    // The recovery loop runs `application(exitProcessOnExit = false)`, so a
-    // normal quit RETURNS here instead of the framework killing the JVM.
-    // Exit explicitly: lingering non-daemon threads (tray, HTTP pools, AWT)
-    // must not keep a quit launcher alive as a zombie process.
-    exitProcess(0)
+    // The loop returns when the last window closes or somebody quits. Exit explicitly: lingering non-daemon threads
+    // (the tray, HTTP pools) must not keep a quit launcher alive as a zombie process.
+    //
+    // Giving up on the interface counts as a failure here even though the loop returned normally, because it IS one
+    // and because of who reads the number: the installed launcher treats a clean exit from a set that never reported
+    // up as somebody quitting at the threshold and leaves the update in place, so a set whose interface will not
+    // compose has to say so or it is kept and fails the same way at every start.
+    val gaveUp = outcome.getOrDefault(true)
+    exitProcess(if (gaveUp) 1 else 0)
+}
+
+/** The windowing system, the application made of its windows, and the kind of surface every one of them carries. */
+private class WindowSystem(
+    val platform: Platform,
+    val app: AppWindows<ComposeUi>,
+    val surface: WindowSurface,
+)
+
+/**
+ * Opens the windowing system and the application of windows on it, or throws saying which part would not.
+ *
+ * On the thread the process started on, which is the one a windowing system allows, and before the boot thread,
+ * because the services are declared with the application among them and the boot is what builds those.
+ */
+private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
+    val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
+    // How this machine can be drawn on, asked BEFORE any window is opened.
+    //
+    // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
+    // so the choice cannot wait until a drawing target fails: by then there is a window of the wrong kind on
+    // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
+    // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
+    // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
+    val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
+    val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
+    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
+    val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    return WindowSystem(
+        platform = platform,
+        app = AppWindows(
+            platform = platform,
+            windows = SdlWindows(platform),
+            targets = drawing,
+            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather
+            // than declared, like the windowing system itself: it exists before the services do, as the window does.
+            toolkit = ComposeToolkit(platform, SdlCursors(platform)),
+            typing = SdlTextInput(platform),
+        ),
+        surface = surface,
+    )
+}
+
+/**
+ * The launcher got no interface at all: says so in the log, saves a report, and shows it to the person where there
+ * is nobody else to tell.
+ *
+ * The dialog is skipped when a launcher handed this start over, and that is the point of this function rather than
+ * a detail of it. That launcher is watching for this one to say it is up, it has this one's output, and it will put
+ * the version back by itself. A modal dialog then tells the person about a version that is about to be replaced
+ * anyway, and holds the process while the one waiting counts out its timeout. Started by a person instead, nobody
+ * else is watching and the dialog is the only way they learn anything at all.
+ */
+private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Throwable) {
+    LoggerFactory.getLogger("Main").error(what, failure)
+    val saved = runCatching {
+        val reporter = pre.crashReporter.get()
+        val report = reporter.generate(failure, Thread.currentThread())
+        report to reporter.saveToDisk(report)
+    }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
+    if (System.getProperty(SetHandOff.HEALTH_PROPERTY).isNullOrBlank()) {
+        saved?.let { (report, file) ->
+            runCatching { CrashDialog.show(report, file) }
+                .onFailure { LoggerFactory.getLogger("Main").error("The crash dialog could not be shown either", it) }
+        }
+    }
 }
 
 /**
@@ -390,108 +518,122 @@ private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGrap
 }
 
 /**
- * Run the Compose shell inside a restart loop -- the UI self-healing core.
- * `application {}` blocks until every window closes; if the shell composition
- * throws instead, the exception unwinds it here and we re-enter with a fresh
- * composition ("reload the shell"). [UiRecoverySignal] bounds the restarts: a
- * crash loop latches safe mode (a quit-only surface that skips the widget
- * kernel), and a crash while already in safe mode falls back to the terminal
- * Swing crash dialog.
+ * Runs the launcher's interface, and puts it back when it falls over.
  *
- * The data dirs and the launcher's services are created by [GuiBootstrap.preWindow] and [GuiBootstrap.completeBoot]
- * -- outside this loop -- so a restart keeps the user's data, session, audio
- * playback and history, a step back from the page that was shown, or home after a
- * crash that came before the interface had stayed up. Only transient
- * composition state, scroll say, is lost.
+ * One window, one loop, from here to process exit. The window is opened before the services exist, so the boot can be
+ * drawn behind it, and it is never made again: a crash takes the tree down and a fresh one goes into the window that
+ * stayed, which is what keeps the recovery from flashing the window and from having the window manager place it
+ * somewhere new.
+ *
+ * It used to re-enter Compose Desktop's `application {}` for each restart, because that call owned the thread and
+ * returned when the window closed. The windowing system allows one owner of its thread and one pump, so there is
+ * nothing to re-enter: the loop runs once, and the recovery happens inside it.
+ *
+ * [UiRecoverySignal] bounds the restarts: a crash loop latches safe mode, which is the recovery surface rather than
+ * the shell, and a crash while already in safe mode falls back to the terminal crash dialog. The data dirs and the
+ * launcher's services live outside all of it, so a restart keeps the person's data, session, audio playback and
+ * history. Only what the composition held is lost.
+ *
+ * Answers whether the interface was GIVEN UP ON, which the loop ending cannot say by itself: the last window closing
+ * because the person closed it and because nothing would compose in it look the same from here, and they must not
+ * leave the process reporting the same thing.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 private fun runShellWithRecovery(
     pre: GuiBootstrap.PreBoot,
     bootOutcome: MutableStateFlow<BootOutcome?>,
     bootStage: MutableStateFlow<BootStage>,
     startupUpdate: StartupUpdate,
-) {
+    platform: Platform,
+    app: AppWindows<ComposeUi>,
+    surface: WindowSurface,
+): Boolean {
     val log = LoggerFactory.getLogger("ShellRecovery")
+    // Where the frame the widgets draw can be grabbed. One per window, written as the bar lays itself out and read
+    // by the window manager before a press reaches anything drawn.
+    val regions = FrameRegions()
+    val chrome = WindowChromeHooks(defaultClose = { app.quit() })
+    val boot = pre.boot.join()
+    val words = ShellLookValues.Words.atBoot(boot)
+
+    val frame = pre.document().startComposition?.frame ?: Frame()
+    val ownFrame = ownFrameAllowedBy(frame, wmLeavesFrame = true)
+
     var restarts = 0
-    // The last crash of the interface, which the recovery a crash loop latches shows.
     var lastCrash: Throwable? = null
-    while (true) {
-        val isRestart = restarts > 0
-        restarts++
-        // Safe mode runs a standalone window that does NOT build the shell
-        // scaffolding (the services, tray init, theme, widget kernel) -- a crash
-        // anywhere in that scaffolding is what latched safe mode, so re-running
-        // it would just crash again. Deciding here (not inside the shell) is what
-        // makes the safe surface actually reachable.
-        val safe = UiRecoverySignal.safeMode.value
+    // Set where safe mode itself crashed: the interface is given up on, and this is shown after the loop ends, off
+    // the thread the windowing system owns.
+    var fatal: Pair<CrashReporter.CrashReport, java.io.File>? = null
+    // Whether the interface was given up on, as opposed to the person having closed the launcher. The two end the
+    // loop the same way and must not leave the process saying the same thing, because the installed launcher reads a
+    // clean exit before the set reported up as a quit at the threshold and leaves the update in place.
+    var gaveUp = false
+
+    lateinit var opening: OpeningFrame
+
+    // Up: the installed launcher that handed this start over stops waiting once a frame has actually been DRAWN.
+    //
+    // It used to be told once the boot had finished, which is a different and much later event, and it was told only
+    // on the boot's SUCCESS path. So the one surface built for a launcher that starts wrong never reported at all:
+    // recovery skips the boot thread entirely, so nothing wrote the file, and after its wait the installed launcher
+    // killed the recovery window the person was looking at and pointed back at the version before. A boot that
+    // failed behind a window showing the failure went the same way, and the update took the blame for the data.
+    //
+    // A drawn frame rather than a window opened, because an open window that never draws is the one thing the wait
+    // exists to catch, and the frame listener is let go of at once so an ordinary frame costs nothing afterwards.
+    var firstFrame: PlatformSubscription? = null
+    firstFrame = platform.onFrame {
+        firstFrame?.cancel()
+        firstFrame = null
+        SetHandOff.reportUp()
+    }
+
+    /** What is drawn in the window now: the recovery surface where one is latched or asked for, the shell otherwise. */
+    fun content(window: Window, isRestart: Boolean): ComposeUi {
         val reason = UiRecoverySignal.recoveryReason.value
-        val outcome = runCatching {
-            // exitProcessOnExit = false is what makes this loop REAL: the
-            // default true had `application` call exitProcess(0) the moment
-            // exitApplication() ran, killing the JVM before the crash-consume /
-            // report / retry code below could execute -- a render-thread crash
-            // stashed by the handler died silently with only shutdown-hook
-            // lines in the log. With false, `application` returns and the
-            // recovery below actually runs; runLauncher() owns the final exitProcess.
-            application(exitProcessOnExit = false) {
-                // Convert a render/recompose crash into a clean restart. The
-                // default WindowExceptionHandler rethrows onto the AWT event
-                // thread, which logs it and keeps the now-dead window alive --
-                // `application {}` then never returns and this loop never fires
-                // (the frozen-window failure). Ours stashes the crash and exits,
-                // so the loop below recovers it exactly like a thrown one. Wraps
-                // safe mode too: a crash there is stashed identically, and
-                // recordShellCrash() already returns FATAL once safe mode is
-                // latched, so we reach the terminal dialog instead of hanging.
-                val handler = remember {
-                    WindowExceptionHandlerFactory {
-                        WindowExceptionHandler { crash ->
-                            UiRecoverySignal.recordPendingCrash(crash)
-                            exitApplication()
-                        }
-                    }
-                }
-                CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides handler) {
-                    if (reason != UiRecoverySignal.RecoveryReason.None) {
-                        // Crash-loop or a user request both route to the recovery
-                        // surface; it needs only the data dir, so it renders even
-                        // when boot itself is broken (or skipped).
-                        RecoveryWindow(
-                            dataDir = pre.core.initialPaths.dataDir,
-                            logsDir = pre.core.initialPaths.logsDir,
-                            reason = reason,
-                            crash = lastCrash,
-                            onExit = { exitApplication() },
-                            words = recoveryWords(pre.boot.join()),
-                            boot = pre.boot.join(),
-                        )
-                    } else {
-                        // The restart flag lets ShellHost skip the threshold only
-                        // on a genuine recovery re-entry with boot done -- a first
-                        // boot that finished before the window composed still
-                        // plays it.
-                        ShellHost(pre, bootOutcome, bootStage, startupUpdate, isRestart = isRestart)
-                    }
-                }
+        val crash = lastCrash
+        return ComposeUi {
+            if (reason != UiRecoverySignal.RecoveryReason.None) {
+                RecoverySurface(
+                    dataDir = pre.core.initialPaths.dataDir,
+                    logsDir = pre.core.initialPaths.logsDir,
+                    reason = reason,
+                    crash = crash,
+                    onExit = { app.quit() },
+                    words = recoveryWords(boot),
+                    boot = boot,
+                )
+            } else {
+                ShellHost(
+                    window = window,
+                    regions = regions,
+                    pre = pre,
+                    outcomeFlow = bootOutcome,
+                    stageFlow = bootStage,
+                    startupUpdate = startupUpdate,
+                    opening = opening,
+                    frame = frame,
+                    ownFrame = ownFrame,
+                    chrome = chrome,
+                    quit = { app.quit() },
+                    isRestart = isRestart,
+                )
             }
         }
+    }
 
-        // A shell crash surfaces two ways: it unwinds `application {}` (a crash in
-        // initial/main-thread composition), or the render path swallowed it on the
-        // AWT thread and the handler stashed it above. Consume unconditionally so a
-        // stashed crash never leaks into the next iteration.
-        val pending = UiRecoverySignal.consumePendingCrash()
-        val crash = outcome.exceptionOrNull() ?: pending ?: return
+    /**
+     * The interface fell over. Decides what goes back into the window, from the same signal the old restart loop
+     * read, and gives up on the interface where safe mode itself crashed.
+     */
+    fun fellOver(window: AppWindow<ComposeUi>, crash: Throwable) {
+        val safe = UiRecoverySignal.safeMode.value
         lastCrash = crash
-        log.error(
-            if (safe) "Safe-mode window crashed -- giving up" else "Shell composition crashed -- attempting recovery",
-            crash,
-        )
+        restarts++
+        log.error(if (safe) "Safe-mode window crashed, giving up" else "Shell composition crashed, attempting recovery", crash)
 
-        // A crash that ran through a widget module's code is the module's. Switching
-        // it off before the restart is what makes the restart work, where retrying
-        // the same crash would only count down to safe mode. The crash still counts:
-        // if the module was not the whole story, safe mode is still the floor.
+        // A crash that ran through a widget module's code is the module's. Switching it off before the restart is
+        // what makes the restart work, where retrying the same crash would only count down to safe mode. The crash
+        // still counts: if the module was not the whole story, safe mode is still the floor.
         if (!safe) {
             val services = (bootOutcome.value as? BootOutcome.Ready)?.result?.graph
             runCatching {
@@ -511,21 +653,64 @@ private fun runShellWithRecovery(
             report to reporter.saveToDisk(report)
         }.getOrNull()
 
-        when (UiRecoverySignal.recordShellCrash(crash = crash)) {
-            ShellRecovery.RETRY     -> {
-                log.warn("Restarting shell with a fresh composition")
-                UiRecoverySignal.markRecovered()
-            }
-            ShellRecovery.SAFE_MODE -> log.warn("Crash loop detected -- falling back to safe mode")
-            ShellRecovery.FATAL     -> {
-                log.error("Safe mode itself crashed -- giving up on the UI")
-                if (saved != null) {
-                    val _ = runCatching {
-                        SwingUtilities.invokeAndWait { CrashDialog.show(saved.first, saved.second) }
-                    }
+        /**
+         * Puts a fresh interface in the window that stayed, and gives up where even that will not compose.
+         *
+         * The second throw has to be caught right here. It happens while the first crash is still being reported, so
+         * letting it out reaches nothing but a log line: the window then closes as one with no interface in it, the
+         * loop ends, and the whole thing looks exactly like the person having closed the launcher. No crash dialog,
+         * and an exit code the installed launcher reads as a clean quit rather than as a set that could not run.
+         */
+        fun putBack() {
+            runCatching { window.reopen(content(window.window, isRestart = true)) }
+                .onFailure { second ->
+                    log.error("A fresh interface would not compose either, giving up on the interface", second)
+                    fatal = saved
+                    gaveUp = true
+                    app.quit()
                 }
-                return
+        }
+
+        when (UiRecoverySignal.recordShellCrash(crash = crash)) {
+            ShellRecovery.RETRY -> {
+                log.warn("Restarting the interface with a fresh composition in the window that stayed")
+                UiRecoverySignal.markRecovered()
+                putBack()
+            }
+            ShellRecovery.SAFE_MODE -> {
+                log.warn("Crash loop detected, falling back to safe mode")
+                putBack()
+            }
+            ShellRecovery.FATAL -> {
+                log.error("Safe mode itself crashed, giving up on the interface")
+                fatal = saved
+                gaveUp = true
+                app.quit()
             }
         }
     }
+
+    app.run {
+        opening = openingOf(pre, frame, platform)
+        val window = open(
+            spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE), surface),
+            content = ComposeUi {},
+            onCloseRequest = { chrome.onCloseRequest() },
+            onCrash = { which, crash -> fellOver(which, crash) },
+        )
+        // The window wears the frame its widgets draw, so the window manager is told where that frame is instead of
+        // the interface moving the window itself.
+        if (ownFrame) window.window.useFrameRegions(regions, GRIP_PIXELS)
+        window.reopen(content(window.window, isRestart = restarts > 0))
+    }
+
+    // Off the loop: a dialog opened inside it would be drawn by a toolkit the thread no longer belongs to.
+    fatal?.let { (report, file) ->
+        runCatching { CrashDialog.show(report, file) }
+            .onFailure { log.error("The crash dialog could not be shown either", it) }
+    }
+    return gaveUp
 }
+
+/** How wide the band along each edge of a window that draws its own frame is, in pixels. */
+private const val GRIP_PIXELS = 6

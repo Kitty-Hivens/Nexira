@@ -31,6 +31,24 @@
 :client-tray
 :client-update
 :client-window
+# The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
+# repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
+:app-windows
+:platform-api
+:platform-sdl
+:window-api
+:window-sdl
+:draw-target-api
+:draw-target-gl
+:draw-target-software
+:toolkit-api
+:toolkit-compose
+:text-input-api
+:text-input-sdl
+:file-dialog-api
+:file-dialog-sdl
+:cursor-api
+:cursor-sdl
 :console
 :console-api
 :console-page

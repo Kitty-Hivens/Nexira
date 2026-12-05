@@ -3,8 +3,8 @@ package dev.hivens.module.packsconsumer
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.loader.WidgetModuleLoader
-import dev.hivens.widget.model.ApiVersion
-import dev.hivens.widget.model.ModuleWait
+import dev.hivens.module.ApiVersion
+import dev.hivens.module.ModuleWait
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption

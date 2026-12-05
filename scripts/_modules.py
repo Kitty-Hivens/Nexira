@@ -15,7 +15,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-INCLUDE = re.compile(r'^\s*include\("([^"]+)"\)', re.MULTILINE)
+# Anywhere on a line, not only at its start. `include(":android-app")` sits behind an `if (androidSdkKnown)` on the
+# same line, and an anchored pattern skipped it: every scanner here was blind to that module, so its three unit tests
+# had never run in CI and nothing said so. A module included conditionally is still a module.
+INCLUDE = re.compile(r'\binclude\("([^"]+)"\)')
 
 
 def module_dirs(root: Path) -> list[Path]:

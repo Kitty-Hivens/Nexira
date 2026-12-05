@@ -1,6 +1,6 @@
 package dev.hivens.look.cursor.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The cursor axis's API: what a module compiles against to ask the pointer over what it draws ([Cursor],

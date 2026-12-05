@@ -1,6 +1,6 @@
 package dev.hivens.media.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The media API: what a module compiles against to show a video. It opens one over the window through [MediaKeys], places

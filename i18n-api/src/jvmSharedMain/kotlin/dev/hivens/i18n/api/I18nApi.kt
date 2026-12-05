@@ -1,6 +1,6 @@
 package dev.hivens.i18n.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The language module's API: what another module compiles against to look its words up

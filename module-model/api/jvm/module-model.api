@@ -1,0 +1,185 @@
+public final class dev/hivens/module/ApiVersion : java/lang/Comparable {
+	public static final field Companion Ldev/hivens/module/ApiVersion$Companion;
+	public fun <init> (II)V
+	public fun compareTo (Ldev/hivens/module/ApiVersion;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/hivens/module/ApiVersion;
+	public static synthetic fun copy$default (Ldev/hivens/module/ApiVersion;IIILjava/lang/Object;)Ldev/hivens/module/ApiVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMajor ()I
+	public final fun getMinor ()I
+	public fun hashCode ()I
+	public final fun serves (Ldev/hivens/module/ApiVersion;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ApiVersion$Companion {
+	public final fun parse (Ljava/lang/String;)Ldev/hivens/module/ApiVersion;
+	public final fun parseAll (Ljava/lang/String;)Ljava/util/Map;
+}
+
+public final class dev/hivens/module/ModuleGraph {
+	public static final field Companion Ldev/hivens/module/ModuleGraph$Companion;
+	public final fun dependantsOf (Ljava/lang/String;)Ljava/util/List;
+	public final fun getOrder ()Ljava/util/List;
+	public final fun getWaiting ()Ljava/util/Map;
+	public final fun providerOf (Ljava/lang/String;)Ljava/lang/String;
+	public final fun requiredBy (Ljava/util/Collection;)Ljava/util/List;
+	public final fun serves (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)Z
+	public final fun versionOf (Ljava/lang/String;)Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/module/ModuleGraph$Companion {
+	public final fun getEMPTY ()Ldev/hivens/module/ModuleGraph;
+	public final fun of (Ljava/util/List;)Ldev/hivens/module/ModuleGraph;
+}
+
+public final class dev/hivens/module/ModuleManifest {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/module/ApiVersion;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)Ldev/hivens/module/ModuleManifest;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleManifest;Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/ModuleManifest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntry ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProvides ()Ljava/util/Map;
+	public final fun getRequires ()Ljava/util/Map;
+	public final fun getUses ()Ljava/util/Map;
+	public final fun getVersion ()Ldev/hivens/module/ApiVersion;
+	public fun hashCode ()I
+	public final fun node (Z)Ldev/hivens/module/ModuleNode;
+	public static synthetic fun node$default (Ldev/hivens/module/ModuleManifest;ZILjava/lang/Object;)Ldev/hivens/module/ModuleNode;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleManifestFormat {
+	public static final field ENTRY Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/module/ModuleManifestFormat;
+	public static final field NAME Ljava/lang/String;
+	public static final field PATH Ljava/lang/String;
+	public static final field PROVIDES Ljava/lang/String;
+	public static final field REQUIRES Ljava/lang/String;
+	public static final field USES Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public final fun fields (Ljava/lang/String;)Ljava/util/Map;
+	public final fun read (Ljava/util/Map;)Ldev/hivens/module/ModuleManifestFormat$Read;
+	public final fun text (Ldev/hivens/module/ModuleManifest;)Ljava/lang/String;
+	public final fun write (Ldev/hivens/module/ModuleManifest;)Ljava/util/Map;
+}
+
+public abstract interface class dev/hivens/module/ModuleManifestFormat$Read {
+}
+
+public final class dev/hivens/module/ModuleManifestFormat$Read$Malformed : dev/hivens/module/ModuleManifestFormat$Read {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/module/ModuleManifestFormat$Read$Malformed;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleManifestFormat$Read$Malformed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/ModuleManifestFormat$Read$Malformed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWhy ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleManifestFormat$Read$Manifest : dev/hivens/module/ModuleManifestFormat$Read {
+	public fun <init> (Ldev/hivens/module/ModuleManifest;)V
+	public final fun component1 ()Ldev/hivens/module/ModuleManifest;
+	public final fun copy (Ldev/hivens/module/ModuleManifest;)Ldev/hivens/module/ModuleManifestFormat$Read$Manifest;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleManifestFormat$Read$Manifest;Ldev/hivens/module/ModuleManifest;ILjava/lang/Object;)Ldev/hivens/module/ModuleManifestFormat$Read$Manifest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getManifest ()Ldev/hivens/module/ModuleManifest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleNode {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOff ()Z
+	public final fun getOffers ()Ljava/util/Map;
+	public final fun getRequires ()Ljava/util/Map;
+	public final fun getUses ()Ljava/util/Map;
+}
+
+public abstract interface class dev/hivens/module/ModuleWait {
+}
+
+public final class dev/hivens/module/ModuleWait$Cycle : dev/hivens/module/ModuleWait {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/hivens/module/ModuleWait$Cycle;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleWait$Cycle;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/module/ModuleWait$Cycle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModules ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleWait$Missing : dev/hivens/module/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/module/ApiVersion;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/module/ApiVersion;)Ldev/hivens/module/ModuleWait$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleWait$Missing;Ljava/lang/String;Ldev/hivens/module/ApiVersion;ILjava/lang/Object;)Ldev/hivens/module/ModuleWait$Missing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNeeded ()Ldev/hivens/module/ApiVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleWait$Off : dev/hivens/module/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/module/ModuleWait$Off;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleWait$Off;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/ModuleWait$Off;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleWait$OtherVersion : dev/hivens/module/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/module/ApiVersion;
+	public final fun component3 ()Ldev/hivens/module/ApiVersion;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;)Ldev/hivens/module/ModuleWait$OtherVersion;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleWait$OtherVersion;Ljava/lang/String;Ldev/hivens/module/ApiVersion;Ldev/hivens/module/ApiVersion;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/ModuleWait$OtherVersion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHere ()Ldev/hivens/module/ApiVersion;
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNeeded ()Ldev/hivens/module/ApiVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/ModuleWait$Stopped : dev/hivens/module/ModuleWait {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/module/ModuleWait$Stopped;
+	public static synthetic fun copy$default (Ldev/hivens/module/ModuleWait$Stopped;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/ModuleWait$Stopped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModule ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

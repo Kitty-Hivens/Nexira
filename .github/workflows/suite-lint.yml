@@ -13,7 +13,14 @@ on:
       - "**/*.java"
       - "**/build.gradle.kts"
       - "settings.gradle.kts"
+      # Every workflow the scan reads: its two entry points and the ones they call,
+      # since a task named in a called workflow counts and a change to one has to
+      # bring the scan with it. Only tests.yml was listed, so the move of the suites
+      # into unit-tests.yml would not have raised this check at all.
       - ".github/workflows/tests.yml"
+      - ".github/workflows/build_release.yml"
+      - ".github/workflows/unit-tests.yml"
+      - ".github/workflows/appimage-portability.yml"
       - "scripts/check-ci-suites.py"
       - "scripts/_modules.py"
       - "scripts/tests/**"
@@ -28,6 +35,9 @@ on:
       - "**/build.gradle.kts"
       - "settings.gradle.kts"
       - ".github/workflows/tests.yml"
+      - ".github/workflows/build_release.yml"
+      - ".github/workflows/unit-tests.yml"
+      - ".github/workflows/appimage-portability.yml"
       - "scripts/check-ci-suites.py"
       - "scripts/_modules.py"
       - "scripts/tests/**"

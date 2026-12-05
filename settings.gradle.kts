@@ -137,6 +137,8 @@ include(":client-i18n")
 // the profile; kept out of app so the renderer can be exercised on
 // its own.
 include(":client-render3d")
+include(":module-model")
+include(":module-loader")
 include(":widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.
@@ -261,6 +263,29 @@ include(":catalogue")
 // values, and the keys that open a page, then the stack that back and forward walk. An
 // interface with no pages brings in neither.
 // Places: the sections a navigation over a scene leads to, opened one at a time over it, with no pages and no history.
+include(":platform-api")
+include(":platform-sdl")
+include(":window-api")
+include(":window-sdl")
+include(":draw-target-api")
+include(":draw-target-gl")
+include(":draw-target-software")
+include(":toolkit-api")
+include(":toolkit-compose")
+include(":text-input-api")
+include(":text-input-sdl")
+include(":sdl-keys")
+include(":input-api")
+include(":input-sdl")
+include(":file-dialog-api")
+include(":file-dialog-sdl")
+include(":clipboard-api")
+include(":clipboard-sdl")
+include(":cursor-api")
+include(":cursor-sdl")
+// Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
+// up to and what none of them answers on its own.
+include(":app-windows")
 include(":places-api")
 include(":media-api")
 include(":media")

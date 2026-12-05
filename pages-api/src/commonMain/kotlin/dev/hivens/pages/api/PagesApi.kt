@@ -1,6 +1,6 @@
 package dev.hivens.pages.api
 
-import dev.hivens.widget.model.ApiVersion
+import dev.hivens.module.ApiVersion
 
 /**
  * The pages API: what another module compiles against to open a page and read what it was opened with, in
