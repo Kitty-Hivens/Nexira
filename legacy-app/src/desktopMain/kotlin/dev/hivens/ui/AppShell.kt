@@ -46,6 +46,7 @@ import dev.hivens.ui.chrome.LocalFrameRegions
 import dev.hivens.ui.chrome.LocalWindow
 import dev.hivens.ui.chrome.LocalWindowHide
 import dev.hivens.ui.chrome.ProvideDesktopWindowFrame
+import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses
 import dev.hivens.ui.chrome.allows
@@ -656,12 +657,22 @@ private fun ShellContent(
         // window's input: what it means is the document's, through whatever takes it,
         // so a focused field keeps its own keys.
         val windowLayers = rememberWindowLayers()
+        // Escape made into back, here rather than by the thing the window is drawn in.
+        //
+        // A toolkit's own window turned Escape into a navigation event and the stack heard it through
+        // LocalNavigationEventDispatcherOwner. A scene of ours has no such owner, so RouteBackToStack finds nothing
+        // and the stack never hears back at all: Escape did nothing anywhere, in the editor, in a menu, in a page.
+        // This is the Android shell's answer to the same absence, and the action is the one the pointer's back
+        // button already uses, so the two mean the same thing.
+        val escape = remember(windowLayers, mainInput) {
+            EscapeAsBack(windowLayers.dismiss) { thumbBack(windowLayers, mainInput) }
+        }
         chrome.onPreviewKey = { ev ->
             windowLayers.dismiss.onPreviewKeyEvent(ev)
             false
         }
         chrome.onKey = { ev ->
-            windowLayers.dismiss.onKeyEvent(ev) || inputEventOf(ev, windowLayers.modalOpen)?.let(mainInput::deliver) == true
+            escape.onKeyEvent(ev) || inputEventOf(ev, windowLayers.modalOpen)?.let(mainInput::deliver) == true
         }
         run {
             // Pulled-forward: triggered by the .show watcher above when a

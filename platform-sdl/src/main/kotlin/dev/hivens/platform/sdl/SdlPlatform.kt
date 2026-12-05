@@ -374,11 +374,16 @@ class SdlPlatform private constructor() : Platform {
          * Called once, on the thread the process started on. Asks for Wayland where the session is Wayland, since
          * SDL otherwise takes XWayland when both are offered, and XWayland is what the launcher is leaving.
          *
+         * Overloads are generated for the arguments that have defaults, so something compiled against the version
+         * of this without them goes on calling the same method. Kotlin otherwise folds defaults into one method with
+         * every parameter, which is a binary break dressed as an addition.
+         *
          * [appId] is the name the desktop knows this application by: the Wayland `app_id` and the X11 `WM_CLASS`. It
          * is what matches a running window to its desktop entry, so without it the window wears a generic icon and
          * sits apart from its own launcher entry in a dock. Set before the video subsystem starts, because the
          * backend reads it when it connects.
          */
+        @JvmOverloads
         fun start(appId: String? = null, appName: String? = null): SdlPlatform {
             if (System.getenv("WAYLAND_DISPLAY") != null) SDL_SetHint("SDL_VIDEO_DRIVER", "wayland")
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)

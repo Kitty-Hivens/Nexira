@@ -10,14 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.ui.bootstrap.GuiBootstrap
+import dev.hivens.ui.chrome.keepsFocus
 import dev.hivens.ui.host.OpenedWindows
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.threshold.BootOutcome
@@ -102,28 +100,21 @@ fun ShellHost(
     // until boot lands.
     var thresholdDone by remember { mutableStateOf(isRestart && outcomeFlow.value is BootOutcome.Ready) }
 
-    // Something in the window has to hold the focus for a key to reach anything at all.
-    //
-    // A toolkit's window used to take the window's keys as parameters of the window itself, outside the focus system,
-    // so they arrived whether or not anything was focused. Here they are modifiers at the root of the tree, and the
-    // tree hands a key down the focus path and back up it: with nothing focused there is no path, and Escape and the
-    // shortcuts quietly did nothing until something was clicked. So the root is a focus target and takes the focus
-    // once, which is where the focus falls back to when a field gives it up.
-    val keyboard = remember { FocusRequester() }
-    LaunchedEffect(keyboard) {
-        // A tree that has not been laid out yet has nothing to give the focus to, which throws rather than waits.
-        val _ = runCatching { keyboard.requestFocus() }
-    }
-
     bootLook.Provide {
         Box(
             Modifier
                 .fillMaxSize()
-                .focusRequester(keyboard)
-                .focusTarget()
-                // The window's own keys, where Compose Desktop took them as parameters of the window. Preview runs
-                // from here down to whatever has the focus, and the other runs back up from it, so a key a field
-                // wanted stays the field's.
+                // Something under these hooks has to hold the keyboard for a key to reach them at all.
+                //
+                // A toolkit's window took the window's keys as parameters of the window itself, outside the focus
+                // system, so they arrived whatever was focused. Here they are modifiers in the tree, and a key goes
+                // down the focus path and back up it: with nothing focused there is no path. Taking the focus once
+                // is not enough either, because Escape takes it out of a field and then nothing holds it, which is
+                // what made the shortcuts work until the first Escape and then stop. This is the Android shell's
+                // answer to the same thing, which has no window of a toolkit's either.
+                .keepsFocus()
+                // Preview runs from here down to whatever has the focus, and the other runs back up from it, so a
+                // key a field wanted stays the field's.
                 .onPreviewKeyEvent { chrome.onPreviewKey(it) }
                 .onKeyEvent { chrome.onKey(it) },
         ) {
