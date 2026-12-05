@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayForWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPixelDensity
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPosition
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowSizeInPixels
 import org.lwjgl.sdl.SDLVideo.SDL_HideWindow
@@ -171,9 +172,16 @@ internal class SdlWindow(
             return@onPlatform
         }
         // SDL calls this inside the pump, before the press reaches anything drawn, and acts on the answer itself.
-        // `area` points at an SDL_Point, two ints, in the window's own pixels.
+        // `area` points at an SDL_Point, two ints, in the DESKTOP's units, like every other position SDL reports.
+        // The contract answers in the window's pixels, because whoever says where its frame is measured that frame
+        // in the tree it drew, so the point is converted on the way in. Without it, on a scaled screen, the band
+        // along the right and bottom edges could never be reached and the caption's own buttons sat under the
+        // window manager's drag lane.
         val callback = SDL_HitTest.create { _, area, _ ->
-            val region = runCatching { test.at(memGetInt(area), memGetInt(area + Int.SIZE_BYTES)) }
+            val density = density()
+            val x = (memGetInt(area) * density).toInt()
+            val y = (memGetInt(area + Int.SIZE_BYTES) * density).toInt()
+            val region = runCatching { test.at(x, y) }
                 .onFailure { log.error("a window's hit test threw, the point counts as content", it) }
                 .getOrDefault(WindowRegion.Content)
             region.toSdl()
@@ -182,8 +190,13 @@ internal class SdlWindow(
         SDL_SetWindowHitTest(pointer, callback, 0L)
     }
 
-    override fun close() = onPlatform {
-        if (closed) return@onPlatform
+    /** Apart from [onPlatform] because that refuses to touch a closed window, and this is what closes it. */
+    override fun close() {
+        if (platform.onMain()) closeNow() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { closeNow() }
+    }
+
+    private fun closeNow() {
+        if (closed) return
         closed = true
         hitTestCallback?.free()
         hitTestCallback = null
@@ -211,8 +224,23 @@ internal class SdlWindow(
         )
     }
 
-    /** Runs [block] on the platform's thread, now if that is where the caller already is. */
+    /**
+     * How many pixels this window draws per unit of the desktop's own coordinates, which is how its two coordinate
+     * spaces are told apart: it is asked for and placed in the desktop's units, and what is drawn in it is pixels.
+     * One on an ordinary screen, so everything here is the same arithmetic on both kinds of machine.
+     */
+    private fun density(): Float = SDL_GetWindowPixelDensity(pointer).takeIf { it > 0f } ?: 1f
+
+    /**
+     * Runs [block] on the platform's thread, now if that is where the caller already is, and never on a window that
+     * has been closed.
+     *
+     * The closed check is not tidiness. A command handed over from another thread lands a pass later, so a title set
+     * or a frame registered as a window closes would arrive at a pointer the windowing system has already freed, and
+     * what it reads out of that freed memory decides whether it merely does nothing.
+     */
     private inline fun onPlatform(crossinline block: () -> Unit) {
+        if (closed) return
         if (platform.onMain()) block() else platform.main.dispatch(kotlin.coroutines.EmptyCoroutineContext) { block() }
     }
 }

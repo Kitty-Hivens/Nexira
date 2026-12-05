@@ -31,6 +31,7 @@ import org.lwjgl.sdl.SDLVideo.SDL_WINDOWPOS_UNDEFINED
 import org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition
 import org.lwjgl.sdl.SDLVideo.SDL_GL_SetAttribute
 import org.lwjgl.sdl.SDLVideo.SDL_GL_ALPHA_SIZE
+import org.lwjgl.sdl.SDLVideo.SDL_GL_STENCIL_SIZE
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
@@ -69,12 +70,19 @@ class SdlWindows(private val platform: Platform) : Windows {
         // Opened already put away, rather than shown and hidden a moment later, which would flash. SDL draws a
         // window as soon as it is made unless it is told this at creation.
         if (!spec.visible) flags = flags or SDL_WINDOW_HIDDEN
-        // Asked at creation, like the surface, because no windowing system adds it afterwards. On a GL window the
-        // alpha has to be asked for separately, or the context comes back with none and the clear part is opaque
-        // whatever the window says.
-        if (spec.transparent) {
-            flags = flags or SDL_WINDOW_TRANSPARENT
-            if (spec.surface == WindowSurface.OpenGL) SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, ALPHA_BITS)
+        // Asked at creation, like the surface, because no windowing system adds it afterwards.
+        if (spec.transparent) flags = flags or SDL_WINDOW_TRANSPARENT
+        // The GL surface's own attributes belong here and not with whatever draws through it, however odd that
+        // reads: every system under SDL chooses the window's pixel format while the window is being made, so an
+        // attribute set by a drawing target, which only exists once there is a window to make one for, is read by
+        // nobody. Measured as exactly that, a stencil asked for too late and silently not given.
+        if (spec.surface == WindowSurface.OpenGL) {
+            // What a drawing target clips and masks with. Without it a tree still draws and quietly stops clipping,
+            // so a list paints outside the box it scrolls in and a rounded corner comes out square.
+            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
+            // The alpha has to be asked for separately on a GL window, or the context comes back with none and the
+            // clear part is opaque whatever the window says.
+            if (spec.transparent) SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, ALPHA_BITS)
         }
         // Asked for at creation because SDL, and every system under it, decides this then and never again.
         flags = flags or when (spec.surface) {
@@ -118,7 +126,10 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
             is PlatformEvent.StateChanged -> state.copy(visibility = event.state)
             is PlatformEvent.VisibleChanged -> state.copy(visible = event.visible)
             is PlatformEvent.DisplayChanged -> state.copy(display = event.display)
-            is PlatformEvent.ScaleChanged -> state.copy(scale = event.scale)
+            // Zero or less is the system not having said, never an answer, so what was known is kept. Written in as
+            // it came, one such report left the state saying the window drew no pixels per logical unit, and
+            // everything that divides by it then divides by zero.
+            is PlatformEvent.ScaleChanged -> if (event.scale > 0f) state.copy(scale = event.scale) else state
             else -> state
         }
     }
@@ -126,3 +137,6 @@ internal fun MutableStateFlow<WindowState>.took(event: PlatformEvent) {
 
 /** How many bits of alpha a transparent GL window asks for. Eight, which is what every stack here draws with. */
 private const val ALPHA_BITS = 8
+
+/** How many bits of stencil a GL window asks for, which is what whatever draws into it clips with. */
+private const val STENCIL_BITS = 8

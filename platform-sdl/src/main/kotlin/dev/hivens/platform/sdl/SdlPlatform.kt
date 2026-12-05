@@ -42,6 +42,7 @@ import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
 import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
 import org.lwjgl.sdl.SDLEvents.SDL_WaitEventTimeout
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
+import org.lwjgl.sdl.SDLMouse.SDL_MOUSEWHEEL_FLIPPED
 import org.lwjgl.sdl.SDLInit.SDL_PROP_APP_METADATA_IDENTIFIER_STRING
 import org.lwjgl.sdl.SDLInit.SDL_PROP_APP_METADATA_NAME_STRING
 import org.lwjgl.sdl.SDLInit.SDL_SetAppMetadataProperty
@@ -56,6 +57,10 @@ import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayName
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayUsableBounds
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplays
 import org.lwjgl.sdl.SDLVideo.SDL_GetPrimaryDisplay
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
+import org.lwjgl.sdl.SDLVideo.SDL_GetWindowPixelDensity
+import org.lwjgl.sdl.SDLKeyboard.SDL_GetModState
 import org.lwjgl.sdl.SDL_Rect
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.sdl.SDL_Event
@@ -306,25 +311,53 @@ class SdlPlatform private constructor() : Platform {
                 PlatformEvent.DisplayChanged(event.window().handle(), event.window().data1().toLong())
             SDL_EVENT_WINDOW_MOUSE_ENTER -> PlatformEvent.PointerCrossed(event.window().handle(), inside = true)
             SDL_EVENT_WINDOW_MOUSE_LEAVE -> PlatformEvent.PointerCrossed(event.window().handle(), inside = false)
-            // SDL reports the scale as a whole number of hundredths in data1, which is how it avoids a float here.
-            SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ->
-                PlatformEvent.ScaleChanged(event.window().handle(), event.window().data1() / 100f)
+            // SDL carries NOTHING in this event's data, which its own header says by omission: it documents the data
+            // of moved, resized, pixel size changed and display changed, and says nothing for this one. It was read
+            // here as a whole number of hundredths, so on every scaled screen the scale arrived as zero and the
+            // window's state said it drew no pixels per logical unit at all. Measured at scale 2 before this.
+            // The window is asked instead, which is where the answer actually lives.
+            SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED -> event.window().let {
+                PlatformEvent.ScaleChanged(it.handle(), SDL_GetWindowDisplayScale(SDL_GetWindowFromID(it.windowID())))
+            }
 
             SDL_EVENT_MOUSE_MOTION -> event.motion().let {
-                PlatformEvent.PointerMoved(WindowHandle(it.windowID().toLong()), it.x(), it.y())
+                val density = pixelDensity(it.windowID())
+                PlatformEvent.PointerMoved(WindowHandle(it.windowID().toLong()), it.x() * density, it.y() * density)
             }
             SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP -> event.button().let {
                 val button = pointerButton(it.button().toInt()) ?: return null
+                val density = pixelDensity(it.windowID())
                 PlatformEvent.PointerButtonChanged(
                     window = WindowHandle(it.windowID().toLong()),
                     button = button,
                     down = it.down(),
-                    x = it.x(),
-                    y = it.y(),
+                    x = it.x() * density,
+                    y = it.y() * density,
+                    // What is held down is asked of the keyboard, because a button event carries no modifiers of its
+                    // own. Without it a shift-click and a plain click were the same event, so extending a selection
+                    // and picking several of anything did nothing anywhere in the launcher.
+                    modifiers = modifiersOf(SDL_GetModState().toInt()),
                 )
             }
             SDL_EVENT_MOUSE_WHEEL -> event.wheel().let {
-                PlatformEvent.Scrolled(WindowHandle(it.windowID().toLong()), it.x(), it.y(), it.mouse_x(), it.mouse_y())
+                // SDL counts a wheel positive AWAY from the person, and the contract counts it positive when the
+                // content goes down, which is the way every toolkit here and the systems under them report it. So
+                // the vertical sign is turned over. The horizontal is not: SDL counts it positive to the right and
+                // so does the contract, and there is no "away" on that axis to disagree about.
+                //
+                // A system told to scroll the other way round says so in `direction` rather than in the numbers, and
+                // the whole event is then turned over, both axes, which is what SDL's own note says to do.
+                val flip = if (it.direction() == SDL_MOUSEWHEEL_FLIPPED) -1f else 1f
+                val density = pixelDensity(it.windowID())
+                PlatformEvent.Scrolled(
+                    window = WindowHandle(it.windowID().toLong()),
+                    dx = it.x() * flip,
+                    dy = -it.y() * flip,
+                    // Where the pointer is, in pixels like every other position. The amounts above are counts of
+                    // wheel notches and belong to no coordinate space, so nothing is done to them.
+                    x = it.mouse_x() * density,
+                    y = it.mouse_y() * density,
+                )
             }
 
             SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP -> event.key().let {
@@ -356,6 +389,24 @@ class SdlPlatform private constructor() : Platform {
 
     private fun org.lwjgl.sdl.SDL_WindowEvent.handle(): WindowHandle = WindowHandle(windowID().toLong())
 
+    /**
+     * How many pixels a window draws for one unit of the desktop's own coordinates.
+     *
+     * This is the conversion the whole contract rests on. A windowing system reports where a pointer is in the
+     * DESKTOP's units, and this contract carries pixels, because everything above draws in pixels and says so. The
+     * two are the same number on an ordinary screen and differ by the screen's scale on a dense one, so without this
+     * every press on a scaled screen arrived nearer the window's top left corner than the pointer actually was, by
+     * exactly that scale, and nothing on an unscaled screen could ever show it. Measured at scale 2 before this.
+     *
+     * One for the window the event is about rather than one for the process: two screens of different scales each
+     * have their own, and a window carries the scale of the screen it is on.
+     */
+    private fun pixelDensity(windowId: Int): Float {
+        val pointer = SDL_GetWindowFromID(windowId)
+        if (pointer == 0L) return 1f
+        return SDL_GetWindowPixelDensity(pointer).takeIf { it > 0f } ?: 1f
+    }
+
     companion object {
         private val log = LoggerFactory.getLogger(SdlPlatform::class.java)
 
@@ -371,8 +422,9 @@ class SdlPlatform private constructor() : Platform {
         /**
          * Starts SDL's video subsystem and answers with the platform on it, or throws saying what SDL said.
          *
-         * Called once, on the thread the process started on. Asks for Wayland where the session is Wayland, since
-         * SDL otherwise takes XWayland when both are offered, and XWayland is what the launcher is leaving.
+         * Called once, on the thread the process started on. Prefers Wayland where the session is Wayland, since SDL
+         * otherwise takes XWayland when both are offered and XWayland is what the launcher is leaving, but leaves
+         * X11 behind it as the fallback rather than making Wayland a condition of starting at all.
          *
          * Overloads are generated for the arguments that have defaults, so something compiled against the version
          * of this without them goes on calling the same method. Kotlin otherwise folds defaults into one method with
@@ -385,7 +437,14 @@ class SdlPlatform private constructor() : Platform {
          */
         @JvmOverloads
         fun start(appId: String? = null, appName: String? = null): SdlPlatform {
-            if (System.getenv("WAYLAND_DISPLAY") != null) SDL_SetHint("SDL_VIDEO_DRIVER", "wayland")
+            // Wayland first where the session is Wayland, with X11 left on the list behind it. The hint takes a list
+            // and tries each name in turn until one starts, so naming only Wayland is not a preference but a refusal
+            // of everything else: SDL loads the Wayland libraries off the machine at run time, and a desktop missing
+            // one of them got no window at all rather than the XWayland one the old toolkit would have given it.
+            // A driver named in the environment is the person's own choice and is left alone.
+            if (System.getenv("SDL_VIDEO_DRIVER") == null && System.getenv("WAYLAND_DISPLAY") != null) {
+                SDL_SetHint("SDL_VIDEO_DRIVER", "wayland,x11")
+            }
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
             if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
