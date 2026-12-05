@@ -2,8 +2,11 @@ package dev.hivens.toolkit.compose
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
+import androidx.compose.ui.input.pointer.PointerIcon
+import dev.hivens.cursor.api.CursorShape
 import dev.hivens.platform.api.PlatformKey
 import dev.hivens.platform.api.PointerButton
+import java.awt.Cursor
 
 /**
  * The platform's vocabulary in Compose's words. Pure and total, so it is read in a test rather than against a window.
@@ -103,3 +106,44 @@ internal fun composeButton(button: PointerButton): ComposeButton = when (button)
     PointerButton.Back -> ComposeButton.Back
     PointerButton.Forward -> ComposeButton.Forward
 }
+
+/**
+ * What Compose asks the pointer to look like, in the words the cursor contract uses.
+ *
+ * Compose's own pointers on the desktop, and every one the launcher's cursor axis makes, are an AWT cursor in a
+ * wrapper, and they are matched here by that cursor's KIND. By its kind and never by its picture, deliberately: the
+ * contract asks the desktop for a shape by meaning, so what appears comes from the person's own cursor theme, and a
+ * launcher that handed over a picture would be a launcher overriding the theme they chose.
+ *
+ * Nothing here touches the AWT toolkit. One of AWT's own cursors is a small object with a number in it, so no
+ * windowing system of AWT's is started by any of this. See [SHAPES] for why matching works at all.
+ */
+internal fun cursorShape(icon: PointerIcon): CursorShape = SHAPES[icon] ?: CursorShape.Default
+
+/**
+ * One of our own pointers per shape, to compare what Compose hands over against.
+ *
+ * Compared rather than unwrapped because the wrapper Compose puts an AWT cursor in is internal to it, so there is
+ * nothing to read out. What makes this work instead is how that wrapper compares itself: by the cursor's KIND, which
+ * is exactly the question being asked. A cursor somebody built from their own picture compares by identity there, so
+ * it matches nothing here and falls through, which is the right answer: there is no meaning in it to ask for.
+ */
+private val SHAPES: Map<PointerIcon, CursorShape> = mapOf(
+    predefined(Cursor.DEFAULT_CURSOR) to CursorShape.Default,
+    predefined(Cursor.HAND_CURSOR) to CursorShape.Pointer,
+    predefined(Cursor.TEXT_CURSOR) to CursorShape.Text,
+    predefined(Cursor.WAIT_CURSOR) to CursorShape.Wait,
+    predefined(Cursor.CROSSHAIR_CURSOR) to CursorShape.Crosshair,
+    predefined(Cursor.MOVE_CURSOR) to CursorShape.Move,
+    predefined(Cursor.N_RESIZE_CURSOR) to CursorShape.ResizeVertical,
+    predefined(Cursor.S_RESIZE_CURSOR) to CursorShape.ResizeVertical,
+    predefined(Cursor.W_RESIZE_CURSOR) to CursorShape.ResizeHorizontal,
+    predefined(Cursor.E_RESIZE_CURSOR) to CursorShape.ResizeHorizontal,
+    predefined(Cursor.NW_RESIZE_CURSOR) to CursorShape.ResizeNorthWestSouthEast,
+    predefined(Cursor.SE_RESIZE_CURSOR) to CursorShape.ResizeNorthWestSouthEast,
+    predefined(Cursor.NE_RESIZE_CURSOR) to CursorShape.ResizeNorthEastSouthWest,
+    predefined(Cursor.SW_RESIZE_CURSOR) to CursorShape.ResizeNorthEastSouthWest,
+)
+
+/** A pointer of one of AWT's own kinds. Builds a small object with a number in it and starts no toolkit. */
+private fun predefined(kind: Int): PointerIcon = PointerIcon(Cursor.getPredefinedCursor(kind))

@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.input.CommitTextCommand
 import androidx.compose.ui.text.input.SetComposingTextCommand
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
@@ -53,7 +55,27 @@ import org.slf4j.LoggerFactory
  * What the scene is: Compose's own name for what the launcher's own scheme calls a composition, one tree in one window
  * that takes the input and is swapped whole.
  */
-class ComposeToolkit(private val platform: Platform) : Toolkit<ComposeUi> {
+class ComposeToolkit @JvmOverloads constructor(
+    private val platform: Platform,
+    /**
+     * What the pointer's shape is asked of, where the assembly brought something that draws one.
+     *
+     * Taken here rather than published the way the caret is, and the difference is worth saying out loud because the
+     * caret right below looks like the pattern to copy. The caret is published because it belongs to a WINDOW: text
+     * entry is switched on per window, so only whoever holds every window can decide which one the system is told
+     * about. A cursor names no window, the contract says so in as many words, and it is set from the one thread
+     * Compose already asks on. So there is nothing for anybody in the middle to decide, and a contract member added
+     * to carry it would be a hop for its own sake.
+     *
+     * Optional, like every other way of reaching the system here: an interface nobody points at wants no cursor, and
+     * an assembly that leaves it out draws the one the desktop already had.
+     *
+     * Overloads are generated so that something compiled against the one-argument form goes on calling it. Kotlin
+     * otherwise folds a default into one constructor taking every parameter, which is a binary break dressed as an
+     * addition, and this project has already paid for that lesson once.
+     */
+    private val cursors: Cursors? = null,
+) : Toolkit<ComposeUi> {
 
     private val log = LoggerFactory.getLogger(ComposeToolkit::class.java)
 
@@ -61,7 +83,7 @@ class ComposeToolkit(private val platform: Platform) : Toolkit<ComposeUi> {
         check(platform.onMain()) { "an interface is opened on the platform's thread, see Platform.main" }
         registerSkiko()
         log.info("Compose interface on window {}, {}x{}", window.handle.id, target.width, target.height)
-        return ComposeRoot(platform, window, target, content.body)
+        return ComposeRoot(platform, window, target, cursors, content.body)
     }
 
     private companion object {
@@ -89,8 +111,11 @@ private class ComposeRoot(
     private val platform: Platform,
     window: Window,
     private val target: DrawTarget,
+    private val cursors: Cursors?,
     body: @Composable () -> Unit,
 ) : ToolkitRoot {
+
+    private val log = LoggerFactory.getLogger(ComposeRoot::class.java)
 
     private val _caret = MutableStateFlow<CaretArea?>(null)
     override val caret: StateFlow<CaretArea?> = _caret.asStateFlow()
@@ -120,6 +145,13 @@ private class ComposeRoot(
         density = Density(window.state.value.scale.takeIf { it > 0f } ?: 1f),
         size = IntSize(target.width, target.height),
         platformContext = context,
+        // Both of these default to doing nothing, and leaving them so is a frame that is never asked for. The
+        // recomposer above asks for one when a RECOMPOSITION is due, which is the only path that was wired, so a
+        // change that needs no recomposition was simply not drawn: something written into state that only a
+        // measure or a draw lambda reads, which is most of what moves in this launcher. It stayed invisible while
+        // anything on screen was animating, because an animation asks for every frame anyway.
+        invalidateLayout = { platform.invalidate() },
+        invalidateDraw = { platform.invalidate() },
     )
 
     /** Which buttons are down, so a move carries them: Compose is told the state, not the change. */
@@ -211,6 +243,10 @@ private class ComposeRoot(
         if (closed) return
         closed = true
         scene.close()
+        // The recomposer is its own thing to let go of, and letting it go is what cancels the coroutine running the
+        // recomposition loop. The interface is replaced wholesale on every crash and once at every start, so a
+        // recomposer left behind is one per restart, each still holding the callback that asks for a frame.
+        recomposer.close()
         _caret.value = null
     }
 
@@ -264,6 +300,23 @@ private class ComposeRoot(
         override val windowInfo: WindowInfo = object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
             override val containerSize: IntSize get() = container
+        }
+
+        /**
+         * The pointer's shape, which Compose asks for as it crosses what is drawn.
+         *
+         * This default does NOTHING in Compose, which is the whole reason it is written out here: every
+         * `pointerHoverIcon` in the launcher, and the look's entire cursor axis, went into that empty body, so no
+         * hand appeared over a button and no bar over a text field.
+         *
+         * Asked while a press is being handled or a layout measured, which is the platform's own thread, so the
+         * contract's rule about which thread is already kept. Held to rather than asserted all the same: a pointer's
+         * shape is not worth taking an interface down for.
+         */
+        override fun setPointerIcon(pointerIcon: PointerIcon) {
+            val system = cursors ?: return
+            runCatching { system.show(cursorShape(pointerIcon)) }
+                .onFailure { log.warn("The pointer could not be given the shape the interface asked for", it) }
         }
 
         override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing {
