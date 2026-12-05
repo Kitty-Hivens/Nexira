@@ -111,6 +111,30 @@ class SetHandOffTest {
     }
 
     /**
+     * The FIRST set an installation ever makes has nothing behind it, and no other test here is in that position:
+     * every one of them installs a second set over a first, so there is always somewhere to fall back to. The case
+     * matters because it is the one everybody updating from a freshly installed launcher is in.
+     *
+     * What happens is worth pinning down rather than assuming, and it is not a rollback. `switchTo` records a
+     * previous set only where one was running, so there is none, and `rollback` answers that it could not. The
+     * pointer therefore keeps naming the set that would not start. The person is not stuck: the installed launcher
+     * carries on as itself here, and from the next start the set is refused outright on the marker its failed
+     * attempt left, so nobody waits out the timeout twice. What they do not get is another attempt at the update,
+     * or any sign that there was one.
+     */
+    @Test
+    fun `a first set that fails has nothing to fall back to, and the installed launcher carries on as itself`() {
+        if (windows) return
+        installSet("2.5.0", java = CRASH)
+        val set = (handOff().decide() as SetHandOff.Decision.Run).set
+
+        assertFalse(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
+
+        assertEquals("2.5.0", store.current()?.index?.version, "there was nowhere to go back to, so the pointer stayed")
+        assertEquals(SetHandOff.Decision.RunHere, handOff().decide(), "the set is refused from here on and the installed launcher runs")
+    }
+
+    /**
      * The reason a set would not start is the one thing the launcher used to throw away. A nightly died with 141
      * before it was up, said why on a stream nobody read, and left a number and nothing else.
      */
