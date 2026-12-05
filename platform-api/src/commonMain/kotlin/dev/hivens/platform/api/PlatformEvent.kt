@@ -176,8 +176,13 @@ enum class PlatformKey {
  * is what is left of it once the desktop's own panels and bars are taken out. The two differ on every desktop with a
  * taskbar, and a window opened at [bounds] there is a window sitting under the panel.
  *
- * [scale] is how many pixels the screen draws per logical unit, so 2 on a dense screen. Sizes everywhere else in this
- * launcher are pixels, and this is what turns somebody's "1280 wide" into them.
+ * [scale] is what the DESKTOP says it scales this screen's contents by, and it is not a conversion anybody should
+ * reach for. Measured on Wayland at double scale: the system answered 1, because there a scale belongs to a surface
+ * and not to a screen, and no client is told one for the screen at all. The number that does convert is the window's
+ * own, [dev.hivens.window.api.WindowState.scale], which is the screen's scale as that window actually draws at.
+ *
+ * [bounds] and [workArea] are therefore in the desktop's own units throughout, and nothing here is in pixels. A
+ * window's frame is compared against these, and a frame is in that same space, so the comparison needs no scale.
  */
 data class Display(
     val id: Long,

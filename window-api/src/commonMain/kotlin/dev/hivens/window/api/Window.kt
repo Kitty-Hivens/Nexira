@@ -10,6 +10,18 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * A window outlives what it shows. Nothing here says anything about what is drawn in it, which belongs to whatever
  * draws, nor about who may close it, which belongs to whoever opened it.
+ *
+ * **Two coordinate spaces, and which is which.** A window sits on a desktop and has something drawn inside it, and
+ * those are measured differently. Where it sits and how big it is are the DESKTOP's own units, the same space a
+ * screen's work area and a window's position are in. What is drawn inside it is PIXELS, because that is what is
+ * drawn. The two are the same number on an ordinary screen and differ by the screen's scale on a dense one, which is
+ * why getting it wrong is invisible on most machines and wrong on every Retina Mac and every scaled desktop.
+ *
+ * So: [resize], [minimumSize], [move] and [WindowSpec]'s size and position are the desktop's units, because each is
+ * compared against or handed to the desktop. [WindowState]'s size, [WindowHitTest]'s coordinates and the pointer's
+ * position are pixels, because each is measured against what was drawn. [WindowState.scale] converts between them.
+ *
+ * The rule to apply to anything added here: a number is in the space of whatever it is compared against.
  */
 interface Window {
 
@@ -19,7 +31,10 @@ interface Window {
     /** What the window is right now, as the windowing system last said. */
     val state: StateFlow<WindowState>
 
-    /** Asks for a size in pixels. A window manager may give another, and [state] says what it gave. */
+    /**
+     * Asks for a size in the desktop's own units. A window manager may give another, and [state] says what it gave,
+     * in pixels. See the note on [Window] about the two.
+     */
     fun resize(width: Int, height: Int)
 
     /**
@@ -53,10 +68,13 @@ interface Window {
     fun allow(allows: WindowAllows)
 
     /**
-     * The smallest the person may make the window, in pixels, or zero on an axis to put no floor there.
+     * The smallest the person may make the window, in the desktop's own units, or zero on an axis to put no floor
+     * there.
      *
-     * Here rather than only in the spec for the same reason as [allow]: the launcher works its floor out from the
-     * layout it ended up drawing, which it does not know until it has drawn it.
+     * Here rather than only in the spec for the same reason as [allow]: the floor comes from the document being
+     * drawn, cut down to the screen the window turns out to be on, and neither of those is known when the window is
+     * made. The desktop's units and not pixels, because it is an apparent size cut against a screen's own measure,
+     * which is that space. See the note on [Window].
      */
     fun minimumSize(width: Int, height: Int)
 
@@ -97,10 +115,13 @@ interface Window {
 
 /**
  * What a window is at a moment: its size in pixels, where it is, how it stands, whether it has the keyboard, and
- * how many pixels it draws per logical unit.
+ * how many pixels it draws per unit of the desktop's own coordinates.
  *
- * In pixels, not in the desktop's logical units, because everything above draws in pixels and a scale that changes
- * under a window would otherwise silently change what a layout means.
+ * The SIZE here is pixels, because its reader is whatever draws into the window, and a scale that changed under a
+ * window would otherwise silently change what a layout means. The POSITION is the desktop's units, because that is
+ * where a position means anything at all. [scale] is what turns one into the other, so anything that needs the size
+ * as the desktop measures it, a frame being written down to be opened at again, divides by it. See the note on
+ * [Window] about the two spaces.
  */
 data class WindowState(
     val width: Int = 0,
@@ -177,8 +198,10 @@ enum class WindowRegion {
  */
 data class WindowSpec(
     val title: String = "",
+    /** How big to open, in the desktop's own units like [x] and [y]. See the note on [Window] about the two spaces. */
     val width: Int = 1280,
     val height: Int = 720,
+    /** The floor, in the desktop's own units. See [Window.minimumSize]. */
     val minWidth: Int = 0,
     val minHeight: Int = 0,
     /**
