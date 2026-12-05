@@ -103,6 +103,10 @@ class WriteModuleManifestTest {
         project.pluginManager.apply(ModuleManifestPlugin::class.java)
         project.extensions.getByType(ModuleDeclaration::class.java).id.set("nexira.a")
         val task = project.tasks.getByName("writeModuleManifest") as WriteModuleManifest
-        assertTrue(task.into.get().asFile.path.endsWith(ModuleManifestFormat.PATH), task.into.get().asFile.path)
+        // Compared with one separator, because the path being checked against is a path INSIDE an artifact, where
+        // the separator is always a slash, and the one being checked is the file system's, where on Windows it is
+        // not. The file landed in the right place there all along and this said otherwise.
+        val landed = task.into.get().asFile.invariantSeparatorsPath
+        assertTrue(landed.endsWith(ModuleManifestFormat.PATH), landed)
     }
 }
