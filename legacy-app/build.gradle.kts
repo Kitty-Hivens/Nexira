@@ -525,6 +525,11 @@ buildConfig {
     buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
     buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
+    buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
+    // Taken from the catalogue and not from KotlinVersion.CURRENT, which the launcher used to show. That constant
+    // carries a major, a minor and a patch and nothing else, so every release candidate reported itself as the
+    // final release: the page said 2.5.0 while the build was on 2.5.0-RC2.
+    buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
 }
 
 // ── The launcher's JVM launch profile ───────────────────────────────────────

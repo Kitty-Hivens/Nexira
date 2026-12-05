@@ -97,11 +97,11 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
         Spacer(Modifier.height(8.dp))
 
         val techs = listOf(
-            "Kotlin ${KotlinVersion.CURRENT}"      to s.text("techKotlinDesc"),
+            "Kotlin ${BuildConfig.KOTLIN_VERSION}"   to s.text("techKotlinDesc"),
             "Compose ${BuildConfig.COMPOSE_VERSION}" to s.text("techComposeDesc"),
-            "Ktor ${BuildConfig.KTOR_VERSION}"     to s.text("techKtorDesc"),
-            "Coil ${BuildConfig.COIL_VERSION}"     to s.text("techCoilDesc"),
-            "Skia (Skiko)"                          to s.text("techSkiaDesc"),
+            "Ktor ${BuildConfig.KTOR_VERSION}"       to s.text("techKtorDesc"),
+            "Coil ${BuildConfig.COIL_VERSION}"       to s.text("techCoilDesc"),
+            "Skia (Skiko) ${BuildConfig.SKIKO_VERSION}" to s.text("techSkiaDesc"),
         )
 
         techs.forEach { (name, desc) ->
