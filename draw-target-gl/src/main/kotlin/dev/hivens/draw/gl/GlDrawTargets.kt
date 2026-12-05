@@ -28,6 +28,8 @@ import org.lwjgl.sdl.SDLVideo.SDL_GetWindowFromID
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_HIDDEN
 import org.lwjgl.sdl.SDLVideo.SDL_WINDOW_OPENGL
 import org.slf4j.LoggerFactory
+import java.nio.file.Files
+import java.nio.file.Path
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
@@ -86,7 +88,40 @@ class GlDrawTargets : DrawTargets {
          *
          * On the thread that started the windowing system, like everything else that touches a window.
          */
-        fun usable(): Boolean {
+        /**
+         * Whether this machine can be drawn on through its GPU, asked somewhere the answer cannot kill the asker.
+         *
+         * Asking can KILL a process rather than fail it. Measured on Fedora under a virtual X server and
+         * reproduced here: the launcher dies with a fault inside Skia's own assembly of its interface, on a
+         * context that answers every question of its own soundly, so there is nothing of the system's to test for
+         * beforehand. A fault is not something a catch can see, which means the whole point of drawing with the
+         * processor instead was lost on exactly the machines it was written for.
+         *
+         * So it is asked in a child, see [GlProbe], where a death is an exit code. [attempt] is the belt under
+         * that: a file written before the question is asked here and deleted once it is answered, so that where no
+         * child could be started at all and asking here killed the launcher, the next start takes the answer as no
+         * rather than dying the same way again.
+         */
+        fun usable(attempt: Path? = null): Boolean {
+            // Asked over there first, where a fault is an exit code rather than the end of the launcher. Only where
+            // no child could be started at all does it fall through to asking here, under the marker below.
+            GlProbe.askElsewhere()?.let {
+                log.info(if (it) "the GPU can be drawn on" else "no GPU drawing: this machine's OpenGL would not do")
+                return it
+            }
+            if (attempt != null && Files.exists(attempt)) {
+                log.warn("no GPU drawing: asking this machine's OpenGL killed the last start, so it is not asked again")
+                return false
+            }
+            attempt?.let { val _ = runCatching { Files.createDirectories(it.parent); Files.writeString(it, "asking") } }
+            try {
+                return ask()
+            } finally {
+                attempt?.let { val _ = runCatching { Files.deleteIfExists(it) } }
+            }
+        }
+
+        private fun ask(): Boolean {
             // Before the window, because that is when the attribute is read. See the note in [open].
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
             val window = SDL_CreateWindow("", 1, 1, SDL_WINDOW_OPENGL or SDL_WINDOW_HIDDEN)
@@ -101,7 +136,16 @@ class GlDrawTargets : DrawTargets {
                     return false
                 }
                 try {
-                    SDL_GL_MakeCurrent(window, context)
+                    // Checked, and that is the whole of this fix. Skia reads the version and the extension list the
+                    // moment it is handed a context, through the loader below, and where no context is current those
+                    // come back as nothing and Skia walks straight into it. That is a CRASH and not a refusal, so the
+                    // runCatching under this cannot save it: the process is gone before anything is thrown. Seen on
+                    // Fedora under a virtual X server and reproduced here: the window is made hidden, and a hidden
+                    // window on X11 is not mapped, which is a drawable a GLX context cannot be made current on.
+                    if (!SDL_GL_MakeCurrent(window, context)) {
+                        log.info("no GPU drawing: the context would not be made current ({})", SDL_GetError())
+                        return false
+                    }
                     return runCatching {
                         DirectContext.makeGLWithInterface(
                             GLAssembledInterface.createFromNativePointers(0L, GL_LOADER.address()),

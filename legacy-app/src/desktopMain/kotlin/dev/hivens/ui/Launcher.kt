@@ -319,7 +319,7 @@ fun runLauncher(args: Array<String>) {
     // and killed it, and the person watched a crash dialog for a minute and a half before the old version came back.
     // Caught here, the same failure is reported and the process is gone in a moment, which is what lets whoever is
     // waiting act on it.
-    val host = runCatching { openWindowSystem() }.getOrElse { failure ->
+    val host = runCatching { openWindowSystem(pre.core.initialPaths.dataDir) }.getOrElse { failure ->
         couldNotStart(pre, "The launcher could not open a window", failure)
         exitProcess(1)
     }
@@ -452,7 +452,7 @@ private class WindowSystem(
  * On the thread the process started on, which is the one a windowing system allows, and before the boot thread,
  * because the services are declared with the application among them and the boot is what builds those.
  */
-private fun openWindowSystem(): WindowSystem {
+private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
     // How this machine can be drawn on, asked BEFORE any window is opened.
     //
@@ -461,7 +461,7 @@ private fun openWindowSystem(): WindowSystem {
     // screen. Measured on Windows 11 with no graphics driver: the GL context is created, because the system has
     // shipped an OpenGL of its own since the nineties, and Skia then refuses to work with something that old. The
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
-    val gpu = GlDrawTargets.usable()
+    val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
     val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
     RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
     val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
