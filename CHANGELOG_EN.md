@@ -18,6 +18,39 @@ verbatim and a hand-wrapped line becomes a staircase of breaks.
 
 ## [Unreleased]
 
+## [2.4.9] - 2026-12-05
+
+2.4.9 repairs two pages that 2.4.8 broke, and replaces the window the launcher lives in.
+
+### The wardrobe and your profile
+
+In 2.4.8 the Wardrobe page and the Profile page draw nothing at all: you see the background through them, and the launcher says the profile page did not start. Both work again. Nothing of yours was lost while they were blank, your skins and your account were always there, the pages simply could not be drawn.
+
+### The launcher's window
+
+The launcher now opens and draws its own window instead of borrowing one from the toolkit it is written in. You should notice this mostly by things that stop going wrong.
+
+- On Linux the launcher is a native Wayland window now, where it used to run through the X11 compatibility layer. Focus, raising the window and the icon your desktop shows for it all behave the way every other window on your desktop does.
+- Dragging the title bar and pulling the edges is done by your desktop now, not by the launcher. Snapping a window to a screen edge, half the screen, or into a tiling layout works the way it does for any other program, and the window no longer lags behind the pointer while you drag it.
+- The launcher draws fewer frames. It used to draw as fast as the machine allowed whenever anything on screen was moving, which cost about half a processor core and made the launcher itself slower to start. It now draws no faster than your screen can show, and a window that is minimised or hidden in the tray is not drawn at all.
+- The pointer changes shape again: a hand over anything you can click, a bar over text you can select, and arrows on the edges you can pull.
+- Scrolling goes the way you turn the wheel, and a trackpad set to scroll naturally is followed too.
+- Holding shift or ctrl while clicking does what it should again, so extending a selection and picking several things at once work.
+
+### Screens that scale
+
+If your screen is set above 100 per cent, which every Mac is and many laptops are, the launcher was wrong in ways that are hard to live with: clicks landed short of where you aimed, the edges of the window could not be grabbed, the buttons in the title bar sat under your desktop's own drag area, and the window came back bigger every time you started it until it filled the screen. All of it is fixed, and all of it was measured on a screen at double scale rather than reasoned about. On a screen at 100 per cent nothing here changes, which is exactly why it went unnoticed for so long.
+
+### Starting on a machine without a graphics driver
+
+The launcher now starts on a machine whose graphics card cannot be reached: a virtual machine, a remote desktop session, or a computer whose graphics driver has not been installed yet. There it draws with the processor instead, which is slower but works. Before this it would not start at all, with no window and nothing said.
+
+### Updating
+
+Nightly builds could not update themselves: the new build was started and killed immediately, every time, so a nightly stayed on the version it had. Fixed. If you are on a nightly, this is the release that lets it move again.
+
+Recovery mode also survives an update now. On an updated launcher, starting in recovery was shut down after a minute and a half and the update was rolled back, which is the one thing recovery exists not to do. The same went for a launcher whose start failed behind a window telling you so: the update was blamed and undone, when the cause was elsewhere.
+
 ## [2.4.8] - 2026-12-03
 
 2.4.8 is mostly a rebuild under the hood. The interface is now built from modules and described by one document, the launcher updates itself in pieces, the loading screen and recovery are new, and a pixel-art village lives behind everything. A rebuild of this size takes a few things with it, and they are listed near the end. If you rearranged your interface in 2.4.7, read the first section before anything else.

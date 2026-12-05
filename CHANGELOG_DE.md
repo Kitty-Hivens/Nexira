@@ -10,6 +10,39 @@ nicht gelesen werden, um eine Version zu verstehen.
 
 ## [Unreleased]
 
+## [2.4.9] - 2026-12-05
+
+2.4.9 repariert zwei Seiten, die 2.4.8 kaputt gemacht hat, und ersetzt das Fenster, in dem der Launcher lebt.
+
+### Garderobe und Profil
+
+In 2.4.8 zeichnen die Seiten Garderobe und Profil gar nichts: Man sieht den Hintergrund hindurch, und der Launcher meldet, dass das Modul der Profilseite nicht gestartet ist. Beide funktionieren wieder. Von Ihren Daten ging nichts verloren, Ihre Skins und Ihr Konto waren die ganze Zeit da, nur ließen sich die Seiten nicht zeichnen.
+
+### Das Fenster des Launchers
+
+Der Launcher öffnet und zeichnet sein Fenster jetzt selbst, statt es sich von dem Toolkit zu leihen, in dem er geschrieben ist. Auffallen wird das vor allem dadurch, was nicht mehr schiefgeht.
+
+- Unter Linux ist der Launcher jetzt ein echtes Wayland-Fenster, wo er vorher über die X11-Kompatibilitätsschicht lief. Fokus, Nach-vorne-holen und das Symbol, das Ihr Desktop für ihn zeigt, verhalten sich wie bei jedem anderen Fenster.
+- Das Ziehen an der Titelleiste und an den Rändern übernimmt jetzt Ihr Desktop und nicht mehr der Launcher. Das Andocken an einen Bildschirmrand, an eine Bildschirmhälfte oder in ein Kachel-Layout funktioniert wie bei jedem anderen Programm, und das Fenster hinkt dem Zeiger beim Ziehen nicht mehr hinterher.
+- Der Launcher zeichnet weniger Bilder. Solange sich auf dem Bildschirm etwas bewegte, zeichnete er bisher so schnell, wie die Maschine es zuließ: Das kostete etwa einen halben Prozessorkern und machte den Start selbst langsamer. Jetzt zeichnet er nicht schneller, als Ihr Bildschirm anzeigen kann, und ein minimiertes oder in den Infobereich gelegtes Fenster wird gar nicht gezeichnet.
+- Der Zeiger ändert wieder seine Form: eine Hand über allem, was sich anklicken lässt, ein Balken über auswählbarem Text und Pfeile an den Rändern, an denen gezogen wird.
+- Das Scrollen folgt der Richtung, in die Sie das Rad drehen, und ein Touchpad mit umgekehrtem Scrollen wird ebenfalls berücksichtigt.
+- Umschalt und Strg beim Klicken wirken wieder, sodass das Erweitern einer Auswahl und das Markieren mehrerer Einträge zurück sind.
+
+### Bildschirme mit Skalierung
+
+Wenn Ihr Bildschirm über 100 Prozent skaliert ist, was auf jedem Mac und auf vielen Notebooks der Fall ist, verhielt sich der Launcher schwer erträglich: Klicks landeten vor der Stelle, auf die Sie zielten, die Fensterränder ließen sich nicht greifen, die Schaltflächen in der Titelleiste lagen unter dem Ziehbereich Ihrer Arbeitsumgebung, und das Fenster kam bei jedem Start größer zurück, bis es den Bildschirm füllte. Das alles ist behoben, und das alles wurde auf einem Bildschirm mit doppelter Skalierung gemessen statt hergeleitet. Bei 100 Prozent ändert sich davon nichts, und genau deshalb blieb es so lange unbemerkt.
+
+### Start auf einem Rechner ohne Grafiktreiber
+
+Der Launcher startet jetzt auch dort, wo die Grafikkarte nicht erreichbar ist: in einer virtuellen Maschine, in einer Remotedesktop-Sitzung, auf einem Rechner, auf dem der Grafiktreiber noch nicht installiert ist. Dort zeichnet er mit dem Prozessor, das ist langsamer, funktioniert aber. Vorher startete er an solchen Stellen überhaupt nicht, ohne Fenster und ohne Erklärung.
+
+### Aktualisierung
+
+Nightly-Builds konnten sich nicht selbst aktualisieren: Der neue Build wurde gestartet und sofort beendet, jedes Mal, sodass ein Nightly auf seiner Version stehen blieb. Behoben. Wenn Sie ein Nightly verwenden, ist dies die Ausgabe, nach der es wieder weitergeht.
+
+Auch der Wiederherstellungsmodus übersteht jetzt eine Aktualisierung. Auf einem aktualisierten Launcher wurde ein Start im Wiederherstellungsmodus nach anderthalb Minuten beendet und die Aktualisierung zurückgenommen, also genau das, was dieser Modus verhindern soll. Dasselbe galt für einen Launcher, dessen Start hinter einem Fenster mit der Meldung darüber scheiterte: Schuld bekam die Aktualisierung, und sie wurde zurückgenommen, obwohl die Ursache woanders lag.
+
 ## [2.4.8] - 2026-12-03
 
 2.4.8 ist vor allem ein Umbau unter der Haube. Die Oberfläche wird jetzt aus Modulen gebaut und von einem einzigen Dokument beschrieben, der Launcher aktualisiert sich in Teilen, Ladebildschirm und Wiederherstellung sind neu, und hinter allem lebt ein Pixel-Art-Dorf. Ein Umbau dieser Größe nimmt ein paar Dinge mit, sie stehen weiter unten. Wenn du deine Oberfläche in 2.4.7 umgestellt hast, lies zuerst den ersten Abschnitt.
