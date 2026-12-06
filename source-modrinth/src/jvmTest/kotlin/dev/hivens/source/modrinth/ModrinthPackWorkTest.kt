@@ -1,6 +1,6 @@
 package dev.hivens.source.modrinth
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IJavaManager

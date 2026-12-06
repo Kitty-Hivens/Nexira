@@ -33,6 +33,7 @@ kotlin {
                 // SessionData, AuthStatus, AuthException/TwoFactorRequiredException,
                 // IServerProtocol + protocol models, HashUtils, retryWithBackoff -- all stay
                 // in core; this module sits above core and stays SmartyCraft-agnostic.
+                implementation(project(":transfers"))
                 implementation(project(":files"))
                 implementation(project(":client-core"))
 

@@ -8,7 +8,7 @@ import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.SourceAbility
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IJavaManager
@@ -16,10 +16,10 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.launch.InstanceWorkRegistry
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateOutcome

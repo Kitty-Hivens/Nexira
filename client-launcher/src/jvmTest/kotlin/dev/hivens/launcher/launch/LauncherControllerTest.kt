@@ -669,7 +669,7 @@ class LauncherControllerTest {
             loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
             java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
         )
-        coEvery { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) } returns dev.hivens.core.net.RepairReport(
+        coEvery { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) } returns dev.hivens.transfer.RepairReport(
             checked = 1, intact = 0, repaired = listOf("Botania.jar"), bytesFetched = 100L, failed = emptyMap(),
         )
 

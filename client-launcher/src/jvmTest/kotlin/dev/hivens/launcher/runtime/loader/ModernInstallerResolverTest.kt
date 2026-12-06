@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime.loader
 
 import dev.hivens.test.testTransferEngine
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.runtime.MojangArtifact
 import dev.hivens.launcher.runtime.MojangLibrary
 import dev.hivens.launcher.runtime.MojangOs

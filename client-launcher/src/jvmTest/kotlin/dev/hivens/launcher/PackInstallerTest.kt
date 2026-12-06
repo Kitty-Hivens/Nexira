@@ -1,6 +1,6 @@
 package dev.hivens.launcher
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IPackRepository

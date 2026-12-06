@@ -1,6 +1,6 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse

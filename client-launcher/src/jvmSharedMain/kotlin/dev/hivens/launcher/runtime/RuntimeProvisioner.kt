@@ -1,13 +1,13 @@
 package dev.hivens.launcher.runtime
 
 import dev.hivens.files.readUtf8
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.files.resolveWithinRoot
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.platform.Libc
 import dev.hivens.core.platform.OS
 import dev.hivens.core.platform.Platform
@@ -19,7 +19,7 @@ import dev.hivens.launcher.runtime.loader.ResolvedLibrary
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
 import dev.hivens.launcher.runtime.loader.mergeLibraries
 import dev.hivens.launcher.util.sha1Of
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText

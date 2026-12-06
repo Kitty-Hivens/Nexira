@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime.loader
 
 import dev.hivens.test.testTransferEngine
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

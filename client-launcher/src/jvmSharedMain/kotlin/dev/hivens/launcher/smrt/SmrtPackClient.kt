@@ -1,6 +1,6 @@
 package dev.hivens.launcher.smrt
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
 import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
@@ -11,7 +11,7 @@ import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.cache.read
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText

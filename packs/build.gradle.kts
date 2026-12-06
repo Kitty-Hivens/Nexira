@@ -41,6 +41,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":packs-api"))
                 api(project(":widget-api"))
                 implementation(project(":accounts"))

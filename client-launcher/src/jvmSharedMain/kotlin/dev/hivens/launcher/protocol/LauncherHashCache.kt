@@ -3,7 +3,7 @@ package dev.hivens.launcher.protocol
 import dev.hivens.files.AtomicFiles
 import dev.hivens.config.Protocol
 import dev.hivens.config.Storage
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.call.body
 import io.ktor.client.request.get

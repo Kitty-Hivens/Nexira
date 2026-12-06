@@ -1,6 +1,6 @@
 package dev.hivens.launcher.runtime.loader
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.runtime.MavenCoord
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

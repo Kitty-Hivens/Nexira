@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import io.ktor.utils.io.ClosedByteChannelException
 import kotlinx.coroutines.CancellationException

@@ -3,7 +3,7 @@ package dev.hivens.media.player
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.skinema.compose.VideoScale
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.media.VideoCacheService
 import dev.hivens.media.YtDlpService
 import dev.hivens.media.api.MediaKeys

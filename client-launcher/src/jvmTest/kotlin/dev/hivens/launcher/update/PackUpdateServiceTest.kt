@@ -1,6 +1,6 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot

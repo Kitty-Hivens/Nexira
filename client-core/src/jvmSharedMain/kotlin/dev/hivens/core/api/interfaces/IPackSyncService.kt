@@ -3,7 +3,7 @@ package dev.hivens.core.api.interfaces
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
-import dev.hivens.core.net.RepairReport
+import dev.hivens.transfer.RepairReport
 import java.nio.file.Path
 
 /**

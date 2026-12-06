@@ -31,6 +31,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 // SessionData / AuthStatus / AuthException / HttpClientProvider live in core.
+                implementation(project(":transfers"))
+                implementation(project(":http"))
                 implementation(project(":client-core"))
                 // AuthProvider SPI + DeviceCodeAuthProvider capability interface.
                 implementation(project(":client-auth"))

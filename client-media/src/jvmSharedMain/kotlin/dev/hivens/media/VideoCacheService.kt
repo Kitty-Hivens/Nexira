@@ -1,8 +1,8 @@
 package dev.hivens.media
 
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers

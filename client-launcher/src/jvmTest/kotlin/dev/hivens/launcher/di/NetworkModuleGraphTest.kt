@@ -1,6 +1,6 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.IServerProtocol
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launcher.network.ServerProtocolConfig

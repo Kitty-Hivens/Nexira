@@ -1,7 +1,7 @@
 package dev.hivens.launcher.protocol
 
 import dev.hivens.config.Storage
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

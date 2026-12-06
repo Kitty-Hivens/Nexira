@@ -34,6 +34,8 @@ kotlin {
             dependencies {
                 // HttpClientProvider + core.platform (OS/Arch) -- the module's only in-tree
                 // dependency; it knows nothing about the launch pipeline or the UI.
+                implementation(project(":transfers"))
+                implementation(project(":http"))
                 implementation(project(":client-core"))
 
                 implementation(libs.slf4j.api)

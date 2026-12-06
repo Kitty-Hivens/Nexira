@@ -21,9 +21,9 @@ import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.network.ServerProtocolConfigLoader
 import dev.hivens.launcher.protocol.LauncherHashCache
 import dev.hivens.launcher.protocol.SmartycraftV1Protocol
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.KeptDownloads
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.KeptDownloads
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.SkinRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*

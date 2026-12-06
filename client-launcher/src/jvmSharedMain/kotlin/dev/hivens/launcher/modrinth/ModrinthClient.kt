@@ -1,11 +1,11 @@
 package dev.hivens.launcher.modrinth
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.dto.modrinth.ModrinthCategoryTag
 import dev.hivens.core.api.dto.modrinth.ModrinthDisclosures
 import dev.hivens.core.api.dto.modrinth.ModrinthGameVersion
@@ -18,7 +18,7 @@ import dev.hivens.core.api.dto.modrinth.ModrinthUpdateQuery
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.launcher.cache.ModrinthCaches
 import dev.hivens.launcher.content.ContentKind
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody

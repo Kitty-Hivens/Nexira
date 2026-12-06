@@ -34,6 +34,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":console-api"))
                 api(project(":widget-api"))
                 // The words the console prints a launch in, the language module's where it is brought in.

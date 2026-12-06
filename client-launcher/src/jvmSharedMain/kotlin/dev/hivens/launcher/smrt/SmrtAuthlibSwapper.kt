@@ -1,11 +1,11 @@
 package dev.hivens.launcher.smrt
 
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.net.of
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
+import dev.hivens.transfer.of
 import dev.hivens.core.data.FileData
 import dev.hivens.core.data.FileManifest
 import dev.hivens.core.data.flatten

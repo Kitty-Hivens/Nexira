@@ -7,6 +7,7 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":transfers"))
     implementation(project(":files"))
     implementation(project(":client-core"))
     implementation(project(":client-config"))

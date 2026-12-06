@@ -1,7 +1,7 @@
 package dev.hivens.launcher.smrt
 
 import dev.hivens.test.testTransferEngine
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.FileData
 import dev.hivens.core.data.FileManifest
 import dev.hivens.launcher.network.ServerProtocolConfig

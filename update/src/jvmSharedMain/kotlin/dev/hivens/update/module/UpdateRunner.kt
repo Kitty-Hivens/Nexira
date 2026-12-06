@@ -1,11 +1,11 @@
 package dev.hivens.update.module
 
 import dev.hivens.files.AtomicFiles
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.Layer
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.core.update.release.SignedIndex

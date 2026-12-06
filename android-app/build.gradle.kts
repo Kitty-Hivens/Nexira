@@ -99,6 +99,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":transfers"))
     implementation(project(":client-playback"))
     implementation(project(":client-auth"))
     implementation(project(":client-core"))

@@ -81,6 +81,12 @@ include(":client-config")
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
 include(":files")
+// Which HTTP client a request goes out on, which everything that speaks HTTP needs and which lived in
+// the engine, so everything reached into the engine to get one.
+include(":http")
+// Fetching a file over HTTP and proving it: resume, block repair, mirrors, digests, a stall noticed.
+// Owned by no subject, since the packs, the update, the sources and the runtime all fetch files.
+include(":transfers")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

@@ -6,7 +6,7 @@ import dev.hivens.auth.DeviceCodeAuthProvider
 import dev.hivens.auth.DeviceCodeChallenge
 import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.AuthStatus
 import dev.hivens.core.data.SessionData
 import io.ktor.client.request.HttpRequestBuilder

@@ -1,7 +1,7 @@
 package dev.hivens.media
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.TransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

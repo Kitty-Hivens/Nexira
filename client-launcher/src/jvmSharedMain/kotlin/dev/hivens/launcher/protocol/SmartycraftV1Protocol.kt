@@ -1,7 +1,7 @@
 package dev.hivens.launcher.protocol
 
 import dev.hivens.config.Protocol
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.IServerProtocol
 import dev.hivens.core.api.protocol.*
 import dev.hivens.launcher.network.ServerProtocolConfig

@@ -6,7 +6,7 @@ import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.android.AndroidVault
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.auth.LazySecretVault
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.security.IKeyringStorage
 import dev.hivens.launcher.launch.GameHost
 import dev.hivens.launcher.platform.PlatformPaths

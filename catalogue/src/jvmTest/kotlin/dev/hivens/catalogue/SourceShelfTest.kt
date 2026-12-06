@@ -16,12 +16,12 @@ import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.InstallTargets

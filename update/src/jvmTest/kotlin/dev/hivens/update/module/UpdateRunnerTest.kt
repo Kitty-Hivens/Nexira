@@ -1,8 +1,8 @@
 package dev.hivens.update.module
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.AdaptiveGate
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.AdaptiveGate
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.KEY_ALGORITHM
 import dev.hivens.core.update.release.Layer
 import dev.hivens.core.update.release.LayerBlob

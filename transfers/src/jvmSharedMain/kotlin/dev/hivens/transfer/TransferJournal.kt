@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8

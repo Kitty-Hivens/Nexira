@@ -1,8 +1,8 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.net.BlockMapStore
-import dev.hivens.core.net.TransferStaging
+import dev.hivens.transfer.BlockMapStore
+import dev.hivens.transfer.TransferStaging
 import dev.hivens.core.time.Clock
 import dev.hivens.core.time.SystemClock
 import kotlinx.coroutines.CoroutineDispatcher

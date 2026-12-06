@@ -39,7 +39,7 @@ import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.config.Storage
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -51,7 +51,7 @@ import dev.hivens.core.data.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.CompatChange

@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import org.slf4j.LoggerFactory
 import java.nio.file.Files

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.news
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.INewsFeed
 import dev.hivens.core.cache.Cache
 import dev.hivens.core.cache.PassthroughCache
@@ -8,7 +8,7 @@ import dev.hivens.core.cache.read
 import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
 import dev.hivens.launcher.network.ServerProtocolConfig
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import kotlinx.coroutines.CancellationException

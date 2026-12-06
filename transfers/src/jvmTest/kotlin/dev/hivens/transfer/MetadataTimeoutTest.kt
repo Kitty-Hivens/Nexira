@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.HttpTimeoutConfig

@@ -3,11 +3,11 @@ package dev.hivens.launcher.mrpack
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.launcher.util.sha1Of
 import dev.hivens.launcher.util.sha512Of
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.interfaces.IJavaManager

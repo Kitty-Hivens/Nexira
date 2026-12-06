@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime
 
 import dev.hivens.test.testTransferEngine
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.runtime.loader.CleanroomResolver
 import dev.hivens.launcher.runtime.loader.LibrarySpec
 import dev.hivens.launcher.runtime.loader.LoaderProfile

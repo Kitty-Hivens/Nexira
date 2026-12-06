@@ -14,7 +14,7 @@ import dev.hivens.core.data.PackReference
 import dev.hivens.core.data.fileManifestOf
 import dev.hivens.core.data.flatten
 import dev.hivens.files.DirectoryLock
-import dev.hivens.core.net.RepairReport
+import dev.hivens.transfer.RepairReport
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.UpdateCheck

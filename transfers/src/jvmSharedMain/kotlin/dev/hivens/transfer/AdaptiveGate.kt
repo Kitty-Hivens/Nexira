@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import kotlinx.coroutines.channels.Channel
 import org.slf4j.LoggerFactory

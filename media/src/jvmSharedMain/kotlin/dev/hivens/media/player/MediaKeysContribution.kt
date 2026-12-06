@@ -1,6 +1,6 @@
 package dev.hivens.media.player
 
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow

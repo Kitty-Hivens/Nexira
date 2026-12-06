@@ -1,13 +1,13 @@
 package dev.hivens.launcher.runtime.loader
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.MojangArguments
 import dev.hivens.launcher.runtime.MojangLibrary
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText

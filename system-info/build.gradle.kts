@@ -33,6 +33,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":system-api"))
                 api(project(":widget-api"))
                 implementation(project(":client-core"))

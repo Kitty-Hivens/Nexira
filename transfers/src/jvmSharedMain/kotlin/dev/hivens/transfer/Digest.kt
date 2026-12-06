@@ -1,4 +1,4 @@
-package dev.hivens.core.net
+package dev.hivens.transfer
 
 import java.nio.file.Files
 import java.nio.file.Path

@@ -1,7 +1,7 @@
 package dev.hivens.source.mirror
 
 import dev.hivens.catalogue.api.CatalogueCard
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest

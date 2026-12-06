@@ -1,9 +1,9 @@
 package dev.hivens.launcher.runtime.loader
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.platform.Arch
 import dev.hivens.core.platform.OS
 import dev.hivens.launcher.runtime.MavenCoord

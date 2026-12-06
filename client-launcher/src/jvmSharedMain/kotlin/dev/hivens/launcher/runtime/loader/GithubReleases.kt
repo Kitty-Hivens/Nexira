@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime.loader
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess

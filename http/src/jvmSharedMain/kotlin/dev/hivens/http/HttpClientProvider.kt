@@ -1,4 +1,4 @@
-package dev.hivens.core.api
+package dev.hivens.http
 
 import io.ktor.client.HttpClient
 

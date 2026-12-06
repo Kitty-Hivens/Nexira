@@ -5,10 +5,10 @@ import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.KeptDownloads
-import dev.hivens.core.net.of
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.KeptDownloads
+import dev.hivens.transfer.of
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

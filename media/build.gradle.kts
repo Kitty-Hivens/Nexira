@@ -43,6 +43,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":widget-api"))
                 api(project(":media-api"))
                 // Its own library: what fetches a video file or a service's page into the cache it plays from.

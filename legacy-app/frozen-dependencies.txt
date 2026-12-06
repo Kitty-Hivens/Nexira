@@ -156,3 +156,5 @@
 :widget-api
 :widget-loader
 :widget-processor
+:http
+:transfers

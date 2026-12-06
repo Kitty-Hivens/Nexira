@@ -1,9 +1,9 @@
 package dev.hivens.update.module
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.test.buildMockClient
 import dev.hivens.update.api.UpdatePhase

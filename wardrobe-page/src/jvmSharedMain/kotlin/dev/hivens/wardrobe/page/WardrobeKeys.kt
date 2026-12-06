@@ -1,7 +1,7 @@
 package dev.hivens.wardrobe.page
 
 import androidx.compose.runtime.Composable
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.get
 import dev.hivens.wardrobe.page.skins.ClanRoleProvider

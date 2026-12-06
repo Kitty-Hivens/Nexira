@@ -1,6 +1,6 @@
 package dev.hivens.source.modrinth
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin

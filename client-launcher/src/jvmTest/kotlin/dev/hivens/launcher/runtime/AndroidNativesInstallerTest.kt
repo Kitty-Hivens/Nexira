@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime
 
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.Transfer
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.Transfer
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import java.nio.file.Path

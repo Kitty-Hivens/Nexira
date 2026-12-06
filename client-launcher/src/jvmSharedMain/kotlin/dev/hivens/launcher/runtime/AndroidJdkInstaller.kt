@@ -5,9 +5,9 @@ import dev.hivens.files.UnpackLimits
 import dev.hivens.files.deleteTree
 import dev.hivens.files.readUtf8
 import dev.hivens.files.writeUtf8
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.Transfer
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.Transfer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

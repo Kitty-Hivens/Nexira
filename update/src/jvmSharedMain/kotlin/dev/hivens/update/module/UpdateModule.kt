@@ -1,12 +1,12 @@
 package dev.hivens.update.module
 
 import dev.hivens.core.api.HostApis
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.data.ReleaseChannel
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.ReleaseKeys
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.services.get

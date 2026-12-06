@@ -8,6 +8,8 @@ plugins {
 // because java-test-fixtures has no equivalent in a Kotlin Multiplatform module.
 // Test-only: never a dependency of anything that ships.
 dependencies {
+    implementation(project(":transfers"))
+    implementation(project(":http"))
     implementation(project(":client-core"))
 
     implementation(libs.ktor.client.core)

@@ -65,7 +65,7 @@ class LaunchContentWatchdogTest {
             enabledState: Map<String, Boolean>,
             assetState: Map<String, Boolean>,
             progress: ((current: Int, total: Int, path: String) -> Unit)?,
-        ): dev.hivens.core.net.RepairReport = error("the watchdog does not repair")
+        ): dev.hivens.transfer.RepairReport = error("the watchdog does not repair")
 
     }
 
@@ -114,7 +114,7 @@ class LaunchContentWatchdogTest {
             enabledState: Map<String, Boolean>,
             assetState: Map<String, Boolean>,
             progress: ((current: Int, total: Int, path: String) -> Unit)?,
-        ): dev.hivens.core.net.RepairReport = error("the watchdog does not repair")
+        ): dev.hivens.transfer.RepairReport = error("the watchdog does not repair")
 
     }
 
