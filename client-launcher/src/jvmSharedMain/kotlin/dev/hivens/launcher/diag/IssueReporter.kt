@@ -2,7 +2,7 @@ package dev.hivens.launcher.diag
 
 import dev.hivens.core.jvm.HostSystem
 import dev.hivens.config.Branding
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.CrashReporter
 import java.net.URLEncoder
 import java.nio.file.Path

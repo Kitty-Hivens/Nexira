@@ -12,7 +12,7 @@ import dev.hivens.core.jvm.HeapDeriver
 import dev.hivens.core.jvm.SystemMemory
 import dev.hivens.core.launch.LaunchError
 import dev.hivens.core.launch.SpawnResult
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.EnvironmentPreparer
 import dev.hivens.launcher.component.GameCommandBuilder

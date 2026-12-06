@@ -94,6 +94,10 @@ include(":clock")
 // refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
 // listings all keep answers.
 include(":cache")
+// What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
+// secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
+// diagnostic bundle all pass text through it.
+include(":redaction")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

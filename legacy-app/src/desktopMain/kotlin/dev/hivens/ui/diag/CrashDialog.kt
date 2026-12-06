@@ -1,7 +1,7 @@
 package dev.hivens.ui.diag
 
 import dev.hivens.config.Branding
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.diag.IssueReporter
 import java.awt.Desktop

@@ -147,6 +147,7 @@ kotlin {
                 implementation(project(":http"))
                 implementation(project(":files"))
                 implementation(project(":clock"))
+                implementation(project(":redaction"))
                 implementation(project(":client-config"))
                 implementation(project(":client-playback"))
                 implementation(project(":client-core"))

@@ -2,7 +2,7 @@ package dev.hivens.launcher
 
 import dev.hivens.core.jvm.HostSystem
 import dev.hivens.config.Branding
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launcher.platform.PlatformPaths
 import java.io.File

@@ -50,7 +50,7 @@
 <configuration scan="false" packagingData="false">
 
     <!-- `%rmsg` is the redacted-message converter (Pulse): everything that
-         would normally come out as `%msg` is run through dev.hivens.core.logging.Redactor
+         would normally come out as `%msg` is run through dev.hivens.redaction.Redactor
          first, scrubbing accessTokens / passwords / Bearer tokens / UUIDs. We never
          use raw `%msg` in any pattern below — the disk MUST NEVER carry the raw
          values, even momentarily. -->

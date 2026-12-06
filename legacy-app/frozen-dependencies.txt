@@ -134,6 +134,7 @@
 :project-build-page-api
 :project-page
 :project-page-api
+:redaction
 :rich-text
 :sessions
 :sessions-api

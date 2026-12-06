@@ -5,7 +5,7 @@ import dev.hivens.console.api.ConsoleSnapshot
 import dev.hivens.console.api.GameConsole
 import dev.hivens.console.api.LogEntry
 import dev.hivens.console.api.LogType
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred

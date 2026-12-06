@@ -33,6 +33,7 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":files"))
                 implementation(project(":clock"))
+                implementation(project(":redaction"))
                 implementation(project(":client-config"))
 
                 // Logging

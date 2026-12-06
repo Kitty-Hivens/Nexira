@@ -4,7 +4,7 @@ import dev.hivens.core.jvm.HostSystem
 import dev.hivens.files.readUtf8
 import dev.hivens.config.Branding
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.platform.PlatformPaths
 import org.slf4j.LoggerFactory
 import java.nio.file.Files

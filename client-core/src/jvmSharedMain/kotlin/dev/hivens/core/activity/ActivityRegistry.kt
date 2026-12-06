@@ -1,6 +1,6 @@
 package dev.hivens.core.activity
 
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import kotlinx.coroutines.CoroutineScope

@@ -7,7 +7,7 @@ import dev.hivens.core.data.SessionData
 import dev.hivens.core.launch.LaunchError
 import dev.hivens.core.launch.LaunchHandle
 import dev.hivens.core.launch.SpawnResult
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.component.EnvironmentPreparer
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launcher.component.GameLaunch

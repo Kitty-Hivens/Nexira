@@ -45,6 +45,7 @@ kotlin {
                 implementation(project(":files"))
                 implementation(project(":clock"))
                 implementation(project(":cache"))
+                implementation(project(":redaction"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))

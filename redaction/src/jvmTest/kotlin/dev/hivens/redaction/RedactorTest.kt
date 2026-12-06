@@ -1,4 +1,4 @@
-package dev.hivens.core.logging
+package dev.hivens.redaction
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

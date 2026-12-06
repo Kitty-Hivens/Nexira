@@ -1,4 +1,4 @@
-package dev.hivens.core.logging
+package dev.hivens.redaction
 
 import java.util.concurrent.atomic.AtomicBoolean
 
