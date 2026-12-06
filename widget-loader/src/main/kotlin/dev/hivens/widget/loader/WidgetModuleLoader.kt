@@ -141,11 +141,14 @@ data class WidgetModuleScan(
  * Every other library stays hidden. A module that uses one, an HTTP client or an
  * image loader the launcher also carries, bundles it in its jar and gets its own copy.
  *
- * Not visible: the launcher itself (`dev.hivens.ui` outside the kernel and the design
- * system, `dev.hivens.auth`, `dev.hivens.accounts` and `dev.hivens.packs` outside their API
- * packages, `dev.hivens.launcher`, `dev.hivens.core` and the rest), ui-layers, which no public
- * API a module compiles against names and this loader, so a jar can neither name
- * the launcher's services nor reach its dependency graph. Resources follow the same
+ * Not visible: the launcher itself (`dev.hivens.ui` outside the kernel, the design
+ * system and the layers, `dev.hivens.auth`, `dev.hivens.accounts` and `dev.hivens.packs`
+ * outside their API packages, `dev.hivens.launcher`, `dev.hivens.core` and the rest) and
+ * this loader, so a jar can neither name the launcher's services nor reach its
+ * dependency graph. The libraries the launcher is built out of are not visible either:
+ * the safe file writing, the transfers and their HTTP client, the cache, the clock, the
+ * redactor, what machine this is and the game JVM's flags are ordinary jar dependencies
+ * of what is compiled in, and a module reaches none of them. Resources follow the same
  * rule by the package of their path. One loader per module also keeps modules from
  * seeing each other beyond what one publishes as an API and the other names, so a name
  * collision between two of them is not a way to hijack a third.
