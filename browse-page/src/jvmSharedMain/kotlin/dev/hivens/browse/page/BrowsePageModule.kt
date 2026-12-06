@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -44,6 +45,7 @@ object BrowsePageModule : CompiledModule {
 
     // The pages show it, and the kits draw what it lists.
     override val requires: Map<String, ApiVersion> = mapOf(
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,

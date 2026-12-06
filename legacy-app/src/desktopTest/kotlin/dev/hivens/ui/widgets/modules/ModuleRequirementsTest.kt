@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -102,7 +103,10 @@ class ModuleRequirementsTest {
     @Test
     fun `the standard document names what its modules require, but for what comes in by itself`() {
         val named = StandardDocument.load().modules.toSet()
-        assertEquals(setOf(MotionNxModule.ID), broughtIn(named, CompiledModules) - named)
+        // The motion provider is opened by the look manager, and the layers are a library nine of the
+        // named modules call: neither is a thing a person places, so neither belongs in a document, and
+        // the requirement is what brings it.
+        assertEquals(setOf(MotionNxModule.ID, UiLayersApi.ID), broughtIn(named, CompiledModules) - named)
     }
 
     @Test

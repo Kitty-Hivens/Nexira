@@ -56,7 +56,6 @@ kotlin {
                 implementation(project(":client-launcher"))
                 implementation(project(":client-render3d"))
                 implementation(project(":nx-ui"))
-                implementation(project(":ui-layers"))
                 implementation(project(":ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

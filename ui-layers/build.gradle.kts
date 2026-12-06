@@ -45,6 +45,10 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                // api (not implementation): this module publishes its own package as an API, and both
+                // the version it publishes at and the contract it publishes through are on its surface.
+                api(project(":module-model"))
+                api(project(":module-api"))
                 implementation(libs.compose.runtime)
                 // KeyEvent and Modifier are in the signatures a window host calls.
                 api(libs.compose.ui)
@@ -74,4 +78,7 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // What a module build stamps into its manifest, for the test that holds it equal to
+    // UiLayersApi.VERSION.
+    systemProperty("nexira.uiLayersApi", providers.gradleProperty("nexira.uiLayersApi").get())
 }

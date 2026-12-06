@@ -77,6 +77,7 @@ import dev.hivens.places.PlacesModule
 import dev.hivens.media.player.MediaModule
 import dev.hivens.sky.SkyModule
 import dev.hivens.packs.place.PacksPlaceModule
+import dev.hivens.ui.layers.UiLayersModule
 import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.background.api.BackgroundApi
@@ -109,6 +110,7 @@ val CompiledModules: List<CompiledModule> =
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
+        UiLayersModule,
     )
 
 /**

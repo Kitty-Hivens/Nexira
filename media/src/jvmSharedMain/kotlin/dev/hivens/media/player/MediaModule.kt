@@ -1,5 +1,6 @@
 package dev.hivens.media.player
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.core.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -27,7 +28,10 @@ object MediaModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(MediaApi.ID to MediaApi.VERSION)
 
     // The engine's transfers a video is fetched with and where the launcher keeps its files, which the host offers it.
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
+    override val requires: Map<String, ApiVersion> = mapOf(
+        HostApis.ENGINE to ApiVersion(1, 0),
+        UiLayersApi.ID to UiLayersApi.VERSION,
+    )
 
     // The words by the language module and the look the kit reads, each read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(

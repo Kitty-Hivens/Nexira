@@ -1,5 +1,6 @@
 package dev.hivens.console.page
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.motion.api.MotionApi
@@ -23,7 +24,10 @@ object ConsolePageModule : CompiledModule {
     override val id: String = ID
     override val name: String = "console.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ConsolePageModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(ConsoleApi.ID to ConsoleApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        ConsoleApi.ID to ConsoleApi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
+    )
 
     // The words by the language module, and the kit it is drawn with reads the look's axes, and the console runs
     // without any of them.

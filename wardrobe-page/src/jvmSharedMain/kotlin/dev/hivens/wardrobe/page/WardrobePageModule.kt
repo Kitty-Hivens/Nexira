@@ -1,5 +1,6 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.core.api.HostApis
 import dev.hivens.history.api.HistoryApi
@@ -38,6 +39,7 @@ object WardrobePageModule : CompiledModule {
     // The SmartyCraft channel the skins are read over, offered with the sign-in machinery, and where the launcher
     // keeps its files, offered with the engine.
     override val requires: Map<String, ApiVersion> = mapOf(
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         HostApis.AUTH to ApiVersion(1, 0),
         HostApis.ENGINE to ApiVersion(1, 0),
