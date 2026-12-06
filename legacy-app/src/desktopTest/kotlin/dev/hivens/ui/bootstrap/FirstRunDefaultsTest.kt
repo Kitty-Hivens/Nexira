@@ -17,7 +17,7 @@ import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

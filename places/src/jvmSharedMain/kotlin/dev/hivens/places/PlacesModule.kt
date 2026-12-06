@@ -20,7 +20,7 @@ import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.ofKind
 import dev.hivens.widget.api.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

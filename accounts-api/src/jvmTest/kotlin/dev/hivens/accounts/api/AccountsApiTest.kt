@@ -2,7 +2,7 @@ package dev.hivens.accounts.api
 
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import java.lang.reflect.Modifier
 import kotlin.test.Test

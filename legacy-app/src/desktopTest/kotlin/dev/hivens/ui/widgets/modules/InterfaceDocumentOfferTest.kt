@@ -9,7 +9,7 @@ import dev.hivens.services.LevelServicesHost
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.services.find
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.Dispatchers
 import java.nio.file.Files

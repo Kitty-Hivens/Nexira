@@ -13,7 +13,7 @@ import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.content.kit.GalleryMedia
 import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /** The project page's surface, see [ProjectPagePart]. */

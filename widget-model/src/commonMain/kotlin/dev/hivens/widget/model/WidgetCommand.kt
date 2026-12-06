@@ -1,5 +1,7 @@
 package dev.hivens.widget.model
 
+import dev.hivens.services.ScopeLevel
+
 /**
  * The write counterpart of [WidgetDataSource]: a one-shot action a widget
  * triggers declaratively instead of injecting a concrete service and calling it.

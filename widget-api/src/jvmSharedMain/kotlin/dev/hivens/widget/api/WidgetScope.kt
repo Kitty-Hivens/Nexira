@@ -10,7 +10,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetCommand
 import dev.hivens.widget.model.WidgetDataSource

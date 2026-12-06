@@ -4,7 +4,7 @@ import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /**

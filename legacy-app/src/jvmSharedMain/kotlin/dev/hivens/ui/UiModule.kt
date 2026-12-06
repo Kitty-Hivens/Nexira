@@ -150,7 +150,7 @@ import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.hostServices
 import dev.hivens.widget.api.registerModuleKeys
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Config

@@ -3,7 +3,7 @@ package dev.hivens.ui.widgets.services
 import dev.hivens.ui.audio.PlaybackState
 import dev.hivens.ui.audio.RepeatMode
 import dev.hivens.ui.audio.TrackInfo
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

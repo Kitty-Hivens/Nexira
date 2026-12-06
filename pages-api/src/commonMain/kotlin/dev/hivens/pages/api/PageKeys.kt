@@ -1,7 +1,7 @@
 package dev.hivens.pages.api
 
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.serialization.json.JsonElement
 

@@ -33,7 +33,7 @@ import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.rememberCommand
 import dev.hivens.home.page.HomePageModule
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind

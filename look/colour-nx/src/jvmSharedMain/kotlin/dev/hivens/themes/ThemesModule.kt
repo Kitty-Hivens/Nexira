@@ -31,7 +31,7 @@ import dev.hivens.widget.api.flowSource
 import dev.hivens.services.get
 import dev.hivens.widget.api.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

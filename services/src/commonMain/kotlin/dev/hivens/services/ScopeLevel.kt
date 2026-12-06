@@ -1,4 +1,4 @@
-package dev.hivens.widget.model
+package dev.hivens.services
 
 /**
  * The kinds of level in the tree a data source or a service lives at.

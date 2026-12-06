@@ -13,7 +13,7 @@ import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.current
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlin.reflect.KClass
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame

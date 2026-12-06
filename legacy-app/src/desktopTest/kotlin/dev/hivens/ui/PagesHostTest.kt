@@ -49,7 +49,7 @@ import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.ConfigLayout
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.LayoutId
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance

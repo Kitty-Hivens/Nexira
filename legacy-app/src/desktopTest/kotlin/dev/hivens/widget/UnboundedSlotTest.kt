@@ -40,7 +40,7 @@ import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.model.Placement
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance

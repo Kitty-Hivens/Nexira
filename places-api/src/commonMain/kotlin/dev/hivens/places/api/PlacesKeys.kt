@@ -1,7 +1,7 @@
 package dev.hivens.places.api
 
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.serialization.Serializable

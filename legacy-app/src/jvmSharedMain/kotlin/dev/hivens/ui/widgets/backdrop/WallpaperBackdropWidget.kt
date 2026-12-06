@@ -29,7 +29,7 @@ import dev.hivens.widget.api.WindowState
 import dev.hivens.widget.api.rememberScopedCommand
 import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.Widget
 

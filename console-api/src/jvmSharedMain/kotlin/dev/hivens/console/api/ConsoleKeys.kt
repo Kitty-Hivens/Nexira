@@ -1,7 +1,7 @@
 package dev.hivens.console.api
 
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /** The console's keys, at the app level. Here rather than beside the settings, since the console is a JVM type. */

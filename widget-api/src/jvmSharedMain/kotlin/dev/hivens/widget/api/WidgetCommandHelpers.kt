@@ -3,7 +3,7 @@ package dev.hivens.widget.api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

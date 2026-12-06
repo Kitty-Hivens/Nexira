@@ -39,7 +39,7 @@ import dev.hivens.services.get
 import dev.hivens.widget.api.registerModuleKeys
 import dev.hivens.widget.api.service
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation

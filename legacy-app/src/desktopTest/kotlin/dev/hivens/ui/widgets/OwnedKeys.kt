@@ -10,7 +10,7 @@ import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.SourceFactory
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlin.reflect.KClass
 

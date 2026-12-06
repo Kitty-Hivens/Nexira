@@ -37,7 +37,7 @@ import dev.hivens.pages.api.Show
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.service
 import dev.hivens.services.get
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch

@@ -20,7 +20,7 @@ import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
 import dev.hivens.services.get
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

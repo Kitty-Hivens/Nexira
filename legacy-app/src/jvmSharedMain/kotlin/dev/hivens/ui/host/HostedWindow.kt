@@ -23,7 +23,7 @@ import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.rememberChildScope
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.ui.utils.FileDialogOwner
 import dev.hivens.ui.utils.answer
 import dev.hivens.ui.utils.rememberFileDialogOwner

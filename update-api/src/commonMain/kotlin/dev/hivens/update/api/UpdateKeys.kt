@@ -1,7 +1,7 @@
 package dev.hivens.update.api
 
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /** What a widget reads of the launcher's own update and what it may ask of it, at the app level. */

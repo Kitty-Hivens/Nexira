@@ -70,7 +70,7 @@ import dev.hivens.widget.api.WidgetScope
 import dev.hivens.services.get
 import dev.hivens.widget.api.registerModuleKeys
 import dev.hivens.widget.api.service
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

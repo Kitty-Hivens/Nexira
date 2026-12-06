@@ -25,7 +25,7 @@ import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
 import dev.hivens.services.get
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

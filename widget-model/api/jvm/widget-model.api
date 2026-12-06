@@ -1,9 +1,9 @@
 public final class dev/hivens/widget/model/CommandKey {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
-	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -677,16 +677,6 @@ public abstract interface annotation class dev/hivens/widget/model/ProvidesServi
 	public abstract fun classes ()[Ljava/lang/Class;
 }
 
-public final class dev/hivens/widget/model/ScopeLevel : java/lang/Enum {
-	public static final field App Ldev/hivens/widget/model/ScopeLevel;
-	public static final field Composition Ldev/hivens/widget/model/ScopeLevel;
-	public static final field Page Ldev/hivens/widget/model/ScopeLevel;
-	public static final field Window Ldev/hivens/widget/model/ScopeLevel;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/model/ScopeLevel;
-	public static fun values ()[Ldev/hivens/widget/model/ScopeLevel;
-}
-
 public final class dev/hivens/widget/model/SlotContent {
 	public static final field Companion Ldev/hivens/widget/model/SlotContent$Companion;
 	public fun <init> ()V
@@ -774,11 +764,11 @@ public final class dev/hivens/widget/model/SlotsKt {
 }
 
 public final class dev/hivens/widget/model/SourceKey {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
-	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

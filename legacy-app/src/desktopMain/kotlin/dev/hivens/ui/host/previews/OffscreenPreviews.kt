@@ -53,7 +53,7 @@ import dev.hivens.widget.api.previewFrameOf
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStateHost
 import dev.hivens.widget.api.resolveSurface
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.NodeRoot

@@ -2,7 +2,7 @@ package dev.hivens.widget.api
 
 
 import dev.hivens.services.HostApi
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetDataSource
 import java.util.concurrent.ConcurrentHashMap

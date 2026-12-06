@@ -7,7 +7,7 @@ import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetKind
 import kotlin.reflect.KClass

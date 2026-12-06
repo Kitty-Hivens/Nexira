@@ -28,7 +28,7 @@ import dev.hivens.widget.api.current
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.service
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

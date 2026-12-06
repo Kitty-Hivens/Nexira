@@ -2,7 +2,7 @@ package dev.hivens.history.api
 
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /** Where the pages a composition showed have been, and the commands that step through them. */

@@ -9,7 +9,7 @@ import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.widget.api.LocalScope
 import dev.hivens.widget.api.rememberScopedAction
 import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.UUID

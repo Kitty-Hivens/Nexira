@@ -3,7 +3,7 @@ package dev.hivens.widget.api
 
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlin.reflect.KClass
 import kotlin.reflect.safeCast
 

@@ -19,7 +19,7 @@ import dev.hivens.widget.api.SourceFactory
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetCommand
 import dev.hivens.widget.model.WidgetDataSource
 import dev.hivens.widget.model.SourceKey

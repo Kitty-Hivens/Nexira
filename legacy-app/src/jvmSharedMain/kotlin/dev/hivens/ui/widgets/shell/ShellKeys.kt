@@ -1,7 +1,7 @@
 package dev.hivens.ui.widgets.shell
 
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /** What the shell's regions answer while they are drawn, for whatever in the composition fires or reads it. */
 object ShellKeys {

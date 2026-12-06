@@ -25,7 +25,7 @@ import dev.hivens.services.get
 import dev.hivens.widget.api.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted

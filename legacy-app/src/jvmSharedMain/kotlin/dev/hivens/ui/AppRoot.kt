@@ -25,7 +25,7 @@ import dev.hivens.ui.pictures.pictureLoader
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import okhttp3.Call

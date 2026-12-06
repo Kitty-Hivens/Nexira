@@ -2,7 +2,7 @@ package dev.hivens.look.manager.api
 
 import dev.hivens.services.SettingsChange
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /**

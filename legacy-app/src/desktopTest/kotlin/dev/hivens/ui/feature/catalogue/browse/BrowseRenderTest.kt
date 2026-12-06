@@ -68,7 +68,7 @@ import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant

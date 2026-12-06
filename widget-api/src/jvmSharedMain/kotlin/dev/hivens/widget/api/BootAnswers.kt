@@ -3,7 +3,7 @@ package dev.hivens.widget.api
 
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import java.nio.file.Path
 

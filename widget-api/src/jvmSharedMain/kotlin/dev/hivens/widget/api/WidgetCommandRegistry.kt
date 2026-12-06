@@ -3,7 +3,7 @@ package dev.hivens.widget.api
 
 import dev.hivens.services.HostApi
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetCommand
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap

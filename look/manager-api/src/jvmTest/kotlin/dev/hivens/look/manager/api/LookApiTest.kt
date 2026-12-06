@@ -4,7 +4,7 @@ import androidx.compose.runtime.ProvidedValue
 import dev.hivens.widget.api.ModuleContribution
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.serialization.json.Json
 import java.lang.reflect.Modifier

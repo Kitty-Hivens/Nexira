@@ -67,7 +67,7 @@ import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

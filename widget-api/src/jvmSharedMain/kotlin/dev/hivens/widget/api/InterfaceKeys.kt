@@ -1,6 +1,6 @@
 package dev.hivens.widget.api
 
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 
 /** What the host says of the interface as a whole, for the modules that keep something across its starts. */

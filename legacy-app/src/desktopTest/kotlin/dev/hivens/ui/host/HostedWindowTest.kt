@@ -43,7 +43,7 @@ import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.rememberScopedAction
 import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

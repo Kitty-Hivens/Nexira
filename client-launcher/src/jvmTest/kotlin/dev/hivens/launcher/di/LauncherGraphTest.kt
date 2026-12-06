@@ -89,7 +89,7 @@ class LauncherGraphTest {
     @Test
     fun `every service declared can be made`() {
         // A maker that asks for a type nothing declares fails here rather than when the launcher first reads it.
-        graph.services.declaredLevels().filterValues { it == dev.hivens.widget.model.ScopeLevel.App }.keys.forEach { type ->
+        graph.services.declaredLevels().filterValues { it == dev.hivens.services.ScopeLevel.App }.keys.forEach { type ->
             assertNotNull(graph.app.hostServices.find(type), "${type.qualifiedName} could not be made")
         }
     }

@@ -25,7 +25,7 @@ import dev.hivens.widget.api.valueOrNull
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.Dispatchers
 import java.nio.file.Path

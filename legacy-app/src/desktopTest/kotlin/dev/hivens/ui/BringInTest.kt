@@ -27,7 +27,7 @@ import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -21,7 +21,7 @@ import dev.hivens.widget.api.ModuleStrings
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory

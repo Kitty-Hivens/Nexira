@@ -5,7 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.widget.api.LocalScope
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.rememberChildScope
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /**
  * Draws [content] inside [scope]: the widgets below read their sources from it, and the

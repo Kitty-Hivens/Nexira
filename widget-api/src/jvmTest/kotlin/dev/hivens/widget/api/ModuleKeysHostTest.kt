@@ -8,7 +8,7 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.get
 import dev.hivens.services.find
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetDataSource
 import kotlinx.coroutines.Dispatchers

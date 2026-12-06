@@ -1,6 +1,6 @@
 package dev.hivens.pages.api
 
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json

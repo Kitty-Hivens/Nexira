@@ -26,7 +26,7 @@ import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test

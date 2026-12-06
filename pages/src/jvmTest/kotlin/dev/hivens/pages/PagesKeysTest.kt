@@ -22,7 +22,7 @@ import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.current
 import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

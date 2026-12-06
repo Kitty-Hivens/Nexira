@@ -24,7 +24,7 @@ import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.widget.api.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /**
  * The Hivens mirror as a source of the catalogue, as the application carries it:

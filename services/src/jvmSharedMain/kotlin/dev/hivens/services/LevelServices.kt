@@ -1,6 +1,5 @@
 package dev.hivens.services
 
-import dev.hivens.widget.model.ScopeLevel
 import kotlin.reflect.KClass
 
 /**

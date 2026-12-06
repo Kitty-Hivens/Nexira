@@ -20,7 +20,7 @@ import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.widget.api.TakenContribution
 import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

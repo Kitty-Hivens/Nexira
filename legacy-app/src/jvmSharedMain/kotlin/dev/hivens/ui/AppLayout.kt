@@ -56,7 +56,7 @@ import dev.hivens.widget.model.Composition as CompositionRecord
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,6 +1,5 @@
 package dev.hivens.services
 
-import dev.hivens.widget.model.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

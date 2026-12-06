@@ -25,7 +25,7 @@ import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.widget.api.current
 import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope

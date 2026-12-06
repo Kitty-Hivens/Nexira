@@ -10,7 +10,7 @@ import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.service
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

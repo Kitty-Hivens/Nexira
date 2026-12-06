@@ -7,9 +7,15 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-// The kernel's services: the services a level carries, the modules that declared them and who
-// sees which, the host among the modules. No Compose and no UI, so the engine declares its
-// services here the way every module does, and :widget-api builds its levels on top.
+// The kernel's services: the kinds of level there are, the services a level carries, the modules
+// that declared them and who sees which, the host among the modules. No Compose and no UI, so the
+// engine declares its services here the way every module does, and :widget-api builds its levels on
+// top.
+//
+// The scope tree itself is here, in ScopeLevel, and depends on nothing. It said app, window,
+// composition and page from inside the widget model, which made the services system ask the widget
+// kernel what a level was, with the layers the wrong way up. A source key and a service answer in the
+// same levels, and neither of them is a widget.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
@@ -44,9 +50,10 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // The kinds of level a service is declared for, and the coroutines and serialization
-                // types the contracts here name, which :widget-model carries as api.
-                api(project(":widget-model"))
+                // api (not implementation): a settings store answers in a StateFlow and a domain names
+                // its KSerializer, both on the public contract, so every consumer needs them in hand.
+                api(libs.kotlinx.coroutines.core)
+                api(libs.kotlinx.serialization.json)
                 // A service that fails to close is logged and the rest still close.
                 implementation(libs.slf4j.api)
             }

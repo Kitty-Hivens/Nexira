@@ -53,7 +53,7 @@ import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.NodeRoot
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind

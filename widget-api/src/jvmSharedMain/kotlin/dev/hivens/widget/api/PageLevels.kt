@@ -1,7 +1,7 @@
 package dev.hivens.widget.api
 
 import androidx.compose.runtime.RememberObserver
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 

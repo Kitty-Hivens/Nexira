@@ -6,7 +6,7 @@ import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemeSettings
 import dev.hivens.services.LevelServices
 import dev.hivens.services.ServiceContext
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

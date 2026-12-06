@@ -29,7 +29,7 @@ import dev.hivens.widget.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
 import dev.hivens.widget.model.StandardDocument
 import org.slf4j.LoggerFactory
