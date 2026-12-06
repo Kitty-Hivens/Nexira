@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.jvm.*
+import dev.hivens.jvm.*
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.press.IconButton

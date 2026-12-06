@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.jvm
 
 /**
  * A named, well-documented [JvmConfig] that the UI offers as a starting

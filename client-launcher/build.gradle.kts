@@ -47,6 +47,7 @@ kotlin {
                 implementation(project(":cache"))
                 implementation(project(":redaction"))
                 implementation(project(":machine"))
+                implementation(project(":jvm-args"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))

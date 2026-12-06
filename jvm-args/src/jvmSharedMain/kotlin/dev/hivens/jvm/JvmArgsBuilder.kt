@@ -1,9 +1,9 @@
-package dev.hivens.core.jvm
+package dev.hivens.jvm
 
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 
-private val cdsLog = LoggerFactory.getLogger("dev.hivens.core.jvm.CdsConfig")
+private val cdsLog = LoggerFactory.getLogger("dev.hivens.jvm.CdsConfig")
 
 /**
  * Pure-data model for the experimental JVM-args builder UI. Represents

@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.jvm.AutomaticHeap
-import dev.hivens.core.jvm.JvmArgsPresets
-import dev.hivens.core.jvm.JvmConfig
+import dev.hivens.jvm.AutomaticHeap
+import dev.hivens.jvm.JvmArgsPresets
+import dev.hivens.jvm.JvmConfig
 import dev.hivens.machine.SystemMemory
 import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.JvmHeapArgs

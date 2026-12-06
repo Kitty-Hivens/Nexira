@@ -1,6 +1,5 @@
-package dev.hivens.core.jvm
+package dev.hivens.jvm
 
-import dev.hivens.core.data.ProfilerMetrics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

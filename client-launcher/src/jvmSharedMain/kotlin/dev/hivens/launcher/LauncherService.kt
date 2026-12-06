@@ -2,13 +2,13 @@ package dev.hivens.launcher
 
 import dev.hivens.core.api.interfaces.ILauncherService
 import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.HeapProfile
+import dev.hivens.jvm.HeapProfile
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.LauncherLogType
 import dev.hivens.core.data.RuntimePrefs
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.jvm.AutomaticHeap
-import dev.hivens.core.jvm.HeapDeriver
+import dev.hivens.jvm.AutomaticHeap
+import dev.hivens.jvm.HeapDeriver
 import dev.hivens.machine.SystemMemory
 import dev.hivens.core.launch.LaunchError
 import dev.hivens.core.launch.SpawnResult

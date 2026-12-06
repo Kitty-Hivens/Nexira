@@ -102,6 +102,10 @@ include(":redaction")
 // the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
 // download, the diagnostics and the pages that show a RAM slider all ask.
 include(":machine")
+// What the game's JVM is started with: the flag set as a model rather than a string, the presets, and the
+// heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
+// the arguments and a pack's settings page edits them.
+include(":jvm-args")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

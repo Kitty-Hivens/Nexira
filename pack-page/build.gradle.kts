@@ -58,6 +58,7 @@ kotlin {
                 implementation(project(":console-page"))
                 implementation(project(":i18n-api"))
                 implementation(project(":machine"))
+                implementation(project(":jvm-args"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))

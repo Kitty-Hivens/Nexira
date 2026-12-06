@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.jvm
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

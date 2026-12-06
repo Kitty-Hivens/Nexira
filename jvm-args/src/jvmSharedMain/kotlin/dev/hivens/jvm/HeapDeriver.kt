@@ -1,6 +1,4 @@
-package dev.hivens.core.jvm
-
-import dev.hivens.core.data.ProfilerMetrics
+package dev.hivens.jvm
 
 /**
  * Derives the heap (`-Xmx`, MB) for the NEXT launch from observed metrics. Pure:

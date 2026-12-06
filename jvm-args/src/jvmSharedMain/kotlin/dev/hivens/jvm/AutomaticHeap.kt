@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.jvm
 
 /**
  * The machine-aware baseline heap (`-Xmx`, MB) for an instance that is NOT pinned to
