@@ -6,10 +6,10 @@ import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.sessions.api.SessionsApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -35,6 +35,5 @@ object SessionsStripModule : CompiledModule {
         LookApi.ID to LookApi.VERSION,
         IconApi.ID to IconApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = sessionsStripWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(sessionsStripWidgets))
 }

@@ -8,10 +8,10 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -38,6 +38,5 @@ object NewsFeedModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = newsFeedWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(newsFeedWidgets))
 }

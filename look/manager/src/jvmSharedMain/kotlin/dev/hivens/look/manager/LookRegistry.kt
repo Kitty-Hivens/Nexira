@@ -8,10 +8,10 @@ import dev.hivens.look.manager.api.LookPackEntry
 import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.manager.api.LookProviderEntry
 import dev.hivens.look.manager.api.LookSource
-import dev.hivens.widget.api.BootContext
+import dev.hivens.module.api.BootContext
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.ApiVersion
 import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException

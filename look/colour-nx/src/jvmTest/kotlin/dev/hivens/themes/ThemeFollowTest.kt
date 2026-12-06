@@ -6,10 +6,10 @@ import dev.hivens.i18n.api.Translator
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemeScheme
 import dev.hivens.themes.api.ThemeSettings
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStore
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.TakenContribution
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

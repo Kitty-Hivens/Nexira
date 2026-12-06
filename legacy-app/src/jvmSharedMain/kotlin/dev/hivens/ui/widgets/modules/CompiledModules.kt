@@ -36,10 +36,11 @@ import dev.hivens.packs.PacksModule
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthSourceModule
 import dev.hivens.themes.ThemesModule
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.ModuleList
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.ModuleGraph
 import dev.hivens.module.ModuleNode
@@ -115,7 +116,7 @@ val CompiledModules: List<CompiledModule> =
  * the ones the APIs of [modules] add (see [CompiledModule.contributionKinds]).
  */
 fun offeredContributionKinds(modules: List<CompiledModule> = CompiledModules): List<Class<out ModuleContribution>> =
-    (ModuleContribution.kinds + modules.flatMap { it.contributionKinds }).distinct()
+    (KernelContributions.kinds + modules.flatMap { it.contributionKinds }).distinct()
 
 /**
  * What a jar can require beside [modules]: the APIs they publish, which a jar may have been compiled against, their ids

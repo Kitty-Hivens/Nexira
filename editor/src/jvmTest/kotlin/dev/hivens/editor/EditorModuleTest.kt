@@ -1,7 +1,7 @@
 package dev.hivens.editor
 
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.ModuleList
+import dev.hivens.module.api.ModuleList
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals

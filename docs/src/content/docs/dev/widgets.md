@@ -8,7 +8,7 @@ A widget module is an ordinary Kotlin/Compose JVM project that builds to a jar. 
 A complete worked example lives in [`examples/widget-pixelplayer`](https://github.com/Kitty-Hivens/Nexira/tree/dev/examples/widget-pixelplayer). It draws everything itself and depends on nothing in the launcher beyond the widget kernel, which is the shape yours should have too.
 
 :::caution[The kernel is not published yet]
-`widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
+`module-api`, `widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
 :::
 
 ## A widget
@@ -55,7 +55,7 @@ ksp {
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to 4,
+            "Nexira-Widget-Api" to 8,
             "Nexira-Module-Id" to "mymodule",
             "Nexira-Module-Name" to "My Module",
         )
@@ -67,7 +67,13 @@ tasks.jar {
 
 `Nexira-Module-Id` is how you appear in logs and, later, in the launcher's own module list. Keep it stable across releases.
 
-The service entry the launcher discovers you by is generated for you into `META-INF/services`; you do not write it.
+The service entry the launcher discovers you by is generated for you into `META-INF/services`, under `dev.hivens.widget.api.WidgetContribution`. You do not write it.
+
+:::note[Moving from earlier launchers]
+What a module **is** left the widget kernel for `module-api`, which knows nothing of widgets: `CompiledModule`, `ModuleContribution`, `ModuleStrings`, `ModuleSetting`, `ModuleValues`, `ModuleList`, `TakenContribution`, `TakenContributions`, `BringIn`, `HostFiles`, `BootContext` and `BootFiles` are now in `dev.hivens.module.api`, with the same members. Change the imports. The scope tree, `ScopeLevel`, moved the other way, from `dev.hivens.widget.model` to `dev.hivens.services`, which answers in the same levels.
+
+A widget is one of the things a module contributes, so it is no longer a member of the module itself. A jar's generated service entry is named `dev.hivens.widget.api.WidgetContribution` where it was `WidgetRegistry`, and the processor writes it for you, so a rebuild is the whole change. A module compiled into the launcher puts `widgetsOf(registry)` among its contributions instead of overriding `widgets`, and `bootAnswers { }` instead of overriding `boot`.
+:::
 
 ## Dependencies
 
@@ -93,6 +99,7 @@ dependencies {
 
 These always come from the launcher, and a copy in your jar is ignored. That is what keeps your composables talking to the same Compose runtime as everything else, so declare them as dependencies and do not bundle them:
 
+- the module contract, `module-api` (`dev.hivens.module.api`), and the module system's own vocabulary (`dev.hivens.module`): what a module is, without a word about widgets;
 - the widget kernel, `widget-api`, `widget-model` and `services` (`dev.hivens.widget.api`, `dev.hivens.widget.model`, `dev.hivens.services`);
 - the launcher's design system, `nx-ui`: the `Nx` components and the names it asks the look's axes by;
 - `com.materialkolor`, a colour library;
@@ -294,12 +301,15 @@ The themes module and the language module make what answers those keys themselve
 
 What a module sees of another module's services follows what it declared it depends on: its own, and those of the modules whose API or id its manifest names. A widget sees none. Some of what the host offers it hands only to a module that names the API it comes under, the way a module names another's: `kernel.document`, the document the launcher draws and the widgets' state, for a module that arranges the interface, and `kernel.modules`, the module list and its switches, for one that manages modules. The launcher's own editor is such a module, `nexira.editor`, and a document that does not name it has no editor.
 
-The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs through `CompiledModule.boot`, from the same files its keys open on:
+The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs with a contribution of its own, from the same files its keys open on:
 
 ```kotlin
-override val boot = BootAnswers { context ->
-    BootValues.of { put(ClockKeys.Settings, context.settings(ClockDomain)) }
-}
+override val contributions = listOf(
+    MyKeys(),
+    bootAnswers { context ->
+        BootValues.of { put(ClockKeys.Settings, context.settings(ClockDomain)) }
+    },
+)
 ```
 
 `context.settings` reads a settings domain the way the host opens it and writes nothing. The answer has to be what the key answers once it is up, or the window changes under the person as the boot ends. The modules asked are the compiled modules the document names, read before the boot the way the shell reads it, so a document that leaves a module out has the boot window drawn with the same fallbacks as the shell. A module answers only the app sources its keys declare and reads only the settings domains it declares, and an answer that strays from them is refused whole. Of two modules that declare one key, the first the build lists keeps it. A module whose words, keys or answer throw costs only its own values. A jar is not loaded yet when the boot window is drawn, so it is never asked.

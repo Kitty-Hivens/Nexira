@@ -4,7 +4,7 @@ import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.widget.api.CommandFactory
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.SourceFactory

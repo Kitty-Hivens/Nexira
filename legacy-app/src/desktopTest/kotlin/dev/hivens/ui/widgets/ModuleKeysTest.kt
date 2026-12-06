@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.STANDING_ROOT
 import dev.hivens.ui.documentOf

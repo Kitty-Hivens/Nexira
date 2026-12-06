@@ -6,19 +6,19 @@ import dev.hivens.places.api.PlacesApi
 import dev.hivens.places.api.PlacesKeys
 import dev.hivens.services.find
 import dev.hivens.services.get
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.ofKind
+import dev.hivens.module.api.ofKind
 import dev.hivens.widget.api.service
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,8 +43,7 @@ object PlacesModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PlacesApi.ID to setOf(PlacesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PlaceContribution::class.java)
-    override val contributions: List<ModuleContribution> = listOf(PlacesKeysContribution)
-    override val widgets: WidgetRegistry get() = placesWidgets
+    override val contributions: List<ModuleContribution> = listOf(PlacesKeysContribution, widgetsOf(placesWidgets))
 
     private const val NAME = "places.name"
 }

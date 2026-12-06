@@ -1,6 +1,6 @@
 package dev.hivens.sky
 
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 
 /**
  * The sky's own words, keys into `i18n/nexira.sky/<tag>.properties`: the constellations' names, the Play and Install

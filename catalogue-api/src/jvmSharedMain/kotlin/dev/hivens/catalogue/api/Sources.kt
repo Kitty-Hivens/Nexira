@@ -1,7 +1,7 @@
 package dev.hivens.catalogue.api
 
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 

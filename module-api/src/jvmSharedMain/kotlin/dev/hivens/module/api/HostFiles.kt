@@ -1,12 +1,12 @@
-package dev.hivens.widget.api
+package dev.hivens.module.api
 
 import java.nio.file.Path
 
 /**
  * The files a module keeps under the launcher's data directory, as the host hands each module its own: a folder of
- * its own, the entries directly under the data directory it claimed ([ModuleKeys.files]), a file a build from before
- * the modules still reads say, and the host's files from before the modules that a module reads what it carries over
- * from. A module reaches no other module's files and none of the host's through it.
+ * its own, the entries directly under the data directory it claimed, a file a build from before the modules still
+ * reads say, and the host's files from before the modules that a module reads what it carries over from. A module
+ * reaches no other module's files and none of the host's through it.
  *
  * A service the host offers every module alike, each its own.
  */

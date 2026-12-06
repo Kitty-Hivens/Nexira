@@ -1,5 +1,17 @@
 package dev.hivens.widget.api
 
+import dev.hivens.module.api.BootFiles
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleSetting
+import dev.hivens.module.api.ModuleValues
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
@@ -33,7 +45,7 @@ import dev.hivens.services.SettingsDomain
  *    reach it that way. A trusted module's service maker gets another module's view of a
  *    level's services (`ServiceContext.servicesOf`), to run that module's code with what
  *    that module may use. A module compiled in answers some of its app sources before the
- *    host is up ([CompiledModule.boot], [BootAnswers], [BootContext], [BootValues]), and
+ *    host is up ([BootAnswers], [BootContext], [BootValues]), and
  *    makes what it owns from the host's data directory ([HostFiles]), naming a file of its
  *    own a newer build wrote in its own words, and the words every owner ships
  *    ([TakenWords]), both host services. Before the host is up it is handed what the modules
@@ -48,7 +60,7 @@ import dev.hivens.services.SettingsDomain
  *    [ModuleStrings.resources], in the languages the launcher ships
  *    ([ModuleStrings.SHIPPED_LANGUAGES]), through the reader the loader uses for a jar's
  *    ([ModuleStrings.read]).
- *    A module compiled in brings widgets of its own ([CompiledModule.widgets]), and every
+ *    A module compiled in brings widgets of its own, and every
  *    composition answers the kernel's own keys for its history and moving it, whose entries are
  *    configs with the values their pages read. A level stands under its owner whatever the
  *    owner's kind ([WidgetScope.child]).
@@ -96,9 +108,19 @@ import dev.hivens.services.SettingsDomain
  *    none of its classes. A frame a module draws now SAYS where it can be grabbed (WindowKeys.Frame) instead of
  *    firing a move or a resize from a press: no windowing system offers "drag the window with this press", they ask
  *    where the frame is first and carry the drag out themselves.
+ * 8: what a module IS left this kernel for `dev.hivens.module.api`, which knows nothing of widgets:
+ *    [CompiledModule], [ModuleContribution], [ModuleStrings], [ModuleSetting], [ModuleValues], [ModuleList],
+ *    [TakenContribution], [TakenContributions], [BringIn], [HostFiles], [BootContext] and [BootFiles] moved there,
+ *    and the kernel stands on it. A widget is one of the things a module contributes, so a module no longer names
+ *    the widgets it brings as a member of its own: it carries a [WidgetContribution], which the processor writes
+ *    beside the registry it generates and a module compiled in makes with [widgetsOf]. The same for what it answers
+ *    before the host is up, now [bootAnswers] among its contributions rather than a member. A jar names
+ *    `dev.hivens.widget.api.WidgetContribution` in its services where it named `WidgetRegistry`. The kinds the
+ *    kernel takes are [KernelContributions], where the module contract held them. The scope tree,
+ *    [dev.hivens.services.ScopeLevel], moved from the widget model to the services that answer in it.
  */
 object WidgetApi {
-    const val VERSION: Int = 7
+    const val VERSION: Int = 8
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

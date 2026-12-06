@@ -27,20 +27,27 @@ public final class dev/hivens/widget/api/ArrangementKt {
 	public static final fun getLocalArranging ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
-public abstract interface class dev/hivens/widget/api/BootAnswers {
-	public abstract fun answer (Ldev/hivens/widget/api/BootContext;)Ldev/hivens/widget/api/BootValues;
+public abstract interface class dev/hivens/widget/api/BootAnswers : dev/hivens/module/api/ModuleContribution {
+	public static final field Companion Ldev/hivens/widget/api/BootAnswers$Companion;
+	public static final field ID Ljava/lang/String;
+	public abstract fun answer (Ldev/hivens/module/api/BootContext;)Ldev/hivens/widget/api/BootValues;
+	public fun getId ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/widget/api/BootContext {
-	public abstract fun getFiles ()Ldev/hivens/widget/api/BootFiles;
-	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
-	public abstract fun settings (Ldev/hivens/services/SettingsDomain;)Ljava/lang/Object;
+public final class dev/hivens/widget/api/BootAnswers$Companion {
+	public static final field ID Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/widget/api/BootFiles {
-	public abstract fun carried (Ljava/lang/String;)Ljava/nio/file/Path;
-	public abstract fun claimed (Ljava/lang/String;)Ljava/nio/file/Path;
-	public abstract fun getOwn ()Ljava/nio/file/Path;
+public final class dev/hivens/widget/api/BootAnswers$DefaultImpls {
+	public static fun getId (Ldev/hivens/widget/api/BootAnswers;)Ljava/lang/String;
+	public static fun getLabel (Ldev/hivens/widget/api/BootAnswers;)Ljava/lang/String;
+	public static fun getSettings (Ldev/hivens/widget/api/BootAnswers;)Ljava/util/List;
+}
+
+public final class dev/hivens/widget/api/BootAnswersKt {
+	public static final fun bootAnswers (Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/api/BootAnswers;
+	public static final fun getBoot (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/widget/api/BootAnswers;
 }
 
 public final class dev/hivens/widget/api/BootValues {
@@ -60,37 +67,6 @@ public final class dev/hivens/widget/api/BootValues$Builder {
 public final class dev/hivens/widget/api/BootValues$Companion {
 	public final fun getNONE ()Ldev/hivens/widget/api/BootValues;
 	public final fun of (Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/api/BootValues;
-}
-
-public abstract interface class dev/hivens/widget/api/BringIn {
-	public abstract fun bringIn (Ljava/lang/String;)Z
-}
-
-public abstract interface class dev/hivens/widget/api/CompiledModule {
-	public fun getApiPackages ()Ljava/util/Map;
-	public fun getBoot ()Ldev/hivens/widget/api/BootAnswers;
-	public fun getContributionKinds ()Ljava/util/List;
-	public abstract fun getContributions ()Ljava/util/List;
-	public abstract fun getId ()Ljava/lang/String;
-	public abstract fun getName ()Ljava/lang/String;
-	public fun getProvides ()Ljava/util/Map;
-	public fun getRequires ()Ljava/util/Map;
-	public fun getStrings ()Ldev/hivens/widget/api/ModuleStrings;
-	public fun getUses ()Ljava/util/Map;
-	public fun getVersion ()Ldev/hivens/module/ApiVersion;
-	public fun getWidgets ()Ldev/hivens/widget/api/WidgetRegistry;
-}
-
-public final class dev/hivens/widget/api/CompiledModule$DefaultImpls {
-	public static fun getApiPackages (Ldev/hivens/widget/api/CompiledModule;)Ljava/util/Map;
-	public static fun getBoot (Ldev/hivens/widget/api/CompiledModule;)Ldev/hivens/widget/api/BootAnswers;
-	public static fun getContributionKinds (Ldev/hivens/widget/api/CompiledModule;)Ljava/util/List;
-	public static fun getProvides (Ldev/hivens/widget/api/CompiledModule;)Ljava/util/Map;
-	public static fun getRequires (Ldev/hivens/widget/api/CompiledModule;)Ljava/util/Map;
-	public static fun getStrings (Ldev/hivens/widget/api/CompiledModule;)Ldev/hivens/widget/api/ModuleStrings;
-	public static fun getUses (Ldev/hivens/widget/api/CompiledModule;)Ljava/util/Map;
-	public static fun getVersion (Ldev/hivens/widget/api/CompiledModule;)Ldev/hivens/module/ApiVersion;
-	public static fun getWidgets (Ldev/hivens/widget/api/CompiledModule;)Ldev/hivens/widget/api/WidgetRegistry;
 }
 
 public final class dev/hivens/widget/api/CompositeWidgetRegistry : dev/hivens/widget/api/WidgetRegistry {
@@ -130,7 +106,7 @@ public final class dev/hivens/widget/api/ContentPaneKt {
 
 public abstract interface class dev/hivens/widget/api/FactoryFailures {
 	public static final field Companion Ldev/hivens/widget/api/FactoryFailures$Companion;
-	public abstract fun failed (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;Ljava/lang/Exception;)V
+	public abstract fun failed (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ljava/lang/Exception;)V
 }
 
 public final class dev/hivens/widget/api/FactoryFailures$Companion {
@@ -224,15 +200,6 @@ public final class dev/hivens/widget/api/HostAccess {
 	public fun <init> ()V
 	public final fun ownServicesOf (Ldev/hivens/widget/api/WidgetScope;)Ldev/hivens/services/LevelServices;
 	public final fun servicesOf (Ldev/hivens/widget/api/WidgetScope;)Ldev/hivens/services/LevelServices;
-}
-
-public abstract interface class dev/hivens/widget/api/HostFiles {
-	public abstract fun carried (Ljava/lang/String;)Ljava/nio/file/Path;
-	public abstract fun claimed (Ljava/lang/String;)Ljava/nio/file/Path;
-	public abstract fun getOwn ()Ljava/nio/file/Path;
-	public abstract fun newerBuild (Ljava/nio/file/Path;Ljava/lang/String;)V
-	public abstract fun publish (Ljava/nio/file/Path;Ljava/lang/String;)V
-	public abstract fun write (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/hivens/widget/api/HostLevelContext : dev/hivens/widget/api/LevelContext {
@@ -343,7 +310,13 @@ public final class dev/hivens/widget/api/InterfaceRestarts {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/widget/api/KeyContribution : dev/hivens/widget/api/ModuleContribution {
+public final class dev/hivens/widget/api/KernelContributions {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/hivens/widget/api/KernelContributions;
+	public final fun getKinds ()Ljava/util/List;
+}
+
+public abstract interface class dev/hivens/widget/api/KeyContribution : dev/hivens/module/api/ModuleContribution {
 	public abstract fun declare (Ldev/hivens/widget/api/ModuleKeys;)V
 }
 
@@ -353,17 +326,17 @@ public final class dev/hivens/widget/api/KeyContribution$DefaultImpls {
 
 public final class dev/hivens/widget/api/KeyDeclaration {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)V
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/hivens/widget/model/ScopeLevel;
+	public final fun component2 ()Ldev/hivens/services/ScopeLevel;
 	public final fun component3 ()Ldev/hivens/widget/api/KeyKind;
 	public final fun component4 ()Ldev/hivens/widget/api/KeyOrigin;
-	public final fun copy (Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)Ldev/hivens/widget/api/KeyDeclaration;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/KeyDeclaration;Ljava/lang/String;Ldev/hivens/widget/model/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;ILjava/lang/Object;)Ldev/hivens/widget/api/KeyDeclaration;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)Ldev/hivens/widget/api/KeyDeclaration;
+	public static synthetic fun copy$default (Ldev/hivens/widget/api/KeyDeclaration;Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;ILjava/lang/Object;)Ldev/hivens/widget/api/KeyDeclaration;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKind ()Ldev/hivens/widget/api/KeyKind;
-	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public final fun getOrigin ()Ldev/hivens/widget/api/KeyOrigin;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -390,7 +363,7 @@ public abstract interface class dev/hivens/widget/api/LevelContext {
 	public abstract fun find (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
 	public abstract fun findCommand (Ldev/hivens/widget/model/CommandKey;)Ldev/hivens/widget/model/WidgetCommand;
 	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
-	public abstract fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public abstract fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
 }
 
@@ -432,117 +405,13 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalWidgetSurfaceRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
-public abstract interface class dev/hivens/widget/api/ModuleContribution {
-	public static final field Companion Ldev/hivens/widget/api/ModuleContribution$Companion;
-	public abstract fun getId ()Ljava/lang/String;
-	public abstract fun getLabel ()Ljava/lang/String;
-	public fun getSettings ()Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/ModuleContribution$Companion {
-	public final fun faultIn (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
-	public final fun getKinds ()Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/ModuleContribution$DefaultImpls {
-	public static fun getSettings (Ldev/hivens/widget/api/ModuleContribution;)Ljava/util/List;
-}
-
-public abstract interface class dev/hivens/widget/api/ModuleEntry {
-}
-
-public final class dev/hivens/widget/api/ModuleEntry$Gone : dev/hivens/widget/api/ModuleEntry {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/hivens/widget/api/ModuleEntry$Gone;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleEntry$Gone;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleEntry$Gone;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleEntry$Loaded : dev/hivens/widget/api/ModuleEntry {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/nio/file/Path;
-	public final fun component4 ()I
-	public final fun component5 ()I
-	public final fun component6 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;)Ldev/hivens/widget/api/ModuleEntry$Loaded;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleEntry$Loaded;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleEntry$Loaded;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContributions ()I
-	public final fun getFile ()Ljava/nio/file/Path;
-	public final fun getId ()Ljava/lang/String;
-	public final fun getKinds ()I
-	public final fun getName ()Ljava/lang/String;
-	public final fun getStops ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleEntry$Off : dev/hivens/widget/api/ModuleEntry {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/nio/file/Path;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;)Ldev/hivens/widget/api/ModuleEntry$Off;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleEntry$Off;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleEntry$Off;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCrash ()Ljava/lang/String;
-	public final fun getFile ()Ljava/nio/file/Path;
-	public final fun getId ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleEntry$Refused : dev/hivens/widget/api/ModuleEntry {
-	public static final field $stable I
-	public fun <init> (Ljava/nio/file/Path;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/nio/file/Path;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/nio/file/Path;Ljava/lang/String;)Ldev/hivens/widget/api/ModuleEntry$Refused;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleEntry$Refused;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleEntry$Refused;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFile ()Ljava/nio/file/Path;
-	public final fun getReason ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleEntry$Waiting : dev/hivens/widget/api/ModuleEntry {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/nio/file/Path;
-	public final fun component4 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;)Ldev/hivens/widget/api/ModuleEntry$Waiting;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleEntry$Waiting;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleEntry$Waiting;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFile ()Ljava/nio/file/Path;
-	public final fun getId ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getReasons ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract interface class dev/hivens/widget/api/ModuleKeys {
 	public abstract fun command (Ldev/hivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;)V
 	public fun files ([Ljava/lang/String;)V
 	public abstract fun owned (Ldev/hivens/widget/model/CommandKey;)V
 	public abstract fun owned (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun owned$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
-	public abstract fun service (Ldev/hivens/widget/model/ScopeLevel;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun service (Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun settings (Ldev/hivens/services/SettingsDomain;Ldev/hivens/widget/model/SourceKey;Ldev/hivens/widget/model/CommandKey;)V
 	public abstract fun source (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun source$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
@@ -590,161 +459,6 @@ public final class dev/hivens/widget/api/ModuleKeysResult$Registered : dev/hiven
 	public final fun getSources ()Ljava/util/Set;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/hivens/widget/api/ModuleList {
-	public static final field API Ljava/lang/String;
-	public static final field Companion Ldev/hivens/widget/api/ModuleList$Companion;
-	public abstract fun forget (Ljava/lang/String;)V
-	public abstract fun getEntries ()Lkotlinx/coroutines/flow/StateFlow;
-	public abstract fun getFolder ()Ljava/nio/file/Path;
-	public abstract fun reload ()V
-	public abstract fun setEnabled (Ljava/lang/String;Z)V
-}
-
-public final class dev/hivens/widget/api/ModuleList$Companion {
-	public static final field API Ljava/lang/String;
-	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
-}
-
-public final class dev/hivens/widget/api/ModuleListKt {
-	public static final fun nameOf (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
-}
-
-public abstract interface class dev/hivens/widget/api/ModuleSetting {
-	public static final field Companion Ldev/hivens/widget/api/ModuleSetting$Companion;
-	public static final field RESERVED_ENABLED Ljava/lang/String;
-	public abstract fun getHint ()Ljava/lang/String;
-	public abstract fun getKey ()Ljava/lang/String;
-	public abstract fun getLabel ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleSetting$Amount : dev/hivens/widget/api/ModuleSetting {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()F
-	public final fun component4 ()Lkotlin/ranges/ClosedFloatingPointRange;
-	public final fun component5 ()Z
-	public final fun component6 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;)Ldev/hivens/widget/api/ModuleSetting$Amount;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleSetting$Amount;Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleSetting$Amount;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDefault ()F
-	public fun getHint ()Ljava/lang/String;
-	public fun getKey ()Ljava/lang/String;
-	public fun getLabel ()Ljava/lang/String;
-	public final fun getPercent ()Z
-	public final fun getRange ()Lkotlin/ranges/ClosedFloatingPointRange;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleSetting$Choice : dev/hivens/widget/api/ModuleSetting {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/api/ModuleSetting$Choice;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleSetting$Choice;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleSetting$Choice;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDefault ()Ljava/lang/String;
-	public fun getHint ()Ljava/lang/String;
-	public fun getKey ()Ljava/lang/String;
-	public fun getLabel ()Ljava/lang/String;
-	public final fun getOptions ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleSetting$Choice$Option {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/widget/api/ModuleSetting$Choice$Option;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleSetting$Choice$Option;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleSetting$Choice$Option;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public final fun getLabel ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleSetting$Companion {
-	public static final field RESERVED_ENABLED Ljava/lang/String;
-	public final fun faultIn (Ljava/util/List;)Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleSetting$Toggle : dev/hivens/widget/api/ModuleSetting {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Z
-	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ldev/hivens/widget/api/ModuleSetting$Toggle;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleSetting$Toggle;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleSetting$Toggle;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDefault ()Z
-	public fun getHint ()Ljava/lang/String;
-	public fun getKey ()Ljava/lang/String;
-	public fun getLabel ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleStrings {
-	public static final field $stable I
-	public static final field Companion Ldev/hivens/widget/api/ModuleStrings$Companion;
-	public fun <init> ()V
-	public fun <init> (Ljava/util/Map;)V
-	public fun <init> (Ljava/util/Map;Ljava/util/Map;)V
-	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getLanguageDeclarations ()Ljava/util/Map;
-	public final fun getLanguages ()Ljava/util/Set;
-	public final fun getNamespaces ()Ljava/util/Map;
-	public final fun getTables ()Ljava/util/Map;
-	public final fun isEmpty ()Z
-}
-
-public final class dev/hivens/widget/api/ModuleStrings$Companion {
-	public final fun getEMPTY ()Ldev/hivens/widget/api/ModuleStrings;
-	public final fun getSHIPPED_LANGUAGES ()Ljava/util/List;
-	public final fun read (Ljava/io/InputStream;)Ljava/util/Map;
-	public final fun resources (Ljava/lang/Class;Ljava/lang/String;Ljava/util/Collection;)Ldev/hivens/widget/api/ModuleStrings;
-	public static synthetic fun resources$default (Ldev/hivens/widget/api/ModuleStrings$Companion;Ljava/lang/Class;Ljava/lang/String;Ljava/util/Collection;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleStrings;
-}
-
-public final class dev/hivens/widget/api/ModuleValues {
-	public static final field $stable I
-	public static final field Companion Ldev/hivens/widget/api/ModuleValues$Companion;
-	public fun <init> (Ljava/util/List;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun amount (Ljava/lang/String;)F
-	public final fun choice (Ljava/lang/String;)Ljava/lang/String;
-	public final fun toggle (Ljava/lang/String;)Z
-}
-
-public final class dev/hivens/widget/api/ModuleValues$Companion {
-	public final fun encode (F)Ljava/lang/String;
-	public final fun encode (Z)Ljava/lang/String;
-	public final fun getNONE ()Ldev/hivens/widget/api/ModuleValues;
-}
-
-public final class dev/hivens/widget/api/NoServices : dev/hivens/services/LevelServices {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/hivens/widget/api/NoServices;
-	public fun find (Lkotlin/reflect/KClass;)Ljava/lang/Object;
-	public fun get (Lkotlin/reflect/KClass;)Ljava/lang/Object;
 }
 
 public final class dev/hivens/widget/api/Notice {
@@ -812,7 +526,7 @@ public final class dev/hivens/widget/api/PageLevels$Hold : androidx/compose/runt
 	public fun onRemembered ()V
 }
 
-public abstract interface class dev/hivens/widget/api/ParticleContribution : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/widget/api/ParticleContribution : dev/hivens/module/api/ModuleContribution {
 	public abstract fun moteAt (IFFF)Ldev/hivens/widget/api/ParticleMote;
 	public abstract fun palette (Ldev/hivens/widget/api/ParticlePalette;)Ljava/util/List;
 }
@@ -913,13 +627,13 @@ public abstract interface class dev/hivens/widget/api/ScopedSource {
 
 public final class dev/hivens/widget/api/ScopedSource$Missing : dev/hivens/widget/api/ScopedSource {
 	public static final field $stable I
-	public fun <init> (Ldev/hivens/widget/model/ScopeLevel;Z)V
-	public final fun component1 ()Ldev/hivens/widget/model/ScopeLevel;
+	public fun <init> (Ldev/hivens/services/ScopeLevel;Z)V
+	public final fun component1 ()Ldev/hivens/services/ScopeLevel;
 	public final fun component2 ()Z
-	public final fun copy (Ldev/hivens/widget/model/ScopeLevel;Z)Ldev/hivens/widget/api/ScopedSource$Missing;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScopedSource$Missing;Ldev/hivens/widget/model/ScopeLevel;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScopedSource$Missing;
+	public final fun copy (Ldev/hivens/services/ScopeLevel;Z)Ldev/hivens/widget/api/ScopedSource$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScopedSource$Missing;Ldev/hivens/services/ScopeLevel;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScopedSource$Missing;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public final fun getLevelFound ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -937,7 +651,7 @@ public final class dev/hivens/widget/api/ScopedSource$Present : dev/hivens/widge
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/widget/api/ScreenEffect : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/widget/api/ScreenEffect : dev/hivens/module/api/ModuleContribution {
 	public abstract fun Apply (Ldev/hivens/widget/api/ScreenEffectState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
@@ -947,14 +661,14 @@ public final class dev/hivens/widget/api/ScreenEffect$DefaultImpls {
 
 public final class dev/hivens/widget/api/ScreenEffectState {
 	public static final field $stable I
-	public fun <init> (Ldev/hivens/widget/api/ModuleValues;Z)V
-	public final fun component1 ()Ldev/hivens/widget/api/ModuleValues;
+	public fun <init> (Ldev/hivens/module/api/ModuleValues;Z)V
+	public final fun component1 ()Ldev/hivens/module/api/ModuleValues;
 	public final fun component2 ()Z
-	public final fun copy (Ldev/hivens/widget/api/ModuleValues;Z)Ldev/hivens/widget/api/ScreenEffectState;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScreenEffectState;Ldev/hivens/widget/api/ModuleValues;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScreenEffectState;
+	public final fun copy (Ldev/hivens/module/api/ModuleValues;Z)Ldev/hivens/widget/api/ScreenEffectState;
+	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScreenEffectState;Ldev/hivens/module/api/ModuleValues;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScreenEffectState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getReducedMotion ()Z
-	public final fun getValues ()Ldev/hivens/widget/api/ModuleValues;
+	public final fun getValues ()Ldev/hivens/module/api/ModuleValues;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -990,27 +704,6 @@ public final class dev/hivens/widget/api/SystemKeys {
 	public final fun getOpenFolder ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getOpenUrl ()Ldev/hivens/widget/model/CommandKey;
 	public final fun getRenderBackend ()Ldev/hivens/widget/model/SourceKey;
-}
-
-public final class dev/hivens/widget/api/TakenContribution {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/hivens/widget/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/widget/api/BootContext;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/widget/api/BootContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/hivens/widget/api/ModuleContribution;
-	public final fun getBoot ()Ldev/hivens/widget/api/BootContext;
-	public final fun getItem ()Ldev/hivens/widget/api/ModuleContribution;
-	public final fun getModuleId ()Ljava/lang/String;
-	public final fun getServices ()Ldev/hivens/services/LevelServices;
-}
-
-public abstract interface class dev/hivens/widget/api/TakenContributions {
-	public abstract fun getAll ()Lkotlinx/coroutines/flow/StateFlow;
-	public fun getCompiledIn ()Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/TakenContributions$DefaultImpls {
-	public static fun getCompiledIn (Ldev/hivens/widget/api/TakenContributions;)Ljava/util/List;
 }
 
 public abstract interface class dev/hivens/widget/api/TakenWords {
@@ -1079,6 +772,29 @@ public final class dev/hivens/widget/api/WidgetCommandRegistry {
 	public final fun register (Ldev/hivens/widget/model/CommandKey;Ldev/hivens/widget/model/WidgetCommand;)V
 	public final fun registerFactory (Ldev/hivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;)V
 	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class dev/hivens/widget/api/WidgetContribution : dev/hivens/module/api/ModuleContribution {
+	public static final field Companion Ldev/hivens/widget/api/WidgetContribution$Companion;
+	public static final field ID Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public abstract fun getWidgets ()Ldev/hivens/widget/api/WidgetRegistry;
+}
+
+public final class dev/hivens/widget/api/WidgetContribution$Companion {
+	public static final field ID Ljava/lang/String;
+}
+
+public final class dev/hivens/widget/api/WidgetContribution$DefaultImpls {
+	public static fun getId (Ldev/hivens/widget/api/WidgetContribution;)Ljava/lang/String;
+	public static fun getLabel (Ldev/hivens/widget/api/WidgetContribution;)Ljava/lang/String;
+	public static fun getSettings (Ldev/hivens/widget/api/WidgetContribution;)Ljava/util/List;
+}
+
+public final class dev/hivens/widget/api/WidgetContributionKt {
+	public static final fun getWidgets (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/widget/api/WidgetRegistry;
+	public static final fun widgetsOf (Ldev/hivens/widget/api/WidgetRegistry;)Ldev/hivens/widget/api/WidgetContribution;
 }
 
 public final class dev/hivens/widget/api/WidgetDataHelpersKt {
@@ -1206,7 +922,7 @@ public final class dev/hivens/widget/api/WidgetRegistryKt {
 public final class dev/hivens/widget/api/WidgetScope : dev/hivens/widget/api/LevelContext {
 	public static final field $stable I
 	public static final field Companion Ldev/hivens/widget/api/WidgetScope$Companion;
-	public final fun child (Ldev/hivens/widget/model/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
+	public final fun child (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
 	public final fun close ()V
 	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyDeclaration;
 	public fun find (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
@@ -1214,11 +930,11 @@ public final class dev/hivens/widget/api/WidgetScope : dev/hivens/widget/api/Lev
 	public final fun forgetMade (Ljava/util/Set;)V
 	public final fun getClosed ()Z
 	public fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
-	public fun getLevel ()Ldev/hivens/widget/model/ScopeLevel;
+	public fun getLevel ()Ldev/hivens/services/ScopeLevel;
 	public final fun getPages ()Ldev/hivens/widget/api/PageLevels;
 	public final fun getParent ()Ldev/hivens/widget/api/WidgetScope;
 	public fun getServices ()Ldev/hivens/services/LevelServices;
-	public final fun nearest (Ldev/hivens/widget/model/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
+	public final fun nearest (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
 	public final fun provide (Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;)Ljava/lang/AutoCloseable;
 	public final fun provideCommand (Ldev/hivens/widget/model/CommandKey;Ldev/hivens/widget/model/WidgetCommand;)Ljava/lang/AutoCloseable;
 	public final fun provideSource (Ldev/hivens/widget/model/SourceKey;Ldev/hivens/widget/model/WidgetDataSource;)Ljava/lang/AutoCloseable;
@@ -1238,7 +954,7 @@ public final class dev/hivens/widget/api/WidgetScopeHelpersKt {
 	public static final fun conditionHolds (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Z
 	public static final fun hasSamples (Ldev/hivens/widget/api/WidgetScope;Ljava/util/List;)Z
 	public static final fun missingNeeds (Ljava/util/List;Landroidx/compose/runtime/Composer;I)Ljava/util/List;
-	public static final fun rememberChildScope (Ldev/hivens/widget/api/WidgetScope;Ldev/hivens/widget/model/ScopeLevel;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/api/WidgetScope;
+	public static final fun rememberChildScope (Ldev/hivens/widget/api/WidgetScope;Ldev/hivens/services/ScopeLevel;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/api/WidgetScope;
 	public static final fun rememberLatestCommand (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/model/WidgetCommand;
 	public static final fun rememberScopedAction (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 	public static final fun rememberScopedCommand (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;

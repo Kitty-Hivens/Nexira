@@ -2,7 +2,8 @@ package dev.hivens.module.looks
 
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ParticleContribution
 import dev.hivens.widget.api.ParticlePalette
 import dev.hivens.widget.loader.WidgetModuleLoader
@@ -31,7 +32,7 @@ class LooksTest {
         val scan = WidgetModuleLoader(
             dir,
             parent = WithoutThisModule(javaClass.classLoader),
-            contributionKinds = ModuleContribution.kinds + ThemeContribution::class.java,
+            contributionKinds = KernelContributions.kinds + ThemeContribution::class.java,
             offered = mapOf(ThemesApi.ID to ThemesApi.VERSION),
             apiPackages = mapOf(ThemesApi.ID to setOf(ThemesApi::class.java.name.substringBeforeLast('.'))),
         ).scan()

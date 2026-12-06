@@ -76,8 +76,9 @@ The launcher is made of Gradle modules. The dependency direction is one-way and 
 | `source-modrinth`          | Modrinth as a catalogue source: its modpacks, its installs, updates and reattach, and its project search with the lists the filters are built from.                                                                            |
 | `client-render3d`          | Software 3D: the rasteriser and scene graph, and the Minecraft skin rig built on them.                                                                                                                                         |
 | `nx-ui`                    | The design system: tokens, surfaces, primitives, and the drawing of whatever theme it is handed.                                                                                                                               |
+| `module-api`               | What a module is at run time: the contract, its contributions, its words, settings and files, and what the host offers every module alike. It names no widget.                                                                 |
 | `widget-model`             | The interface document, slot and widget identity, service and command keys. Compose-free.                                                                                                                                      |
-| `widget-api`               | Widget runtime: the slot renderer, the registries, the composition locals.                                                                                                                                                     |
+| `widget-api`               | Widget runtime: the slot renderer, the registries, the composition locals, and the kinds of contribution the kernel takes.                                                                                                     |
 | `widget-processor`         | KSP processor that generates the widget registry from `@Widget`.                                                                                                                                                               |
 | `widget-loader`            | Finds widget modules in the widgets folder at startup, checks the interface version they declare and hands back their registries. Separate from `widget-api`, so a module author builds against the kernel without the loader. |
 | `authlib-agent`            | Java agent that redirects authlib endpoints for a SmartyCraft-bound join.                                                                                                                                                      |
@@ -192,12 +193,13 @@ Structural mutations of an instance serialise on a per-directory lock, so a sync
 
 The shell is itself a widget surface. `AppLayout` ends in a single slot render of `appshell.root`; the left rail, the centre and the right panel are widgets of the interface document. Navigation is not a surface yet, so the screen router is passed down through the shell context.
 
-Four modules, four roles:
+Five parts, five roles:
 
+- `module-api` holds what a module is at run time: the contract, the contributions it carries, its words, its settings, the files it keeps and what the host offers every module alike. It says nothing about what a module is for, so a widget is not named anywhere in it, and it stands on the module system's own vocabulary (`module-model`) and the services a level carries (`services`).
 - `widget-model` holds the interface document (`Document`, its compositions and their configs, `SlotContent`, `WidgetInstance`, recursive through `children`), the edits made to it, and the identity types. It carries no Compose dependency, so a headless consumer can read an interface.
-- `widget-api` holds the runtime: the slot renderer, the widget registry, and the service, data and command registries.
-- `widget-processor` generates the registry from `@Widget` annotations.
-- `widget-loader` finds widget modules in the widgets folder at startup and hands their registries to the runtime. It loads each after what it requires, over one graph of the jars and what the launcher offers (`ModuleGraph` in `widget-model`), and leaves one whose requirements are not met waiting with the reason. The modules compiled in declare the same (`requires` and `uses`), a test holds them to what their classes name, and the host brings in what a named module requires.
+- `widget-api` holds the runtime: the slot renderer, the widget registry, and the service, data and command registries. It is a reader of the module contract like anything else: the widgets a module brings are a kind of contribution it declares and takes, not a member of the module.
+- `widget-processor` generates the registry from `@Widget` annotations, and the service entry that carries it.
+- `widget-loader` finds widget modules in the widgets folder at startup and hands their registries to the runtime. It loads each after what it requires, over one graph of the jars and what the launcher offers (`ModuleGraph` in `module-model`), and leaves one whose requirements are not met waiting with the reason. The modules compiled in declare the same (`requires` and `uses`), a test holds them to what their classes name, and the host brings in what a named module requires.
 
 Extension happens through composition locals with identity defaults. The decorator that wraps every widget, the empty-slot placeholder, the unknown-widget placeholder, the slot chrome modifier and the per-instance backing renderer all default to doing nothing, and whoever arranges a composition publishes real ones while somebody arranges. Production pays nothing for an editor nobody opens.
 

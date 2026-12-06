@@ -12,18 +12,18 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.shape.api.ShapeApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pages.api.PagesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleList
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.WidgetStates
 import dev.hivens.widget.api.flowSource
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
@@ -60,8 +60,7 @@ object EditorModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(EditorKeysContribution)
-    override val widgets: WidgetRegistry get() = editorWidgets
+    override val contributions: List<ModuleContribution> = listOf(EditorKeysContribution, widgetsOf(editorWidgets))
 }
 
 /** The editor's own words in the person's language. */

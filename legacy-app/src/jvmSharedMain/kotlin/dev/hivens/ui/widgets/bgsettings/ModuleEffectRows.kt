@@ -23,8 +23,8 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
 import dev.hivens.widget.api.ScreenEffect
-import dev.hivens.widget.api.ModuleSetting
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.module.api.ModuleSetting
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.ui.widgets.Sources
 import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull

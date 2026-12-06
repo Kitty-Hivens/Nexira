@@ -1,6 +1,7 @@
 package dev.hivens.widget.api
 
 
+import dev.hivens.module.api.BringIn
 import dev.hivens.services.HostApi
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey

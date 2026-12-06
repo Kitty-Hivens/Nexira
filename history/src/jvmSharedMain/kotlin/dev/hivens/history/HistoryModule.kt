@@ -10,7 +10,7 @@ import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.presentKey
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.service
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.InterfaceKeys
@@ -18,9 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import dev.hivens.widget.api.InterfaceRestarts
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.flowSource
 import dev.hivens.services.get

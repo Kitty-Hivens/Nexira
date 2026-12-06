@@ -1,7 +1,7 @@
 package dev.hivens.themes.api
 
 import androidx.compose.ui.graphics.Color
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 
 /**
  * The colours of one theme in one mode: the ladder of surfaces from the ground up, the inks drawn

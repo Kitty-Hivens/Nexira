@@ -3,9 +3,9 @@ package dev.hivens.look.motion
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.api.MotionApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

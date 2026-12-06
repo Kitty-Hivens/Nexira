@@ -14,12 +14,12 @@ import dev.hivens.pages.api.pageValue
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -61,8 +61,8 @@ object ProjectBuildPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(ProjectBuildPage.Screen.value, "screen.${ProjectBuildPage.Screen.value}", WidgetKind("screen.${ProjectBuildPage.Screen.value}")),
         ProjectBuildPageKeys,
+        widgetsOf(projectBuildPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = projectBuildPageWidgets
 }
 
 /** The page's own key: the build it is opened on, a value of the page, read on the page. */

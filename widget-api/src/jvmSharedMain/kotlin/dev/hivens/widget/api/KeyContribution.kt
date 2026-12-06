@@ -1,6 +1,9 @@
 package dev.hivens.widget.api
 
 
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsChange
@@ -9,7 +12,6 @@ import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
-import dev.hivens.widget.model.WidgetKind
 import kotlin.reflect.KClass
 
 /**
@@ -89,83 +91,3 @@ interface ModuleKeys {
 inline fun <reified T : Any> ModuleKeys.service(level: ScopeLevel, noinline make: (ServiceContext) -> T) =
     service(level, T::class, make)
 
-/**
- * A module compiled into the application rather than loaded from a jar. The host is
- * handed the ones its build carries and brings each in only when the document names
- * its [id]. It reaches no more of the host than a jar does.
- */
-interface CompiledModule {
-    /** Stable across versions, since the document names the module by it. */
-    val id: String
-
-    /** What a person is shown for it: a key into [strings], shown as written where they have no entry. */
-    val name: String
-
-    /** The module's words, per language, for what it shows a person, its [name] among them. */
-    val strings: ModuleStrings get() = ModuleStrings.EMPTY
-
-    /**
-     * Its own version, with which it offers itself by its [id], so another module can require it
-     * without an API of its own. Null where nothing requires it by its id.
-     */
-    val version: ApiVersion? get() = null
-
-    /** The APIs it publishes for other modules to compile against, by API id. */
-    val provides: Map<String, ApiVersion> get() = emptyMap()
-
-    /**
-     * What it does not run without, each at the version it is built against: the APIs of other
-     * modules, and modules by their id. The host brings each in with it, named by the document or
-     * not, and a module whose requirements are not there waits (see [dev.hivens.module.ModuleGraph]).
-     */
-    val requires: Map<String, ApiVersion> get() = emptyMap()
-
-    /** What it makes use of where it is there and runs without, in the form of [requires]. Nothing is brought in for it. */
-    val uses: Map<String, ApiVersion> get() = emptyMap()
-
-    /**
-     * The packages each API in [provides] lives in, by the same API id: what of the
-     * application a jar that names the API is shown. An API in [provides] with no
-     * packages here is one no jar could use, and the loader refuses a jar that requires it.
-     */
-    val apiPackages: Map<String, Set<String>> get() = emptyMap()
-
-    /**
-     * The kinds of contribution this module takes from the other modules, each an interface
-     * in one of its APIs, the themes module's theme say. The host has the loader read them
-     * beside the kinds the kernel declares ([ModuleContribution.kinds]) and hands what the
-     * jars and the compiled modules brought in carry to the module, see [TakenContributions].
-     * A jar that brings one names the API in its manifest, without which it cannot see the
-     * interface.
-     */
-    val contributionKinds: List<Class<out ModuleContribution>> get() = emptyList()
-
-    /**
-     * What it adds. The host reads its [KeyContribution]s, and hands its contributions of
-     * the kinds the compiled modules take to them through [TakenContributions] the way it
-     * hands a jar's. Effects and particle fields come from jars only.
-     */
-    val contributions: List<ModuleContribution>
-
-    /**
-     * The widgets it brings. The host draws them after its own widgets and before any jar's, so
-     * one of them cannot take a kind the host's own widgets hold, and names them in the module's
-     * [strings]. A compiled module cannot be switched off, so its widgets are there whether the
-     * document names the module or not: where its keys are not brought in, a widget that needs
-     * one stands misplaced, as a jar's does. None by default.
-     */
-    val widgets: WidgetRegistry get() = NoWidgets
-
-    /**
-     * What it answers of its app sources before the host is up, for the window the launcher boots
-     * in, or null where it answers nothing then. See [BootAnswers].
-     */
-    val boot: BootAnswers? get() = null
-}
-
-/** The widgets of a compiled module that brings none. */
-private object NoWidgets : WidgetRegistry {
-    override fun all(): Map<WidgetKind, WidgetDescriptor> = emptyMap()
-
-    override fun get(kind: WidgetKind): WidgetDescriptor? = null
-}

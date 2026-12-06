@@ -2,18 +2,19 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.core.io.AtomicFiles
 import dev.hivens.core.io.readUtf8
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositeWidgetRegistry
-import dev.hivens.widget.api.ModuleSetting
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleSetting
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.ParticleContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleEntry
-import dev.hivens.widget.api.ModuleList
-import dev.hivens.widget.api.nameOf
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleEntry
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.nameOf
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.widget.api.widgets
 import dev.hivens.module.ModuleGraph
 import dev.hivens.module.ModuleWait
 import dev.hivens.widget.model.WidgetKind

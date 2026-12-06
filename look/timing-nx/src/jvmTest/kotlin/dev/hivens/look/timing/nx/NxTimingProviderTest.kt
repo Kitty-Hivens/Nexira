@@ -4,8 +4,8 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.timing.api.Timing
 import dev.hivens.look.timing.api.TimingApi
 import dev.hivens.look.timing.api.TooltipKind
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

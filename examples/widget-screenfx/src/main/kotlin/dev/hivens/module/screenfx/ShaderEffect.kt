@@ -11,7 +11,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import dev.hivens.widget.api.ModuleSetting
+import dev.hivens.module.api.ModuleSetting
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.ScreenEffectState
 import org.jetbrains.skia.ImageFilter

@@ -1,7 +1,7 @@
 package dev.hivens.look.manager.api
 
 import androidx.compose.runtime.ProvidedValue
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.CommandKey
 import dev.hivens.services.ScopeLevel

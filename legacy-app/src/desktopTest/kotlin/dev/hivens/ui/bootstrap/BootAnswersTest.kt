@@ -4,17 +4,17 @@ import dev.hivens.config.Storage
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.BootAnswers
 import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.widget.api.bootAnswers
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
@@ -95,18 +95,20 @@ class BootAnswersTest {
      */
     private inner class Volume(override val id: String = "test.volume", private val answers: Boolean = true, private val fixed: Int? = null) : CompiledModule {
         override val name: String = "volume"
-        override val contributions: List<ModuleContribution> = listOf(volumeKeys)
-        override val boot: BootAnswers? = if (!answers) null else BootAnswers { context ->
-            BootValues.of { put(level, fixed ?: context.settings(VolumeDomain).level) }
-        }
+        override val contributions: List<ModuleContribution> = listOfNotNull(
+            volumeKeys,
+            if (!answers) null else bootAnswers { context ->
+                BootValues.of { put(level, fixed ?: context.settings(VolumeDomain).level) }
+            },
+        )
     }
 
     /** A module whose answer before the boot throws, as a broken one would. */
     private object Broken : CompiledModule {
         override val id = "test.broken"
         override val name = "broken"
-        override val contributions: List<ModuleContribution> = emptyList()
-        override val boot = BootAnswers { error("the module's files are not what it expects") }
+        override val contributions: List<ModuleContribution> =
+            listOf(bootAnswers { error("the module's files are not what it expects") })
     }
 
     /** What [modules] answer before the boot, with a document that names every one of them. */
@@ -173,8 +175,7 @@ class BootAnswersTest {
         val unreadable = object : CompiledModule {
             override val id = "test.unreadable"
             override val name = "unreadable"
-            override val contributions: List<ModuleContribution> = emptyList()
-            override val boot: BootAnswers get() = error("the answers could not be read")
+            override val contributions: List<ModuleContribution> get() = error("the answers could not be read")
         }
 
         val boot = boot(wordless, unreadable, Volume())
@@ -188,8 +189,8 @@ class BootAnswersTest {
         val squatter = object : CompiledModule {
             override val id = "test.squatter"
             override val name = "squatter"
-            override val contributions: List<ModuleContribution> = emptyList()
-            override val boot = BootAnswers { BootValues.of { put(level, 1) } }
+            override val contributions: List<ModuleContribution> =
+                listOf(bootAnswers { BootValues.of { put(level, 1) } })
         }
 
         assertEquals(4, boot(squatter, Volume())[level], "the module that declares the key answers it, whatever comes first")
@@ -210,8 +211,8 @@ class BootAnswersTest {
                         keys.source(level) { error("never read here") }
                     }
                 },
+                bootAnswers { context -> BootValues.of { put(level, context.settings(VolumeDomain).level) } },
             )
-            override val boot = BootAnswers { context -> BootValues.of { put(level, context.settings(VolumeDomain).level) } }
         }
 
         assertNull(boot(reader)[level], "another module's domain is not its to read")
@@ -231,8 +232,8 @@ class BootAnswersTest {
         val wrong = object : CompiledModule {
             override val id = "test.wrong"
             override val name = "wrong"
-            override val contributions: List<ModuleContribution> = listOf(volumeKeys)
-            override val boot = BootAnswers { BootValues.of { put(level, 2); put(page, 2) } }
+            override val contributions: List<ModuleContribution> =
+                listOf(volumeKeys, bootAnswers { BootValues.of { put(level, 2); put(page, 2) } })
         }
 
         val boot = boot(wrong)
@@ -257,11 +258,12 @@ class BootAnswersTest {
             override val id = "test.reader"
             override val name = "reader"
             override val strings = ModuleStrings(mapOf("en" to mapOf("reader" to "Reader")))
-            override val contributions: List<ModuleContribution> = emptyList()
-            override val boot = BootAnswers { context ->
-                handed = context.services.find<TakenWords>()?.all?.value
-                BootValues.NONE
-            }
+            override val contributions: List<ModuleContribution> = listOf(
+                bootAnswers { context ->
+                    handed = context.services.find<TakenWords>()?.all?.value
+                    BootValues.NONE
+                },
+            )
         }
 
         boot(reader, Volume())
@@ -303,15 +305,15 @@ class BootAnswersTest {
                         keys.source(askerLevel) { error("never read here") }
                     }
                 },
+                bootAnswers { context ->
+                    val taken = requireNotNull(context.services.find<TakenContributions>())
+                    tried["kinds"] = taken.compiledIn.map { it.item.id }
+                    val own = requireNotNull(taken.compiledIn.single().boot)
+                    tried["asker's own through the volume's"] = runCatching { own.settings(AskerDomain) }.isSuccess
+                    tried["services"] = own.services.find<TakenWords>() != null
+                    BootValues.of { put(askerLevel, own.settings(VolumeDomain).level) }
+                },
             )
-            override val boot = BootAnswers { context ->
-                val taken = requireNotNull(context.services.find<TakenContributions>())
-                tried["kinds"] = taken.compiledIn.map { it.item.id }
-                val own = requireNotNull(taken.compiledIn.single().boot)
-                tried["asker's own through the volume's"] = runCatching { own.settings(AskerDomain) }.isSuccess
-                tried["services"] = own.services.find<TakenWords>() != null
-                BootValues.of { put(askerLevel, own.settings(VolumeDomain).level) }
-            }
         }
 
         val boot = bootValues(dir, listOf(asker, volume), named = setOf(asker.id))

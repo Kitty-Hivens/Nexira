@@ -3,9 +3,9 @@ package dev.hivens.look.sound
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.sound.api.Sound
 import dev.hivens.look.sound.api.SoundApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

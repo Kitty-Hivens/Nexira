@@ -8,10 +8,10 @@ import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.nx.MotionNxModule
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.themes.api.ThemesApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleList
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleList
 import dev.hivens.widget.api.WidgetStates
 import dev.hivens.module.ApiVersion
 import java.lang.classfile.ClassFile

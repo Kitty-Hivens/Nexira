@@ -8,7 +8,7 @@ import dev.hivens.services.get
 import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.widget.api.flowSource

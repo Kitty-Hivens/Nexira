@@ -15,17 +15,17 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.flowSource
 import dev.hivens.widget.api.rememberScopedCommand
 import dev.hivens.widget.api.rememberScopedSource
 import dev.hivens.widget.api.valueOrNull
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
@@ -53,8 +53,7 @@ object MotionNxControls : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(MotionNxControls::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(MotionNxModule.ID to MotionNxModule.version, LookApi.ID to LookApi.VERSION)
     override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION, IconApi.ID to IconApi.VERSION, I18nApi.ID to I18nApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(MotionControlsKeys)
-    override val widgets: WidgetRegistry get() = controlsWidgets
+    override val contributions: List<ModuleContribution> = listOf(MotionControlsKeys, widgetsOf(controlsWidgets))
 }
 
 /** The id of [NxMotionDrawing], which the switch names as the source it is shown under. */

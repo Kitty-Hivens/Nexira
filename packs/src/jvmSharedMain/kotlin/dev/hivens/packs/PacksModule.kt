@@ -26,11 +26,11 @@ import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.widget.api.command
 import dev.hivens.services.find

@@ -6,10 +6,10 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -34,6 +34,5 @@ object ConsolePageModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = consolePageWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(consolePageWidgets))
 }

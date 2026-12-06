@@ -7,10 +7,10 @@ import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.notices.api.NoticesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -36,6 +36,5 @@ object NoticesNxModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = noticesNxWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(noticesNxWidgets))
 }

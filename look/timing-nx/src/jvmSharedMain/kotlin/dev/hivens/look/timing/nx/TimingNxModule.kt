@@ -7,9 +7,9 @@ import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.timing.api.Timing
 import dev.hivens.look.timing.api.TimingAnswers
 import dev.hivens.look.timing.api.TimingApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

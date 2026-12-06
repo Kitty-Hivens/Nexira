@@ -5,10 +5,10 @@ import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.sound.api.SoundApi
 import dev.hivens.places.api.PlacesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -29,6 +29,5 @@ object SkyModule : CompiledModule {
         CursorApi.ID to CursorApi.VERSION,
         SoundApi.ID to SoundApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = skyWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(skyWidgets))
 }

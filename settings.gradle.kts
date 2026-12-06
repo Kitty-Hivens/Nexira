@@ -139,6 +139,10 @@ include(":client-i18n")
 include(":client-render3d")
 include(":module-model")
 include(":module-loader")
+// The runtime module contract: what a module is, what it brings, the words and settings it carries,
+// and what the host offers every module alike. It names no widget, no window and nothing else a
+// module might be for, so a launcher assembled without the widget kernel still has modules.
+include(":module-api")
 include(":widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.

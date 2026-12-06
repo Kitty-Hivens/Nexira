@@ -23,9 +23,9 @@ import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.screens.LauncherScreensModule
 import dev.hivens.ui.screens.screenKind
 import dev.hivens.ui.widgets.modules.CompiledModules
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.model.StandardDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals

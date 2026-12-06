@@ -1,7 +1,8 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
@@ -22,7 +23,7 @@ class DesktopWidgetModuleHost(
     private val shadowDir: Path,
     private val offered: Map<String, ApiVersion> = emptyMap(),
     private val apiPackages: Map<String, Set<String>> = emptyMap(),
-    private val contributionKinds: List<Class<out ModuleContribution>> = ModuleContribution.kinds,
+    private val contributionKinds: List<Class<out ModuleContribution>> = KernelContributions.kinds,
 ) : WidgetModuleHost {
 
     override fun scan(disabled: Set<String>): ModuleScan {

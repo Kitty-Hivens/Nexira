@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.services.Declarations
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph

@@ -10,13 +10,13 @@ import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.HostTakenContributions
 import dev.hivens.ui.widgets.modules.hostTakenWords
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry

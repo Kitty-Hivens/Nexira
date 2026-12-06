@@ -5,10 +5,11 @@ import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
+import dev.hivens.widget.api.KernelContributions
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
 import dev.hivens.widget.api.WidgetCommandRegistry
@@ -83,7 +84,7 @@ class WidgetModuleLoaderTest {
      * own package, and its kind of contribution read beside the kernel's [kinds].
      */
     private fun themesScan(
-        kinds: List<Class<out ModuleContribution>> = ModuleContribution.kinds + ThemeContribution::class.java,
+        kinds: List<Class<out ModuleContribution>> = KernelContributions.kinds + ThemeContribution::class.java,
     ): WidgetModuleScan =
         WidgetModuleLoader(
             modules,
@@ -350,7 +351,7 @@ class WidgetModuleLoaderTest {
     fun `the themes API is not shown to a jar that does not name it`() {
         install("good.jar")
 
-        val loader = themesScan(kinds = ModuleContribution.kinds).loaded.single().loader
+        val loader = themesScan(kinds = KernelContributions.kinds).loaded.single().loader
 
         assertFailsWith<ClassNotFoundException> { loader.loadClass(ThemeContribution::class.java.name) }
     }
@@ -883,7 +884,7 @@ class WidgetModuleLoaderTest {
                     .filterNot { it.isDirectory }
                     .filterNot { it.name.equals("META-INF/MANIFEST.MF", ignoreCase = true) }
                     .filterNot { !withService && it.name.startsWith("META-INF/services/") }
-                    .filterNot { !withRegistryService && it.name == "META-INF/services/dev.hivens.widget.api.WidgetRegistry" }
+                    .filterNot { !withRegistryService && it.name == "META-INF/services/dev.hivens.widget.api.WidgetContribution" }
                     .forEach { entry ->
                         out.putNextEntry(JarEntry(entry.name))
                         source.getInputStream(entry).use { it.copyTo(out) }

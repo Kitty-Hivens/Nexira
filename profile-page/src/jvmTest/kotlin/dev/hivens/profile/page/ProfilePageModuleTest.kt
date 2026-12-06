@@ -4,7 +4,7 @@ import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals

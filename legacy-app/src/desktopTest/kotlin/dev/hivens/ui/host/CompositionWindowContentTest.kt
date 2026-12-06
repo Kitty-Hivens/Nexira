@@ -1,5 +1,6 @@
 package dev.hivens.ui.host
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry

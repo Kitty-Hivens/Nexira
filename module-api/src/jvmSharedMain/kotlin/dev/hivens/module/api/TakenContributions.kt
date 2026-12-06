@@ -1,4 +1,4 @@
-package dev.hivens.widget.api
+package dev.hivens.module.api
 
 
 import dev.hivens.services.LevelServices

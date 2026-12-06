@@ -12,19 +12,19 @@ import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemeSettings
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.widget.api.BootAnswers
-import dev.hivens.widget.api.BootContext
+import dev.hivens.widget.api.bootAnswers
+import dev.hivens.module.api.BootContext
 import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.command
 import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
@@ -61,8 +61,7 @@ object ThemesModule : CompiledModule {
     override val apiPackages: Map<String, Set<String>> = mapOf(ThemesApi.ID to setOf(ThemesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ThemeContribution::class.java)
     override val uses: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION, ColourApi.ID to ColourApi.VERSION, I18nApi.ID to I18nApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(ThemesKeysContribution, NxColourProvider)
-    override val boot: BootAnswers = BootAnswers(::bootAnswer)
+    override val contributions: List<ModuleContribution> = listOf(ThemesKeysContribution, NxColourProvider, bootAnswers(::bootAnswer))
 
     private const val NAME = "themes.name"
 

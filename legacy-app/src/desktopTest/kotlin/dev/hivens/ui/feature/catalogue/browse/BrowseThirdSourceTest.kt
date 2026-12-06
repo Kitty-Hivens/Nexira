@@ -20,7 +20,7 @@ import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.themes.Themes
 import dev.hivens.ui.puppet.PuppetRegistry
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
@@ -29,8 +29,8 @@ import dev.hivens.widget.api.LocalScope
 import dev.hivens.widget.api.LocalWidgetCommandRegistry
 import dev.hivens.widget.api.LocalWidgetDataRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.WidgetScope

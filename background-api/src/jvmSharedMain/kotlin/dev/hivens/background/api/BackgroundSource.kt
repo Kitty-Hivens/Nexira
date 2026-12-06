@@ -3,7 +3,7 @@ package dev.hivens.background.api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 
 /**
  * A background a module brings: something drawn behind everything a window shows, a scene say, for the person to choose

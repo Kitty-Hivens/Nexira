@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets.themepicker
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.look.colour.api.Colour
 import dev.hivens.look.colour.api.ColourApi
 import dev.hivens.look.colour.nx.controls.ColourNxControls

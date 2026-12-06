@@ -3,7 +3,7 @@ package dev.hivens.background.page
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

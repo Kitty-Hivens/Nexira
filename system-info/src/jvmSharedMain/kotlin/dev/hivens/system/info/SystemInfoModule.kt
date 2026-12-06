@@ -7,11 +7,11 @@ import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.MachineFacts
 import dev.hivens.system.api.ProcessorFacts
 import dev.hivens.system.api.SystemApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineDispatcher

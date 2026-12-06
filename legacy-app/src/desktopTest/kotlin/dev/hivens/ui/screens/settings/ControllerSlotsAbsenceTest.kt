@@ -3,6 +3,7 @@
 
 package dev.hivens.ui.screens.settings
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.settings.page.AppearanceSection
 import dev.hivens.settings.page.SettingsFormState
 import dev.hivens.ui.testGraph

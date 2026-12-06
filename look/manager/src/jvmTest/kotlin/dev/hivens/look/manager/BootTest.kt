@@ -1,5 +1,6 @@
 package dev.hivens.look.manager
 
+import dev.hivens.widget.api.boot
 import dev.hivens.look.manager.api.LookAnswers
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.manager.api.LookChoice
@@ -7,13 +8,13 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.manager.api.LookKeys
 import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.manager.api.LookSource
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.SettingsDomain
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+
+/** The look manager's own answers before the boot, which it carries as a contribution like any other. */
+private val lookBootAnswers = requireNotNull(LookManagerModule.boot) { "the look manager carries no boot answers" }
 
 /** The look the boot window opens in is the look the shell draws once it is up, over the same choice and the same modules. */
 class BootTest {
@@ -74,7 +78,7 @@ class BootTest {
 
     @Test
     fun `the boot answers the choice, the state and the answers the live manager answers`() {
-        val boot = LookManagerModule.boot.answer(Boot(choice, Host(compiled)))
+        val boot = lookBootAnswers.answer(Boot(choice, Host(compiled)))
         val scope = eagerScope()
         val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), {}, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
 
@@ -88,7 +92,7 @@ class BootTest {
 
     @Test
     fun `the boot snapshot is the live one, and what the boot window is provided`() {
-        val boot = LookManagerModule.boot.answer(Boot(choice, Host(compiled)))
+        val boot = lookBootAnswers.answer(Boot(choice, Host(compiled)))
         val scope = eagerScope()
         val live = LookManager(MutableStateFlow(choice), lookTaken(Host(compiled), scope), {}, scope, setOf("test.look"), Dispatchers.Unconfined, Dispatchers.Unconfined)
         val atBoot = requireNotNull(boot[LookKeys.Answers]) { "the boot answers no snapshot" }
@@ -102,7 +106,7 @@ class BootTest {
 
     @Test
     fun `the providers the boot opened are closed again before the boot window draws`() {
-        LookManagerModule.boot.answer(Boot(choice, Host(compiled)))
+        lookBootAnswers.answer(Boot(choice, Host(compiled)))
         assertEquals(1, shade.opened)
         assertFalse(shade.isOpen)
         assertFalse(motion.isOpen)
@@ -111,7 +115,7 @@ class BootTest {
 
     @Test
     fun `without the host's contributions the boot answers base answers for nothing, and still the choice`() {
-        val boot = LookManagerModule.boot.answer(
+        val boot = lookBootAnswers.answer(
             object : BootContext by Boot(choice, Host(emptyList())) {
                 override val services: LevelServices = object : LevelServices {
                     override fun <T : Any> find(type: KClass<T>): T? = null
@@ -136,7 +140,7 @@ class BootTest {
                 return LookAnswers.of(Shade("recorded"))
             }
         }
-        LookManagerModule.boot.answer(Boot(choice, Host(taken(TestAxis("shade"), recording, TestPack("material", mapOf("shade" to "material"))))))
+        lookBootAnswers.answer(Boot(choice, Host(taken(TestAxis("shade"), recording, TestPack("material", mapOf("shade" to "material"))))))
         assertEquals(Dispatchers.Default, dispatcher, "a provider's own work is not run inline on the boot thread")
     }
 
@@ -159,7 +163,7 @@ class BootTest {
         val taken = taken(TestAxis("shade"), TestAxis("motion"), TestPack("material", mapOf("shade" to "material", "motion" to "standard"))) +
             taken(material, module = "test.material", boot = own["test.material"]) +
             taken(standard, module = "test.standard", boot = own["test.standard"])
-        LookManagerModule.boot.answer(Boot(choice, Host(taken)))
+        lookBootAnswers.answer(Boot(choice, Host(taken)))
         assertSame(own["test.material"], material.context?.boot)
         assertSame(own["test.standard"], standard.context?.boot, "each provider gets its own module's, not the module that brought the pack")
         assertEquals("test.material", assertIs<ModuleServices>(material.context?.services).moduleId)
@@ -167,7 +171,7 @@ class BootTest {
 
     @Test
     fun `a choice naming a pack no module compiled in brings opens the boot window on the default pack`() {
-        val boot = LookManagerModule.boot.answer(Boot(choice(pack = "someone.jars.pack"), Host(compiled)))
+        val boot = lookBootAnswers.answer(Boot(choice(pack = "someone.jars.pack"), Host(compiled)))
         val state = requireNotNull(boot[LookKeys.State])
         assertEquals("standard", state.axis("shade")?.family)
         assertEquals(LookSource.DefaultPack, state.axis("shade")?.source)

@@ -123,8 +123,8 @@ import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateGc
 import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.widget.api.AppWindowKeys
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.FactoryFailures
 import dev.hivens.widget.api.InterfaceDocument
@@ -132,9 +132,9 @@ import dev.hivens.widget.api.InterfaceKeys
 import dev.hivens.widget.api.InterfaceRestarts
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.ModuleList
+import dev.hivens.module.api.ModuleList
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry

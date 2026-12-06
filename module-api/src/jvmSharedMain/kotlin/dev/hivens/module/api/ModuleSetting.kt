@@ -1,4 +1,4 @@
-package dev.hivens.widget.api
+package dev.hivens.module.api
 
 /**
  * One thing a module lets the person adjust, declared by the module and drawn by the launcher.

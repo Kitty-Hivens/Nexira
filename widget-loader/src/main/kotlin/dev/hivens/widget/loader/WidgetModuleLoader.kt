@@ -1,9 +1,11 @@
 package dev.hivens.widget.loader
 
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
+import dev.hivens.widget.api.WidgetContribution
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.widgetPropsJson
@@ -112,6 +114,8 @@ data class WidgetModuleScan(
  *
  * The shared set, which is all a jar sees of the application besides the JDK:
  *
+ * - the module contract, `dev.hivens.module.api` and the module system's own vocabulary
+ *   `dev.hivens.module`, which say what a module is without saying what one is for;
  * - the widget kernel, `dev.hivens.widget.api`, `dev.hivens.widget.model` and its services, `dev.hivens.services`;
  * - the API artifact of each module API the jar names in its manifest's
  *   `Nexira-Module-Requires` or `Nexira-Module-Uses`, by the packages [apiPackages] gives
@@ -191,7 +195,7 @@ data class WidgetModuleScan(
  * [sharedArtifacts] is the artifacts shared class by class, read off [parent].
  *
  * [contributionKinds] is the kinds of contribution read out of each jar: the kernel's own
- * ([ModuleContribution.kinds]) and the ones the APIs of the modules compiled into the
+ * ([KernelContributions.kinds]) and the ones the APIs of the modules compiled into the
  * launcher declare, a theme the themes module takes say. Such a kind lives in its API's
  * package, so only a jar that names the API sees it, and a jar that carries one without
  * naming the API is refused before any of its classes loads, with a reason that says to name
@@ -202,7 +206,7 @@ class WidgetModuleLoader(
     private val parent: ClassLoader = WidgetModuleLoader::class.java.classLoader,
     private val shadowDir: Path? = null,
     private val disabled: Set<String> = emptySet(),
-    private val contributionKinds: List<Class<out ModuleContribution>> = ModuleContribution.kinds,
+    private val contributionKinds: List<Class<out ModuleContribution>> = KernelContributions.kinds,
     private val offered: Map<String, ApiVersion> = emptyMap(),
     private val apiPackages: Map<String, Set<String>> = emptyMap(),
     private val sharedArtifacts: List<String> = SHARED_ARTIFACTS,
@@ -456,17 +460,6 @@ class WidgetModuleLoader(
         // the thread's context class loader is the module's own: a library the jar bundles
         // that looks its providers up through it finds the jar's, not the launcher's.
         return withContextLoader(loader) {
-            val registries = runCatching {
-                ServiceLoader.load(WidgetRegistry::class.java, loader)
-                    // ServiceLoader walks the whole delegation chain, so without this
-                    // every module would also "find" the launcher's own built-in
-                    // registry and contribute a second copy of it.
-                    .filter { it.javaClass.classLoader === loader }
-            }.getOrElse {
-                loader.release()
-                return RejectedWidgetModule(jar, "could not instantiate its registry: ${it.message}")
-            }
-
             val contributions = mutableListOf<ModuleContribution>()
             val byKind = mutableListOf<List<ModuleContribution>>()
             // A kind of an API the jar only uses, which is not there for it, is one it does without.
@@ -481,26 +474,30 @@ class WidgetModuleLoader(
                 contributions += found
             }
 
+            val brought = contributions.filterIsInstance<WidgetContribution>()
             when {
                 // A module may carry nothing but effects: it is a module all the same, with no widgets.
                 // So is one that only publishes an API for others to compile against.
-                registries.isEmpty() && contributions.isEmpty() && candidate.apiPackages.isEmpty() -> {
+                contributions.isEmpty() && candidate.apiPackages.isEmpty() -> {
                     loader.release()
-                    RejectedWidgetModule(jar, "declares the widget API but carries neither a registry nor a contribution service")
+                    RejectedWidgetModule(jar, "declares the widget API but carries neither a registry nor any other contribution service")
                 }
-                registries.size > 1 -> {
+                brought.size > 1 -> {
                     // The processor emits exactly one per module. More than one means a
                     // hand-assembled or merged jar, where which registry wins is not
                     // something this can decide for the author.
                     loader.release()
-                    RejectedWidgetModule(jar, "carries ${registries.size} registries; a module must carry one")
+                    RejectedWidgetModule(jar, "carries ${brought.size} registries; a module must carry one")
                 }
                 else -> {
                     // Listed once here, where a failure is this module's alone. Everything
                     // downstream reads the list outside any guard, building the registry
                     // the whole shell resolves from, so a registry that throws there took
                     // the shell down on every start instead of being refused by name.
-                    val registry = registries.singleOrNull() ?: NoWidgets
+                    val registry = runCatching { brought.singleOrNull()?.widgets }.getOrElse {
+                        loader.release()
+                        return RejectedWidgetModule(jar, "could not read the widgets it brings: ${it.message ?: it.javaClass.simpleName}")
+                    } ?: NoWidgets
                     val listed = runCatching { registry.all().values.toList() }.getOrElse {
                         loader.release()
                         return RejectedWidgetModule(jar, "its registry failed to list its widgets: ${it.message ?: it.javaClass.simpleName}")
@@ -699,6 +696,12 @@ class WidgetModuleLoader(
             "dev.hivens.widget.api",
             "dev.hivens.widget.model",
             "dev.hivens.services",
+            // The module contract and the module system's own vocabulary. A module answers in
+            // ApiVersion and reads a ModuleWait off the module list, so a jar that could not see
+            // these would fail to link on the first line that touched one. Covering
+            // dev.hivens.module covers what sits below it, which this application does not carry.
+            "dev.hivens.module.api",
+            "dev.hivens.module",
             "androidx",
             "org.jetbrains.compose",
             "org.jetbrains.skia",

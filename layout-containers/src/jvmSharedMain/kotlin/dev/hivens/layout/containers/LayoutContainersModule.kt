@@ -2,10 +2,10 @@ package dev.hivens.layout.containers
 
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.manager.api.LookApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -26,6 +26,5 @@ object LayoutContainersModule : CompiledModule {
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = layoutContainersWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(layoutContainersWidgets))
 }

@@ -10,9 +10,9 @@ import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.settings.SettingsDomainFiles
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain

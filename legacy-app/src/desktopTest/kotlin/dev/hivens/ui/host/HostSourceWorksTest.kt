@@ -18,10 +18,10 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.WidgetCommandRegistry
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.WidgetScope

@@ -15,12 +15,12 @@ import dev.hivens.pages.api.pageValue
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -63,8 +63,8 @@ object ProjectPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(ProjectPage.Screen.value, "screen.${ProjectPage.Screen.value}", WidgetKind("screen.${ProjectPage.Screen.value}")),
         ProjectPageKeys,
+        widgetsOf(projectPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = projectPageWidgets
 }
 
 /** The page's keys: the project it is opened on, read on the page, and the page it hands its own widgets, on that page and nowhere else. */

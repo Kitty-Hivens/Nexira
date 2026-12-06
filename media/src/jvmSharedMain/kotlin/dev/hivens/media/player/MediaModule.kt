@@ -8,10 +8,10 @@ import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.media.api.MediaApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -41,6 +41,5 @@ object MediaModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(MediaApi.ID to setOf(MediaApi::class.java.name.substringBeforeLast('.')))
-    override val contributions: List<ModuleContribution> = listOf(MediaKeysContribution)
-    override val widgets: WidgetRegistry get() = mediaWidgets
+    override val contributions: List<ModuleContribution> = listOf(MediaKeysContribution, widgetsOf(mediaWidgets))
 }

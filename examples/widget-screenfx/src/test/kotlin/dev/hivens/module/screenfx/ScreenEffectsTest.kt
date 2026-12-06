@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.ScreenEffectState
 import org.jetbrains.skia.EncodedImageFormat

@@ -2,9 +2,9 @@ package dev.hivens.look.manager.api
 
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
-import dev.hivens.widget.api.BootContext
+import dev.hivens.module.api.BootContext
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

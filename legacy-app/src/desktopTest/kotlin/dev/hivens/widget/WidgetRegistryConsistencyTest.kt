@@ -1,5 +1,6 @@
 package dev.hivens.widget
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.widgets
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.ui.widgets.modules.CompiledModules

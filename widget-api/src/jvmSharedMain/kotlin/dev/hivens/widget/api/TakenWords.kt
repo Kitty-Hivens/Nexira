@@ -1,5 +1,6 @@
 package dev.hivens.widget.api
 
+import dev.hivens.module.api.ModuleStrings
 import kotlinx.coroutines.flow.StateFlow
 
 /**

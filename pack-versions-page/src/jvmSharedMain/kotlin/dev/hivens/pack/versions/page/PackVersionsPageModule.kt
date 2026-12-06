@@ -12,10 +12,10 @@ import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -55,6 +55,6 @@ object PackVersionsPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(PackVersionsPage.Screen.value, "screen.${PackVersionsPage.Screen.value}", WidgetKind("screen.${PackVersionsPage.Screen.value}")),
         PackVersionsKeys,
+        widgetsOf(packVersionsPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = packVersionsPageWidgets
 }

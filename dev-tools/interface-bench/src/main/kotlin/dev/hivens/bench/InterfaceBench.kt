@@ -44,7 +44,7 @@ import dev.hivens.sky.SkyNavigation
 import dev.hivens.sky.SkyPlace
 import dev.hivens.sky.SkyWords
 import dev.hivens.village.VillageSource
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import java.time.Duration
 import java.time.LocalDateTime
 import dev.hivens.pixel.ui.BookSection

@@ -1,4 +1,4 @@
-package dev.hivens.widget.api
+package dev.hivens.module.api
 
 /**
  * Something a module adds to the launcher besides widgets: a screen effect, a particle field, the
@@ -9,8 +9,9 @@ package dev.hivens.widget.api
  * `META-INF/services`, named after the kind's interface. A kind is an interface that extends this
  * one, and whoever takes it decides what it is for: effects wrap the interface and particle fields
  * become widgets, which the launcher does, and themes join the theme list, which the themes module
- * does. A kind is declared here, in [kinds], or by a module compiled into the launcher in its own
- * API (see [CompiledModule.contributionKinds]), and no module that does not use it has to change.
+ * does. A kind is declared by whoever takes it, the widget kernel's own kinds among them, or by a
+ * module compiled into the launcher in its own API (see [CompiledModule.contributionKinds]), and no
+ * module that does not use it has to change.
  */
 interface ModuleContribution {
     /** Stable across versions of the module, since the person's choices are stored by it. */
@@ -23,17 +24,6 @@ interface ModuleContribution {
     val settings: List<ModuleSetting> get() = emptyList()
 
     companion object {
-        /**
-         * The kinds of contribution the widget kernel itself declares. The ones the modules compiled
-         * into the launcher declare in their own APIs come on top. A kind a module carries that
-         * neither declares is never read.
-         */
-        val kinds: List<Class<out ModuleContribution>> = listOf(
-            ScreenEffect::class.java,
-            ParticleContribution::class.java,
-            KeyContribution::class.java,
-        )
-
         /**
          * Why [items], the contributions of one kind from one module, cannot work as declared, or
          * null when they can. Reads of the module's own code are guarded by [read], which returns the

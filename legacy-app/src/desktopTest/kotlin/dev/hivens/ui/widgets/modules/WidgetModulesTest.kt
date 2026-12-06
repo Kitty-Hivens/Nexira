@@ -1,6 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.widget.api.ModuleEntry
+import dev.hivens.module.api.ModuleEntry
 import dev.hivens.i18n.I18nEngine
 import dev.hivens.i18n.wordsOf
 import dev.hivens.test.stopThenDelete
@@ -139,7 +139,7 @@ class WidgetModulesTest {
         val words = modules().state.value.words.getValue(effect.moduleId)
         val english = I18nEngine(null, "en").apply { contribute(effect.moduleId, words.wordsOf(effect.moduleId)) }
         assertEquals("Fixture Effect", english.strings(effect.moduleId).text(effect.item.label))
-        assertEquals(3, (modules().state.value.entries.single() as ModuleEntry.Loaded).contributions, "the fixture carries an effect, a theme and its keys")
+        assertEquals(4, (modules().state.value.entries.single() as ModuleEntry.Loaded).contributions, "the fixture carries an effect, a theme, its keys and the widgets it brings")
     }
 
     @Test

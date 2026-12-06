@@ -4,8 +4,8 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.type.api.Type
 import dev.hivens.look.type.api.TypeApi
 import dev.hivens.look.type.api.TextRole
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.nx.nxMotionAnswers
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
-import dev.hivens.widget.api.ModuleSetting
+import dev.hivens.module.api.ModuleSetting
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.ScreenEffectState
 import javax.swing.SwingUtilities

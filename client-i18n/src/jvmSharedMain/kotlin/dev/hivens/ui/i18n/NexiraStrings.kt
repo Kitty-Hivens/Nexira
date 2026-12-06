@@ -10,7 +10,7 @@ import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translator
 import dev.hivens.i18n.api.strings
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 

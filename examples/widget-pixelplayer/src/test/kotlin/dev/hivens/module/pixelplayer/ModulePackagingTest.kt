@@ -40,7 +40,7 @@ class ModulePackagingTest {
         // it still compiles, still passes every other test here, and is simply
         // never found.
         JarFile(jar.toFile()).use { file ->
-            val entry = file.getEntry("META-INF/services/dev.hivens.widget.api.WidgetRegistry")
+            val entry = file.getEntry("META-INF/services/dev.hivens.widget.api.WidgetContribution")
             assertNotNull(entry, "no service entry -- the processor stopped emitting it, or resources were dropped")
             val named = file.getInputStream(entry).bufferedReader().readText().trim()
             assertEquals("dev.hivens.module.pixelplayer.generated.PixelPlayerWidgetRegistryProvider", named)

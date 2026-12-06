@@ -15,7 +15,7 @@ import dev.hivens.source.mirror.MirrorPackSource
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.WidgetDataRegistry
 import dev.hivens.widget.api.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow

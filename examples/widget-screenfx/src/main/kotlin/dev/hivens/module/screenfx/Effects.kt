@@ -1,6 +1,6 @@
 package dev.hivens.module.screenfx
 
-import dev.hivens.widget.api.ModuleSetting
+import dev.hivens.module.api.ModuleSetting
 import dev.hivens.widget.api.ScreenEffect
 import androidx.compose.runtime.Composable
 import dev.hivens.widget.api.ScreenEffectState

@@ -14,10 +14,10 @@ import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -59,6 +59,6 @@ object LibraryPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(LibraryPage.Screen.value, "screen.${LibraryPage.Screen.value}", WidgetKind("screen.${LibraryPage.Screen.value}")),
         LibraryKeys,
+        widgetsOf(libraryPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = libraryPageWidgets
 }

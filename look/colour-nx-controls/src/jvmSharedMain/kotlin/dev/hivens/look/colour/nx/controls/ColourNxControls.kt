@@ -14,14 +14,14 @@ import dev.hivens.look.shape.api.ShapeApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.flowSource
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
@@ -48,8 +48,7 @@ object ColourNxControls : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ColourNxControls::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(ThemesApi.ID to ThemesApi.VERSION, LookApi.ID to LookApi.VERSION)
     override val uses: Map<String, ApiVersion> = mapOf(ColourApi.ID to ColourApi.VERSION, MotionApi.ID to MotionApi.VERSION, ShapeApi.ID to ShapeApi.VERSION, SurfaceApi.ID to SurfaceApi.VERSION, IconApi.ID to IconApi.VERSION, I18nApi.ID to I18nApi.VERSION, PagesApi.ID to PagesApi.VERSION, HistoryApi.ID to HistoryApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(ControlsKeys)
-    override val widgets: WidgetRegistry get() = controlsWidgets
+    override val contributions: List<ModuleContribution> = listOf(ControlsKeys, widgetsOf(controlsWidgets))
 }
 
 /** The id of [NxDrawing], which every control names as the source it is shown under. */

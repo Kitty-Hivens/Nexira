@@ -2,11 +2,11 @@ package dev.hivens.ui
 
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.nio.file.Files

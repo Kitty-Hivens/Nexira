@@ -4,7 +4,7 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.settings.page.api.SettingsPageApi
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals

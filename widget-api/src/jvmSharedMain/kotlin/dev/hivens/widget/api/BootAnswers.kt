@@ -1,14 +1,14 @@
 package dev.hivens.widget.api
 
-
-import dev.hivens.services.LevelServices
-import dev.hivens.services.SettingsDomain
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SourceKey
-import java.nio.file.Path
 
 /**
- * What a module compiled into the launcher answers of its own app sources before the host is up.
+ * What a module compiled into the launcher answers of its own app sources before the host is up, as one of
+ * the things a module contributes.
  *
  * The window the launcher boots in is drawn and speaks before the host's services, the document or
  * any module's keys exist, so it cannot read a source the way a widget does. It asks every module
@@ -23,47 +23,42 @@ import java.nio.file.Path
  * Asked once, off the event thread, of every module compiled in that the document names, as the shell
  * brings in only those once it is up. A module answers only the app sources its keys declare and reads
  * only the settings domains it declares, the rules its keys keep at runtime, and an answer that strays
- * from them is refused whole. A jar is not loaded yet and is never asked. What a module's words, keys or
- * answer throw costs only that module's values.
+ * from them is refused whole. What a module's words, keys or answer throw costs only that module's values.
+ *
+ * Unlike the other kinds, this one is never read out of a jar: no jar is loaded while the boot window is
+ * being drawn, so a jar that carried one would simply never be asked. A module carries one.
  */
-fun interface BootAnswers {
+interface BootAnswers : ModuleContribution {
     /** The values of this module's app sources that [context] holds enough to work out. */
     fun answer(context: BootContext): BootValues
+
+    override val id: String get() = ID
+
+    override val label: String get() = ID
+
+    companion object {
+        /** What a module's boot answers are known by, which is every module's. */
+        const val ID: String = "boot"
+    }
 }
 
-/** What the host hands a module asked for its [BootAnswers]. */
-interface BootContext {
-    /** The module's files as [HostFiles] hands them once the host is up, read and never written before it is. */
-    val files: BootFiles
+/** [answer] as the contribution a module carries its boot answers in. */
+fun bootAnswers(answer: (BootContext) -> BootValues): BootAnswers = Answering(answer)
 
-    /**
-     * What [domain] holds as the host opens it: its own file, or what the launcher's former settings
-     * file holds of it while it has none (see [SettingsDomain.imported]). Read and not kept, and nothing
-     * is written, so a value taken back from the former file is taken again when the host opens it.
-     * Throws for a domain the asking module does not declare.
-     */
-    fun <T : Any> settings(domain: SettingsDomain<T>): T
-
-    /**
-     * What the host can hand over before it is up: [TakenWords], holding what the host and every
-     * module compiled in ship, and [TakenContributions], holding what the modules compiled in carry of
-     * the kinds this module takes, and nothing of a jar's. Each contribution carries its own module's
-     * boot context ([TakenContribution.boot]), which it is opened with.
-     */
-    val services: LevelServices
+// The field is not called `answer`: inside `fun answer` that name resolves to the function, and the
+// call goes into itself.
+private class Answering(private val answering: (BootContext) -> BootValues) : BootAnswers {
+    override fun answer(context: BootContext): BootValues = answering(context)
 }
 
-/** What of [HostFiles] a module reads before the host is up: the same paths, nothing written. */
-interface BootFiles {
-    /** See [HostFiles.own]. */
-    val own: Path
-
-    /** See [HostFiles.claimed]. */
-    fun claimed(name: String): Path
-
-    /** See [HostFiles.carried]. */
-    fun carried(name: String): Path?
-}
+/**
+ * What [this] answers before the host is up, or null where it answers nothing then.
+ *
+ * The kernel's reading of a module: the values are held by source key, which is the kernel's, so the
+ * module contract carries this as a contribution of a kind it does not look into.
+ */
+val CompiledModule.boot: BootAnswers?
+    get() = contributions.filterIsInstance<BootAnswers>().firstOrNull()
 
 /**
  * The values some app sources have, by key: what a module answers in [BootAnswers.answer], and what the

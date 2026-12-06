@@ -7,9 +7,9 @@ import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.surface.api.Surface
 import dev.hivens.look.surface.api.SurfaceAnswers
 import dev.hivens.look.surface.api.SurfaceApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

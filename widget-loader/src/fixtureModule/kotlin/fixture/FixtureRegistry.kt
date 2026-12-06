@@ -1,6 +1,7 @@
 package fixture
 
 import androidx.compose.runtime.Composable
+import dev.hivens.widget.api.WidgetContribution
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.model.WidgetInstance
@@ -15,7 +16,12 @@ import kotlinx.serialization.KSerializer
  * through the parent loader, and every test would pass without the jar being
  * opened at all.
  */
-class FixtureRegistry : WidgetRegistry {
+class FixtureRegistry : WidgetRegistry, WidgetContribution {
+
+    // The contribution a jar carries and the registry it holds are one object here, which a module
+    // written for a person would not do. The tests reach explode() through what the loader hands
+    // back as the module's registry, so the two have to be the same instance.
+    override val widgets: WidgetRegistry get() = this
 
     private val descriptor = object : WidgetDescriptor {
         override val kind = WidgetKind(FIXTURE_KIND)

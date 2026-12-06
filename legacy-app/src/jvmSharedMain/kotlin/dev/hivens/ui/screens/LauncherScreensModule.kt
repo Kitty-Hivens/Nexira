@@ -20,9 +20,9 @@ import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.ui.navigation.LauncherScreens
 import dev.hivens.wardrobe.page.api.WardrobePage
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

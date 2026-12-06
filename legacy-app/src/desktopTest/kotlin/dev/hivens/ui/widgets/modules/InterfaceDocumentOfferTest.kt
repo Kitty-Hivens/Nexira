@@ -2,11 +2,11 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.ui.launcherServices
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.find
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel

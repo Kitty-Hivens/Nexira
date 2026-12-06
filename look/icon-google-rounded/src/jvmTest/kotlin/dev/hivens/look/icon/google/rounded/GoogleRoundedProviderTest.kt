@@ -21,8 +21,8 @@ import dev.hivens.look.icon.api.IconStyle
 import dev.hivens.look.icon.api.Icons
 import dev.hivens.look.icon.api.drawIcon
 import dev.hivens.look.manager.api.LookContext
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

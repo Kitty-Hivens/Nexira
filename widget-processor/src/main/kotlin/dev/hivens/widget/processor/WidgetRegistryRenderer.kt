@@ -112,6 +112,7 @@ internal fun renderRegistry(
     appendLine("package $packageName")
     appendLine()
     appendLine("import androidx.compose.runtime.Composable")
+    appendLine("import dev.hivens.widget.api.WidgetContribution")
     appendLine("import dev.hivens.widget.api.WidgetDescriptor")
     appendLine("import dev.hivens.widget.api.WidgetRegistry")
     appendLine("import dev.hivens.widget.model.SlotId")
@@ -211,18 +212,21 @@ internal fun renderRegistry(
     appendLine("/**")
     appendLine(" * ServiceLoader entry point for a module loaded at runtime.")
     appendLine(" *")
-    appendLine(" * The registry above is an object, so its constructor is private and")
-    appendLine(" * ServiceLoader cannot instantiate it. This delegates to it and exists only")
-    appendLine(" * to be named in META-INF/services.")
+    appendLine(" * The widgets a module brings are one of the things it contributes, so this is the")
+    appendLine(" * contribution that carries the registry above. That registry is an object, whose")
+    appendLine(" * constructor is private and which ServiceLoader cannot instantiate, so this stands")
+    appendLine(" * in front of it and exists only to be named in META-INF/services.")
     appendLine(" */")
-    appendLine("class $objectName$PROVIDER_SUFFIX : WidgetRegistry by $objectName")
+    appendLine("class $objectName$PROVIDER_SUFFIX : WidgetContribution {")
+    appendLine("    override val widgets: WidgetRegistry = $objectName")
+    appendLine("}")
 }
 
 /**
  * Name of the service the loader looks for. Written into the jar so discovery
  * needs no agreed class name, only an agreed interface.
  */
-internal const val REGISTRY_SERVICE_FILE = "META-INF/services/dev.hivens.widget.api.WidgetRegistry"
+internal const val REGISTRY_SERVICE_FILE = "META-INF/services/dev.hivens.widget.api.WidgetContribution"
 
 internal const val PROVIDER_SUFFIX = "Provider"
 

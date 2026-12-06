@@ -1,4 +1,4 @@
-package dev.hivens.widget.api
+package dev.hivens.module.api
 
 /**
  * Brings in a module compiled into the build that the document does not name, as if the document named

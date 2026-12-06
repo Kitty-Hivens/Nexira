@@ -5,15 +5,15 @@ import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.I18nSettings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
-import dev.hivens.widget.api.BootAnswers
-import dev.hivens.widget.api.BootContext
+import dev.hivens.widget.api.bootAnswers
+import dev.hivens.module.api.BootContext
 import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
@@ -52,8 +52,7 @@ object I18nModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(I18nApi.ID to setOf(I18nApi::class.java.name.substringBeforeLast('.')))
-    override val contributions: List<ModuleContribution> = listOf(I18nKeysContribution)
-    override val boot: BootAnswers = BootAnswers(::bootAnswer)
+    override val contributions: List<ModuleContribution> = listOf(I18nKeysContribution, bootAnswers(::bootAnswer))
 
     /** The folder under the launcher's data directory a person's own translations are in. */
     const val TRANSLATIONS_DIR: String = "translations"

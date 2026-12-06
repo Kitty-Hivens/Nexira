@@ -13,10 +13,10 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -58,6 +58,6 @@ object WardrobePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         WardrobeKeys,
         WardrobePage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id")) },
+        widgetsOf(wardrobePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = wardrobePageWidgets
 }

@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.notices.nx.NoticesNxModule
 import dev.hivens.players.PlayersModule
 import dev.hivens.media.api.MediaApi

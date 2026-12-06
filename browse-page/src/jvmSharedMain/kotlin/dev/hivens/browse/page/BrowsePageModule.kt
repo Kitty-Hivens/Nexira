@@ -17,12 +17,12 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.pageValue
 import dev.hivens.project.page.api.ProjectPageApi
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -67,8 +67,8 @@ object BrowsePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(BrowsePage.Screen.value, "screen.${BrowsePage.Screen.value}", WidgetKind("screen.${BrowsePage.Screen.value}")),
         BrowsePageKeys,
+        widgetsOf(browsePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = browsePageWidgets
 }
 
 /** The browse's own key: the pack it was opened from, a value of the page, read on the page. */

@@ -4,8 +4,8 @@ import dev.hivens.config.Storage
 import dev.hivens.core.data.ModuleStore
 import dev.hivens.core.data.NewerBuildData
 import dev.hivens.core.io.AtomicFiles
-import dev.hivens.widget.api.BootFiles
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.BootFiles
+import dev.hivens.module.api.HostFiles
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.LinkOption

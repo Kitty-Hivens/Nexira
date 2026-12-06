@@ -10,9 +10,9 @@ import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.profile.page.api.ProfilePageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

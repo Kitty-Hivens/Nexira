@@ -8,9 +8,9 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

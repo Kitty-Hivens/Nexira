@@ -1,7 +1,7 @@
 package dev.hivens.ui
 
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.ModuleKeysResult
 import dev.hivens.widget.api.WidgetScope
 import dev.hivens.ui.widgets.modules.HOST_ID

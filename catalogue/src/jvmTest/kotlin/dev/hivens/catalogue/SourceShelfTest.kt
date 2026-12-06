@@ -28,8 +28,8 @@ import dev.hivens.launcher.instance.InstallTargets
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

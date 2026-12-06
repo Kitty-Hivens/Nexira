@@ -10,10 +10,10 @@ import dev.hivens.themes.api.ThemeSettings
 import dev.hivens.themes.api.Scheme
 import dev.hivens.themes.api.Theme
 import dev.hivens.themes.api.WallpaperTone
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.SettingsStore
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.ofKind
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.ofKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

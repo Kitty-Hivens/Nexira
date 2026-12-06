@@ -15,10 +15,10 @@ import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.project.page.api.ProjectPageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -63,6 +63,5 @@ object CatalogueKitModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
     )
 
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = catalogueKitWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(catalogueKitWidgets))
 }

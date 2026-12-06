@@ -9,19 +9,18 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenView
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.KeyContribution
 import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.find
 import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.ofKind
+import dev.hivens.module.api.ofKind
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.WidgetInstance
@@ -36,6 +35,7 @@ import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.Show
 import dev.hivens.widget.api.command
 import dev.hivens.widget.api.service
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,8 +60,7 @@ object PagesModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PagesApi.ID to setOf(PagesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)
-    override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution)
-    override val widgets: WidgetRegistry get() = pagesWidgets
+    override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution, widgetsOf(pagesWidgets))
 
     private const val NAME = "pages.name"
 }

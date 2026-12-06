@@ -13,9 +13,9 @@ import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.sources.operations
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.ofKind
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.ofKind
 import java.util.Collections
 import java.util.IdentityHashMap
 import kotlinx.coroutines.CancellationException
