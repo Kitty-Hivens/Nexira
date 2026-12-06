@@ -131,9 +131,11 @@ data class WidgetModuleScan(
  * - the design system, nx-ui, by artifact and not by package: its classes are shared
  *   one by one from the list its build writes ([SHARED_ARTIFACTS], [SharedClassList]),
  *   because `dev.hivens.ui.theme` and `dev.hivens.ui.nx` also hold classes of the launcher's
- *   own interface, which stay hidden. nx-ui is therefore part of what modules compile
- *   against, as the kernel is: a change that breaks its public API breaks the modules
- *   built on it;
+ *   own interface, which stay hidden. This is a stand-in rather than a position: nx-ui is a
+ *   module like any other and ought to be reached by naming its API, and until it has one
+ *   this list is what lets a jar draw with the launcher's own components. While it stands, a
+ *   change that breaks nx-ui's public API breaks the jars built on it, with nothing in a
+ *   manifest to say which version they wanted;
  * - the colour library, `com.materialkolor`.
  *
  * Every other library stays hidden. A module that uses one, an HTTP client or an

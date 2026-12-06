@@ -112,7 +112,7 @@ These always come from the launcher, and a copy in your jar is ignored. That is 
 - the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization and SLF4J;
 - the media engine, skinema (`dev.hivens.skinema`), whose native libraries a process can load only once.
 
-`nx-ui` is part of what your module builds against, the same way the widget kernel is. A launcher release that changes its public API can break modules built on the old one.
+`nx-ui` has no API artifact of its own yet, so the launcher shares its classes with every jar from a list its build writes. That is a stand-in for it being named in a manifest like any other module's API, and while it stands there is no version to declare: a launcher release that changes nx-ui's public API breaks the modules built on the old one, and nothing warns them first.
 
 ### Other modules' APIs
 
