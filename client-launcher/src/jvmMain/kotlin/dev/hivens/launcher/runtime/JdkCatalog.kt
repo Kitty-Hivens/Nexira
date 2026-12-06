@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime
 
-import dev.hivens.core.platform.Libc
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.Libc
+import dev.hivens.machine.OS
 
 /**
  * What a downloaded Java has to run on: the operating system, the CPU and the C

@@ -36,6 +36,7 @@ kotlin {
                 // dependency; it knows nothing about the launch pipeline or the UI.
                 implementation(project(":transfers"))
                 implementation(project(":http"))
+                implementation(project(":machine"))
                 implementation(project(":client-core"))
 
                 implementation(libs.slf4j.api)

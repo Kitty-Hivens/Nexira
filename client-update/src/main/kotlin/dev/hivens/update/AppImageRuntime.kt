@@ -1,6 +1,6 @@
 package dev.hivens.update
 
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.OS
 
 /**
  * True when the launcher runs as a Linux AppImage -- the only environment

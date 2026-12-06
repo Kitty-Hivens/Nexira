@@ -36,6 +36,7 @@ kotlin {
                 implementation(project(":transfers"))
                 api(project(":system-api"))
                 api(project(":widget-api"))
+                implementation(project(":machine"))
                 implementation(project(":client-core"))
                 implementation(libs.slf4j.api)
             }

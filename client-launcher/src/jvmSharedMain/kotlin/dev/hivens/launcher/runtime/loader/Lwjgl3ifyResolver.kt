@@ -1,7 +1,7 @@
 package dev.hivens.launcher.runtime.loader
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.platform.Platform
+import dev.hivens.machine.Platform
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.MojangLibrary
 import dev.hivens.launcher.runtime.flattenArguments

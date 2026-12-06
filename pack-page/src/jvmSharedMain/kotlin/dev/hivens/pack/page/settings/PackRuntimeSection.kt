@@ -24,7 +24,7 @@ import dev.hivens.core.data.PackInstance
 import dev.hivens.core.jvm.AutomaticHeap
 import dev.hivens.core.jvm.JvmArgsPresets
 import dev.hivens.core.jvm.JvmConfig
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.SystemMemory
 import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.JvmHeapArgs
 import dev.hivens.launcher.sources.EngineSources

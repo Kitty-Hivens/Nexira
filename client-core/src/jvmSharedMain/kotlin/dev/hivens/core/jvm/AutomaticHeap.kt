@@ -16,7 +16,8 @@ package dev.hivens.core.jvm
  *    rest of the JVM room); the same ceiling [HeapDeriver] clamps to.
  *  - [FLOOR_MB]: modded clients need at least ~1 GB. This floor can intentionally
  *    exceed [CEILING_FRACTION] on a sub-1.4 GB host (which cannot really run modded MC
- *    anyway) and also covers [SystemMemory]'s 16 GB fallback and a degenerate 0 read.
+ *    anyway) and also covers the 16 GB a machine that will not say its RAM is read as,
+ *    and a degenerate 0 read.
  */
 object AutomaticHeap {
 

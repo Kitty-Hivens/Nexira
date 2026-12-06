@@ -1,4 +1,4 @@
-package dev.hivens.core.platform
+package dev.hivens.machine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

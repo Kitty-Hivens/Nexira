@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.machine
 
 /** What the running process says about the system and the runtime it sits on. */
 data class HostInfo(

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.diag
 
-import dev.hivens.core.jvm.HostSystem
+import dev.hivens.machine.HostSystem
 import dev.hivens.files.readUtf8
 import dev.hivens.config.Branding
 import dev.hivens.core.diag.ActionRing

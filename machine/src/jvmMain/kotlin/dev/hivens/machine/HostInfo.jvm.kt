@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.machine
 
 internal actual fun readHostInfo(): HostInfo = HostInfo(
     osName = System.getProperty("os.name") ?: "unknown",

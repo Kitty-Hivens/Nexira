@@ -98,6 +98,10 @@ include(":cache")
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.
 include(":redaction")
+// What machine this is: the OS family and the architecture folded once, the C library the process loaded,
+// the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
+// download, the diagnostics and the pages that show a RAM slider all ask.
+include(":machine")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

@@ -1,4 +1,4 @@
-package dev.hivens.core.platform
+package dev.hivens.machine
 
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -104,9 +104,8 @@ enum class Arch {
 
 /**
  * The current host, classified once per access off the live `os.name` /
- * `os.arch` system properties. Lives in `client-core` so launcher, ui and
- * auth modules share one classifier instead of each re-deriving "what
- * machine is this".
+ * `os.arch` system properties. One classifier for everybody who asks, so
+ * nobody re-derives "what machine is this" with a ladder of their own.
  *
  * Properties read the JVM property on every access rather than caching at
  * class-load: there is no live OS change to react to, but it keeps the

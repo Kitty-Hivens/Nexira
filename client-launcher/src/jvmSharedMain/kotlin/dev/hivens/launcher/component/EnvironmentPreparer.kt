@@ -4,7 +4,7 @@ import dev.hivens.files.readUtf8
 import dev.hivens.files.writeUtf8
 import dev.hivens.files.deleteTree
 import dev.hivens.files.resolveWithinRoot
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.OS
 import dev.hivens.core.util.ZipUtils
 import dev.hivens.launcher.util.ClientFileHelper
 import kotlinx.coroutines.Dispatchers

@@ -2,7 +2,7 @@ package dev.hivens.launcher.runtime
 
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.platform.Libc
+import dev.hivens.machine.Libc
 import dev.hivens.launcher.runtime.loader.LibrarySpec
 import dev.hivens.launcher.runtime.loader.LoaderProfile
 import dev.hivens.launcher.runtime.loader.LoaderRegistry

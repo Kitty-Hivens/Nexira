@@ -1,6 +1,6 @@
 package dev.hivens.launcher.runtime
 
-import dev.hivens.core.platform.Libc
+import dev.hivens.machine.Libc
 import dev.hivens.launcher.JavaManagerService.Companion.runtimeFolderName
 import kotlin.test.Test
 import kotlin.test.assertEquals

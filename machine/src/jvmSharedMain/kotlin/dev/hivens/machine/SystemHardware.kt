@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.machine
 
 import org.slf4j.LoggerFactory
 import java.nio.file.AccessDeniedException

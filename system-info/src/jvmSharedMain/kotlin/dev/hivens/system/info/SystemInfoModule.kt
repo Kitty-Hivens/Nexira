@@ -1,8 +1,8 @@
 package dev.hivens.system.info
 
-import dev.hivens.core.jvm.HostSystem
-import dev.hivens.core.jvm.SystemHardware
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.HostSystem
+import dev.hivens.machine.SystemHardware
+import dev.hivens.machine.SystemMemory
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.MachineFacts
 import dev.hivens.system.api.ProcessorFacts

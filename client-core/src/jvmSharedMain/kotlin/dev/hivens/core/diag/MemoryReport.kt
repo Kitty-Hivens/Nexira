@@ -1,7 +1,7 @@
 package dev.hivens.core.diag
 
-import dev.hivens.core.jvm.SystemHardware
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.SystemHardware
+import dev.hivens.machine.SystemMemory
 import org.slf4j.LoggerFactory
 import java.nio.file.Paths
 import kotlin.io.path.exists

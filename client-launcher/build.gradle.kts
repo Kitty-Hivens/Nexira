@@ -46,6 +46,7 @@ kotlin {
                 implementation(project(":clock"))
                 implementation(project(":cache"))
                 implementation(project(":redaction"))
+                implementation(project(":machine"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))

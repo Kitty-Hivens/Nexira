@@ -61,6 +61,8 @@ kotlin {
                 implementation(kotlin("test"))
                 // The size service these tests build leaves its clock at the default, which names the type.
                 implementation(project(":clock"))
+                // A runtime the tests ask for leaves its libc at the default, which names the type.
+                implementation(project(":machine"))
                 implementation(libs.kotlinx.coroutines.test)
                 // Modrinth's answers are served by a mock engine under the engine's HTTP client.
                 implementation(libs.ktor.client.core)

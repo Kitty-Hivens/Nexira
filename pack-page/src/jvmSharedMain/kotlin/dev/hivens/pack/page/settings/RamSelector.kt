@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.SystemMemory
 import dev.hivens.i18n.api.Strings
 import dev.hivens.ui.customization.sliderKeyboardAdjust
 import dev.hivens.i18n.api.strings

@@ -57,6 +57,7 @@ kotlin {
                 // The console view a pack's logs are read in.
                 implementation(project(":console-page"))
                 implementation(project(":i18n-api"))
+                implementation(project(":machine"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))

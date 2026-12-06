@@ -107,6 +107,7 @@
 :look:type
 :look:type-api
 :look:type-nx
+:machine
 :media
 :net-api
 :news-api

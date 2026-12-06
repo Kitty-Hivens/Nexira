@@ -1,4 +1,4 @@
-package dev.hivens.core.platform
+package dev.hivens.machine
 
 /**
  * The C library the running process is linked against, which decides whether a

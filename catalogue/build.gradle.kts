@@ -64,6 +64,8 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 // The size service the install test builds leaves its clock at the default, which names the type.
                 implementation(project(":clock"))
+                // A runtime the tests ask for leaves its libc at the default, which names the type.
+                implementation(project(":machine"))
                 implementation(project(":client-core-testing"))
             }
         }

@@ -9,7 +9,7 @@ import dev.hivens.core.data.RuntimePrefs
 import dev.hivens.core.data.SessionData
 import dev.hivens.core.jvm.AutomaticHeap
 import dev.hivens.core.jvm.HeapDeriver
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.SystemMemory
 import dev.hivens.core.launch.LaunchError
 import dev.hivens.core.launch.SpawnResult
 import dev.hivens.redaction.Redactor

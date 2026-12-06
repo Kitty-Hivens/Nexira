@@ -4,8 +4,8 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.platform.Arch
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.Arch
+import dev.hivens.machine.OS
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.MojangArtifact
 import dev.hivens.launcher.runtime.MojangLibrary

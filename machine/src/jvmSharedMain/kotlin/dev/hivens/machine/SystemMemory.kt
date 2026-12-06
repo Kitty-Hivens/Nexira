@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.machine
 
 /**
  * Host physical RAM, read from com.sun.management's [OperatingSystemMXBean]

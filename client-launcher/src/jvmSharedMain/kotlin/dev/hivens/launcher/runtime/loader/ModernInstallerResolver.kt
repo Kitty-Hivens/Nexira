@@ -8,7 +8,7 @@ import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.deleteTree
 import dev.hivens.files.resolveWithinRoot
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.OS
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.MojangLibrary
 import dev.hivens.launcher.runtime.flattenArguments

@@ -8,9 +8,9 @@ import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.platform.Libc
-import dev.hivens.core.platform.OS
-import dev.hivens.core.platform.Platform
+import dev.hivens.machine.Libc
+import dev.hivens.machine.OS
+import dev.hivens.machine.Platform
 import dev.hivens.launcher.runtime.loader.DownloadProgress
 import dev.hivens.launcher.runtime.loader.LibrarySpec
 import dev.hivens.launcher.runtime.loader.LoaderRegistry

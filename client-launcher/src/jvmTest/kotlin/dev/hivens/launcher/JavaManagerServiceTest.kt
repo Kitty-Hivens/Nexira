@@ -22,7 +22,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.junit.jupiter.api.condition.EnabledOnOs
-import dev.hivens.core.platform.OS as PlatformOS
+import dev.hivens.machine.OS as PlatformOS
 import dev.hivens.test.testTransferEngine
 import org.junit.jupiter.api.condition.OS
 import java.io.ByteArrayOutputStream

@@ -180,7 +180,7 @@ data class MojangAssetObject(
 
 /**
  * Resolves a modern `arguments.jvm` / `arguments.game` list to concrete
- * tokens for [mojangOs] (a [dev.hivens.core.platform.Platform.mojang] value).
+ * tokens for [mojangOs] (a [dev.hivens.machine.Platform.mojang] value).
  * `${...}` placeholders are PRESERVED -- the command builder substitutes
  * them once the final paths are known. A bare string passes through; a
  * conditional object contributes its value only when its rules allow.

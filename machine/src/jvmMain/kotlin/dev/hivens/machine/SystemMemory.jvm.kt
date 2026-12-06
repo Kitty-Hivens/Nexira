@@ -1,4 +1,4 @@
-package dev.hivens.core.jvm
+package dev.hivens.machine
 
 import com.sun.management.OperatingSystemMXBean
 import org.slf4j.LoggerFactory

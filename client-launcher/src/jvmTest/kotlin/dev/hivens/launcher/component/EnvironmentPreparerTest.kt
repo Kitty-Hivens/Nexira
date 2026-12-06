@@ -37,7 +37,7 @@ class EnvironmentPreparerTest {
 
     // ── natives are derived material, not user data ──────────────────────────
 
-    private fun hostNativeName(): String = when (dev.hivens.core.platform.OS.platform.lwjgl) {
+    private fun hostNativeName(): String = when (dev.hivens.machine.OS.platform.lwjgl) {
         "windows" -> "lwjgl.dll"
         "macos" -> "lwjgl.dylib"
         else -> "lwjgl.so"

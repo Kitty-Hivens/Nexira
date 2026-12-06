@@ -7,7 +7,7 @@ import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.OS
 import dev.hivens.launcher.runtime.AdoptiumSource
 import dev.hivens.launcher.runtime.BellSoftSource
 import dev.hivens.launcher.runtime.JdkCatalog
