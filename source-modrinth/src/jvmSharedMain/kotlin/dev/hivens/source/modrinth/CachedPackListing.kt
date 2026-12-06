@@ -2,7 +2,7 @@ package dev.hivens.source.modrinth
 
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackListing
-import dev.hivens.core.cache.Cache
+import dev.hivens.cache.Cache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

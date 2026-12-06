@@ -1,4 +1,4 @@
-package dev.hivens.core.cache
+package dev.hivens.cache
 
 /**
  * What a cache does with an entry past its [CacheConfig.ttlMs].

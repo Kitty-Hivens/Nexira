@@ -47,6 +47,7 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":files"))
+                implementation(project(":cache"))
                 implementation(project(":catalogue-api"))
                 implementation(project(":widget-api"))
                 implementation(project(":client-core"))

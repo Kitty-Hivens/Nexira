@@ -90,6 +90,10 @@ include(":transfers")
 // What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
 // waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
 include(":clock")
+// An answer kept for a while: one upstream read per key however many callers ask, an entry served while it
+// refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
+// listings all keep answers.
+include(":cache")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

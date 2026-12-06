@@ -1,4 +1,4 @@
-package dev.hivens.core.cache
+package dev.hivens.cache
 
 import kotlinx.coroutines.flow.Flow
 

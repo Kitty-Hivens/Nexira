@@ -44,6 +44,7 @@ kotlin {
                 implementation(project(":http"))
                 implementation(project(":files"))
                 implementation(project(":clock"))
+                implementation(project(":cache"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))

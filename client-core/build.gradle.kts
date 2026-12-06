@@ -47,7 +47,7 @@ kotlin {
                 // JSON
                 implementation(libs.kotlinx.serialization.json)
 
-                // Coroutines (Mutex / StateFlow / CompletableDeferred for the cache layer).
+                // Coroutines (the Mutex and the StateFlows the engine's own state is published as).
                 // Was previously only transitive via ktor; depend on it explicitly.
                 implementation(libs.kotlinx.coroutines.core)
 

@@ -4,9 +4,9 @@ import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.ProjectBuild
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.CacheValue
-import dev.hivens.core.cache.Freshness
+import dev.hivens.cache.Cache
+import dev.hivens.cache.CacheValue
+import dev.hivens.cache.Freshness
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList

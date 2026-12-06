@@ -10,7 +10,7 @@ import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.cache.CacheConfig
+import dev.hivens.cache.CacheConfig
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller

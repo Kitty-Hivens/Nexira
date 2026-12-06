@@ -1,4 +1,4 @@
-package dev.hivens.core.cache
+package dev.hivens.cache
 
 /**
  * Persistence backend for one typed cache namespace. Synchronous on purpose so a

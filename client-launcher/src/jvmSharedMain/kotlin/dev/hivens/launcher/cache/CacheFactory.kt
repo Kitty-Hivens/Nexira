@@ -1,9 +1,9 @@
 package dev.hivens.launcher.cache
 
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.CacheConfig
-import dev.hivens.core.cache.DefaultCache
-import dev.hivens.core.cache.NoOpDiskStore
+import dev.hivens.cache.Cache
+import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.DefaultCache
+import dev.hivens.cache.NoOpDiskStore
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import kotlinx.coroutines.CoroutineDispatcher

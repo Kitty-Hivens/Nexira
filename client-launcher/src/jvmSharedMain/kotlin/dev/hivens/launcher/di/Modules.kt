@@ -56,9 +56,9 @@ import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.cache.CacheConfig
-import dev.hivens.core.cache.read
-import dev.hivens.core.cache.StaleMode
+import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.read
+import dev.hivens.cache.StaleMode
 import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
 import dev.hivens.core.data.ModuleId

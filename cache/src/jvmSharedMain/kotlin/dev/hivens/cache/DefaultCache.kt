@@ -1,4 +1,4 @@
-package dev.hivens.core.cache
+package dev.hivens.cache
 
 import dev.hivens.clock.Clock
 import kotlin.time.Duration.Companion.milliseconds

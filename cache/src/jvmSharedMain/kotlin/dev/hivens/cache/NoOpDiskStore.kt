@@ -1,4 +1,4 @@
-package dev.hivens.core.cache
+package dev.hivens.cache
 
 /**
  * Disk backend that persists nothing -- turns a [DefaultCache] into a pure
