@@ -48,6 +48,7 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":files"))
+                implementation(project(":clock"))
                 api(project(":wardrobe-page-api"))
                 api(project(":widget-api"))
                 // The skins are read over the engine's SmartyCraft channel, and what the profile page is handed of

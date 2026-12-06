@@ -1,6 +1,6 @@
 package dev.hivens.core.cache
 
-import dev.hivens.core.time.Clock
+import dev.hivens.clock.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher

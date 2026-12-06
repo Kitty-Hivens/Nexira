@@ -1,6 +1,6 @@
 package dev.hivens.test
 
-import dev.hivens.core.time.Clock
+import dev.hivens.clock.Clock
 
 /**
  * Manually-advanced [Clock] for deterministic TTL/staleness tests. Lives in test

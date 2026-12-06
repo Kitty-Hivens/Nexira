@@ -62,6 +62,8 @@ kotlin {
                 implementation(libs.ktor.client.core)
                 // A source of the test's own installs and updates over a mock engine.
                 implementation(libs.ktor.client.mock)
+                // The size service the install test builds leaves its clock at the default, which names the type.
+                implementation(project(":clock"))
                 implementation(project(":client-core-testing"))
             }
         }

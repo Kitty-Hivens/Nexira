@@ -87,6 +87,9 @@ include(":http")
 // Fetching a file over HTTP and proving it: resume, block repair, mirrors, digests, a stall noticed.
 // Owned by no subject, since the packs, the update, the sources and the runtime all fetch files.
 include(":transfers")
+// What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
+// waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
+include(":clock")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

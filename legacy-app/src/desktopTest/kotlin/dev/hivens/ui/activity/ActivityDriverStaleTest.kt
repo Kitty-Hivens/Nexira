@@ -4,7 +4,7 @@ import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.time.Clock
+import dev.hivens.clock.Clock
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.InstallPhase

@@ -1,4 +1,4 @@
-package dev.hivens.core.time
+package dev.hivens.clock
 
 /**
  * Injectable wall clock. Exists so TTL / staleness logic reads time through a

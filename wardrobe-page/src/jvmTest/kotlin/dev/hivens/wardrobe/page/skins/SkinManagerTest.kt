@@ -1,7 +1,7 @@
 package dev.hivens.wardrobe.page.skins
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.time.Clock
+import dev.hivens.clock.Clock
 import dev.hivens.launcher.platform.PlatformPaths
 import java.io.File
 import java.nio.file.Files

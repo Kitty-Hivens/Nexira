@@ -10,6 +10,7 @@ plugins {
 dependencies {
     implementation(project(":transfers"))
     implementation(project(":http"))
+    implementation(project(":clock"))
     implementation(project(":client-core"))
 
     implementation(libs.ktor.client.core)

@@ -1,6 +1,6 @@
 package dev.hivens.wardrobe.page.skins
 
-import dev.hivens.core.time.Clock
+import dev.hivens.clock.Clock
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

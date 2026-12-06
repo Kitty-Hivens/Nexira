@@ -62,8 +62,8 @@ import dev.hivens.core.cache.StaleMode
 import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
 import dev.hivens.core.data.ModuleId
-import dev.hivens.core.time.Clock
-import dev.hivens.core.time.SystemClock
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.PackInstallCoordinator

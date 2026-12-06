@@ -3,8 +3,8 @@ package dev.hivens.wardrobe.page.skins
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.files.AtomicFiles
-import dev.hivens.core.time.Clock
-import dev.hivens.core.time.SystemClock
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.platform.PlatformPaths
 import io.ktor.client.request.*
 import io.ktor.client.statement.*

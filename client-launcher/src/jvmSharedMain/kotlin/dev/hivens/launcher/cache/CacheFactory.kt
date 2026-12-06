@@ -4,8 +4,8 @@ import dev.hivens.core.cache.Cache
 import dev.hivens.core.cache.CacheConfig
 import dev.hivens.core.cache.DefaultCache
 import dev.hivens.core.cache.NoOpDiskStore
-import dev.hivens.core.time.Clock
-import dev.hivens.core.time.SystemClock
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -1,8 +1,8 @@
 package dev.hivens.wardrobe.page.skins
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.time.Clock
-import dev.hivens.core.time.SystemClock
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
