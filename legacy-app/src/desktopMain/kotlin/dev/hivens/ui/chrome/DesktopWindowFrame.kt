@@ -3,8 +3,8 @@ package dev.hivens.ui.chrome
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider

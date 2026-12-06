@@ -8,7 +8,7 @@ description: Как собрать модуль виджетов для Nexira �
 Полностью рабочий пример лежит в [`examples/widget-pixelplayer`](https://github.com/Kitty-Hivens/Nexira/tree/dev/examples/widget-pixelplayer). Он рисует всё сам и не зависит ни от чего в лаунчере, кроме ядра виджетов. Ваш модуль должен выглядеть так же.
 
 :::caution[Ядро ещё не опубликовано]
-`module-api`, `widget-api`, `widget-model`, `services` и `widget-processor` пока не лежат в публичном Maven-репозитории, поэтому единственный способ собраться против них сегодня это склонировать репозиторий лаунчера и положить свой модуль внутрь. Публикация запланирована. До неё считайте написанное ниже описанием формы, а не рецептом, который заработает из пустой папки.
+`module-api`, `scope`, `widget-api`, `widget-model`, `services` и `widget-processor` пока не лежат в публичном Maven-репозитории, поэтому единственный способ собраться против них сегодня это склонировать репозиторий лаунчера и положить свой модуль внутрь. Публикация запланирована. До неё считайте написанное ниже описанием формы, а не рецептом, который заработает из пустой папки.
 :::
 
 ## Виджет
@@ -71,6 +71,8 @@ tasks.jar {
 
 :::note[Переход со старых лаунчеров]
 То, чем модуль **является**, ушло из ядра виджетов в `module-api`, который о виджетах ничего не знает: `CompiledModule`, `ModuleContribution`, `ModuleStrings`, `ModuleSetting`, `ModuleValues`, `ModuleList`, `TakenContribution`, `TakenContributions`, `BringIn`, `HostFiles`, `BootContext` и `BootFiles` теперь лежат в `dev.hivens.module.api` с теми же членами. Поменяйте импорты. Дерево уровней, `ScopeLevel`, поехало в обратную сторону, из `dev.hivens.widget.model` в `dev.hivens.services`, который отвечает в тех же уровнях.
+
+Чем является **ключ**, тоже ушло из ядра, в `scope` (`dev.hivens.scope`), и типы по дороге переименованы, потому что виджетами они не были никогда: `WidgetScope` это `LevelScope`, `WidgetDataRegistry` это `SourceRegistry`, `WidgetCommandRegistry` это `CommandRegistry`, `WidgetDataSource` это `DataSource`, `WidgetCommand` это `Command`. `SourceKey`, `CommandKey`, `KeyContribution`, `ModuleKeys`, `BootAnswers`, `BootValues` и все чтения вида `rememberScopedSource` переехали вместе с ними, изменился только пакет.
 
 Виджет это одна из вещей, которые модуль приносит, а не член самого модуля. Файл сервисов jar-а теперь называется `dev.hivens.widget.api.WidgetContribution` вместо `WidgetRegistry`, и процессор пишет его за вас, так что пересборки достаточно.
 :::

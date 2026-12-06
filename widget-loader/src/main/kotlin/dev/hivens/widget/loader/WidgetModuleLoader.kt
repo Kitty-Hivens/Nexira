@@ -702,6 +702,8 @@ class WidgetModuleLoader(
             // dev.hivens.module covers what sits below it, which this application does not carry.
             "dev.hivens.module.api",
             "dev.hivens.module",
+            // The scope tree and the keys answered on it, which every module declares into.
+            "dev.hivens.scope",
             "androidx",
             "org.jetbrains.compose",
             "org.jetbrains.skia",

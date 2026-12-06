@@ -41,6 +41,7 @@ kotlin {
             dependencies {
                 // api: MusicPlayerService extends WidgetService.
                 api(project(":widget-model"))
+                api(project(":scope"))
                 // api: StateFlow is on the public contract.
                 api(libs.kotlinx.coroutines.core)
                 // api: TrackInfo.artwork is an ImageBitmap. Only the type is used, nothing here draws.

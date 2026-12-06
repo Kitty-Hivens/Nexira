@@ -3,10 +3,10 @@ package dev.hivens.console.page
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.rememberSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.rememberSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 
 // The console's own config. What it is drawn on is its window's, or its layer's on a phone.

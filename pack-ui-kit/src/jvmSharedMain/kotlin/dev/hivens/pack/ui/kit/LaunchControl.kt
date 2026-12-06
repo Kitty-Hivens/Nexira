@@ -24,9 +24,9 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.PlayTone
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged

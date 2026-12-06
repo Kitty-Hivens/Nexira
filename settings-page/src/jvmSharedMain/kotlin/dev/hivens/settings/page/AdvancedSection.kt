@@ -34,7 +34,7 @@ import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

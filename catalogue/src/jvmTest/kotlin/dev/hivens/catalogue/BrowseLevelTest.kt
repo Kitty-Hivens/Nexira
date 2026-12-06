@@ -5,21 +5,21 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.HostAccess
+import dev.hivens.scope.HostAccess
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
 import dev.hivens.services.find
 import dev.hivens.services.get
 import dev.hivens.module.api.TakenContribution
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,19 +74,19 @@ class BrowseLevelTest {
         override fun close() = Unit
     }
 
-    private fun app(): WidgetScope {
-        val sources = WidgetDataRegistry()
-        val commands = WidgetCommandRegistry()
+    private fun app(): LevelScope {
+        val sources = SourceRegistry()
+        val commands = CommandRegistry()
         val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
         val result = registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services)
         assertIs<ModuleKeysResult.Registered>(result)
-        return WidgetScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = access)
+        return LevelScope.app(sources, services.host(Engine(), Dispatchers.Unconfined), Dispatchers.Unconfined, commands, access = access)
     }
 
     private val access = HostAccess()
 
     /** What [this] holds as the host sees it, the catalogue's own services among it, which no widget reads. */
-    private val WidgetScope.own: LevelServices get() = assertNotNull(access.servicesOf(this))
+    private val LevelScope.own: LevelServices get() = assertNotNull(access.servicesOf(this))
 
     @Test
     fun `two windows get two controllers, and everything in a window gets its own`() {

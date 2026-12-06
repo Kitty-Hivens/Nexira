@@ -32,16 +32,16 @@ import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.Show
 import dev.hivens.pages.api.read
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.ProvideScoped
+import dev.hivens.scope.ProvideScoped
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Config
@@ -70,12 +70,12 @@ import kotlinx.serialization.json.JsonElement
 class PagesHostTest {
 
     /** An app level the composition's level stands under, reading a page's entry and the pack page's note. */
-    private val app: WidgetScope = testGraph { graph ->
-        val data = WidgetDataRegistry().apply {
+    private val app: LevelScope = testGraph { graph ->
+        val data = SourceRegistry().apply {
             declare(PageKeys.Entry)
             registerFactory(PackPage.Settings.key) { page -> page.read(PackPage.Settings) }
         }
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined) }
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined) }
     }.get()
 
     /** How many times each widget was made, by name. */

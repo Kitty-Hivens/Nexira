@@ -1,6 +1,6 @@
 package dev.hivens.widget.api
 
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 
 /**
  * How the host and any module tell the person something without naming who shows it: a notice posted here goes to

@@ -9,7 +9,7 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.pack.ui.kit.rememberBrowserOpener
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 
 /**
  * The catalogue's own project routes, as they appear in a URL.

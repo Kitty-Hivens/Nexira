@@ -3,8 +3,8 @@ package dev.hivens.projectbuild.page
 import androidx.compose.runtime.Composable
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 
 // One build of a project as the pages draw it, about the project the project page's value names and the build its own

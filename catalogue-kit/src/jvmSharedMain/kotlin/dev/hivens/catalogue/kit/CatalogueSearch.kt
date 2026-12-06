@@ -18,8 +18,8 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.TagSearch
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.rememberScopedCommand
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.StateFlow

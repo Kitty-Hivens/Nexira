@@ -8,13 +8,13 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.runtime.RuntimeProvisioner
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

@@ -9,7 +9,7 @@ import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.levelServices
 import kotlinx.coroutines.flow.MutableStateFlow
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -29,15 +29,15 @@ import dev.hivens.console.GameConsoleService
 import dev.hivens.ui.widgets.modules.NoWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.state.WidgetStateStore
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
 import dev.hivens.widget.api.LocalWidgetStateHost
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.widget.model.Document
@@ -91,14 +91,14 @@ class CompositionWindowContentTest {
         single { WidgetServiceRegistry() }
         // What the console reads, answered the way the host answers it.
         single {
-            WidgetDataRegistry().apply {
+            SourceRegistry().apply {
                 register(ConsoleKeys.Settings, flowSource(get<ConsoleSettingsStore>().settings))
                 register(ConsoleKeys.Console, flowSource(MutableStateFlow(console)))
             }
         }
         single { uiCommandRegistry({}, {}, {}) }
         single { WidgetStateStore(dir.resolve("widget-state.json"), json, scope) }
-        single { WidgetScope.app(get(), graph.app, Dispatchers.Unconfined, get()) }
+        single { LevelScope.app(get(), graph.app, Dispatchers.Unconfined, get()) }
 
     }
 
@@ -118,8 +118,8 @@ class CompositionWindowContentTest {
                 HostGraph(graph) {
                     KernelLocals {
                         seen += LocalWidgetRegistry.current
-                        seen += LocalWidgetDataRegistry.current
-                        seen += LocalWidgetCommandRegistry.current
+                        seen += LocalSourceRegistry.current
+                        seen += LocalCommandRegistry.current
                         seen += LocalWidgetServiceRegistry.current
                         seen += LocalWidgetStateHost.current
                         seen += LocalScope.current
@@ -134,8 +134,8 @@ class CompositionWindowContentTest {
         }
         assertEquals(
             listOf<Any?>(
-                graph.get<WidgetModules>().state.value.registry, graph.get<WidgetDataRegistry>(), graph.get<WidgetCommandRegistry>(),
-                graph.get<WidgetServiceRegistry>(), graph.get<WidgetStateStore>(), graph.get<WidgetScope>(),
+                graph.get<WidgetModules>().state.value.registry, graph.get<SourceRegistry>(), graph.get<CommandRegistry>(),
+                graph.get<WidgetServiceRegistry>(), graph.get<WidgetStateStore>(), graph.get<LevelScope>(),
             ),
             seen,
         )

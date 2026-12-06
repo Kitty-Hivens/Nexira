@@ -25,11 +25,11 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.sessions.api.SessionKeys
 import dev.hivens.sessions.api.SessionView
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -54,13 +54,13 @@ class TopBarSessionsRenderTest {
             "b" to SessionView("b", "Create: Above and Beyond, with a long name", startedAtEpochMillis = started),
         )
         // The source the sessions module answers, the way the widget reads it.
-        val data = WidgetDataRegistry().apply { register(SessionKeys.Active, flowSource(MutableStateFlow(sessions))) }
+        val data = SourceRegistry().apply { register(SessionKeys.Active, flowSource(MutableStateFlow(sessions))) }
 
         val d = 2f
         val scene = ImageComposeScene((720 * d).toInt(), (44 * d).toInt(), density = Density(d)) {
             CompositionLocalProvider(
-                LocalWidgetDataRegistry provides data,
-                LocalWidgetCommandRegistry provides WidgetCommandRegistry(),
+                LocalSourceRegistry provides data,
+                LocalCommandRegistry provides CommandRegistry(),
                 LocalTranslator provides RussianWords,
             ) {
                 NxThemed(Themes.default, dark = true) {

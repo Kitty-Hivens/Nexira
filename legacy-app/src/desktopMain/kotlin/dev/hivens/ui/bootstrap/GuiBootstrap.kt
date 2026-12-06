@@ -4,7 +4,7 @@ import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.ui.diag.CrashDialog
 import dev.hivens.ui.diag.ShellRecovery
-import dev.hivens.widget.api.BootValues
+import dev.hivens.scope.BootValues
 import dev.hivens.widget.model.Document
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.Declarations

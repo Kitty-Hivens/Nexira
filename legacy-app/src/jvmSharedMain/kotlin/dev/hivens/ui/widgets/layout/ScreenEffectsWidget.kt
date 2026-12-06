@@ -10,8 +10,8 @@ import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * Draws its slot through every screen effect the person switched on, the way an effect is drawn: handed what stands in

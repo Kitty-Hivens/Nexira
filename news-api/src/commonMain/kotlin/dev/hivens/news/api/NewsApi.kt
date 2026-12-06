@@ -2,7 +2,7 @@ package dev.hivens.news.api
 
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /**
  * The news API: what another module compiles against to read the news the launcher can show ([NewsKeys]). The host

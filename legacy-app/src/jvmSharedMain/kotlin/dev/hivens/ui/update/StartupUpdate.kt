@@ -4,7 +4,7 @@ import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -47,7 +47,7 @@ class StartupUpdate(private val firstAnswer: Duration = 15.seconds) {
      * Waits on the update of [app] where [mode] asks for that, and returns [Outcome.Restart] once a newer version is
      * made, after which the caller starts the launcher again in it ([UpdateKeys.Restart]).
      */
-    suspend fun await(app: WidgetScope, mode: LauncherUpdateMode): Outcome {
+    suspend fun await(app: LevelScope, mode: LauncherUpdateMode): Outcome {
         if (mode != LauncherUpdateMode.AtStart) return Outcome.Start
         return await(app.find(UpdateKeys.State)?.state ?: return Outcome.Start)
     }

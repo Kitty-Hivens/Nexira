@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.nio.file.Path

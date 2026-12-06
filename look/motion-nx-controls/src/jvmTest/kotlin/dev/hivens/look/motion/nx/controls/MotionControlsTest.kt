@@ -1,7 +1,7 @@
 package dev.hivens.look.motion.nx.controls
 
 import dev.hivens.look.motion.nx.MotionNxKeys
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test

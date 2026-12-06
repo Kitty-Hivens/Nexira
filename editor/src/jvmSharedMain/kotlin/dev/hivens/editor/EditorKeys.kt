@@ -1,6 +1,6 @@
 package dev.hivens.editor
 
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 
 /** What the editor of a composition answers while it is drawn, for whatever in the composition fires it, an input widget say. */

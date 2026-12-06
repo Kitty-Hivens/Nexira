@@ -17,7 +17,7 @@ import dev.hivens.ui.ShellLookValues
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.prepareLook
 import dev.hivens.ui.widgets.modules.CompiledModules
-import dev.hivens.widget.api.current
+import dev.hivens.scope.current
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

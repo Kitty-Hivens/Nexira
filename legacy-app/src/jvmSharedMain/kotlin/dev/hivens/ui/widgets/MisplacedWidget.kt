@@ -25,14 +25,14 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
 import dev.hivens.widget.api.widgetLabel
 import dev.hivens.widget.api.LocalArranging
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.ui.nx.DimMark
 import dev.hivens.ui.nx.SAMPLE_ALPHA
 import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.MisplacedWidgetDecorator
-import dev.hivens.widget.api.ProvideSamples
+import dev.hivens.scope.ProvideSamples
 import dev.hivens.widget.api.WidgetDescriptor
-import dev.hivens.widget.api.hasSamples
+import dev.hivens.scope.hasSamples
 import dev.hivens.widget.api.resolveSurface
 import dev.hivens.widget.model.WidgetInstance
 

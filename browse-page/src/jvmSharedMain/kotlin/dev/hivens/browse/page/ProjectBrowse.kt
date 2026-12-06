@@ -90,8 +90,8 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.decorativeColor
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.catalogue.kit.compactCount
 import dev.hivens.catalogue.kit.InstallDialog
 import dev.hivens.catalogue.kit.CardPhase

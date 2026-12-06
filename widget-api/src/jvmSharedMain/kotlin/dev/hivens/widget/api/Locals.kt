@@ -204,34 +204,6 @@ val LocalWidgetServiceRegistry: ProvidableCompositionLocal<WidgetServiceRegistry
         error("LocalWidgetServiceRegistry not provided: the host provides its WidgetServiceRegistry at the composition root")
     }
 
-// App-provided reactive data sources widgets bind to via rememberSource(key).
-// Provided once by the host at its composition root, like the service registry
-// above. Static: the registry is one object for the app. The reactivity is inside
-// each source's StateFlow, and a key registered later, a module brought in, reaches
-// the readers that found it missing through their level (WidgetScope.forgetMade).
-val LocalWidgetDataRegistry: ProvidableCompositionLocal<WidgetDataRegistry> =
-    staticCompositionLocalOf {
-        error("LocalWidgetDataRegistry not provided: the host provides its WidgetDataRegistry at the composition root")
-    }
-
-/**
- * The nearest live level of the scope tree above the caller, or null outside any.
- *
- * Each owner provides the level it made around what it draws, so a widget climbs
- * from here to the level a key declares (see [rememberScopedSource]). Static: a
- * level changes only when its owner replaces it, and that is a whole-subtree event.
- */
-val LocalScope: ProvidableCompositionLocal<WidgetScope?> = staticCompositionLocalOf { null }
-
-// App-provided commands widgets fire via rememberCommand(key) / rememberAction(key),
-// the write counterpart of LocalWidgetDataRegistry. Provided once by the host at
-// its composition root. Static for the same reason: the registry is one object for
-// the app, and a command registered later reaches its readers through their level.
-val LocalWidgetCommandRegistry: ProvidableCompositionLocal<WidgetCommandRegistry> =
-    staticCompositionLocalOf {
-        error("LocalWidgetCommandRegistry not provided: the host provides its WidgetCommandRegistry at the composition root")
-    }
-
 // Backs per-instance widget state (rememberWidgetState). Provided once by the host
 // at its composition root, from the store it keeps. Static: the host reference is
 // fixed at startup, and the per-instance state lives in the store, not in this Local.

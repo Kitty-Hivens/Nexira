@@ -22,9 +22,9 @@ import dev.hivens.pixel.ui.PixelBook
 import dev.hivens.pixel.ui.bodyFace
 import dev.hivens.pixel.ui.px
 import dev.hivens.places.api.PlacesKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.api.widgetLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetKind

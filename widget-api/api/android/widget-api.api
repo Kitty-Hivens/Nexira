@@ -1,9 +1,9 @@
 public final class dev/hivens/widget/api/AppWindowKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/AppWindowKeys;
-	public final fun getClose ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getOpen ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getShow ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getClose ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpen ()Ldev/hivens/scope/SourceKey;
+	public final fun getShow ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/widget/api/Arrangement {
@@ -27,48 +27,6 @@ public final class dev/hivens/widget/api/ArrangementKt {
 	public static final fun getLocalArranging ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
-public abstract interface class dev/hivens/widget/api/BootAnswers : dev/hivens/module/api/ModuleContribution {
-	public static final field Companion Ldev/hivens/widget/api/BootAnswers$Companion;
-	public static final field ID Ljava/lang/String;
-	public abstract fun answer (Ldev/hivens/module/api/BootContext;)Ldev/hivens/widget/api/BootValues;
-	public fun getId ()Ljava/lang/String;
-	public fun getLabel ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/BootAnswers$Companion {
-	public static final field ID Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/BootAnswers$DefaultImpls {
-	public static fun getId (Ldev/hivens/widget/api/BootAnswers;)Ljava/lang/String;
-	public static fun getLabel (Ldev/hivens/widget/api/BootAnswers;)Ljava/lang/String;
-	public static fun getSettings (Ldev/hivens/widget/api/BootAnswers;)Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/BootAnswersKt {
-	public static final fun bootAnswers (Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/api/BootAnswers;
-	public static final fun getBoot (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/widget/api/BootAnswers;
-}
-
-public final class dev/hivens/widget/api/BootValues {
-	public static final field $stable I
-	public static final field Companion Ldev/hivens/widget/api/BootValues$Companion;
-	public final fun contains (Ldev/hivens/widget/model/SourceKey;)Z
-	public final fun get (Ldev/hivens/widget/model/SourceKey;)Ljava/lang/Object;
-	public final fun getIds ()Ljava/util/Set;
-	public final fun over (Ldev/hivens/widget/api/BootValues;)Ldev/hivens/widget/api/BootValues;
-}
-
-public final class dev/hivens/widget/api/BootValues$Builder {
-	public static final field $stable I
-	public final fun put (Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;)V
-}
-
-public final class dev/hivens/widget/api/BootValues$Companion {
-	public final fun getNONE ()Ldev/hivens/widget/api/BootValues;
-	public final fun of (Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/api/BootValues;
-}
-
 public final class dev/hivens/widget/api/CompositeWidgetRegistry : dev/hivens/widget/api/WidgetRegistry {
 	public static final field $stable I
 	public fun <init> (Ljava/util/List;)V
@@ -80,17 +38,17 @@ public final class dev/hivens/widget/api/CompositeWidgetRegistry : dev/hivens/wi
 public final class dev/hivens/widget/api/CompositionKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/CompositionKeys;
-	public final fun getArrangement ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getCloseWindow ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getConfig ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getConfigs ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getContentPane ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getName ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getRecord ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getShowWindow ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getStart ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getWhere ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getWindows ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getArrangement ()Ldev/hivens/scope/SourceKey;
+	public final fun getCloseWindow ()Ldev/hivens/scope/CommandKey;
+	public final fun getConfig ()Ldev/hivens/scope/SourceKey;
+	public final fun getConfigs ()Ldev/hivens/scope/SourceKey;
+	public final fun getContentPane ()Ldev/hivens/scope/SourceKey;
+	public final fun getName ()Ldev/hivens/scope/SourceKey;
+	public final fun getRecord ()Ldev/hivens/scope/SourceKey;
+	public final fun getShowWindow ()Ldev/hivens/scope/CommandKey;
+	public final fun getStart ()Ldev/hivens/scope/SourceKey;
+	public final fun getWhere ()Ldev/hivens/scope/SourceKey;
+	public final fun getWindows ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/widget/api/ContentPane {
@@ -102,15 +60,6 @@ public final class dev/hivens/widget/api/ContentPane {
 
 public final class dev/hivens/widget/api/ContentPaneKt {
 	public static final fun reportsContentPane (Landroidx/compose/ui/Modifier;Ldev/hivens/widget/api/ContentPane;)Landroidx/compose/ui/Modifier;
-}
-
-public abstract interface class dev/hivens/widget/api/FactoryFailures {
-	public static final field Companion Ldev/hivens/widget/api/FactoryFailures$Companion;
-	public abstract fun failed (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ljava/lang/Exception;)V
-}
-
-public final class dev/hivens/widget/api/FactoryFailures$Companion {
-	public final fun getNone ()Ldev/hivens/widget/api/FactoryFailures;
 }
 
 public final class dev/hivens/widget/api/FilePick {
@@ -193,17 +142,6 @@ public final class dev/hivens/widget/api/GridGeometry {
 	public final fun getTransposed ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/HostAccess {
-	public static final field $stable I
-	public fun <init> ()V
-	public final fun ownServicesOf (Ldev/hivens/widget/api/WidgetScope;)Ldev/hivens/services/LevelServices;
-	public final fun servicesOf (Ldev/hivens/widget/api/WidgetScope;)Ldev/hivens/services/LevelServices;
-}
-
-public abstract interface class dev/hivens/widget/api/HostLevelContext : dev/hivens/widget/api/LevelContext {
-	public abstract fun getHostServices ()Ldev/hivens/services/LevelServices;
 }
 
 public abstract interface class dev/hivens/widget/api/InputEvent {
@@ -291,7 +229,7 @@ public final class dev/hivens/widget/api/InterfaceDocument$DefaultImpls {
 public final class dev/hivens/widget/api/InterfaceKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/InterfaceKeys;
-	public final fun getRestarts ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getRestarts ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/widget/api/InterfaceRestarts {
@@ -316,61 +254,6 @@ public final class dev/hivens/widget/api/KernelContributions {
 	public final fun getKinds ()Ljava/util/List;
 }
 
-public abstract interface class dev/hivens/widget/api/KeyContribution : dev/hivens/module/api/ModuleContribution {
-	public abstract fun declare (Ldev/hivens/widget/api/ModuleKeys;)V
-}
-
-public final class dev/hivens/widget/api/KeyContribution$DefaultImpls {
-	public static fun getSettings (Ldev/hivens/widget/api/KeyContribution;)Ljava/util/List;
-}
-
-public final class dev/hivens/widget/api/KeyDeclaration {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ldev/hivens/services/ScopeLevel;
-	public final fun component3 ()Ldev/hivens/widget/api/KeyKind;
-	public final fun component4 ()Ldev/hivens/widget/api/KeyOrigin;
-	public final fun copy (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;)Ldev/hivens/widget/api/KeyDeclaration;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/KeyDeclaration;Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/widget/api/KeyKind;Ldev/hivens/widget/api/KeyOrigin;ILjava/lang/Object;)Ldev/hivens/widget/api/KeyDeclaration;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public final fun getKind ()Ldev/hivens/widget/api/KeyKind;
-	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public final fun getOrigin ()Ldev/hivens/widget/api/KeyOrigin;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/KeyKind : java/lang/Enum {
-	public static final field Command Ldev/hivens/widget/api/KeyKind;
-	public static final field Source Ldev/hivens/widget/api/KeyKind;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyKind;
-	public static fun values ()[Ldev/hivens/widget/api/KeyKind;
-}
-
-public final class dev/hivens/widget/api/KeyOrigin : java/lang/Enum {
-	public static final field Factory Ldev/hivens/widget/api/KeyOrigin;
-	public static final field Owner Ldev/hivens/widget/api/KeyOrigin;
-	public static final field Registered Ldev/hivens/widget/api/KeyOrigin;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyOrigin;
-	public static fun values ()[Ldev/hivens/widget/api/KeyOrigin;
-}
-
-public abstract interface class dev/hivens/widget/api/LevelContext {
-	public abstract fun find (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
-	public abstract fun findCommand (Ldev/hivens/widget/model/CommandKey;)Ldev/hivens/widget/model/WidgetCommand;
-	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
-	public abstract fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
-}
-
-public final class dev/hivens/widget/api/LevelHostKt {
-	public static final fun getLocalLevelHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
 public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalDocument ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalEmptySlotDecorator ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -382,7 +265,6 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalPlacementBounds ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalPlacementReflow ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalPlacementSlotSizeDp ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun getLocalScope ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSingleSlotHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSlotBoundsReporter ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalSlotBoundsWithdrawal ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -393,8 +275,6 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalViewport ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalViewportExtent ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalViewportScrollbar ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun getLocalWidgetCommandRegistry ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun getLocalWidgetDataRegistry ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetDecorator ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetEntrance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetFootprintDp ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -403,62 +283,6 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalWidgetSizing ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetStateHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetSurfaceRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
-public abstract interface class dev/hivens/widget/api/ModuleKeys {
-	public abstract fun command (Ldev/hivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;)V
-	public fun files ([Ljava/lang/String;)V
-	public abstract fun owned (Ldev/hivens/widget/model/CommandKey;)V
-	public abstract fun owned (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;)V
-	public static synthetic fun owned$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
-	public abstract fun service (Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
-	public abstract fun settings (Ldev/hivens/services/SettingsDomain;Ldev/hivens/widget/model/SourceKey;Ldev/hivens/widget/model/CommandKey;)V
-	public abstract fun source (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun source$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/hivens/widget/api/ModuleKeys$DefaultImpls {
-	public static fun files (Ldev/hivens/widget/api/ModuleKeys;[Ljava/lang/String;)V
-	public static synthetic fun owned$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
-	public static synthetic fun source$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/hivens/widget/api/ModuleKeysHostKt {
-	public static final fun registerModuleKeys (Ljava/lang/String;Ldev/hivens/widget/api/KeyContribution;Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/widget/api/WidgetCommandRegistry;Ldev/hivens/services/ContributedServices;)Ldev/hivens/widget/api/ModuleKeysResult;
-	public static final fun registerModuleKeys (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/widget/api/WidgetCommandRegistry;Ldev/hivens/services/ContributedServices;)Ldev/hivens/widget/api/ModuleKeysResult;
-}
-
-public abstract interface class dev/hivens/widget/api/ModuleKeysResult {
-}
-
-public final class dev/hivens/widget/api/ModuleKeysResult$Refused : dev/hivens/widget/api/ModuleKeysResult {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/Throwable;
-	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/hivens/widget/api/ModuleKeysResult$Refused;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleKeysResult$Refused;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleKeysResult$Refused;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCause ()Ljava/lang/Throwable;
-	public final fun getReason ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ModuleKeysResult$Registered : dev/hivens/widget/api/ModuleKeysResult {
-	public static final field $stable I
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
-	public final fun component1 ()Ljava/util/Set;
-	public final fun component2 ()Ljava/util/Set;
-	public final fun copy (Ljava/util/Set;Ljava/util/Set;)Ldev/hivens/widget/api/ModuleKeysResult$Registered;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ModuleKeysResult$Registered;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/widget/api/ModuleKeysResult$Registered;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCommands ()Ljava/util/Set;
-	public final fun getIds ()Ljava/util/Set;
-	public final fun getSources ()Ljava/util/Set;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/widget/api/Notice {
@@ -496,8 +320,8 @@ public final class dev/hivens/widget/api/NoticeAction {
 public final class dev/hivens/widget/api/NoticeKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/NoticeKeys;
-	public final fun getPost ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getWithdraw ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getPost ()Ldev/hivens/scope/CommandKey;
+	public final fun getWithdraw ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/widget/api/NoticeSeverity : java/lang/Enum {
@@ -507,23 +331,6 @@ public final class dev/hivens/widget/api/NoticeSeverity : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/widget/api/NoticeSeverity;
 	public static fun values ()[Ldev/hivens/widget/api/NoticeSeverity;
-}
-
-public final class dev/hivens/widget/api/PageLevels {
-	public static final field $stable I
-	public final fun getAlive ()Ljava/util/Set;
-	public final fun hold (Ljava/lang/String;)Ldev/hivens/widget/api/PageLevels$Hold;
-	public final fun keep (Ljava/util/Set;)V
-	public final fun levelFor (Ljava/lang/String;Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;)Ldev/hivens/widget/api/WidgetScope;
-	public final fun levelFor (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/api/WidgetScope;
-	public static synthetic fun levelFor$default (Ldev/hivens/widget/api/PageLevels;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/hivens/widget/api/WidgetScope;
-}
-
-public final class dev/hivens/widget/api/PageLevels$Hold : androidx/compose/runtime/RememberObserver, java/lang/AutoCloseable {
-	public fun close ()V
-	public fun onAbandoned ()V
-	public fun onForgotten ()V
-	public fun onRemembered ()V
 }
 
 public abstract interface class dev/hivens/widget/api/ParticleContribution : dev/hivens/module/api/ModuleContribution {
@@ -614,43 +421,6 @@ public final class dev/hivens/widget/api/PlacementBounds$Companion {
 	public final fun getBOUNDED ()Ldev/hivens/widget/api/PlacementBounds;
 }
 
-public final class dev/hivens/widget/api/PublishCommandKt {
-	public static final fun PublishCommand (Ldev/hivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class dev/hivens/widget/api/PublishSourceKt {
-	public static final fun PublishSource (Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
-}
-
-public abstract interface class dev/hivens/widget/api/ScopedSource {
-}
-
-public final class dev/hivens/widget/api/ScopedSource$Missing : dev/hivens/widget/api/ScopedSource {
-	public static final field $stable I
-	public fun <init> (Ldev/hivens/services/ScopeLevel;Z)V
-	public final fun component1 ()Ldev/hivens/services/ScopeLevel;
-	public final fun component2 ()Z
-	public final fun copy (Ldev/hivens/services/ScopeLevel;Z)Ldev/hivens/widget/api/ScopedSource$Missing;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScopedSource$Missing;Ldev/hivens/services/ScopeLevel;ZILjava/lang/Object;)Ldev/hivens/widget/api/ScopedSource$Missing;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public final fun getLevelFound ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/widget/api/ScopedSource$Present : dev/hivens/widget/api/ScopedSource {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/Object;)V
-	public final fun component1 ()Ljava/lang/Object;
-	public final fun copy (Ljava/lang/Object;)Ldev/hivens/widget/api/ScopedSource$Present;
-	public static synthetic fun copy$default (Ldev/hivens/widget/api/ScopedSource$Present;Ljava/lang/Object;ILjava/lang/Object;)Ldev/hivens/widget/api/ScopedSource$Present;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getValue ()Ljava/lang/Object;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract interface class dev/hivens/widget/api/ScreenEffect : dev/hivens/module/api/ModuleContribution {
 	public abstract fun Apply (Ldev/hivens/widget/api/ScreenEffectState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
@@ -689,6 +459,11 @@ public final class dev/hivens/widget/api/ShadowedKind {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/widget/api/ShownHereKt {
+	public static final fun shownHere (Ldev/hivens/widget/api/WidgetDescriptor;Landroidx/compose/runtime/Composer;I)Z
+	public static final fun shownHere (Ldev/hivens/widget/model/WidgetInstance;Landroidx/compose/runtime/Composer;I)Z
+}
+
 public final class dev/hivens/widget/api/SlotRendererKt {
 	public static final fun SlotRenderer-942rkJo (Ldev/hivens/widget/model/NodePath;Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SlotRenderer-wSTtgnk (Ldev/hivens/widget/model/WidgetInstance;Ljava/lang/String;Landroidx/compose/ui/Modifier;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
@@ -699,11 +474,11 @@ public final class dev/hivens/widget/api/SlotRendererKt {
 public final class dev/hivens/widget/api/SystemKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/SystemKeys;
-	public final fun getCopyText ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getOpenFile ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getOpenFolder ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getOpenUrl ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRenderBackend ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getCopyText ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFile ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenFolder ()Ldev/hivens/scope/CommandKey;
+	public final fun getOpenUrl ()Ldev/hivens/scope/CommandKey;
+	public final fun getRenderBackend ()Ldev/hivens/scope/SourceKey;
 }
 
 public abstract interface class dev/hivens/widget/api/TakenWords {
@@ -753,27 +528,6 @@ public final class dev/hivens/widget/api/WidgetApi {
 	public static final field VERSION I
 }
 
-public final class dev/hivens/widget/api/WidgetCommandHelpersKt {
-	public static final fun command (Lkotlin/jvm/functions/Function1;)Ldev/hivens/widget/model/WidgetCommand;
-	public static final fun rememberAction (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
-	public static final fun rememberCommand (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
-	public static final fun suspendCommand (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function2;)Ldev/hivens/widget/model/WidgetCommand;
-}
-
-public final class dev/hivens/widget/api/WidgetCommandRegistry {
-	public static final field $stable I
-	public fun <init> ()V
-	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyDeclaration;
-	public final fun declare (Ldev/hivens/widget/model/CommandKey;)V
-	public final fun dispatch (Ldev/hivens/widget/model/CommandKey;)V
-	public final fun dispatch (Ldev/hivens/widget/model/CommandKey;Ljava/lang/Object;)V
-	public final fun find (Ldev/hivens/widget/model/CommandKey;)Ldev/hivens/widget/model/WidgetCommand;
-	public final fun keys ()Ljava/util/Set;
-	public final fun register (Ldev/hivens/widget/model/CommandKey;Ldev/hivens/widget/model/WidgetCommand;)V
-	public final fun registerFactory (Ldev/hivens/widget/model/CommandKey;Lkotlin/jvm/functions/Function1;)V
-	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
-}
-
 public abstract interface class dev/hivens/widget/api/WidgetContribution : dev/hivens/module/api/ModuleContribution {
 	public static final field Companion Ldev/hivens/widget/api/WidgetContribution$Companion;
 	public static final field ID Ljava/lang/String;
@@ -795,29 +549,6 @@ public final class dev/hivens/widget/api/WidgetContribution$DefaultImpls {
 public final class dev/hivens/widget/api/WidgetContributionKt {
 	public static final fun getWidgets (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/widget/api/WidgetRegistry;
 	public static final fun widgetsOf (Ldev/hivens/widget/api/WidgetRegistry;)Ldev/hivens/widget/api/WidgetContribution;
-}
-
-public final class dev/hivens/widget/api/WidgetDataHelpersKt {
-	public static final fun current (Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/widget/model/SourceKey;)Ljava/lang/Object;
-	public static final fun current (Ldev/hivens/widget/api/WidgetScope;Ldev/hivens/widget/model/SourceKey;)Ljava/lang/Object;
-	public static final fun flow (Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/widget/model/SourceKey;)Lkotlinx/coroutines/flow/StateFlow;
-	public static final fun flowSource (Lkotlinx/coroutines/flow/StateFlow;)Ldev/hivens/widget/model/WidgetDataSource;
-	public static final fun rememberSource (Ldev/hivens/widget/model/SourceKey;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
-}
-
-public final class dev/hivens/widget/api/WidgetDataRegistry {
-	public static final field $stable I
-	public fun <init> ()V
-	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyDeclaration;
-	public final fun declare (Ldev/hivens/widget/model/SourceKey;)V
-	public final fun declare (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;)V
-	public final fun find (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
-	public final fun get (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
-	public final fun keys ()Ljava/util/Set;
-	public final fun register (Ldev/hivens/widget/model/SourceKey;Ldev/hivens/widget/model/WidgetDataSource;)V
-	public final fun registerFactory (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public final fun registerFactory (Ldev/hivens/widget/model/SourceKey;Lkotlin/jvm/functions/Function1;)V
-	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
 }
 
 public abstract interface class dev/hivens/widget/api/WidgetDescriptor {
@@ -919,55 +650,6 @@ public final class dev/hivens/widget/api/WidgetRegistryKt {
 	public static final fun resolveSurface (Ldev/hivens/widget/api/WidgetDescriptor;Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/SurfaceSpec;
 }
 
-public final class dev/hivens/widget/api/WidgetScope : dev/hivens/widget/api/LevelContext {
-	public static final field $stable I
-	public static final field Companion Ldev/hivens/widget/api/WidgetScope$Companion;
-	public final fun child (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
-	public final fun close ()V
-	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/widget/api/KeyDeclaration;
-	public fun find (Ldev/hivens/widget/model/SourceKey;)Ldev/hivens/widget/model/WidgetDataSource;
-	public fun findCommand (Ldev/hivens/widget/model/CommandKey;)Ldev/hivens/widget/model/WidgetCommand;
-	public final fun forgetMade (Ljava/util/Set;)V
-	public final fun getClosed ()Z
-	public fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
-	public fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public final fun getPages ()Ldev/hivens/widget/api/PageLevels;
-	public final fun getParent ()Ldev/hivens/widget/api/WidgetScope;
-	public fun getServices ()Ldev/hivens/services/LevelServices;
-	public final fun nearest (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/widget/api/WidgetScope;
-	public final fun provide (Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;)Ljava/lang/AutoCloseable;
-	public final fun provideCommand (Ldev/hivens/widget/model/CommandKey;Ldev/hivens/widget/model/WidgetCommand;)Ljava/lang/AutoCloseable;
-	public final fun provideSource (Ldev/hivens/widget/model/SourceKey;Ldev/hivens/widget/model/WidgetDataSource;)Ljava/lang/AutoCloseable;
-	public final fun retryFailed ()V
-	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
-}
-
-public final class dev/hivens/widget/api/WidgetScope$Companion {
-	public final fun app (Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/services/LevelServicesHost;Lkotlin/coroutines/CoroutineContext;Ldev/hivens/widget/api/WidgetCommandRegistry;Ldev/hivens/widget/api/HostAccess;Ldev/hivens/widget/api/FactoryFailures;)Ldev/hivens/widget/api/WidgetScope;
-	public static synthetic fun app$default (Ldev/hivens/widget/api/WidgetScope$Companion;Ldev/hivens/widget/api/WidgetDataRegistry;Ldev/hivens/services/LevelServicesHost;Lkotlin/coroutines/CoroutineContext;Ldev/hivens/widget/api/WidgetCommandRegistry;Ldev/hivens/widget/api/HostAccess;Ldev/hivens/widget/api/FactoryFailures;ILjava/lang/Object;)Ldev/hivens/widget/api/WidgetScope;
-}
-
-public final class dev/hivens/widget/api/WidgetScopeHelpersKt {
-	public static final fun ProvideSamples (Ljava/util/List;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProvideScoped (Ldev/hivens/widget/model/SourceKey;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public static final fun ProvideScopedCommand (Ldev/hivens/widget/model/CommandKey;Ldev/hivens/widget/model/WidgetCommand;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public static final fun conditionHolds (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Z
-	public static final fun hasSamples (Ldev/hivens/widget/api/WidgetScope;Ljava/util/List;)Z
-	public static final fun missingNeeds (Ljava/util/List;Landroidx/compose/runtime/Composer;I)Ljava/util/List;
-	public static final fun rememberChildScope (Ldev/hivens/widget/api/WidgetScope;Ldev/hivens/services/ScopeLevel;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/api/WidgetScope;
-	public static final fun rememberLatestCommand (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/model/WidgetCommand;
-	public static final fun rememberScopedAction (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
-	public static final fun rememberScopedCommand (Ldev/hivens/widget/model/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
-	public static final fun rememberScopedSource (Ldev/hivens/widget/model/SourceKey;Landroidx/compose/runtime/Composer;I)Ldev/hivens/widget/api/ScopedSource;
-	public static final fun shownHere (Ldev/hivens/widget/api/WidgetDescriptor;Landroidx/compose/runtime/Composer;I)Z
-	public static final fun shownHere (Ldev/hivens/widget/model/WidgetInstance;Landroidx/compose/runtime/Composer;I)Z
-	public static final fun valueOrNull (Ldev/hivens/widget/api/ScopedSource;)Ljava/lang/Object;
-}
-
-public final class dev/hivens/widget/api/WidgetScopeKt {
-	public static final fun getHostServices (Ldev/hivens/widget/api/LevelContext;)Ldev/hivens/services/LevelServices;
-}
-
 public final class dev/hivens/widget/api/WidgetServiceHelpersKt {
 	public static final fun provideService (Lkotlin/reflect/KClass;Ljava/lang/String;Ldev/hivens/widget/model/WidgetService;Landroidx/compose/runtime/Composer;I)V
 }
@@ -1066,15 +748,15 @@ public final class dev/hivens/widget/api/WindowInputs : dev/hivens/widget/api/Wi
 public final class dev/hivens/widget/api/WindowKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/widget/api/WindowKeys;
-	public final fun getClose ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getFrame ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getInput ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getMaximize ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getMinimize ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getPickFiles ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getPointer ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getRestore ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getState ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getClose ()Ldev/hivens/scope/CommandKey;
+	public final fun getFrame ()Ldev/hivens/scope/CommandKey;
+	public final fun getInput ()Ldev/hivens/scope/SourceKey;
+	public final fun getMaximize ()Ldev/hivens/scope/CommandKey;
+	public final fun getMinimize ()Ldev/hivens/scope/CommandKey;
+	public final fun getPickFiles ()Ldev/hivens/scope/CommandKey;
+	public final fun getPointer ()Ldev/hivens/scope/SourceKey;
+	public final fun getRestore ()Ldev/hivens/scope/CommandKey;
+	public final fun getState ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/widget/api/WindowKeysKt {

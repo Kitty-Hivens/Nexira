@@ -1,13 +1,3 @@
-public final class dev/hivens/widget/model/CommandKey {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/hivens/widget/model/Composition {
 	public static final field Companion Ldev/hivens/widget/model/Composition$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/widget/model/Frame;Ljava/util/Map;Ljava/util/Map;Ldev/hivens/widget/model/SlotContent;Ldev/hivens/widget/model/WidgetInstance;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -763,16 +753,6 @@ public final class dev/hivens/widget/model/SlotsKt {
 	public static synthetic fun seedPlacements$default (Ljava/util/List;IZILjava/lang/Object;)Ljava/util/List;
 }
 
-public final class dev/hivens/widget/model/SourceKey {
-	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getId ()Ljava/lang/String;
-	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/hivens/widget/model/StandardDocument {
 	public static final field CHOICE Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/widget/model/StandardDocument;
@@ -1079,14 +1059,6 @@ public abstract interface annotation class dev/hivens/widget/model/Widget : java
 	public abstract fun shownWhen ()Ljava/lang/String;
 	public abstract fun slots ()[Ljava/lang/String;
 	public abstract fun surface ()Ljava/lang/String;
-}
-
-public abstract interface class dev/hivens/widget/model/WidgetCommand {
-	public abstract fun run (Ljava/lang/Object;)V
-}
-
-public abstract interface class dev/hivens/widget/model/WidgetDataSource {
-	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 }
 
 public final class dev/hivens/widget/model/WidgetInstance {

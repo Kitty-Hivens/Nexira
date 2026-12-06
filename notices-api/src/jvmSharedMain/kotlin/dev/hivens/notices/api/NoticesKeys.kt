@@ -1,8 +1,8 @@
 package dev.hivens.notices.api
 
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /** The notices' keys, at the app level. Here rather than beside the values, since the board is a JVM type. */
 object NoticesKeys {

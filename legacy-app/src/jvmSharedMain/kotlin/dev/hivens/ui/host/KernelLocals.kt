@@ -12,22 +12,22 @@ import dev.hivens.ui.host.previews.HostWidgetPreviewer
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.widget.api.LocalMapControls
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.LocalViewportScrollbar
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetEntrance
 import dev.hivens.widget.api.LocalWidgetPreviewer
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
 import dev.hivens.widget.api.LocalWidgetStateHost
 import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WidgetServiceRegistry
-import dev.hivens.widget.api.LocalLevelHost
-import dev.hivens.widget.api.LevelHostDecorator
+import dev.hivens.scope.LocalLevelHost
+import dev.hivens.scope.LevelHostDecorator
 import dev.hivens.ui.widgets.LevelHost
 
 /**
@@ -40,9 +40,9 @@ import dev.hivens.ui.widgets.LevelHost
 fun KernelLocals(content: @Composable () -> Unit) {
     val widgetModules: WidgetModules = hostService()
     val services: WidgetServiceRegistry = hostService()
-    val data: WidgetDataRegistry = hostService()
-    val commands: WidgetCommandRegistry = hostService()
-    val app: WidgetScope = hostService()
+    val data: SourceRegistry = hostService()
+    val commands: CommandRegistry = hostService()
+    val app: LevelScope = hostService()
     val state: WidgetStateStore = hostService()
     // The registry as it is now. A module switched on or off, or the folder read again,
     // is a new value here and a whole-tree recomposition, which is what a change to the
@@ -51,9 +51,9 @@ fun KernelLocals(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalWidgetRegistry        provides modules.registry,
         LocalWidgetServiceRegistry provides services,
-        LocalWidgetDataRegistry    provides data,
+        LocalSourceRegistry    provides data,
         LocalScope                 provides app,
-        LocalWidgetCommandRegistry provides commands,
+        LocalCommandRegistry provides commands,
         LocalWidgetStateHost       provides state,
         LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         LocalWidgetEntrance        provides PlayedWidgetEntrance,

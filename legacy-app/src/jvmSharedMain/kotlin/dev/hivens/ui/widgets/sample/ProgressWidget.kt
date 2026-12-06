@@ -24,7 +24,7 @@ import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.rememberSource
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance

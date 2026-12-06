@@ -54,15 +54,15 @@ import dev.hivens.ui.feature.catalogue.toView
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.WidgetSurfaces
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -191,7 +191,7 @@ class ModPageRenderTest {
     private fun Screen(slug: String, local: Boolean = false) {
         val pageState = if (local) localState() else state(slug)
         val railProject = if (local) openLocal() else open(slug)
-        val registry = WidgetDataRegistry().apply {
+        val registry = SourceRegistry().apply {
             // The rail reads the open project off its window, which the page publishes into.
             registerFactory(CatalogueKeys.OpenProject) { flowSource(MutableStateFlow<OpenProject?>(railProject)) }
             // Declared the way the page's module declares it, so the page's widgets know
@@ -202,8 +202,8 @@ class ModPageRenderTest {
 
         CompositionLocalProvider(
             LocalWidgetRegistry provides launcherAndControls,
-            LocalWidgetDataRegistry provides registry,
-            LocalWidgetCommandRegistry provides remember { WidgetCommandRegistry() },
+            LocalSourceRegistry provides registry,
+            LocalCommandRegistry provides remember { CommandRegistry() },
             LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalScope provides window,
         ) {
@@ -259,10 +259,10 @@ class ModPageRenderTest {
     }
 
     /** A window level under an app level of its own: the rail reads its window, the page's widgets climb through it. */
-    private fun windowLevel(registry: WidgetDataRegistry): WidgetScope =
+    private fun windowLevel(registry: SourceRegistry): LevelScope =
         testGraph { graph ->
-            single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
-        }.get<WidgetScope>().child(ScopeLevel.Window)
+            single { LevelScope.app(registry, graph.app, Dispatchers.Unconfined) }
+        }.get<LevelScope>().child(ScopeLevel.Window)
 
     private fun sheet(slug: String, name: String, local: Boolean = false) {
         val out = Path.of("build/render", name)

@@ -8,20 +8,20 @@ import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.current
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -51,9 +51,9 @@ class PagesKeysTest {
     /** What [PagesKeys.Opened] was told, where the test answers it the way a history would. */
     private val heard = ArrayList<Opening>()
 
-    private fun app(listening: Boolean): WidgetScope {
-        val sources = WidgetDataRegistry()
-        val commands = WidgetCommandRegistry()
+    private fun app(listening: Boolean): LevelScope {
+        val sources = SourceRegistry()
+        val commands = CommandRegistry()
         val services = ContributedServices().apply { listOf(TakenContributions::class).forEach(::expose) }
         assertEquals(ModuleKeysResult.Registered::class, registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services)::class)
         if (listening) {
@@ -64,14 +64,14 @@ class PagesKeysTest {
             }
             registerModuleKeys("test", listener, sources, commands, services)
         }
-        return WidgetScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
+        return LevelScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }
 
-    private fun composition(listening: Boolean = false): WidgetScope = app(listening).child(ScopeLevel.Composition)
+    private fun composition(listening: Boolean = false): LevelScope = app(listening).child(ScopeLevel.Composition)
 
-    private fun WidgetScope.shown(): HistoryEntry? = current(PagesKeys.Shown)
+    private fun LevelScope.shown(): HistoryEntry? = current(PagesKeys.Shown)
 
-    private fun WidgetScope.show(show: Show) = findCommand(PagesKeys.Show)!!.run(show)
+    private fun LevelScope.show(show: Show) = findCommand(PagesKeys.Show)!!.run(show)
 
     @Test
     fun `a composition shows the screen it starts on until another is shown`() {

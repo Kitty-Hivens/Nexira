@@ -1,12 +1,12 @@
 package fixture
 
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.builtins.serializer
 

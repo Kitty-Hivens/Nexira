@@ -40,7 +40,7 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance

@@ -35,7 +35,7 @@ import dev.hivens.module.api.ModuleEntry
 import dev.hivens.module.api.ModuleList
 import dev.hivens.module.api.nameOf
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.module.ModuleWait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

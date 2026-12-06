@@ -1,8 +1,8 @@
 package dev.hivens.editor
 
 import dev.hivens.pages.api.PagesHost
-import dev.hivens.widget.api.KeyDeclaration
-import dev.hivens.widget.api.KeyOrigin
+import dev.hivens.scope.KeyDeclaration
+import dev.hivens.scope.KeyOrigin
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.NodePath

@@ -23,21 +23,21 @@ import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.widget.api.LocalArranging
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -58,10 +58,10 @@ class SampledWidgetTest {
 
     private val pageKey = SourceKey<String>("test.page", ScopeLevel.Page)
 
-    private val data = WidgetDataRegistry().apply { declare(pageKey) { "sample" } }
+    private val data = SourceRegistry().apply { declare(pageKey) { "sample" } }
 
-    private val app: WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, WidgetCommandRegistry()) }
+    private val app: LevelScope = testGraph { graph ->
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, CommandRegistry()) }
     }.get()
 
     /** A white block that says what it was drawn on. */
@@ -84,7 +84,7 @@ class SampledWidgetTest {
      * Draws the slot on a surface with no page above it, [arranging] or not, and hands back what the block read and the
      * frame's pixels.
      */
-    private fun draw(arranging: Boolean, data: WidgetDataRegistry = this.data, app: WidgetScope = this.app): Pair<List<String?>, Bitmap> {
+    private fun draw(arranging: Boolean, data: SourceRegistry = this.data, app: LevelScope = this.app): Pair<List<String?>, Bitmap> {
         val read = ArrayList<String?>()
         val block = Block(read)
         val registry = object : WidgetRegistry {
@@ -96,8 +96,8 @@ class SampledWidgetTest {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
-                            LocalWidgetCommandRegistry provides WidgetCommandRegistry(),
+                            LocalSourceRegistry provides data,
+                            LocalCommandRegistry provides CommandRegistry(),
                             LocalScope provides app,
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides registry,
@@ -165,9 +165,9 @@ class SampledWidgetTest {
 
     @Test
     fun `with no sample the editor falls back to the warning card`() {
-        val bare = WidgetDataRegistry().apply { declare(pageKey) }
-        val scope: WidgetScope = testGraph { graph ->
-            single { WidgetScope.app(bare, graph.app, Dispatchers.Unconfined, WidgetCommandRegistry()) }
+        val bare = SourceRegistry().apply { declare(pageKey) }
+        val scope: LevelScope = testGraph { graph ->
+            single { LevelScope.app(bare, graph.app, Dispatchers.Unconfined, CommandRegistry()) }
         }.get()
         assertNull(scope.sampleOf("test.page"))
         val (read, frame) = draw(arranging = true, bare, scope)

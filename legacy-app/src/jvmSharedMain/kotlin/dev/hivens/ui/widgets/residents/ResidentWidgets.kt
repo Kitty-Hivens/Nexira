@@ -1,8 +1,8 @@
 package dev.hivens.ui.widgets.residents
 
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.ScopedSource
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.ScopedSource
 import dev.hivens.net.api.NetKeys
 import androidx.compose.runtime.Composable
 import dev.hivens.ui.components.CertificatePromptHost

@@ -1,6 +1,6 @@
 package dev.hivens.look.manager
 
-import dev.hivens.widget.api.boot
+import dev.hivens.scope.boot
 import dev.hivens.look.manager.api.LookAnswers
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.manager.api.LookChoice

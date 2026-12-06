@@ -1,6 +1,6 @@
 package dev.hivens.ui.widgets
 
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 
 /**
  * The host's own commands, the write side of [Sources]: what only the host's own surfaces fire. Every command a module

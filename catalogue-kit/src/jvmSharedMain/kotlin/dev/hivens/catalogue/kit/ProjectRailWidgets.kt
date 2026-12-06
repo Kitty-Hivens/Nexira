@@ -56,8 +56,8 @@ import dev.hivens.pack.ui.kit.humanSize
 import dev.hivens.ui.nx.RailBlock
 import dev.hivens.ui.nx.RailGroup
 import dev.hivens.ui.nx.RailLabel
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.ui.theme.NxInk

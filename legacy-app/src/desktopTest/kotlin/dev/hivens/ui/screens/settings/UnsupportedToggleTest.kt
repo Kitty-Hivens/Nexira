@@ -24,8 +24,8 @@ import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.puppet.PuppetRegistry
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.SourceRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,14 +41,14 @@ import kotlin.test.assertTrue
 class UnsupportedToggleTest {
 
     // A host that answers no actions does not support hiding after launch.
-    private val registry = WidgetDataRegistry()
+    private val registry = SourceRegistry()
 
     @Test
     fun `an unsupported setting stored on shows a switch that is disabled and off`() {
         val form = SettingsFormState(SettingsData(closeAfterStart = true))
         assertTrue(form.closeAfterStart, "the premise: it is stored on")
         val scene = ImageComposeScene(900, 2000, density = Density(1f)) {
-            CompositionLocalProvider(LocalWidgetDataRegistry provides registry) {
+            CompositionLocalProvider(LocalSourceRegistry provides registry) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {

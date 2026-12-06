@@ -40,7 +40,7 @@ import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.manager.api.LookSource
 import dev.hivens.module.api.BootContext
 import dev.hivens.module.api.BootFiles
-import dev.hivens.widget.api.BootValues
+import dev.hivens.scope.BootValues
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices

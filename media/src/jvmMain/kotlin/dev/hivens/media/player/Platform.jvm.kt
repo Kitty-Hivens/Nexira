@@ -13,9 +13,9 @@ import dev.hivens.media.api.isPlayableVideoUrl
 import dev.hivens.media.api.isVideoServiceUrl
 import dev.hivens.media.player.generated.MediaWidgetRegistry
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import kotlinx.coroutines.CoroutineScope
 import java.nio.file.Path
 

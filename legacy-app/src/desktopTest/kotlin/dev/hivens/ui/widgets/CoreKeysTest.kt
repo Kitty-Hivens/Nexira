@@ -135,35 +135,35 @@ import dev.hivens.ui.widgets.modules.fixedTakenWords
 import dev.hivens.ui.widgets.modules.launcherWords
 import dev.hivens.services.ContributedServices
 import dev.hivens.module.api.HostFiles
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.KeyOrigin
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.KeyOrigin
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.current
+import dev.hivens.scope.current
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.CommandKey
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -545,21 +545,21 @@ class CoreKeysTest {
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
             single {
                 val services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined))
-                WidgetScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
+                LevelScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
             }
 
         }.also { launcherGraphList += it }
 
         val launcherGraph = application
 
-        val app: WidgetScope = launcherGraph.get()
+        val app: LevelScope = launcherGraph.get()
 
         /** A window and a composition in it, the way a host opens one. */
-        fun composition(): WidgetScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition)
+        fun composition(): LevelScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition)
 
-        fun <T> source(level: WidgetScope, key: SourceKey<T>): T = assertNotNull(level.current(key), "${key.id} has no answer at ${level.level}")
+        fun <T> source(level: LevelScope, key: SourceKey<T>): T = assertNotNull(level.current(key), "${key.id} has no answer at ${level.level}")
 
-        fun <P> fire(level: WidgetScope, key: CommandKey<P>, payload: P) =
+        fun <P> fire(level: LevelScope, key: CommandKey<P>, payload: P) =
             assertNotNull(level.findCommand(key), "${key.id} has no answer at ${level.level}").run(payload)
 
         /** The themes module's manager, made the way the first read of one of its keys makes it. */
@@ -1403,8 +1403,8 @@ class CoreKeysTest {
         onEventThread {
             val scene = ImageComposeScene(100, 100, density = Density(1f)) {
                 CompositionLocalProvider(
-                    LocalWidgetDataRegistry provides launcher.data,
-                    LocalWidgetCommandRegistry provides launcher.commands,
+                    LocalSourceRegistry provides launcher.data,
+                    LocalCommandRegistry provides launcher.commands,
                     LocalScope provides launcher.app,
                 ) {
                     ChildLevel(ScopeLevel.Window) {

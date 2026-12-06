@@ -34,7 +34,7 @@ kotlin {
     sourceSets {
         getByName("commonMain") {
             dependencies {
-                api(project(":widget-model"))
+                api(project(":scope"))
             }
         }
 

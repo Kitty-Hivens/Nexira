@@ -59,8 +59,8 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.Layer
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxMedia
 import kotlinx.coroutines.CoroutineScope

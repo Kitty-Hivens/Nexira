@@ -61,7 +61,7 @@ import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.Dispatchers

@@ -27,29 +27,29 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.widget.api.LocalArranging
 import dev.hivens.widget.api.LocalDocument
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.ProvideScopedCommand
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.ProvideScopedCommand
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.missingNeeds
-import dev.hivens.widget.api.rememberLatestCommand
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.missingNeeds
+import dev.hivens.scope.rememberLatestCommand
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
@@ -70,27 +70,27 @@ import org.jetbrains.skia.Bitmap
 @OptIn(ExperimentalComposeUiApi::class)
 class ScopedKeysTest {
 
-    private val data = WidgetDataRegistry().apply {
+    private val data = SourceRegistry().apply {
         register(SourceKey<String>("test.app"), flowSource(MutableStateFlow("app")))
         registerFactory(SelectionSource) { flowSource(MutableStateFlow(Selection())) }
         declare(HistoryKeys.History)
         declare(SourceKey<String>("test.page.owned", ScopeLevel.Page))
     }
 
-    private val commands = WidgetCommandRegistry().apply {
+    private val commands = CommandRegistry().apply {
         declare(HistoryKeys.Back)
         declare(PagesKeys.Show)
     }
 
-    private val app: WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+    private val app: LevelScope = testGraph { graph ->
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
     private fun draw(between: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) = onEventThread {
         val scene = ImageComposeScene(200, 200, density = Density(1f)) {
             CompositionLocalProvider(
-                LocalWidgetDataRegistry provides data,
-                LocalWidgetCommandRegistry provides commands,
+                LocalSourceRegistry provides data,
+                LocalCommandRegistry provides commands,
                 LocalScope provides app,
             ) { content() }
         }
@@ -296,8 +296,8 @@ class ScopedKeysTest {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
-                            LocalWidgetCommandRegistry provides commands,
+                            LocalSourceRegistry provides data,
+                            LocalCommandRegistry provides commands,
                             LocalScope provides app,
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides registry,

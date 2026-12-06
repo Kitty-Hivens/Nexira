@@ -2,8 +2,8 @@ package dev.hivens.ui
 
 import dev.hivens.module.api.BringIn
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.scope.LevelScope
 import dev.hivens.ui.widgets.modules.HOST_ID
 import dev.hivens.ui.widgets.modules.moduleGraph
 import dev.hivens.module.ModuleGraph
@@ -42,7 +42,7 @@ internal class HostBringIn(
     private val keys: HostKeys,
     private val compiled: List<CompiledModule>,
     private val modules: ModulesIn,
-    private val app: () -> WidgetScope?,
+    private val app: () -> LevelScope?,
     private val nameOf: (moduleId: String, key: String) -> String = { _, key -> key },
 ) : BringIn {
     private val lock = Any()

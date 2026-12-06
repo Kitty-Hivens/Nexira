@@ -2,7 +2,7 @@ package dev.hivens.ui
 
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.BootValues
+import dev.hivens.scope.BootValues
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals

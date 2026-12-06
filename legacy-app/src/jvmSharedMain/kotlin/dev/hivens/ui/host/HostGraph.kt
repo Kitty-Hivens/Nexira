@@ -5,7 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.hivens.launcher.di.LauncherGraph
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 
 /** The launcher's services, which the host draws its windows inside. Read by the host's own shell alone, never a widget. */
 internal val LocalHostGraph = staticCompositionLocalOf<LauncherGraph> { error("the launcher's services are drawn where the host provides none") }

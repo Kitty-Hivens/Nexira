@@ -94,18 +94,18 @@ import dev.hivens.update.SetHandOff
 import dev.hivens.update.module.UpdateHost
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
 import dev.hivens.ui.update.LauncherUpdateHost
 import dev.hivens.core.update.release.ReleasePlatform
 import dev.hivens.launcher.di.DirectChannel
 import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.WidgetServiceRegistry
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -513,8 +513,8 @@ private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Thro
 private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGraph) {
     runCatching {
         val mode = graph.get<ISettingsService>().getSettings().launcherUpdates
-        val outcome = runBlocking { startupUpdate.await(graph.get<WidgetScope>(), mode) }
-        if (outcome == StartupUpdate.Outcome.Restart) graph.get<WidgetScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
+        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>(), mode) }
+        if (outcome == StartupUpdate.Outcome.Restart) graph.get<LevelScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
     }.onFailure { LoggerFactory.getLogger("Main").warn("The update at start could not be waited for, the launcher starts as it is", it) }
 }
 

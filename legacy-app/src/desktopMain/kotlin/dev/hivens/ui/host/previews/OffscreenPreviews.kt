@@ -30,15 +30,15 @@ import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.widget.api.LocalHiddenWidget
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.ProvideSamples
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.ProvideSamples
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.LocalUnknownWidgetDecorator
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalSlotBoundsReporter
 import dev.hivens.widget.api.LocalEmptySlotDecorator
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetFootprintDp
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
@@ -385,10 +385,10 @@ private const val MIN_INK = 0.004f
  * than whatever page the person has open.
  */
 @Composable
-internal fun PreviewEnvironment(data: WidgetDataRegistry, content: @Composable () -> Unit) {
+internal fun PreviewEnvironment(data: SourceRegistry, content: @Composable () -> Unit) {
     val ownServices = remember { WidgetServiceRegistry() }
     CompositionLocalProvider(
-        LocalWidgetDataRegistry provides data,
+        LocalSourceRegistry provides data,
         LocalWidgetServiceRegistry provides ownServices,
         LocalWidgetStateHost provides DiscardedState,
         LocalEmptySlotDecorator provides {},

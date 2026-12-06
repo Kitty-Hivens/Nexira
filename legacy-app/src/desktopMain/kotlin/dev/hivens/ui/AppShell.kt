@@ -95,7 +95,7 @@ import dev.hivens.services.HostApi
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Frame
 import dev.hivens.platform.api.Platform
@@ -194,7 +194,7 @@ private fun ShellContent(
     val debugOverlay: DebugOverlayState        = hostService()
     val widgetRegistry: WidgetRegistry         = hostService()
     val widgetModules: WidgetModules           = hostService()
-    val appLevel: WidgetScope = hostService()
+    val appLevel: LevelScope = hostService()
     // The app level outlives this shell, and with it the record of which of its parts
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.

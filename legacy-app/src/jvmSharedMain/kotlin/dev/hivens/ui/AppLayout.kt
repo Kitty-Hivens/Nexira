@@ -42,16 +42,16 @@ import dev.hivens.ui.widgets.backdrop.BackdropKeys
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.ProvideScopedCommand
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.ProvideScopedCommand
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberLatestCommand
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberLatestCommand
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Composition as CompositionRecord
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
@@ -187,7 +187,7 @@ internal fun ProvideCompositionFacts(name: CompositionName, document: Document) 
 }
 
 /** What [ProvideCompositionFacts] put into [level], taken out again when it leaves the composition. */
-private class CompositionFacts(level: WidgetScope, name: CompositionName, record: CompositionRecord) : RememberObserver {
+private class CompositionFacts(level: LevelScope, name: CompositionName, record: CompositionRecord) : RememberObserver {
     val configs = MutableStateFlow(record.configs.keys)
     val record = MutableStateFlow(record)
 

@@ -14,7 +14,7 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.Widget
 
 @Widget(id = "bg.reset", displayName = "widget.bg.reset", needs = ["background.update"])

@@ -1,7 +1,7 @@
 package dev.hivens.widget.api
 
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
 
 /**
  * What every host does for any widget with the system it runs on, at the app level. A host that cannot do one does not

@@ -8,7 +8,7 @@ A widget module is an ordinary Kotlin/Compose JVM project that builds to a jar. 
 A complete worked example lives in [`examples/widget-pixelplayer`](https://github.com/Kitty-Hivens/Nexira/tree/dev/examples/widget-pixelplayer). It draws everything itself and depends on nothing in the launcher beyond the widget kernel, which is the shape yours should have too.
 
 :::caution[The kernel is not published yet]
-`module-api`, `widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
+`module-api`, `scope`, `widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
 :::
 
 ## A widget
@@ -70,7 +70,9 @@ tasks.jar {
 The service entry the launcher discovers you by is generated for you into `META-INF/services`, under `dev.hivens.widget.api.WidgetContribution`. You do not write it.
 
 :::note[Moving from earlier launchers]
-What a module **is** left the widget kernel for `module-api`, which knows nothing of widgets: `CompiledModule`, `ModuleContribution`, `ModuleStrings`, `ModuleSetting`, `ModuleValues`, `ModuleList`, `TakenContribution`, `TakenContributions`, `BringIn`, `HostFiles`, `BootContext` and `BootFiles` are now in `dev.hivens.module.api`, with the same members. Change the imports. The scope tree, `ScopeLevel`, moved the other way, from `dev.hivens.widget.model` to `dev.hivens.services`, which answers in the same levels.
+What a module **is** left the widget kernel for `module-api`, which knows nothing of widgets: `CompiledModule`, `ModuleContribution`, `ModuleStrings`, `ModuleSetting`, `ModuleValues`, `ModuleList`, `TakenContribution`, `TakenContributions`, `BringIn`, `HostFiles`, `BootContext` and `BootFiles` are now in `dev.hivens.module.api`, with the same members.
+
+What a **key** is left it too, for `scope` (`dev.hivens.scope`), and the misnamed types were renamed on the way, since none of them was ever about widgets: `WidgetScope` is `LevelScope`, `WidgetDataRegistry` is `SourceRegistry`, `WidgetCommandRegistry` is `CommandRegistry`, `WidgetDataSource` is `DataSource`, `WidgetCommand` is `Command`, and the two locals are `LocalSourceRegistry` and `LocalCommandRegistry`. `SourceKey`, `CommandKey`, `KeyContribution`, `ModuleKeys`, `LevelContext`, `PageLevels`, `BootAnswers`, `BootValues`, `ScopedSource` and every `rememberSource` / `rememberScopedSource` / `ProvideScoped` / `PublishSource` read moved with them, unchanged apart from the package. The scope tree itself, `ScopeLevel`, went to `dev.hivens.services`, which answers in the same levels.
 
 A widget is one of the things a module contributes, so it is no longer a member of the module itself. A jar's generated service entry is named `dev.hivens.widget.api.WidgetContribution` where it was `WidgetRegistry`, and the processor writes it for you, so a rebuild is the whole change. A module compiled into the launcher puts `widgetsOf(registry)` among its contributions instead of overriding `widgets`, and `bootAnswers { }` instead of overriding `boot`.
 :::
@@ -100,6 +102,9 @@ dependencies {
 These always come from the launcher, and a copy in your jar is ignored. That is what keeps your composables talking to the same Compose runtime as everything else, so declare them as dependencies and do not bundle them:
 
 - the module contract, `module-api` (`dev.hivens.module.api`), and the module system's own vocabulary (`dev.hivens.module`): what a module is, without a word about widgets;
+- the scope tree and the keys answered on it, `scope` (`dev.hivens.scope`): a level, the registries, the
+  keys a module declares and the reads a composition does. A module that answers keys and draws nothing
+  needs this and not the widget kernel;
 - the widget kernel, `widget-api`, `widget-model` and `services` (`dev.hivens.widget.api`, `dev.hivens.widget.model`, `dev.hivens.services`);
 - the launcher's design system, `nx-ui`: the `Nx` components and the names it asks the look's axes by;
 - `com.materialkolor`, a colour library;

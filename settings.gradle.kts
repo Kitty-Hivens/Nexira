@@ -143,6 +143,10 @@ include(":module-loader")
 // and what the host offers every module alike. It names no widget, no window and nothing else a
 // module might be for, so a launcher assembled without the widget kernel still has modules.
 include(":module-api")
+// The scope tree and the keys answered on it: a level, the registries, what a module declares into them,
+// and the reads a composition does. It knows nothing of widgets, so a module that only answers keys
+// compiles against this without the widget kernel.
+include(":scope")
 include(":widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.

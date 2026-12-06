@@ -1,6 +1,6 @@
 package dev.hivens.console.page
 
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxPaint

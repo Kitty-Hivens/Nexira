@@ -28,11 +28,11 @@ import dev.hivens.ui.press.IconButton
 import dev.hivens.ui.press.OutlinedButton
 import java.util.UUID
 import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.PickedCopies
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.launch
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor

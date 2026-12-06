@@ -2,7 +2,7 @@ package dev.hivens.system.api
 
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /**
  * The system API: what another module compiles against to read the system the launcher runs on, what its host can do

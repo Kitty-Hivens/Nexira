@@ -12,9 +12,9 @@ import dev.hivens.catalogue.api.ProjectDetails
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.content.kit.GalleryMedia
-import dev.hivens.widget.api.ProvideScoped
+import dev.hivens.scope.ProvideScoped
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /** The project page's surface, see [ProjectPagePart]. */
 internal const val PROJECT_SURFACE = "project"

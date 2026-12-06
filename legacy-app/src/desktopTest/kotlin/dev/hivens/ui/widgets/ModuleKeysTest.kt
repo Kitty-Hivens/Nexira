@@ -25,14 +25,14 @@ import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.services.ContributedServices
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberCommand
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberCommand
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
@@ -71,9 +71,9 @@ class ModuleKeysTest {
         val keys = HostKeys(data, commands, ContributedServices()).also {
             moduleKeys(it, named, compiled = listOf(PacksModule, AccountsModule), jars = emptyList())
         }
-        val app: WidgetScope = testGraph { graph ->
+        val app: LevelScope = testGraph { graph ->
             single {
-                WidgetScope.app(
+                LevelScope.app(
                     data, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
                     commands, access = LauncherHostAccess,
                 )
@@ -89,8 +89,8 @@ class ModuleKeysTest {
         onEventThread {
             val scene = ImageComposeScene(200, 200, density = Density(1f)) {
                 CompositionLocalProvider(
-                    LocalWidgetDataRegistry provides host.data,
-                    LocalWidgetCommandRegistry provides host.commands,
+                    LocalSourceRegistry provides host.data,
+                    LocalCommandRegistry provides host.commands,
                     LocalScope provides host.app,
                     LocalDocument provides graph,
                     LocalWidgetRegistry provides HomePageModule.widgets,

@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import dev.hivens.update.api.UpdateView
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /**
  * The boot screen's API: what a module compiles against to draw the screen the launcher boots behind.

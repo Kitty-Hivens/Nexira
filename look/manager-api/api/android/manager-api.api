@@ -22,7 +22,7 @@ public final class dev/hivens/look/manager/api/LookApi {
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
-public abstract class dev/hivens/look/manager/api/LookAxis : dev/hivens/widget/api/ModuleContribution {
+public abstract class dev/hivens/look/manager/api/LookAxis : dev/hivens/module/api/ModuleContribution {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ldev/hivens/module/ApiVersion;Lkotlin/reflect/KClass;Ljava/lang/Object;)V
 	public final fun getBase ()Ljava/lang/Object;
@@ -84,7 +84,7 @@ public final class dev/hivens/look/manager/api/LookChoice$Companion {
 }
 
 public abstract interface class dev/hivens/look/manager/api/LookContext {
-	public abstract fun getBoot ()Ldev/hivens/widget/api/BootContext;
+	public abstract fun getBoot ()Ldev/hivens/module/api/BootContext;
 	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
 	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
 	public fun getUnder ()Lkotlinx/coroutines/flow/StateFlow;
@@ -106,14 +106,14 @@ public final class dev/hivens/look/manager/api/LookKeys {
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field STATE_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
-	public final fun getAnswers ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getProvide ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getState ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getUpdateSettings ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getAnswers ()Ldev/hivens/scope/SourceKey;
+	public final fun getProvide ()Ldev/hivens/scope/SourceKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getState ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
 }
 
-public abstract interface class dev/hivens/look/manager/api/LookPack : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/look/manager/api/LookPack : dev/hivens/module/api/ModuleContribution {
 	public abstract fun getProviders ()Ljava/util/Map;
 }
 
@@ -133,7 +133,7 @@ public final class dev/hivens/look/manager/api/LookPackEntry {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/look/manager/api/LookProvider : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/look/manager/api/LookProvider : dev/hivens/module/api/ModuleContribution {
 	public abstract fun getAxis ()Ljava/lang/String;
 	public fun getBasedOn ()Ljava/lang/String;
 	public abstract fun getContract ()Ldev/hivens/module/ApiVersion;

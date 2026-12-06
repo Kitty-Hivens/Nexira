@@ -16,21 +16,21 @@ import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.Widget
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -77,7 +77,7 @@ internal object MotionControlsKeys : KeyContribution {
 }
 
 /** [NxMotionDrawing] as [app] answers it: the look's state as it changes, or false for good where nothing answers that. */
-private fun nxMotionDrawing(app: LevelContext): WidgetDataSource<Boolean> {
+private fun nxMotionDrawing(app: LevelContext): DataSource<Boolean> {
     val look = app.find(LookKeys.State)?.state ?: return flowSource(MutableStateFlow(false))
     val drawsNx = { state: LookState -> state.draws(Motion.id, MotionNxModule.FAMILY) }
     return flowSource(look.map(drawsNx).stateIn(app.coroutineScope, SharingStarted.Eagerly, drawsNx(look.value)))

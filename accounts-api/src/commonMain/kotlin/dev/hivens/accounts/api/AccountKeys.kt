@@ -1,8 +1,8 @@
 package dev.hivens.accounts.api
 
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /**
  * Every key the accounts module answers: the id as a constant, for `needs` and for

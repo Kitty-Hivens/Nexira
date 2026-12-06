@@ -24,10 +24,10 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxType
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 

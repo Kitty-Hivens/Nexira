@@ -74,12 +74,12 @@ public final class dev/hivens/update/api/UpdateKeys {
 	public static final field INSTANCE Ldev/hivens/update/api/UpdateKeys;
 	public static final field RESTART_ID Ljava/lang/String;
 	public static final field STATE_ID Ljava/lang/String;
-	public final fun getCheck ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getDetailsAsked ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getFetch ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRestart ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowDetails ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getState ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getCheck ()Ldev/hivens/scope/CommandKey;
+	public final fun getDetailsAsked ()Ldev/hivens/scope/SourceKey;
+	public final fun getFetch ()Ldev/hivens/scope/CommandKey;
+	public final fun getRestart ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowDetails ()Ldev/hivens/scope/CommandKey;
+	public final fun getState ()Ldev/hivens/scope/SourceKey;
 }
 
 public abstract interface class dev/hivens/update/api/UpdatePhase {

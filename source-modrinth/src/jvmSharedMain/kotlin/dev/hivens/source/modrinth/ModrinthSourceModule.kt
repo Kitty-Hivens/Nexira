@@ -22,13 +22,13 @@ import dev.hivens.launcher.update.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.launcher.update.PackSnapshotService
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 

@@ -27,12 +27,12 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedAction
+import dev.hivens.scope.rememberScopedAction
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance

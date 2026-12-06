@@ -16,7 +16,7 @@ public final class dev/hivens/boot/api/BootKeys {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/hivens/boot/api/BootKeys;
 	public static final field SCREEN_ID Ljava/lang/String;
-	public final fun getScreen ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getScreen ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/boot/api/BootProgress {

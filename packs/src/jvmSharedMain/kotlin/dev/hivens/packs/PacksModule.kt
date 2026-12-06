@@ -27,19 +27,19 @@ import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.command
+import dev.hivens.scope.command
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -197,7 +197,7 @@ object PackKeysContribution : KeyContribution {
  * [flow] read through [transform], as a source that holds its first value at once
  * and follows on [scope] for as long as the level lives.
  */
-private fun <A, B> mapped(flow: StateFlow<A>, scope: CoroutineScope, transform: (A) -> B): WidgetDataSource<B> =
+private fun <A, B> mapped(flow: StateFlow<A>, scope: CoroutineScope, transform: (A) -> B): DataSource<B> =
     flowSource(flow.map(transform).stateIn(scope, SharingStarted.Eagerly, transform(flow.value)))
 
 /**

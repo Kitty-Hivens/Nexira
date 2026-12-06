@@ -2,8 +2,8 @@ package dev.hivens.browse.page
 
 import androidx.compose.runtime.Composable
 import dev.hivens.browse.page.api.BrowsePage
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 

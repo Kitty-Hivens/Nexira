@@ -29,8 +29,8 @@ import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.surface.NxCard
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import androidx.compose.ui.graphics.Color
 

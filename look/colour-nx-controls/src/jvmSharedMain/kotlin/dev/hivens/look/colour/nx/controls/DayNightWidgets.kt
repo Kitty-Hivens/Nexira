@@ -38,9 +38,9 @@ import dev.hivens.ui.theme.LocalThemeReveal
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.Show
 import dev.hivens.widget.model.Widget

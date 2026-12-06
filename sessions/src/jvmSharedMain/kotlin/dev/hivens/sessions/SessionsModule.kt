@@ -8,11 +8,11 @@ import dev.hivens.sessions.api.SessionKeys
 import dev.hivens.sessions.api.SessionView
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

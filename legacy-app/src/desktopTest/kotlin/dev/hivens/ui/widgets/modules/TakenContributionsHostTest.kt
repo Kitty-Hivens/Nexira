@@ -5,10 +5,10 @@ import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.model.WidgetKind

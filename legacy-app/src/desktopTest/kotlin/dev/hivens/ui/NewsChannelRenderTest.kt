@@ -29,10 +29,10 @@ import dev.hivens.i18n.take
 import dev.hivens.news.feed.CompactNewsFeed
 import dev.hivens.news.feed.NewsFeedModule
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.command
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.command
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -58,7 +58,7 @@ class NewsChannelRenderTest {
     @AfterTest fun tearDown() = services.close()
 
     // A host that opens links, so a row that opens at its source draws as one.
-    private val commands = WidgetCommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
+    private val commands = CommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
 
     private val entries = listOf(
         NewsItem(id = 1, title = "Обновление сервера до 1.21.1", dateEpochSeconds = 1787227200L),
@@ -87,7 +87,7 @@ class NewsChannelRenderTest {
         val d = 2f
         val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
             HostGraph(services) {
-              CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
+              CompositionLocalProvider(LocalCommandRegistry provides commands) {
                 CompositionLocalProvider(LocalTranslator provides russian) {
                     NxThemed(Themes.default, dark = dark) {
                         Box(

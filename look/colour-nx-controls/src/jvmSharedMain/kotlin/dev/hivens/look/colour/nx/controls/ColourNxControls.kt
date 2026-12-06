@@ -15,17 +15,17 @@ import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.scope.SourceKey
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -76,7 +76,7 @@ internal object ControlsKeys : KeyContribution {
 }
 
 /** [NxDrawing] as [app] answers it: the look's state as it changes, or false for good where nothing answers that. */
-private fun nxDrawing(app: LevelContext): WidgetDataSource<Boolean> {
+private fun nxDrawing(app: LevelContext): DataSource<Boolean> {
     val look = app.find(LookKeys.State)?.state ?: return flowSource(MutableStateFlow(false))
     val drawsNx = { state: LookState -> state.draws(Colour.id, ThemesApi.COLOUR_FAMILY) }
     return flowSource(look.map(drawsNx).stateIn(app.coroutineScope, SharingStarted.Eagerly, drawsNx(look.value)))

@@ -51,11 +51,11 @@ public final class dev/hivens/console/api/ConsoleKeys {
 	public static final field SET_VISIBLE_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
 	public static final field VISIBLE_ID Ljava/lang/String;
-	public final fun getConsole ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSetVisible ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getUpdateSettings ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getVisible ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getConsole ()Ldev/hivens/scope/SourceKey;
+	public final fun getSetVisible ()Ldev/hivens/scope/CommandKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
+	public final fun getVisible ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/console/api/ConsoleSettings {

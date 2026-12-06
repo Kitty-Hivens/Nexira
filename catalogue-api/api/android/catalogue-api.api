@@ -304,56 +304,56 @@ public final class dev/hivens/catalogue/api/CatalogueKeys {
 	public static final field TOGGLE_HIDE_INSTALLED_ID Ljava/lang/String;
 	public static final field TOGGLE_SOURCE_OPTION_ID Ljava/lang/String;
 	public static final field UNLOCK_ID Ljava/lang/String;
-	public final fun getAim ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getBrowse ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getBuildPage ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getChooseInstall ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getClearFilters ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getDismissInstall ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getExcludeFilter ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getHidePack ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getHideProject ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getHideResults ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getInstallChoice ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getInstallInto ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getInstallNewPack ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getInstallProject ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getInstallResult ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getLoadTags ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getLoadVersions ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getMoreResults ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getNames ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getOpenProject ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getPackPage ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getProjectPage ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getReloadProject ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRelock ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRemoveFilter ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getResults ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getRetryChoice ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRetryInstall ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRetryPack ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRetryResults ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getRetryVersions ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getScrollResults ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSearchFor ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetHideInstalled ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetKind ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetOrigin ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetQuery ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetSort ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetSourceOption ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetTarget ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowBuild ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowPack ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowProject ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowResults ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSources ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getTags ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getToggleFilter ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getToggleHideInstalled ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getToggleSourceOption ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getUnlock ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getAim ()Ldev/hivens/scope/CommandKey;
+	public final fun getBrowse ()Ldev/hivens/scope/SourceKey;
+	public final fun getBuildPage ()Ldev/hivens/scope/SourceKey;
+	public final fun getChooseInstall ()Ldev/hivens/scope/CommandKey;
+	public final fun getClearFilters ()Ldev/hivens/scope/CommandKey;
+	public final fun getDismissInstall ()Ldev/hivens/scope/CommandKey;
+	public final fun getExcludeFilter ()Ldev/hivens/scope/CommandKey;
+	public final fun getHidePack ()Ldev/hivens/scope/CommandKey;
+	public final fun getHideProject ()Ldev/hivens/scope/CommandKey;
+	public final fun getHideResults ()Ldev/hivens/scope/CommandKey;
+	public final fun getInstallChoice ()Ldev/hivens/scope/SourceKey;
+	public final fun getInstallInto ()Ldev/hivens/scope/CommandKey;
+	public final fun getInstallNewPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getInstallProject ()Ldev/hivens/scope/CommandKey;
+	public final fun getInstallResult ()Ldev/hivens/scope/CommandKey;
+	public final fun getLoadTags ()Ldev/hivens/scope/CommandKey;
+	public final fun getLoadVersions ()Ldev/hivens/scope/CommandKey;
+	public final fun getMoreResults ()Ldev/hivens/scope/CommandKey;
+	public final fun getNames ()Ldev/hivens/scope/SourceKey;
+	public final fun getOpenProject ()Ldev/hivens/scope/SourceKey;
+	public final fun getPackPage ()Ldev/hivens/scope/SourceKey;
+	public final fun getProjectPage ()Ldev/hivens/scope/SourceKey;
+	public final fun getReloadProject ()Ldev/hivens/scope/CommandKey;
+	public final fun getRelock ()Ldev/hivens/scope/CommandKey;
+	public final fun getRemoveFilter ()Ldev/hivens/scope/CommandKey;
+	public final fun getResults ()Ldev/hivens/scope/SourceKey;
+	public final fun getRetryChoice ()Ldev/hivens/scope/CommandKey;
+	public final fun getRetryInstall ()Ldev/hivens/scope/CommandKey;
+	public final fun getRetryPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getRetryResults ()Ldev/hivens/scope/CommandKey;
+	public final fun getRetryVersions ()Ldev/hivens/scope/CommandKey;
+	public final fun getScrollResults ()Ldev/hivens/scope/CommandKey;
+	public final fun getSearchFor ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetHideInstalled ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetKind ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetOrigin ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetQuery ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetSort ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetSourceOption ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetTarget ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowBuild ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowProject ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowResults ()Ldev/hivens/scope/CommandKey;
+	public final fun getSources ()Ldev/hivens/scope/SourceKey;
+	public final fun getTags ()Ldev/hivens/scope/SourceKey;
+	public final fun getToggleFilter ()Ldev/hivens/scope/CommandKey;
+	public final fun getToggleHideInstalled ()Ldev/hivens/scope/CommandKey;
+	public final fun getToggleSourceOption ()Ldev/hivens/scope/CommandKey;
+	public final fun getUnlock ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/catalogue/api/CataloguePackRef {
@@ -1087,7 +1087,7 @@ public final class dev/hivens/catalogue/api/PackPageView {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/catalogue/api/PackSourceContribution : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/catalogue/api/PackSourceContribution : dev/hivens/module/api/ModuleContribution {
 	public fun getFilters ()Ljava/util/List;
 	public fun getIcon ()Ldev/hivens/catalogue/api/SourceIcon;
 	public fun getPackType ()Ljava/lang/String;
@@ -1368,7 +1368,7 @@ public final class dev/hivens/catalogue/api/ProjectPageView {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/catalogue/api/ProjectSearchContribution : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/catalogue/api/ProjectSearchContribution : dev/hivens/module/api/ModuleContribution {
 	public abstract fun getTypes ()Ljava/util/Set;
 	public abstract fun open (Ldev/hivens/services/LevelServices;)Ldev/hivens/catalogue/api/ProjectSearcher;
 }

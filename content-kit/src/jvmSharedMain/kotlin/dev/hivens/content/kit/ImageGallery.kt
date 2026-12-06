@@ -3,7 +3,7 @@ package dev.hivens.content.kit
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isVideoUrl
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType

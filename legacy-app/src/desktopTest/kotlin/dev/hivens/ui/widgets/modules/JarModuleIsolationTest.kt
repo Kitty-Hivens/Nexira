@@ -20,7 +20,7 @@ import dev.hivens.themes.ThemeManager
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
 import kotlinx.coroutines.flow.StateFlow
@@ -125,7 +125,7 @@ class JarModuleIsolationTest {
     fun `the kernel and the shared libraries are the launcher's own classes`() {
         val loader = load(fixtureJar).loader
         listOf(
-            WidgetScope::class.java,
+            LevelScope::class.java,
             Composer::class.java,
             StringResource::class.java,
             Image::class.java,

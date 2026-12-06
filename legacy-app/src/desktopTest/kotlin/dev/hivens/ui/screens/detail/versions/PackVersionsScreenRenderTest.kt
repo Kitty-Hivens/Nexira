@@ -3,7 +3,7 @@ package dev.hivens.ui.screens.detail.versions
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.versions.page.PackVersionsScreen
@@ -205,7 +205,7 @@ class PackVersionsScreenRenderTest {
             HostGraph(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
-                        CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
+                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
                     }
                 }
             }

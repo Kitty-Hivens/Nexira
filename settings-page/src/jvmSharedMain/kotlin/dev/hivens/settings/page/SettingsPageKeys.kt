@@ -9,12 +9,12 @@ import dev.hivens.system.api.HostActions
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.NoHostActions
 import dev.hivens.module.api.HostFiles
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 

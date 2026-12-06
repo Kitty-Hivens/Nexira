@@ -3,9 +3,9 @@ package dev.hivens.pack.versions.page
 import androidx.compose.runtime.Composable
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.pack.page.api.PackPage
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 
 // The builds of a pack as the pages draw them, about the pack the pack page's own value names. Not removable, which

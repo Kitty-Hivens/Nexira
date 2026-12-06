@@ -53,9 +53,9 @@ import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.theme.toWidgetColorOrNull
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable

@@ -1,8 +1,8 @@
 package dev.hivens.ui.activity
 
 import dev.hivens.activity.api.Selection
-import dev.hivens.widget.api.rememberSource
-import dev.hivens.widget.api.rememberCommand
+import dev.hivens.scope.rememberSource
+import dev.hivens.scope.rememberCommand
 import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.ActivityRequest
 import dev.hivens.ui.nx.NxVerticalDivider

@@ -7,8 +7,8 @@ import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxSourceBadge
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 // Provenance pill wrappers: map the two domain types (a pack's [PackOrigin]
 // and a mirror entry's [SmrtSource]) onto the neutral [NxSourceBadge], so the

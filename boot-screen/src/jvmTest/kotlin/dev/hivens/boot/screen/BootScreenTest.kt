@@ -1,6 +1,6 @@
 package dev.hivens.boot.screen
 
-import dev.hivens.widget.api.boot
+import dev.hivens.scope.boot
 import dev.hivens.boot.api.BootApi
 import dev.hivens.boot.api.BootKeys
 import dev.hivens.i18n.api.Strings

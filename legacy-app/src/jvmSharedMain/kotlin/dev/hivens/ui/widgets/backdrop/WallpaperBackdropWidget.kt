@@ -23,14 +23,14 @@ import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.widgets.Commands
 import dev.hivens.ui.widgets.Sources
-import dev.hivens.widget.api.PublishSource
+import dev.hivens.scope.PublishSource
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.Widget
 
 /** What the composition shows behind everything, for the planes over it to know whether they are glass over a picture. */

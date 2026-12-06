@@ -2,7 +2,7 @@ package dev.hivens.ui.widgets
 
 import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /**
  * The host's own sources, for its own screens and surfaces alone: what they are made from, which no module could

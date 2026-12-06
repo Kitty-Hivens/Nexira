@@ -72,10 +72,10 @@ import dev.hivens.ui.theme.ThemeRevealHost
 import dev.hivens.ui.theme.rememberThemeReveal
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.model.Frame
 import kotlinx.coroutines.CoroutineScope
 
@@ -101,7 +101,7 @@ private fun AndroidShellContent() {
     val settingsService: ISettingsService = hostService()
     val controller: LauncherController = hostService()
     val widgetModules: WidgetModules = hostService()
-    val appLevel: WidgetScope = hostService()
+    val appLevel: LevelScope = hostService()
     // The app level outlives the Activity, and with it the record of which of its
     // parts could not be made. A shell made again for a new Activity gives them
     // another try before anything in it reads them. In the composition itself, which an

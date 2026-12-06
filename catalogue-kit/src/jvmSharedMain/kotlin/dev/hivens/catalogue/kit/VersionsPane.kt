@@ -55,8 +55,8 @@ import dev.hivens.core.update.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.content.kit.LoaderGlyph
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.content.kit.relativeAge

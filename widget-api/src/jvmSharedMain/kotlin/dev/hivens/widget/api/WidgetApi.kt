@@ -1,5 +1,22 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.Command
+import dev.hivens.scope.DataSource
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ScopedSource
+import dev.hivens.scope.SourceKey
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.BootAnswers
+import dev.hivens.scope.BootValues
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.PageLevels
+import dev.hivens.scope.bootAnswers
 import dev.hivens.module.api.BootFiles
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleSetting
@@ -63,7 +80,7 @@ import dev.hivens.services.SettingsDomain
  *    A module compiled in brings widgets of its own, and every
  *    composition answers the kernel's own keys for its history and moving it, whose entries are
  *    configs with the values their pages read. A level stands under its owner whatever the
- *    owner's kind ([WidgetScope.child]).
+ *    owner's kind ([LevelScope.child]).
  *    A settings domain may answer the value a launcher's first start opens on
  *    ([SettingsDomain.firstRun]), which the host writes into the domain's file then.
  *    A widget's arrival is told whether the node itself names its character ([WidgetEntrance]),
@@ -116,7 +133,17 @@ import dev.hivens.services.SettingsDomain
  *    beside the registry it generates and a module compiled in makes with [widgetsOf]. The same for what it answers
  *    before the host is up, now [bootAnswers] among its contributions rather than a member. A jar names
  *    `dev.hivens.widget.api.WidgetContribution` in its services where it named `WidgetRegistry`. The kinds the
- *    kernel takes are [KernelContributions], where the module contract held them. The scope tree,
+ *    kernel takes are [KernelContributions], where the module contract held them.
+ *
+ *    Where a value lives left this kernel too, for `dev.hivens.scope`: a level, what it hands a factory, the
+ *    registries that say which keys exist, what a module declares into them, what it answers before the host is
+ *    up, and every read a composition does. None of it named a widget, so none of it belonged here, and a module
+ *    that answers keys and draws nothing no longer compiles against the slot renderer. The names went with it,
+ *    since they were never about widgets either: [LevelScope] was WidgetScope, [SourceRegistry] was
+ *    WidgetDataRegistry, [CommandRegistry] was WidgetCommandRegistry, [DataSource] was WidgetDataSource and
+ *    [Command] was WidgetCommand, with [LocalSourceRegistry] and [LocalCommandRegistry] for their locals.
+ *    [SourceKey], [CommandKey], [KeyContribution], [ModuleKeys], [LevelContext], [PageLevels], [BootAnswers],
+ *    [BootValues], [ScopedSource] and the reads moved as they were. The scope tree itself,
  *    [dev.hivens.services.ScopeLevel], moved from the widget model to the services that answer in it.
  */
 object WidgetApi {

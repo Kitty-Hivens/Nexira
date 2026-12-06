@@ -28,11 +28,11 @@ public final class dev/hivens/i18n/api/I18nKeys {
 	public static final field SETTINGS_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
 	public static final field WORDS_ID Ljava/lang/String;
-	public final fun getLanguage ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getLanguages ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getUpdateSettings ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getWords ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getLanguage ()Ldev/hivens/scope/SourceKey;
+	public final fun getLanguages ()Ldev/hivens/scope/SourceKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
+	public final fun getWords ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/i18n/api/I18nSettings {

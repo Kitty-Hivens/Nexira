@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
 import dev.hivens.widget.api.LocalWidgetStateHost
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStateHost
 import dev.hivens.widget.api.provideService
@@ -77,7 +77,7 @@ class PreviewIsolationTest {
         val seen = whileMounted(
             content = {
                 CompositionLocalProvider(LocalWidgetServiceRegistry provides live) {
-                    PreviewEnvironment(WidgetDataRegistry()) {
+                    PreviewEnvironment(SourceRegistry()) {
                         provideService(Speaker::class, "preview:player", Speaker())
                     }
                 }
@@ -113,7 +113,7 @@ class PreviewIsolationTest {
         val host = whileMounted(
             content = {
                 CompositionLocalProvider(LocalWidgetStateHost provides live) {
-                    PreviewEnvironment(WidgetDataRegistry()) {
+                    PreviewEnvironment(SourceRegistry()) {
                         Recorded(LocalWidgetStateHost.current)
                     }
                 }

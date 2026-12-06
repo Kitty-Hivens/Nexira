@@ -6,9 +6,9 @@ public final class dev/hivens/media/api/MediaApi {
 
 public final class dev/hivens/media/api/MediaKeys {
 	public static final field INSTANCE Ldev/hivens/media/api/MediaKeys;
-	public final fun getCloseVideo ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShowVideo ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShown ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getCloseVideo ()Ldev/hivens/scope/CommandKey;
+	public final fun getShowVideo ()Ldev/hivens/scope/CommandKey;
+	public final fun getShown ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/media/api/MediaKeysKt {

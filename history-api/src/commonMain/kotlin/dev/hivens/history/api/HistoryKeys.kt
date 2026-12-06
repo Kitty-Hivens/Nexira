@@ -1,9 +1,9 @@
 package dev.hivens.history.api
 
 import dev.hivens.pages.api.HistoryEntry
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 
 /** Where the pages a composition showed have been, and the commands that step through them. */
 object HistoryKeys {

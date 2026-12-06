@@ -16,8 +16,8 @@ import dev.hivens.catalogue.api.ProjectCreator
 import dev.hivens.catalogue.api.ProjectLink
 import dev.hivens.catalogue.api.ProjectLinkKind
 import dev.hivens.catalogue.api.ProjectSource
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Instant
 
@@ -49,7 +49,7 @@ import java.time.Instant
  * The open project lives on the window rather than in this registry, so the
  * gallery puts [sampleOpenProject] over the window it is drawn in instead.
  */
-internal fun previewDataRegistry(): WidgetDataRegistry = WidgetDataRegistry().apply {
+internal fun previewDataRegistry(): SourceRegistry = SourceRegistry().apply {
     register(ActivityKeys.Feed, flowSource(MutableStateFlow(SAMPLE_ACTIVITY)))
     register(NoticesKeys.History, flowSource(MutableStateFlow(SAMPLE_NOTIFICATIONS)))
     register(NoticesKeys.DoNotDisturb, flowSource(MutableStateFlow(false)))

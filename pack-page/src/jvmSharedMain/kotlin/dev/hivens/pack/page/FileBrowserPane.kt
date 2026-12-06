@@ -49,7 +49,7 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Collectors

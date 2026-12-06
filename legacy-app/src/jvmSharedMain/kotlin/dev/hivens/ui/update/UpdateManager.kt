@@ -19,9 +19,9 @@ import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 
 /** Stable, so a newer state replaces the card rather than stacking another. */

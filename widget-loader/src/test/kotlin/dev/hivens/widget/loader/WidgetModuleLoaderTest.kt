@@ -6,15 +6,15 @@ import dev.hivens.themes.api.ThemesApi
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.KernelContributions
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.ModuleValues
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.ModuleWait
 import org.slf4j.Logger
@@ -502,8 +502,8 @@ class WidgetModuleLoaderTest {
         install("good.jar")
 
         val keys = scan().loaded.single().contributions.filterIsInstance<KeyContribution>().single()
-        val sources = WidgetDataRegistry()
-        val result = registerModuleKeys("fixture", keys, sources, WidgetCommandRegistry(), ContributedServices())
+        val sources = SourceRegistry()
+        val result = registerModuleKeys("fixture", keys, sources, CommandRegistry(), ContributedServices())
 
         assertTrue(result is ModuleKeysResult.Registered, "$result")
         assertTrue(keys.javaClass.classLoader !== javaClass.classLoader, "the contribution resolved through the parent loader")
@@ -761,10 +761,10 @@ class WidgetModuleLoaderTest {
         install("good.jar")
         val module = scan().loaded.single()
         val keys = module.contributions.filterIsInstance<KeyContribution>().single()
-        val sources = WidgetDataRegistry()
+        val sources = SourceRegistry()
         val before = Thread.currentThread().contextClassLoader
 
-        registerModuleKeys("fixture", keys, sources, WidgetCommandRegistry(), ContributedServices())
+        registerModuleKeys("fixture", keys, sources, CommandRegistry(), ContributedServices())
         val seen = sources.sampleOf("fixture.contextLoaders")?.invoke()
 
         val own = module.loader.name

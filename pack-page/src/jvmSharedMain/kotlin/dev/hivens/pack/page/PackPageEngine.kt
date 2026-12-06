@@ -22,10 +22,10 @@ import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.pack.page.content.ContentIconStore
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 
 /**

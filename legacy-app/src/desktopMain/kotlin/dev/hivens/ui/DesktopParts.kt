@@ -9,13 +9,13 @@ import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.screens.ScreenRoot
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.hostServices
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.hostServices
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Path
@@ -60,7 +60,7 @@ internal object DesktopSources {
 }
 
 /** Registers the desktop's keys into [registry], each answered by the root of its kind the app level's services hold. */
-internal fun registerDesktopSources(registry: WidgetDataRegistry) {
+internal fun registerDesktopSources(registry: SourceRegistry) {
     registry.registerFactory(DesktopSources.Media) { app -> flowSource(MutableStateFlow(app.hostServices.get<MediaParts>())) }
     registry.registerFactory(DesktopSources.Retired) { app -> flowSource(MutableStateFlow(app.hostServices.get<RetiredParts>())) }
 }

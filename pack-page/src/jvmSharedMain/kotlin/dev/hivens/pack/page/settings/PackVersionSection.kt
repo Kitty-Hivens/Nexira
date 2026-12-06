@@ -30,7 +30,7 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.i18n.api.strings
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard

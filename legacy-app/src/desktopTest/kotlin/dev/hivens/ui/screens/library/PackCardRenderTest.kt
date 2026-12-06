@@ -41,9 +41,9 @@ import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -126,7 +126,7 @@ class PackCardRenderTest {
     }
 
     /** The packs module's update statuses, as it would answer them: a build waiting for the plain pack. */
-    private val keys = WidgetDataRegistry().apply {
+    private val keys = SourceRegistry().apply {
         register(PackKeys.Updates, flowSource(MutableStateFlow(mapOf("inst-1" to PackUpdateView.Pending("2.8.1", PackUpdateView.Pending.NEWER, "same")))))
         // The two sources the build carries, brought in. The orphan's is not among them.
         register(
@@ -160,7 +160,7 @@ class PackCardRenderTest {
             HostGraph(graph) {
                 ShippedLanguageProvider("ru") {
                     NxThemed(Themes.default, dark = dark) {
-                        CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(graph, keys)) {
+                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(graph, keys)) {
                             Box(Modifier.fillMaxSize().background(NxColor.page).padding(16.dp)) {
                                 Column(
                                     modifier = Modifier.width(488.dp),

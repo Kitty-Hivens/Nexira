@@ -1,5 +1,6 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.missingNeeds
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState

@@ -12,12 +12,12 @@ import dev.hivens.look.manager.api.LookState
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.widget.api.CompositeWidgetRegistry
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.theme.picker.page.ThemePickerPageModule
 import dev.hivens.about.page.AboutPageModule
@@ -51,7 +51,7 @@ internal val launcherAndControls: WidgetRegistry =
  * The controls' keys and the look's state with [family] drawing the colour, put into [data] and
  * [commands] the way the launcher brings them in.
  */
-internal fun bringInControls(data: WidgetDataRegistry, commands: WidgetCommandRegistry, family: String? = ThemesApi.COLOUR_FAMILY) {
+internal fun bringInControls(data: SourceRegistry, commands: CommandRegistry, family: String? = ThemesApi.COLOUR_FAMILY) {
     data.register(LookKeys.State, flowSource(MutableStateFlow(lookDrawingColour(family))))
     ColourNxControls.contributions.filterIsInstance<KeyContribution>().forEach { keys ->
         registerModuleKeys(ColourNxControls.ID, keys, data, commands, ContributedServices())

@@ -14,10 +14,10 @@ import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.source.mirror.MirrorPackSource
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +35,7 @@ class SourceNameTest {
 
     /** [origin]'s name with [loaded] brought in, or with no catalogue module at all where it is null. */
     private fun named(origin: PackOrigin, loaded: List<SourceView>?, language: String = "en"): String {
-        val keys = WidgetDataRegistry().apply { if (loaded != null) register(CatalogueKeys.Sources, flowSource(MutableStateFlow(loaded))) }
+        val keys = SourceRegistry().apply { if (loaded != null) register(CatalogueKeys.Sources, flowSource(MutableStateFlow(loaded))) }
         val words = NexiraStrings.engine(null, language).apply {
             take(PackUiKitModule.ID, PackUiKitModule.strings)
             take(MirrorSourceModule.id, MirrorSourceModule.strings)
@@ -43,7 +43,7 @@ class SourceNameTest {
         }.current.value
         var out = ""
         val scene = ImageComposeScene(10, 10) {
-            CompositionLocalProvider(LocalWidgetDataRegistry provides keys, LocalTranslator provides words) { out = sourceName(origin) }
+            CompositionLocalProvider(LocalSourceRegistry provides keys, LocalTranslator provides words) { out = sourceName(origin) }
         }
         scene.render()
         scene.close()

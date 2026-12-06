@@ -1,7 +1,7 @@
 package dev.hivens.packs.api
 
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
 
 /**
  * Every key the packs module answers: the id as a constant, for `needs` and for the

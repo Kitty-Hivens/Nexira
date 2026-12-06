@@ -2,17 +2,17 @@ package dev.hivens.pages.api
 
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.services.ScopeLevel
 import kotlin.reflect.KClass
 import kotlin.test.assertNotSame
@@ -32,9 +32,9 @@ class PageValuesTest {
 
     private val title = PageValue("page.name", String.serializer())
 
-    private val sources = WidgetDataRegistry()
+    private val sources = SourceRegistry()
 
-    private fun registerTitle(commands: WidgetCommandRegistry = WidgetCommandRegistry()) {
+    private fun registerTitle(commands: CommandRegistry = CommandRegistry()) {
         val contribution = object : KeyContribution {
             override val id = "test.keys"
             override val label = "Test keys"
@@ -43,10 +43,10 @@ class PageValuesTest {
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys("test", contribution, sources, commands, ContributedServices()))
     }
 
-    private fun page(entry: MutableStateFlow<HistoryEntry>?): WidgetScope {
-        val commands = WidgetCommandRegistry()
+    private fun page(entry: MutableStateFlow<HistoryEntry>?): LevelScope {
+        val commands = CommandRegistry()
         registerTitle(commands)
-        val composition = WidgetScope.app(sources, NoServices, Dispatchers.Unconfined, commands).child(ScopeLevel.Composition)
+        val composition = LevelScope.app(sources, NoServices, Dispatchers.Unconfined, commands).child(ScopeLevel.Composition)
         return composition.pages.levelFor("page") { if (entry != null) provideSource(PageKeys.Entry, flowSource(entry)) }
     }
 
@@ -89,7 +89,7 @@ class PageValuesTest {
     @Test
     fun `a page level answers the entry it was last asked for with, and reads its values at once`() {
         registerTitle()
-        val pages = WidgetScope.app(sources, NoServices, Dispatchers.Default).child(ScopeLevel.Composition).pages
+        val pages = LevelScope.app(sources, NoServices, Dispatchers.Default).child(ScopeLevel.Composition).pages
         val entry = opened("Sodium")
         val level = pages.levelFor(entry)
         assertEquals(entry, level.current(PageKeys.Entry))
@@ -105,7 +105,7 @@ class PageValuesTest {
     @Test
     fun `a page that left and is opened again answers its new entry`() {
         registerTitle()
-        val pages = WidgetScope.app(sources, NoServices, Dispatchers.Default).child(ScopeLevel.Composition).pages
+        val pages = LevelScope.app(sources, NoServices, Dispatchers.Default).child(ScopeLevel.Composition).pages
         val entry = opened("Sodium")
         val first = pages.levelFor(entry.copy(values = mapOf(title.of("noted"))))
         pages.keep(emptySet())

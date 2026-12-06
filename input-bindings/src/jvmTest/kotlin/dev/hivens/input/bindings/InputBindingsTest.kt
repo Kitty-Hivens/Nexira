@@ -7,11 +7,11 @@ import dev.hivens.services.HostApi
 import dev.hivens.widget.api.InputEvent
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlin.reflect.KClass
@@ -29,13 +29,13 @@ class InputBindingsTest {
     private val debug = CommandKey<Unit>("test.debug")
     private val back = CommandKey<Unit>("test.back", ScopeLevel.Composition)
 
-    private val composition: WidgetScope = run {
-        val commands = WidgetCommandRegistry().apply {
+    private val composition: LevelScope = run {
+        val commands = CommandRegistry().apply {
             register(debug, command { fired += "debug" })
             declare(toggle)
             registerFactory(back) { command { fired += "back" } }
         }
-        WidgetScope.app(WidgetDataRegistry(), NoServices, Dispatchers.Unconfined, commands).child(ScopeLevel.Composition).also {
+        LevelScope.app(SourceRegistry(), NoServices, Dispatchers.Unconfined, commands).child(ScopeLevel.Composition).also {
             val _ = it.provideCommand(toggle, command { fired += "toggle" })
         }
     }

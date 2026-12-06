@@ -16,13 +16,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import dev.hivens.ui.navigation.MainWindowRequests
 import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.widgets.LevelHost
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberChildScope
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberChildScope
+import dev.hivens.scope.CommandKey
 import dev.hivens.services.ScopeLevel
 import dev.hivens.ui.utils.FileDialogOwner
 import dev.hivens.ui.utils.answer
@@ -126,7 +126,7 @@ private fun Modifier.followsPointer(pointer: MutableStateFlow<Offset?>): Modifie
  * open it, and a nested one reads its composition and not the page open in it. A nested
  * window drawn under no composition, which the registry refuses, stands under the app.
  */
-private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner) {
+private fun LevelScope.levelOf(owner: WindowOwner): LevelScope? = when (owner) {
     WindowOwner.Launcher -> nearest(ScopeLevel.App)
     is WindowOwner.Composition -> nearest(ScopeLevel.Composition) ?: nearest(ScopeLevel.App)
 }
@@ -136,7 +136,7 @@ private fun WidgetScope.levelOf(owner: WindowOwner): WidgetScope? = when (owner)
  * closed: what [backend] takes, and the file dialogs, which open under [dialogs] and are waited for on [scope], the window's own, until the
  * window goes or the caller stops waiting.
  */
-private fun WidgetScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope, pointer: StateFlow<Offset?>) {
+private fun LevelScope.provideWindow(backend: WindowBackend, dialogs: FileDialogOwner, scope: CoroutineScope, pointer: StateFlow<Offset?>) {
     val _ = provideSource(WindowKeys.State, flowSource(backend.state))
     val _ = provideSource(WindowKeys.Pointer, flowSource(pointer))
     backend.input?.let { input -> val _ = provide(WindowKeys.Input, input) }

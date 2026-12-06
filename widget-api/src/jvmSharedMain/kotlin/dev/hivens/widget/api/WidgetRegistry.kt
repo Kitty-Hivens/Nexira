@@ -1,5 +1,6 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.missingNeeds
 import androidx.compose.runtime.Composable
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.SlotId

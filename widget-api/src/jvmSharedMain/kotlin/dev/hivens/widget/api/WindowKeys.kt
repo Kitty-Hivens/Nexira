@@ -2,10 +2,10 @@ package dev.hivens.widget.api
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.CommandKey
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.services.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.InputStream
 import kotlin.coroutines.resume

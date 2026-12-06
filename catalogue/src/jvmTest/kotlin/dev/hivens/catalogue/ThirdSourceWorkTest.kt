@@ -54,22 +54,22 @@ import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.SnapshotRollback
 import dev.hivens.test.testTransferEngine
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.HostAccess
+import dev.hivens.scope.HostAccess
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.module.api.TakenContribution
 import dev.hivens.module.api.TakenContributions
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
 import dev.hivens.services.get
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.api.service
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.scope.service
 import dev.hivens.services.ScopeLevel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -116,7 +116,7 @@ import kotlinx.serialization.json.Json
 class ThirdSourceWorkTest {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val temps = mutableListOf<Path>()
-    private val apps = ArrayList<WidgetScope>()
+    private val apps = ArrayList<LevelScope>()
 
     @AfterTest
     fun tearDown() {
@@ -319,12 +319,12 @@ class ThirdSourceWorkTest {
         private val access = HostAccess()
 
         /** The catalogue module and the crate's, with the same rights as any module. */
-        val app: WidgetScope = run {
-            val sources = WidgetDataRegistry()
-            val commands = WidgetCommandRegistry()
+        val app: LevelScope = run {
+            val sources = SourceRegistry()
+            val commands = CommandRegistry()
             assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
             assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CRATE_MODULE, CrateKeys(), sources, commands, services))
-            WidgetScope.app(sources, appServices, Dispatchers.Unconfined, commands, access = access).also { apps += it }
+            LevelScope.app(sources, appServices, Dispatchers.Unconfined, commands, access = access).also { apps += it }
         }
 
         /** The catalogue's shelf, reached the way the host reaches it: no widget reads a module's own services. */

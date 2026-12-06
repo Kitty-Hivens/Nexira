@@ -56,10 +56,10 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
-import dev.hivens.widget.api.rememberAction
-import dev.hivens.widget.api.rememberCommand
+import dev.hivens.scope.rememberAction
+import dev.hivens.scope.rememberCommand
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.rememberSource
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance

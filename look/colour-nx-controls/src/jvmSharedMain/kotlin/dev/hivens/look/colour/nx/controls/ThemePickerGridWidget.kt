@@ -47,8 +47,8 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.themes.api.Theme
 import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 
 // Every theme, each drawn by itself. A card is not a list of the theme's colours: it

@@ -116,7 +116,7 @@ import dev.hivens.pack.page.picker.pickerIntentFor
 import dev.hivens.pack.page.picker.pickerVersionsOf
 import dev.hivens.pack.page.picker.VersionPickerWindow
 import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.hivens.ui.theme.NxInk

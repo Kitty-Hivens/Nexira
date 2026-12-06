@@ -41,14 +41,14 @@ import dev.hivens.update.api.LinkQuality
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.bootAnswers
-import dev.hivens.widget.api.BootValues
+import dev.hivens.scope.bootAnswers
+import dev.hivens.scope.BootValues
 import dev.hivens.module.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.module.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 

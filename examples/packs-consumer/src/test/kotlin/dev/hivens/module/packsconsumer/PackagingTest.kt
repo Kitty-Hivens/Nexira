@@ -1,7 +1,7 @@
 package dev.hivens.module.packsconsumer
 
 import dev.hivens.packs.api.PacksApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.widget.loader.WidgetModuleLoader
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.ModuleWait
