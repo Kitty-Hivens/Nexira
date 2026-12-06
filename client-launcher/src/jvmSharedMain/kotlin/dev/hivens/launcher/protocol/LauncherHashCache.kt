@@ -1,6 +1,6 @@
 package dev.hivens.launcher.protocol
 
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import dev.hivens.config.Protocol
 import dev.hivens.config.Storage
 import dev.hivens.core.api.HttpClientProvider

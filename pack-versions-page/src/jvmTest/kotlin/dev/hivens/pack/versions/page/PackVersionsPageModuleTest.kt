@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pages.api.ScreenContribution

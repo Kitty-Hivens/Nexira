@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import java.io.ByteArrayInputStream
 import java.io.IOException

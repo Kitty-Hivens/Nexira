@@ -16,8 +16,8 @@ import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
 import dev.hivens.theme.picker.page.api.ThemePickerPageApi
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.editor.EditorModule
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.boot.screen.BootScreenModule

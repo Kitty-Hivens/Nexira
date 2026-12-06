@@ -1,8 +1,8 @@
 package dev.hivens.ui.bootstrap
 
 import dev.hivens.config.Storage
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

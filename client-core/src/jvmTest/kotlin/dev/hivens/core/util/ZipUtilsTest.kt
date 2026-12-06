@@ -10,7 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertFailsWith
 import java.io.IOException
-import dev.hivens.core.io.UnpackLimits
+import dev.hivens.files.UnpackLimits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

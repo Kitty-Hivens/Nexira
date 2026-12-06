@@ -1,6 +1,6 @@
 package dev.hivens.launcher
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.data.NewerBuildData
 import dev.hivens.core.data.ReadOnlyStore
 import dev.hivens.core.api.interfaces.IPackRepository

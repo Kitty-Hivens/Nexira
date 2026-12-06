@@ -13,7 +13,7 @@ import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
 import dev.hivens.core.data.fileManifestOf
 import dev.hivens.core.data.flatten
-import dev.hivens.core.io.InstanceMutationLock
+import dev.hivens.files.DirectoryLock
 import dev.hivens.core.net.RepairReport
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.core.update.PackUpdater
@@ -46,7 +46,7 @@ import kotlin.time.TimeSource
  * Drives a mirror pack instance from its installed build to another one -- a
  * forward update to the mirror's latest, or a switch/rollback to a specific
  * version. [checkForUpdate] previews the change read-only; [applyUpdate] fetches,
- * reconciles, grades, applies, and commits under [InstanceMutationLock] so it
+ * reconciles, grades, applies, and commits under [DirectoryLock] so it
  * cannot interleave with a sync or an optional-toggle relabel.
  *
  * Only mirror-origin instances are meaningful; the reconcile treats a null
@@ -115,7 +115,7 @@ class PackUpdateService(
     /**
      * Apply an update. [targetVersion] null updates to the mirror's latest; a
      * specific version switches/rolls back to that build. Re-reads the instance
-     * and re-scans under [InstanceMutationLock] so the applied plan is
+     * and re-scans under [DirectoryLock] so the applied plan is
      * self-consistent, then commits the new baseline, version, cached snapshot,
      * and carried-over optional-toggle set. Throws [InstanceRemovedException] when
      * the instance was deleted while this waited for the lock.
@@ -135,7 +135,7 @@ class PackUpdateService(
             return UpdateOutcome.AlreadyCurrent
         }
         val clientDir = clientDirOf(instance)
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val fresh = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, fresh)
@@ -386,7 +386,7 @@ class PackUpdateService(
     ): PackInstance {
         val target = client.fetchManifestVersion(source.id, confirmed.build)
         val clientDir = clientDirOf(instance)
-        val written = InstanceMutationLock.withLock(clientDir) {
+        val written = DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val fresh = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 // Measured again under the lock, so what is written is what the
@@ -586,7 +586,7 @@ class PackUpdateService(
      */
     override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
         val clientDir = clientDirOf(instance)
-        val rolled = InstanceMutationLock.withLock(clientDir) {
+        val rolled = DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 val managed = managedRealPaths(null, current.installedManifest ?: FileManifest())
@@ -625,7 +625,7 @@ class PackUpdateService(
             log.warn("rollback: the manifest of {} {} is unavailable, names left as restored: {}", instance.packRef.id, version, e.toString())
             return
         }
-        InstanceMutationLock.withLock(clientDir) {
+        DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 syncService.relabel(clientDir, manifest.mods, OptionalContentRules.enabledState(manifest.mods, instance.optionalContent))
                 syncService.relabelAssets(

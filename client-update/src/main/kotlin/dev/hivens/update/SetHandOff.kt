@@ -1,6 +1,6 @@
 package dev.hivens.update
 
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.core.update.release.InstalledSet
 import dev.hivens.core.update.release.LauncherVersions
 import dev.hivens.core.update.release.SetStore

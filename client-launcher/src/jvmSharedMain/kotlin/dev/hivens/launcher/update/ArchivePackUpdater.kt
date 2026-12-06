@@ -3,8 +3,8 @@ package dev.hivens.launcher.update
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.io.deleteTree
+import dev.hivens.files.DirectoryLock
+import dev.hivens.files.deleteTree
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackBuild
 import dev.hivens.core.update.PackSnapshot
@@ -187,7 +187,7 @@ class ArchivePackUpdater(
         val clientDir = clientDirOf(instance)
         val compat = compatOf(instance, target)
 
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, current)
@@ -333,7 +333,7 @@ class ArchivePackUpdater(
         val dir = home.resolve("$APPLY_PREFIX${UUID.randomUUID()}")
         try {
             val archive = takeOver(home, dir, target) ?: fetchArchive(dir, target)
-            return InstanceMutationLock.withLock(clientDir) {
+            return DirectoryLock.withLock(clientDir) {
                 withContext(Dispatchers.IO) {
                     val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                     // Measured again under the lock, so what is written is what the
@@ -467,7 +467,7 @@ class ArchivePackUpdater(
 
     override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
         val clientDir = clientDirOf(instance)
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 // The record goes with the files. A snapshot that holds it puts back

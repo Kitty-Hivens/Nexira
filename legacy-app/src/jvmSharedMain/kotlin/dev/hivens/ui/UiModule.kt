@@ -18,7 +18,7 @@ import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.PackInstallService

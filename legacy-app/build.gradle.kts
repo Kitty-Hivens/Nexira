@@ -143,6 +143,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":files"))
                 implementation(project(":client-config"))
                 implementation(project(":client-playback"))
                 implementation(project(":client-core"))

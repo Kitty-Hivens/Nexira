@@ -1,5 +1,6 @@
 package dev.hivens.look.motion.nx.controls
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.look.motion.nx.MotionNxKeys
 import dev.hivens.scope.KeyContribution
 import dev.hivens.widget.model.Entrance

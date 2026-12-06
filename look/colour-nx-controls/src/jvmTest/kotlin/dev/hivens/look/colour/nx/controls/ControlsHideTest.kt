@@ -3,6 +3,7 @@
 
 package dev.hivens.look.colour.nx.controls
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.NodeRoot
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.LayoutId

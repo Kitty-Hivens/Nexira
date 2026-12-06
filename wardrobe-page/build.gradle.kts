@@ -45,6 +45,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":files"))
                 api(project(":wardrobe-page-api"))
                 api(project(":widget-api"))
                 // The skins are read over the engine's SmartyCraft channel, and what the profile page is handed of

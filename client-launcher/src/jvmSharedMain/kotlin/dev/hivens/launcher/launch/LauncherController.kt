@@ -18,7 +18,7 @@ import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.SessionData
 import dev.hivens.core.data.flatten
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.io.InstanceMutationLock
+import dev.hivens.files.DirectoryLock
 import dev.hivens.core.launch.AuthRefreshFailure
 import dev.hivens.core.launch.InstanceWorkRegistry
 import dev.hivens.core.launch.LaunchError
@@ -96,7 +96,7 @@ class LauncherController(
             ?: instance.copy(optionalContent = toggles)
         val clientDir = dataDirectory.resolve("instances").resolve(updated.instanceDirName)
         val deferred = withContext(Dispatchers.IO) {
-            InstanceMutationLock.withLock(clientDir) {
+            DirectoryLock.withLock(clientDir) {
                 smrtSyncService.relabel(
                     clientDir,
                     manifest.mods,

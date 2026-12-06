@@ -1,5 +1,6 @@
 package dev.hivens.news.feed
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.widget.model.WidgetKind

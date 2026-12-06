@@ -1,5 +1,6 @@
 package dev.hivens.profile.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi

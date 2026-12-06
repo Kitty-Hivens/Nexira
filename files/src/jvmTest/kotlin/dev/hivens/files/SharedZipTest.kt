@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import java.nio.file.Files
 import java.util.zip.ZipEntry

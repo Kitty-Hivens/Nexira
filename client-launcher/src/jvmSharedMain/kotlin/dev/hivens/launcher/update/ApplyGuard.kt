@@ -20,7 +20,7 @@ import dev.hivens.launcher.record.withBuildOf
  * rollback, so an installer that threw left a half-converted instance and an
  * unclaimed snapshot, and a crash left one that nothing would ever look at.
  *
- * The caller holds [dev.hivens.core.io.InstanceMutationLock] for the instance.
+ * The caller holds [dev.hivens.files.DirectoryLock] for the instance.
  */
 internal class ApplyGuard(
     private val snapshots: PackSnapshotService,

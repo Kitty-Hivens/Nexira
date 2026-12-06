@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipInputStream
 import java.util.stream.Collectors
 import dev.hivens.core.io.IconProcessor
-import dev.hivens.core.io.SharedZip
-import dev.hivens.core.io.openSharedZip
+import dev.hivens.files.SharedZip
+import dev.hivens.files.openSharedZip
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name

@@ -1,7 +1,7 @@
 package dev.hivens.launcher
 
 import dev.hivens.config.Storage
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path

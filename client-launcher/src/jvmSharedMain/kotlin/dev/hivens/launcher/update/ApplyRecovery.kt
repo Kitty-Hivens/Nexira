@@ -1,8 +1,8 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.io.deleteTree
+import dev.hivens.files.DirectoryLock
+import dev.hivens.files.deleteTree
 import dev.hivens.core.launch.InstanceWork
 import dev.hivens.core.launch.InstanceWorkRegistry
 import kotlinx.coroutines.CancellationException
@@ -21,7 +21,7 @@ import dev.hivens.launcher.record.withBuildOf
  * on the old version. This restores each such instance from its pre-update snapshot
  * under the mutation lock and pins it (stops following latest) so the auto-updater
  * does not immediately re-run the update that just crashed. Runs regardless of the
- * auto-update setting; the [InstanceMutationLock] serialises it against a concurrent
+ * auto-update setting; the [DirectoryLock] serialises it against a concurrent
  * auto-update pass or launch.
  */
 class ApplyRecovery(
@@ -63,7 +63,7 @@ class ApplyRecovery(
     /** Rolls one instance back, and answers its dir name when it did. */
     private suspend fun recoverOne(listed: PendingApply): String? {
         val clientDir = dataDir.resolve("instances").resolve(listed.instanceDirName)
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             // Read again under the lock. The listing was taken before it, and an
             // apply that got the lock first may have committed since and cleared
             // the marker: restoring the listed snapshot then would put an older

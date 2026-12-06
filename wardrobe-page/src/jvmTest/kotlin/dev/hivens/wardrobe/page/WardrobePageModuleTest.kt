@@ -1,5 +1,6 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.core.api.HostApis
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.wardrobe.page.api.WardrobePage

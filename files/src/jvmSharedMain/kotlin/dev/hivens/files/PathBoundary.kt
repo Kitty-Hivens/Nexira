@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import java.io.IOException
 import java.nio.file.Path

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.legacy
 
-import dev.hivens.core.io.deleteTree
+import dev.hivens.files.deleteTree
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository

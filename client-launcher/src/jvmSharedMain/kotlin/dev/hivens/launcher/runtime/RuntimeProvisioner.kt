@@ -1,8 +1,8 @@
 package dev.hivens.launcher.runtime
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.core.net.Digest
 import dev.hivens.core.net.DigestAlgorithm
 import dev.hivens.core.net.SkipIfPresent

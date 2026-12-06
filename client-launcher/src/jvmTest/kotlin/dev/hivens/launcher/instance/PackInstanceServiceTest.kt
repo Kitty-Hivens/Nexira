@@ -6,7 +6,7 @@ import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
+import dev.hivens.files.DirectoryLock
 import dev.hivens.core.launch.InstanceWork
 import dev.hivens.core.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
@@ -249,7 +249,7 @@ class PackInstanceServiceTest {
         repo.put(pack)
         val held = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        launch { InstanceMutationLock.withLock(data.resolve("instances").resolve("industrial")) { held.complete(Unit); release.await() } }
+        launch { DirectoryLock.withLock(data.resolve("instances").resolve("industrial")) { held.complete(Unit); release.await() } }
         held.await()
 
         assertFailsWith<InstanceBusyException> { service(repo, data).detachToLocal(pack) }

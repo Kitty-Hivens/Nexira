@@ -1,5 +1,6 @@
 package dev.hivens.editor
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.module.api.ModuleList
 import dev.hivens.widget.model.WidgetKind

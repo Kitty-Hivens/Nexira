@@ -34,6 +34,7 @@
 # The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
 # repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
 :app-windows
+:files
 :platform-api
 :platform-sdl
 :window-api

@@ -1,7 +1,7 @@
 package dev.hivens.ui.customization
 
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.ui.widgets.shell.LEFT_RAIL
 import dev.hivens.ui.widgets.shell.railProps
 import dev.hivens.widget.model.Document

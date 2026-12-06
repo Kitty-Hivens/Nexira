@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.home.page.api.HomePage
 import dev.hivens.home.page.api.HomePageApi
 import dev.hivens.pages.api.ScreenContribution

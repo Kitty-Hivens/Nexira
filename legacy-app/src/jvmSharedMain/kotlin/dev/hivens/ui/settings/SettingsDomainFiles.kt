@@ -2,8 +2,8 @@ package dev.hivens.ui.settings
 
 import dev.hivens.core.data.NewerBuildData
 import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStore

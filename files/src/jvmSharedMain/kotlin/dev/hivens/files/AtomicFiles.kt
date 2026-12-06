@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import org.slf4j.LoggerFactory
 import java.nio.channels.FileChannel

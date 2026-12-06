@@ -1,5 +1,6 @@
 package dev.hivens.project.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.project.page.api.ProjectPage
 import dev.hivens.project.page.api.ProjectPageApi

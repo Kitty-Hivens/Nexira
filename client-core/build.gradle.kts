@@ -30,6 +30,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":files"))
                 implementation(project(":client-config"))
 
                 // Logging

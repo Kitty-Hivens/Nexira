@@ -1,5 +1,6 @@
 package dev.hivens.media.player
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.media.api.MediaApi
 import dev.hivens.media.api.MediaWidgets
 import dev.hivens.media.api.VideoShow

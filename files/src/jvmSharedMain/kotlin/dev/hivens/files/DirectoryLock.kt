@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * point would throw. Keyed by the normalized absolute path, so the same instance
  * always maps to the same mutex regardless of how the caller spelled the path.
  */
-object InstanceMutationLock {
+object DirectoryLock {
     private val locks = ConcurrentHashMap<Path, Mutex>()
 
     suspend fun <T> withLock(instanceDir: Path, block: suspend () -> T): T {

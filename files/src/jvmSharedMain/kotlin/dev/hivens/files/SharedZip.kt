@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import org.apache.commons.compress.archivers.zip.ZipFile
 import java.io.Closeable

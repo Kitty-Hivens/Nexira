@@ -1,6 +1,6 @@
 package dev.hivens.launcher.record
 
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import dev.hivens.launcher.util.sha1Of
 import org.slf4j.LoggerFactory
 import java.nio.file.Files

@@ -3,7 +3,7 @@ package dev.hivens.launcher.component
 import dev.hivens.config.Branding
 import dev.hivens.config.Protocol
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.core.platform.OS
 import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime

@@ -1,5 +1,6 @@
 package dev.hivens.library.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.pages.api.ScreenContribution

@@ -6,7 +6,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
+import dev.hivens.files.DirectoryLock
 import dev.hivens.core.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateOutcome
@@ -474,7 +474,7 @@ class ModrinthPackUpdaterTest {
         // The reattach takes the preview's archive over, then waits on the lock the
         // test holds, while a second preview starts and dies and cleans up after itself.
         val clientDir = h.clientDirOf(detached)
-        val reattach = InstanceMutationLock.withLock(clientDir) {
+        val reattach = DirectoryLock.withLock(clientDir) {
             val running = launch(Dispatchers.IO) { h.instances.reattach(detached, shown.confirmation) }
             // Bounded, so a reattach that never takes the archive over fails here and says so.
             withTimeout(30.seconds) {

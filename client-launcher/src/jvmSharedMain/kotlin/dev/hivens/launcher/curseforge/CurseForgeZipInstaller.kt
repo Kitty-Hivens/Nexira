@@ -2,8 +2,8 @@ package dev.hivens.launcher.curseforge
 
 import dev.hivens.launcher.util.instanceDirName
 import dev.hivens.core.api.dto.curseforge.CfManifest
-import dev.hivens.core.io.UnpackBudget
-import dev.hivens.core.io.UnpackLimits
+import dev.hivens.files.UnpackBudget
+import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.dto.curseforge.CfModLoader
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository

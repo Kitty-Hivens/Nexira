@@ -1,6 +1,6 @@
 package dev.hivens.update.module
 
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import dev.hivens.core.net.Digest
 import dev.hivens.core.net.DigestAlgorithm
 import dev.hivens.core.net.SkipIfPresent

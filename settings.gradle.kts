@@ -77,6 +77,10 @@ rootProject.name = "nexira"
 // running -- parked code that falls out of the build rots instead of waiting.
 include(":experimental:client-boot")
 include(":client-config")
+// Files on disk, done so a power loss or a hostile document cannot hurt what is on them: a write that
+// lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
+// It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
+include(":files")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

@@ -2,7 +2,7 @@ package dev.hivens.wardrobe.page.skins
 
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import dev.hivens.core.time.Clock
 import dev.hivens.core.time.SystemClock
 import dev.hivens.launcher.platform.PlatformPaths

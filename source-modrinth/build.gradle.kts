@@ -44,6 +44,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":files"))
                 implementation(project(":catalogue-api"))
                 implementation(project(":widget-api"))
                 implementation(project(":client-core"))

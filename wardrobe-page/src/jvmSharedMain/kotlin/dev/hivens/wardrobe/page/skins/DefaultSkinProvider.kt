@@ -1,6 +1,6 @@
 package dev.hivens.wardrobe.page.skins
 
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.zip.ZipFile

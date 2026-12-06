@@ -8,8 +8,8 @@ import dev.hivens.core.net.DigestAlgorithm
 import dev.hivens.core.net.SkipIfPresent
 import dev.hivens.core.net.Transfer
 import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.io.UnpackBudget
-import dev.hivens.core.io.UnpackLimits
+import dev.hivens.files.UnpackBudget
+import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot

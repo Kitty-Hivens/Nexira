@@ -1,9 +1,9 @@
 package dev.hivens.launcher.cache
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.cache.DiskStore
 import dev.hivens.core.cache.StoredEntry
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

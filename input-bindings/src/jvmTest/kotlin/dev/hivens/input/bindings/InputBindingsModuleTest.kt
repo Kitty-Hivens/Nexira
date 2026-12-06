@@ -1,5 +1,6 @@
 package dev.hivens.input.bindings
 
+import dev.hivens.widget.api.widgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

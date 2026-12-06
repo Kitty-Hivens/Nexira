@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.i18n.api.Strings
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.settings.page.api.SettingsPage

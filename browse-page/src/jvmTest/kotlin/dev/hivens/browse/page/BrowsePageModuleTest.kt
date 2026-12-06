@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.pages.api.ScreenContribution

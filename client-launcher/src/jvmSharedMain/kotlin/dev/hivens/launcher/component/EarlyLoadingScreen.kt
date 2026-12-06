@@ -1,7 +1,7 @@
 package dev.hivens.launcher.component
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.readUtf8
+import dev.hivens.files.AtomicFiles
 import dev.hivens.core.platform.OS
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
 import java.nio.file.Files

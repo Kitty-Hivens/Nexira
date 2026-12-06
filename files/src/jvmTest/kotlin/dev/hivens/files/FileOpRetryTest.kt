@@ -1,4 +1,4 @@
-package dev.hivens.core.io
+package dev.hivens.files
 
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileSystemException

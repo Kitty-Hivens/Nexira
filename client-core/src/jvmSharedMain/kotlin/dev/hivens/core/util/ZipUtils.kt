@@ -1,7 +1,7 @@
 package dev.hivens.core.util
 
-import dev.hivens.core.io.UnpackBudget
-import dev.hivens.core.io.UnpackLimits
+import dev.hivens.files.UnpackBudget
+import dev.hivens.files.UnpackLimits
 import org.apache.commons.compress.archivers.zip.ZipFile
 import org.slf4j.LoggerFactory
 import java.io.File

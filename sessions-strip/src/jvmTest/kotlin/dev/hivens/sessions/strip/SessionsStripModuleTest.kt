@@ -1,5 +1,6 @@
 package dev.hivens.sessions.strip
 
+import dev.hivens.widget.api.widgets
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals

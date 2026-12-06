@@ -1,5 +1,6 @@
 package dev.hivens.layout.containers
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.PropLabel
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.test.Test

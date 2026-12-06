@@ -10,6 +10,7 @@ plugins {
 // properties, the Win32 frame, the frame's extended state, and a move and a resize carried out by hand. The window
 // contract answers all of it now, and the window manager carries the move and the resize itself.
 dependencies {
+    implementation(project(":files"))
     api(project(":window-api"))
     api(project(":platform-api"))
     // OS detection and the atomic file write the window record is saved with.

@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.i18n.api.Strings
 import dev.hivens.widget.model.WidgetKind

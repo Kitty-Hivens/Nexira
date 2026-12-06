@@ -2,6 +2,7 @@
 
 package dev.hivens.look.packs
 
+import dev.hivens.scope.boot
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
@@ -143,7 +144,8 @@ class NexiraPackTest {
                 override fun <T : Any> get(type: KClass<T>): T = find(type) ?: throw NoSuchElementException(type.qualifiedName)
             }
         }
-        return LookManagerModule.boot.answer(context)
+        val answers = requireNotNull(LookManagerModule.boot) { "the look manager carries no boot answers" }
+        return answers.answer(context)
     }
 }
 

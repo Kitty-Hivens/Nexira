@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi

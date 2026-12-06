@@ -1,5 +1,6 @@
 package dev.hivens.theme.picker.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.theme.picker.page.api.ThemePickerPage
 import dev.hivens.theme.picker.page.api.ThemePickerPageApi
 import kotlin.test.Test

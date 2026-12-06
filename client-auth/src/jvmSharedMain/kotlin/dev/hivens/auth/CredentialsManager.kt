@@ -1,8 +1,8 @@
 package dev.hivens.auth
 
 import dev.hivens.libvault.SecretVault
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.writeStringOwnerOnly
+import dev.hivens.files.readUtf8
+import dev.hivens.files.writeStringOwnerOnly
 import dev.hivens.core.api.interfaces.ICredentialStore
 import dev.hivens.core.data.NewerBuildData
 import dev.hivens.core.data.ReadOnlyStore

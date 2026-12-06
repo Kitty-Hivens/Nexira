@@ -1,9 +1,9 @@
 package dev.hivens.launcher.component
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.writeUtf8
-import dev.hivens.core.io.deleteTree
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.readUtf8
+import dev.hivens.files.writeUtf8
+import dev.hivens.files.deleteTree
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.core.platform.OS
 import dev.hivens.core.util.ZipUtils
 import dev.hivens.launcher.util.ClientFileHelper

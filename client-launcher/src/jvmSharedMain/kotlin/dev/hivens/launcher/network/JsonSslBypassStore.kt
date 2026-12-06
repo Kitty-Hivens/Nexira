@@ -1,7 +1,7 @@
 package dev.hivens.launcher.network
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.readUtf8
+import dev.hivens.files.AtomicFiles
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore
 import kotlinx.coroutines.flow.MutableStateFlow

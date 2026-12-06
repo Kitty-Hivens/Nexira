@@ -1,13 +1,13 @@
 package dev.hivens.launcher.runtime.loader
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.writeUtf8
+import dev.hivens.files.readUtf8
+import dev.hivens.files.writeUtf8
 import dev.hivens.core.api.HttpClientProvider
 import dev.hivens.core.net.SkipIfPresent
 import dev.hivens.core.net.Transfer
 import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.io.deleteTree
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.deleteTree
+import dev.hivens.files.resolveWithinRoot
 import dev.hivens.core.platform.OS
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.MojangLibrary

@@ -1,8 +1,8 @@
 package dev.hivens.core.update.release
 
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.deleteTree
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.deleteTree
+import dev.hivens.files.resolveWithinRoot
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 import java.io.IOException

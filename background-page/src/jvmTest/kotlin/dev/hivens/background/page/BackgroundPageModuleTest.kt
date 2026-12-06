@@ -1,5 +1,6 @@
 package dev.hivens.background.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.pages.api.ScreenContribution

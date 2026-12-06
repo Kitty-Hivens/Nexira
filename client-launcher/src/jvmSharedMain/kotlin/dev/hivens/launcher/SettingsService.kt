@@ -1,10 +1,10 @@
 package dev.hivens.launcher
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.data.foldLegacyExperimentalGate
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.IOException
