@@ -1,6 +1,6 @@
 package dev.hivens.cache
 
-import dev.hivens.test.TestClock
+import dev.hivens.clock.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +23,16 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultCacheTest {
+
+    /**
+     * A clock the test winds itself. Here rather than taken from the shared test doubles so this
+     * artifact depends on nothing of the launcher in its tests either, which is what keeps it
+     * extractable.
+     */
+    private class WoundClock(private var now: Long = 0L) : Clock {
+        override fun nowMillis(): Long = now
+        fun advance(ms: Long) { now += ms }
+    }
 
     /** In-memory [DiskStore] with knobs for failure + write counting. */
     private class MapDiskStore<V> : DiskStore<V> {
@@ -55,7 +65,7 @@ class DefaultCacheTest {
     private fun <V> TestScope.cache(
         disk: DiskStore<V>,
         config: CacheConfig<V>,
-        clock: TestClock,
+        clock: WoundClock,
     ): DefaultCache<V> = DefaultCache(
         diskStore = disk,
         config = config,
@@ -67,7 +77,7 @@ class DefaultCacheTest {
 
     @Test
     fun `miss loads then a fresh hit avoids the loader`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
         val loader: suspend () -> String = { calls.incrementAndGet(); "v1" }
@@ -79,7 +89,7 @@ class DefaultCacheTest {
 
     @Test
     fun `stale read serves stale then refreshes with a single upstream call`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         var current = "old"
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
@@ -97,7 +107,7 @@ class DefaultCacheTest {
 
     @Test
     fun `concurrent misses collapse to one upstream load`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), clock)
         val loader: suspend () -> String = { calls.incrementAndGet(); delay(50); "v" }
@@ -110,7 +120,7 @@ class DefaultCacheTest {
 
     @Test
     fun `value survives a restart via disk`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>()
         val calls = AtomicInteger(0)
         val loader: suspend () -> String = { calls.incrementAndGet(); "v" }
@@ -128,7 +138,7 @@ class DefaultCacheTest {
 
     @Test
     fun `refresh failure keeps the stale value and retries next time`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         var failing = false
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
@@ -154,7 +164,7 @@ class DefaultCacheTest {
      */
     @Test
     fun `fallback mode asks first and only keeps the old value when asking fails`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val cache = cache(
             MapDiskStore<String>(),
             CacheConfig(ttlMs = 1_000, staleTtlMs = 10_000, staleMode = StaleMode.FallbackOnFailure),
@@ -178,7 +188,7 @@ class DefaultCacheTest {
 
     @Test
     fun `fallback mode keeps the old value when the network is gone`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val cache = cache(
             MapDiskStore<String>(),
             CacheConfig(ttlMs = 1_000, staleTtlMs = 10_000, staleMode = StaleMode.FallbackOnFailure),
@@ -195,7 +205,7 @@ class DefaultCacheTest {
 
     @Test
     fun `past the hard staleness cap the loader error propagates`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000, staleTtlMs = 2_000), clock)
         var failing = false
         val loader: suspend () -> String = { if (failing) throw IllegalStateException("down") else "old" }
@@ -208,7 +218,7 @@ class DefaultCacheTest {
 
     @Test
     fun `shouldStore veto keeps the previous value`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val cache = cache(
             MapDiskStore<List<String>>(),
             CacheConfig(ttlMs = 1_000, shouldStore = { it.isNotEmpty() }),
@@ -223,7 +233,7 @@ class DefaultCacheTest {
 
     @Test
     fun `invalidate drops memory and disk`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>()
         val calls = AtomicInteger(0)
         val cache = cache(disk, CacheConfig(ttlMs = 10_000), clock)
@@ -238,7 +248,7 @@ class DefaultCacheTest {
 
     @Test
     fun `invalidateAll wipes disk and a not-yet-flushed write does not resurrect`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>()
         // A long debounce keeps the write pending across the invalidateAll, so the
         // clear has to win over an op that was scheduled before it.
@@ -256,7 +266,7 @@ class DefaultCacheTest {
 
     @Test
     fun `a cancelled leader load lets a later get recover (no inFlight leak)`() = runTest {
-        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), TestClock())
+        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), WoundClock())
         val job = launch { cache.get("k") { delay(1_000); "v" } } // leader, suspended mid-load
         advanceTimeBy(10)
         job.cancel()                                              // cancel the leader before it completes
@@ -276,7 +286,7 @@ class DefaultCacheTest {
      */
     @Test
     fun `a follower outlives the leader that walked away`() = runTest {
-        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), TestClock())
+        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), WoundClock())
         val calls = AtomicInteger(0)
         val loader: suspend () -> String = { calls.incrementAndGet(); delay(1_000); "v" }
 
@@ -304,7 +314,7 @@ class DefaultCacheTest {
     @Test
     fun `a loader that gives up reports to everyone instead of re-electing`() = runTest {
         val calls = AtomicInteger(0)
-        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), TestClock())
+        val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), WoundClock())
         val loader: suspend () -> String = {
             calls.incrementAndGet()
             delay(50)
@@ -323,7 +333,7 @@ class DefaultCacheTest {
 
     @Test
     fun `refresh reloads inside the TTL, where get would have answered from cache`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         var current = "old"
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 10_000), clock)
@@ -345,7 +355,7 @@ class DefaultCacheTest {
 
     @Test
     fun `concurrent refreshes collapse to one upstream load`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = AtomicInteger(0)
         val gate = CompletableDeferred<Unit>()
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
@@ -363,7 +373,7 @@ class DefaultCacheTest {
 
     @Test
     fun `flow emits stale then fresh`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         var current = "old"
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
         val loader: suspend () -> String = { current }
@@ -380,7 +390,7 @@ class DefaultCacheTest {
 
     @Test
     fun `flow on a miss emits only fresh`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
         val emissions = cache.flow("k") { "v" }.toList()
         assertEquals(listOf(CacheValue("v", Freshness.FRESH)), emissions)
@@ -388,7 +398,7 @@ class DefaultCacheTest {
 
     @Test
     fun `LRU evicts the eldest beyond maxEntries`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val calls = ConcurrentHashMap<String, Int>()
         val cache = cache(NullDiskStore<String>(), CacheConfig(ttlMs = 10_000, maxEntries = 2), clock)
         val loader: (String) -> suspend () -> String = { k -> { calls.merge(k, 1, Int::plus); k } }
@@ -406,7 +416,7 @@ class DefaultCacheTest {
 
     @Test
     fun `disk read failure degrades to a miss, not a crash`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>().apply { failRead = true }
         val cache = cache(disk, CacheConfig(ttlMs = 1_000), clock)
         assertEquals("v", cache.get("k") { "v" }, "a throwing disk read must be treated as a miss")
@@ -414,7 +424,7 @@ class DefaultCacheTest {
 
     @Test
     fun `background refresh is independent of the caller scope`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         var current = "old"
         val cache = cache(MapDiskStore<String>(), CacheConfig(ttlMs = 1_000), clock)
         val loader: suspend () -> String = { current }
@@ -433,7 +443,7 @@ class DefaultCacheTest {
         // A second store for the same key while the first is still
         // pending must not let an older value land last. The single per-key
         // writer conflates onto the newest value and writes it exactly once.
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>()
         var current = "v1"
         val cache = cache(disk, CacheConfig(ttlMs = 1_000, diskDebounceMs = 200), clock)
@@ -450,7 +460,7 @@ class DefaultCacheTest {
 
     @Test
     fun `disk writes for the same key are debounced`() = runTest {
-        val clock = TestClock()
+        val clock = WoundClock()
         val disk = MapDiskStore<String>()
         val cache = cache(disk, CacheConfig(ttlMs = 0, diskDebounceMs = 200), clock)
         // ttl 0 -> every get is a fresh load+store; hammer the same key.

@@ -17,6 +17,8 @@ plugins {
 // It owns no subject. The news, the mirror, the catalogue and the pack listings all keep answers, and none of
 // them owns keeping them, so it is an artifact they depend on rather than anybody's API. It came out of
 // `client-core`, where a source that wanted one upstream call instead of five had to depend on the engine.
+//
+// Depends on nothing of the launcher, tests included, which is what makes it extractable at all.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips them; set it here so
     // org.gradle.jvm.version matches the JDK 27 modules.
@@ -55,8 +57,6 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.slf4j.simple)
-                // The wound clock the staleness cases are written against.
-                implementation(project(":client-core-testing"))
             }
         }
     }

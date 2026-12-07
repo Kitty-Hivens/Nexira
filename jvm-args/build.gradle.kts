@@ -57,8 +57,6 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
-                // The agent's file is read as JSON, and the test holds the field names to what it writes.
-                implementation(libs.kotlinx.serialization.json)
             }
         }
     }
