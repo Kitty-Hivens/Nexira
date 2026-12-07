@@ -53,12 +53,16 @@ fun InitialsAvatar(name: String, hue: Color = pictureGround, modifier: Modifier 
     val measurer = rememberTextMeasurer()
     val ink = NxColor.on(hue)
     val style = NxType.titleLarge
+    // A step heavier than this look's own title face, rather than one weight for every look. A
+    // monogram holds a whole plate by itself, so a look set in a light face would leave it a
+    // ghost, and naming a weight outright would draw the same letters whatever the look answers.
+    val weight = FontWeight(((style.fontWeight ?: FontWeight.Normal).weight + STEP).coerceAtMost(FontWeight.Black.weight))
     Canvas(modifier.fillMaxSize().background(hue)) {
         val edge = minOf(size.width, size.height)
         if (edge <= 0f) return@Canvas
         val letters = measurer.measure(
             text = initials,
-            style = style.copy(fontSize = (edge * LETTER).toSp(), fontWeight = FontWeight.Bold, color = ink),
+            style = style.copy(fontSize = (edge * LETTER).toSp(), fontWeight = weight, color = ink),
             maxLines = 1,
         )
         drawText(
@@ -70,6 +74,9 @@ fun InitialsAvatar(name: String, hue: Color = pictureGround, modifier: Modifier 
 
 /** How much of the plate's own side a letter is set at. Two of them then fill about two thirds of it. */
 private const val LETTER = 0.42f
+
+/** How much heavier than the look's title face the letters are set. Three hundred is one step of the scale. */
+private const val STEP = 300
 
 @Preview
 @Composable
