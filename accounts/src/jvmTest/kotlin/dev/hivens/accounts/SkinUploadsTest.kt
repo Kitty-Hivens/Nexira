@@ -3,7 +3,7 @@ package dev.hivens.accounts
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -1,8 +1,8 @@
 package dev.hivens.core.update
 
 import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.FileData
-import dev.hivens.core.data.FileManifest
+import dev.hivens.transfer.FileData
+import dev.hivens.transfer.FileManifest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

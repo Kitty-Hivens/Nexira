@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.OfflineIdentity
+import dev.hivens.auth.OfflineIdentity
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

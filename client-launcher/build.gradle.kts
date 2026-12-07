@@ -43,6 +43,7 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":files"))
+                implementation(project(":read-only-stores"))
                 implementation(project(":clock"))
                 implementation(project(":cache"))
                 implementation(project(":redaction"))

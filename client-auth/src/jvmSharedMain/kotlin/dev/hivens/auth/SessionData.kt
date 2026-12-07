@@ -1,5 +1,6 @@
-package dev.hivens.core.data
+package dev.hivens.auth
 
+import dev.hivens.transfer.FileManifest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -56,7 +57,7 @@ data class SessionData(
 
     /**
      * True only for a session minted moments ago by an interactive sign-in, and never
-     * persisted: [dev.hivens.core.api.interfaces.ICredentialStore] rebuilds sessions
+     * persisted: [dev.hivens.auth.ICredentialStore] rebuilds sessions
      * without it, so anything restored from disk reads false.
      *
      * That is the whole point. A two-factor launch demands a session made FOR that

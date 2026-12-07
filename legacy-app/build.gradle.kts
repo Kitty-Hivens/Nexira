@@ -146,6 +146,7 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":files"))
+                implementation(project(":read-only-stores"))
                 implementation(project(":clock"))
                 implementation(project(":redaction"))
                 implementation(project(":launch"))

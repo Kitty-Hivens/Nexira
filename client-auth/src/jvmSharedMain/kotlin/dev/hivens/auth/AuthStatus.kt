@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.auth
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

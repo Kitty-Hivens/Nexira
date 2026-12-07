@@ -6,7 +6,7 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.diag.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

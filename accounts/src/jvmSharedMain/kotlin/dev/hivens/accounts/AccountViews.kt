@@ -5,7 +5,7 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 
 /** [this] as a widget may read it, an account of [provider]: the name and the uuid, nothing secret. */
 fun SessionData.toView(provider: String): SessionView =

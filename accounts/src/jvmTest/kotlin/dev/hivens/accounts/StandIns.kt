@@ -5,7 +5,7 @@ import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import java.util.concurrent.CopyOnWriteArrayList
 

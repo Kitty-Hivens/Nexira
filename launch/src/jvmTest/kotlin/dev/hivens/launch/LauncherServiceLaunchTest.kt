@@ -3,7 +3,7 @@ package dev.hivens.launch
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.SpawnResult

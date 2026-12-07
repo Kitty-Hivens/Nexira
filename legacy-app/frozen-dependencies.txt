@@ -137,6 +137,7 @@
 :project-build-page-api
 :project-page
 :project-page-api
+:read-only-stores
 :redaction
 :rich-text
 :sessions

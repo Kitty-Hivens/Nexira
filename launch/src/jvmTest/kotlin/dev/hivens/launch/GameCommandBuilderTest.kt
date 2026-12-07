@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime

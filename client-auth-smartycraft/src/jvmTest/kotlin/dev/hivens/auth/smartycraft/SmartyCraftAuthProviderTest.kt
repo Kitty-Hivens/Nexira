@@ -1,11 +1,11 @@
 package dev.hivens.auth.smartycraft
 
 import dev.hivens.config.Protocol
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.protocol.LoginResponse
 import dev.hivens.core.api.protocol.StatusOnlyResponse
-import dev.hivens.core.data.AuthStatus
+import dev.hivens.auth.AuthStatus
 import dev.hivens.config.md5
 import dev.hivens.test.FakeServerProtocol
 import kotlinx.coroutines.test.runTest
@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 
 /**
  * Post-Conduit-Phase-1 SmartyCraftAuthProvider tests use [FakeServerProtocol] instead of
- * MockEngine -- same coverage of the response->[dev.hivens.core.data.SessionData]
+ * MockEngine -- same coverage of the response->[dev.hivens.auth.SessionData]
  * mapping, status enum routing, and edge cases like AES token decryption,
  * but no Ktor wire-format ceremony.
  *

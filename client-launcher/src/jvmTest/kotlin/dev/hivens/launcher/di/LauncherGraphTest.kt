@@ -2,7 +2,7 @@ package dev.hivens.launcher.di
 
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.interfaces.ICredentialStore
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.ILauncherService
 import dev.hivens.core.api.interfaces.IPackRepository

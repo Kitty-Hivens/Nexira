@@ -10,11 +10,11 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.DeviceCodeAuthProvider
 import dev.hivens.auth.OfflineAuthProvider
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.SessionData
 import dev.hivens.core.diag.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

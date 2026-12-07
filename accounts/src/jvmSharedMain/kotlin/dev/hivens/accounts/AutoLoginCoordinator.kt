@@ -1,12 +1,12 @@
 package dev.hivens.accounts
 
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.OfflineIdentity
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
 import org.slf4j.LoggerFactory

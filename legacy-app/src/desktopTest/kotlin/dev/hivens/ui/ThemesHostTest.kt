@@ -2,7 +2,7 @@ package dev.hivens.ui
 
 import androidx.compose.ui.graphics.Color
 import dev.hivens.config.Storage
-import dev.hivens.core.data.NewerBuildData
+import dev.hivens.stores.NewerBuildData
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.FixedTranslations
 import dev.hivens.i18n.api.I18nKeys

@@ -6,7 +6,7 @@ import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityKind
 import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.ICredentialStore
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance

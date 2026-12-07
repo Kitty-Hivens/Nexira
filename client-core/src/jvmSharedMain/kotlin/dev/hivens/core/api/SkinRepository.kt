@@ -2,7 +2,7 @@ package dev.hivens.core.api
 
 import dev.hivens.core.api.interfaces.IServerProtocol
 import dev.hivens.core.api.protocol.ProtocolStatus
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import org.slf4j.LoggerFactory
 import java.io.File
 

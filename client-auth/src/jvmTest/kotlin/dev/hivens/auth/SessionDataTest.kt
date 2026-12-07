@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.auth
 
 import kotlin.test.Test
 import kotlin.test.assertFalse

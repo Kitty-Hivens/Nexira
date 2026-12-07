@@ -1,6 +1,6 @@
 package dev.hivens.auth.microsoft
 
-import dev.hivens.core.api.AuthException
+import dev.hivens.auth.AuthException
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

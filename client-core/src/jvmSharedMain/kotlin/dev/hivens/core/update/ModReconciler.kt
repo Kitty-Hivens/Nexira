@@ -1,8 +1,8 @@
 package dev.hivens.core.update
 
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.FileManifest
+import dev.hivens.transfer.flatten
 
 /**
  * Identity-aware mod half of [UpdateReconciler]. Where UpdateReconciler keys

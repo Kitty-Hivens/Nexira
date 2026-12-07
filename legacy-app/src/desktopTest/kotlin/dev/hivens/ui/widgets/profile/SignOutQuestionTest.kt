@@ -33,7 +33,7 @@ import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.StoredAccount
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.themes.Themes
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.accounts.accountsEngineStandIns

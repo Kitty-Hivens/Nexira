@@ -197,7 +197,7 @@ class JarModuleKeysTest {
         "dev.hivens.accounts.SkinUploads",
         "dev.hivens.accounts.TwoFactorLaunchGate",
         "dev.hivens.auth.AccountStore",
-        "dev.hivens.core.api.interfaces.ICredentialStore",
+        "dev.hivens.auth.ICredentialStore",
     ).map { Class.forName(it).kotlin }
 
     /** The service a prying jar declares, so its maker runs. */

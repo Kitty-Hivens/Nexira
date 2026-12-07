@@ -7,12 +7,12 @@ import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.dto.smrt.toDomain
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.FileManifest
+import dev.hivens.transfer.FileManifest
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.data.fileManifestOf
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.fileManifestOf
+import dev.hivens.transfer.flatten
 import dev.hivens.files.DirectoryLock
 import dev.hivens.transfer.RepairReport
 import dev.hivens.core.update.PackSnapshot

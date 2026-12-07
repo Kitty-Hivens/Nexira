@@ -37,7 +37,8 @@ kotlin {
                 // what a secret store does rather than whose secret it keeps.
                 implementation(project(":transfers"))
                 implementation(project(":files"))
-                implementation(project(":client-core"))
+                // The store says once that it will not write itself back, which the shell reads.
+                implementation(project(":read-only-stores"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)

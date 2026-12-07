@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.stores
 
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest

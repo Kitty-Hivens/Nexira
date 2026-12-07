@@ -1,8 +1,8 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.core.data.FileData
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.fileManifestOf
+import dev.hivens.transfer.FileData
+import dev.hivens.transfer.FileManifest
+import dev.hivens.transfer.fileManifestOf
 
 /**
  * Builds the update BASELINE ([dev.hivens.core.data.PackInstance.installedManifest])

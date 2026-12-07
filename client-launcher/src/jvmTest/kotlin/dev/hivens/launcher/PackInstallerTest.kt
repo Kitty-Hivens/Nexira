@@ -5,7 +5,7 @@ import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.flatten
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.smrt.SmrtPackClient

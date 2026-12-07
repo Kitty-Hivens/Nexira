@@ -9,7 +9,7 @@ import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.flatten
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateCheck

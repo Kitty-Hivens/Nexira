@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.auth
 
 import java.util.UUID
 import kotlin.test.Test

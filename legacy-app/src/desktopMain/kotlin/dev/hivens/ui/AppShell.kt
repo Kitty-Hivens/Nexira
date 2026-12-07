@@ -23,11 +23,11 @@ import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
 import dev.hivens.update.WholeFileUpdateLeftovers
-import dev.hivens.core.data.NewerBuildData
+import dev.hivens.stores.NewerBuildData
 import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.ReadOnlyReason
-import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.stores.ReadOnlyReason
+import dev.hivens.stores.ReadOnlyStore
+import dev.hivens.auth.SessionData
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator

@@ -3,10 +3,10 @@ package dev.hivens.launcher.update
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
-import dev.hivens.core.data.FileData
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.fileManifestOf
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.FileData
+import dev.hivens.transfer.FileManifest
+import dev.hivens.transfer.fileManifestOf
+import dev.hivens.transfer.flatten
 import java.nio.file.Files
 import java.nio.file.Path
 

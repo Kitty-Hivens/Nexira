@@ -1,6 +1,6 @@
 package dev.hivens.accounts
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import org.slf4j.LoggerFactory
 
 /**

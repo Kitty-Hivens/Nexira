@@ -5,7 +5,7 @@ import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.HeapDeriver
 import dev.hivens.machine.SystemMemory

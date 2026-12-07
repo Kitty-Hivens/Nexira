@@ -2,9 +2,9 @@ package dev.hivens.auth
 
 import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.VaultTier
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.stores.ReadOnlyStore
+import dev.hivens.auth.SessionData
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull

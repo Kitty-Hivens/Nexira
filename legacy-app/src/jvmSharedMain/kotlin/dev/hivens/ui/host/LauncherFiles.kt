@@ -1,8 +1,8 @@
 package dev.hivens.ui.host
 
 import dev.hivens.config.Storage
-import dev.hivens.core.data.ModuleStore
-import dev.hivens.core.data.NewerBuildData
+import dev.hivens.stores.ModuleStore
+import dev.hivens.stores.NewerBuildData
 import dev.hivens.files.AtomicFiles
 import dev.hivens.module.api.BootFiles
 import dev.hivens.module.api.HostFiles

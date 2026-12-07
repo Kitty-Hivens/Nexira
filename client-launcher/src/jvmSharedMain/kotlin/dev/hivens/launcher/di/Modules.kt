@@ -32,6 +32,7 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.SkinRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.*
 import dev.hivens.launch.EarlyLoadingScreen
 import dev.hivens.launch.EnvironmentPreparer

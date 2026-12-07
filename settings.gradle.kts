@@ -81,6 +81,9 @@ include(":client-config")
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
 include(":files")
+// Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
+// and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
+include(":read-only-stores")
 // Which HTTP client a request goes out on, which everything that speaks HTTP needs and which lived in
 // the engine, so everything reached into the engine to get one.
 include(":http")

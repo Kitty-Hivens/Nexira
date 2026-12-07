@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.stores
 
 import java.util.Collections
 

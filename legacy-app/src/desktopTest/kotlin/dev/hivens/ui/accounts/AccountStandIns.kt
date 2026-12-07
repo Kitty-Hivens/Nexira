@@ -6,7 +6,7 @@ import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore

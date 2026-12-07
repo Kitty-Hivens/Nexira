@@ -1,6 +1,6 @@
-package dev.hivens.core.api
+package dev.hivens.auth
 
-import dev.hivens.core.data.AuthStatus
+import dev.hivens.auth.AuthStatus
 
 open class AuthException(
     val status: AuthStatus,

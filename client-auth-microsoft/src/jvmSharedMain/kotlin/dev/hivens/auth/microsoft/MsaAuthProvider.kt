@@ -5,10 +5,10 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.DeviceCodeAuthProvider
 import dev.hivens.auth.DeviceCodeChallenge
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.core.api.AuthException
+import dev.hivens.auth.AuthException
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.SessionData
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.post

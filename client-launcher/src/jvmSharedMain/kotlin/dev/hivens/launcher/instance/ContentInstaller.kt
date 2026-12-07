@@ -3,7 +3,7 @@ package dev.hivens.launcher.instance
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.flatten
+import dev.hivens.transfer.flatten
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind

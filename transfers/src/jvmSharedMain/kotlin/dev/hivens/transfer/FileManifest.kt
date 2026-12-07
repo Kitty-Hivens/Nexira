@@ -1,10 +1,14 @@
-package dev.hivens.core.data
+package dev.hivens.transfer
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Data model (DTO) for the client file manifest.
+ * A tree of files with their hashes, as every manifest the launcher reads is shaped: a directory holds files and
+ * further directories, and a path is the names joined.
+ *
+ * Here rather than with any one reader because three speak it: the launcher's own release manifest, the manifest
+ * a pack's source publishes per build, and the baseline an install records of what it laid down.
  */
 @Serializable
 data class FileManifest(

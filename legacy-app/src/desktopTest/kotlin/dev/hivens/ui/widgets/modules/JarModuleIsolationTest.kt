@@ -12,7 +12,7 @@ import dev.hivens.catalogue.BrowseState
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.core.api.interfaces.ICredentialStore
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi

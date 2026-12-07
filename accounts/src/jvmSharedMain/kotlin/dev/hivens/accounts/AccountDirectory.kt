@@ -7,7 +7,7 @@ import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
 import dev.hivens.auth.AccountStore
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.releasingFace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

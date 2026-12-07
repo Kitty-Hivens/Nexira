@@ -4,7 +4,7 @@ import dev.hivens.accounts.api.SecondFactorQuestion
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.diag.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

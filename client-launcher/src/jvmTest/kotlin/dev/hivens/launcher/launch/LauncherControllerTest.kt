@@ -15,17 +15,17 @@ import dev.hivens.launch.InstanceWorkRegistry
 
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.IPackSyncService
 import dev.hivens.core.api.interfaces.RosterVerdict
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.AuthStatus
+import dev.hivens.auth.AuthStatus
 import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.libvault.Vault
