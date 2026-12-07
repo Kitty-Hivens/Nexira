@@ -1,5 +1,5 @@
 ---
-title: Translations
+title: Words of your own
 description: How to change the launcher's words or add a language of your own, without rebuilding anything.
 ---
 

@@ -353,3 +353,5 @@ What is said plainly rather than implied: signing in means the service receives 
 The service's own address is configuration, read from the same `server-config.json` the rest of the server configuration lives in, so a staging one is named rather than compiled in. Every release of it is built by CI from a tagged commit and carries a signed provenance statement tying the binary to that commit, the machine serves what it is running at `/.well-known/bridge`, and the install script refuses a binary whose hash does not match the one published beside it.
 
 What is left of the site's own address in the launcher is the links a person opens in their own browser.
+
+There is more on this, including what the service can and cannot be checked on, in [Signing in, and the service behind it](/Nexira/dev/bridge/).

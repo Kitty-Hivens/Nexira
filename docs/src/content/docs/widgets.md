@@ -1,5 +1,5 @@
 ---
-title: Widget modules
+title: Modules you add
 description: How to install, verify and remove widget modules in Nexira.
 ---
 
