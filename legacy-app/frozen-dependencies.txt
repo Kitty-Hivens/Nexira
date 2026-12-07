@@ -65,6 +65,7 @@
 :i18n-api
 :input-bindings
 :launch
+:launch-api
 :layout-containers
 :library-page
 :library-page-api

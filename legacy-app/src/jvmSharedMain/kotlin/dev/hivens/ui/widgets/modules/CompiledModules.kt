@@ -33,6 +33,7 @@ import dev.hivens.look.feedback.FeedbackModule
 import dev.hivens.look.feedback.nx.FeedbackNxModule
 import dev.hivens.look.type.TypeModule
 import dev.hivens.look.type.nx.TypeNxModule
+import dev.hivens.launch.LaunchModule
 import dev.hivens.packs.PacksModule
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthSourceModule
@@ -107,7 +108,7 @@ val CompiledModules: List<CompiledModule> =
         TypeModule, TypeNxModule,
         IconModule, IconGoogleRoundedModule,
         CursorModule, CursorSystemModule, CursorNxModule,
-        PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
+        LaunchModule, PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule, VillageModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,

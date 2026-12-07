@@ -32,6 +32,7 @@ import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.PackInstanceService
+import dev.hivens.launch.LaunchStates
 import dev.hivens.launch.LauncherController
 import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -96,6 +97,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // The packs: the library, an instance's files, installs, updates, snapshots, sources and the launch.
     PacksHost::class,
     LauncherController::class,
+    // Where the launch stands, which the launch module's one key reads.
+    LaunchStates::class,
     IPackRepository::class,
     PackInstanceService::class,
     PackInstallService::class,

@@ -80,6 +80,10 @@ import dev.hivens.packs.ReattachPreviewState
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.OperationStatus
+import dev.hivens.launch.LaunchModule
+import dev.hivens.launch.LaunchStates
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackOperationView
@@ -486,7 +490,7 @@ class CoreKeysTest {
         val domains = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), dir.resolve(Storage.SETTINGS_FILE), preferences::write).also {
             Files.writeString(dir.resolve(Storage.SETTINGS_FILE), legacyJson.encodeToString(SettingsData.serializer(), settings))
         }
-        val compiled = listOf(I18nModule, ThemesModule, PacksModule, AccountsModule, CatalogueModule)
+        val compiled = listOf(I18nModule, ThemesModule, LaunchModule, PacksModule, AccountsModule, CatalogueModule)
 
         /** What the host says outside a composition, in the words the language module answers at the app level, as the launcher's services make it. */
         val words = HostWords { app }
@@ -501,7 +505,9 @@ class CoreKeysTest {
             moduleKeys(
                 keys     = keys,
                 named    = setOfNotNull(
-                    PacksApi.ID.takeIf { withPacks }, AccountsApi.ID.takeIf { withAccounts },
+                    // The launch comes in with the packs, which require it, the way the host brings it in.
+                    PacksApi.ID.takeIf { withPacks }, LaunchApi.ID.takeIf { withPacks },
+                    AccountsApi.ID.takeIf { withAccounts },
                     CatalogueApi.ID.takeIf { withCatalogue }, I18nApi.ID.takeIf { withI18n },
                     ThemesApi.ID.takeIf { withThemes },
                 ),
@@ -522,6 +528,9 @@ class CoreKeysTest {
             levelServices()
             single<CoroutineScope> { scope }
             single<ISettingsService> { this@Launcher.settings }
+            // Answered whatever withActions says: this test's point is one notice for one service that cannot be
+            // made, so only the pack actions are ever missing.
+            single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
             single<AuthProvider> { auth }
             single { OfflineAuthProvider() }
@@ -651,7 +660,7 @@ class CoreKeysTest {
 
     private val appWide: List<SourceKey<*>> = listOf(
         PackKeys.Library, PackKeys.Launches,
-        PackKeys.Launch, PackKeys.Installs, PackKeys.Updates, PackKeys.Operations, PackKeys.ReattachPreviews,
+        LaunchKeys.Launch, PackKeys.Installs, PackKeys.Updates, PackKeys.Operations, PackKeys.ReattachPreviews,
         ConsoleKeys.Visible, I18nKeys.Settings, I18nKeys.Language, I18nKeys.Languages, I18nKeys.Words,
     ) + accountSources + themeSources
 
@@ -663,7 +672,7 @@ class CoreKeysTest {
 
     /** Every key the packs module brings, by id. */
     private val packIds: List<String> = listOf(
-        PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.LAUNCH_ID, PackKeys.INSTALLS_ID, PackKeys.UPDATES_ID,
+        PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.INSTALLS_ID, PackKeys.UPDATES_ID,
         PackKeys.OPERATIONS_ID, PackKeys.REATTACH_PREVIEWS_ID, PackKeys.LAUNCH_PACK_ID, PackKeys.STOP_PACK_ID,
         PackKeys.INSTALL_PACK_ID, PackKeys.DISMISS_INSTALL_ID, PackKeys.CANCEL_INSTALL_ID, PackKeys.UPDATE_PACK_ID,
         PackKeys.DELETE_PACK_ID, PackKeys.PREVIEW_REATTACH_ID, PackKeys.REATTACH_PACK_ID,
@@ -695,7 +704,9 @@ class CoreKeysTest {
     @Test
     fun `a core service that cannot be made is one notice in the person's words, however many keys and windows`() {
         val launcher = Launcher(withActions = false, notified = true)
-        assertNull(launcher.app.find(PackKeys.Launch))
+        // The launch's own key still answers: one module's service that cannot be made takes its own keys down
+        // and nobody else's, and where the launch stands is the launch module's.
+        assertNotNull(launcher.app.find(LaunchKeys.Launch))
         assertNull(launcher.app.findCommand(PackKeys.StopPack))
         assertNull(launcher.app.findCommand(PackKeys.LaunchPack))
         assertNull(launcher.app.find(PackKeys.Installs))

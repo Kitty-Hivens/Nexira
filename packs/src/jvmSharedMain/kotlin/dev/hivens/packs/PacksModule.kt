@@ -22,8 +22,8 @@ import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.InstallRequest
-import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.PackKeys
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
@@ -63,6 +63,9 @@ object PacksModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
     // The session a launch runs as is the accounts module's, read where it is brought in.
+    // Starting a game is the launch module's, and a pack that cannot be launched is not what this module is for.
+    override val requires: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)
 
@@ -117,9 +120,6 @@ object PackKeysContribution : KeyContribution {
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
             flowSource(app.services.get<PacksHost>().launches)
-        }
-        keys.source(PackKeys.Launch, sample = { LaunchView.Idle }) { app ->
-            mapped(app.services.get<PackActions>().launchState, app.coroutineScope) { it.toView() }
         }
         keys.source(PackKeys.Installs, sample = { emptyMap() }) { app ->
             mapped(app.services.get<PackActions>().installs, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }

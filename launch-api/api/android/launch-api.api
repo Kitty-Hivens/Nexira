@@ -1,0 +1,82 @@
+public final class dev/hivens/launch/api/LaunchApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/launch/api/LaunchKeys {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchKeys;
+	public static final field LAUNCH_ID Ljava/lang/String;
+	public final fun getLaunch ()Ldev/hivens/scope/SourceKey;
+}
+
+public abstract interface class dev/hivens/launch/api/LaunchView {
+}
+
+public final class dev/hivens/launch/api/LaunchView$Downloading : dev/hivens/launch/api/LaunchView {
+	public fun <init> (IIJJJ)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (IIJJJ)Ldev/hivens/launch/api/LaunchView$Downloading;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Downloading;IIJJJILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Downloading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytesPerSecond ()J
+	public final fun getDownloadedBytes ()J
+	public final fun getFile ()I
+	public final fun getFiles ()I
+	public final fun getTotalBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Failed : dev/hivens/launch/api/LaunchView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/LaunchView$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Idle : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Preparing : dev/hivens/launch/api/LaunchView {
+	public fun <init> (Ljava/lang/String;F)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun copy (Ljava/lang/String;F)Ldev/hivens/launch/api/LaunchView$Preparing;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Preparing;Ljava/lang/String;FILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Preparing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProgress ()F
+	public final fun getStage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Running : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Running;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Stopping : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Stopping;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

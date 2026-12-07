@@ -14,6 +14,9 @@ import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
+import kotlinx.coroutines.flow.StateFlow
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.LaunchStates
 import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.CertificateTrustInterceptor
 import dev.hivens.launcher.network.JsonSslBypassStore
@@ -715,6 +718,14 @@ fun Declarations.launchPipeline() {
      * Basic launch service. All collaborators are constructor-injected so the
      * facade is fully replaceable / mockable in tests.
      */
+    // Where the launch stands, as the launch module's key reads it: one member over the controller.
+    single<LaunchStates> {
+        val controller = get<LauncherController>()
+        object : LaunchStates {
+            override val states: StateFlow<LaunchState> get() = controller.state
+        }
+    }
+
     single<ILauncherService> {
         LauncherService(
             host               = get(),

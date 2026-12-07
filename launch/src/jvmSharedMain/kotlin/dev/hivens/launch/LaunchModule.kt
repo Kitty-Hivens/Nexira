@@ -1,0 +1,100 @@
+package dev.hivens.launch
+
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.api.LaunchView
+import dev.hivens.module.ApiVersion
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.services.get
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * Starting a game, as the application carries it: compiled in, and brought in by a document that names
+ * [LaunchApi.ID] like any jar would be.
+ *
+ * It publishes one key, where the launch stands. What to launch is a pack, so the pack commands ask for it and this
+ * module answers for the launch itself. The machinery behind the key is the controller, which the host offers.
+ */
+object LaunchModule : CompiledModule {
+    override val id: String = LaunchApi.ID
+    override val name: String = NAME
+    override val strings: ModuleStrings = ModuleStrings.resources(LaunchModule::class.java, LaunchApi.ID)
+    override val provides: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
+
+    // The API's own object lives in the API artifact's package, so the package is read off it.
+    override val apiPackages: Map<String, Set<String>> =
+        mapOf(LaunchApi.ID to setOf(LaunchApi::class.java.name.substringBeforeLast('.')))
+
+    override val contributions: List<ModuleContribution> = listOf(LaunchKeysContribution)
+
+    private const val NAME = "launch.name"
+}
+
+/**
+ * Where the launch stands, as the key reads it.
+ *
+ * One member over the controller rather than the controller itself: what the key needs is the state, and a seam this
+ * narrow is one a test can answer without building a launch. The application wires it from the controller and offers
+ * it, the way it offers the rest of what a module reads.
+ */
+interface LaunchStates {
+    val states: StateFlow<LaunchState>
+}
+
+/** [LaunchKeys], answered over the one launch the launcher runs at a time. */
+object LaunchKeysContribution : KeyContribution {
+    override val id: String = "launch.keys"
+    override val label: String = "Launch"
+
+    override fun declare(keys: ModuleKeys) {
+        keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
+            val state = app.services.get<LaunchStates>().states
+            flowSource(
+                state.map { it.toView() }
+                    .stateIn(app.coroutineScope, SharingStarted.Eagerly, state.value.toView()),
+            )
+        }
+    }
+}
+
+/**
+ * The launcher's one launch as a widget reads it. The running game's handle stays here: a handle is a process, and
+ * what crosses into a widget is plain data.
+ */
+fun LaunchState.toView(): LaunchView = when (this) {
+    LaunchState.Idle -> LaunchView.Idle
+    is LaunchState.Prepare -> LaunchView.Preparing(stage.name.lowercase(), progress)
+    is LaunchState.Downloading -> LaunchView.Downloading(currentFileIdx, totalFiles, downloadedBytes, totalBytes, speedBytesPerSec)
+    is LaunchState.GameRunning -> LaunchView.Running
+    is LaunchState.Stopping -> LaunchView.Stopping
+    is LaunchState.Error -> reason.toFailed()
+}
+
+/**
+ * Why a launch failed, in a word a widget can choose its own text by. The detail is what goes with it, an exit code
+ * or a message, where there is one.
+ */
+private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
+    is LaunchError.ExitCode -> LaunchView.Failed("exit-code", code.toString())
+    is LaunchError.Internal -> LaunchView.Failed("internal", message)
+    is LaunchError.MissingAuthProvider -> LaunchView.Failed("missing-auth-provider", providerKey)
+    is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
+    LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
+    LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
+    LaunchError.TwoFactorExpired -> LaunchView.Failed("two-factor-expired")
+}
+
+/** `LoaderBump` as `loader-bump`: an enum's name the way an API spells a word. */
+private fun String.kebab(): String =
+    fold(StringBuilder()) { out, c ->
+        if (c.isUpperCase() && out.isNotEmpty()) out.append('-')
+        out.append(c.lowercaseChar())
+    }.toString()

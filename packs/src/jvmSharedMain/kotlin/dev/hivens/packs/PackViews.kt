@@ -2,8 +2,6 @@ package dev.hivens.packs
 
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.launch.LaunchError
-import dev.hivens.launch.LaunchState
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot
@@ -14,7 +12,6 @@ import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreview
 import dev.hivens.packs.api.InstallStatus
 import dev.hivens.packs.api.InstallView
-import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackSource
@@ -47,26 +44,6 @@ fun PackInstance.toPackView(): PackView = PackView(
 )
 
 private fun PackReference.toSource(): PackSource = PackSource(origin.id, id, version)
-
-/** The launcher's one launch as a widget reads it. The running game's handle stays in the engine. */
-fun LaunchState.toView(): LaunchView = when (this) {
-    LaunchState.Idle -> LaunchView.Idle
-    is LaunchState.Prepare -> LaunchView.Preparing(stage.name.lowercase(), progress)
-    is LaunchState.Downloading -> LaunchView.Downloading(currentFileIdx, totalFiles, downloadedBytes, totalBytes, speedBytesPerSec)
-    is LaunchState.GameRunning -> LaunchView.Running
-    is LaunchState.Stopping -> LaunchView.Stopping
-    is LaunchState.Error -> reason.toFailed()
-}
-
-private fun LaunchError.toFailed(): LaunchView.Failed = when (this) {
-    is LaunchError.ExitCode -> LaunchView.Failed("exit-code", code.toString())
-    is LaunchError.Internal -> LaunchView.Failed("internal", message)
-    is LaunchError.MissingAuthProvider -> LaunchView.Failed("missing-auth-provider", providerKey)
-    is LaunchError.InstanceBusy -> LaunchView.Failed("busy", work.name.kebab())
-    LaunchError.ContentChangedDuringLaunch -> LaunchView.Failed("content-changed")
-    LaunchError.OfflineNoClient -> LaunchView.Failed("offline-no-client")
-    LaunchError.TwoFactorExpired -> LaunchView.Failed("two-factor-expired")
-}
 
 /** One install as a widget reads it. */
 fun InstallSnapshot.toView(): InstallView = InstallView(

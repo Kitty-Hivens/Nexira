@@ -49,6 +49,11 @@ kotlin {
 
                 // What a pack is, as the record the launch is handed: its runtime settings, the manifest snapshot
                 // the command is built from, and the session the game runs as. The engine still keeps those.
+                // Its own API, and the kernel it declares a key into: what a module is, the scope a key lives at,
+                // and the services the host hands it.
+                api(project(":launch-api"))
+                implementation(project(":scope"))
+
                 api(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":files"))

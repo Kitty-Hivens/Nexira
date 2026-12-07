@@ -48,6 +48,7 @@ kotlin {
                 // What a pack is installed from: the sources the catalogue lists from.
                 implementation(project(":catalogue-api"))
                 implementation(project(":launch"))
+                api(project(":launch-api"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":client-auth"))

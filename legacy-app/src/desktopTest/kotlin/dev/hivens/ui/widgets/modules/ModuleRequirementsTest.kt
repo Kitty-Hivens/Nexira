@@ -5,6 +5,7 @@ import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.nx.MotionNxModule
 import dev.hivens.packs.api.PacksApi
@@ -70,7 +71,10 @@ class ModuleRequirementsTest {
     @Test
     fun `what a named module requires is brought in with it, and what it uses is not`() {
         assertEquals(setOf("nexira.source.mirror", CatalogueApi.ID), broughtIn(setOf("nexira.source.mirror"), CompiledModules))
-        assertEquals(setOf(PacksApi.ID), broughtIn(setOf(PacksApi.ID), CompiledModules), "the packs use the catalogue and run without")
+        assertEquals(
+            setOf(PacksApi.ID, LaunchApi.ID), broughtIn(setOf(PacksApi.ID), CompiledModules),
+            "the packs require the launch and use the catalogue, so only the first comes with them",
+        )
         assertEquals(setOf(ThemesApi.ID), broughtIn(setOf(ThemesApi.ID), CompiledModules))
         assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules), "a document that names nothing brings in nothing")
         assertEquals(setOf("someone.else"), broughtIn(setOf("someone.else"), CompiledModules), "a name nothing carries stays as it is")
@@ -103,10 +107,13 @@ class ModuleRequirementsTest {
     @Test
     fun `the standard document names what its modules require, but for what comes in by itself`() {
         val named = StandardDocument.load().modules.toSet()
-        // The motion provider is opened by the look manager, and the layers are a library nine of the
-        // named modules call: neither is a thing a person places, so neither belongs in a document, and
-        // the requirement is what brings it.
-        assertEquals(setOf(MotionNxModule.ID, UiLayersApi.ID), broughtIn(named, CompiledModules) - named)
+        // The motion provider is opened by the look manager, the layers are a library nine of the named
+        // modules call, and the launch is what starts a pack's game: none of the three is a thing a person
+        // places, so none belongs in a document, and the requirement is what brings it.
+        assertEquals(
+            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID),
+            broughtIn(named, CompiledModules) - named,
+        )
     }
 
     @Test

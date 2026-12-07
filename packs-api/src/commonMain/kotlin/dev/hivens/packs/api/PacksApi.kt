@@ -36,6 +36,10 @@ object PacksApi {
      * (`dev.hivens.pack.page.api.PackPage`), so this API no longer needs the pages API.
      *
      * 5.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 6.0: `launch.state` and `LaunchView` are gone. Where the launch stands is the launch module's own API
+     * (`dev.hivens.launch.api.LaunchKeys`), since starting a game is its own subject. What is launched is still a
+     * pack, so [PackKeys.LaunchPack], [PackKeys.StopPack] and [PackKeys.Launches] stay here.
      */
-    val VERSION: ApiVersion = ApiVersion(5, 0)
+    val VERSION: ApiVersion = ApiVersion(6, 0)
 }
