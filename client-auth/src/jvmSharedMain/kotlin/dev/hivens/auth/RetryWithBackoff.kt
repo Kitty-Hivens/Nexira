@@ -1,4 +1,4 @@
-package dev.hivens.core.util
+package dev.hivens.auth
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException

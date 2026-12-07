@@ -7,7 +7,7 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.LegacyCredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.auth.IKeyringStorage
 import dev.hivens.libvault.SecretVault
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider

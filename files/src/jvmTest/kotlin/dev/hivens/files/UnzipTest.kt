@@ -1,4 +1,4 @@
-package dev.hivens.core.util
+package dev.hivens.files
 
 import org.apache.commons.compress.archivers.zip.UnixStat
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
@@ -10,7 +10,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertFailsWith
 import java.io.IOException
-import dev.hivens.files.UnpackLimits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,7 +24,7 @@ import kotlin.test.assertTrue
  * Happy-path extraction is intentionally light here -- the natives unpack
  * exercises it thoroughly through EnvironmentPreparerTest.
  */
-class ZipUtilsTest {
+class UnzipTest {
 
     private lateinit var workDir: File
 
@@ -49,7 +48,7 @@ class ZipUtilsTest {
         }
 
         val dest = File(workDir, "dest").also { it.mkdirs() }
-        val extracted = ZipUtils.unzip(zip, dest)
+        val extracted = unzip(zip, dest)
 
         assertEquals(listOf("subdir/inner.txt"), extracted)
         assertEquals("hello", File(dest, "subdir/inner.txt").readText())
@@ -61,7 +60,7 @@ class ZipUtilsTest {
         // payload is the path of the link target. Plain Zip Slip allows this
         // since the entry name normalizes inside dest -- only the unix-mode
         // type bits (UnixStat.LINK_FLAG = 0xA000) reveal it as a symlink.
-        // ZipUtils must drop the entry and continue, NOT write the payload
+        // The unpack must drop the entry and continue, NOT write the payload
         // to the resolved path.
         val zip = File(workDir, "evil.zip")
         ZipArchiveOutputStream(FileOutputStream(zip)).use { zos ->
@@ -78,7 +77,7 @@ class ZipUtilsTest {
         }
 
         val dest = File(workDir, "dest").also { it.mkdirs() }
-        val extracted = ZipUtils.unzip(zip, dest)
+        val extracted = unzip(zip, dest)
 
         assertEquals(listOf("benign.txt"), extracted, "symlink entry must be excluded from extracted list")
         assertTrue(File(dest, "benign.txt").exists(), "non-symlink entry must extract normally")
@@ -95,7 +94,7 @@ class ZipUtilsTest {
         }
 
         val dest = File(workDir, "dest").also { it.mkdirs() }
-        val extracted = ZipUtils.unzip(zip, dest)
+        val extracted = unzip(zip, dest)
 
         assertTrue(extracted.isEmpty(), "Zip Slip entry must be excluded")
         assertFalse(File(workDir, "escape.txt").exists(), "no file must appear in the parent dir")
@@ -119,7 +118,7 @@ class ZipUtilsTest {
         val dest = File(workDir, "reserved-dest").also { it.mkdirs() }
         val ours = File(dest, ".extra_unpacked_index.json").also { it.writeText("ours") }
 
-        val extracted = ZipUtils.unzip(zip, dest, reserved = setOf(".extra_unpacked_index.json"))
+        val extracted = unzip(zip, dest, reserved = setOf(".extra_unpacked_index.json"))
 
         assertEquals(listOf("mods/real.jar"), extracted, "the reserved entry must not be reported as extracted")
         assertEquals("ours", ours.readText(), "the reserved file must not be overwritten")
@@ -141,7 +140,7 @@ class ZipUtilsTest {
 
         val dest = File(workDir, "bomb-dest").also { it.mkdirs() }
         assertFailsWith<IOException> {
-            ZipUtils.unzip(zip, dest, limits = UnpackLimits(maxEntries = 100, maxBytes = 40 * 1024))
+            unzip(zip, dest, limits = UnpackLimits(maxEntries = 100, maxBytes = 40 * 1024))
         }
 
         val written = dest.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
@@ -161,7 +160,7 @@ class ZipUtilsTest {
 
         val dest = File(workDir, "many-dest").also { it.mkdirs() }
         assertFailsWith<IOException> {
-            ZipUtils.unzip(zip, dest, limits = UnpackLimits(maxEntries = 3, maxBytes = 1024 * 1024))
+            unzip(zip, dest, limits = UnpackLimits(maxEntries = 3, maxBytes = 1024 * 1024))
         }
     }
 }

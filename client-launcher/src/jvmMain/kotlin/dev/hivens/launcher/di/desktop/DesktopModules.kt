@@ -8,7 +8,7 @@ import dev.hivens.auth.LazySecretVault
 import dev.hivens.core.api.interfaces.IJavaManager
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
-import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.auth.IKeyringStorage
 import dev.hivens.launcher.JavaManagerService
 import dev.hivens.launcher.component.ProcessLogHandler
 import dev.hivens.launcher.imports.FtbAppSource

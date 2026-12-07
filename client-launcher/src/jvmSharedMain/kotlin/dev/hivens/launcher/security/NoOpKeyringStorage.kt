@@ -1,6 +1,6 @@
 package dev.hivens.launcher.security
 
-import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.auth.IKeyringStorage
 
 /**
  * Fallback [IKeyringStorage] that always reports unavailable and

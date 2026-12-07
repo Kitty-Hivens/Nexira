@@ -1,4 +1,4 @@
-package dev.hivens.core.util
+package dev.hivens.auth
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest

@@ -5,7 +5,7 @@ import dev.hivens.files.writeUtf8
 import dev.hivens.files.deleteTree
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
-import dev.hivens.core.util.ZipUtils
+import dev.hivens.files.unzip
 import dev.hivens.launcher.util.ClientFileHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,7 +91,7 @@ class EnvironmentPreparer {
                 throw IOException("A native library the game needs is missing: ${jar.fileName}")
             }
             try {
-                ZipUtils.unzip(jar.toFile(), nativesDir.toFile())
+                unzip(jar.toFile(), nativesDir.toFile())
             } catch (e: Exception) {
                 throw IOException("Could not unpack the native library ${jar.fileName}", e)
             }

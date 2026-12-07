@@ -52,10 +52,6 @@ kotlin {
                 // Coroutines (the Mutex and the StateFlows the engine's own state is published as).
                 // Was previously only transitive via ktor; depend on it explicitly.
                 implementation(libs.kotlinx.coroutines.core)
-
-                // Archive extraction with unix-mode-aware ZipArchiveEntry -- needed by
-                // ZipUtils to reject symlink entries that bypass plain Zip Slip checks.
-                implementation(libs.commons.compress)
             }
         }
 

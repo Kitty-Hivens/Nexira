@@ -3,7 +3,6 @@ package dev.hivens.auth
 import dev.hivens.core.data.SessionData
 import dev.hivens.files.readUtf8
 import dev.hivens.files.writeStringOwnerOnly
-import dev.hivens.core.security.IKeyringStorage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

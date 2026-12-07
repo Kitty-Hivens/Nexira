@@ -145,7 +145,7 @@ class SmartycraftV1Protocol(
 
     /**
      * Network failures propagate as exceptions; each caller decides
-     * whether to retry (auth flow via [dev.hivens.core.util.retryWithBackoff])
+     * whether to retry (auth flow via [dev.hivens.auth.retryWithBackoff])
      * or surface as an ERROR-status response. Swallowing here would hide
      * IOException from the shouldRetry predicate and make that retry chain
      * dead code.

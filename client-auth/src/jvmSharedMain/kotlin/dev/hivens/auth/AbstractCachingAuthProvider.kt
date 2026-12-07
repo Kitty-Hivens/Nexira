@@ -3,7 +3,6 @@ package dev.hivens.auth
 import dev.hivens.core.api.AuthException
 import dev.hivens.core.data.AuthStatus
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.util.retryWithBackoff
 import kotlinx.coroutines.CancellationException
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory

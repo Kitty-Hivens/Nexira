@@ -11,7 +11,7 @@ import dev.hivens.core.api.protocol.LoginResponse
 import dev.hivens.core.api.protocol.ProtocolStatus
 import dev.hivens.core.data.AuthStatus
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.util.HashUtils
+import dev.hivens.config.md5
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.Random
@@ -53,7 +53,7 @@ class SmartyCraftAuthProvider(
     private val pendingTwoFactor = ConcurrentHashMap<CacheKey, LoginResponse>()
 
     override suspend fun login(username: String, password: String, serverId: String): SessionData {
-        val passwordEncoded = HashUtils.md5(password)
+        val passwordEncoded = md5(password)
         val key = CacheKey(username, passwordEncoded)
         // Drop any stale TWOAUTH state -- covers canceled-2FA-dialog and
         // previous-error retry paths; otherwise pendingTwoFactor grows unbounded.
@@ -161,7 +161,7 @@ class SmartyCraftAuthProvider(
         // mints a new uid, invalidates the one just unlocked, and answers TWOAUTH
         // again, so the user is asked for code after code while every confirmed
         // session dies behind them. Measured against the live API, not guessed.
-        val passwordEncoded = HashUtils.md5(password)
+        val passwordEncoded = md5(password)
         val key = CacheKey(username, passwordEncoded)
         val cachedResponse = pendingTwoFactor.remove(key)
 
@@ -235,12 +235,12 @@ class SmartyCraftAuthProvider(
         if (sessionV3 == null || uid == null) return sessionV3
         return try {
             val salt = Protocol.AUTH_SALT
-            val keyHash = HashUtils.md5(uid + salt)
+            val keyHash = md5(uid + salt)
             val key = keyHash.take(16)
             val decrypted = decryptAES(sessionV3, key)
-            val hash1 = HashUtils.md5(decrypted)
+            val hash1 = md5(decrypted)
             val suffix = if (hash1.length >= 3) hash1.substring(hash1.length - 3) else ""
-            HashUtils.md5(hash1 + suffix)
+            md5(hash1 + suffix)
         } catch (e: Exception) {
             logger.error("The session SmartyCraft sent did not decrypt into a game token", e)
             throw AuthException(AuthStatus.INTERNAL_ERROR, "Could not derive the game token from the session the server sent")

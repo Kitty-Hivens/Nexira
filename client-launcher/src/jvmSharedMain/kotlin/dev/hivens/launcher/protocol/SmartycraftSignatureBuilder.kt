@@ -1,6 +1,6 @@
 package dev.hivens.launcher.protocol
 
-import dev.hivens.core.util.HashUtils
+import dev.hivens.config.md5
 
 /**
  * Builds the `check=` MD5 signature SmartyCraft requires on signed actions
@@ -30,12 +30,12 @@ internal object SmartycraftSignatureBuilder {
      * Signature for `action=twoauth`: `MD5(timeBucket | uid | login | code)`.
      */
     fun forTwoAuth(uid: String, login: String, code: String, timeBucket: Long = currentTimeBucket()): String =
-        HashUtils.md5("$timeBucket|$uid|$login|$code")
+        md5("$timeBucket|$uid|$login|$code")
 
     /**
      * Signature for `action=skinupload` and `action=cloakupload`:
      * `MD5(timeBucket | uid | login)`. No upload-specific fields participate.
      */
     fun forUpload(uid: String, login: String, timeBucket: Long = currentTimeBucket()): String =
-        HashUtils.md5("$timeBucket|$uid|$login")
+        md5("$timeBucket|$uid|$login")
 }

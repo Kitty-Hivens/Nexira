@@ -1,7 +1,6 @@
 package dev.hivens.auth
 
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.security.IKeyringStorage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean

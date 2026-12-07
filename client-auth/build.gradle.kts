@@ -30,9 +30,11 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // SessionData, AuthStatus, AuthException/TwoFactorRequiredException,
-                // IServerProtocol + protocol models, HashUtils, retryWithBackoff -- all stay
-                // in core; this module sits above core and stays SmartyCraft-agnostic.
+                // SessionData, AuthStatus, AuthException/TwoFactorRequiredException and
+                // IServerProtocol with its protocol models stay in core. This module sits above
+                // core and stays SmartyCraft-agnostic: the retry it carries classifies network
+                // shapes rather than any one provider's answers, and the keyring contract says
+                // what a secret store does rather than whose secret it keeps.
                 implementation(project(":transfers"))
                 implementation(project(":files"))
                 implementation(project(":client-core"))

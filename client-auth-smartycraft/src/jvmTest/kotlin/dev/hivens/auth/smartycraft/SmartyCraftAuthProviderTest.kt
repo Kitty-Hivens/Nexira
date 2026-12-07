@@ -6,7 +6,7 @@ import dev.hivens.core.api.TwoFactorRequiredException
 import dev.hivens.core.api.protocol.LoginResponse
 import dev.hivens.core.api.protocol.StatusOnlyResponse
 import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.util.HashUtils
+import dev.hivens.config.md5
 import dev.hivens.test.FakeServerProtocol
 import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
@@ -55,7 +55,7 @@ class SmartyCraftAuthProviderTest {
      * fails the sign-in, which is what it should have done all along.
      */
     private fun sealedSession(uid: String, plain: String = "fake-session-bytes"): String {
-        val key = HashUtils.md5(uid + Protocol.AUTH_SALT).take(16)
+        val key = md5(uid + Protocol.AUTH_SALT).take(16)
         val cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.toByteArray(StandardCharsets.UTF_8), "AES"))
         return Base64.getEncoder().encodeToString(cipher.doFinal(plain.toByteArray(StandardCharsets.UTF_8)))
