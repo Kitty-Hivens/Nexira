@@ -1,5 +1,6 @@
 package dev.hivens.content.kit
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
@@ -32,6 +33,7 @@ object ContentKitModule : CompiledModule {
     // Each read where it is brought in: the catalogue's shots the gallery is built from, the window's video a shot that
     // is a video opens in, the words by the language module and the look the kit draws in.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 

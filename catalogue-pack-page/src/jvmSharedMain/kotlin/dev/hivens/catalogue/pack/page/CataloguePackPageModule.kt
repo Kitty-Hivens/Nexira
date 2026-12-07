@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
@@ -43,6 +44,7 @@ object CataloguePackPageModule : CompiledModule {
 
     // The pages hold its value, and the kits draw it.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,

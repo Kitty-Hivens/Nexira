@@ -1,5 +1,6 @@
 package dev.hivens.pages
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
@@ -55,6 +56,9 @@ object PagesModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
     // The host swaps pages with the kit's swap, which reads its timing from the look's motion.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)

@@ -1,5 +1,6 @@
 package dev.hivens.look.colour.nx.controls
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.colour.api.Colour
 import dev.hivens.look.colour.api.ColourApi
@@ -46,7 +47,8 @@ object ColourNxControls : CompiledModule {
     override val id: String = ID
     override val name: String = "controls.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ColourNxControls::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(ThemesApi.ID to ThemesApi.VERSION, LookApi.ID to LookApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,ThemesApi.ID to ThemesApi.VERSION, LookApi.ID to LookApi.VERSION)
     override val uses: Map<String, ApiVersion> = mapOf(ColourApi.ID to ColourApi.VERSION, MotionApi.ID to MotionApi.VERSION, ShapeApi.ID to ShapeApi.VERSION, SurfaceApi.ID to SurfaceApi.VERSION, IconApi.ID to IconApi.VERSION, I18nApi.ID to I18nApi.VERSION, PagesApi.ID to PagesApi.VERSION, HistoryApi.ID to HistoryApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ControlsKeys, widgetsOf(controlsWidgets))
 }

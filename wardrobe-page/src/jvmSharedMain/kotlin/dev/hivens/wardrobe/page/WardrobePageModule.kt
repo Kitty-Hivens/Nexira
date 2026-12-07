@@ -1,5 +1,6 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.history.api.HistoryApi
@@ -37,6 +38,7 @@ object WardrobePageModule : CompiledModule {
     // The layers it draws over, the pages it is one of, and the SmartyCraft channel the skins are read over, which
     // is behind the gate over what acts with a person's credentials.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         HostGates.SECRETS to ApiVersion(1, 0),

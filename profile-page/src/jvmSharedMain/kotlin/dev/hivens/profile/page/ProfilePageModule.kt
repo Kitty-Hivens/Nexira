@@ -1,5 +1,6 @@
 package dev.hivens.profile.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
@@ -36,6 +37,7 @@ object ProfilePageModule : CompiledModule {
     // The wardrobe keeps the skins the profile shows, and the host offers where the launcher keeps its files, which a
     // picked skin is copied under, with the engine.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
     )

@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.browse.page.api.BrowsePageApi
@@ -41,6 +42,7 @@ object CatalogueKitModule : CompiledModule {
 
     // A pack's picture is the pack kit's, and a loader's mark and an age the content kit's.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,

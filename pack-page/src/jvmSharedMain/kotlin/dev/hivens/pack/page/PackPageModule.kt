@@ -1,5 +1,6 @@
 package dev.hivens.pack.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.activity.api.ActivityApi
@@ -49,6 +50,7 @@ object PackPageModule : CompiledModule {
 
     // The pages hold its values, the engine keeps the pack, and the kit draws it.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,

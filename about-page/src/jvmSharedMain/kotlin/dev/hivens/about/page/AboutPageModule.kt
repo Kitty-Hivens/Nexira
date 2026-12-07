@@ -1,5 +1,6 @@
 package dev.hivens.about.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.history.api.HistoryApi
@@ -33,7 +34,8 @@ object AboutPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(AboutPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(AboutPageApi.ID to AboutPageApi.VERSION)
 
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
     // The way back, the machine's facts and the launcher's update are read where they are answered, and the words and
     // the look of the kit where they are brought in. The page draws without any of them.

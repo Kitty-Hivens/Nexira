@@ -1,5 +1,6 @@
 package dev.hivens.library.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.i18n.api.I18nApi
@@ -37,6 +38,7 @@ object LibraryPageModule : CompiledModule {
 
     // The pages show it, the engine makes and imports packs, and the kit draws them.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,

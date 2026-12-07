@@ -1,5 +1,6 @@
 package dev.hivens.sessions.strip
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
@@ -24,7 +25,8 @@ object SessionsStripModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(SessionsStripModule::class.java, ID)
 
     // The games running are what it draws, read as an app source that has to be there.
-    override val requires: Map<String, ApiVersion> = mapOf(SessionsApi.ID to SessionsApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,SessionsApi.ID to SessionsApi.VERSION)
 
     // A stop and the console are commands it fires where they are answered, and the words and the look are drawn
     // without their modules too.

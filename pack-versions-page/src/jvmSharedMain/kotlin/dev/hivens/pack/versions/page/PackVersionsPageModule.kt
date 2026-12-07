@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.packs.api.PacksApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
@@ -34,6 +35,7 @@ object PackVersionsPageModule : CompiledModule {
 
     // The pages show it, the engine keeps the builds, and the kit draws them.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
     )

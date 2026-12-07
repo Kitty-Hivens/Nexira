@@ -1,5 +1,6 @@
 package dev.hivens.projectbuild.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.content.kit.ContentKitModule
@@ -39,6 +40,7 @@ object ProjectBuildPageModule : CompiledModule {
 
     // The pages show it, the project page declares the project it is about, and the kits draw it.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         ProjectPageApi.ID to ProjectPageApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,

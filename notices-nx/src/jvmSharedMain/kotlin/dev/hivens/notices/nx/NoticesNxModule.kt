@@ -1,5 +1,6 @@
 package dev.hivens.notices.nx
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -24,7 +25,8 @@ object NoticesNxModule : CompiledModule {
     override val id: String = ID
     override val name: String = "notices.nx.name"
     override val strings: ModuleStrings = ModuleStrings.resources(NoticesNxModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(NoticesApi.ID to NoticesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,NoticesApi.ID to NoticesApi.VERSION)
 
     // The words by the language module, and the kit it is drawn with reads the look's axes, and the notices draw
     // without any of them.

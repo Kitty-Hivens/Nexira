@@ -27,8 +27,8 @@ Counted from every `build.gradle.kts` rather than by hand, by `scripts/module-ce
 | Measure                                                                 | Count |
 |-------------------------------------------------------------------------|-------|
 | parts                                                                   | 195   |
-| parts whose main dependencies are APIs, the kernel and shared artifacts | 143   |
-| parts still reaching into another part's implementation                 | 52    |
+| parts whose main dependencies are APIs, the kernel and shared artifacts | 158   |
+| parts still reaching into another part's implementation                 | 37    |
 | parts that write a manifest into their artifact                         | 21    |
 
 A dependency is allowed when it is an `*-api` project, one of the kernel's own (`widget-api`, `widget-model`, `services`, `module-api`, `module-model`, `module-loader`, `scope`), or one of the shared artifacts named below. Everything else is counted against the part that names it. Only main dependencies count: in a Kotlin Multiplatform build file the function is `implementation` whatever the source set, so main is told from test by the enclosing `sourceSets` block.
@@ -39,14 +39,16 @@ What holds the most, by how many other parts name it:
 
 | Blocks | Sole blocker of | Part              | Why                                                |
 |--------|-----------------|-------------------|----------------------------------------------------|
-| 32     | 11              | `nx-ui`           | the design system, which is splitting into kits    |
 | 22     | 2               | `client-core`     | the subjects still living inside the engine's core |
 | 17     | 0               | `client-launcher` | the engine                                         |
 | 12     | 0               | `launch`          | itself still on `client-core` and `client-auth`    |
-| 11     | 1               | `ui-layers`       | what `nx-ui` itself waits for                      |
-| 10     | 0               | `pack-ui-kit`     | what the pack pages share                          |
+| 10     | 1               | `pack-ui-kit`     | what the pack pages share                          |
+| 8      | 0               | `client-auth`     | the sign-in SPI, reached as an implementation      |
+| 6      | 0               | `client-config`   |                                                    |
 
-Seventeen parts have exactly one blocker, and eleven of those wait on `nx-ui` alone. The gate is that `nx-ui` declares no module of its own, so everything that draws with it reaches it rather than asking for it. Counted, not chosen: `nx-ui` declaring itself is what frees those eleven, with no work inside them at all.
+`nx-ui` is no longer in that table: it declares itself a module, publishes `nexira.nx.ui` at a version, and the twenty-eight parts that draw with it name it in their own `requires`. That freed fifteen parts at once and changed nothing inside any of them.
+
+The same is true of `ui-layers`, for the same reason: it is declared, and what calls it names it.
 
 The per-part walk, saying for each one which state it is in and what it needs, is unfinished. What is written below is the shape of the tree by layer, which is stable, rather than a per-part verdict, which is not.
 

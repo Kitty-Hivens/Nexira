@@ -1,5 +1,6 @@
 package dev.hivens.pack.ui.kit
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
@@ -33,6 +34,9 @@ object PackUiKitModule : CompiledModule {
     // Each read where it is brought in: the packs' launches and commands, the pages a part opens, the session a launch
     // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads. The
     // launch is among them for the builds a loader publishes, which the loader picker offers a person.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
         LaunchApi.ID to LaunchApi.VERSION,

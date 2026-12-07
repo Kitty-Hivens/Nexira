@@ -1,5 +1,6 @@
 package dev.hivens.background.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
@@ -33,7 +34,8 @@ object BackgroundPageModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(BackgroundPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BackgroundPageApi.ID to BackgroundPageApi.VERSION)
 
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
     // The wallpaper and the way back are read where they are answered, and the words and the look of the kit where
     // they are brought in. The page draws without any of them.

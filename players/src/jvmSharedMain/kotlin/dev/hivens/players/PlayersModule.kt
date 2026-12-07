@@ -1,5 +1,6 @@
 package dev.hivens.players
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -30,6 +31,9 @@ object PlayersModule : CompiledModule {
 
     // The words by the language module, the look the kit reads and the colour a cover seeds a card with, each read where
     // it is brought in.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(
         ThemesApi.ID to ThemesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

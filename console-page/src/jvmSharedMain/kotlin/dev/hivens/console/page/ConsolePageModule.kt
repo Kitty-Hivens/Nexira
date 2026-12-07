@@ -1,5 +1,6 @@
 package dev.hivens.console.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -25,6 +26,7 @@ object ConsolePageModule : CompiledModule {
     override val name: String = "console.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ConsolePageModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         ConsoleApi.ID to ConsoleApi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
     )

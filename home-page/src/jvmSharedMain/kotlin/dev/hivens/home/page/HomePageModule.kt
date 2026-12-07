@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.home.page.api.HomePage
@@ -39,6 +40,7 @@ object HomePageModule : CompiledModule {
 
     // The pages show it, and the kit draws its packs and their launch control.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
     )

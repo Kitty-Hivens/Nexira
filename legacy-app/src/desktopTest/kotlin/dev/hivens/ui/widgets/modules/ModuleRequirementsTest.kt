@@ -1,6 +1,7 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.ui.layers.UiLayersApi
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.boot.api.BootApi
@@ -80,8 +81,15 @@ class ModuleRequirementsTest {
      * [`every module API offered has a package here`] holds it to the APIs this build actually offers,
      * so a new one cannot quietly widen what a module may name without declaring.
      */
+    /** The axes the component library reads, which therefore come in wherever it does. */
+    private val LookAxisApis: Set<String> = setOf(
+        "nexira.look.colour", "nexira.look.motion", "nexira.look.shape", "nexira.look.stroke",
+        "nexira.look.surface", "nexira.look.timing", "nexira.look.feedback", "nexira.look.type",
+        "nexira.look.icon", "nexira.look.cursor",
+    )
+
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -135,7 +143,12 @@ class ModuleRequirementsTest {
     @Test
     fun `a module is required by its id where it states a version`() {
         val brought = broughtIn(setOf("nexira.look.motion.nx.controls"), CompiledModules)
-        assertEquals(setOf("nexira.look.motion.nx.controls", MotionNxModule.ID, LookApi.ID), brought)
+        // The controls draw with the component library, which requires the look manager and every axis it
+        // reads, so asking for the controls brings that whole chain with them.
+        assertEquals(
+            setOf("nexira.look.motion.nx.controls", MotionNxModule.ID, LookApi.ID, NxUi.ID, UiLayersApi.ID) + LookAxisApis,
+            brought,
+        )
     }
 
     @Test
@@ -159,11 +172,12 @@ class ModuleRequirementsTest {
     @Test
     fun `the standard document names what its modules require, but for what comes in by itself`() {
         val named = StandardDocument.load().modules.toSet()
-        // The motion provider is opened by the look manager, the layers are a library nine of the named
-        // modules call, and the launch is what starts a pack's game: none of the three is a thing a person
-        // places, so none belongs in a document, and the requirement is what brings it.
+        // The motion provider is opened by the look manager, the component library and the layers are what
+        // the named modules draw with, the axes are what the library reads, and the launch is what starts a
+        // pack's game: none of them is a thing a person places, so none belongs in a document, and the
+        // requirement is what brings it.
         assertEquals(
-            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID),
+            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID) + LookAxisApis,
             broughtIn(named, CompiledModules) - named,
         )
     }

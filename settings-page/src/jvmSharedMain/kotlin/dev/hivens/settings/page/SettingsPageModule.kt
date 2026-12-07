@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.console.api.ConsoleApi
@@ -38,6 +39,7 @@ object SettingsPageModule : CompiledModule {
     // The pages it is one of, and the certificates the person let through, which are behind the gate over what acts
     // with a person's credentials.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         HostGates.SECRETS to ApiVersion(1, 0),
     )

@@ -1,5 +1,6 @@
 package dev.hivens.boot.screen
 
+import dev.hivens.ui.nx.NxUi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,9 @@ object BootScreenModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(BootApi.ID to BootApi.VERSION)
 
     // Its words, and the update a start waits for, which the boot hands it: drawn where they are there.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, UpdateApi.ID to UpdateApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(
         BootScreenKeys,

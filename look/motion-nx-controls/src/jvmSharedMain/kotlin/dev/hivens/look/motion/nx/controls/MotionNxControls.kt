@@ -1,5 +1,6 @@
 package dev.hivens.look.motion.nx.controls
 
+import dev.hivens.ui.nx.NxUi
 import androidx.compose.runtime.Composable
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.strings
@@ -51,7 +52,8 @@ object MotionNxControls : CompiledModule {
     override val id: String = ID
     override val name: String = "controls.name"
     override val strings: ModuleStrings = ModuleStrings.resources(MotionNxControls::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(MotionNxModule.ID to MotionNxModule.version, LookApi.ID to LookApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,MotionNxModule.ID to MotionNxModule.version, LookApi.ID to LookApi.VERSION)
     override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION, IconApi.ID to IconApi.VERSION, I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(MotionControlsKeys, widgetsOf(controlsWidgets))
 }

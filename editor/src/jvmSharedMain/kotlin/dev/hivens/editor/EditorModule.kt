@@ -1,5 +1,6 @@
 package dev.hivens.editor
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.ui.layers.UiLayersApi
 import androidx.compose.runtime.Composable
 import dev.hivens.editor.presets.PresetRepository
@@ -45,6 +46,7 @@ object EditorModule : CompiledModule {
     override val name: String = "editor.name"
     override val strings: ModuleStrings = ModuleStrings.resources(EditorModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         UiLayersApi.ID to UiLayersApi.VERSION,
         InterfaceDocument.API to InterfaceDocument.VERSION,
         ModuleList.API to ModuleList.VERSION,

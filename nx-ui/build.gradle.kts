@@ -47,6 +47,10 @@ kotlin {
                 // Where popups, tooltips and dialogs stand and what closes them. This
                 // module draws them and asks ui-layers to place them.
                 implementation(project(":ui-layers"))
+                // What a module is at run time, which this library declares itself as: it owns no
+                // subject and still has an id and a version, because what it publishes carries behaviour.
+                api(project(":module-model"))
+                api(project(":module-api"))
                 // What every colour here is read from: the colour axis's answers, provided by
                 // whatever answers the axis around the composition, and its base answers outside any.
                 api(project(":look:colour-api"))
@@ -132,4 +136,9 @@ tasks.withType<KotlinJvmCompile>().matching { !it.name.contains("Android") }.con
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_27)
     }
+}
+
+tasks.withType<Test>().configureEach {
+    // What a module build stamps into its manifest, for the test that holds it equal to NxUi.VERSION.
+    systemProperty("nexira.nxUiApi", providers.gradleProperty("nexira.nxUiApi").get())
 }

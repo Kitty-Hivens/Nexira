@@ -1,5 +1,6 @@
 package dev.hivens.news.feed
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -27,7 +28,8 @@ object NewsFeedModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(NewsFeedModule::class.java, ID)
 
     // The channels it lists are the news API's, and the network's says whether a certificate was let through.
-    override val requires: Map<String, ApiVersion> = mapOf(NewsApi.ID to NewsApi.VERSION, NetApi.ID to NetApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,NewsApi.ID to NewsApi.VERSION, NetApi.ID to NetApi.VERSION)
 
     // The words by the language module and the look the kit reads, each read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(

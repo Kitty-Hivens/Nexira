@@ -67,6 +67,15 @@ ARTIFACTS = {
     ":libsound",
 }
 
+# Library modules: they own no subject, and they publish an API id with a version that the parts
+# naming them declare in their own requires or uses. Allowed for that reason and not by their name,
+# which is also why the list is here rather than derived: what justifies each entry is
+# ModuleRequirementsTest holding every declaration to what the classes actually name.
+LIBRARY_MODULES = {
+    ":ui-layers",
+    ":nx-ui",
+}
+
 # An application, a bench, a worked example or a tool is not a part.
 NOT_A_PART = ("app", "legacy-app")
 NOT_A_PART_UNDER = ("examples/", "dev-tools/")
@@ -112,7 +121,7 @@ def main_dependencies(build: Path) -> set[str]:
 
 
 def allowed(project: str) -> bool:
-    return project.endswith("-api") or project in KERNEL or project in ARTIFACTS
+    return project.endswith("-api") or project in KERNEL or project in ARTIFACTS or project in LIBRARY_MODULES
 
 
 def main() -> int:
