@@ -147,7 +147,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = libs, assetsDir = assets, clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val repo = FakeRepository()
@@ -176,7 +176,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), tempDir("data"))
@@ -200,7 +200,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), dataDir)
@@ -293,7 +293,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         return MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), dataDir)
@@ -497,7 +497,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         return MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, repo, dataDir)

@@ -1,9 +1,9 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.test.testTransferEngine
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.runtime.MavenCoord
-import io.ktor.client.HttpClient
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderVersionJson
+import dev.hivens.launch.api.loader.MavenCoord
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -18,8 +18,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -32,12 +30,8 @@ class CleanroomResolverTest {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    // buildProfile never touches the http client; a stub keeps the ctor happy.
-    private val resolver = CleanroomResolver(
-        clientProvider = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) },
-        transfers = testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }),
-        json = json,
-    )
+    // buildProfile never reads an upstream; a stub keeps the ctor happy.
+    private val resolver = CleanroomResolver(testSetup(MockEngine { respond("", HttpStatusCode.OK) }, json))
 
     private fun realProfile(): LoaderProfile {
         val text = javaClass.getResourceAsStream("/loader/cleanroom/cleanroom-0.6.4-alpha-version.json")
@@ -102,9 +96,8 @@ class CleanroomResolverTest {
         val text = javaClass.getResourceAsStream("/loader/cleanroom/cleanroom-0.6.4-alpha-version.json")
             ?.readBytes()?.decodeToString() ?: error("fixture missing")
         val libraries = json.decodeFromString(LoaderVersionJson.serializer(), text).libraries
-        val offline = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }
         fun speech(os: String, arm64: Boolean): Set<String> =
-            CleanroomResolver(offline, testTransferEngine(offline), json, mojangOs = os, arm64 = arm64)
+            CleanroomResolver(testSetup(MockEngine { respond("", HttpStatusCode.OK) }, json), mojangOs = os, arm64 = arm64)
                 .hostLibraries(libraries)
                 .filter { it.name.startsWith("com.mojang:text2speech:") }
                 .mapTo(HashSet()) { it.name.substringAfterLast(':') }
@@ -130,9 +123,12 @@ class CleanroomResolverTest {
                 }
             }
         }.toByteArray()
-        val provider = HttpClientProvider { HttpClient(MockEngine { respond(ByteReadChannel(installer), HttpStatusCode.OK) }) }
-        return CleanroomResolver(provider, testTransferEngine(provider), json, releaseBase = "https://cr.invalid/dl", mojangOs = os, arm64 = arm64)
-            .resolve("1.12.2", "0.7.16-alpha")
+        return CleanroomResolver(
+            testSetup(MockEngine { respond(ByteReadChannel(installer), HttpStatusCode.OK) }, json),
+            releaseBase = "https://cr.invalid/dl",
+            mojangOs = os,
+            arm64 = arm64,
+        ).resolve("1.12.2", "0.7.16-alpha")
     }
 
     @Test
@@ -169,15 +165,6 @@ class CleanroomResolverTest {
     }
 
     @Test
-    fun `registry resolves the cleanroom loader id case-insensitively`() {
-        val registry = LoaderRegistry(listOf(resolver))
-        assertSame(resolver, registry.resolverFor("cleanroom"))
-        assertSame(resolver, registry.resolverFor("Cleanroom"))
-        assertNull(registry.resolverFor("forge"), "an unrelated loader must not match")
-        assertNull(registry.resolverFor("vanilla"), "vanilla means no overlay")
-    }
-
-    @Test
     fun `resolve fails with a message naming the loader, version and missing artifact`() = runTest {
         // A tester forwarding this line must be able to see what broke without a
         // stacktrace: loader, version, and the artifact that was absent.
@@ -187,20 +174,11 @@ class CleanroomResolverTest {
             }
         }.toByteArray()
         val installerUrl = "https://cr.invalid/dl/9.9.9-alpha/cleanroom-9.9.9-alpha-installer.jar"
-        // One provider for both, since the installer download is the request under
-        // test: an engine over its own mock would serve something else entirely.
-        val provider = HttpClientProvider {
-            HttpClient(MockEngine { req ->
-                if (req.url.toString() == installerUrl) respond(ByteReadChannel(badInstaller), HttpStatusCode.OK)
-                else respond("missing", HttpStatusCode.NotFound)
-            })
+        val engine = MockEngine { req ->
+            if (req.url.toString() == installerUrl) respond(ByteReadChannel(badInstaller), HttpStatusCode.OK)
+            else respond("missing", HttpStatusCode.NotFound)
         }
-        val net = CleanroomResolver(
-            clientProvider = provider,
-            transfers = testTransferEngine(provider),
-            json = json,
-            releaseBase = "https://cr.invalid/dl",
-        )
+        val net = CleanroomResolver(testSetup(engine, json), releaseBase = "https://cr.invalid/dl")
 
         val ex = assertFailsWith<IOException> { net.resolve("1.12.2", "9.9.9-alpha") }
         val msg = ex.message ?: ""

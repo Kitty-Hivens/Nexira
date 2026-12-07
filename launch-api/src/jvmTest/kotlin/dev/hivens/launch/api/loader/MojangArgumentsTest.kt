@@ -1,4 +1,4 @@
-package dev.hivens.launch.runtime
+package dev.hivens.launch.api.loader
 
 import kotlinx.serialization.json.Json
 import kotlin.test.Test

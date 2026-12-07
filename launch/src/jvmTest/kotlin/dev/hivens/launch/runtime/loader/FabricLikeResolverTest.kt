@@ -1,7 +1,5 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -9,7 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import kotlin.test.Test
-import dev.hivens.launch.runtime.MavenCoord
+import dev.hivens.launch.api.loader.MavenCoord
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -33,7 +31,7 @@ class FabricLikeResolverTest {
             if (req.url.toString() == profileUrl) respond(profileJson, HttpStatusCode.OK)
             else respond("nope", HttpStatusCode.NotFound)
         }
-        val resolver = FabricLikeResolver(HttpClientProvider { HttpClient(engine) }, json, "fabric", "https://meta.test/v2")
+        val resolver = FabricLikeResolver(testSetup(engine, json), "fabric", "https://meta.test/v2")
 
         val profile = resolver.resolve("1.20.1", "0.16.0")
 
@@ -69,7 +67,7 @@ class FabricLikeResolverTest {
                 else       -> respond("nope", HttpStatusCode.NotFound)
             }
         }
-        val resolver = FabricLikeResolver(HttpClientProvider { HttpClient(engine) }, json, "fabric", "https://meta.test/v2")
+        val resolver = FabricLikeResolver(testSetup(engine, json), "fabric", "https://meta.test/v2")
 
         val profile = resolver.resolve("1.21.1", "") // blank -> resolver default
 
@@ -92,7 +90,7 @@ class FabricLikeResolverTest {
             if (online && req.url.toString().endsWith("/1.20.1/0.16.0/profile/json")) respond(profileJson, HttpStatusCode.OK)
             else respond("offline", HttpStatusCode.ServiceUnavailable)
         }
-        val resolver = FabricLikeResolver(HttpClientProvider { HttpClient(engine) }, json, "fabric", "https://meta.test/v2", cacheDir)
+        val resolver = FabricLikeResolver(testSetup(engine, json, root = cacheDir, keptAs = "fabric"), "fabric", "https://meta.test/v2")
         resolver.resolve("1.20.1", "0.16.0")
 
         online = false
@@ -122,7 +120,7 @@ class FabricLikeResolverTest {
             if (req.url.toString().endsWith("/1.8.9/0.19.5/profile/json")) respond(profileJson, HttpStatusCode.OK)
             else respond("nope", HttpStatusCode.NotFound)
         }
-        val resolver = FabricLikeResolver(HttpClientProvider { HttpClient(engine) }, json, "legacy-fabric", "https://meta.test/v2")
+        val resolver = FabricLikeResolver(testSetup(engine, json), "legacy-fabric", "https://meta.test/v2")
 
         val profile = resolver.resolve("1.8.9", "0.19.5")
 
@@ -142,7 +140,7 @@ class FabricLikeResolverTest {
     fun `a plain Fabric profile swaps nothing out of vanilla`() = runTest {
         val profileJson = """{"mainClass":"m","libraries":[{"name":"net.fabricmc:fabric-loader:0.16.0","url":"https://maven.fabricmc.net/"}]}"""
         val engine = MockEngine { respond(profileJson, HttpStatusCode.OK) }
-        val profile = FabricLikeResolver(HttpClientProvider { HttpClient(engine) }, json, "fabric", "https://meta.test/v2").resolve("1.20.1", "0.16.0")
+        val profile = FabricLikeResolver(testSetup(engine, json), "fabric", "https://meta.test/v2").resolve("1.20.1", "0.16.0")
         assertNull(profile.nativesOverride)
         assertFalse(profile.removeFromBase(MavenCoord.parse("org.lwjgl:lwjgl:3.3.1")))
     }

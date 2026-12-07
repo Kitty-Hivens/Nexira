@@ -1,24 +1,15 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.transfer.SkipIfPresent
-import dev.hivens.transfer.Transfer
-import dev.hivens.transfer.TransferEngine
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.launch.runtime.MojangArguments
-import dev.hivens.launch.runtime.MojangLibrary
-import dev.hivens.transfer.metadataTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionJson
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
@@ -37,25 +28,19 @@ import java.util.zip.ZipFile
  * `minecraftArguments`. Library artifacts with a URL are downloaded by the
  * provisioner; the forge universal jar carries an EMPTY url and lives in the
  * installer's `maven/<path>` tree, so it is returned as bundled bytes.
+ *
+ * A named version's installer is kept, beside the build it resolved to. Fetched into a temp file and thrown away
+ * before, every launch of every 1.12.2 pack read the maven's metadata and downloaded the installer again, and
+ * none of them could start offline.
  */
 class ForgeLegacyResolver(
-    private val clientProvider: HttpClientProvider,
-    private val transfers: TransferEngine,
-    private val json: Json,
+    private val setup: LoaderSetup,
     private val forgeMavenBase: String = FORGE_MAVEN,
-    /**
-     * Where a named version's installer is kept, beside the build it resolved to.
-     * Fetched into a temp file and thrown away before, so every launch of every
-     * 1.12.2 pack read the maven's metadata and downloaded the installer again, and
-     * none of them could start offline.
-     */
-    cacheDir: Path? = null,
 ) : LoaderResolver {
 
-    override val loaderId: String = "forge"
-
     private val log = LoggerFactory.getLogger(ForgeLegacyResolver::class.java)
-    private val cache = LoaderSourceCache(cacheDir)
+    private val json get() = setup.json
+    private val keep get() = setup.keep
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -70,11 +55,11 @@ class ForgeLegacyResolver(
             val installerUrl =
                 "${forgeMavenBase.trimEnd('/')}/net/minecraftforge/forge/$slug/forge-$slug-installer.jar"
             log.info("forge: fetching installer {}", installerUrl)
-            val kept = cache.fileFor(CACHE_ID, key, INSTALLER)
+            val kept = keep.fileFor(key, INSTALLER)
             val installer = kept ?: Files.createTempFile("forge-$slug-installer", ".jar")
             try {
-                downloadTo(installerUrl, installer)
-                profileFrom(installer, slug, build).also { cache.writeText(cache.fileFor(CACHE_ID, key, BUILD), build) }
+                setup.fetch.file(installerUrl, installer)
+                profileFrom(installer, slug, build).also { keep.writeText(keep.fileFor(key, BUILD), build) }
             } finally {
                 if (kept == null) Files.deleteIfExists(installer)
             }
@@ -83,12 +68,12 @@ class ForgeLegacyResolver(
     /** The profile from a kept installer, or null when there is none or it does not read. */
     private fun fromCache(mcVersion: String, named: String): LoaderProfile? {
         val key = "$mcVersion-$named"
-        val build = cache.readText(cache.fileFor(CACHE_ID, key, BUILD))?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val installer = cache.fileFor(CACHE_ID, key, INSTALLER)?.takeIf { Files.isRegularFile(it) } ?: return null
+        val build = keep.readText(keep.fileFor(key, BUILD))?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val installer = keep.fileFor(key, INSTALLER)?.takeIf { Files.isRegularFile(it) } ?: return null
         return runCatching { profileFrom(installer, "$mcVersion-$build", build) }
             .onFailure {
                 log.warn("forge: kept installer for {} does not read, fetching it again", key, it)
-                cache.discard(installer)
+                keep.discard(installer)
             }
             .getOrNull()
     }
@@ -143,13 +128,13 @@ class ForgeLegacyResolver(
      * handshake matches on the mod list, not the Forge build.
      */
     internal suspend fun resolveForgeBuild(mcVersion: String, requested: String): String {
-        val builds = forgeBuildsFor(mcVersion)
+        val builds = ForgeMaven.builds(setup, forgeMavenBase, mcVersion)
         if (builds.isEmpty()) throw IOException("no Forge builds for Minecraft $mcVersion on Forge maven")
         // Accepted with its Minecraft prefix too (`1.12.2-14.23.5.2860`), the way
         // other launchers write it, rather than read as a build nobody published.
         val build = requested.removePrefix("$mcVersion-")
         if (build in builds) return build
-        val latest = builds.maxWith { a, b -> compareForgeBuilds(a, b) }
+        val latest = builds.maxWith { a, b -> ForgeMaven.compareBuilds(a, b) }
         log.warn(
             "forge build {} is not published for {} (custom/non-official?); using nearest official {}",
             requested, mcVersion, latest,
@@ -157,78 +142,15 @@ class ForgeLegacyResolver(
         return latest
     }
 
-    /**
-     * Every Forge build for [mcVersion], newest first, the promoted ones marked.
-     *
-     * Served from here for both eras: the maven metadata lists modern builds too,
-     * and the promotions name the recommended and latest for each Minecraft version.
-     */
+    /** Every Forge build for [mcVersion], newest first, the promoted one marked, which one maven serves for both eras. */
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {
-        val promos = runCatching {
-            json.parseToJsonElement(fetchText(ModernInstallerResolver.FORGE_PROMOTIONS)).jsonObject["promos"]?.jsonObject
-        }.getOrNull()
-        val recommended = promos?.get("$mcVersion-recommended")?.jsonPrimitive?.contentOrNull
-        forgeBuildsFor(mcVersion)
-            .sortedWith { a, b -> compareForgeBuilds(b, a) }
-            .map { LoaderVersionOption(it, recommended = it == recommended) }
-    }
-
-    private suspend fun forgeBuildsFor(mcVersion: String): List<String> {
-        val url = "${forgeMavenBase.trimEnd('/')}/net/minecraftforge/forge/maven-metadata.xml"
-        val versionPattern = Regex("<version>${Regex.escape(mcVersion)}-([^<]+)</version>")
-        return versionPattern.findAll(fetchText(url)).map { it.groupValues[1] }.toList()
-    }
-
-    private suspend fun fetchText(url: String): String =
-        clientProvider.current.prepareGet(url) { metadataTimeout() }.execute { resp ->
-            if (!resp.status.isSuccess()) throw IOException("GET $url -> HTTP ${resp.status}")
-            resp.bodyAsText()
-        }
-
-    /** Element-wise numeric compare of dotted Forge build strings (14.23.5.2864). */
-    internal fun compareForgeBuilds(a: String, b: String): Int {
-        val ai = a.split('.')
-        val bi = b.split('.')
-        for (i in 0 until maxOf(ai.size, bi.size)) {
-            val x = ai.getOrNull(i)?.toIntOrNull() ?: 0
-            val y = bi.getOrNull(i)?.toIntOrNull() ?: 0
-            if (x != y) return x - y
-        }
-        return 0
-    }
-
-    /**
-     * The installer jar, which the official maven pins with nothing but HTTPS -- its
-     * version is chosen at runtime, so there is no hash to check it against. Staged
-     * through the engine anyway: a cut transfer is retried and resumed instead of
-     * leaving a truncated jar at the final path for the installer to choke on.
-     */
-    private suspend fun downloadTo(url: String, dest: Path) {
-        transfers.fetch(Transfer(url = url, dest = dest, skip = SkipIfPresent.Never))
+        ForgeMaven.versions(setup, forgeMavenBase, mcVersion)
     }
 
     companion object {
-        const val FORGE_MAVEN = "https://maven.minecraftforge.net"
-        private const val CACHE_ID = "forge-legacy"
+        const val FORGE_MAVEN = ForgeMaven.MAVEN
         private const val INSTALLER = "installer.jar"
         private const val BUILD = "build"
         val DEFAULT_TWEAK_ARGS = listOf("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker")
     }
 }
-
-/**
- * The launch-profile subset of a loader installer's `version.json` -- a vanilla
- * overlay. Distinct from [dev.hivens.launch.runtime.MojangVersion] (the full
- * vanilla profile) because an overlay omits `assetIndex` / `downloads`
- * (inherited from vanilla). Legacy (<=1.12.2) overlays carry a flat
- * `minecraftArguments` string; modern (1.13+) overlays carry the structured
- * `arguments` block + `inheritsFrom` instead.
- */
-@Serializable
-data class LoaderVersionJson(
-    val mainClass: String,
-    val libraries: List<MojangLibrary> = emptyList(),
-    val minecraftArguments: String? = null,
-    val inheritsFrom: String? = null,
-    val arguments: MojangArguments? = null,
-)

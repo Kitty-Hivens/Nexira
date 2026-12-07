@@ -1,20 +1,19 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionJson
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.launch.api.loader.flattenArguments
 import dev.hivens.machine.Platform
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.launch.runtime.MojangLibrary
-import dev.hivens.launch.runtime.flattenArguments
-import dev.hivens.transfer.metadataTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.nio.file.Path
 
 /**
  * lwjgl3ify resolver: Minecraft 1.7.10 modernised onto LWJGL3 and Java 21+.
@@ -51,20 +50,15 @@ import java.nio.file.Path
  * the profile itself declares no Java major.
  */
 class Lwjgl3ifyResolver(
-    private val clientProvider: HttpClientProvider,
-    private val json: Json,
+    private val setup: LoaderSetup,
     osName: String = (System.getProperty("os.name") ?: ""),
     private val releaseBase: String = LWJGL3IFY_RELEASES,
     private val releasesApi: String = LWJGL3IFY_RELEASES_API,
-    /** Where a version's profile is kept, so a relaunch needs no release fetch. */
-    cacheDir: Path? = null,
 ) : LoaderResolver {
-
-    override val loaderId: String = "lwjgl3ify"
 
     private val log = LoggerFactory.getLogger(Lwjgl3ifyResolver::class.java)
     private val mojangOs: String = Platform.classify(osName).mojang
-    private val cache = LoaderSourceCache(cacheDir)
+    private val json get() = setup.json
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -72,19 +66,15 @@ class Lwjgl3ifyResolver(
             if (loaderVersion.isBlank()) throw IOException("lwjgl3ify needs a version to install, and none was given")
             // As with Cleanroom: one Minecraft version, and nothing else to layer onto.
             if (mcVersion != LWJGL3IFY_MINECRAFT) throw IOException("lwjgl3ify runs on Minecraft $LWJGL3IFY_MINECRAFT, not $mcVersion")
-            val kept = cache.fileFor(loaderId, loaderVersion, "version.json")
-            val parsed = cache.readText(kept)
+            val kept = setup.keep.fileFor(loaderVersion, "version.json")
+            val parsed = setup.keep.readText(kept)
                 ?.let { runCatching { json.decodeFromString(LoaderVersionJson.serializer(), it) }.getOrNull() }
                 ?: run {
                     val url = "${releaseBase.trimEnd('/')}/$loaderVersion/version.json"
                     log.info("lwjgl3ify: fetching profile {}", url)
-                    val text = clientProvider.current.prepareGet(url) { metadataTimeout() }.execute { resp ->
-                        if (!resp.status.isSuccess()) {
-                            throw IOException("lwjgl3ify $loaderVersion: GET $url -> HTTP ${resp.status}")
-                        }
-                        resp.bodyAsText()
-                    }
-                    json.decodeFromString(LoaderVersionJson.serializer(), text).also { cache.writeText(kept, text) }
+                    val text = setup.fetch.textOrNull(url)
+                        ?: throw IOException("lwjgl3ify $loaderVersion: nothing is published at $url")
+                    json.decodeFromString(LoaderVersionJson.serializer(), text).also { setup.keep.writeText(kept, text) }
                 }
             buildProfile(parsed).copy(version = loaderVersion)
         }
@@ -92,7 +82,7 @@ class Lwjgl3ifyResolver(
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != LWJGL3IFY_MINECRAFT) emptyList()
         else withContext(Dispatchers.IO) {
-            githubReleaseVersions(clientProvider, json, releasesApi) { "version.json" }
+            githubReleaseVersions(setup, releasesApi) { "version.json" }
         }
 
     /**

@@ -6,7 +6,7 @@ import dev.hivens.launch.LauncherService.Companion.baselineMemory
 import dev.hivens.launch.LauncherService.Companion.joinMechanismWarning
 import dev.hivens.launch.LauncherService.Companion.joinsBoundServer
 import dev.hivens.launch.LauncherService.Companion.normalizeMemory
-import dev.hivens.launch.runtime.MavenCoord
+import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import java.nio.file.Path

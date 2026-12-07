@@ -3,6 +3,7 @@ package dev.hivens.pack.ui.kit
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
@@ -30,9 +31,11 @@ object PackUiKitModule : CompiledModule {
     override val version: ApiVersion = ApiVersion(1, 0)
 
     // Each read where it is brought in: the packs' launches and commands, the pages a part opens, the session a launch
-    // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads.
+    // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads. The
+    // launch is among them for the builds a loader publishes, which the loader picker offers a person.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
+        LaunchApi.ID to LaunchApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         ProfilePageApi.ID to ProfilePageApi.VERSION,
         PackVersionsPageApi.ID to PackVersionsPageApi.VERSION,

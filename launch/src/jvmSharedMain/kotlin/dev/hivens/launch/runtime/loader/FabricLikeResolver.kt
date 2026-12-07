@@ -1,19 +1,17 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.transfer.metadataTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.nio.file.Path
 
 /**
  * Fabric, Quilt and Legacy Fabric resolver. All three expose a meta API that
@@ -36,16 +34,13 @@ import java.nio.file.Path
  * natives in place of vanilla's for the same artifact, see [nativesOf].
  */
 class FabricLikeResolver(
-    private val clientProvider: HttpClientProvider,
-    private val json: Json,
-    override val loaderId: String,
+    private val setup: LoaderSetup,
+    private val loaderId: String,
     private val metaBaseUrl: String,
-    /** Where a named version's profile is kept, so a relaunch needs no meta call. */
-    cacheDir: Path? = null,
 ) : LoaderResolver {
 
     private val log = LoggerFactory.getLogger(FabricLikeResolver::class.java)
-    private val cache = LoaderSourceCache(cacheDir)
+    private val json get() = setup.json
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -53,14 +48,14 @@ class FabricLikeResolver(
             // LocalPackCreator): resolve the latest, so the URL never carries an
             // empty segment -- `/loader/<mc>//profile/json` is a 404.
             val version = loaderVersion.ifBlank { latestLoaderVersion(mcVersion) }
-            val kept = cache.fileFor(loaderId, "$mcVersion-$version", "profile.json")
-            val profile = cache.readText(kept)
+            val kept = setup.keep.fileFor("$mcVersion-$version", "profile.json")
+            val profile = setup.keep.readText(kept)
                 ?.let { runCatching { json.decodeFromString(FabricProfileJson.serializer(), it) }.getOrNull() }
                 ?: run {
                     val url = "${metaBaseUrl.trimEnd('/')}/versions/loader/$mcVersion/$version/profile/json"
                     log.info("{}: fetching loader profile {}", loaderId, url)
-                    val text = fetchText(url)
-                    json.decodeFromString(FabricProfileJson.serializer(), text).also { cache.writeText(kept, text) }
+                    val text = setup.fetch.text(url)
+                    json.decodeFromString(FabricProfileJson.serializer(), text).also { setup.keep.writeText(kept, text) }
                 }
             val (natives, plain) = profile.libraries.partition { !it.natives.isNullOrEmpty() }
             val swapped = natives.mapTo(HashSet()) { MavenCoord.parse(it.name).groupArtifact }
@@ -77,7 +72,7 @@ class FabricLikeResolver(
 
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> = withContext(Dispatchers.IO) {
         val url = "${metaBaseUrl.trimEnd('/')}/versions/loader/$mcVersion"
-        json.decodeFromString(ListSerializer(FabricLoaderEntry.serializer()), fetchText(url))
+        json.decodeFromString(ListSerializer(FabricLoaderEntry.serializer()), setup.fetch.text(url))
             // Quilt flags no entry stable, which would read as every build a beta.
             .let { entries -> entries.map { LoaderVersionOption(it.loader.version, stable = it.loader.stable || entries.none { e -> e.loader.stable }) } }
     }
@@ -89,7 +84,7 @@ class FabricLikeResolver(
      */
     private suspend fun latestLoaderVersion(mcVersion: String): String {
         val url = "${metaBaseUrl.trimEnd('/')}/versions/loader/$mcVersion"
-        val entries = json.decodeFromString(ListSerializer(FabricLoaderEntry.serializer()), fetchText(url))
+        val entries = json.decodeFromString(ListSerializer(FabricLoaderEntry.serializer()), setup.fetch.text(url))
         val chosen = entries.firstOrNull { it.loader.stable } ?: entries.firstOrNull()
             ?: throw IOException("$loaderId has no loader versions for Minecraft $mcVersion")
         log.info("{}: no loader version pinned; using latest {} for MC {}", loaderId, chosen.loader.version, mcVersion)
@@ -119,12 +114,6 @@ class FabricLikeResolver(
         val base = (url ?: MAVEN_CENTRAL).trimEnd('/')
         return LibrarySpec(coord = coord, url = "$base/${coord.relativePath}", sha1 = sha1, size = size)
     }
-
-    private suspend fun fetchText(url: String): String =
-        clientProvider.current.prepareGet(url) { metadataTimeout() }.execute { resp ->
-            if (!resp.status.isSuccess()) throw IOException("GET $url -> HTTP ${resp.status}")
-            resp.bodyAsText()
-        }
 
     companion object {
         const val FABRIC_META = "https://meta.fabricmc.net/v2"

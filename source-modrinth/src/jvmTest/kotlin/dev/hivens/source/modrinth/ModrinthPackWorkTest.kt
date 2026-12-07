@@ -146,7 +146,7 @@ class ModrinthPackWorkTest {
         val repo = Repo()
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
-            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC, resourcesBaseUrl = "https://resources.test",
         )
         private val modrinth = ModrinthClient(provider, transfers, json)

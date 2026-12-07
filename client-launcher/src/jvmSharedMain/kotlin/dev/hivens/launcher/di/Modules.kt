@@ -45,15 +45,9 @@ import dev.hivens.launch.AgentExtractor
 import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launch.runtime.loader.CleanroomResolver
-import dev.hivens.launch.runtime.loader.FabricLikeResolver
-import dev.hivens.launch.runtime.loader.LiteLoaderResolver
-import dev.hivens.launch.runtime.loader.ForgeLegacyResolver
-import dev.hivens.launch.runtime.loader.Lwjgl3ifyResolver
-import dev.hivens.launch.runtime.loader.ForgeResolver
+import dev.hivens.launch.runtime.loader.LauncherLoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launch.runtime.loader.InstallerRunner
-import dev.hivens.launch.runtime.loader.ModernInstallerResolver
+import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
@@ -664,8 +658,23 @@ fun Declarations.runtime() {
     // Canonical runtime provisioner -- vanilla + loader libraries from the
     // official Mojang/Forge CDNs into the shared roots. Direct channel: these
     // CDNs keep strict TLS (same rationale as JavaManagerService).
-    single { ForgeLegacyResolver(get<DirectChannel>().provider, get(), get(), cacheDir = get<Path>().resolve("loader-cache")) }
-    single { loaderRegistry() }
+    //
+    // Which loader installs a pack's runtime is answered by the modules: the launch takes every loader they
+    // bring and the host attaches the shelf of them here once they are up. The registry starts empty, so a
+    // launcher assembled without the launch says plainly that it cannot install a loader.
+    single { LoaderRegistry() }
+    // What each loader is opened with. The direct channel, since a loader reads its own upstream and not the
+    // server the launcher signs in to, and a runner only where this host can start a process: without one,
+    // Forge from 1.13 and NeoForge say so instead of installing.
+    single<LoaderSetups> {
+        LauncherLoaderSetups(
+            clientProvider = get<DirectChannel>().provider,
+            transfers = get(),
+            json = get(),
+            root = get<Path>().resolve("loader-cache"),
+            installer = find(),
+        )
+    }
     single {
         RuntimeProvisioner(
             librariesDir = get<PlatformPaths>().librariesDir,
@@ -1034,33 +1043,6 @@ private fun Maker.dashboardNewsCache() =
             shouldStore = { it.isNotEmpty() },
         ),
     )
-
-/**
- * Loader resolution registry. "forge" routes to legacy (<=1.12.2) or the modern
- * installer by MC version; modern loaders run the official installer headless,
- * caching output under loader-cache/ so re-launches skip the multi-minute install.
- */
-private fun Maker.loaderRegistry(): LoaderRegistry {
-    val loaderCacheDir: Path = get<Path>().resolve("loader-cache")
-    // The official installers run as a process, so only a host that can start one
-    // supplies a runner. Without it Forge from 1.13 and NeoForge are not offered.
-    val installers = find<InstallerRunner>()
-    return LoaderRegistry(
-        listOfNotNull(
-            ForgeResolver(
-                legacy = get<ForgeLegacyResolver>(),
-                modern = installers?.let { ModernInstallerResolver.forge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
-            ),
-            installers?.let { ModernInstallerResolver.neoforge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "fabric", FabricLikeResolver.FABRIC_META, loaderCacheDir),
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "quilt", FabricLikeResolver.QUILT_META, loaderCacheDir),
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "legacy-fabric", FabricLikeResolver.LEGACY_FABRIC_META, loaderCacheDir),
-            CleanroomResolver(get<DirectChannel>().provider, get(), get(), cacheDir = loaderCacheDir),
-            Lwjgl3ifyResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
-            LiteLoaderResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
-        ),
-    )
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

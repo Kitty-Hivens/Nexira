@@ -1,7 +1,6 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import io.ktor.client.HttpClient
+import dev.hivens.launch.api.loader.LoaderVersionOption
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -54,7 +53,7 @@ class LiteLoaderResolverTest {
     }
 
     private fun resolver(requested: MutableList<String>, cacheDir: java.nio.file.Path? = null, online: () -> Boolean = { true }) =
-        LiteLoaderResolver(HttpClientProvider { HttpClient(engine(requested, online)) }, json, cacheDir, "https://index.test/versions.json")
+        LiteLoaderResolver(testSetup(engine(requested, online), json, root = cacheDir, keptAs = "liteloader"), "https://index.test/versions.json")
 
     @Test
     fun `a snapshot is fetched over https under its timestamped name and held to the published sha1`() = runTest {
@@ -102,7 +101,7 @@ class LiteLoaderResolverTest {
                 else -> respond("nope", HttpStatusCode.NotFound)
             }
         }
-        val r = LiteLoaderResolver(HttpClientProvider { HttpClient(engine) }, json, null, "https://index.test/versions.json")
+        val r = LiteLoaderResolver(testSetup(engine, json), "https://index.test/versions.json")
         assertFailsWith<IOException> { r.resolve("1.12.2", "") }
     }
 

@@ -16,7 +16,7 @@ internal fun extractTweakClassArgs(minecraftArguments: String?): List<String> =
 
 /**
  * Token-list overload for the modern `arguments.game` shape (already a flat list
- * after [dev.hivens.launch.runtime.flattenArguments]), used by loaders whose
+ * after [dev.hivens.launch.api.loader.flattenArguments]), used by loaders whose
  * profile carries `arguments` rather than a legacy `minecraftArguments` string
  * (lwjgl3ify). Keeps only the `--tweakClass <x>` pairs; the vanilla placeholder
  * game args are emitted by the command builder.

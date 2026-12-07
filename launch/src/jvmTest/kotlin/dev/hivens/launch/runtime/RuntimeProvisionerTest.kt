@@ -3,10 +3,16 @@ package dev.hivens.launch.runtime
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.machine.Libc
-import dev.hivens.launch.runtime.loader.LibrarySpec
-import dev.hivens.launch.runtime.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangArtifact
+import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.launch.api.loader.MojangLibraryDownloads
+import dev.hivens.launch.api.loader.MojangOs
+import dev.hivens.launch.api.loader.MojangRule
+import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launch.runtime.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderResolver
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -652,7 +658,6 @@ class RuntimeProvisionerTest {
         }
         // Stub resolver returns a profile declaring Java 25; empty libraries -> no extra HTTP.
         val stub = object : LoaderResolver {
-            override val loaderId = "stub"
             override suspend fun resolve(mcVersion: String, loaderVersion: String) =
                 LoaderProfile(version = "test", libraries = emptyList(), mainClass = "fake.Main", javaMajor = 25)
         }
@@ -662,7 +667,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry(listOf(stub)),
+            loaderRegistry = LoaderRegistry { _, _ -> stub },
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,
@@ -698,7 +703,6 @@ class RuntimeProvisionerTest {
             }
         }
         val climbing = object : LoaderResolver {
-            override val loaderId = "stub"
             override suspend fun resolve(mcVersion: String, loaderVersion: String) = LoaderProfile(
                 version = "test",
                 libraries = listOf(LibrarySpec(MavenCoord.parse("evil:../../out:1"), bundled = "X".toByteArray())),
@@ -711,7 +715,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry(listOf(climbing)),
+            loaderRegistry = LoaderRegistry { _, _ -> climbing },
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,
@@ -769,7 +773,6 @@ class RuntimeProvisionerTest {
             }
         }
         val refusing = object : LoaderResolver {
-            override val loaderId = "fabric"
             override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
                 throw IOException("fabric has no loader versions for Minecraft $mcVersion")
         }
@@ -779,7 +782,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry(listOf(refusing)),
+            loaderRegistry = LoaderRegistry { _, _ -> refusing },
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,

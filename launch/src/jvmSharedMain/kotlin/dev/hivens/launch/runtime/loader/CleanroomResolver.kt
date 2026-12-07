@@ -1,21 +1,19 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.transfer.SkipIfPresent
-import dev.hivens.transfer.Transfer
-import dev.hivens.transfer.TransferEngine
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionJson
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangArtifact
+import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.launch.api.loader.libraryRulesAllow
 import dev.hivens.machine.Arch
 import dev.hivens.machine.OS
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.launch.runtime.MojangArtifact
-import dev.hivens.launch.runtime.MojangLibrary
-import dev.hivens.launch.runtime.libraryRulesAllow
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
@@ -52,22 +50,16 @@ import java.util.zip.ZipFile
  * "Java 25+". Revisit when Cleanroom bumps its baseline.
  */
 class CleanroomResolver(
-    private val clientProvider: HttpClientProvider,
-    private val transfers: TransferEngine,
-    private val json: Json,
+    private val setup: LoaderSetup,
     private val releaseBase: String = CLEANROOM_RELEASES,
     private val releasesApi: String = CLEANROOM_RELEASES_API,
-    /** Where a version's installer is kept, so a relaunch downloads nothing. */
-    cacheDir: Path? = null,
     /** The host's rules name and whether it is arm64, read off the machine unless a test names them. */
     private val mojangOs: String = OS.platform.mojang,
     private val arm64: Boolean = OS.arch == Arch.ARM64,
 ) : LoaderResolver {
 
-    override val loaderId: String = "cleanroom"
-
     private val log = LoggerFactory.getLogger(CleanroomResolver::class.java)
-    private val cache = LoaderSourceCache(cacheDir)
+    private val json get() = setup.json
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
         withContext(Dispatchers.IO) {
@@ -78,10 +70,10 @@ class CleanroomResolver(
             // It modernises one Minecraft version and nothing else, and layered onto
             // another it assembled a classpath that could only crash.
             if (mcVersion != CLEANROOM_MINECRAFT) throw IOException("Cleanroom runs on Minecraft $CLEANROOM_MINECRAFT, not $mcVersion")
-            val kept = cache.fileFor(loaderId, loaderVersion, "installer.jar")
+            val kept = setup.keep.fileFor(loaderVersion, "installer.jar")
             kept?.takeIf { Files.isRegularFile(it) }?.let { cached ->
                 runCatching { profileFrom(cached, loaderVersion) }
-                    .onFailure { cache.discard(cached) }
+                    .onFailure { setup.keep.discard(cached) }
                     .getOrNull()
                     ?.let { return@withContext it }
             }
@@ -90,7 +82,7 @@ class CleanroomResolver(
             log.info("cleanroom: fetching installer {}", installerUrl)
             val installer = kept ?: Files.createTempFile("cleanroom-$loaderVersion-installer", ".jar")
             try {
-                downloadTo(installerUrl, installer)
+                setup.fetch.file(installerUrl, installer)
                 profileFrom(installer, loaderVersion)
             } finally {
                 if (kept == null) Files.deleteIfExists(installer)
@@ -115,7 +107,7 @@ class CleanroomResolver(
     override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
         if (mcVersion != CLEANROOM_MINECRAFT) emptyList()
         else withContext(Dispatchers.IO) {
-            githubReleaseVersions(clientProvider, json, releasesApi) { "cleanroom-$it-installer.jar" }
+            githubReleaseVersions(setup, releasesApi) { "cleanroom-$it-installer.jar" }
         }
 
     /**
@@ -194,16 +186,6 @@ class CleanroomResolver(
             size = artifact.size,
             bundled = zip.getInputStream(entry).readBytes(),
         )
-    }
-
-    /**
-     * The installer jar, which the official maven pins with nothing but HTTPS -- its
-     * version is chosen at runtime, so there is no hash to check it against. Staged
-     * through the engine anyway: a cut transfer is retried and resumed instead of
-     * leaving a truncated jar at the final path for the installer to choke on.
-     */
-    private suspend fun downloadTo(url: String, dest: Path) {
-        transfers.fetch(Transfer(url = url, dest = dest, skip = SkipIfPresent.Never))
     }
 
     companion object {

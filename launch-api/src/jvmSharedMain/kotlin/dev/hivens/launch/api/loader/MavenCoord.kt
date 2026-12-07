@@ -1,4 +1,4 @@
-package dev.hivens.launch.runtime
+package dev.hivens.launch.api.loader
 
 /**
  * A maven artifact coordinate parsed from the Gradle/Mojang notation

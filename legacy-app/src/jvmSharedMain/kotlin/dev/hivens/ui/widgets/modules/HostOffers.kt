@@ -39,6 +39,7 @@ import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launcher.smrt.ModStraySweep
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.PackArtResolver
@@ -99,6 +100,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     LauncherController::class,
     // Where the launch stands, which the launch module's one key reads.
     LaunchStates::class,
+    // What a mod loader a module brings is opened with, which the launch hands each of them.
+    LoaderSetups::class,
     IPackRepository::class,
     PackInstanceService::class,
     PackInstallService::class,

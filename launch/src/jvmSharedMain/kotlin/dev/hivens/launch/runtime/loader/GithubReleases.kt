@@ -1,17 +1,12 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.transfer.metadataTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
-import kotlinx.serialization.json.Json
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionOption
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.IOException
 
 /**
  * The releases of a GitHub repository that carry [asset], newest first, as loader
@@ -23,16 +18,12 @@ import java.io.IOException
  * unstable: Cleanroom tags every build `-alpha` without the flag.
  */
 internal suspend fun githubReleaseVersions(
-    clientProvider: HttpClientProvider,
-    json: Json,
+    setup: LoaderSetup,
     apiUrl: String,
     asset: (tag: String) -> String,
 ): List<LoaderVersionOption> {
-    val text = clientProvider.current.prepareGet(apiUrl) { metadataTimeout() }.execute { resp ->
-        if (!resp.status.isSuccess()) throw IOException("GET $apiUrl -> HTTP ${resp.status}")
-        resp.bodyAsText()
-    }
-    return json.parseToJsonElement(text).jsonArray.mapNotNull { element ->
+    val text = setup.fetch.text(apiUrl)
+    return setup.json.parseToJsonElement(text).jsonArray.mapNotNull { element ->
         val release = element.jsonObject
         val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
         val assets = release["assets"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull }

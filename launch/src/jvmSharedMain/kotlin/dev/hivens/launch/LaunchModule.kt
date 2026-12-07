@@ -3,14 +3,23 @@ package dev.hivens.launch
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
+import dev.hivens.launch.api.loader.LoaderContribution
+import dev.hivens.launch.runtime.loader.LaunchLoaders
+import dev.hivens.launch.runtime.loader.LoaderSetups
+import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
 import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
+import dev.hivens.services.ScopeLevel
+import dev.hivens.services.find
 import dev.hivens.services.get
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -22,6 +31,11 @@ import kotlinx.coroutines.flow.stateIn
  *
  * It publishes one key, where the launch stands. What to launch is a pack, so the pack commands ask for it and this
  * module answers for the launch itself. The machinery behind the key is the controller, which the host offers.
+ *
+ * It takes the mod loaders: a loader is a [LoaderContribution] and the launch is what resolves a runtime, so
+ * every loader a module brings in is on its shelf, and the ones the launch brings itself are there as
+ * contributions like any other. A document that brings in no launch brings in no loader either, which is right:
+ * nothing could start a game with one.
  */
 object LaunchModule : CompiledModule {
     override val id: String = LaunchApi.ID
@@ -29,11 +43,14 @@ object LaunchModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(LaunchModule::class.java, LaunchApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
+    // The API's own object lives in the API artifact's package, so the package is read off it. The loader
+    // contract is a package under it, which the covering rule includes.
     override val apiPackages: Map<String, Set<String>> =
         mapOf(LaunchApi.ID to setOf(LaunchApi::class.java.name.substringBeforeLast('.')))
 
-    override val contributions: List<ModuleContribution> = listOf(LaunchKeysContribution)
+    override val contributionKinds: List<Class<out ModuleContribution>> = listOf(LoaderContribution::class.java)
+
+    override val contributions: List<ModuleContribution> = listOf(LaunchKeysContribution) + LaunchLoaders
 
     private const val NAME = "launch.name"
 }
@@ -49,12 +66,25 @@ interface LaunchStates {
     val states: StateFlow<LaunchState>
 }
 
-/** [LaunchKeys], answered over the one launch the launcher runs at a time. */
+/**
+ * [LaunchKeys], answered over the one launch the launcher runs at a time, and the shelf of mod loaders the
+ * modules brought in, which is a service of the launch's own: a module that does not depend on the launch API
+ * has none, and the launcher reaches it to resolve the runtime of a pack it is starting.
+ */
 object LaunchKeysContribution : KeyContribution {
     override val id: String = "launch.keys"
     override val label: String = "Launch"
 
     override fun declare(keys: ModuleKeys) {
+        keys.service(ScopeLevel.App) { context ->
+            // A host that hands over no contributions has no loaders, and nothing but vanilla can be started.
+            val contributions = context.services.find<TakenContributions>()
+            LoaderShelf(
+                taken = contributions?.all ?: MutableStateFlow(emptyList()),
+                setupFor = context.services.get<LoaderSetups>()::forLoader,
+                compiledIn = contributions?.compiledIn.orEmpty(),
+            )
+        }
         keys.source(LaunchKeys.Launch, sample = { LaunchView.Idle }) { app ->
             val state = app.services.get<LaunchStates>().states
             flowSource(

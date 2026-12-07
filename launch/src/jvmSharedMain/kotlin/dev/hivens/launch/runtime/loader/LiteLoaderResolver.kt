@@ -1,16 +1,14 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.transfer.metadataTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.isSuccess
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -18,7 +16,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.nio.file.Path
 
 /**
  * LiteLoader, the launchwrapper tweaker for Minecraft 1.5 to 1.12.2, run on its
@@ -48,24 +45,23 @@ import java.nio.file.Path
  * the build itself is read from its own entry.
  */
 class LiteLoaderResolver(
-    private val clientProvider: HttpClientProvider,
-    private val json: Json,
-    cacheDir: Path? = null,
+    private val setup: LoaderSetup,
     private val versionsUrl: String = VERSIONS_URL,
 ) : LoaderResolver {
 
-    override val loaderId: String = "liteloader"
-
     private val log = LoggerFactory.getLogger(LiteLoaderResolver::class.java)
-    private val cache = LoaderSourceCache(cacheDir)
+    private val json get() = setup.json
 
     override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile = withContext(Dispatchers.IO) {
         val named = loaderVersion.trim()
-        val kept = if (named.isEmpty()) null else cache.fileFor(loaderId, "$mcVersion-$named", "profile.json")
-        val profile = cache.readText(kept)
+        val kept = if (named.isEmpty()) null else setup.keep.fileFor("$mcVersion-$named", "profile.json")
+        val profile = setup.keep.readText(kept)
             ?.let { runCatching { json.decodeFromString(KeptProfile.serializer(), it) }.getOrNull() }
             ?: fetchProfile(mcVersion, named).also {
-                cache.writeText(cache.fileFor(loaderId, "$mcVersion-${it.version}", "profile.json"), json.encodeToString(KeptProfile.serializer(), it))
+                setup.keep.writeText(
+                    setup.keep.fileFor("$mcVersion-${it.version}", "profile.json"),
+                    json.encodeToString(KeptProfile.serializer(), it),
+                )
             }
         LoaderProfile(
             libraries = profile.libraries.map { LibrarySpec(MavenCoord.parse(it.name), url = it.url, sha1 = it.sha1, md5 = it.md5) },
@@ -111,7 +107,7 @@ class LiteLoaderResolver(
     private suspend fun jarUrl(repoUrl: String, repoType: String, build: Build): String {
         val dir = "${repoUrl.https().trimEnd('/')}/com/mumfrey/liteloader/${build.version}"
         if (repoType != "m2" || !build.version.endsWith("-SNAPSHOT")) return "$dir/${build.file}"
-        val metadata = fetchText("$dir/maven-metadata.xml")
+        val metadata = setup.fetch.text("$dir/maven-metadata.xml")
         val timestamp = TIMESTAMP.find(metadata)?.groupValues?.get(1)
         val number = BUILD_NUMBER.find(metadata)?.groupValues?.get(1)
         if (timestamp == null || number == null) throw IOException("LiteLoader ${build.version}: the repository names no snapshot build")
@@ -124,7 +120,7 @@ class LiteLoaderResolver(
      * profile and leave that build unverified for good.
      */
     private suspend fun sidecarSha1(url: String): String? {
-        val text = fetchTextOrNull("$url.sha1")
+        val text = setup.fetch.textOrNull("$url.sha1")
         if (text == null) log.info("liteloader: no sha1 published for {}", url)
         return text?.trim()?.take(40)?.takeIf { SHA1.matches(it) }
     }
@@ -142,7 +138,7 @@ class LiteLoaderResolver(
 
     /** [mcVersion]'s entry in the index, its released builds first, or null when it has none. */
     private suspend fun indexFor(mcVersion: String): IndexEntry? {
-        val root = json.parseToJsonElement(fetchText(versionsUrl)).jsonObject
+        val root = json.parseToJsonElement(setup.fetch.text(versionsUrl)).jsonObject
         val version = root["versions"]?.jsonObject?.get(mcVersion)?.jsonObject ?: return null
         val repo = version["repo"]?.jsonObject ?: return null
         val repoUrl = repo.string("url") ?: return null
@@ -173,17 +169,6 @@ class LiteLoaderResolver(
     private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
 
     private fun String.https(): String = if (startsWith("http://")) "https://" + removePrefix("http://") else this
-
-    private suspend fun fetchText(url: String): String =
-        fetchTextOrNull(url) ?: throw IOException("GET $url -> HTTP 404")
-
-    /** The body at [url], or null when it is not there. Any other failure throws. */
-    private suspend fun fetchTextOrNull(url: String): String? =
-        clientProvider.current.prepareGet(url) { metadataTimeout() }.execute { resp ->
-            if (resp.status == HttpStatusCode.NotFound) return@execute null
-            if (!resp.status.isSuccess()) throw IOException("GET $url -> HTTP ${resp.status}")
-            resp.bodyAsText()
-        }
 
     companion object {
         const val VERSIONS_URL = "https://dl.liteloader.com/versions/versions.json"

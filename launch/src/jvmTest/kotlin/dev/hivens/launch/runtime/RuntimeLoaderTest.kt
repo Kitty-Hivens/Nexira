@@ -3,10 +3,12 @@ package dev.hivens.launch.runtime
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.runtime.loader.CleanroomResolver
-import dev.hivens.launch.runtime.loader.LibrarySpec
-import dev.hivens.launch.runtime.loader.LoaderProfile
+import dev.hivens.launch.runtime.loader.testSetup
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launch.runtime.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.mergeLibraries
 import java.io.ByteArrayOutputStream
@@ -127,11 +129,10 @@ class RuntimeLoaderTest {
             gameArgs = listOf("--fabric"),
         )
         val resolver = object : LoaderResolver {
-            override val loaderId = "fabric"
             override suspend fun resolve(mcVersion: String, loaderVersion: String) = fabricProfile
         }
         val requests = mutableListOf<String>()
-        val p = provisioner(LoaderRegistry(listOf(resolver)), requests)
+        val p = provisioner(registryOf(resolver), requests)
 
         val rt = p.ensureRuntime("1.12.2", "fabric", "0.16.0")
 
@@ -147,7 +148,7 @@ class RuntimeLoaderTest {
     @Test
     fun `ensureRuntime with vanilla loader applies no overlay`() = runTest {
         val requests = mutableListOf<String>()
-        val p = provisioner(LoaderRegistry(emptyList()), requests)
+        val p = provisioner(LoaderRegistry(), requests)
 
         val rt = p.ensureRuntime("1.12.2", "vanilla", "")
 
@@ -236,8 +237,10 @@ class RuntimeLoaderTest {
         versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
     )
 
+    /** A registry that answers with [resolver] for whatever loader and Minecraft version is asked. */
+    private fun registryOf(resolver: LoaderResolver) = LoaderRegistry { _, _ -> resolver }
+
     private fun swapResolver(profile: LoaderProfile) = object : LoaderResolver {
-        override val loaderId = "cleanroom"
         override suspend fun resolve(mcVersion: String, loaderVersion: String) = profile
     }
 
@@ -249,7 +252,7 @@ class RuntimeLoaderTest {
             mainClass = "cleanroom.Foundation",
             removeFromBase = { it.group == "org.lwjgl.lwjgl" },
         )
-        val p = swapProvisioner(LoaderRegistry(listOf(swapResolver(profile))), mutableListOf())
+        val p = swapProvisioner(registryOf(swapResolver(profile)), mutableListOf())
 
         val rt = p.ensureRuntime("1.12.2", "cleanroom", "0.3.0")
 
@@ -267,7 +270,7 @@ class RuntimeLoaderTest {
             mainClass = "cleanroom.Foundation",
             nativesOverride = listOf(nativeSpec),
         )
-        val p = swapProvisioner(LoaderRegistry(listOf(swapResolver(profile))), mutableListOf())
+        val p = swapProvisioner(registryOf(swapResolver(profile)), mutableListOf())
 
         val rt = p.ensureRuntime("1.12.2", "cleanroom", "0.3.0")
 
@@ -283,7 +286,7 @@ class RuntimeLoaderTest {
         // Legacy Fabric publishes one natives jar per OS, each carrying every architecture.
         val nativeSpec = LibrarySpec(MavenCoord.parse("org.lwjgl:lwjgl:3.3.3:natives-linux"), NATIVE_URL, sha1(nativeBytes), nativeBytes.size.toLong())
         val profile = LoaderProfile(version = "test", libraries = emptyList(), mainClass = "m", nativesOverride = listOf(nativeSpec))
-        val p = swapProvisioner(LoaderRegistry(listOf(swapResolver(profile))), mutableListOf(), osArch = "aarch64")
+        val p = swapProvisioner(registryOf(swapResolver(profile)), mutableListOf(), osArch = "aarch64")
 
         val rt = p.ensureRuntime("1.12.2", "cleanroom", "0.3.0")
 
@@ -300,7 +303,7 @@ class RuntimeLoaderTest {
             libraries = listOf(LibrarySpec(MavenCoord.parse("org.lwjgl:lwjgl:3.3.3"), LWJGL3_URL, sha1(lwjgl3Bytes), lwjgl3Bytes.size.toLong())),
             mainClass = "cleanroom.Foundation",
         )
-        val p = swapProvisioner(LoaderRegistry(listOf(swapResolver(profile))), mutableListOf())
+        val p = swapProvisioner(registryOf(swapResolver(profile)), mutableListOf())
 
         val rt = p.ensureRuntime("1.12.2", "cleanroom", "0.3.0")
 
@@ -346,7 +349,6 @@ class RuntimeLoaderTest {
     @Test
     fun `a LWJGL swap drops the LWJGL2 native, keeps jinput, adds the loader native`() = runTest {
         val resolver = object : LoaderResolver {
-            override val loaderId = "swap"
             override suspend fun resolve(mcVersion: String, loaderVersion: String) = LoaderProfile(
             version = "test",
                 libraries = emptyList(),
@@ -361,7 +363,7 @@ class RuntimeLoaderTest {
             librariesDir = librariesDir, assetsDir = assetsDir,
             clientProvider = HttpClientProvider { HttpClient(nativesEngine()) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(nativesEngine()) }),
-            json = json, loaderRegistry = LoaderRegistry(listOf(resolver)), osName = "Linux", osArch = "amd64",
+            json = json, loaderRegistry = registryOf(resolver), osName = "Linux", osArch = "amd64",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
 
@@ -374,13 +376,8 @@ class RuntimeLoaderTest {
 
     @Test
     fun `ensureRuntime via CleanroomResolver swaps LWJGL2 for LWJGL3 and host-filters natives`() = runTest {
-        val resolver = CleanroomResolver(
-            clientProvider = HttpClientProvider { HttpClient(swapEngine(mutableListOf())) },
-            transfers = testTransferEngine(HttpClientProvider { HttpClient(swapEngine(mutableListOf())) }),
-            json = json,
-            releaseBase = "https://cr.invalid/dl",
-        )
-        val p = swapProvisioner(LoaderRegistry(listOf(resolver)), mutableListOf())
+        val resolver = CleanroomResolver(testSetup(swapEngine(mutableListOf()), json), releaseBase = "https://cr.invalid/dl")
+        val p = swapProvisioner(registryOf(resolver), mutableListOf())
 
         val rt = p.ensureRuntime("1.12.2", "cleanroom", "0.6.4")
 

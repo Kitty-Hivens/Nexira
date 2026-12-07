@@ -1,14 +1,12 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.test.testTransferEngine
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.launch.runtime.MojangArtifact
-import dev.hivens.launch.runtime.MojangLibrary
-import dev.hivens.launch.runtime.MojangOs
-import dev.hivens.launch.runtime.MojangRule
-import dev.hivens.launch.runtime.libraryRulesAllow
-import dev.hivens.launch.runtime.MojangLibraryDownloads
-import io.ktor.client.HttpClient
+import dev.hivens.launch.api.loader.InstallerRunner
+import dev.hivens.launch.api.loader.MojangArtifact
+import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.launch.api.loader.MojangOs
+import dev.hivens.launch.api.loader.MojangRule
+import dev.hivens.launch.api.loader.libraryRulesAllow
+import dev.hivens.launch.api.loader.MojangLibraryDownloads
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -33,23 +31,18 @@ import kotlin.test.assertTrue
 
 class ModernInstallerResolverTest {
 
+    private fun setup(root: Path? = null, installer: InstallerRunner? = NoInstallerRunner) =
+        testSetup(MockEngine { respond("", HttpStatusCode.NotFound) }, root = root, installer = installer)
+
     private fun resolver() = ModernInstallerResolver(
-        clientProvider = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) },
-        transfers = testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }),
-        json = Json { ignoreUnknownKeys = true },
-        runner = NoInstallerRunner,
-        cacheDir = Files.createTempDirectory("modern-cache"),
+        setup(),
         loaderId = "neoforge",
         latestVersion = { "21.1.0" }, // unused by the harvest / place-only / locate tests
     ) { _, version -> "https://example/neoforge-$version-installer.jar" }
 
     /** Same shape as [resolver], under the `forge` id -- its overlay dir name is `<mc>-forge-<build>`. */
     private fun forgeResolver() = ModernInstallerResolver(
-        clientProvider = HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) },
-        transfers = testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }),
-        json = Json { ignoreUnknownKeys = true },
-        runner = NoInstallerRunner,
-        cacheDir = Files.createTempDirectory("modern-cache-forge"),
+        setup(),
         loaderId = "forge",
         latestVersion = { "47.4.10" },
     ) { mc, version -> "https://example/forge-$mc-$version-installer.jar" }
@@ -245,8 +238,7 @@ class ModernInstallerResolverTest {
         val engine = MockEngine { respond(ByteReadChannel("JAR".toByteArray()), HttpStatusCode.OK) }
         val cache = Files.createTempDirectory("forge-java")
         try {
-            val provider = HttpClientProvider { HttpClient(engine) }
-            val forge = ModernInstallerResolver.forge(provider, testTransferEngine(provider), Json { ignoreUnknownKeys = true }, runner, cache)
+            val forge = ModernInstallerResolver.forge(testSetup(engine, root = cache, keptAs = "forge", installer = runner))
             val _ = runCatching { forge.resolve("1.20.1", "47.4.10") }
             assertEquals(listOf<Int?>(ModernInstallerResolver.FORGE_INSTALLER_JAVA), runner.asked)
             assertEquals(8, ModernInstallerResolver.FORGE_INSTALLER_JAVA)
@@ -262,8 +254,7 @@ class ModernInstallerResolverTest {
         val engine = MockEngine { respond(ByteReadChannel("JAR".toByteArray()), HttpStatusCode.OK) }
         val cache = Files.createTempDirectory("neoforge-java")
         try {
-            val provider = HttpClientProvider { HttpClient(engine) }
-            val neoforge = ModernInstallerResolver.neoforge(provider, testTransferEngine(provider), Json { ignoreUnknownKeys = true }, runner, cache)
+            val neoforge = ModernInstallerResolver.neoforge(testSetup(engine, root = cache, keptAs = "neoforge", installer = runner))
             val _ = runCatching { neoforge.resolve("1.21.1", "21.1.66") }
             assertEquals(listOf<Int?>(null), runner.asked)
         } finally {
@@ -271,27 +262,33 @@ class ModernInstallerResolverTest {
         }
     }
 
+    /** Without a runner the loader says so, rather than failing somewhere inside an install it cannot start. */
     @Test
-    fun `Forge on a host with no installer runner still serves the launchwrapper era and refuses the rest`() = runBlocking {
-        val legacy = ForgeLegacyResolver(
-            HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) },
-            testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) }) }),
-            Json { ignoreUnknownKeys = true },
-        )
-        val forge = ForgeResolver(legacy = legacy, modern = null)
+    fun `modern Forge on a host that cannot run an installer refuses by name`() = runBlocking {
+        val cache = Files.createTempDirectory("forge-no-runner")
+        try {
+            val forge = ModernInstallerResolver.forge(testSetup(MockEngine { respond("", HttpStatusCode.NotFound) }, root = cache, keptAs = "forge", installer = null))
 
-        val refused = assertFailsWith<IOException> { forge.resolve("1.20.1", "47.2.0") }
-        assertTrue("installer" in refused.message.orEmpty(), refused.message)
+            val refused = assertFailsWith<IOException> { forge.resolve("1.20.1", "47.2.0") }
+            assertTrue("installer" in refused.message.orEmpty(), refused.message)
+        } finally {
+            cache.toFile().deleteRecursively()
+        }
     }
 
+    /** One loader name, two modules behind it: each era says which Minecraft versions are its own. */
     @Test
-    fun `ForgeResolver splits launchwrapper era at Minecraft 1_12`() {
-        assertTrue(ForgeResolver.isLaunchwrapperEra("1.12.2"))
-        assertTrue(ForgeResolver.isLaunchwrapperEra("1.7.10"))
-        assertFalse(ForgeResolver.isLaunchwrapperEra("1.13.2"))
-        assertFalse(ForgeResolver.isLaunchwrapperEra("1.16.5"))
-        assertFalse(ForgeResolver.isLaunchwrapperEra("1.20.1"))
-        assertFalse(ForgeResolver.isLaunchwrapperEra("nonsense"))
+    fun `the two Forge loaders split the launchwrapper era at Minecraft 1_12`() {
+        assertEquals("forge", ForgeLegacyLoader.loader)
+        assertEquals("forge", ForgeModernLoader.loader)
+        for (mc in listOf("1.12.2", "1.7.10")) {
+            assertTrue(ForgeLegacyLoader.serves(mc), mc)
+            assertFalse(ForgeModernLoader.serves(mc), mc)
+        }
+        for (mc in listOf("1.13.2", "1.16.5", "1.20.1", "nonsense")) {
+            assertFalse(ForgeLegacyLoader.serves(mc), mc)
+            assertTrue(ForgeModernLoader.serves(mc), mc)
+        }
     }
 
     @Test

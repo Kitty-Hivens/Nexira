@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.launch.runtime.MavenCoord
+import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import org.junit.jupiter.api.condition.DisabledOnOs

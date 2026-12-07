@@ -1,4 +1,4 @@
-package dev.hivens.launch.runtime
+package dev.hivens.launch.api.loader
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

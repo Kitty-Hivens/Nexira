@@ -1,6 +1,7 @@
 package dev.hivens.launch.runtime.loader
 
 import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.api.loader.InstallerRunner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible

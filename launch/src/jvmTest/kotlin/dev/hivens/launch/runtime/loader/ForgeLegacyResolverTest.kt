@@ -1,8 +1,5 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.test.testTransferEngine
-import dev.hivens.http.HttpClientProvider
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -60,7 +57,7 @@ class ForgeLegacyResolverTest {
                 else -> respond("missing ${req.url}", HttpStatusCode.NotFound)
             }
         }
-        val resolver = ForgeLegacyResolver(HttpClientProvider { HttpClient(engine) }, testTransferEngine(HttpClientProvider { HttpClient(engine) }), json, forgeMavenBase = MAVEN_BASE)
+        val resolver = ForgeLegacyResolver(testSetup(engine, json), forgeMavenBase = MAVEN_BASE)
 
         val profile = resolver.resolve("1.12.2", "14.23.5.2860")
 
@@ -101,8 +98,7 @@ class ForgeLegacyResolverTest {
             }
         }
         val cacheDir = Files.createTempDirectory("forge-cache")
-        val provider = HttpClientProvider { HttpClient(engine) }
-        val resolver = ForgeLegacyResolver(provider, testTransferEngine(provider), json, forgeMavenBase = MAVEN_BASE, cacheDir = cacheDir)
+        val resolver = ForgeLegacyResolver(testSetup(engine, json, root = cacheDir), forgeMavenBase = MAVEN_BASE)
         resolver.resolve("1.12.2", "14.23.5.2860")
 
         online = false
@@ -115,35 +111,34 @@ class ForgeLegacyResolverTest {
 
     @Test
     fun `extractTweakArgs falls back to the canonical FML tweaker when absent`() {
-        val resolver = ForgeLegacyResolver(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }, testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }), json)
+        val resolver = ForgeLegacyResolver(testSetup(MockEngine { respond("", HttpStatusCode.OK) }, json))
         assertEquals(ForgeLegacyResolver.DEFAULT_TWEAK_ARGS, resolver.extractTweakArgs(null))
         assertEquals(ForgeLegacyResolver.DEFAULT_TWEAK_ARGS, resolver.extractTweakArgs("--username x --gameDir y"))
     }
 
     @Test
     fun `resolveForgeBuild keeps a published build`() = runTest {
-        val r = ForgeLegacyResolver(HttpClientProvider { HttpClient(metadataEngine()) }, testTransferEngine(HttpClientProvider { HttpClient(metadataEngine()) }), json, forgeMavenBase = MAVEN_BASE)
+        val r = ForgeLegacyResolver(testSetup(metadataEngine(), json), forgeMavenBase = MAVEN_BASE)
         assertEquals("14.23.5.2864", r.resolveForgeBuild("1.12.2", "14.23.5.2864"))
     }
 
     /** Written the way other launchers write it, with the Minecraft version in front. */
     @Test
     fun `resolveForgeBuild keeps a published build named with its Minecraft prefix`() = runTest {
-        val r = ForgeLegacyResolver(HttpClientProvider { HttpClient(metadataEngine()) }, testTransferEngine(HttpClientProvider { HttpClient(metadataEngine()) }), json, forgeMavenBase = MAVEN_BASE)
+        val r = ForgeLegacyResolver(testSetup(metadataEngine(), json), forgeMavenBase = MAVEN_BASE)
         assertEquals("14.23.5.2860", r.resolveForgeBuild("1.12.2", "1.12.2-14.23.5.2860"))
     }
 
     @Test
     fun `resolveForgeBuild maps a non-published SC-custom build to latest official`() = runTest {
-        val r = ForgeLegacyResolver(HttpClientProvider { HttpClient(metadataEngine()) }, testTransferEngine(HttpClientProvider { HttpClient(metadataEngine()) }), json, forgeMavenBase = MAVEN_BASE)
+        val r = ForgeLegacyResolver(testSetup(metadataEngine(), json), forgeMavenBase = MAVEN_BASE)
         assertEquals("14.23.5.2864", r.resolveForgeBuild("1.12.2", "14.23.5.2922"))
     }
 
     @Test
-    fun `compareForgeBuilds orders by numeric tuple`() {
-        val r = ForgeLegacyResolver(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }, testTransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("", HttpStatusCode.OK) }) }), json)
-        assertTrue(r.compareForgeBuilds("14.23.5.2860", "14.23.5.2864") < 0)
-        assertTrue(r.compareForgeBuilds("14.23.5.2922", "14.23.5.2864") > 0)
+    fun `forge builds order by numeric tuple`() {
+        assertTrue(ForgeMaven.compareBuilds("14.23.5.2860", "14.23.5.2864") < 0)
+        assertTrue(ForgeMaven.compareBuilds("14.23.5.2922", "14.23.5.2864") > 0)
     }
 
     private fun metadataEngine() = MockEngine { req ->

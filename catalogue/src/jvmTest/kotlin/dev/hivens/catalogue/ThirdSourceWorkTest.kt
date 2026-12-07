@@ -279,7 +279,7 @@ class ThirdSourceWorkTest {
         private val transfers = testTransferEngine(provider)
         private val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
-            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC, resourcesBaseUrl = "https://resources.test",
         )
         private val snapshots = PackSnapshotService(dataDir, json)

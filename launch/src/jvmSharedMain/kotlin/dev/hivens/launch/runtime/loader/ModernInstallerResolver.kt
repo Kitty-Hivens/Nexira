@@ -1,23 +1,21 @@
 package dev.hivens.launch.runtime.loader
 
-import dev.hivens.files.readUtf8
-import dev.hivens.files.writeUtf8
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.transfer.SkipIfPresent
-import dev.hivens.transfer.Transfer
-import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.deleteTree
+import dev.hivens.files.readUtf8
 import dev.hivens.files.resolveWithinRoot
+import dev.hivens.files.writeUtf8
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderProfile
+import dev.hivens.launch.api.loader.LoaderResolver
+import dev.hivens.launch.api.loader.LoaderSetup
+import dev.hivens.launch.api.loader.LoaderVersionJson
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangLibrary
+import dev.hivens.launch.api.loader.PlaceOnlyFile
+import dev.hivens.launch.api.loader.flattenArguments
+import dev.hivens.launch.api.loader.libraryRulesAllow
 import dev.hivens.machine.OS
-import dev.hivens.launch.runtime.MavenCoord
-import dev.hivens.launch.runtime.MojangLibrary
-import dev.hivens.launch.runtime.flattenArguments
-import dev.hivens.launch.runtime.libraryRulesAllow
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,28 +41,25 @@ import java.util.concurrent.ConcurrentHashMap
  * headless via the managed JDK and consumes what it produces, so upstream
  * changes track for free and no copyrighted bits are redistributed.
  *
- * The installer runs once into a persistent per-`(loader, mc, version)` cache
- * (the `--installClient` target, shaped like a `.minecraft` dir). Re-launches
- * see the completion marker and skip the multi-minute install. The produced
- * `versions/<id>/<id>.json` is a vanilla overlay (`inheritsFrom`, the modern
- * `arguments` block, the forge/neoforge library set incl. processor-output
- * jars that exist on no maven); its libraries are handed to the provisioner as
- * [LibrarySpec.localFile] copies into the shared root.
+ * The installer runs once into a persistent per-`(loader, mc, version)` folder
+ * of the loader's own (the `--installClient` target, shaped like a
+ * `.minecraft` dir). Re-launches see the completion marker and skip the
+ * multi-minute install. The produced `versions/<id>/<id>.json` is a vanilla
+ * overlay (`inheritsFrom`, the modern `arguments` block, the forge/neoforge
+ * library set incl. processor-output jars that exist on no maven); its
+ * libraries are handed over as [LibrarySpec.localFile] copies into the shared
+ * root.
  *
  * The two loaders differ only by maven base + installer coordinate, so the
  * [neoforge] / [forge] factories parameterise one implementation.
  */
 class ModernInstallerResolver(
-    private val clientProvider: HttpClientProvider,
-    private val transfers: TransferEngine,
-    private val json: Json,
-    private val runner: InstallerRunner,
-    private val cacheDir: Path,
-    override val loaderId: String,
+    private val setup: LoaderSetup,
+    private val loaderId: String,
     /**
      * Java major to run the official installer under. Null means the MC
-     * version's own, via [IJavaManager.detectJavaVersion], which is what NeoForge
-     * uses. Forge pins 8, for the reason given on [forge].
+     * version's own, via [dev.hivens.launch.IJavaManager.detectJavaVersion],
+     * which is what NeoForge uses. Forge pins 8, for the reason given on [forge].
      */
     private val installerJavaMajor: Int? = null,
     /**
@@ -88,14 +83,15 @@ class ModernInstallerResolver(
             // Blank = "use the default": resolve the latest so the installer URL
             // never carries an empty version segment (which 404s).
             val resolvedVersion = loaderVersion.ifBlank { latestVersion(mcVersion) }
-            val dotMinecraft = cacheDir.resolve("$loaderId-$mcVersion-$resolvedVersion".replace(Regex("[^A-Za-z0-9._-]"), "_"))
-            // One install per cache directory at a time. A second resolve that found
-            // no marker deleted the directory the first installer was still writing
-            // into; this is what happened when a stopped launch was followed by Play.
+            val dotMinecraft = setup.keep.dirFor("$mcVersion-$resolvedVersion")
+                ?: throw IOException("$loaderId is installed into a folder of its own, and this launcher keeps none")
+            // One install per folder at a time. A second resolve that found no marker
+            // deleted the folder the first installer was still writing into; this is
+            // what happened when a stopped launch was followed by Play.
             installLock(dotMinecraft).withLock { ensureInstalled(mcVersion, resolvedVersion, dotMinecraft) }
 
             val versionJsonPath = locateVersionJson(dotMinecraft, mcVersion)
-            val version = json.decodeFromString(
+            val version = setup.json.decodeFromString(
                 LoaderVersionJson.serializer(),
                 readUtf8(versionJsonPath),
             )
@@ -156,6 +152,10 @@ class ModernInstallerResolver(
             log.info("{} {} already installed in cache, skipping installer", loaderId, loaderVersion)
             return@withContext
         }
+        // The official installers run as a process, so a host that cannot start one
+        // cannot have these loaders at all. Said before anything is written.
+        val runner = setup.installer
+            ?: throw IOException("$loaderId for Minecraft $mcVersion is installed by its official installer, which this device cannot run")
         // A leftover dir with no marker is a failed prior run -- start clean so
         // the installer never appends to half-written state.
         deleteTree(dotMinecraft)
@@ -171,7 +171,7 @@ class ModernInstallerResolver(
         // maven.minecraftforge.net. Same trust the reference launchers (Prism) use.
         val url = installerUrl(mcVersion, loaderVersion)
         log.info("{}: downloading installer {}", loaderId, url)
-        downloadTo(url, installer)
+        setup.fetch.file(url, installer)
 
         runner.installClient(installerJavaMajor, mcVersion, installer, dotMinecraft, loaderId)
 
@@ -237,20 +237,10 @@ class ModernInstallerResolver(
         return chosen
     }
 
-    /**
-     * The installer jar, which the official maven pins with nothing but HTTPS -- its
-     * version is chosen at runtime, so there is no hash to check it against. Staged
-     * through the engine anyway: a cut transfer is retried and resumed instead of
-     * leaving a truncated jar at the final path for the installer to choke on.
-     */
-    private suspend fun downloadTo(url: String, dest: Path) {
-        transfers.fetch(Transfer(url = url, dest = dest, skip = SkipIfPresent.Never))
-    }
-
     companion object {
         const val NEOFORGE_MAVEN = "https://maven.neoforged.net/releases"
-        const val FORGE_MAVEN = "https://maven.minecraftforge.net"
-        const val FORGE_PROMOTIONS = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+        const val FORGE_MAVEN = ForgeMaven.MAVEN
+        const val FORGE_PROMOTIONS = ForgeMaven.PROMOTIONS
         const val NEOFORGE_META_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged"
 
         private const val INSTALLED_MARKER = ".nexira-installed"
@@ -327,25 +317,13 @@ class ModernInstallerResolver(
             return (promos["$mc-recommended"] ?: promos["$mc-latest"])?.jsonPrimitive?.contentOrNull
         }
 
-        private suspend fun fetchText(clientProvider: HttpClientProvider, url: String): String =
-            clientProvider.current.prepareGet(url).execute { resp ->
-                if (!resp.status.isSuccess()) throw IOException("GET $url -> HTTP ${resp.status}")
-                resp.bodyAsText()
-            }
-
         /** NeoForge: the version string encodes the Minecraft version, so the
          *  installer coordinate carries no mc segment. */
-        fun neoforge(
-            clientProvider: HttpClientProvider,
-            transfers: TransferEngine,
-            json: Json,
-            runner: InstallerRunner,
-            cacheDir: Path,
-        ): ModernInstallerResolver = ModernInstallerResolver(
-            clientProvider, transfers, json, runner, cacheDir, loaderId = "neoforge",
+        fun neoforge(setup: LoaderSetup): ModernInstallerResolver = ModernInstallerResolver(
+            setup, loaderId = "neoforge",
             latestVersion = { mc ->
                 val line = neoforgeLine(mc)
-                val index = json.parseToJsonElement(fetchText(clientProvider, "$NEOFORGE_META_VERSIONS/${line.artifact}"))
+                val index = setup.json.parseToJsonElement(setup.fetch.text("$NEOFORGE_META_VERSIONS/${line.artifact}"))
                     .jsonObject["versions"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
                 pickNeoForge(index, line)
                     ?: throw IOException("no NeoForge version for Minecraft $mc (prefix ${line.prefix})")
@@ -357,7 +335,7 @@ class ModernInstallerResolver(
             },
             versionList = { mc ->
                 val line = neoforgeLine(mc)
-                json.parseToJsonElement(fetchText(clientProvider, "$NEOFORGE_META_VERSIONS/${line.artifact}"))
+                setup.json.parseToJsonElement(setup.fetch.text("$NEOFORGE_META_VERSIONS/${line.artifact}"))
                     .jsonObject["versions"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
                     .filter { it.startsWith(line.prefix) && '+' !in it }
                     .reversed()
@@ -378,17 +356,11 @@ class ModernInstallerResolver(
          * and the installer and every processor it runs are Java 8 bytecode. The
          * game itself still launches on the Java its version declares.
          */
-        fun forge(
-            clientProvider: HttpClientProvider,
-            transfers: TransferEngine,
-            json: Json,
-            runner: InstallerRunner,
-            cacheDir: Path,
-        ): ModernInstallerResolver = ModernInstallerResolver(
-            clientProvider, transfers, json, runner, cacheDir, loaderId = "forge",
+        fun forge(setup: LoaderSetup): ModernInstallerResolver = ModernInstallerResolver(
+            setup, loaderId = "forge",
             installerJavaMajor = FORGE_INSTALLER_JAVA,
             latestVersion = { mc ->
-                pickForgePromotion(json, fetchText(clientProvider, FORGE_PROMOTIONS), mc)
+                pickForgePromotion(setup.json, setup.fetch.text(FORGE_PROMOTIONS), mc)
                     ?: throw IOException("no Forge promotion for Minecraft $mc")
             },
             installerUrl = { mc, version ->
@@ -396,41 +368,10 @@ class ModernInstallerResolver(
                 val build = forgeBuild(mc, version)
                 "$FORGE_MAVEN/net/minecraftforge/forge/$mc-$build/forge-$mc-$build-installer.jar"
             },
+            // One maven serves the builds of both eras, so a person picking a modern build sees the same
+            // listing as one picking a launchwrapper build.
+            versionList = { mc -> ForgeMaven.versions(setup, FORGE_MAVEN, mc) },
         )
-    }
-}
-
-/**
- * Routes the "forge" loader id to the right resolver by Minecraft version.
- * Launchwrapper-era Forge (<=1.12.2) needs no install processors and is served
- * by [ForgeLegacyResolver]; 1.13+ Forge patches the client through the official
- * installer ([ModernInstallerResolver]), which only a host that can run a child
- * process supplies. Registered under one id because a manifest only says `forge`,
- * not which era.
- */
-class ForgeResolver(
-    private val legacy: ForgeLegacyResolver,
-    private val modern: ModernInstallerResolver?,
-) : LoaderResolver {
-    override val loaderId: String = "forge"
-
-    override suspend fun resolve(mcVersion: String, loaderVersion: String): LoaderProfile =
-        if (isLaunchwrapperEra(mcVersion)) legacy.resolve(mcVersion, loaderVersion)
-        else (modern ?: throw IOException("Forge for Minecraft $mcVersion is installed by its official installer, which this device cannot run"))
-            .resolve(mcVersion, loaderVersion)
-
-    /** One listing for both eras, which the Forge maven serves alike. */
-    override suspend fun availableVersions(mcVersion: String): List<LoaderVersionOption> =
-        legacy.availableVersions(mcVersion)
-
-    companion object {
-        /** Forge that launches through launchwrapper -- Minecraft 1.12.2 and earlier. */
-        fun isLaunchwrapperEra(mcVersion: String): Boolean {
-            val parts = mcVersion.split('.')
-            val major = parts.getOrNull(0)?.toIntOrNull() ?: return false
-            val minor = parts.getOrNull(1)?.toIntOrNull() ?: return false
-            return major == 1 && minor <= 12
-        }
     }
 }
 

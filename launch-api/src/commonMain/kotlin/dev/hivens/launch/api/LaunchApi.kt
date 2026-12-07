@@ -9,6 +9,10 @@ import dev.hivens.module.ApiVersion
  * pack, and asking for one to start is a pack command, so [LaunchKeys] carries only what the launch itself knows:
  * how far along it is, and how it ended.
  *
+ * Beside the key it carries the loader contract, in `dev.hivens.launch.api.loader`: what a module brings a mod
+ * loader as, what that loader answers with, and the format both it and the launch read a profile in. A module
+ * that brings a loader names this API for that, and a widget module reading the key never touches it.
+ *
  * A module built against it names [ID] and the version it was built against in its manifest, and the loader refuses
  * it where this launcher carries a version that does not serve that one.
  */
@@ -23,7 +27,11 @@ object LaunchApi {
      * Module builds stamp their manifests from the `nexira.launchApi` Gradle property, which a test holds equal to
      * this.
      *
+     * A type that models somebody else's wire format grows a field as that format does, which is an addition for
+     * every reader of it, whatever it does to the constructor of a type nobody here constructs.
+     *
      * 1.0: where the launch stands, which was the packs API's `launch.state` through its version 5.
+     * 1.1: the loader contract, which a module brings a mod loader through.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

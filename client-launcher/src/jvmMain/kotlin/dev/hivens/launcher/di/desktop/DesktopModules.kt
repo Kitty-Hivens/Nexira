@@ -24,7 +24,7 @@ import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.RuntimeProvisioner
-import dev.hivens.launch.runtime.loader.InstallerRunner
+import dev.hivens.launch.api.loader.InstallerRunner
 import dev.hivens.launch.runtime.loader.ProcessInstallerRunner
 import dev.hivens.launcher.security.KeyringStorageFactory
 import dev.hivens.update.DesktopIntegration

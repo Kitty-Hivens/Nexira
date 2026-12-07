@@ -13,9 +13,13 @@ import dev.hivens.machine.Libc
 import dev.hivens.machine.OS
 import dev.hivens.machine.Platform
 import dev.hivens.launch.runtime.loader.DownloadProgress
-import dev.hivens.launch.runtime.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderVersionOption
+import dev.hivens.launch.api.loader.MavenCoord
+import dev.hivens.launch.api.loader.MojangRule
+import dev.hivens.launch.api.loader.flattenArguments
+import dev.hivens.launch.api.loader.libraryRulesAllow
 import dev.hivens.launch.runtime.loader.LoaderRegistry
-import dev.hivens.launch.runtime.loader.LoaderVersionOption
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.ResolvedRuntime
 import dev.hivens.launch.runtime.loader.mergeLibraries
@@ -63,7 +67,7 @@ class RuntimeProvisioner(
     private val clientProvider: HttpClientProvider,
     private val transfers: TransferEngine,
     private val json: Json,
-    private val loaderRegistry: LoaderRegistry = LoaderRegistry(emptyList()),
+    private val loaderRegistry: LoaderRegistry = LoaderRegistry(),
     osName: String = (System.getProperty("os.name") ?: ""),
     osArch: String = (System.getProperty("os.arch") ?: ""),
     private val versionManifestUrl: String = VERSION_MANIFEST_URL,
@@ -160,7 +164,8 @@ class RuntimeProvisioner(
         // no loader at all, so the pack started as plain vanilla with every mod
         // ignored and nothing said: a typo in a free-text field, a manifest naming
         // LiteLoader, a loader a newer build knows.
-        if (loaderRegistry.resolverFor(loaderName) == null && !LoaderRegistry.isVanilla(loaderName)) {
+        val resolver = loaderRegistry.resolverFor(loaderName, mcVersion)
+        if (resolver == null && !LoaderRegistry.isVanilla(loaderName)) {
             throw IOException("The loader '${loaderName!!.trim()}' is not one this launcher can install")
         }
         // The two answers that can refuse a pack come before the download that takes
@@ -168,9 +173,8 @@ class RuntimeProvisioner(
         // has a build for it. Asked after, Fabric on 1.12.2 or a version typo failed
         // only once the whole vanilla runtime was on disk.
         loadOrFetchVersion(mcVersion)
-        val resolver = loaderRegistry.resolverFor(loaderName)
         val profile = resolver?.let {
-            log.info("resolving loader overlay: {} {}", it.loaderId, loaderVersion)
+            log.info("resolving loader overlay: {} {}", loaderName, loaderVersion)
             it.resolve(mcVersion, loaderVersion)
         }
         val vanilla = ensureVanilla(mcVersion, progress, seed)
@@ -285,9 +289,11 @@ class RuntimeProvisioner(
         // json, third-party documents both, and `MavenCoord.parse` validates no
         // segment, so a `..` in one of them would place the file outside the root.
         val dest = inLibraries(spec.coord.relativePath, spec.coord.groupArtifact)
+        val local = spec.localFile
+        val bundled = spec.bundled
         when {
-            spec.localFile != null -> placeLocal(dest, spec.localFile, spec.sha1)
-            spec.bundled != null -> placeBundled(dest, spec.bundled, spec.sha1)
+            local != null -> placeLocal(dest, local, spec.sha1)
+            bundled != null -> placeBundled(dest, bundled, spec.sha1)
             else -> {
                 val url = spec.url ?: throw IOException("library ${spec.coord.groupArtifact} has neither url, bundled bytes, nor a local file")
                 val task = DownloadTask(url, dest, spec.sha1.orEmpty(), spec.size, spec.md5.orEmpty())
@@ -353,7 +359,7 @@ class RuntimeProvisioner(
      * and for one with no listing.
      */
     suspend fun availableLoaderVersions(loaderName: String?, mcVersion: String): List<LoaderVersionOption> =
-        loaderRegistry.resolverFor(loaderName)?.availableVersions(mcVersion).orEmpty()
+        loaderRegistry.resolverFor(loaderName, mcVersion)?.availableVersions(mcVersion).orEmpty()
 
     /**
      * Every Minecraft version id from Mojang's manifest, newest-first -- the

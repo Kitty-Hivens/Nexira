@@ -68,7 +68,9 @@ import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.WindowPolicy
 import dev.hivens.ui.host.WindowRegistry
+import dev.hivens.ui.host.loadersOf
 import dev.hivens.ui.host.sourceWorksOf
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
@@ -522,6 +524,7 @@ fun Declarations.uiCore(
             followModuleReloads(get<WidgetModules>().state, keys, app, appScope)
             followRequirements(get<WidgetModules>().state, compiled, get(), appScope)
             get<SourceWorks>().attach(sourceWorksOf(app))
+            get<LoaderRegistry>().attach(loadersOf(app))
         }
     }
 

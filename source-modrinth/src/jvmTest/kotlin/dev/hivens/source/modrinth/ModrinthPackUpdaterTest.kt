@@ -206,7 +206,7 @@ class ModrinthPackUpdaterTest {
         private val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = transfers, json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC_MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(transfers, json, fakeJava, provisioner, repo, dataDir)
