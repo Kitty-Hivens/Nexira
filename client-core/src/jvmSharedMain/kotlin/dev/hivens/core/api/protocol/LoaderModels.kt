@@ -24,9 +24,8 @@ data class LoaderRequest(
  * `{"status":"OK","servers":[...],"news":[...]?,"testMode":bool?}`. The
  * `news` field is sometimes absent depending on upstream deployment state.
  *
- * On [ProtocolStatus.UPDATE] the [servers] list is empty; consumer must
- * refresh the launcher hash via [dev.hivens.launcher.protocol.LauncherHashCache]
- * and retry.
+ * On [ProtocolStatus.UPDATE] the [servers] list is empty; the consumer must
+ * refresh the launcher hash through whatever caches it and retry.
  */
 @Serializable
 data class LoaderResponse(

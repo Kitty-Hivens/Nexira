@@ -43,11 +43,10 @@ interface IServerProtocol {
      * per server. Unsigned, unauthenticated (server only checks the
      * launcher version + hash for `UPDATE` gating).
      *
-     * On [dev.hivens.core.api.protocol.ProtocolStatus.UPDATE] the impl
-     * should have already self-recovered via
-     * [dev.hivens.launcher.protocol.LauncherHashCache]; if this method
-     * returns UPDATE the cache also failed (no network, or hash refresh
-     * exhausted retries) and the caller should surface the error.
+     * On [dev.hivens.core.api.protocol.ProtocolStatus.UPDATE] the implementation
+     * should have already self-recovered through its own launcher-hash cache; if
+     * this method returns UPDATE that cache also failed (no network, or hash
+     * refresh exhausted retries) and the caller should surface the error.
      */
     suspend fun loader(): LoaderResponse
 
