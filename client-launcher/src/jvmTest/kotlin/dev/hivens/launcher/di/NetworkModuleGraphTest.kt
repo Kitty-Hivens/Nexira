@@ -1,9 +1,9 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.SkinUploader
 import dev.hivens.auth.smartycraft.BridgeConfig
-import dev.hivens.auth.smartycraft.SmartyCraftNews
 import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.core.security.SslBypassStore
 import io.ktor.client.engine.okhttp.OkHttpEngine
@@ -56,7 +56,7 @@ class NetworkModuleGraphTest {
         graph.get<DirectChannel>().provider
         graph.get<Call.Factory>()
         graph.get<SkinUploader>()
-        graph.get<SmartyCraftNews>()
+        graph.get<AccountAppearances>()
         graph.get<SslBypassStore>()
     }
 

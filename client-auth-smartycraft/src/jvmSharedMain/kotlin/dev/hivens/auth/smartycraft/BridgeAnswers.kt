@@ -70,6 +70,23 @@ internal data class BridgeSession(
     val files: FileManifest? = null,
 )
 
+/** A page of the news, as the bridge reads it off whichever of their two sources answers. */
+@Serializable
+internal data class NewsPageAnswer(
+    val entries: List<BridgeNews> = emptyList(),
+    val page: Int = 1,
+    val totalPages: Int = 1,
+    /** True when these are what could still be answered after the archive could not be read. */
+    val fallback: Boolean = false,
+)
+
+/** Where a player stands, and where their skin is, with no session involved. */
+@Serializable
+internal data class PlayerAnswer(
+    val clanRole: String = "unknown",
+    val skin: String? = null,
+)
+
 /**
  * One entry of the dashboard's news, which is the only part of that dashboard anything reads: the
  * server list it also carries was read by nothing in the launcher at all.

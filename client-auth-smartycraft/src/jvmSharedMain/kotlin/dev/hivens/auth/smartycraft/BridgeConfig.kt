@@ -42,6 +42,9 @@ data class BridgeConfig(
     /** The dashboard's news, which carries no identity and is the same for everybody. */
     val newsUrl: String get() = "$baseUrl/v1/news"
 
+    /** Where a player stands and where their skin is, by name. */
+    fun playerUrl(nick: String): String = "$baseUrl/v1/player/" + nick.encoded()
+
     /** A skin or a cape, by the part of the player it replaces. */
     fun pictureUrl(cape: Boolean): String = "$baseUrl/v1/player/" + if (cape) "cape" else "skin"
 
@@ -57,6 +60,18 @@ data class BridgeConfig(
     val sslBypassHost: String get() =
         runCatching { URI(baseUrl).host }.getOrNull()?.takeIf { it.isNotBlank() }
             ?: run { URI(DEFAULT_BASE_URL).host!! }
+
+    /**
+     * A name in a path. Their nicks are letters, digits and an underscore, so anything else is
+     * escaped rather than trusted to survive a path, and a name is never pasted in raw.
+     */
+    private fun String.encoded(): String = buildString {
+        for (byte in toByteArray(Charsets.UTF_8)) {
+            val char = byte.toInt().toChar()
+            if (char.isLetterOrDigit() && char.code < 128 || char in "-_.~") append(char)
+            else append('%').append("%02X".format(byte))
+        }
+    }
 
     companion object {
         const val DEFAULT_BASE_URL = "https://smartycraft-api-bridge.hivens.dev"

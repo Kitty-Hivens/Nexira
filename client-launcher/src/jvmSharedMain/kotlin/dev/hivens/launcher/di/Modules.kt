@@ -26,12 +26,14 @@ import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.auth.smartycraft.BridgeConfig
 import dev.hivens.auth.smartycraft.BridgeConfigLoader
 import dev.hivens.auth.smartycraft.SmartyCraftNews
+import dev.hivens.auth.smartycraft.SmartyCraftAppearances
 import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.accounts.api.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
@@ -62,7 +64,6 @@ import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.cache.CacheConfig
 import dev.hivens.cache.read
 import dev.hivens.cache.StaleMode
-import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
 import dev.hivens.core.data.ModuleId
 import dev.hivens.clock.Clock
@@ -97,7 +98,6 @@ import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.news.CuratedNewsFeed
-import dev.hivens.launcher.news.SmartyCraftNewsFeed
 import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
@@ -388,8 +388,9 @@ fun Declarations.network() {
     // provider's class.
     single<SkinUploader> { SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()) }
 
-    // The dashboard's news, which is the floor under the archive the engine reads off the site.
-    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>()) }
+    // What SmartyCraft says about a player by name, which the wardrobe reads for the clan cape and
+    // for where a skin texture is.
+    single<AccountAppearances> { SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -805,18 +806,14 @@ fun Declarations.app(scope: CoroutineScope) {
     // dashboard payload -- which carries three entries and is why a widget asked
     // for twenty showed three. Same channel as the rest of the smartycraft
     // traffic; the dashboard stays the floor when the site cannot be read.
-    single<INewsFeed> {
-        val dashboard: SmartyCraftNews = get()
-        val floor = dashboardNewsCache()
-        SmartyCraftNewsFeed(
-            clientProvider = get<HttpClientProvider>(),
-            site = SmartyCraftSite.BASE,
-            dashboardNews = {
-                floor.read("dashboard", forceRefresh = false) { dashboard.entries() }
-            },
-            cache = newsCache(),
-        )
-    }
+    // The news, a page at a time, read by the bridge off whichever of their two sources answers.
+    // The launcher used to fetch a page of their site and scan its markup for this, which a player
+    // whose provider does not route to them could never do at all.
+    // Declared here rather than beside the channels, because a page is kept between reads and the
+    // cache factory lives at this level: the channel graph on its own has none, and the test that
+    // resolves every binding in it is what said so.
+    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>(), newsCache()) }
+    single<INewsFeed> { get<SmartyCraftNews>() }
 
     // The second channel: any RSS or Atom address the user names, or nothing at
     // all while the field is empty -- no default feed ships and no request is made
@@ -1016,23 +1013,6 @@ private fun Maker.altNewsCache() =
             staleTtlMs = Long.MAX_VALUE,
             maxEntries = 8,
             shouldStore = { it.items.isNotEmpty() },
-        ),
-    )
-
-/**
- * The dashboard payload's news, cached (single-flight + 10-min SWR) so the
- * archive's floor is not a fresh upstream call every time a page fails to
- * parse. Empty results are not stored -- an outage must not become the answer
- * for the next ten minutes.
- */
-private fun Maker.dashboardNewsCache() =
-    get<CacheFactory>().createInMemory<List<NewsItem>>(
-        "dashboard-news",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 4,
-            shouldStore = { it.isNotEmpty() },
         ),
     )
 

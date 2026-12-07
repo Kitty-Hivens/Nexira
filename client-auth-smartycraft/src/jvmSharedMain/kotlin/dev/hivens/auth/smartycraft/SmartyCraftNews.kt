@@ -1,32 +1,74 @@
 package dev.hivens.auth.smartycraft
 
+import dev.hivens.cache.Cache
+import dev.hivens.cache.PassthroughCache
+import dev.hivens.cache.read
+import dev.hivens.core.api.interfaces.INewsFeed
 import dev.hivens.core.data.NewsItem
+import dev.hivens.core.data.NewsPage
 import dev.hivens.http.HttpClientProvider
+import kotlinx.coroutines.CancellationException
+import org.slf4j.LoggerFactory
 
 /**
- * The news SmartyCraft puts on its dashboard, as the launcher's own entries.
+ * SmartyCraft's news, a page at a time, as the bridge reads them.
  *
- * It is the floor under the news archive rather than the archive itself: the dashboard carries three
- * entries, which is why a widget asking for twenty once showed three. What reads a page of the site
- * for the rest of them is the engine's, and this is what it falls back to.
+ * What this replaces is worth saying, because it is most of why the bridge exists at all: the
+ * launcher used to fetch a page of their site and scan its markup for the archive, with the
+ * dashboard's three entries as a floor underneath. A player whose provider does not route to
+ * SmartyCraft got neither, so the one thing they could see was an empty rail.
  *
- * It carries no identity, which is what makes it the one call here that anybody's answer can be and
- * that the bridge can keep for everybody at once.
+ * Which source answers a page, their archive or their dashboard, is the bridge's business. What
+ * arrives here is a page, and the pictures in it are addresses this machine can actually fetch.
  */
 class SmartyCraftNews internal constructor(
     private val bridge: BridgeClient,
-) {
-    constructor(clientProvider: HttpClientProvider, config: BridgeConfig) :
-        this(BridgeClient(clientProvider, config))
+    private val cache: Cache<NewsPage> = PassthroughCache(),
+) : INewsFeed {
 
-    suspend fun entries(): List<NewsItem> = bridge.news().map {
-        NewsItem(
-            id = it.id,
-            title = it.title,
-            views = it.views,
-            dateEpochSeconds = it.postedAt,
-            imageUrl = it.image,
-            thumbnailUrl = it.thumbnail,
-        )
+    constructor(
+        clientProvider: HttpClientProvider,
+        config: BridgeConfig,
+        cache: Cache<NewsPage> = PassthroughCache(),
+    ) : this(BridgeClient(clientProvider, config), cache)
+
+    private val log = LoggerFactory.getLogger("SmartyCraftNews")
+
+    /**
+     * A page, or an empty one where it could not be read: the contract says a rail that cannot load
+     * its feed shows its empty state rather than taking the surface down.
+     *
+     * A cancellation is re-thrown rather than reported as a failed read. Caught and turned into an
+     * empty page it would be indistinguishable from an outage, and the cache would then hand that
+     * nothing to everybody waiting on the page this coroutine was fetching for them.
+     */
+    override suspend fun page(page: Int, forceRefresh: Boolean): NewsPage {
+        val index = page.coerceAtLeast(1)
+        return cache.read("page:$index", forceRefresh) {
+            try {
+                bridge.news(index).let { answer ->
+                    NewsPage(
+                        items = answer.entries.map { entry ->
+                            NewsItem(
+                                id = entry.id,
+                                title = entry.title,
+                                views = entry.views,
+                                dateEpochSeconds = entry.postedAt,
+                                imageUrl = entry.image,
+                                thumbnailUrl = entry.thumbnail,
+                            )
+                        },
+                        page = answer.page,
+                        totalPages = answer.totalPages,
+                        fallback = answer.fallback,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn("News page {} could not be read", index, e)
+                NewsPage(page = index, totalPages = index)
+            }
+        }
     }
 }

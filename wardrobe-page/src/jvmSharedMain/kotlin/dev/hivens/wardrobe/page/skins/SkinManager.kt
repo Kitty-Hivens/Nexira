@@ -13,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.net.URLEncoder
 import dev.hivens.ui.nx.RasterImage
 import dev.hivens.ui.nx.decodeRaster
 
@@ -28,24 +27,26 @@ import dev.hivens.ui.nx.decodeRaster
  *
  * Cache is invalidated on explicit call or after [CACHE_TTL_MS].
  *
- * Two boundary transforms on the nickname:
- *   - encodeNickname() -- URL encoding, used only when building the
- *     skin HTTP request URL.
- *   - safeCacheBase()  -- filesystem sanitization, used for every disk
- *     cache filename so a nickname with `..`, `/`, `\`, or any reserved
- *     Windows character cannot escape skinCacheDir or write outside it.
- *     Memory-cache keys remain the raw nickname (JVM map; no filesystem
- *     exposure).
+ * One boundary transform on the nickname: safeCacheBase(), the filesystem sanitization used for
+ * every disk cache filename, so a nickname carrying `..`, `/`, `\` or any reserved Windows
+ * character cannot escape skinCacheDir or write outside it. Memory-cache keys remain the raw
+ * nickname, being a JVM map with no filesystem behind it. The address is not built here at all
+ * any more, so there is nothing to escape into one.
  */
 class SkinManager(
     private val clientProvider: HttpClientProvider,
     private val paths: PlatformPaths,
+    /**
+     * Where a player's texture is, answered by whoever holds that account. It is asked for rather
+     * than built here: the address the account's own service would name may be one this machine
+     * cannot reach, and which address it is belongs to whoever knows that.
+     */
+    private val textureOf: suspend (String) -> String?,
     private val clock: Clock = SystemClock,
 ) {
     private val httpClient get() = clientProvider.current
 
     private companion object {
-        private const val BASE_SKIN_URL  = "https://www.smartycraft.ru/skins/"
         private const val CACHE_TTL_MS   = 30 * 60 * 1000L // 30 minutes
         /** Hard cap on per-cache entries to bound GPU texture memory. */
         private const val SKIN_CACHE_MAX = 64
@@ -116,7 +117,6 @@ class SkinManager(
     }
 
     private suspend fun getOrDownloadRawSkin(nickname: String): RasterImage? {
-        // safeCacheBase for file path, encodeNickname only for URL
         val rawFile = File(cacheDir, "raw_${safeCacheBase(nickname)}.png")
 
         // Try disk cache for raw texture
@@ -127,7 +127,8 @@ class SkinManager(
         }
 
         // Download
-        val image = downloadTexture("$BASE_SKIN_URL${encodeNickname(nickname)}.png") ?: return null
+        val url = textureOf(nickname) ?: return null
+        val image = downloadTexture(url) ?: return null
 
         // Save raw to disk
         try {
@@ -157,9 +158,6 @@ class SkinManager(
     }
 
     // ── URL encoding -- only for network requests, never for file paths ─────
-    private fun encodeNickname(nickname: String): String =
-        URLEncoder.encode(nickname, Charsets.UTF_8.name()).replace("+", "%20")
-
     /**
      * Maps a nickname to a filesystem-safe base name for the disk cache.
      * Anything outside `[A-Za-z0-9_-]` becomes `_`; the result is capped

@@ -5,7 +5,6 @@ import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.SessionData
-import dev.hivens.auth.SkinUploadResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Puts a skin or a cape on an account, signed with that account's own session, or
@@ -26,8 +24,12 @@ import java.io.File
  * seen through even when the person left the screen that started it.
  */
 class SkinUploads(
-    /** Sends the file, a cape or not, signed with the session, and answers how it ended. */
-    private val send: suspend (file: File, cape: Boolean, session: SessionData) -> SkinUploadResult,
+    /**
+     * Sends the file, a cape or not, with what the session signs an action on that account with, and
+     * answers where the upload stands. The standing is the API's own: there is one set of words for
+     * an upload's outcome and a second would be two tables to keep equal.
+     */
+    private val send: suspend (path: String, cape: Boolean, signedWith: String) -> SkinUploadStatus,
     private val accounts: AccountStore,
     /** The session the launcher is signed in as, tokens and all, or null. */
     private val signedIn: () -> SessionData?,
@@ -52,12 +54,11 @@ class SkinUploads(
         }
         scope.launch {
             val status = try {
-                val result = withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     val session = (if (request.asSignedIn) signedIn() else accounts.accountFor(provider))
-                        ?: return@withContext SkinUploadResult.NoSession
-                    send(File(request.path), request.cape, session)
+                        ?: return@withContext SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)
+                    send(request.path, request.cape, session.uid)
                 }
-                result.asStatus()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -68,16 +69,3 @@ class SkinUploads(
     }
 }
 
-/**
- * The same outcome in the words the API carries: a code a surface chooses its own text by, and the server's own
- * reason beside it where there was one.
- */
-private fun SkinUploadResult.asStatus(): SkinUploadStatus = when (this) {
-    SkinUploadResult.Accepted -> SkinUploadStatus.Done
-    SkinUploadResult.NoSession -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)
-    is SkinUploadResult.Unreadable -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.UNREADABLE, reason)
-    SkinUploadResult.WrongSize -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.WRONG_SIZE)
-    SkinUploadResult.WrongFormat -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.WRONG_FORMAT)
-    SkinUploadResult.HdNotAllowed -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.HD_NOT_ALLOWED)
-    is SkinUploadResult.Refused -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.REFUSED, reason)
-}

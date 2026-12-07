@@ -64,7 +64,6 @@ kotlin {
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
                 implementation(libs.ktor.client.core)
-                implementation(libs.jsoup)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }

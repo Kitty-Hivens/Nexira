@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.get
-import dev.hivens.wardrobe.page.skins.ClanRoleProvider
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.wardrobe.page.skins.SkinLibrary
+import dev.hivens.accounts.api.AccountAppearances
 import dev.hivens.wardrobe.page.skins.SkinManager
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys
@@ -22,14 +22,14 @@ import kotlinx.serialization.json.Json
 
 /**
  * What the wardrobe is made from: the player skins with their cache, the library of skins and capes kept on disk, the
- * default skins read out of a client the launcher has, the clan standing a cape needs, and the app's scope, which an
+ * default skins read out of a client the launcher has, whether a cape is permitted, and the app's scope, which an
  * apply outlives the page on.
  */
 class WardrobeSkins internal constructor(
     val skins: SkinManager,
     val library: SkinLibrary,
     val defaults: DefaultSkinProvider,
-    val clanRoles: ClanRoleProvider,
+    val appearances: AccountAppearances,
     val appScope: CoroutineScope,
 )
 
@@ -61,7 +61,13 @@ internal object WardrobeKeys : KeyContribution {
     override fun declare(keys: ModuleKeys) {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
-            SkinManager(services.get<HttpClientProvider>(), services.get<PlatformPaths>())
+            SkinManager(
+                clientProvider = services.get<HttpClientProvider>(),
+                paths = services.get<PlatformPaths>(),
+                // Where a texture is comes from whoever holds the account, which is also what
+                // carries it for a player whose provider does not route to that account's service.
+                textureOf = { nick -> services.get<AccountAppearances>().of(nick).skinUrl },
+            )
         }
         keys.service(ScopeLevel.App) { context -> SkinLibrary(context.services.get<PlatformPaths>().dataDir.resolve("skins"), json) }
         keys.service(ScopeLevel.App) { context ->
@@ -72,7 +78,6 @@ internal object WardrobeKeys : KeyContribution {
                 legacyClientsDir = paths.clientsDir,
             )
         }
-        keys.service(ScopeLevel.App) { context -> ClanRoleProvider(context.services.get<HttpClientProvider>()) }
         keys.source(WardrobeSkinsSource) { app ->
             val services = app.services
             flowSource(MutableStateFlow(WardrobeSkins(services.get(), services.get(), services.get(), services.get(), app.coroutineScope)))

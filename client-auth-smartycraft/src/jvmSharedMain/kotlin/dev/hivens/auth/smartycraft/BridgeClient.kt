@@ -54,9 +54,24 @@ internal class BridgeClient(
             }
         }
 
-    /** The dashboard's news. Carries no identity, so it is the one call anybody's answer can be. */
-    suspend fun news(): List<BridgeNews> =
-        read<NewsAnswer>(config.newsUrl) { get(config.newsUrl) }.entries
+    /**
+     * A page of the news, newest first. Carries no identity, so it is one of the two calls here
+     * whose answer can be anybody's.
+     *
+     * Which of their two sources answers it is the bridge's business: the archive is a page of their
+     * site's markup, the floor is the three entries their dashboard carries, and the launcher reads
+     * neither.
+     */
+    suspend fun news(page: Int): NewsPageAnswer {
+        val url = "${config.newsUrl}?page=$page"
+        return read(url) { get(url) }
+    }
+
+    /** Where a player stands in a clan, and where their skin is. */
+    suspend fun player(nick: String): PlayerAnswer {
+        val url = config.playerUrl(nick)
+        return read(url) { get(url) }
+    }
 
     /** Replaces the skin, or the cape where [cape] is set, on the account the ticket names. */
     suspend fun putPicture(ticket: String, cape: Boolean, png: ByteArray): UploadAnswer {
@@ -98,8 +113,6 @@ internal class BridgeClient(
     @Serializable
     private data class CodeAsk(val continuation: String, val code: String)
 
-    @Serializable
-    private data class NewsAnswer(val entries: List<BridgeNews> = emptyList())
 }
 
 /**

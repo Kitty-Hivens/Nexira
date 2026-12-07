@@ -12,7 +12,7 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.SkinUploader
+import dev.hivens.accounts.api.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.module.api.CompiledModule
@@ -124,7 +124,7 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
-                send     = { file, cape, session -> services.get<SkinUploader>().uploadSkin(file, cape, session) },
+                send     = { path, cape, signedWith -> services.get<SkinUploader>().upload(path, cape, signedWith) },
                 accounts = services.get<AccountStore>(),
                 signedIn = { services.get<SessionStore>().session },
                 scope    = context.coroutineScope,

@@ -34,16 +34,20 @@ kotlin {
                 implementation(project(":client-config"))
                 // The dashboard's servers and news, which the dashboard response carries and the packs read.
                 implementation(project(":client-core"))
-                // AuthProvider SPI, AbstractCachingAuthProvider, SessionData, and the skin upload contract.
+                // AuthProvider SPI, AbstractCachingAuthProvider and SessionData.
                 api(project(":client-auth"))
+                // The two things an account service does for a module: an upload and a player's standing.
+                api(project(":accounts-api"))
                 // The account's file manifest, which a login response carries.
                 api(project(":file-manifest"))
                 // Where a request goes out on, which follows a certificate the person let through.
                 implementation(project(":http"))
                 // The launcher-hash cache writes whole or not at all, and the config is read as strict UTF-8.
                 implementation(project(":files"))
-                // MD5 over the official jar's bytes, with the digests everything else here is checked by.
-                implementation(project(":transfers"))
+                // What a page of the news is kept in between reads.
+                implementation(project(":cache"))
+                // What a standing's age is measured against.
+                implementation(project(":clock"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)
