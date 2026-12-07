@@ -1,10 +1,9 @@
 package dev.hivens.launcher.mrpack
 
 import dev.hivens.launcher.util.instanceDirName
-import dev.hivens.launcher.util.sha1Of
-import dev.hivens.launcher.util.sha512Of
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
@@ -490,8 +489,8 @@ class MrpackInstaller(
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
         val same = when {
-            sha1 != null -> sha1Of(off).equals(sha1, ignoreCase = true)
-            sha512 != null -> sha512Of(off).equals(sha512, ignoreCase = true)
+            sha1 != null -> DigestAlgorithm.SHA1.of(off).equals(sha1, ignoreCase = true)
+            sha512 != null -> DigestAlgorithm.SHA512.of(off).equals(sha512, ignoreCase = true)
             else -> false
         }
         return off.takeIf { same }
@@ -508,8 +507,8 @@ class MrpackInstaller(
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
         val same = when {
-            sha1 != null -> sha1Of(dest).equals(sha1, ignoreCase = true)
-            sha512 != null -> sha512Of(dest).equals(sha512, ignoreCase = true)
+            sha1 != null -> DigestAlgorithm.SHA1.of(dest).equals(sha1, ignoreCase = true)
+            sha512 != null -> DigestAlgorithm.SHA512.of(dest).equals(sha512, ignoreCase = true)
             else -> false
         }
         return if (same) OnDisk.Same else OnDisk.Changed

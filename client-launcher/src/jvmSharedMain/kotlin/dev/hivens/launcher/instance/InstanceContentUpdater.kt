@@ -1,5 +1,7 @@
 package dev.hivens.launcher.instance
 
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.core.launch.InstanceWork
 import dev.hivens.core.launch.InstanceWorkRegistry
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
@@ -7,7 +9,6 @@ import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.ModUpdateChannel
 import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.util.sha1Of
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -155,7 +156,7 @@ class InstanceContentUpdater(
         // One hash per file, and a file that cannot be read is skipped rather
         // than failing the check for everything beside it.
         val hashedAll = all.mapNotNull { c ->
-            runCatching { c to sha1Of(c.pathIn(instanceDir)) }
+            runCatching { c to DigestAlgorithm.SHA1.of(c.pathIn(instanceDir)) }
                 .onFailure { log.debug("cannot hash {}: {}", c.fileName, it.message) }
                 .getOrNull()
         }

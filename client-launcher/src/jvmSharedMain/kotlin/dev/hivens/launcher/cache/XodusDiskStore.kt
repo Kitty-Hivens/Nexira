@@ -10,9 +10,10 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -147,7 +148,7 @@ class XodusDiskStore<V>(
     }
 
     private fun keyOf(key: String): ByteIterable =
-        ArrayByteIterable(MessageDigest.getInstance("SHA-256").digest(key.toByteArray()))
+        ArrayByteIterable(DigestAlgorithm.SHA256.digester().digest(key.toByteArray()))
 
     private fun ByteIterable.toByteArray(): ByteArray {
         val out = ByteArray(length)
@@ -189,10 +190,8 @@ class XodusDiskStore<V>(
         fun shapeOf(descriptor: SerialDescriptor): String {
             val sink = StringBuilder()
             describe(descriptor, sink, HashSet())
-            return MessageDigest.getInstance("SHA-256")
-                .digest(sink.toString().toByteArray())
-                .take(8)
-                .joinToString("") { "%02x".format(it) }
+            // The first eight bytes of the digest, which is sixteen hex characters.
+            return DigestAlgorithm.SHA256.of(sink.toString().toByteArray()).take(16)
         }
 
         /**

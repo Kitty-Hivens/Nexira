@@ -2,10 +2,11 @@ package dev.hivens.launcher
 
 import dev.hivens.config.Storage
 import dev.hivens.files.AtomicFiles
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * Makes the bundled `-javaagent` jars available on disk so the launcher can pass
@@ -47,8 +48,8 @@ class AgentExtractor(private val dataDir: Path) {
         // is a comment field. The launcher would then hand `-javaagent:` a stranger's
         // code and the game a session token. Re-reading the file costs a few hundred
         // KB per launch; the alternative is trusting an attacker-writable path.
-        val expected = digest(bytes)
-        if (Files.exists(target) && runCatching { digest(Files.readAllBytes(target)) }.getOrNull().contentEquals(expected)) {
+        val expected = DigestAlgorithm.SHA256.of(bytes)
+        if (Files.exists(target) && runCatching { DigestAlgorithm.SHA256.of(target) }.getOrNull() == expected) {
             return target
         }
         return try {
@@ -60,13 +61,7 @@ class AgentExtractor(private val dataDir: Path) {
         }
     }
 
-    private fun digest(bytes: ByteArray): ByteArray =
-        MessageDigest.getInstance("SHA-256").digest(bytes)
-
-    private fun shortHash(bytes: ByteArray): String =
-        digest(bytes)
-            .joinToString("") { "%02x".format(it) }
-            .substring(0, 12)
+    private fun shortHash(bytes: ByteArray): String = DigestAlgorithm.SHA256.of(bytes).substring(0, 12)
 
     companion object {
         const val PROFILER_RESOURCE = "/runtime/profiler-agent.jar"

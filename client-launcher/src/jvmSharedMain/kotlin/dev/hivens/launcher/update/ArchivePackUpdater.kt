@@ -1,5 +1,7 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
@@ -18,7 +20,6 @@ import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
 import dev.hivens.launcher.smrt.ModStraySweep
-import dev.hivens.launcher.util.sha1Of
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -421,7 +422,7 @@ class ArchivePackUpdater(
         Files.createDirectories(dir)
         for (folder in previewFolders(home).filter { it !in previewing }) {
             val kept = folder.resolve(name)
-            if (!Files.isRegularFile(kept) || !sha1.equals(runCatching { sha1Of(kept) }.getOrNull(), ignoreCase = true)) continue
+            if (!Files.isRegularFile(kept) || !sha1.equals(runCatching { DigestAlgorithm.SHA1.of(kept) }.getOrNull(), ignoreCase = true)) continue
             val mine = dir.resolve(name)
             val moved = runCatching { Files.move(kept, mine, StandardCopyOption.ATOMIC_MOVE) }.isSuccess
             if (moved) {

@@ -8,9 +8,10 @@ import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 
@@ -134,10 +135,7 @@ class LauncherHashCache(
             bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
             bytes[2] == 0x03.toByte() && bytes[3] == 0x04.toByte()
 
-    private fun computeMd5Hex(bytes: ByteArray): String {
-        val md = MessageDigest.getInstance("MD5")
-        return md.digest(bytes).joinToString("") { "%02x".format(it) }
-    }
+    private fun computeMd5Hex(bytes: ByteArray): String = DigestAlgorithm.MD5.of(bytes)
 
     companion object {
         /**

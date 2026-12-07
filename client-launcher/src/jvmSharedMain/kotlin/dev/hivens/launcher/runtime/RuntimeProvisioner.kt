@@ -5,6 +5,7 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.transfer.SkipIfPresent
 import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
@@ -18,7 +19,6 @@ import dev.hivens.launcher.runtime.loader.LoaderVersionOption
 import dev.hivens.launcher.runtime.loader.ResolvedLibrary
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
 import dev.hivens.launcher.runtime.loader.mergeLibraries
-import dev.hivens.launcher.util.sha1Of
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
@@ -34,7 +34,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 
 /**
  * Provisions the canonical Minecraft runtime (vanilla libraries, the
@@ -550,7 +549,7 @@ class RuntimeProvisioner(
     private suspend fun ensureAssetIndex(id: String, url: String, sha1: String): MojangAssetIndex {
         val indexPath = resolveWithinRoot(assetsDir, assetIndexRelPath(id), id)
         val onDisk = if (Files.isRegularFile(indexPath)) runCatching { Files.readAllBytes(indexPath) }.getOrNull() else null
-        val bytes = if (onDisk != null && sha1Of(onDisk).equals(sha1, ignoreCase = true)) {
+        val bytes = if (onDisk != null && DigestAlgorithm.SHA1.of(onDisk).equals(sha1, ignoreCase = true)) {
             onDisk
         } else {
             val fetched = fetchBytes(url)
@@ -585,7 +584,7 @@ class RuntimeProvisioner(
         if (task.sha1.isBlank() || Files.exists(task.dest)) return false
         val candidate = seedCandidate(task.dest, seed)?.takeIf { Files.isRegularFile(it) && !Files.isSymbolicLink(it) }
             ?: return false
-        val matches = runCatching { sha1Of(candidate).equals(task.sha1, ignoreCase = true) }.getOrDefault(false)
+        val matches = runCatching { DigestAlgorithm.SHA1.of(candidate).equals(task.sha1, ignoreCase = true) }.getOrDefault(false)
         if (!matches) {
             log.info("not taking {} from the offered tree: its contents are not the expected build", candidate)
             return false
@@ -658,9 +657,9 @@ class RuntimeProvisioner(
 
     /** Places installer-bundled jar bytes into the shared root, skip-if-present. */
     private fun placeBundled(dest: Path, bytes: ByteArray, sha1: String?) {
-        if (Files.isRegularFile(dest) && (sha1 == null || sha1Of(dest).equals(sha1, ignoreCase = true))) return
-        if (sha1 != null && !sha1Of(bytes).equals(sha1, ignoreCase = true)) {
-            throw IOException("bundled library sha1 mismatch at $dest: expected $sha1, got ${sha1Of(bytes)}")
+        if (Files.isRegularFile(dest) && (sha1 == null || DigestAlgorithm.SHA1.of(dest).equals(sha1, ignoreCase = true))) return
+        if (sha1 != null && !DigestAlgorithm.SHA1.of(bytes).equals(sha1, ignoreCase = true)) {
+            throw IOException("bundled library sha1 mismatch at $dest: expected $sha1, got ${DigestAlgorithm.SHA1.of(bytes)}")
         }
         writeBytes(dest, bytes)
     }
@@ -668,9 +667,9 @@ class RuntimeProvisioner(
     /** Copies an installer-produced jar from the loader cache into the shared
      *  root, skip-if-present, verifying [sha1] against the source when known. */
     private fun placeLocal(dest: Path, src: Path, sha1: String?) {
-        if (Files.isRegularFile(dest) && (sha1 == null || sha1Of(dest).equals(sha1, ignoreCase = true))) return
-        if (sha1 != null && !sha1Of(src).equals(sha1, ignoreCase = true)) {
-            throw IOException("local library sha1 mismatch at $src: expected $sha1, got ${sha1Of(src)}")
+        if (Files.isRegularFile(dest) && (sha1 == null || DigestAlgorithm.SHA1.of(dest).equals(sha1, ignoreCase = true))) return
+        if (sha1 != null && !DigestAlgorithm.SHA1.of(src).equals(sha1, ignoreCase = true)) {
+            throw IOException("local library sha1 mismatch at $src: expected $sha1, got ${DigestAlgorithm.SHA1.of(src)}")
         }
         Files.createDirectories(dest.parent)
         val tmp = Files.createTempFile(dest.parent, "${dest.fileName}.", ".tmp")
@@ -693,14 +692,11 @@ class RuntimeProvisioner(
     }
 
     private fun verifyOrThrow(bytes: ByteArray, expectedSha1: String, label: String) {
-        val actual = sha1Of(bytes)
+        val actual = DigestAlgorithm.SHA1.of(bytes)
         if (!actual.equals(expectedSha1, ignoreCase = true)) {
             throw IOException("sha1 mismatch for $label: expected $expectedSha1, got $actual")
         }
     }
-
-    private fun sha1Of(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
 
     companion object {
         const val VERSION_MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"

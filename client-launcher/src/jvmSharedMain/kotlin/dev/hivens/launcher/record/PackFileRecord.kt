@@ -1,7 +1,8 @@
 package dev.hivens.launcher.record
 
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.files.AtomicFiles
-import dev.hivens.launcher.util.sha1Of
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -101,7 +102,7 @@ internal object PackFileRecord {
             if (!Files.isRegularFile(file)) continue
             val entry = runCatching {
                 PackFileEntry(
-                    sha1 = publishedSha1[rel] ?: sha1Of(file),
+                    sha1 = publishedSha1[rel] ?: DigestAlgorithm.SHA1.of(file),
                     size = Files.size(file),
                     mtimeMs = Files.getLastModifiedTime(file).toMillis(),
                     crc32 = archiveCrc32[rel],
