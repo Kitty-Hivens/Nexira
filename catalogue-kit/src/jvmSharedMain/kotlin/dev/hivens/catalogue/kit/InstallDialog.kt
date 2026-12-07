@@ -202,7 +202,7 @@ private fun SubjectBlock(subject: InstallSubject) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Picture(subject.iconUrl, subject.title, Modifier.size(56.dp).clip(NxShapes.card))
+        Picture(subject.iconUrl, subject.title, Modifier.size(56.dp).clip(NxShapes.mark))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NxText(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subject.author.isNotBlank()) {
@@ -572,7 +572,7 @@ fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
     val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
     val alpha = if (dimmed) 0.5f else 1f
-    Picture(iconUrl, name, Modifier.size(size).clip(RoundedCornerShape(size / 4)).alpha(alpha))
+    Picture(iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
 }
 
 /**

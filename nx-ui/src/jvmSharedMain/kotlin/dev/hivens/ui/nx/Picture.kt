@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 
@@ -36,23 +38,7 @@ fun Picture(
     modifier: Modifier = Modifier,
     placeholder: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier) {
-        var drawn by remember(url) { mutableStateOf(false) }
-        var attempt by remember(url) { mutableIntStateOf(0) }
-        if (!drawn) placeholder()
-        if (!url.isNullOrBlank()) {
-            key(attempt) {
-                AsyncImage(
-                    model              = url,
-                    contentDescription = null,
-                    contentScale       = ContentScale.Crop,
-                    modifier           = Modifier.matchParentSize(),
-                    onSuccess          = { drawn = true },
-                    onError            = { if (attempt == 0) attempt = 1 },
-                )
-            }
-        }
-    }
+    PictureOf(url?.takeIf { it.isNotBlank() }, modifier, placeholder)
 }
 
 /**
@@ -67,6 +53,61 @@ fun Picture(
 fun Picture(url: String?, name: String, modifier: Modifier = Modifier) {
     Picture(url, modifier) {
         if (url.isNullOrBlank()) InitialsAvatar(name) else Box(Modifier.matchParentSize().background(pictureGround))
+    }
+}
+
+/**
+ * The picture of something named whose [source] may be the bytes it carries inside itself, a mod
+ * jar's own icon say, rather than an address. Filed in memory under [key].
+ *
+ * The loader files a decoded picture by the address it came from, and bytes have none, so an
+ * array handed over bare is decoded again every time what draws it is composed anew. [key] is
+ * what it is filed under instead, and it has to tell this picture from every other one the
+ * launcher draws: the file it came out of does, the name of the thing holding it may not.
+ *
+ * Where the source IS an address it files itself, and [key] is left alone: two addresses under
+ * one key would be one picture. Where [key] is null nothing is filed, which is a caller saying
+ * it has no identity to offer and accepting the decode that follows every draw.
+ */
+@Composable
+fun Picture(source: Any?, key: String?, name: String, modifier: Modifier = Modifier) {
+    val context = LocalPlatformContext.current
+    val model = remember(source, key, context) {
+        when {
+            source == null -> null
+            source is String -> source.takeIf { it.isNotBlank() }
+            key == null -> source
+            else -> ImageRequest.Builder(context).data(source).memoryCacheKey(key).build()
+        }
+    }
+    PictureOf(model, modifier) {
+        if (model == null) InitialsAvatar(name) else Box(Modifier.matchParentSize().background(pictureGround))
+    }
+}
+
+/** The one body of the three: [model] is whatever the loader is to be handed, already decided. */
+@Composable
+private fun PictureOf(
+    model: Any?,
+    modifier: Modifier,
+    placeholder: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier) {
+        var drawn by remember(model) { mutableStateOf(false) }
+        var attempt by remember(model) { mutableIntStateOf(0) }
+        if (!drawn) placeholder()
+        if (model != null) {
+            key(attempt) {
+                AsyncImage(
+                    model              = model,
+                    contentDescription = null,
+                    contentScale       = ContentScale.Crop,
+                    modifier           = Modifier.matchParentSize(),
+                    onSuccess          = { drawn = true },
+                    onError            = { if (attempt == 0) attempt = 1 },
+                )
+            }
+        }
     }
 }
 

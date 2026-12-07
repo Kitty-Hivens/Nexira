@@ -57,6 +57,7 @@ import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
@@ -283,8 +284,7 @@ private fun RowPlay(quickLaunch: QuickLaunchTarget, visible: Boolean) {
 private fun PackMark(pack: PackView, modifier: Modifier) {
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
-    val shape = RoundedCornerShape(8.dp)
-    Picture(art.iconUrl, modifier.clip(shape)) {
+    Picture(art.iconUrl, modifier.clip(NxShapes.mark)) {
         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
     }
 }

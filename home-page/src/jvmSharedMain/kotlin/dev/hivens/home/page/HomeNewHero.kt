@@ -141,7 +141,7 @@ fun HomeNewHero(instance: WidgetInstance) {
                 Picture(
                     art.iconUrl,
                     target.name,
-                    Modifier.size(if (tall) 64.dp else 44.dp).clip(RoundedCornerShape(if (tall) 14.dp else 10.dp)),
+                    Modifier.size(if (tall) 64.dp else 44.dp).clip(NxShapes.mark),
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     NxText(

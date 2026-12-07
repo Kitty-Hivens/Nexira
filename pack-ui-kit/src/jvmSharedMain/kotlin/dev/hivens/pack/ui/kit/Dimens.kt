@@ -16,10 +16,8 @@ import androidx.compose.ui.unit.dp
 object Dimens {
     /** Minimum height of a pack row (Library + Browse). Content may grow past it. */
     val packCardHeight: Dp = 132.dp
-    /** Square pack avatar edge on those rows. */
+    /** Square pack avatar edge on those rows. Its corner is the kit's, see `NxShapes.mark`. */
     val packAvatar: Dp = 64.dp
-    /** Corner rounding on the pack avatar. */
-    val packAvatarCorner: Dp = 12.dp
 
     /**
      * How wide a reading column is allowed to get before the surplus becomes

@@ -833,7 +833,7 @@ private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
         value = icons.cached(entry)
         if (value == null) value = runCatching { icons.resolve(entry) }.getOrNull()
     }
-    val box = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp))
+    val box = Modifier.size(24.dp).clip(NxShapes.mark)
     val current = url
     if (current != null) {
         AsyncImage(model = current, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)

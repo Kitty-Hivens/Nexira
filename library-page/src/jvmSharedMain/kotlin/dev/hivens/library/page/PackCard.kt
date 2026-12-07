@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -238,7 +237,7 @@ private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifi
 
 @Composable
 private fun PackAvatar(iconUrl: String?, displayName: String) {
-    Picture(iconUrl, displayName, Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
+    Picture(iconUrl, displayName, Modifier.size(Dimens.packAvatar).clip(NxShapes.mark))
 }
 
 @Composable

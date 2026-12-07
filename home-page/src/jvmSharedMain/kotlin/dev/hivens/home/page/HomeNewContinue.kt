@@ -36,6 +36,7 @@ import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
@@ -119,7 +120,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (art.iconUrl != null) {
-                    Picture(art.iconUrl, Modifier.size(markHeight).clip(RoundedCornerShape(markHeight / 5))) {
+                    Picture(art.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
                         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
                     }
                 } else {

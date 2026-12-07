@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.Previewed
 
 /**
@@ -82,16 +82,30 @@ private fun InitialsAvatarLightPreview() = InitialsAvatars(dark = false)
 private fun InitialsAvatars(dark: Boolean) {
     Previewed(dark = dark) {
         Row(
-            modifier              = Modifier.width(420.dp).background(NxColor.page).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier              = Modifier.width(500.dp).background(NxColor.page).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment     = Alignment.CenterVertically,
         ) {
-            for (name in listOf("Better End", "create-mod", "Vanilla", "")) {
-                Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))) { InitialsAvatar(name) }
+            // Every size a mark is drawn at in this launcher, in one row: the corner is a share
+            // of the side ([NxShapes.mark]) and the letters are a share of the plate, so the
+            // small ones are not the large one shrunk and the large one is not the small one
+            // blown up.
+            for ((size, name) in MARKS) {
+                Box(Modifier.size(size.dp).clip(NxShapes.mark)) { InitialsAvatar(name) }
             }
-            // The letters follow the plate, so the small ones are not the large one shrunk.
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))) { InitialsAvatar("Small Pack") }
             Box(Modifier.size(28.dp).clip(CircleShape)) { InitialsAvatar("Iris") }
         }
     }
 }
+
+/** The sizes a mark is drawn at, smallest first, with a name of the right shape for each. */
+private val MARKS = listOf(
+    20 to "Ad",
+    24 to "create-mod",
+    30 to "Better End",
+    36 to "Iris Shaders",
+    40 to "Vanilla",
+    56 to "",
+    64 to "Sodium Extra",
+    96 to "Fabric API",
+)

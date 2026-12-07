@@ -5,6 +5,8 @@ import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.InitialsAvatar
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.pictureGround
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -51,6 +53,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -426,6 +429,7 @@ internal fun ModVersionsWindow(
         title       = s.text("contentVersionsTitle"),
         packName    = content.displayName,
         packIcon    = icon,
+        packIconKey = iconMemoryKey(content.fileName),
         versions    = rows,
         intentFor   = { picked -> pickerIntentFor(picked, all, installedAt) },
         onConfirm   = { picked -> all.firstOrNull { it.id == picked.id }?.let(onPick) },
@@ -1013,63 +1017,24 @@ private fun ContentRowMenuItems(
  */
 @Composable
 private fun ContentIcon(state: ContentIconState?, seed: String, displayName: String, dim: Float) {
-    val context = LocalPlatformContext.current
-    val box = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp))
-    val plate = pictureGround.copy(alpha = dim)
-
-    /** The tinted square, which is what an icon settles ONTO and never sits on. */
-    @Composable
-    fun Plate(letter: Boolean) {
-        Box(Modifier.fillMaxSize().background(plate), contentAlignment = Alignment.Center) {
-            if (letter) {
-                NxText(
-                    text       = displayName.firstOrNull()?.uppercase() ?: "?",
-                    style      = NxType.labelMedium,
-                    color      = NxColor.on(pictureGround).copy(alpha = dim),
-                    fontWeight = FontWeight.Bold,
-                    textAlign  = TextAlign.Center,
-                )
-            }
-        }
-    }
-
-    // The plate is what is drawn WHILE and INSTEAD, never UNDERNEATH. Putting it
-    // behind a loaded image killed the flash through an empty hole but tinted every
-    // icon with transparency: a mod whose art is a tree on nothing came out as a
-    // tree on a green square that was never part of it.
-    Box(box) {
-        when (state) {
-            is ContentIconState.Bytes -> SubcomposeAsyncImage(
-                // Keyed for the memory cache by hand: Coil has no keyer for a raw
-                // ByteArray, so an unkeyed one is decoded again on every mount and
-                // the jar's own icon flashed exactly like a fetched one.
-                model = remember(state.data, seed) {
-                    ImageRequest.Builder(context)
-                        .data(state.data)
-                        .memoryCacheKey("jar:$seed")
-                        .build()
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                loading = { Plate(letter = false) },
-                error = { Plate(letter = true) },
-            )
-            is ContentIconState.Url -> SubcomposeAsyncImage(
-                model = state.url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                loading = { Plate(letter = false) },
-                error = { Plate(letter = true) },
-            )
-            // Nothing found anywhere: the plate keeps its letter.
-            ContentIconState.None -> Plate(letter = true)
-            // Still resolving: the bare plate, which is what it settles onto.
-            null -> Plate(letter = false)
-        }
+    val box = Modifier.size(30.dp).clip(NxShapes.mark).alpha(dim)
+    // What is drawn WHILE and INSTEAD of a picture, never UNDERNEATH one. Behind a loaded
+    // image it killed the flash through an empty hole and tinted every icon that has clear
+    // parts: a mod whose art is a tree on nothing came out as a tree on a square that was
+    // never part of it.
+    when (state) {
+        // Filed under the file it came out of, since bytes carry no address to file them by.
+        is ContentIconState.Bytes -> Picture(state.data, iconMemoryKey(seed), displayName, box)
+        is ContentIconState.Url -> Picture(state.url, displayName, box)
+        // Nothing found anywhere, which is the one case the letter stands for.
+        ContentIconState.None -> Box(box) { InitialsAvatar(displayName) }
+        // Still being looked for: the bare plate, which is what an icon settles onto.
+        null -> Box(box.background(pictureGround))
     }
 }
+
+/** What a picture read out of a file is filed under in memory. */
+private fun iconMemoryKey(seed: String): String = "jar:$seed"
 
 /** The light red under a row with a [ContentRow] warning. */
 private const val PROBLEM_WASH = 0.10f

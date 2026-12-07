@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -202,6 +201,6 @@ private const val CARD_TAGS = 2
 private fun BrowseAvatar(pack: CatalogueCard, size: Dp) {
     // The kit's plane while the icon is on its way and where it did not come, the monogram
     // only where the pack has no icon at all.
-    Picture(pack.iconUrl, pack.title, Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
+    Picture(pack.iconUrl, pack.title, Modifier.size(size).clip(NxShapes.mark))
 }
 

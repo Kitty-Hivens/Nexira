@@ -412,7 +412,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
 
 @Composable
 private fun ProjectIcon(hit: ProjectHit, size: Dp) {
-    Picture(hit.iconUrl, hit.title, Modifier.size(size).clip(NxShapes.card))
+    Picture(hit.iconUrl, hit.title, Modifier.size(size).clip(NxShapes.mark))
 }
 
 /**

@@ -3,6 +3,7 @@ package dev.hivens.catalogue.kit
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,7 +173,7 @@ fun HeaderStat(icon: IconKey, value: String, label: String) {
 private fun ProjectIcon(url: String?, title: String, size: Dp) {
     // 96, as the reference sets it. 84 was mine and left the header looking like a
     // list row that had been enlarged rather than like the top of a page.
-    Picture(url, title, Modifier.size(size).clip(RoundedCornerShape(18.dp)))
+    Picture(url, title, Modifier.size(size).clip(NxShapes.mark))
 }
 
 /** Measured off the reference: a 24 title set tight, a 704 reading measure, a 96 mark. */

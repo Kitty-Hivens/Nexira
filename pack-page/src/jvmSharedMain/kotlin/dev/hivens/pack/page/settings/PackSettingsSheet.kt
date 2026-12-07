@@ -4,6 +4,7 @@ import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -370,7 +370,7 @@ internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
 
 @Composable
 private fun HeaderAvatar(pack: PackInstance) {
-    Picture(pack.iconUrl, pack.displayName, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+    Picture(pack.iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
 }
 
 /**
