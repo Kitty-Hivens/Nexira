@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -14,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.NxInk
 
 /**
  * The picture at [url], cropped to fill, over [placeholder].
@@ -53,16 +56,29 @@ fun Picture(
 }
 
 /**
- * The picture of something named: [url] where there is one, and the initials of [name] over
- * [hue] where there is not.
+ * The picture of something named: [url] where there is one, and the initials of [name] on the
+ * plane of a picture that is not there where there is not.
  *
- * What a picture that did not arrive leaves is the flat hue, never the initials. Initials say
- * the thing has no picture of its own, which is a fact about the thing; a fetch that failed is
- * a fact about this run, and drawing them the same left nobody able to tell the two apart.
+ * What a picture that did not arrive leaves is that plane, never the initials. Initials say the
+ * thing has no picture of its own, which is a fact about the thing; a fetch that failed is a
+ * fact about this run, and drawing them the same left nobody able to tell the two apart.
  */
 @Composable
-fun Picture(url: String?, name: String, hue: Color, modifier: Modifier = Modifier) {
+fun Picture(url: String?, name: String, modifier: Modifier = Modifier) {
     Picture(url, modifier) {
-        if (url.isNullOrBlank()) InitialsAvatar(name, hue) else Box(Modifier.matchParentSize().background(hue))
+        if (url.isNullOrBlank()) InitialsAvatar(name) else Box(Modifier.matchParentSize().background(pictureGround))
     }
 }
+
+/**
+ * The plane a picture stands on before it is there, and where it does not come: one step off the
+ * plane it is drawn on, and nothing else.
+ *
+ * A colour hashed from the thing's own name put a different saturated plate behind every card
+ * that was waiting for its picture, which reads as a control rather than as a picture that is
+ * missing. Stable variety is worth having where a thing has to be told from its neighbours
+ * ([NxColor.hashed]); a picture's own place is not that, since the picture is what tells it apart.
+ */
+val pictureGround: Color
+    @Composable @ReadOnlyComposable
+    get() = NxColor.wash(NxInk.quiet, 0.14f)

@@ -2,6 +2,7 @@ package dev.hivens.catalogue.kit
 
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -23,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
@@ -37,7 +37,6 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import coil3.compose.AsyncImage
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.Disclosure
@@ -51,7 +50,6 @@ import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.pack.ui.kit.humanSize
 import dev.hivens.ui.nx.RailBlock
 import dev.hivens.ui.nx.RailGroup
@@ -400,27 +398,7 @@ fun ProjectCreatorsWidget(instance: WidgetInstance) {
 
 @Composable
 private fun CreatorAvatar(creator: ProjectCreator) {
-    val shape = CircleShape
-    if (creator.avatarUrl != null) {
-        AsyncImage(
-            model = creator.avatarUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(28.dp).clip(shape),
-        )
-    } else {
-        Box(
-            Modifier.size(28.dp).clip(shape).background(decorativeColor(creator.name)),
-            contentAlignment = Alignment.Center,
-        ) {
-            NxText(
-                creator.name.firstOrNull()?.uppercase() ?: "?",
-                style = NxType.labelSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
+    Picture(creator.avatarUrl, creator.name, Modifier.size(28.dp).clip(CircleShape))
 }
 
 @Widget(

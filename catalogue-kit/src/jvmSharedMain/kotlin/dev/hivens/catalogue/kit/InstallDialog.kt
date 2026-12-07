@@ -35,13 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import dev.hivens.catalogue.api.CandidateState
 import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -84,8 +82,6 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
-import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
@@ -206,14 +202,7 @@ private fun SubjectBlock(subject: InstallSubject) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val shape = NxShapes.card
-        if (subject.iconUrl != null) {
-            AsyncImage(model = subject.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(shape))
-        } else {
-            Box(Modifier.size(56.dp).clip(shape).background(decorativeColor(subject.title)), contentAlignment = Alignment.Center) {
-                NxText(subject.title.firstOrNull()?.uppercase() ?: "?", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
-            }
-        }
+        Picture(subject.iconUrl, subject.title, Modifier.size(56.dp).clip(NxShapes.card))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NxText(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subject.author.isNotBlank()) {
@@ -582,9 +571,8 @@ private fun Label(text: String) {
 fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
     val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
-    val hue = decorativePair(packId).first
     val alpha = if (dimmed) 0.5f else 1f
-    Picture(iconUrl, name, hue, Modifier.size(size).clip(RoundedCornerShape(size / 4)).alpha(alpha))
+    Picture(iconUrl, name, Modifier.size(size).clip(RoundedCornerShape(size / 4)).alpha(alpha))
 }
 
 /**

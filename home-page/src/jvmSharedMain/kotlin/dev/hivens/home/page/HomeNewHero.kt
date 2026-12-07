@@ -141,7 +141,6 @@ fun HomeNewHero(instance: WidgetInstance) {
                 Picture(
                     art.iconUrl,
                     target.name,
-                    hueA,
                     Modifier.size(if (tall) 64.dp else 44.dp).clip(RoundedCornerShape(if (tall) 14.dp else 10.dp)),
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -32,7 +32,6 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.ui.theme.familyForText
 
 /**
@@ -166,33 +165,15 @@ fun HeaderStat(icon: IconKey, value: String, label: String) {
 }
 
 /**
- * The project's mark at 96, its initial over its hue where it has none, and where
- * the picture it named does not come: a jar the mirror reads an icon out of may
- * carry none, and the address answers with nothing to show.
+ * The project's mark at 96: its picture, its monogram where it has none, and the plane of a
+ * picture that is not there where the one it named does not come. A jar the mirror reads an
+ * icon out of may carry none, and an address may answer with nothing to show.
  */
 @Composable
 private fun ProjectIcon(url: String?, title: String, size: Dp) {
-    val shape = RoundedCornerShape(18.dp)
     // 96, as the reference sets it. 84 was mine and left the header looking like a
     // list row that had been enlarged rather than like the top of a page.
-    Picture(url, Modifier.size(size).clip(shape)) {
-        // The letter stands for a project with no mark of its own. One whose mark did not
-        // come leaves the hue it would have stood on, so the two do not read the same.
-        if (url == null) Initial(title) else Box(Modifier.matchParentSize().background(decorativeColor(title)))
-    }
-}
-
-@Composable
-private fun Initial(title: String) {
-    val tile = decorativeColor(title)
-    Box(Modifier.fillMaxSize().background(tile), contentAlignment = Alignment.Center) {
-        NxText(
-            title.firstOrNull()?.uppercase() ?: "?",
-            style = NxType.headlineMedium,
-            color = NxColor.on(tile),
-            fontWeight = FontWeight.Bold,
-        )
-    }
+    Picture(url, title, Modifier.size(size).clip(RoundedCornerShape(18.dp)))
 }
 
 /** Measured off the reference: a 24 title set tight, a 704 reading measure, a 96 mark. */

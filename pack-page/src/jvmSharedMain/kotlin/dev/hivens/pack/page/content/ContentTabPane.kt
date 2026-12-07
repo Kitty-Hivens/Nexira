@@ -5,6 +5,7 @@ import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.pictureGround
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.i18n.api.Strings
@@ -110,7 +111,6 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.pack.page.picker.pickerIntentFor
 import dev.hivens.pack.page.picker.pickerVersionsOf
@@ -1008,14 +1008,14 @@ private fun ContentRowMenuItems(
 /**
  * Pure icon renderer: draws the pre-resolved [state] that the panel's prefetch put in
  * the shared cache, so a row does no resolution of its own. `null` = still resolving
- * (a tinted placeholder); [ContentIconState.None] = nothing found anywhere (a letter).
+ * (the bare plate); [ContentIconState.None] = nothing found anywhere (a letter).
  * Resolution order lives in the prefetch: embedded -> Modrinth-by-hash -> jar probe.
  */
 @Composable
 private fun ContentIcon(state: ContentIconState?, seed: String, displayName: String, dim: Float) {
     val context = LocalPlatformContext.current
     val box = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp))
-    val plate = decorativeColor(seed).copy(alpha = dim)
+    val plate = pictureGround.copy(alpha = dim)
 
     /** The tinted square, which is what an icon settles ONTO and never sits on. */
     @Composable
@@ -1025,7 +1025,7 @@ private fun ContentIcon(state: ContentIconState?, seed: String, displayName: Str
                 NxText(
                     text       = displayName.firstOrNull()?.uppercase() ?: "?",
                     style      = NxType.labelMedium,
-                    color      = Color.White,
+                    color      = NxColor.on(pictureGround).copy(alpha = dim),
                     fontWeight = FontWeight.Bold,
                     textAlign  = TextAlign.Center,
                 )

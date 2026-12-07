@@ -8,7 +8,6 @@ import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.ui.nx.InitialsAvatar
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -385,7 +384,7 @@ private fun DependencyMark(dep: VersionDependency, kind: DependencyKind) {
     if (dep.iconUrl != null) {
         AsyncImage(model = dep.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)
     } else {
-        Box(box) { InitialsAvatar(dep.title, decorativeColor(dep.title)) }
+        Box(box) { InitialsAvatar(dep.title) }
     }
 }
 

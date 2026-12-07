@@ -2,6 +2,7 @@ package dev.hivens.pack.versions.page
 
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.pictureGround
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -96,7 +97,6 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.pack.ui.kit.humanSize
 import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.CancellationException
@@ -838,7 +838,7 @@ private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
     if (current != null) {
         AsyncImage(model = current, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)
     } else {
-        val plate = decorativeColor(entry.filename)
+        val plate = pictureGround
         Box(box.background(plate), contentAlignment = Alignment.Center) {
             NxText(
                 text       = (entry.display?.name ?: entry.filename).firstOrNull()?.uppercase() ?: "?",

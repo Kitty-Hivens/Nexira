@@ -37,5 +37,5 @@ object NxUi {
      * A module build stamps its manifest from the `nexira.nxUiApi` Gradle property, which a test holds
      * equal to this.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }

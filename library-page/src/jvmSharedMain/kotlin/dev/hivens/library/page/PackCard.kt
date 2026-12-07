@@ -118,7 +118,7 @@ fun PackCard(
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                PackAvatar(iconUrl = art.iconUrl, displayName = instance.name, hue = hueA)
+                PackAvatar(iconUrl = art.iconUrl, displayName = instance.name)
 
                 Column(
                     modifier              = Modifier.weight(1f),
@@ -237,8 +237,8 @@ private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun PackAvatar(iconUrl: String?, displayName: String, hue: Color) {
-    Picture(iconUrl, displayName, hue, Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
+private fun PackAvatar(iconUrl: String?, displayName: String) {
+    Picture(iconUrl, displayName, Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
 }
 
 @Composable

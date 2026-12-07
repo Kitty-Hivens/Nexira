@@ -1,6 +1,8 @@
 package dev.hivens.ui.activity
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.InitialsAvatar
+import dev.hivens.ui.nx.pictureGround
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +26,6 @@ import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.LocalPlane
 import dev.hivens.ui.theme.NxColor
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.ui.theme.NxInk
 
 /**
@@ -47,32 +48,29 @@ import dev.hivens.ui.theme.NxInk
  */
 @Composable
 internal fun StackFace(key: String, title: String, icon: Any?, onClick: (() -> Unit)? = null) {
-    val tint = decorativeColor(key)
-    val initials = title.take(2).uppercase()
     val shape = RoundedCornerShape(faceCorner())
     // The ring takes the body colour, so overlapping faces stay separate objects
-    // rather than merging into a single blob.
-    val ring = bodyColour()
+    // rather than merging into a single blob. It is also what keeps them apart now
+    // that a face waiting for its picture is the kit's plane and not a colour of
+    // its own: five saturated plates in a row read as five controls.
+    val face = Modifier
+        .size(FACE_SIZE)
+        .clip(shape)
+        .border(1.5.dp, bodyColour(), shape)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+    // Not the kit's Picture: most content carries its picture as bytes inside its own jar
+    // and has no address at all.
+    if (icon == null) {
+        Box(face) { InitialsAvatar(title) }
+        return
+    }
     SubcomposeAsyncImage(
         model = icon,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .size(FACE_SIZE)
-            .clip(shape)
-            .border(1.5.dp, ring, shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        loading = { Box(Modifier.fillMaxSize().background(tint)) },
-        error = {
-            Box(Modifier.fillMaxSize().background(tint), contentAlignment = Alignment.Center) {
-                NxText(
-                    initials,
-                    color = NxColor.on(tint),
-                    style = NxType.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        },
+        modifier = face,
+        loading = { Box(Modifier.fillMaxSize().background(pictureGround)) },
+        error = { Box(Modifier.fillMaxSize().background(pictureGround)) },
     )
 }
 

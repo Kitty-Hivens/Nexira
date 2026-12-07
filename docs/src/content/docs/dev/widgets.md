@@ -83,7 +83,7 @@ A widget is one of the things a module contributes, so it is no longer a member 
 `Nexira-Module-Requires` used to say only that the launcher carries an API. What it names is now brought in with your module, and a missing one makes the module wait where it used to be refused. Name an API your module does without in `Nexira-Module-Uses`.
 :::
 
-Each module is loaded through a class loader of its own, and that loader does not see the whole launcher. It sees a fixed set of shared classes, and looks everything else up in your jar.
+Each module is loaded through a class loader of its own. The launcher stands above it, so every class the launcher has is found there first: a copy of Compose or of the design system inside your jar is ignored and the launcher's own runs, which is what keeps your composables talking to the same Compose runtime as everything else. Beside it stand the other jars, each asked only for the API packages it says it publishes. Everything else is looked up in your jar.
 
 ```kotlin
 dependencies {
@@ -99,7 +99,7 @@ dependencies {
 
 ### What every module sees
 
-These always come from the launcher, and a copy in your jar is ignored. That is what keeps your composables talking to the same Compose runtime as everything else, so declare them as dependencies and do not bundle them:
+What you will want declared as a dependency and not bundled. The launcher's copy of each of these is what runs:
 
 - the module contract, `module-api` (`dev.hivens.module.api`), and the module system's own vocabulary (`dev.hivens.module`): what a module is, without a word about widgets;
 - the scope tree and the keys answered on it, `scope` (`dev.hivens.scope`): a level, the registries, the
@@ -112,14 +112,16 @@ These always come from the launcher, and a copy in your jar is ignored. That is 
 - the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization and SLF4J;
 - the media engine, skinema (`dev.hivens.skinema`), whose native libraries a process can load only once.
 
-`nx-ui` has no API artifact of its own yet, so the launcher shares its classes with every jar from a list its build writes. That is a stand-in for it being named in a manifest like any other module's API, and while it stands there is no version to declare: a launcher release that changes nx-ui's public API breaks the modules built on the old one, and nothing warns them first.
+`nx-ui` is declared like any other module's API: it publishes `nexira.nx.ui` at a version, and a module that draws with it names that version in its manifest. The loader refuses a jar built against a minor this launcher does not carry, so a release that adds a component no longer leaves a module built on it to fail at the call. A component removed or changed is a major step and refuses the jar outright.
+
+It is a library and not a contract: there is nothing in it to implement, only components to call. The id is what gives it a number worth comparing.
 
 ### Other modules' APIs
 
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.i18n=1.0, nexira.themes=2.0, nexira.packs=2.0, nexira.accounts=1.0, nexira.catalogue=2.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=1.1, nexira.i18n=1.0, nexira.themes=2.0, nexira.packs=2.0, nexira.accounts=1.0, nexira.catalogue=2.0",
 ```
 
 | API id                 | Artifact              | Package                    | What it is for                                                                            |

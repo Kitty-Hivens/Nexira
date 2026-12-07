@@ -89,7 +89,6 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.scope.rememberScopedAction
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.catalogue.kit.compactCount
@@ -413,23 +412,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
 
 @Composable
 private fun ProjectIcon(hit: ProjectHit, size: Dp) {
-    val shape = NxShapes.card
-    val hue = decorativeColor(hit.title)
-    Picture(hit.iconUrl, Modifier.size(size).clip(shape)) {
-        // The letter is for a project with no icon. While one is on its way, and where it
-        // did not come, the card holds the flat hue: a letter in place of a picture that
-        // is still coming reads as a picture the project does not have.
-        Box(Modifier.matchParentSize().background(hue), contentAlignment = Alignment.Center) {
-            if (hit.iconUrl.isNullOrBlank()) {
-                NxText(
-                    hit.title.firstOrNull()?.uppercase() ?: "?",
-                    style      = if (size >= ICON_WIDE) NxType.headlineMedium else NxType.titleLarge,
-                    color      = Color.White,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-    }
+    Picture(hit.iconUrl, hit.title, Modifier.size(size).clip(NxShapes.card))
 }
 
 /**

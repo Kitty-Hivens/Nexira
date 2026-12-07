@@ -93,7 +93,7 @@ fun BrowsePackCard(
             verticalAlignment     = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 14.dp),
         ) {
-            BrowseAvatar(pack = pack, hue = hueA, size = if (narrow) NARROW_AVATAR else Dimens.packAvatar)
+            BrowseAvatar(pack = pack, size = if (narrow) NARROW_AVATAR else Dimens.packAvatar)
 
             Column(
                 modifier            = Modifier.weight(1f),
@@ -199,9 +199,9 @@ private val NARROW_AVATAR = 48.dp
 private const val CARD_TAGS = 2
 
 @Composable
-private fun BrowseAvatar(pack: CatalogueCard, hue: Color, size: Dp) {
-    // The flat hue while the icon is on its way and where it did not come, the initials
+private fun BrowseAvatar(pack: CatalogueCard, size: Dp) {
+    // The kit's plane while the icon is on its way and where it did not come, the monogram
     // only where the pack has no icon at all.
-    Picture(pack.iconUrl, pack.title, hue, Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
+    Picture(pack.iconUrl, pack.title, Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
 }
 

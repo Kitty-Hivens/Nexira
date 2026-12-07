@@ -4,6 +4,8 @@ import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.InitialsAvatar
+import dev.hivens.ui.nx.pictureGround
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -79,7 +81,6 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
 
 /**
  * One version as the picker draws it, mapped by whichever host opened it: the
@@ -656,25 +657,22 @@ private fun Footer(
     }
 }
 
+// Not the kit's Picture: the mark may be bytes read out of a jar as well as an address.
 @Composable
 private fun PackAvatar(icon: Any?, name: String) {
     val box = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
-    val tint = decorativeColor(name)
+    // The monogram stands for a pack with no mark. One whose mark did not come keeps the
+    // bare plate, so the two do not read the same.
+    if (icon == null) {
+        Box(box) { InitialsAvatar(name) }
+        return
+    }
     SubcomposeAsyncImage(
         model = icon,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = box,
-        loading = { Box(Modifier.fillMaxSize().background(tint)) },
-        error = {
-            Box(Modifier.fillMaxSize().background(tint), contentAlignment = Alignment.Center) {
-                NxText(
-                    text = name.firstOrNull()?.uppercase() ?: "?",
-                    style = NxType.labelMedium,
-                    color = NxColor.on(tint),
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        },
+        loading = { Box(Modifier.fillMaxSize().background(pictureGround)) },
+        error = { Box(Modifier.fillMaxSize().background(pictureGround)) },
     )
 }
