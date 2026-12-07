@@ -20,14 +20,6 @@ import dev.hivens.core.data.SettingsData
  * package, without passing each one as a callback. Public for the host's tests
  * that draw a section in the host's own harness.
  *
- * [mimicOverrideEnabled] / [mimicVersionText] are UI-only state, not
- * 1:1-mapped to [SettingsData]:
- *   - `mimicOverrideEnabled` is derived from whether the persisted
- *     override is non-blank at composition time, then maintained
- *     independently so a user can toggle off, edit the text, toggle on
- *     without losing what they typed.
- *   - `mimicVersionText` is the live edit value; [mergeInto] normalises
- *     it (trim + blank-to-null) before writing to [SettingsData].
  */
 @Stable
 class SettingsFormState(initial: SettingsData) {
@@ -38,8 +30,6 @@ class SettingsFormState(initial: SettingsData) {
     var amberUpdatePolicy      by mutableStateOf(initial.amberUpdatePolicy)
     var jvmBuilderEnabled      by mutableStateOf(initial.jvmBuilderEnabled)
     var adaptiveMemoryEnabled  by mutableStateOf(initial.adaptiveMemoryEnabled)
-    var mimicOverrideEnabled   by mutableStateOf(!initial.mimicVersionOverride.isNullOrBlank())
-    var mimicVersionText       by mutableStateOf(initial.mimicVersionOverride ?: "")
     var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
     var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
     var altNewsFeedUrl         by mutableStateOf(initial.altNewsFeedUrl ?: "")
@@ -53,15 +43,8 @@ class SettingsFormState(initial: SettingsData) {
      * Build a [SettingsData] suitable for persistence by overlaying this
      * form's editable fields onto [current] (a freshly-read snapshot, so
      * non-screen fields like server-specific knobs are not clobbered).
-     *
-     * The mimic-version override is normalized here: empty toggle OR
-     * blank text both collapse to null, which is the contract
-     * [SettingsData.mimicVersionOverride] expects for "use the shipped
-     * default" semantics. Storing a stale non-null value with the toggle
-     * off would silently re-arm on next launch via the SettingsRestoreHook.
      */
     fun mergeInto(current: SettingsData): SettingsData {
-        val normalisedMimic = if (mimicOverrideEnabled) mimicVersionText.trim().ifBlank { null } else null
         return current.copy(
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
@@ -70,7 +53,6 @@ class SettingsFormState(initial: SettingsData) {
             amberUpdatePolicy           = amberUpdatePolicy,
             jvmBuilderEnabled           = jvmBuilderEnabled,
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
-            mimicVersionOverride        = normalisedMimic,
             useNetworkAgent             = useNetworkAgent,
             experimentalReuseSession    = experimentalReuseSession,
             // Blank is the off state for this one, and null is how the field

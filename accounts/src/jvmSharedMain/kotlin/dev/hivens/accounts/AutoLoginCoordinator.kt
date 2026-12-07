@@ -162,7 +162,7 @@ object AutoLoginCoordinator {
             // regardless, so a stale one costs a code at launch rather than a sign-in
             // on every start.
             ActionRing.record(
-                "Auto-login: 2FA account, trusting cached accessToken (uid=${e.uid?.take(8) ?: "<missing>"})"
+                "Auto-login: 2FA account, trusting cached accessToken (continuation ${if (e.continuation.isNullOrBlank()) "<missing>" else "answered"})"
             )
             Resolution.Success(saved.copy(twoFactor = true))
         } catch (e: AuthException) {

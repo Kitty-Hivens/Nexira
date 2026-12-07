@@ -46,11 +46,10 @@ enum class LauncherUpdateMode {
  * Applied once on load and cleared, so the fold cannot re-fire against knobs the
  * user re-enables afterwards.
  *
- * The JVM-args builder and the mimic-version override are deliberately not
- * folded: the gate only ever greyed out their rows, while the builder's own
- * gate and `SettingsRestoreHook` read the stored values directly. They were
- * live with the master off, so switching the master off never expressed an
- * intent to disable them.
+ * The JVM-args builder is deliberately not folded: the gate only ever greyed out
+ * its row while its own gate read the stored value directly, so it was live with
+ * the master off and switching the master off never expressed an intent to
+ * disable it.
  */
 fun foldLegacyExperimentalGate(s: SettingsData): SettingsData =
     if (s.experimentalFeaturesEnabled) s else s.copy(
@@ -187,16 +186,6 @@ data class SettingsData(
      * machine-derived baseline.
      */
     val adaptiveMemoryEnabled: Boolean = true,
-
-    /**
-     * Override for the version string sent in the dashboard handshake,
-     * the User-Agent header, and `-Dminecraft.launcher.version`. Null /
-     * blank uses `MimicVersion.DEFAULT`. Persisted
-     * (rather than relying on the `-Dsmrt.mimic.version` CLI flag) so
-     * the override survives launcher restart; aimed at reacting to an
-     * upstream version pin faster than the Nexira release cycle.
-     */
-    val mimicVersionOverride: String? = null,
 
     /**
      * "Do not disturb": mute the live top-right notification popups. Events are

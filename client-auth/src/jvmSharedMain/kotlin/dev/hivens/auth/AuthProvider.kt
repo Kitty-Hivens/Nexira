@@ -48,12 +48,14 @@ interface AuthProvider {
      * Completes the 2FA flow opened by [login]. Never called on a provider
      * whose [AuthCapabilities.supports2FA] is false; such a provider may throw
      * [UnsupportedOperationException].
+     *
+     * [continuation] is what [TwoFactorRequiredException] answered with, carried back untouched.
      */
     suspend fun completeTwoFactor(
         username: String,
         password: String,
         serverId: String,
-        uid: String,
+        continuation: String,
         code: String,
     ): SessionData
 }

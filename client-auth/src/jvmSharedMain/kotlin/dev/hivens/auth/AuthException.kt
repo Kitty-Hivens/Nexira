@@ -16,13 +16,14 @@ open class AuthException(
 ) : Exception(message)
 
 /**
- * Thrown when the server returns `TWOAUTH` (account has TOTP 2FA). UI
- * catches this, prompts for the 6-digit code, follows up via the auth
- * provider's `completeTwoFactor`. [uid] is the session identifier from the
- * TWOAUTH response (required to sign the follow-up); a null [uid] means the
- * server response was truncated and the user must restart login.
+ * Thrown when the account has a second factor. Whoever caught it asks for the code and follows up
+ * through the provider's `completeTwoFactor`.
+ *
+ * [continuation] is what that follow-up carries back, and it belongs to the provider that answered
+ * it: an opaque value that means nothing here and nothing to anybody else. Null means the sign-in
+ * demanded a code without saying how to continue, and the person has to start again.
  */
 class TwoFactorRequiredException(
-    val uid: String?,
+    val continuation: String?,
     val login: String,
 ) : AuthException(AuthStatus.NEED_2FA, "2FA required for $login")

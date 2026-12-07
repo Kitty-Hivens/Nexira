@@ -3,24 +3,32 @@ package dev.hivens.auth.smartycraft
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.SkinUploadResult
 import dev.hivens.auth.SkinUploader
+import dev.hivens.http.HttpClientProvider
 import org.slf4j.LoggerFactory
 import java.io.File
 
 /**
- * Puts a skin or a cape on a SmartyCraft account over [IServerProtocol].
+ * Puts a skin or a cape on a SmartyCraft account, through the bridge.
  *
- * It answers what happened and nothing about how to say it. The shape before this one answered a sentence in
- * English, which left the engine deciding what a person reads and left every reader but an English one with a
- * line it could not translate.
+ * It answers what happened and nothing about how to say it. The shape before this one answered a
+ * sentence in English, which left the engine deciding what a person reads and left every reader but
+ * an English one with a line it could not translate.
+ *
+ * The signature that upstream demands on an upload is the bridge's to build. What goes from here is
+ * the ticket the sign-in answered and the bytes.
  */
-class SmartyCraftSkinUpload(
-    private val protocol: IServerProtocol,
+class SmartyCraftSkinUpload internal constructor(
+    private val bridge: BridgeClient,
 ) : SkinUploader {
+
+    constructor(clientProvider: HttpClientProvider, config: BridgeConfig) :
+        this(BridgeClient(clientProvider, config))
+
     private val logger = LoggerFactory.getLogger("SmartyCraftSkinUpload")
 
     override suspend fun uploadSkin(file: File, isCloak: Boolean, session: SessionData): SkinUploadResult {
         if (session.uid.isBlank()) {
-            logger.warn("upload{} called with blank uid", if (isCloak) "Cloak" else "Skin")
+            logger.warn("An upload of a {} was asked for with no ticket on the session", if (isCloak) "cape" else "skin")
             return SkinUploadResult.NoSession
         }
 
@@ -31,20 +39,13 @@ class SmartyCraftSkinUpload(
             return SkinUploadResult.Unreadable(e.message)
         }
 
-        val response = if (isCloak) {
-            protocol.uploadCloak(uid = session.uid, login = session.playerName, png = bytes)
-        } else {
-            protocol.uploadSkin(uid = session.uid, login = session.playerName, png = bytes)
-        }
-
-        return when (response.parsedStatus) {
-            ProtocolStatus.OK -> SkinUploadResult.Accepted
-            ProtocolStatus.SIZE -> SkinUploadResult.WrongSize
-            ProtocolStatus.TYPE -> SkinUploadResult.WrongFormat
-            ProtocolStatus.HD -> SkinUploadResult.HdNotAllowed
-            // The message is what the server said went wrong, and the status is the token it said it in.
-            // Keeping only the token put "ERROR" on screen and left the reason in a log file.
-            else -> SkinUploadResult.Refused(response.message?.takeIf { it.isNotBlank() } ?: response.status)
+        val answer = bridge.putPicture(ticket = session.uid, cape = isCloak, png = bytes)
+        if (answer.accepted) return SkinUploadResult.Accepted
+        return when (answer.reason) {
+            "size" -> SkinUploadResult.WrongSize
+            "format" -> SkinUploadResult.WrongFormat
+            "hd" -> SkinUploadResult.HdNotAllowed
+            else -> SkinUploadResult.Refused(answer.reason)
         }
     }
 }

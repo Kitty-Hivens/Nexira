@@ -1,7 +1,6 @@
 package dev.hivens.launcher.news
 
 import dev.hivens.core.data.NewsItem
-import dev.hivens.auth.smartycraft.ServerProtocolConfig
 import dev.hivens.test.MockResponse
 import dev.hivens.test.buildMockClient
 import io.ktor.http.ContentType
@@ -13,7 +12,7 @@ import kotlin.test.assertTrue
 
 class SmartyCraftNewsFeedTest {
 
-    private val config = ServerProtocolConfig(baseUrl = "https://www.example.invalid")
+    private val site = "https://www.example.invalid"
 
     /** Stands in for the dashboard payload's news, and counts how often it is asked. */
     private class FakeDashboard(private val news: List<NewsItem>) {
@@ -45,7 +44,7 @@ class SmartyCraftNewsFeedTest {
         dashboard: FakeDashboard = FakeDashboard(emptyList()),
     ) = SmartyCraftNewsFeed(
         clientProvider = buildMockClient(*responses),
-        config = config,
+        site = site,
         dashboardNews = { dashboard.read() },
     )
 

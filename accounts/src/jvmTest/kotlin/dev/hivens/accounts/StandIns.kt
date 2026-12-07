@@ -100,8 +100,8 @@ internal class ScriptedProvider(
         return answer(logins.removeFirstOrNull() ?: error("no login scripted"))
     }
 
-    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, uid: String, code: String): SessionData {
-        asked += "code $code for $uid"
+    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData {
+        asked += "code $code for $continuation"
         return answer(codes.removeFirstOrNull() ?: error("no code scripted"))
     }
 

@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
  * the person is asked about a certificate, until they answer, give up, or sign in again.
  *
  * One sign-in per provider at a time: a second one asked for while the first is with
- * the provider is dropped, since on SmartyCraft each login retires the uid the one
+ * the provider is dropped, since on SmartyCraft each login retires what the one
  * before it got.
  */
 class SignIns(
@@ -67,7 +67,7 @@ class SignIns(
     val flows: StateFlow<Map<String, SignInFlow>> = _flows.asStateFlow()
 
     /** A second factor a provider asked for, with what it is signed against. */
-    private class Pending(val uid: String, val login: String, val password: String, val serverId: String, val remember: Boolean)
+    private class Pending(val continuation: String, val login: String, val password: String, val serverId: String, val remember: Boolean)
 
     private val pending = ConcurrentHashMap<String, Pending>()
 
@@ -122,7 +122,7 @@ class SignIns(
             } catch (e: TwoFactorRequiredException) {
                 if (provider.capabilities.supports2FA) {
                     ActionRing.record("Login: 2FA required, prompting for code")
-                    pending[providerKey] = Pending(e.uid.orEmpty(), request.login, request.password, serverId, request.remember)
+                    pending[providerKey] = Pending(e.continuation.orEmpty(), request.login, request.password, serverId, request.remember)
                     put(providerKey, SignInFlow.SecondFactor())
                 } else {
                     // The provider raised a second-factor demand it cannot complete.
@@ -169,7 +169,7 @@ class SignIns(
                 val signed = withContext(Dispatchers.IO) {
                     provider.completeTwoFactor(
                         username = waiting.login, password = waiting.password,
-                        serverId = waiting.serverId, uid = waiting.uid, code = answer.code,
+                        serverId = waiting.serverId, continuation = waiting.continuation, code = answer.code,
                     ).also { if (waiting.remember) accounts.saveAccount(it, providerKey) }
                 }
                 ActionRing.record("Login OK after 2FA")

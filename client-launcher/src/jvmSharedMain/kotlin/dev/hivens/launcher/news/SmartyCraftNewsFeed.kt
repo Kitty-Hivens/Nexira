@@ -7,7 +7,6 @@ import dev.hivens.cache.PassthroughCache
 import dev.hivens.cache.read
 import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
-import dev.hivens.auth.smartycraft.ServerProtocolConfig
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -37,7 +36,8 @@ import org.slf4j.LoggerFactory
  */
 class SmartyCraftNewsFeed(
     private val clientProvider: HttpClientProvider,
-    private val config: ServerProtocolConfig,
+    /** The site the archive is read off, which is where a reader opens an entry too. */
+    private val site: String,
     /**
      * The three entries the dashboard payload carries, as the floor below the
      * archive. A function rather than the service that answers it: the feed
@@ -72,10 +72,10 @@ class SmartyCraftNewsFeed(
      * page this coroutine was fetching for them.
      */
     private suspend fun load(index: Int): NewsPage = withContext(Dispatchers.IO) {
-        val url = "${config.baseUrl.trimEnd('/')}/index_page$index"
+        val url = "${site.trimEnd('/')}/index_page$index"
         runCatching {
             val html: String = clientProvider.current.get(url) { metadataTimeout() }.body()
-            SmartyNewsParser.parse(html, config.baseUrl, index).also {
+            SmartyNewsParser.parse(html, site, index).also {
                 if (it.items.isEmpty()) {
                     log.warn("News page {} parsed to nothing -- upstream markup may have moved", index)
                 }

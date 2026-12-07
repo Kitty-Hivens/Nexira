@@ -1,21 +1,19 @@
 package dev.hivens.auth.smartycraft
 
 /**
- * Opt-in marker for runtime overrides of the SmartyCraft channel
- * configuration (base URL, proxy host/port, launcher hash) via system
- * properties or config file. Bypasses build-time defaults; misconfigured
- * overrides fail fast at the first network call.
+ * Opt-in marker for pointing the launcher at a bridge other than the one it ships with, through
+ * `<dataDir>/server-config.json` or the system property beside it.
  *
- * Legitimate uses: Mirror development (`-Dnexira.conduit.baseurl=...`),
- * censored-region operator workarounds, test / staging environments.
+ * Reading a resolved address is opt-in-free. Only the override path is guarded, because an override
+ * bypasses what was validated at build time and a misconfigured one fails at the first call.
  *
- * @see dev.hivens.config.ExperimentalProtocolOverride for the parallel knob over the version this launcher mimics.
+ * Legitimate uses: developing the bridge against a second machine, a staging one, and an operator in
+ * a region that blocks ours running their own.
  */
 @RequiresOptIn(
     level = RequiresOptIn.Level.WARNING,
-    message = "Conduit network configuration override -- bypasses build-time defaults. " +
-            "Use only for Mirror development, censored-region operator workarounds, " +
-            "or test/staging. See ServerProtocolConfig.",
+    message = "Points the launcher at another bridge, bypassing the address it ships with. " +
+        "Use only for developing the bridge, a staging machine, or an operator's own.",
 )
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.PROPERTY, AnnotationTarget.FUNCTION, AnnotationTarget.CLASS)

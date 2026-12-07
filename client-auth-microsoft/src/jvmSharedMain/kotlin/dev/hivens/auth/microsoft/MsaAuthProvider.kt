@@ -57,7 +57,7 @@ class MsaAuthProvider(
         throw UnsupportedOperationException("Microsoft uses the device-code flow, not username/password")
 
     override suspend fun completeTwoFactor(
-        username: String, password: String, serverId: String, uid: String, code: String,
+        username: String, password: String, serverId: String, continuation: String, code: String,
     ): SessionData = throw UnsupportedOperationException("Microsoft uses the device-code flow")
 
     override suspend fun requestDeviceCode(): DeviceCodeChallenge {

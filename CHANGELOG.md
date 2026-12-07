@@ -25,6 +25,19 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Signing in to SmartyCraft
+
+- The launcher asks a bridge of our own to sign in, and performs none of SmartyCraft's ritual itself. What it sent before was built out of the person's machine: their operating system, their Java version and the path Java is installed at, which on a Linux install carries their own name in it. What it sends now is a login, a password and a world. Nothing else about the machine leaves it.
+- Gone with that: the MD5 of the official launcher's jar and the cache that refreshed it, the `check=` signature over a ten-second time bucket, the AES session and the digest chain that turned it into the game's token, the twelve-field login form, the status enum, the three model files, the `IServerProtocol` seam and the fake under it. There is no second implementation and no abstraction over "the protocol": an interface kept over both is what would have preserved all of it.
+- `BridgeClient` is the whole of what the launcher asks anybody about a SmartyCraft account: sign in, confirm a code, read the dashboard's news, replace a picture. The shapes it reads are in one file, so a change to the surface is a change in one place. A sign-in answers one of three states rather than a status string to switch on, and the second factor carries a continuation that belongs to the bridge and means nothing upstream.
+- `TwoFactorRequiredException.uid` is `continuation`, through the sign-in SPI and both providers. It was SmartyCraft's session id that the follow-up had to be signed with, and it is now an opaque value from whoever answered the demand.
+- The mimic-version setting is gone: its row, its form state, its persisted field, its words in four languages, and the start-up hook that replayed it. Nothing mimics a version any more, and the pin it existed to react to is repaired on the machine that carries the bridge rather than in a release.
+- The game is told this launcher's own version through `-Dminecraft.launcher.version`, and requests go out as `Nexira/<version>`. Presenting as somebody else's launcher was part of their sign-in gate, and that gate is answered elsewhere now.
+- The question about a refused certificate is keyed to the site's host rather than to the address the launcher asks at. The bridge carries a certificate that validates, and what is still read off the site directly, the news archive among it, is where a refused one turns up.
+- `ServerProtocolConfig` is `BridgeConfig`, reading the same `server-config.json` that is on disk already, with the bridge as its default base. `SmartyCraftSite` holds the site apart from it, because where a person reads and where the launcher asks stopped being one address.
+- The dashboard's server list was read by nothing in the launcher at all, so it is not in the surface and `SmartyServer` is deleted rather than ported.
+- Nothing of this works until the bridge answers `/v1`. It is written against the surface on #797 and the service carries the forward and the game relay today.
+
 ### Start-up
 
 - The launcher starts on an AOT cache in place of the application class-data archive. The archive saved the loading of classes and nothing else. The cache keeps them loaded AND linked and carries the method profiles the compiler learned, which is what a start measured at 327 deoptimizations in its first 45 seconds against 58 in a later recording of the same process has to gain from. It is still made on the machine that runs it, at the exit of the first run that finds none, and still lives in the data dir under a name carrying the build and the jar's digest: the archive it replaces measures 106 MB, so putting a trained one in the download would weigh on every release and on every update layer more than the start it buys back.

@@ -16,7 +16,7 @@ class AuthProviderRegistryTest {
         override val capabilities = AuthCapabilities(supports2FA = false)
         override suspend fun login(username: String, password: String, serverId: String) = SessionData()
         override suspend fun completeTwoFactor(
-            username: String, password: String, serverId: String, uid: String, code: String,
+            username: String, password: String, serverId: String, continuation: String, code: String,
         ) = SessionData()
     }
 

@@ -1,0 +1,115 @@
+package dev.hivens.auth.smartycraft
+
+import dev.hivens.http.HttpClientProvider
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * What the launcher asks the bridge, and the whole of what it asks anybody about a SmartyCraft
+ * account. Four calls: sign in, confirm a code, read the news, replace a picture.
+ *
+ * There is no second implementation of this and no interface over it. The protocol SmartyCraft
+ * speaks is the bridge's business: the launcher does not hash the official jar, does not sign an
+ * action, does not know a status string, and does not send one byte about the machine it runs on.
+ * That last one was not a side effect: the sign-in form carried the operating system, the Java
+ * version and the path Java was installed at, and a path on a Linux install carries the person's
+ * own name in it.
+ *
+ * Network failures come out as whatever the client threw, so the retry funnel above sees them. An
+ * answer that cannot be read is [BridgeAnswerUnreadable], and SmartyCraft having changed shape
+ * under the bridge is [UpstreamUnreadableException], which no retry fixes and which says so.
+ */
+internal class BridgeClient(
+    private val clientProvider: HttpClientProvider,
+    private val config: BridgeConfig,
+    private val json: Json = Json { ignoreUnknownKeys = true },
+) {
+
+    suspend fun signIn(login: String, password: String, server: String): SignInAnswer =
+        answer(config.sessionUrl) {
+            post(config.sessionUrl) {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(SignInAsk.serializer(), SignInAsk(login, password, server)))
+            }
+        }
+
+    suspend fun confirmCode(continuation: String, code: String): SignInAnswer =
+        answer(config.sessionCodeUrl) {
+            post(config.sessionCodeUrl) {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(CodeAsk.serializer(), CodeAsk(continuation, code)))
+            }
+        }
+
+    /** The dashboard's news. Carries no identity, so it is the one call anybody's answer can be. */
+    suspend fun news(): List<BridgeNews> =
+        read<NewsAnswer>(config.newsUrl) { get(config.newsUrl) }.entries
+
+    /** Replaces the skin, or the cape where [cape] is set, on the account the ticket names. */
+    suspend fun putPicture(ticket: String, cape: Boolean, png: ByteArray): UploadAnswer {
+        val url = config.pictureUrl(cape)
+        return read(url) {
+            put(url) {
+                header(HttpHeaders.Authorization, "Bearer $ticket")
+                contentType(ContentType.Image.PNG)
+                setBody(png)
+            }
+        }
+    }
+
+    private suspend fun answer(url: String, call: suspend HttpClient.() -> HttpResponse): SignInAnswer =
+        read(url, call)
+
+    private suspend inline fun <reified T> read(
+        url: String,
+        call: suspend HttpClient.() -> HttpResponse,
+    ): T {
+        val response = clientProvider.current.call()
+        val text = response.bodyAsText()
+        if (response.status == HttpStatusCode.ServiceUnavailable) {
+            val said = runCatching { json.decodeFromString(UpstreamUnreadable.serializer(), text) }.getOrNull()
+            throw UpstreamUnreadableException(said?.detail ?: url)
+        }
+        return try {
+            json.decodeFromString<T>(text)
+        } catch (e: SerializationException) {
+            // Neither the body nor the throwable's message: a sign-in answer carries a token, and
+            // the decoder appends an excerpt of its input to what it says.
+            throw BridgeAnswerUnreadable(url, response.status.value, e)
+        }
+    }
+
+    @Serializable
+    private data class SignInAsk(val login: String, val password: String, val server: String)
+
+    @Serializable
+    private data class CodeAsk(val continuation: String, val code: String)
+
+    @Serializable
+    private data class NewsAnswer(val entries: List<BridgeNews> = emptyList())
+}
+
+/**
+ * SmartyCraft answered the bridge something the bridge could not read. The repair is a deploy on
+ * the machine that carries it rather than a release, which is the whole reason the bridge stands
+ * between the two. [detail] names the call and never a body.
+ */
+internal class UpstreamUnreadableException(val detail: String) :
+    RuntimeException("the bridge could not read what SmartyCraft answered for $detail")
+
+/** The bridge answered something this launcher cannot read, which means the two have drifted. */
+internal class BridgeAnswerUnreadable(url: String, status: Int, cause: Throwable) :
+    RuntimeException("the bridge answered $status at $url in a shape this launcher cannot read", cause)

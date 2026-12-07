@@ -1,7 +1,6 @@
 package dev.hivens.launch
 
 import dev.hivens.config.Branding
-import dev.hivens.config.MimicVersion
 import dev.hivens.auth.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
@@ -224,7 +223,11 @@ class GameCommandBuilder(
             args.add("-Dminecraft.api.services.host=http://${redirect.sessionHost}")
         }
         args.add("-Dminecraft.launcher.brand=${Branding.UPSTREAM_NAME}")
-        args.add("-Dminecraft.launcher.version=${MimicVersion.CURRENT}")
+        // This launcher's own version, which is what it is. It used to be the version of the
+        // official SmartyCraft launcher that this one presents itself as upstream, and that claim
+        // belongs where the sign-in is made rather than on the game's command line: the server
+        // reads it in neither place, and the game shows it to whoever opens the right screen.
+        args.add("-Dminecraft.launcher.version=${Branding.VERSION}")
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
         args.add("-Djava.library.path=$nativesPath")
@@ -441,7 +444,7 @@ class GameCommandBuilder(
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
             $$"${launcher_name}" to Branding.UPSTREAM_NAME,
-            $$"${launcher_version}" to MimicVersion.CURRENT,
+            $$"${launcher_version}" to Branding.VERSION,
         )
         fun substitute(token: String): String {
             var result = token

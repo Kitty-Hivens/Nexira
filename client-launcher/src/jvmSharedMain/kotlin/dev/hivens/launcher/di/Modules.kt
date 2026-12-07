@@ -1,6 +1,6 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.config.MimicVersion
+import dev.hivens.config.Branding
 import dev.hivens.config.Storage
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
@@ -23,12 +23,11 @@ import dev.hivens.launcher.network.JsonSslBypassStore
 import dev.hivens.launcher.network.MsaConfig
 import dev.hivens.launcher.network.MsaConfigLoader
 import dev.hivens.launcher.network.UpstreamSite
-import dev.hivens.auth.smartycraft.IServerProtocol
-import dev.hivens.auth.smartycraft.LauncherHashCache
-import dev.hivens.auth.smartycraft.ServerProtocolConfig
-import dev.hivens.auth.smartycraft.ServerProtocolConfigLoader
+import dev.hivens.auth.smartycraft.BridgeConfig
+import dev.hivens.auth.smartycraft.BridgeConfigLoader
+import dev.hivens.auth.smartycraft.SmartyCraftNews
+import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
-import dev.hivens.auth.smartycraft.SmartycraftV1Protocol
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
@@ -99,7 +98,6 @@ import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.news.CuratedNewsFeed
 import dev.hivens.launcher.news.SmartyCraftNewsFeed
-import dev.hivens.launcher.news.toNewsItem
 import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
@@ -215,7 +213,7 @@ fun Declarations.network() {
      * validates every other host exactly as the direct one does.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
+        val cfg: BridgeConfig = get()
         val bypasses: SslBypassStore = get()
         val (socketFactory, trustManager) = buildBypassScopedSsl(bypasses)
 
@@ -243,7 +241,7 @@ fun Declarations.network() {
      * would be a needless trust expansion.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
+        val cfg: BridgeConfig = get()
         val trustGate: CertificateTrustGate = get()
         DirectHttp(OkHttpClient.Builder()
             .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
@@ -252,7 +250,9 @@ fun Declarations.network() {
             // shell can ask, from whichever read hit it. Before this, only the login
             // form could ask -- so the roster and the news, neither of which needs a
             // session, were unreadable until the user had signed in.
-            .addInterceptor(CertificateTrustInterceptor(trustGate) { cfg.sslBypassHost })
+            // The site's host and not the bridge's: the bridge carries a certificate that validates,
+            // and what the launcher still reads off the site directly is where a refused one turns up.
+            .addInterceptor(CertificateTrustInterceptor(trustGate) { SmartyCraftSite.HOST })
             // HTTP/1.1 only. This channel carries the pack downloads, which are
             // fetched one file at a time, so multiplexing buys nothing while h2's
             // framing adds a failure mode we have seen in the wild: a middlebox on
@@ -280,12 +280,11 @@ fun Declarations.network() {
      * other host still validates that host normally.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
         val bypasses: SslBypassStore = get()
         val direct   = buildHttpClient(get<DirectHttp>().client,   get())
         val insecure = buildHttpClient(get<BypassHttp>().client, get())
         HttpClientProvider {
-            if (bypasses.isBypassed(cfg.sslBypassHost)) insecure else direct
+            if (bypasses.isBypassed(SmartyCraftSite.HOST)) insecure else direct
         }
     }
 
@@ -361,21 +360,17 @@ fun Declarations.network() {
         }
     }
 
-    // ── Conduit (network refactor) ──────────────────────────────────────────
-    // IServerProtocol abstracts all `*.smartycraft.ru` traffic so repositories
-    // don't know URL paths or `action=` strings. It follows the bypass-aware
-    // provider, so the "connect anyway" login retry needs no protocol of its
-    // own: the grant is recorded before the retry runs.
+    // ── The bridge ──────────────────────────────────────────────────────────
+    // Everything about a SmartyCraft account is asked of the bridge, which speaks their protocol so
+    // the launcher does not: no hash of their jar, no signature, no status string, and nothing about
+    // the machine this runs on. It follows the bypass-aware provider, so the "connect anyway" retry
+    // needs no channel of its own, the grant being recorded before the retry runs.
     //
-    // Wire spec lives in docs/dev/smartycraft-v1-protocol.md.
-
-    // ServerProtocolConfig -- Conduit Phase 3. Loads from
-    // <dataDir>/server-config.json with smartycraft.ru defaults if absent.
-    // Optional system-property override nexira.conduit.baseurl gates a runtime
-    // base URL change for Mirror development / test environments (gated by
-    // ExperimentalConduitOverride opt-in inside the loader).
-    single<ServerProtocolConfig> {
-        ServerProtocolConfigLoader(get()).load(get<Path>())
+    // Where it answers is read from <dataDir>/server-config.json where there is one, defaults where
+    // there is not, and the nexira.conduit.baseurl property overrides the base for a second machine
+    // or a staging one.
+    single<BridgeConfig> {
+        BridgeConfigLoader(get()).load(get<Path>())
     }
 
     // MsaConfig -- Microsoft OAuth client id, blank by default (sign-in disabled).
@@ -385,21 +380,16 @@ fun Declarations.network() {
         MsaConfigLoader(get()).load(get<Path>())
     }
 
-    // Two strings of the upstream for the shell, so it reads them instead of the provider's own configuration.
-    single { UpstreamSite(baseUrl = get<ServerProtocolConfig>().baseUrl, certificateHost = get<ServerProtocolConfig>().sslBypassHost) }
+    // Two strings of the upstream for the shell: where a person reads, which is the site, and the
+    // host a certificate they let through is keyed by. Neither is where the launcher asks.
+    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
 
-    single { LauncherHashCache(
-        dataDir        = get<Path>().toFile(),
-        clientProvider = get<HttpClientProvider>(),
-        config         = get<ServerProtocolConfig>(),
-    ) }
+    // What puts a skin on an account, bound by the contract the accounts read rather than by the
+    // provider's class.
+    single<SkinUploader> { SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()) }
 
-    single<IServerProtocol> {
-        SmartycraftV1Protocol(get<HttpClientProvider>(), get(), get<LauncherHashCache>(), get<ServerProtocolConfig>())
-    }
-
-    // What puts a skin on an account, bound by the contract the accounts read rather than by the provider's class.
-    single<SkinUploader> { SmartyCraftSkinUpload(get<IServerProtocol>()) }
+    // The dashboard's news, which is the floor under the archive the engine reads off the site.
+    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -430,7 +420,7 @@ fun Declarations.auth() {
     // unknown to the other, which the launch asked next. The channel is the
     // protocol's choice per request, so the bypass never needed a provider.
     single<AuthProvider> {
-        SmartyCraftAuthProvider(get<IServerProtocol>(), registerUrl = "${get<ServerProtocolConfig>().baseUrl}/register")
+        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER)
     }
 
     // Offline-play provider + the Microsoft provider + the registry the content
@@ -658,8 +648,10 @@ fun Declarations.runtime() {
     // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
     single {
-        val protocol = get<ServerProtocolConfig>()
-        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${protocol.baseUrl}/launcher/", sessionHost = protocol.sslBypassHost))
+        // Where the game sends what it asks at every join. The bridge carries those three pages, which
+        // is what makes joining work for somebody whose provider does not route to the server at all.
+        val bridge = get<BridgeConfig>()
+        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.sslBypassHost))
     }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
@@ -778,10 +770,6 @@ fun Declarations.app(scope: CoroutineScope) {
         SettingsService(get(), dataDir.resolve(Storage.SETTINGS_FILE))
     }
 
-    // Replays the persisted mimicVersionOverride into its global state
-    // holder at start, so the values are live before the first protocol call.
-    single(eager = true) { SettingsRestoreHook(get()) }
-
     /**
      * [scope], made by [appScope]: the process-lifetime coroutine scope for fire-and-forget background
      * work (tray-launch flow, AutoSync, `LauncherController.launch`).
@@ -818,16 +806,13 @@ fun Declarations.app(scope: CoroutineScope) {
     // for twenty showed three. Same channel as the rest of the smartycraft
     // traffic; the dashboard stays the floor when the site cannot be read.
     single<INewsFeed> {
-        val protocol: IServerProtocol = get()
-        val config: ServerProtocolConfig = get()
+        val dashboard: SmartyCraftNews = get()
         val floor = dashboardNewsCache()
         SmartyCraftNewsFeed(
             clientProvider = get<HttpClientProvider>(),
-            config = config,
+            site = SmartyCraftSite.BASE,
             dashboardNews = {
-                floor.read("dashboard", forceRefresh = false) {
-                    protocol.loader().news.map { it.toNewsItem(config.baseUrl) }
-                }
+                floor.read("dashboard", forceRefresh = false) { dashboard.entries() }
             },
             cache = newsCache(),
         )
@@ -1074,7 +1059,9 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
         }
 
         defaultRequest {
-            header("User-Agent", "SMARTYlauncher/${MimicVersion.CURRENT}")
+            // This launcher, under its own name. Presenting itself as somebody else's launcher was
+            // part of their sign-in ritual, and that ritual is the bridge's now.
+            header("User-Agent", "Nexira/${Branding.VERSION}")
             contentType(ContentType.Application.Json)
         }
     }

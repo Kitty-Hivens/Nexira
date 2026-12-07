@@ -224,7 +224,7 @@ class AutoLoginCoordinatorTest {
         // demand is the only evidence there is. Unmarked, the next start spends
         // another login and kills another session.
         coEvery { authService.login(any(), any(), any()) } throws
-            TwoFactorRequiredException(uid = "a921e0baf5d4c445", login = "ScUser")
+            TwoFactorRequiredException(continuation = "a921e0baf5d4c445", login = "ScUser")
 
         val session = session(resolve(SettingsData(), saved = scSaved))
 

@@ -37,7 +37,7 @@ class OfflineAuthProvider : AuthProvider {
         username: String,
         password: String,
         serverId: String,
-        uid: String,
+        continuation: String,
         code: String,
     ): SessionData = throw UnsupportedOperationException("offline auth has no second factor")
 

@@ -1,9 +1,10 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.auth.smartycraft.IServerProtocol
-import dev.hivens.auth.smartycraft.LauncherHashCache
-import dev.hivens.auth.smartycraft.ServerProtocolConfig
+import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.smartycraft.BridgeConfig
+import dev.hivens.auth.smartycraft.SmartyCraftNews
+import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.core.security.SslBypassStore
 import io.ktor.client.engine.okhttp.OkHttpEngine
 import okhttp3.Call
@@ -48,14 +49,14 @@ class NetworkModuleGraphTest {
 
     @Test
     fun `every network binding resolves`() {
-        graph.get<ServerProtocolConfig>()
+        graph.get<BridgeConfig>()
         graph.get<DirectHttp>().client
         graph.get<BypassHttp>().client
         graph.get<HttpClientProvider>()
         graph.get<DirectChannel>().provider
         graph.get<Call.Factory>()
-        graph.get<LauncherHashCache>()
-        graph.get<IServerProtocol>()
+        graph.get<SkinUploader>()
+        graph.get<SmartyCraftNews>()
         graph.get<SslBypassStore>()
     }
 
@@ -86,7 +87,9 @@ class NetworkModuleGraphTest {
     @Test
     fun `the default channel follows the bypass state per request`() {
         val provider = graph.get<HttpClientProvider>()
-        val host = graph.get<ServerProtocolConfig>().sslBypassHost
+        // The site's host, which is what the question about a certificate is keyed by: the bridge
+        // carries one that validates, and the site is what is still read directly.
+        val host = SmartyCraftSite.HOST
 
         val bypasses = graph.get<SslBypassStore>()
         val strict = provider.current

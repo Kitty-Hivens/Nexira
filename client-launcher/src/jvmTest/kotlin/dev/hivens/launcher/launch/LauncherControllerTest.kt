@@ -1542,7 +1542,7 @@ class LauncherControllerTest {
         lateinit var controller: LauncherController
         coEvery { authService.login(any(), any(), any()) } answers {
             controller.abort()
-            throw TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
         }
         controller = newController(this)
 
@@ -1582,7 +1582,7 @@ class LauncherControllerTest {
         coEvery { authService.login(any(), any(), any()) } answers {
             controller.abort()
             nextAccepted = controller.launchPackInstance(session, next)
-            throw TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
         }
         controller = newController(this)
         val states = mutableListOf<LaunchState>()
@@ -1615,7 +1615,7 @@ class LauncherControllerTest {
         )
         coEvery {
             authService.login("tester", "pw", "Industrial")
-        } throws TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+        } throws TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
 
         val instance = scBoundPackInstance()
         val controller = newController(this)

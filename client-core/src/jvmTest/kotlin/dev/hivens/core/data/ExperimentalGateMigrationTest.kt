@@ -48,18 +48,14 @@ class ExperimentalGateMigrationTest {
 
     @Test
     fun knobs_the_master_only_greyed_out_are_left_alone() {
-        // The gate greyed these two rows out but never reached their readers:
-        // The JVM-args builder reads jvmBuilderEnabled directly, and
-        // SettingsRestoreHook applies the mimic override on every start. They were
-        // live with the master off, so switching it off expressed no intent here.
+        // The gate greyed this row out but never reached its reader: the JVM-args
+        // builder reads jvmBuilderEnabled directly, so it was live with the master
+        // off and switching it off expressed no intent here.
         val legacy = SettingsData(
             experimentalFeaturesEnabled = false,
             jvmBuilderEnabled           = true,
-            mimicVersionOverride        = "3.6.5",
         )
-        val folded = foldLegacyExperimentalGate(legacy)
 
-        assertTrue(folded.jvmBuilderEnabled)
-        assertEquals("3.6.5", folded.mimicVersionOverride)
+        assertTrue(foldLegacyExperimentalGate(legacy).jvmBuilderEnabled)
     }
 }
