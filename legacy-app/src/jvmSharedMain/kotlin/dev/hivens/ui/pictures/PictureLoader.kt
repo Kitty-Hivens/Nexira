@@ -1,6 +1,7 @@
 package dev.hivens.ui.pictures
 
 import coil3.ComponentRegistry
+import coil3.EventListener
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.annotation.ExperimentalCoilApi
@@ -13,9 +14,12 @@ import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.getExtra
 import okhttp3.Call
+import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
 /** The most the picture cache keeps on disk before it evicts the least recently used. */
@@ -51,6 +55,7 @@ internal fun pictureLoader(
                 .maxSizeBytes(DISK_CACHE_BYTES)
                 .build()
         }
+        .eventListener(PictureFailures())
         .components {
             val oneDownload = DeDupeConcurrentRequestStrategy()
             add(
@@ -66,6 +71,26 @@ internal fun pictureLoader(
         .build()
     rechecks.loader = loader
     return loader
+}
+
+/**
+ * What the log says about a picture that did not arrive.
+ *
+ * A mark drawn without its picture is reported as a missing icon, and the three things
+ * behind it are a server that refused the fetch, bytes that would not decode, and a request
+ * dropped because what asked for it left the screen. Only the first two are faults, they are
+ * told apart by what stopped the fetch, and before this the log said nothing at all.
+ */
+private class PictureFailures : EventListener() {
+    private val log = LoggerFactory.getLogger(PictureFailures::class.java)
+
+    override fun onError(request: ImageRequest, result: ErrorResult) {
+        log.warn("A picture did not arrive: {} ({})", request.data, result.throwable)
+    }
+
+    override fun onCancel(request: ImageRequest) {
+        log.debug("A picture was no longer wanted before it arrived: {}", request.data)
+    }
 }
 
 /**

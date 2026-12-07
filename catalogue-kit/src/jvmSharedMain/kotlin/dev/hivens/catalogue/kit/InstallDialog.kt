@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.catalogue.api.CandidateState
 import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -60,7 +59,6 @@ import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxChoiceChip
@@ -72,6 +70,8 @@ import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxSelect
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import androidx.compose.ui.draw.alpha
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
@@ -584,15 +584,7 @@ fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
     val hue = decorativePair(packId).first
     val alpha = if (dimmed) 0.5f else 1f
-    SubcomposeAsyncImage(
-        model              = iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        alpha              = alpha,
-        modifier           = Modifier.size(size).clip(RoundedCornerShape(size / 4)),
-        loading            = { Box(Modifier.fillMaxSize().background(hue.copy(alpha = alpha))) },
-        error              = { InitialsAvatar(name, hue.copy(alpha = alpha)) },
-    )
+    Picture(iconUrl, name, hue, Modifier.size(size).clip(RoundedCornerShape(size / 4)).alpha(alpha))
 }
 
 /**

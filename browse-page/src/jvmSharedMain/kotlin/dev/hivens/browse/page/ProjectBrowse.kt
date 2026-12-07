@@ -115,6 +115,8 @@ internal fun ProjectResults(
     onOpenProject: (ProjectTarget) -> Unit,
     onOpenPack: (CatalogueCard) -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether a newer answer to this question is on its way behind the list that is up. */
+    coming: Boolean = false,
 ) {
     val s = strings(BrowsePageModule.ID)
     val retry = rememberScopedAction(CatalogueKeys.RetryResults)
@@ -173,55 +175,57 @@ internal fun ProjectResults(
                     snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
                         .collect { last -> if (last >= total - 3) more?.invoke() }
                 }
-                LazyColumn(
-                    state               = listState,
-                    modifier            = Modifier.fillMaxSize(),
-                    contentPadding      = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(CARD_GAP),
-                ) {
-                    items(items = results.projects, key = { it.projectId }) { hit ->
-                        val id = hit.projectId
-                        val open = if (kind == null) {
-                            { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
-                        } else {
-                            { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
-                        }
-                        val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
-                        val install = if (packId != null) {
-                            { installResult?.invoke(id); Unit }
-                        } else {
-                            { choosing = subject }
-                        }
-                        val problem = results.problems[id]
-                        PuppetClick("browse.project.$id") { open() }
-                        if (kind != null) PuppetClick("browse.install.$id") { install() }
-                        ProjectCard(
-                            hit      = hit,
-                            iconSize = icon,
-                            stacked  = stacked,
-                            note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
-                            onOpen   = open,
-                            modifier = Modifier.animateItem(
-                                fadeInSpec    = Motion.fade,
-                                placementSpec = Motion.reveal.of<IntOffset>(),
-                                fadeOutSpec   = Motion.fade,
-                            ),
-                            action   = if (kind == null) {
-                                null
+                ResultsArea(listState, coming) {
+                    LazyColumn(
+                        state               = listState,
+                        modifier            = Modifier.fillMaxSize(),
+                        contentPadding      = PaddingValues(end = RESULTS_BAR_LANE, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+                    ) {
+                        items(items = results.projects, key = { it.projectId }) { hit ->
+                            val id = hit.projectId
+                            val open = if (kind == null) {
+                                { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
                             } else {
-                                {
-                                    CardInstall(
-                                        phase = when {
-                                            id in results.present -> CardPhase.Installed
-                                            id in results.working -> CardPhase.Working
-                                            problem != null -> CardPhase.Failed
-                                            else -> CardPhase.Offered
-                                        },
-                                        onInstall = install,
-                                    )
-                                }
-                            },
-                        )
+                                { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
+                            }
+                            val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
+                            val install = if (packId != null) {
+                                { installResult?.invoke(id); Unit }
+                            } else {
+                                { choosing = subject }
+                            }
+                            val problem = results.problems[id]
+                            PuppetClick("browse.project.$id") { open() }
+                            if (kind != null) PuppetClick("browse.install.$id") { install() }
+                            ProjectCard(
+                                hit      = hit,
+                                iconSize = icon,
+                                stacked  = stacked,
+                                note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
+                                onOpen   = open,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec    = Motion.fade,
+                                    placementSpec = Motion.reveal.of<IntOffset>(),
+                                    fadeOutSpec   = Motion.fade,
+                                ),
+                                action   = if (kind == null) {
+                                    null
+                                } else {
+                                    {
+                                        CardInstall(
+                                            phase = when {
+                                                id in results.present -> CardPhase.Installed
+                                                id in results.working -> CardPhase.Working
+                                                problem != null -> CardPhase.Failed
+                                                else -> CardPhase.Offered
+                                            },
+                                            onInstall = install,
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -410,14 +414,20 @@ private fun ProjectTags(tags: List<String>, max: Int) {
 @Composable
 private fun ProjectIcon(hit: ProjectHit, size: Dp) {
     val shape = NxShapes.card
+    val hue = decorativeColor(hit.title)
     Picture(hit.iconUrl, Modifier.size(size).clip(shape)) {
-        Box(Modifier.matchParentSize().background(decorativeColor(hit.title)), contentAlignment = Alignment.Center) {
-            NxText(
-                hit.title.firstOrNull()?.uppercase() ?: "?",
-                style      = if (size >= ICON_WIDE) NxType.headlineMedium else NxType.titleLarge,
-                color      = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
+        // The letter is for a project with no icon. While one is on its way, and where it
+        // did not come, the card holds the flat hue: a letter in place of a picture that
+        // is still coming reads as a picture the project does not have.
+        Box(Modifier.matchParentSize().background(hue), contentAlignment = Alignment.Center) {
+            if (hit.iconUrl.isNullOrBlank()) {
+                NxText(
+                    hit.title.firstOrNull()?.uppercase() ?: "?",
+                    style      = if (size >= ICON_WIDE) NxType.headlineMedium else NxType.titleLarge,
+                    color      = Color.White,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }

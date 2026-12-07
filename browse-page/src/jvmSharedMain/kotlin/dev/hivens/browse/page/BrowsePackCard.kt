@@ -1,6 +1,7 @@
 package dev.hivens.browse.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -29,14 +30,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.pack.ui.kit.SourceBadge
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.press.clickable
@@ -201,15 +200,8 @@ private const val CARD_TAGS = 2
 
 @Composable
 private fun BrowseAvatar(pack: CatalogueCard, hue: Color, size: Dp) {
-    SubcomposeAsyncImage(
-        model              = pack.iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        modifier           = Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)),
-        // While the icon resolves, a flat hue avoids a letters-then-icon flash;
-        // a missing or broken icon (incl. a null url) lands in error -> initials.
-        loading            = { Box(Modifier.fillMaxSize().background(hue)) },
-        error              = { InitialsAvatar(pack.title, hue) },
-    )
+    // The flat hue while the icon is on its way and where it did not come, the initials
+    // only where the pack has no icon at all.
+    Picture(pack.iconUrl, pack.title, hue, Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
 }
 

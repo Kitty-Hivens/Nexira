@@ -27,6 +27,7 @@ import okhttp3.OkHttpClient
 import org.jetbrains.skia.Bitmap
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -97,6 +98,18 @@ class PictureTest {
         assertEquals(setOf(GREEN), frames(null, frames = 3).toSet())
         assertEquals(setOf(GREEN), frames("", frames = 3).toSet())
         assertEquals(0, server.asked.size)
+    }
+
+    @Test
+    fun `a fetch that failed is asked again, and the picture arrives without anything else redrawing`() {
+        val refused = AtomicBoolean(true)
+        server.answer = { exchange ->
+            if (refused.getAndSet(false)) exchange.send(503, "busy".toByteArray()) else exchange.send(200, png(RED, edge = 64))
+        }
+        val seen = frames(server.url(), frames = 60, sleepMs = 20)
+        assertEquals(GREEN, seen.first())
+        assertEquals(RED, seen.last(), "the refused picture was never asked for again")
+        assertEquals(2, server.asked.size, "the second ask is the only one")
     }
 
     @Test

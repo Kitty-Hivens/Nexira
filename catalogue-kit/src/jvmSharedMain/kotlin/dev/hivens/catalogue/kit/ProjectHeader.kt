@@ -2,6 +2,7 @@ package dev.hivens.catalogue.kit
 
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.theme.NxColor
@@ -176,16 +175,10 @@ private fun ProjectIcon(url: String?, title: String, size: Dp) {
     val shape = RoundedCornerShape(18.dp)
     // 96, as the reference sets it. 84 was mine and left the header looking like a
     // list row that had been enlarged rather than like the top of a page.
-    if (url != null) {
-        SubcomposeAsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size).clip(shape),
-            error = { Initial(title) },
-        )
-    } else {
-        Box(Modifier.size(size).clip(shape)) { Initial(title) }
+    Picture(url, Modifier.size(size).clip(shape)) {
+        // The letter stands for a project with no mark of its own. One whose mark did not
+        // come leaves the hue it would have stood on, so the two do not read the same.
+        if (url == null) Initial(title) else Box(Modifier.matchParentSize().background(decorativeColor(title)))
     }
 }
 

@@ -24,13 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
@@ -139,13 +138,11 @@ fun HomeNewHero(instance: WidgetInstance) {
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SubcomposeAsyncImage(
-                    model              = art.iconUrl,
-                    contentDescription = null,
-                    contentScale       = ContentScale.Crop,
-                    modifier           = Modifier.size(if (tall) 64.dp else 44.dp).clip(RoundedCornerShape(if (tall) 14.dp else 10.dp)),
-                    loading            = { Box(Modifier.fillMaxSize().background(hueA)) },
-                    error              = { InitialsAvatar(target.name, hueA) },
+                Picture(
+                    art.iconUrl,
+                    target.name,
+                    hueA,
+                    Modifier.size(if (tall) 64.dp else 44.dp).clip(RoundedCornerShape(if (tall) 14.dp else 10.dp)),
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     NxText(

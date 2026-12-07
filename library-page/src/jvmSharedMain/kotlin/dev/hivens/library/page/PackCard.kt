@@ -29,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -41,12 +40,12 @@ import dev.hivens.pack.ui.kit.rememberPackDeleteBlock
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxKebabButton
 import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.Dimens
@@ -239,14 +238,7 @@ private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifi
 
 @Composable
 private fun PackAvatar(iconUrl: String?, displayName: String, hue: Color) {
-    SubcomposeAsyncImage(
-        model              = iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        modifier           = Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)),
-        loading            = { Box(Modifier.fillMaxSize().background(hue)) },
-        error              = { InitialsAvatar(displayName, hue) },
-    )
+    Picture(iconUrl, displayName, hue, Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)))
 }
 
 @Composable
