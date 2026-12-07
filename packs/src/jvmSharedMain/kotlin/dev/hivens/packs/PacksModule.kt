@@ -63,7 +63,10 @@ object PacksModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
+    // The engine, for the packs themselves, and the sign-in machinery, for the offline name a launch runs as
+    // where nobody is signed in.
+    override val requires: Map<String, ApiVersion> =
+        mapOf(HostApis.ENGINE to ApiVersion(1, 0), HostApis.AUTH to ApiVersion(1, 0))
 
     // The session a launch runs as is the accounts module's, read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)

@@ -123,12 +123,14 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         // The public channel's downloads, which the media module fetches what it plays with.
         TransferEngine::class,
         SmrtPackClient::class,
-        OfflineAuthProvider::class,
     ),
     HostApis.AUTH to listOf(
         AccountStore::class,
         AuthProvider::class,
         AuthProviderRegistry::class,
+        // Who a launch runs as when nobody is signed in. It was offered with the engine, which made a module
+        // that only wanted the offline name depend on the whole backend to get it.
+        OfflineAuthProvider::class,
         SslBypassStore::class,
         // The SmartyCraft channel, which follows the certificate the person let through, for what a module reads from
         // the SmartyCraft site: the skins and the player pages.
