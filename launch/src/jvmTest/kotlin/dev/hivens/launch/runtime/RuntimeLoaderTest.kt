@@ -6,6 +6,7 @@ import dev.hivens.launch.api.loader.LibrarySpec
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.registryOf
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.runtime.loader.ResolvedLibrary
 import dev.hivens.launch.runtime.loader.mergeLibraries
@@ -196,8 +197,6 @@ class RuntimeLoaderTest {
         versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
     )
 
-    /** A registry that answers with [resolver] for whatever loader and Minecraft version is asked. */
-    private fun registryOf(resolver: LoaderResolver) = LoaderRegistry { _, _ -> resolver }
 
     private fun swapResolver(profile: LoaderProfile) = object : LoaderResolver {
         override suspend fun resolve(mcVersion: String, loaderVersion: String) = profile

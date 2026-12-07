@@ -27,9 +27,11 @@ class LoaderShelfTest {
         override val id: String,
         override val loader: String,
         private val eras: (String) -> Boolean = { true },
+        private val needs: Boolean = false,
         private val opens: () -> LoaderResolver = { Nothing },
     ) : LoaderContribution {
         override val label: String = id
+        override val needsVersion: Boolean get() = needs
         var opened: Int = 0
 
         override fun serves(mcVersion: String): Boolean = eras(mcVersion)
@@ -136,7 +138,7 @@ class LoaderShelfTest {
     fun `vanilla names no loader, and a registry with nothing attached finds none`() {
         val fabric = Named("fabric", "fabric")
         val (shelf, _) = shelf("mod.fabric" to fabric)
-        val registry = LoaderRegistry(shelf::resolver)
+        val registry = LoaderRegistry(shelf)
 
         assertNull(registry.resolverFor("vanilla", "1.21.1"))
         assertNull(registry.resolverFor("none", "1.21.1"))
@@ -144,6 +146,26 @@ class LoaderShelfTest {
         assertNull(registry.resolverFor(null, "1.21.1"))
         assertSame(Named.Nothing, registry.resolverFor("fabric", "1.21.1"))
         assertNull(LoaderRegistry().resolverFor("fabric", "1.21.1"))
+        assertEquals(emptyList(), LoaderRegistry().choices("1.21.1"), "and offers none to pick")
+    }
+
+    /** What a person may pick is what the modules declared, without opening any of them. */
+    @Test
+    fun `the loaders on offer are the declarations, named by the module that brought each`() {
+        val legacy = Named("forge-legacy", "forge", eras = { it.startsWith("1.12") })
+        val modern = Named("forge", "forge", eras = { !it.startsWith("1.12") })
+        val cleanroom = Named("cleanroom", "cleanroom", needs = true)
+        val (shelf, _) = shelf("mod.legacy" to legacy, "mod.modern" to modern, "mod.cleanroom" to cleanroom)
+
+        val forModern = shelf.choices("1.20.1")
+        assertEquals(listOf("forge", "cleanroom"), forModern.map { it.loader })
+        assertEquals(listOf("mod.modern", "mod.cleanroom"), forModern.map { it.brought })
+        assertEquals(listOf(false, true), forModern.map { it.needsVersion })
+        assertEquals(0, legacy.opened + modern.opened + cleanroom.opened, "a declaration is read, not opened")
+
+        // One name, two modules: the one that serves this version is the one offered, and only once.
+        assertEquals(listOf("forge", "cleanroom"), shelf.choices("1.12.2").map { it.loader })
+        assertEquals(listOf("mod.legacy", "mod.cleanroom"), shelf.choices("1.12.2").map { it.brought })
     }
 
     /** What a shelf answers with where a test wants to tell two loaders apart. */

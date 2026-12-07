@@ -1,5 +1,6 @@
 package dev.hivens.launch.runtime.loader
 
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderContribution
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
@@ -37,7 +38,7 @@ class LoaderShelf(
     private val setupFor: (contributionId: String) -> LoaderSetup,
     /** What every module compiled into the launcher carries of the loader kind, brought in or not. */
     compiledIn: List<TakenContribution<ModuleContribution>> = emptyList(),
-) {
+) : LoadersBrought {
 
     private val opened = IdentityHashMap<LoaderContribution, LoaderResolver>()
 
@@ -53,7 +54,7 @@ class LoaderShelf(
      * What installs [loader] for [mcVersion], opened, or null where no module brings it, none that does serves
      * this Minecraft version, or it could not be opened.
      */
-    fun resolver(loader: String, mcVersion: String): LoaderResolver? {
+    override fun resolver(loader: String, mcVersion: String): LoaderResolver? {
         val name = loader.trim().lowercase()
         val all = taken.value
         letGo(all)
@@ -82,6 +83,32 @@ class LoaderShelf(
         }
         val first = brought.firstOrNull() ?: return null
         return open(first.item, name, first.moduleId, first.services)
+    }
+
+    /**
+     * The loaders a person can pick for [mcVersion], in the order the modules brought them, each named by the
+     * module that brought it so whoever shows one looks its label up in that module's words. Nothing is opened
+     * to answer this: a declaration is read, and a loader whose declaration cannot be read is left out.
+     */
+    override fun choices(mcVersion: String): List<LoaderChoice> {
+        val all = taken.value
+        letGo(all)
+        val seen = HashSet<String>()
+        return all.ofKind<LoaderContribution>().mapNotNull { each ->
+            guarded("read the loader of '${each.moduleId}'") {
+                val name = each.item.loader.trim().lowercase()
+                if (!each.item.serves(mcVersion)) return@guarded null
+                val claimedBy = compiledNames[name]
+                if (claimedBy != null && claimedBy != each.moduleId) return@guarded null
+                if (!seen.add(name)) return@guarded null
+                LoaderChoice(
+                    loader = name,
+                    label = each.item.label,
+                    brought = each.moduleId,
+                    needsVersion = each.item.needsVersion,
+                )
+            }
+        }
     }
 
     /** [item] opened once, or null where it could not be, which is remembered with the instance that failed. */

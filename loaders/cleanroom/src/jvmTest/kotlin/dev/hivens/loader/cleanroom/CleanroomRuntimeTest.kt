@@ -2,7 +2,10 @@ package dev.hivens.loader.cleanroom
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -122,7 +125,7 @@ class CleanroomRuntimeTest {
             clientProvider = provider,
             transfers = testTransferEngine(provider),
             json = json,
-            loaderRegistry = LoaderRegistry { _, _ -> resolver },
+            loaderRegistry = LoaderRegistry(resolverOnly(resolver)),
             osName = "Linux",
             osArch = "amd64",
             versionManifestUrl = MANIFEST_URL,
@@ -166,4 +169,11 @@ class CleanroomRuntimeTest {
         const val RES_BASE = "https://res.invalid"
         val jsonH = headersOf("Content-Type", "application/json")
     }
+}
+
+/** What the launch is handed when the only loader that matters is the one under test. */
+private fun resolverOnly(resolver: LoaderResolver): LoadersBrought = object : LoadersBrought {
+    override fun resolver(loader: String, mcVersion: String): LoaderResolver = resolver
+
+    override fun choices(mcVersion: String): List<LoaderChoice> = emptyList()
 }

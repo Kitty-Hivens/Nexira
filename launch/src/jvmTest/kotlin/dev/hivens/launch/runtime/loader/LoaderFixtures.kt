@@ -2,6 +2,8 @@ package dev.hivens.launch.runtime.loader
 
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.launch.api.loader.InstallerRunner
+import dev.hivens.launch.api.loader.LoaderChoice
+import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.api.loader.LoaderSetup
 import dev.hivens.test.testTransferEngine
 import io.ktor.client.HttpClient
@@ -46,3 +48,12 @@ internal class RecordingRunner : InstallerRunner {
         throw IOException("stop before running anything")
     }
 }
+
+/** A registry answering with [resolver] for whatever loader and Minecraft version is asked, and no choices. */
+internal fun registryOf(resolver: LoaderResolver): LoaderRegistry = LoaderRegistry(
+    object : LoadersBrought {
+        override fun resolver(loader: String, mcVersion: String): LoaderResolver = resolver
+
+        override fun choices(mcVersion: String): List<LoaderChoice> = emptyList()
+    },
+)

@@ -3,6 +3,7 @@ package dev.hivens.library.page
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
@@ -47,6 +48,8 @@ object LibraryPageModule : CompiledModule {
     // module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
+        // The loaders a pack can be made with, which the modules brought and the launch answers for.
+        LaunchApi.ID to LaunchApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

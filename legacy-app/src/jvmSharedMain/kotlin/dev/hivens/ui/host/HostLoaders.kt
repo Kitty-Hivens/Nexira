@@ -1,16 +1,22 @@
 package dev.hivens.ui.host
 
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderResolver
 import dev.hivens.launch.runtime.loader.LoaderShelf
+import dev.hivens.launch.runtime.loader.LoadersBrought
 import dev.hivens.scope.LevelScope
 import dev.hivens.services.find
 
 /**
- * What installs a pack's mod loader, as the launch opened the loaders the modules brought under [app]: the loader
- * a module brings for that name and that Minecraft version, and null where no module brings one. Read at every
- * question, so a module brought in, taken away or loaded again is what the next one reads, and a document that
- * brings in no launch has no loader at all.
+ * What the modules brought of mod loaders, as the launch opened them under [app]: which loader installs a name
+ * for a Minecraft version, and which loaders a person may pick for one. Read at every question, so a module
+ * brought in, taken away or loaded again is what the next one reads, and a document that brings in no launch
+ * has no loader at all.
  */
-internal fun loadersOf(app: LevelScope): (loader: String, mcVersion: String) -> LoaderResolver? = { loader, mcVersion ->
-    app.launcherServices.find<LoaderShelf>()?.resolver(loader, mcVersion)
+internal fun loadersOf(app: LevelScope): LoadersBrought = object : LoadersBrought {
+    override fun resolver(loader: String, mcVersion: String): LoaderResolver? = shelf(app)?.resolver(loader, mcVersion)
+
+    override fun choices(mcVersion: String): List<LoaderChoice> = shelf(app)?.choices(mcVersion).orEmpty()
 }
+
+private fun shelf(app: LevelScope): LoaderShelf? = app.launcherServices.find<LoaderShelf>()

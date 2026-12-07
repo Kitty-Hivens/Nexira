@@ -14,6 +14,7 @@ import dev.hivens.machine.OS
 import dev.hivens.machine.Platform
 import dev.hivens.launch.runtime.loader.DownloadProgress
 import dev.hivens.launch.api.loader.LibrarySpec
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.launch.api.loader.MavenCoord
 import dev.hivens.launch.api.loader.MojangRule
@@ -352,6 +353,13 @@ class RuntimeProvisioner(
             javaMajor = version.javaVersion?.majorVersion,
         )
     }
+
+    /**
+     * The loaders a person can pick for [mcVersion], which the modules brought and none of which this knows by
+     * name. Empty before the modules are up, which is a launcher that can install none. Whoever offers them
+     * draws them: a label is a key in the words of the module that brought the loader.
+     */
+    fun availableLoaders(mcVersion: String): List<LoaderChoice> = loaderRegistry.choices(mcVersion)
 
     /**
      * The versions [loaderName] publishes for [mcVersion], newest first, for the

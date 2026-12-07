@@ -32,6 +32,7 @@ object LaunchApi {
      *
      * 1.0: where the launch stands, which was the packs API's `launch.state` through its version 5.
      * 1.1: the loader contract, which a module brings a mod loader through.
+     * 1.2: `LoaderChoice`, the loaders a person can pick, so that what offers them does not carry a list of its own.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 1)
+    val VERSION: ApiVersion = ApiVersion(1, 2)
 }

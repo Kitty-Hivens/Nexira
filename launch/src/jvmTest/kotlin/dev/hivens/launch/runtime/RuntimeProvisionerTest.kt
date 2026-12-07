@@ -12,6 +12,7 @@ import dev.hivens.launch.api.loader.MojangOs
 import dev.hivens.launch.api.loader.MojangRule
 import dev.hivens.launch.api.loader.LoaderProfile
 import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.registryOf
 import dev.hivens.launch.api.loader.LoaderResolver
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -667,7 +668,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry { _, _ -> stub },
+            loaderRegistry = registryOf(stub),
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,
@@ -715,7 +716,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry { _, _ -> climbing },
+            loaderRegistry = registryOf(climbing),
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,
@@ -782,7 +783,7 @@ class RuntimeProvisionerTest {
             clientProvider = HttpClientProvider { HttpClient(engine) },
             transfers = testTransferEngine(HttpClientProvider { HttpClient(engine) }),
             json = json,
-            loaderRegistry = LoaderRegistry { _, _ -> refusing },
+            loaderRegistry = registryOf(refusing),
             osName = "Linux",
             versionManifestUrl = MANIFEST_URL,
             resourcesBaseUrl = RES_BASE,

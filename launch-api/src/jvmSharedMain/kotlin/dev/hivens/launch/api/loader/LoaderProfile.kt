@@ -103,6 +103,23 @@ data class LoaderProfile(
 )
 
 /**
+ * One loader a person can pick, for a Minecraft version that something installs it for.
+ *
+ * Plain values, so whatever offers them draws them its own way: the interface laid out as a document has no more
+ * claim on this than a navigation over a scene. [label] is a key in the words of the module [brought] it, shown
+ * as written where that module has no entry, which is what every loader whose name is its product's does.
+ * [needsVersion] says a build has to be named, since that loader publishes no index to ask for its latest.
+ */
+data class LoaderChoice(
+    /** The loader as a pack's record names it, lowercase, which is what a pick is stored as. */
+    val loader: String,
+    val label: String,
+    /** The module that brought it, whose words [label] is looked up in. */
+    val brought: String,
+    val needsVersion: Boolean = false,
+)
+
+/**
  * One loader version on offer. [recommended] is the loader's own pick where it makes one (Forge's promotions),
  * and [stable] is false for a beta or an alpha, so a picker can say so rather than leave it to the version string.
  */

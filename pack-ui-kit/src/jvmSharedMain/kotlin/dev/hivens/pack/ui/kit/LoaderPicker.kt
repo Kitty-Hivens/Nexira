@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import dev.hivens.launch.api.loader.LoaderChoice
 import dev.hivens.launch.api.loader.LoaderVersionOption
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxChoiceChip
@@ -25,20 +26,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
-/** The loaders a local pack can be made with, as label and registry id. Null is vanilla. */
-val LOADER_CHOICES: List<Pair<String, String?>> = listOf(
-    "Vanilla" to null, "Fabric" to "fabric", "Legacy Fabric" to "legacy-fabric", "Forge" to "forge", "NeoForge" to "neoforge",
-    "Quilt" to "quilt", "LiteLoader" to "liteloader",
-    "Cleanroom" to "cleanroom", "lwjgl3ify" to "lwjgl3ify",
-)
-
 /**
- * Loaders whose builds have no index to resolve a latest from, so a version has to
- * be named.
+ * The loaders a pack can be made with for [mcVersion], as the modules brought them, with no loader at the front
+ * for a pack that wants none.
+ *
+ * Read once per Minecraft version rather than listed here: a loader is a module, so a list written in this kit
+ * would be the launcher's own guess about which modules a person brought in, and a loader arriving as a jar
+ * would be absent from it however correctly it installs.
  */
-fun loaderNeedsVersion(loaderId: String?): Boolean = loaderId in LOADERS_WITHOUT_LATEST
+@Composable
+fun rememberLoaderChoices(mcVersion: String): List<LoaderChoice> {
+    val provisioner = packKit().provisioner
+    return remember(mcVersion, provisioner) { provisioner.availableLoaders(mcVersion) }
+}
 
-private val LOADERS_WITHOUT_LATEST = setOf("cleanroom", "lwjgl3ify")
+/** What a pack with no loader at all is called, which is the kit's own word, since no module brings the absence. */
+@Composable
+fun noLoaderLabel(): String = strings(PackUiKitModule.ID).text("createPackLoaderNone")
+
+/** Whether a build has to be named for [loaderId], which is what its own module declared. */
+fun loaderNeedsVersion(loaderId: String?, choices: List<LoaderChoice>): Boolean =
+    loaderId != null && choices.any { it.loader == loaderId && it.needsVersion }
 
 /**
  * The loader chips and, for a loader, its version field with what the loader
@@ -63,6 +71,7 @@ fun LoaderPicker(
     loaderVersion: String,
     onLoaderVersion: (String) -> Unit,
     puppetKey: String,
+    choices: List<LoaderChoice> = rememberLoaderChoices(mcVersion),
     label: @Composable (String) -> Unit,
 ) {
     val s = strings(PackUiKitModule.ID)
@@ -84,11 +93,20 @@ fun LoaderPicker(
     }
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LOADER_CHOICES.forEach { (name, id) ->
-            NxChoiceChip(label = name, selected = loaderId == id) {
-                if (loaderId != id) {
+        // No loader at all is the launcher's own choice to offer, since no module brings the absence of one.
+        NxChoiceChip(label = s.text("createPackLoaderNone"), selected = loaderId == null) {
+            if (loaderId != null) {
+                onLoaderVersion("")
+                onLoader(null)
+            }
+        }
+        choices.forEach { choice ->
+            // The label is a key in the words of the module that brought the loader, shown as written where
+            // that module has no entry, which is what a loader named after its own product has.
+            NxChoiceChip(label = strings(choice.brought).text(choice.label), selected = loaderId == choice.loader) {
+                if (loaderId != choice.loader) {
                     onLoaderVersion("")
-                    onLoader(id)
+                    onLoader(choice.loader)
                 }
             }
         }
@@ -100,7 +118,7 @@ fun LoaderPicker(
             NxField(
                 value = loaderVersion,
                 onValueChange = { onLoaderVersion(it); menuOpen = true },
-                placeholder = if (loaderNeedsVersion(loaderId)) s.text("createPackLoaderVersionRequired") else s.text("createPackLoaderVersionLatest"),
+                placeholder = if (loaderNeedsVersion(loaderId, choices)) s.text("createPackLoaderVersionRequired") else s.text("createPackLoaderVersionLatest"),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) menuOpen = true },
             )
             NxChoiceMenu(

@@ -1,6 +1,7 @@
 package dev.hivens.library.page
 
-import dev.hivens.pack.ui.kit.LOADER_CHOICES
+import dev.hivens.pack.ui.kit.noLoaderLabel
+import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.pack.ui.kit.LoaderPicker
 import dev.hivens.pack.ui.kit.loaderNeedsVersion
 import dev.hivens.ui.nx.NxFab
@@ -272,15 +273,17 @@ private fun NewLocalPackDialog(
     var loaderVersion by remember { mutableStateOf("") }
     var versions by remember { mutableStateOf<List<String>>(emptyList()) }
     var loaderId by remember { mutableStateOf<String?>(null) }
-    // Cleanroom and lwjgl3ify publish their builds as release pages with no index to
-    // ask for the latest, so they need a version named.
-    val versionRequired = loaderNeedsVersion(loaderId)
+    // The loaders the modules brought for this Minecraft version, which the picker draws and which say which
+    // of them needs a build named: one published as a release page has no index to ask for a latest.
+    val loaderChoices = rememberLoaderChoices(mc.trim())
+    val versionRequired = loaderNeedsVersion(loaderId, loaderChoices)
 
-    // Smart default name from the loader + version ("Fabric 1.20.1"); the name
-    // field is optional and falls back to it.
-    val defaultName = remember(loaderId, mc) {
-        val loaderLabel = LOADER_CHOICES.first { it.second == loaderId }.first
-        listOf(loaderLabel, mc.trim()).filter { it.isNotBlank() }.joinToString(" ")
+    // Smart default name from the loader and the version ("Fabric 1.20.1"); the name field is optional and
+    // falls back to it. The loader's own label, in the words of the module that brought it.
+    val chosen = loaderChoices.firstOrNull { it.loader == loaderId }
+    val chosenLabel = chosen?.let { strings(it.brought).text(it.label) } ?: noLoaderLabel()
+    val defaultName = remember(chosenLabel, mc) {
+        listOf(chosenLabel, mc.trim()).filter { it.isNotBlank() }.joinToString(" ")
     }
     val effectiveName = name.ifBlank { defaultName }
     val canCreate = mc.isNotBlank() && (!versionRequired || loaderVersion.isNotBlank())
@@ -368,6 +371,7 @@ private fun NewLocalPackDialog(
                     loaderVersion   = loaderVersion,
                     onLoaderVersion = { loaderVersion = it },
                     puppetKey       = "createPack.loaderVersion",
+                    choices         = loaderChoices,
                     label           = { FieldLabel(it) },
                 )
 
