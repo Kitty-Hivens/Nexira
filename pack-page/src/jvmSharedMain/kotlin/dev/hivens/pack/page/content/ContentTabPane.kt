@@ -204,7 +204,9 @@ internal fun ContentTabPane(
     }
 
     Column(
-        modifier            = modifier.fillMaxSize(),
+        // Inset from the plane the tab host draws, which the rows used to take off a
+        // panel of this tab's own.
+        modifier            = modifier.fillMaxSize().padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Toolbar(
@@ -245,10 +247,6 @@ internal fun ContentTabPane(
         // the batch outlives this tab anyway.
 
         val visible = state.visible
-        // One panel under the whole list, as the other tabs have, from the first frame.
-        // Each row is a card of its own, and laid straight on the page the gaps between
-        // them striped the list with the wallpaper.
-        NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxSize()) {
         when {
             state.items == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 NxSpinner(color = NxColor.wash(NxColor.lead(), 0.6f), strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
@@ -268,7 +266,7 @@ internal fun ContentTabPane(
                         // Inset by padding rather than content padding: the list clips at
                         // its own edge, so a row settled at the top has nothing above it.
                         // Content padding is drawn into, and the row before showed a sliver.
-                        modifier            = Modifier.fillMaxSize().padding(8.dp).dragSelect(
+                        modifier            = Modifier.fillMaxSize().dragSelect(
                             listState   = listState,
                             keyAt       = { index -> visible.getOrNull(index)?.selectionKey() },
                             isSelected  = { it in state.selectedKeys },
@@ -311,7 +309,6 @@ internal fun ContentTabPane(
                     )
                 }
             }
-        }
         }
     }
 

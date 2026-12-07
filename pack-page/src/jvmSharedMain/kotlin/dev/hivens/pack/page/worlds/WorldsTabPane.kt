@@ -92,11 +92,10 @@ fun WorldsTabPane(instanceDir: Path, modifier: Modifier = Modifier) {
         }.getOrElse { WorldsState.Error }
     }
 
-    // One panel under the whole tab, as the Logs tab has, from the first frame: the
-    // section headings are text and need something under them, and a panel that
-    // only arrived with the scan left a frame of bare wallpaper and then a jump.
-    // What is on it changes by a fade, so the scan landing is not a second jump.
-    NxSurface(SurfaceKind.Panel, modifier = modifier.fillMaxSize()) {
+    // The plane under this is the tab host's, drawn from the page's first frame: the
+    // section headings are text and need something under them. What is on it changes by a
+    // fade, so the scan landing is not a jump.
+    Box(modifier.fillMaxSize()) {
         NxSwap(target = state, label = "worldsState") { st ->
             when (st) {
                 WorldsState.Loading -> CenteredProgress(Modifier.fillMaxSize())
