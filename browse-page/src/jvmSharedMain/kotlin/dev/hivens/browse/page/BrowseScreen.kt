@@ -68,7 +68,7 @@ import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.nx.RetryStateBlock
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.warm
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface

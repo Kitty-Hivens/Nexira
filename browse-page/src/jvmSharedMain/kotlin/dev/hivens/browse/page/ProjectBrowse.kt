@@ -79,7 +79,7 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.nx.Picture
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.warm
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel

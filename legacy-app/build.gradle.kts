@@ -145,6 +145,7 @@ kotlin {
             dependencies {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
+                implementation(project(":pictures"))
                 implementation(project(":files"))
                 implementation(project(":read-only-stores"))
                 implementation(project(":clock"))

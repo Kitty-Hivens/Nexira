@@ -1,4 +1,4 @@
-package dev.hivens.ui.pictures
+package dev.hivens.pictures
 
 import coil3.ComponentRegistry
 import coil3.EventListener
@@ -17,6 +17,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.Options
+import coil3.size.Precision
 import coil3.getExtra
 import okhttp3.Call
 import org.slf4j.LoggerFactory
@@ -32,6 +33,14 @@ private const val DISK_CACHE_BYTES = 256L * 1024 * 1024
  * answers, and one its server may have changed is asked about behind it ([rechecks]). The
  * new picture is drawn the next time it is asked for.
  *
+ * A picture already decoded is drawn at a size near the one it was decoded for, rather than
+ * read and decoded again. The size a request resolved to is kept on the entry and checked
+ * against the next request for the same address, and the exact precision every drawn picture
+ * asks with by default refused a mark decoded at a hundred points for a slot of ninety-six:
+ * a project page opened with a hole where an icon that had been on screen a moment earlier
+ * belonged. A request for a size LARGER than what is kept still reads the picture again, so
+ * nothing is stretched out of a decode that is too small for it.
+ *
  * [directory] is in the launcher's own data, not the default under the system temp dir:
  * that one is a tmpfs on many Linux machines, emptied on every boot, so every icon and
  * banner was downloaded again each day, and it is shared with any other program built on
@@ -41,7 +50,7 @@ private const val DISK_CACHE_BYTES = 256L * 1024 * 1024
  * ahead of being drawn can be drawn before it lands.
  */
 @OptIn(ExperimentalCoilApi::class)
-internal fun pictureLoader(
+fun pictureLoader(
     context: PlatformContext,
     directory: Path,
     calls: Call.Factory,
@@ -49,6 +58,7 @@ internal fun pictureLoader(
     decoders: ComponentRegistry.Builder.() -> Unit = {},
 ): ImageLoader {
     val loader = ImageLoader.Builder(context)
+        .precision(Precision.INEXACT)
         .diskCache {
             DiskCache.Builder()
                 .directory(directory.toFile())

@@ -100,6 +100,10 @@ include(":clock")
 // refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
 // listings all keep answers.
 include(":cache")
+// Where a picture off the network lives between the places that draw it: the copies on disk, the decoded ones
+// in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
+// the packs, the catalogue, the news and the skins all draw pictures.
+include(":pictures")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.

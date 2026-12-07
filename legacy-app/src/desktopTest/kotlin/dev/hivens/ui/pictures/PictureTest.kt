@@ -14,7 +14,9 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.PictureRechecks
+import dev.hivens.pictures.pictureLoader
+import dev.hivens.pictures.warm
 import dev.hivens.ui.FRAME_NANOS
 import dev.hivens.ui.onEventThread
 import dev.hivens.ui.pictures.PictureServer.Companion.RED

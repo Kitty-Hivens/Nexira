@@ -128,6 +128,7 @@
 :packs-place
 :pages
 :pages-api
+:pictures
 :places
 :players
 :profile-page

@@ -1,4 +1,4 @@
-package dev.hivens.ui.pictures
+package dev.hivens.pictures
 
 import coil3.Extras
 import coil3.ImageLoader
@@ -32,7 +32,7 @@ internal val Rechecking = Extras.Key(default = false)
  * A picture that changed is dropped from memory, so the next draw reads the new one. A
  * server that does not answer leaves the kept picture as it is.
  */
-internal class PictureRechecks(
+class PictureRechecks(
     private val scope: CoroutineScope,
     private val settle: Duration = 2.seconds,
     private val every: Duration = 10.minutes,

@@ -58,6 +58,7 @@ ARTIFACTS = {
     ":machine",
     ":jvm-args",
     ":file-manifest",
+    ":pictures",
     ":read-only-stores",
     ":loaders:kit",
     ":sdl-keys",

@@ -26,8 +26,8 @@ Counted from every `build.gradle.kts` rather than by hand, by `scripts/module-ce
 
 | Measure                                                                 | Count |
 |-------------------------------------------------------------------------|-------|
-| parts                                                                   | 195   |
-| parts whose main dependencies are APIs, the kernel and shared artifacts | 158   |
+| parts                                                                   | 196   |
+| parts whose main dependencies are APIs, the kernel and shared artifacts | 159   |
 | parts still reaching into another part's implementation                 | 37    |
 | parts that write a manifest into their artifact                         | 21    |
 
@@ -91,7 +91,7 @@ No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose a
 
 ### The shared artifacts
 
-Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `loaders/kit` and `ui-puppet`.
+Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit` and `ui-puppet`.
 
 The test that tells a shared artifact from a module: **can a change in this thing break somebody who named nothing?** A table of scancodes cannot, so no version of it is worth negotiating. A component library of twenty thousand lines can, and does it silently, so it is a module and wants an id and a version. Owning a subject is the wrong question: a module may be nothing but a library.
 

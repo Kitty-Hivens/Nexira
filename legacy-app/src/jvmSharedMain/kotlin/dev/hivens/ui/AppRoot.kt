@@ -19,9 +19,9 @@ import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.ui.pictures.PictureRechecks
+import dev.hivens.pictures.PictureRechecks
+import dev.hivens.pictures.pictureLoader
 import dev.hivens.ui.pictures.WarmLibrary
-import dev.hivens.ui.pictures.pictureLoader
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.model.Document

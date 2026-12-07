@@ -51,6 +51,7 @@ EXTRACTED = (
     ":jvm-args",
     ":loaders:kit",
     ":machine",
+    ":pictures",
     ":read-only-stores",
     ":redaction",
     ":transfers",
