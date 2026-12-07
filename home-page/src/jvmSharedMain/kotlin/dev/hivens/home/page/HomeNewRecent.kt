@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,7 @@ import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxStateBlock
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
@@ -286,27 +288,24 @@ private val LIFT_SHADOW = 14.dp
 /** From this width a tile sets its name a size up, so a large tile is not a large picture with small print. */
 private val ROOMY_TILE = 300.dp
 
+/**
+ * What stands where the pack you were last playing would be, before there is one.
+ *
+ * It takes the width of the panel it is in, since that panel is the widget's, and
+ * centres in it with a height of its own. Laid out as a column from the top left it
+ * read as four small things in the corner of an empty plane the width of the window.
+ */
 @Composable
 internal fun EmptyPacksCta(onBrowse: () -> Unit) {
     val s = strings(HomePageModule.ID)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    NxStateBlock(
+        title      = s.text("homeNoPacksTitle"),
+        message    = s.text("homeNoPacksBody"),
+        modifier   = Modifier.fillMaxWidth().defaultMinSize(minHeight = EMPTY_HEIGHT).padding(24.dp),
+        icon       = NxIcon.Inventory2,
+        titleStyle = NxType.titleMedium,
+        spacing    = 10.dp,
     ) {
-        NxText(
-            text       = s.text("homeNoPacksTitle"),
-            style      = NxType.titleSmall,
-            color      = NxInk.main,
-            fontWeight = FontWeight.SemiBold,
-        )
-        NxText(
-            text  = s.text("homeNoPacksBody"),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-        )
-        Spacer(Modifier.height(2.dp))
         OutlinedButton(
             onClick = onBrowse,
             shape   = NxShapes.control,
@@ -320,3 +319,6 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
         }
     }
 }
+
+/** The height the empty state asks for, so a centred block is centred in something. */
+private val EMPTY_HEIGHT = 200.dp
