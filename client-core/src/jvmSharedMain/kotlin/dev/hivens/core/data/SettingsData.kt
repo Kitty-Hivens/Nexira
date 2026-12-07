@@ -164,12 +164,12 @@ data class SettingsData(
     val amberUpdatePolicy: AmberUpdatePolicy = AmberUpdatePolicy.Ask,
 
     /**
-     * Reveals the visual JVM-args builder in the per-server constructor.
-     * `InstanceProfile.jvmArgs` is free-text, which requires knowing
+     * Reveals the visual JVM-args builder in a pack's settings.
+     * [InstanceRuntime.jvmArgs] is free-text, which requires knowing
      * what `-XX:+UseG1GC -XX:MaxGCPauseMillis=200` means;
      * `JvmArgsBuilderDialog` presents a curated preset picker + GC tabs +
      * per-knob explanations, output still writes back to
-     * `InstanceProfile.jvmArgs` unchanged. Off by default -- power-user
+     * [InstanceRuntime.jvmArgs] unchanged. Off by default -- power-user
      * surface; the free-text field is enough for users who know what
      * they want.
      */
@@ -180,8 +180,8 @@ data class SettingsData(
      * observed live-set + peak instead of the static per-instance heap. On by
      * default, and the switch that governs EVERY instance -- this is the normal
      * path a heap is decided by, not an alternative one. An instance opts out
-     * only by pinning a specific RAM value (`fixedMemory` on `InstanceProfile` /
-     * `InstanceRuntime`); turning this off forces every instance back to the
+     * only by pinning a specific RAM value ([InstanceRuntime.fixedMemory]);
+     * turning this off forces every instance back to the
      * machine-derived baseline.
      */
     val adaptiveMemoryEnabled: Boolean = true,

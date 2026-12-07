@@ -39,7 +39,7 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.OnFill
 
 /**
- * Visual builder for the [dev.hivens.core.data.InstanceProfile.jvmArgs] string.
+ * Visual builder for an instance's own jvmArgs string.
  *
  * Opens as a modal dialog. User picks a preset (Aikar's flags / Heavy
  * modded / ZGC / etc.), then optionally fine-tunes individual knobs in

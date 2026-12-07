@@ -3,16 +3,12 @@ package dev.hivens.core.data
 import kotlinx.serialization.Serializable
 
 /**
- * Per-instance runtime preferences: which JVM to use, how much heap
- * to give it, JVM flags, window geometry, optional auto-connect on
- * launch. Distinct from the existing server-centric `InstanceProfile`
- * because the pack-centric model handles optional content separately
- * via [PackInstance.optionalContent] (lists, not maps; covers mods +
- * shaders + resource packs uniformly). What the two do have in common
- * is [RuntimePrefs], which is what the launch path asks for.
+ * What an instance says about the JVM it wants: which one, how much heap, which flags, and what
+ * the game window opens as. The launch path reads it off the instance and asks nothing else.
  *
- * All fields default to sensible values for a fresh instance so
- * `InstanceRuntime()` is a valid starting state.
+ * All fields default to sensible values for a fresh instance so `InstanceRuntime()` is a valid
+ * starting state. Optional content is not here: a pack instance keeps that as a list of toggles
+ * on [PackInstance.optionalContent], which covers mods, shaders and resource packs uniformly.
  */
 @Serializable
 data class InstanceRuntime(
@@ -23,8 +19,14 @@ data class InstanceRuntime(
      * custom JDK with specific GC flags, a third-party Java with
      * patched modules, etc).
      */
-    override val javaPath: String? = null,
-    override val memoryMb: Int = RuntimePrefs.NO_PINNED_MEMORY,
+    val javaPath: String? = null,
+    /**
+     * Heap the user pinned for this instance, in MB. Zero means they pinned nothing, which is
+     * the state a record is created in and the state it stays in unless somebody picks a number:
+     * the launch path sizes an unpinned instance from the machine and then from what the adaptive
+     * sizer measured, and never reads this.
+     */
+    val memoryMb: Int = NO_PINNED_MEMORY,
     /**
      * Pin this instance to its explicit [memoryMb] instead of the global adaptive
      * sizer. Default false so [SettingsData.adaptiveMemoryEnabled] governs every
@@ -32,11 +34,11 @@ data class InstanceRuntime(
      * field (not a flipped opt-in) so instances persisted before it default to
      * adaptive, not to a stale opt-out.
      */
-    override val fixedMemory: Boolean = false,
-    override val jvmArgs: String? = null,
-    override val windowWidth: Int = RuntimePrefs.WINDOW_WIDTH,
-    override val windowHeight: Int = RuntimePrefs.WINDOW_HEIGHT,
-    override val fullScreen: Boolean = false,
+    val fixedMemory: Boolean = false,
+    val jvmArgs: String? = null,
+    val windowWidth: Int = WINDOW_WIDTH,
+    val windowHeight: Int = WINDOW_HEIGHT,
+    val fullScreen: Boolean = false,
     /**
      * Emit an explicit game-window size (`--width`/`--height`) at launch from
      * [windowWidth]/[windowHeight]. Default false so an instance keeps the
@@ -54,4 +56,12 @@ data class InstanceRuntime(
      * has touched, takes the launcher's answer instead of a stored guess.
      */
     val earlyLoadingScreen: Boolean? = null,
-) : RuntimePrefs
+) {
+    companion object {
+        /** [memoryMb] of a record nobody has pinned a heap on. */
+        const val NO_PINNED_MEMORY = 0
+
+        const val WINDOW_WIDTH = 925
+        const val WINDOW_HEIGHT = 530
+    }
+}

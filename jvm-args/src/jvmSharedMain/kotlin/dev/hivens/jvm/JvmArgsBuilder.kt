@@ -9,9 +9,9 @@ private val cdsLog = LoggerFactory.getLogger("dev.hivens.jvm.CdsConfig")
  * Pure-data model for the experimental JVM-args builder UI. Represents
  * user choices for tuning the game JVM -- GC algorithm, G1 / Z /
  * Shenandoah tuning, AppCDS, JIT, performance flags, JFR -- and emits
- * a list of `-XX:` / `-X` arguments via [toArgs]. Result drops into
- * [dev.hivens.core.data.InstanceProfile.jvmArgs] (space-joined) so the
- * existing launch path picks it up unchanged.
+ * a list of `-XX:` / `-X` arguments via [toArgs]. Result drops into an
+ * instance's own free-text jvmArgs (space-joined) so the existing launch
+ * path picks it up unchanged.
  *
  * Liberica ships JFR, ZGC, Shenandoah, AppCDS, and large-page support
  * unrestricted -- the full surface is fair game; no Oracle
