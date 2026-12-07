@@ -43,7 +43,6 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                implementation(project(":transfers"))
                 api(project(":widget-api"))
                 api(project(":catalogue-api"))
                 implementation(project(":pack-ui-kit"))

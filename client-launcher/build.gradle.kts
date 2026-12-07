@@ -50,7 +50,6 @@ kotlin {
                 implementation(project(":redaction"))
                 implementation(project(":machine"))
                 implementation(project(":launch"))
-                implementation(project(":jvm-args"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))

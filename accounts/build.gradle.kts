@@ -42,7 +42,6 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                implementation(project(":transfers"))
                 api(project(":accounts-api"))
                 api(project(":widget-api"))
                 // The session with its tokens is what the host and the modules that use this

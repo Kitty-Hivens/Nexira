@@ -35,7 +35,6 @@ kotlin {
                 // core and stays SmartyCraft-agnostic: the retry it carries classifies network
                 // shapes rather than any one provider's answers, and the keyring contract says
                 // what a secret store does rather than whose secret it keeps.
-                implementation(project(":transfers"))
                 implementation(project(":files"))
                 // The store says once that it will not write itself back, which the shell reads.
                 implementation(project(":read-only-stores"))

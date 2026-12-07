@@ -31,7 +31,6 @@ kotlin {
             dependencies {
                 // Protocol.AUTH_SALT / DEFAULT_JAR / DEFAULT_CSUM -- the SmartyCraft-specific
                 // constants the V1 token + login request need.
-                implementation(project(":transfers"))
                 implementation(project(":client-config"))
                 // IServerProtocol + protocol models + SessionData/AuthStatus live in core.
                 implementation(project(":client-core"))

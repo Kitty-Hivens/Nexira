@@ -10,12 +10,10 @@ plugins {
 // properties, the Win32 frame, the frame's extended state, and a move and a resize carried out by hand. The window
 // contract answers all of it now, and the window manager carries the move and the resize itself.
 dependencies {
-    implementation(project(":transfers"))
+    // The atomic write the window record is saved with.
     implementation(project(":files"))
     api(project(":window-api"))
     api(project(":platform-api"))
-    // Which OS this is, and the atomic file write the window record is saved with.
-    implementation(project(":machine"))
     // The window's state is published as StateFlows, so callers see the type.
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

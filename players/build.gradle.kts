@@ -43,7 +43,6 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                implementation(project(":transfers"))
                 api(project(":widget-api"))
                 // The player every widget reads and drives, its state and the switch that says whether skinema may decode.
                 implementation(project(":client-playback"))
