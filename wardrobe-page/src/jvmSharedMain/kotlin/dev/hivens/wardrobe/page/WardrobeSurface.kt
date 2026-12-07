@@ -62,7 +62,7 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
-import dev.hivens.accounts.api.Permitted
+import dev.hivens.auth.Permitted
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.wardrobe.page.skins.SkinLibrary
 import dev.hivens.wardrobe.page.skins.skinContentHash

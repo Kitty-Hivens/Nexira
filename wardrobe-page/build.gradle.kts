@@ -50,6 +50,8 @@ kotlin {
                 implementation(project(":clock"))
                 api(project(":wardrobe-page-api"))
                 api(project(":widget-api"))
+                // How an account looks and what puts a skin on it, answered by whoever holds it.
+                implementation(project(":client-auth"))
                 implementation(project(":client-launcher"))
                 implementation(project(":accounts-api"))
                 implementation(project(":pages-api"))

@@ -1,22 +1,3 @@
-public final class dev/hivens/accounts/api/AccountAppearance {
-	public fun <init> ()V
-	public fun <init> (Ldev/hivens/accounts/api/Permitted;Ljava/lang/String;)V
-	public synthetic fun <init> (Ldev/hivens/accounts/api/Permitted;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/hivens/accounts/api/Permitted;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ldev/hivens/accounts/api/Permitted;Ljava/lang/String;)Ldev/hivens/accounts/api/AccountAppearance;
-	public static synthetic fun copy$default (Ldev/hivens/accounts/api/AccountAppearance;Ldev/hivens/accounts/api/Permitted;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/accounts/api/AccountAppearance;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCapePermitted ()Ldev/hivens/accounts/api/Permitted;
-	public final fun getSkinUrl ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/hivens/accounts/api/AccountAppearances {
-	public abstract fun of (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
 public final class dev/hivens/accounts/api/AccountKeys {
 	public static final field ACCOUNTS_ID Ljava/lang/String;
 	public static final field ANSWER_SECOND_FACTOR_ID Ljava/lang/String;
@@ -157,15 +138,6 @@ public final class dev/hivens/accounts/api/PasswordSignIn {
 	public final fun getRemember ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/hivens/accounts/api/Permitted : java/lang/Enum {
-	public static final field No Ldev/hivens/accounts/api/Permitted;
-	public static final field Unknown Ldev/hivens/accounts/api/Permitted;
-	public static final field Yes Ldev/hivens/accounts/api/Permitted;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/accounts/api/Permitted;
-	public static fun values ()[Ldev/hivens/accounts/api/Permitted;
 }
 
 public final class dev/hivens/accounts/api/ProviderView {
@@ -475,9 +447,5 @@ public final class dev/hivens/accounts/api/SkinUploadView {
 	public final fun getTicket ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/hivens/accounts/api/SkinUploader {
-	public abstract fun upload (Ljava/lang/String;ZLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

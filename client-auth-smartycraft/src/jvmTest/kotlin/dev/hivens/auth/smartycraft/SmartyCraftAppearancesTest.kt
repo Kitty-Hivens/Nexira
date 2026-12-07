@@ -1,6 +1,6 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.accounts.api.Permitted
+import dev.hivens.auth.Permitted
 import dev.hivens.clock.Clock
 import dev.hivens.http.HttpClientProvider
 import io.ktor.client.HttpClient

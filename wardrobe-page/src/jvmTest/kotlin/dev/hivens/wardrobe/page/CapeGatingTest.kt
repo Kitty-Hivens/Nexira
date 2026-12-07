@@ -1,6 +1,6 @@
 package dev.hivens.wardrobe.page
 
-import dev.hivens.accounts.api.Permitted
+import dev.hivens.auth.Permitted
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

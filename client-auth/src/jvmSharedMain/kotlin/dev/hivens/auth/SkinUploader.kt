@@ -1,4 +1,6 @@
-package dev.hivens.accounts.api
+package dev.hivens.auth
+
+import dev.hivens.accounts.api.SkinUploadStatus
 
 /**
  * Putting a skin or a cape on an account, which is a thing the service holding that account does.

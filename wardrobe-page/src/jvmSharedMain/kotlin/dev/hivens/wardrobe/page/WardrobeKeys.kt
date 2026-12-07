@@ -6,7 +6,7 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.get
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.wardrobe.page.skins.SkinLibrary
-import dev.hivens.accounts.api.AccountAppearances
+import dev.hivens.auth.AccountAppearances
 import dev.hivens.wardrobe.page.skins.SkinManager
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.ModuleKeys

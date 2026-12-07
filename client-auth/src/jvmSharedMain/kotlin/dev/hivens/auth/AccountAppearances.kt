@@ -1,4 +1,4 @@
-package dev.hivens.accounts.api
+package dev.hivens.auth
 
 /**
  * Whether an account may do something, where the service holding it decides and may also fail to say.

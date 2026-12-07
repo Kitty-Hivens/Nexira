@@ -33,12 +33,6 @@ object AccountsApi {
      * ([SkinUploadStatus.Failed.code], with the provider's own reason beside it in
      * [SkinUploadStatus.Failed.detail]). Whoever shows one says it in the reader's language, which the
      * sentence it replaced could not be: it arrived in English from the launcher's own innards.
-     *
-     * 3.1: [SkinUploader] and [AccountAppearances], the two things an account service does that a module
-     * used to do for itself. The upload was the engine's own class handed over by type, and how an
-     * account looks was a page of that service's site parsed inside a module that draws. Why a cape is
-     * permitted stays with the service: one of them gates it on leading a clan, and that word appears
-     * nowhere here.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 1)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

@@ -1,8 +1,8 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.accounts.api.AccountAppearance
-import dev.hivens.accounts.api.AccountAppearances
-import dev.hivens.accounts.api.Permitted
+import dev.hivens.auth.AccountAppearance
+import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.Permitted
 import dev.hivens.clock.Clock
 import dev.hivens.clock.SystemClock
 import dev.hivens.http.HttpClientProvider

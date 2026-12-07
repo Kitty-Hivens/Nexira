@@ -1,7 +1,7 @@
 package dev.hivens.auth.smartycraft
 
 import dev.hivens.accounts.api.SkinUploadStatus
-import dev.hivens.accounts.api.SkinUploader
+import dev.hivens.auth.SkinUploader
 import dev.hivens.http.HttpClientProvider
 import org.slf4j.LoggerFactory
 import java.io.File

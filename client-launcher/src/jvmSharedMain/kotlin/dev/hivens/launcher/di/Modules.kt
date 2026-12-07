@@ -32,8 +32,8 @@ import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.accounts.api.AccountAppearances
-import dev.hivens.accounts.api.SkinUploader
+import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
