@@ -1,7 +1,6 @@
 package dev.hivens.profile.page
 
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -41,7 +40,6 @@ object ProfilePageModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
     )
 
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.

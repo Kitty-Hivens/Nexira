@@ -1,6 +1,5 @@
 package dev.hivens.update.module
 
-import dev.hivens.module.api.HostApis
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
@@ -10,6 +9,7 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.ReleaseKeys
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.services.get
+import dev.hivens.module.api.HostGates
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
@@ -42,7 +42,7 @@ import kotlin.time.Duration.Companion.minutes
 private val log = LoggerFactory.getLogger("dev.hivens.update.module.UpdateModule")
 
 /**
- * What the host hands the launcher's own update, offered under [HostApis.UPDATE]: the version that runs and the
+ * What the host hands the launcher's own update: the version that runs and the
  * platform it was built for, where the sets are kept, how files come and whether there is a network, and how the
  * launcher starts again. Where [withoutUpdates] says why not, the update asks and fetches nothing.
  */
@@ -76,9 +76,11 @@ object UpdateModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(UpdateModule::class.java, UpdateApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(UpdateApi.ID to UpdateApi.VERSION)
 
+    // What the launcher's own update needs of the host, which can restart the application and write into its install.
+    override val requires: Map<String, ApiVersion> = mapOf(HostGates.UPDATE to ApiVersion(1, 0))
+
     // The API's own object lives in its artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(UpdateApi.ID to setOf(UpdateApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0), HostApis.UPDATE to ApiVersion(1, 0))
     override val contributions: List<ModuleContribution> = listOf(UpdateKeysContribution)
 
     private const val NAME = "update.name"

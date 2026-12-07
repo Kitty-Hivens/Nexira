@@ -20,7 +20,6 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.module.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.launcher.InstallSnapshot
@@ -68,7 +67,6 @@ object CatalogueModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(CatalogueApi.ID to setOf(CatalogueApi::class.java.name.substringBeforeLast('.')))
 
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSearchContribution::class.java)

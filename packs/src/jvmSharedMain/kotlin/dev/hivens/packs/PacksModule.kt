@@ -10,7 +10,6 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.PackOrigin
@@ -63,11 +62,6 @@ object PacksModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
-    // The engine, for the packs themselves, and the sign-in machinery, for the offline name a launch runs as
-    // where nobody is signed in.
-    override val requires: Map<String, ApiVersion> =
-        mapOf(HostApis.ENGINE to ApiVersion(1, 0), HostApis.AUTH to ApiVersion(1, 0))
-
     // The session a launch runs as is the accounts module's, read where it is brought in.
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)

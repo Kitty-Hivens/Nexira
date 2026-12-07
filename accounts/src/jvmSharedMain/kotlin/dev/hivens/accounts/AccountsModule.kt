@@ -2,6 +2,7 @@ package dev.hivens.accounts
 
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
@@ -11,7 +12,6 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.module.api.HostApis
 import dev.hivens.core.api.SkinRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
@@ -40,9 +40,8 @@ object AccountsModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(AccountsModule::class.java, AccountsApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
 
-    // The sign-in machinery and the credentials it keeps, and the launcher's settings, which the host hands only to a
-    // module that asks for them.
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.AUTH to ApiVersion(1, 0), HostApis.ENGINE to ApiVersion(1, 0))
+    // The sign-in machinery and the credentials it keeps, which the host hands only to a module that asks for them.
+    override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(AccountsApi.ID to setOf(AccountsApi::class.java.name.substringBeforeLast('.')))

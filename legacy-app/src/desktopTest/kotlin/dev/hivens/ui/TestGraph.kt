@@ -1,6 +1,6 @@
 package dev.hivens.ui
 
-import dev.hivens.module.api.HostApis
+import dev.hivens.launcher.di.HOST_ID
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations
@@ -14,9 +14,9 @@ import kotlinx.coroutines.SupervisorJob
  * laid over nothing, with a scope of its own. Nothing is made at start, so a test makes only what it reads.
  */
 internal fun testGraph(block: Declarations.(LauncherGraph) -> Unit = {}): LauncherGraph {
-    val services = ContributedServices(HostApis.HOST)
+    val services = ContributedServices(HOST_ID)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val graph = LauncherGraph(services, services.host(scope.coroutineContext), scope)
-    services.declare(HostApis.HOST) { block(graph) }
+    services.declare(HOST_ID) { block(graph) }
     return graph
 }

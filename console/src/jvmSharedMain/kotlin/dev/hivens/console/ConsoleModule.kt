@@ -4,7 +4,6 @@ import dev.hivens.console.api.ConsoleApi
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.console.api.GameConsole
-import dev.hivens.module.api.HostApis
 import dev.hivens.core.launch.LaunchState
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
@@ -39,7 +38,6 @@ object ConsoleModule : CompiledModule {
 
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(ConsoleApi.ID to setOf(ConsoleApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ConsoleKeysContribution)
 

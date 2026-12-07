@@ -1,6 +1,7 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.module.api.HostApis
+import dev.hivens.launcher.di.HOST_ID as LAUNCHER_HOST_ID
+import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.editor.EditorModule
@@ -151,11 +152,22 @@ internal val HostDomainApis: List<HostDomainApi> = listOf(
     HostDomainApi(ActivityApi.ID, ActivityApi.VERSION, ActivityApi::class.java.name.substringBeforeLast('.')),
 )
 
-/** The host in the graph: what it offers under its own APIs and the domain APIs it answers are there for whatever requires them. */
-private val HostNode = ModuleNode(HOST_ID, HostApiVersions + HostDomainApis.associate { it.id to it.version })
+/**
+ * The host in the graph: the kernel's APIs it offers under, the domain APIs it answers, and the two gates it keeps
+ * over its own dangerous services, all there for whatever requires them. What it offers every module alike
+ * ([HostOffers]) is not here, because nothing declares it.
+ *
+ * A gate is at 1.0 and stays there, since it publishes no packages and carries no contract for a version to
+ * describe. See [HostGates].
+ */
+private val HostNode = ModuleNode(
+    HOST_ID,
+    KernelApis + HostDomainApis.associate { it.id to it.version } +
+        listOf(HostGates.SECRETS, HostGates.UPDATE).associateWith { ApiVersion(1, 0) },
+)
 
 /** The host's id in the module graph, which no module takes. */
-internal const val HOST_ID = HostApis.HOST
+internal const val HOST_ID = LAUNCHER_HOST_ID
 
 private fun offersOf(module: CompiledModule): Map<String, ApiVersion> =
     module.version?.let { mapOf(module.id to it) }.orEmpty() + module.provides

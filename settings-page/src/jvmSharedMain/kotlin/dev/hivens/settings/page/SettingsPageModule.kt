@@ -3,8 +3,8 @@ package dev.hivens.settings.page
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.module.api.HostGates
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -37,12 +37,11 @@ object SettingsPageModule : CompiledModule {
     override val apiPackages: Map<String, Set<String>> =
         mapOf(SettingsPageApi.ID to setOf(SettingsPageApi::class.java.name.substringBeforeLast('.')))
 
-    // The launcher's settings and where it keeps its files, offered with the engine, and the certificates the person
-    // let through, offered with the sign-in machinery.
+    // The pages it is one of, and the certificates the person let through, which are behind the gate over what acts
+    // with a person's credentials.
     override val requires: Map<String, ApiVersion> = mapOf(
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
-        HostApis.AUTH to ApiVersion(1, 0),
+        HostGates.SECRETS to ApiVersion(1, 0),
     )
 
     // The pages it leads to, the console's settings, the language, what the host can do and the look of the kit, read

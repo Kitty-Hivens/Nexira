@@ -2,7 +2,6 @@ package dev.hivens.pack.ui.kit
 
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -29,7 +28,6 @@ object PackUiKitModule : CompiledModule {
 
     // Offered by its id, so a page that draws with it requires it and brings it in.
     override val version: ApiVersion = ApiVersion(1, 0)
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
     // Each read where it is brought in: the packs' launches and commands, the pages a part opens, the session a launch
     // runs as, the sources the catalogue lists, the words by the language module and the look the kit reads.

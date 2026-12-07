@@ -1,7 +1,6 @@
 package dev.hivens.media.player
 
 import dev.hivens.ui.layers.UiLayersApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -29,7 +28,6 @@ object MediaModule : CompiledModule {
 
     // The engine's transfers a video is fetched with and where the launcher keeps its files, which the host offers it.
     override val requires: Map<String, ApiVersion> = mapOf(
-        HostApis.ENGINE to ApiVersion(1, 0),
         UiLayersApi.ID to UiLayersApi.VERSION,
     )
 

@@ -1,6 +1,5 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.module.api.HostApis
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations
 import dev.hivens.services.HostApi
@@ -8,6 +7,13 @@ import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.declare
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+
+/**
+ * The name the application's own services are declared under, and the host's node in the module graph. No module
+ * takes it, and nothing is handed out by declaring it: what the host offers every module it offers outright, and
+ * what it offers under an API it offers under that API's own id.
+ */
+const val HOST_ID: String = "nexira.host"
 
 /**
  * The launcher's services once they are declared and started: what was declared ([services]), the app level's handle
@@ -38,10 +44,10 @@ class LauncherGraph(
  */
 @OptIn(HostApi::class)
 fun launcherGraph(host: Declarations.(LauncherGraph) -> Unit): LauncherGraph {
-    val services = ContributedServices(HostApis.HOST)
+    val services = ContributedServices(HOST_ID)
     val scope = appScope()
     val graph = LauncherGraph(services, services.host(scope.coroutineContext), scope)
-    services.declare(HostApis.HOST) {
+    services.declare(HOST_ID) {
         launcher(scope)
         host(graph)
     }

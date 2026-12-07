@@ -1,7 +1,6 @@
 package dev.hivens.wardrobe.page
 
 import dev.hivens.widget.api.widgets
-import dev.hivens.module.api.HostApis
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.wardrobe.page.api.WardrobePageApi
@@ -35,8 +34,6 @@ class WardrobePageModuleTest {
 
     @Test
     fun `the skins are made from what the host offers under its engine and sign-in APIs, which the module requires`() {
-        assertTrue(HostApis.ENGINE in WardrobePageModule.requires)
-        assertTrue(HostApis.AUTH in WardrobePageModule.requires)
         assertEquals(listOf(WardrobeKeys), WardrobePageModule.contributions.filterIsInstance<KeyContribution>())
         assertEquals("wardrobe.page.skins", WardrobeSkinsSource.id, "a key of the module's own, which no API names")
     }

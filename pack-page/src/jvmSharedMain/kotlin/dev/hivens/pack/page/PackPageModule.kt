@@ -5,7 +5,6 @@ import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.activity.api.ActivityApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -54,7 +53,6 @@ object PackPageModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(
         UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 

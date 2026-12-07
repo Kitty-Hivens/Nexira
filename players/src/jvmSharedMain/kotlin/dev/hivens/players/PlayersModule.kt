@@ -1,6 +1,5 @@
 package dev.hivens.players
 
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -28,7 +27,6 @@ object PlayersModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PlayersModule::class.java, ID)
 
     // The host offers where the launcher keeps its files, which the picked tracks are copied under, with the engine.
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
     // The words by the language module, the look the kit reads and the colour a cover seeds a card with, each read where
     // it is brought in.

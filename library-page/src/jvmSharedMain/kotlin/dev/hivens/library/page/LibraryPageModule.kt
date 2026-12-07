@@ -2,7 +2,6 @@ package dev.hivens.library.page
 
 import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePageApi
-import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -41,7 +40,6 @@ object LibraryPageModule : CompiledModule {
     override val requires: Map<String, ApiVersion> = mapOf(
         UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 

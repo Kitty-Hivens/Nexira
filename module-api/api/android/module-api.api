@@ -46,6 +46,12 @@ public abstract interface class dev/hivens/module/api/HostFiles {
 	public abstract fun write (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
 }
 
+public final class dev/hivens/module/api/HostGates {
+	public static final field INSTANCE Ldev/hivens/module/api/HostGates;
+	public static final field SECRETS Ljava/lang/String;
+	public static final field UPDATE Ljava/lang/String;
+}
+
 public abstract interface class dev/hivens/module/api/ModuleContribution {
 	public static final field Companion Ldev/hivens/module/api/ModuleContribution$Companion;
 	public abstract fun getId ()Ljava/lang/String;
