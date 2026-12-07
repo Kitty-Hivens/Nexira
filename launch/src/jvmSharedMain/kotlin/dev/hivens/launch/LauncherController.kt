@@ -17,7 +17,7 @@ import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance
 import dev.hivens.auth.SessionData
-import dev.hivens.transfer.flatten
+import dev.hivens.manifest.flatten
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.AuthRefreshFailure

@@ -1,4 +1,4 @@
-package dev.hivens.transfer
+package dev.hivens.manifest
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

@@ -36,6 +36,8 @@ kotlin {
                 // shapes rather than any one provider's answers, and the keyring contract says
                 // what a secret store does rather than whose secret it keeps.
                 implementation(project(":transfers"))
+                // api, not implementation: a session carries the file list the server answered with, so a caller sees the type.
+                api(project(":file-manifest"))
                 implementation(project(":files"))
                 // The store says once that it will not write itself back, which the shell reads.
                 implementation(project(":read-only-stores"))

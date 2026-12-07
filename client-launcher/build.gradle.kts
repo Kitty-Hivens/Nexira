@@ -41,6 +41,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":transfers"))
+                implementation(project(":file-manifest"))
                 implementation(project(":http"))
                 implementation(project(":files"))
                 implementation(project(":read-only-stores"))

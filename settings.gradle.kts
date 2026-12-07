@@ -84,6 +84,9 @@ include(":files")
 // Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
 // and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
 include(":read-only-stores")
+// A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
+// baseline an install laid down, a login response. Data only, so a published contract may name it.
+include(":file-manifest")
 // Which HTTP client a request goes out on, which everything that speaks HTTP needs and which lived in
 // the engine, so everything reached into the engine to get one.
 include(":http")

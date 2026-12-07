@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.transfer.FileManifest
+import dev.hivens.manifest.FileManifest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

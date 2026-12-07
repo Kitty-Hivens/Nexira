@@ -31,6 +31,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 implementation(project(":transfers"))
+                // api, not implementation: a pack record carries the baseline an install laid down, so a caller sees the type.
+                api(project(":file-manifest"))
                 implementation(project(":files"))
                 implementation(project(":clock"))
                 implementation(project(":redaction"))

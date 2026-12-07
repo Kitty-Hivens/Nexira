@@ -1,6 +1,6 @@
 package dev.hivens.core.api.protocol
 
-import dev.hivens.transfer.FileManifest
+import dev.hivens.manifest.FileManifest
 import kotlinx.serialization.Serializable
 
 /**

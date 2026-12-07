@@ -1,7 +1,7 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.transfer.FileData
-import dev.hivens.transfer.flatten
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.flatten
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

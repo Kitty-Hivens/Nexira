@@ -21,7 +21,7 @@ import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
-import dev.hivens.transfer.flatten
+import dev.hivens.manifest.flatten
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.instance.ContentRef

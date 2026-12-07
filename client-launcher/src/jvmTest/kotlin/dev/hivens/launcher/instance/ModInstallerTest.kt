@@ -7,8 +7,8 @@ import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.transfer.FileData
-import dev.hivens.transfer.fileManifestOf
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.fileManifestOf
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference

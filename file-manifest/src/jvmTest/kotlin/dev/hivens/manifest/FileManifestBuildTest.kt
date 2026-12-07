@@ -1,4 +1,4 @@
-package dev.hivens.transfer
+package dev.hivens.manifest
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

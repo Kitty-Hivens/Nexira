@@ -2,8 +2,8 @@ package dev.hivens.core.update
 
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.transfer.FileData
-import dev.hivens.transfer.FileManifest
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.FileManifest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
