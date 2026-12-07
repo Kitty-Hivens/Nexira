@@ -79,12 +79,34 @@ you really need to push WIP, but please don't make a habit of it.
 
 ## ── Module structure ──
 
-| Module            | Purpose                                        |
-|-------------------|------------------------------------------------|
-| `client-config`   | Constants, `AppConfig`, `BuildConfig`          |
-| `client-core`     | Domain models, API services, interfaces        |
-| `client-launcher` | DI wiring, file download, update, launch logic |
-| `legacy-app`      | The old launcher, frozen                       |
+The launcher is modules, not a handful of folders: what a module is, the four
+states a part can be in and where every part sits are on the
+[Architecture](https://kitty-hivens.github.io/Nexira/dev/architecture/) page.
+The count is taken by `scripts/module-census.py` rather than kept by hand.
+
+## ── Changing an API ──
+
+An `*-api` carries data, keys and pure functions. It never carries a service or
+anything else with implementors: a seam a provider answers lives beside the
+thing it serves, the way `SkinUploader` lives beside `AuthProvider`. A
+provider's own vocabulary does not cross into shared ground either, so what one
+source calls a clan stays with that source and only the capability crosses.
+
+A minor step only adds. A major step removes or changes something, and a module
+built against another major is refused.
+
+Every change to a published API does all of this, in this order:
+
+1. the version constant in the API object
+2. the `nexira.<x>Api` line the build reads
+3. the version test, so the two cannot drift
+4. `./gradlew updateKotlinAbi`, then `./gradlew checkKotlinAbi` as a **separate**
+   call, since one invocation does not see the dump the other wrote
+5. **the documentation.** An API change that leaves the docs describing the old
+   shape is not finished. The page that describes the part, and the
+   [Architecture](docs/src/content/docs/dev/architecture.md) page where it names
+   the API, are both in this repository and both in two languages, so they ship
+   with the change rather than after it.
 
 ## ── Stack ──
 
