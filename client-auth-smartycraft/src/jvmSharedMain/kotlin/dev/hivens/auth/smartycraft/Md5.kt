@@ -1,4 +1,4 @@
-package dev.hivens.config
+package dev.hivens.auth.smartycraft
 
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest

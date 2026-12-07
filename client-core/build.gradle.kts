@@ -40,11 +40,6 @@ kotlin {
                 implementation(project(":clock"))
                 implementation(project(":redaction"))
                 implementation(project(":machine"))
-                implementation(project(":client-config"))
-                // The one thing left here that reads a session is the skin upload, which is the wardrobe's
-                // and goes with it. Until then the engine asks the sign-in for the session rather than
-                // holding the session itself.
-                implementation(project(":client-auth"))
 
                 // Logging
                 implementation(libs.slf4j.api)

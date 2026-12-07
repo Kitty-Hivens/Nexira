@@ -4,7 +4,7 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.SessionData
-import dev.hivens.core.api.SkinUploadResult
+import dev.hivens.auth.SkinUploadResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

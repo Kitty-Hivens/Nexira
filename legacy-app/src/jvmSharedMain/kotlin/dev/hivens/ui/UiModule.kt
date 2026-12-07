@@ -26,7 +26,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.network.CertificateTrustGate
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.update.ApplyRecovery
@@ -428,7 +428,7 @@ fun Declarations.uiCore(
             problems        = get(),
             preferences     = get(),
             certificates    = get(),
-            certificateHost = get<ServerProtocolConfig>().sslBypassHost,
+            certificateHost = get<UpstreamSite>().certificateHost,
         )
     }
 
@@ -447,7 +447,7 @@ fun Declarations.uiCore(
                 activity         = activityFeed(get<ActivityRegistry>().activities, appScope),
                 notifications    = archive.log,
                 doNotDisturb     = center.doNotDisturb,
-                sslBypass        = sslBypassSource(get(), get<ServerProtocolConfig>().sslBypassHost, appScope),
+                sslBypass        = sslBypassSource(get(), get<UpstreamSite>().certificateHost, appScope),
                 background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
             ).apply(platformSources),
@@ -756,7 +756,7 @@ internal fun uiDataRegistry(
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(NewsKeys.Channels) { app ->
         val host = app.hostServices
-        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
+        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<UpstreamSite>().baseUrl)))
     }
     registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
     registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->

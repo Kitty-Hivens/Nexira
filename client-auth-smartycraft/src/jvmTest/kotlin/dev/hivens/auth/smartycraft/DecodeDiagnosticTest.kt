@@ -1,6 +1,5 @@
-package dev.hivens.launcher.protocol
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.core.api.protocol.LoginResponse
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertFalse

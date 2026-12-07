@@ -1,7 +1,6 @@
-package dev.hivens.launcher.network
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.ExperimentalConduitOverride
-import dev.hivens.launcher.network.ServerProtocolConfig.Companion.SYSTEM_PROP_BASE_URL
+import dev.hivens.auth.smartycraft.ServerProtocolConfig.Companion.SYSTEM_PROP_BASE_URL
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import java.nio.file.Path

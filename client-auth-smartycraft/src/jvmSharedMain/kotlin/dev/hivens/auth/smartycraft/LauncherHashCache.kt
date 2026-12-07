@@ -1,10 +1,8 @@
-package dev.hivens.launcher.protocol
+package dev.hivens.auth.smartycraft
 
 import dev.hivens.files.AtomicFiles
-import dev.hivens.config.Protocol
-import dev.hivens.config.Storage
+import dev.hivens.config.MimicVersion
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
@@ -21,13 +19,13 @@ import kotlinx.coroutines.CancellationException
  *
  * The server gates the dashboard fetch behind a launcher-version check:
  * the request body must include the MD5 of the official launcher
- * binary corresponding to [Protocol.MIMIC_LAUNCHER_VERSION]. When
+ * binary corresponding to [MimicVersion.CURRENT]. When
  * upstream bumps the binary, the hash changes and
  * [Protocol.DEFAULT_LAUNCHER_HASH] becomes stale -- server returns
  * `{"status":"UPDATE"}` until the launcher refreshes.
  *
  * Self-fetch flow:
- * 1. On startup, load cached hash from `<dataDir>/launcher-hash.txt`
+ * 1. On startup, load cached hash from `<dataDir>/[CACHE_FILE]`
  *    if it exists; else fall back to [Protocol.DEFAULT_LAUNCHER_HASH].
  * 2. Use that hash in `action=loader` requests.
  * 3. On UPDATE: download [ServerProtocolConfig.officialJarUrl], MD5
@@ -42,7 +40,7 @@ class LauncherHashCache(
     private val config: ServerProtocolConfig,
 ) {
     private val logger = LoggerFactory.getLogger(LauncherHashCache::class.java)
-    private val cacheFile = File(dataDir, Storage.HASH_CACHE_FILE)
+    private val cacheFile = File(dataDir, CACHE_FILE)
 
     @Volatile
     private var current: String = readCachedOrDefault()
@@ -138,6 +136,9 @@ class LauncherHashCache(
     private fun computeMd5Hex(bytes: ByteArray): String = DigestAlgorithm.MD5.of(bytes)
 
     companion object {
+        /** Where the hash is kept in the data directory. The name is what is on disk already and cannot change. */
+        const val CACHE_FILE = "smarty_hash.cache"
+
         /**
          * Max hash refreshes per launcher session. Two is enough for the
          * legitimate "upstream bumped binary, our cache stale, refresh once,

@@ -1,10 +1,10 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.interfaces.IServerProtocol
+import dev.hivens.auth.smartycraft.IServerProtocol
+import dev.hivens.auth.smartycraft.LauncherHashCache
+import dev.hivens.auth.smartycraft.ServerProtocolConfig
 import dev.hivens.core.security.SslBypassStore
-import dev.hivens.launcher.network.ServerProtocolConfig
-import dev.hivens.launcher.protocol.LauncherHashCache
 import io.ktor.client.engine.okhttp.OkHttpEngine
 import okhttp3.Call
 import java.nio.file.Files

@@ -35,7 +35,6 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
-import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.tray.TrayController
 import dev.hivens.tray.TrayStrings

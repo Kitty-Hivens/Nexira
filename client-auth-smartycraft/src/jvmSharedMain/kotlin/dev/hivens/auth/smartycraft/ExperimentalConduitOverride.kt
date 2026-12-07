@@ -1,4 +1,4 @@
-package dev.hivens.config
+package dev.hivens.auth.smartycraft
 
 /**
  * Opt-in marker for runtime overrides of the SmartyCraft channel
@@ -9,7 +9,7 @@ package dev.hivens.config
  * Legitimate uses: Mirror development (`-Dnexira.conduit.baseurl=...`),
  * censored-region operator workarounds, test / staging environments.
  *
- * @see ExperimentalProtocolOverride for the parallel knob over wire-protocol values.
+ * @see dev.hivens.config.ExperimentalProtocolOverride for the parallel knob over the version this launcher mimics.
  */
 @RequiresOptIn(
     level = RequiresOptIn.Level.WARNING,

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.config.Protocol
+import dev.hivens.config.MimicVersion
 import dev.hivens.config.Storage
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
@@ -22,14 +22,17 @@ import dev.hivens.launcher.network.CertificateTrustInterceptor
 import dev.hivens.launcher.network.JsonSslBypassStore
 import dev.hivens.launcher.network.MsaConfig
 import dev.hivens.launcher.network.MsaConfigLoader
-import dev.hivens.launcher.network.ServerProtocolConfig
-import dev.hivens.launcher.network.ServerProtocolConfigLoader
-import dev.hivens.launcher.protocol.LauncherHashCache
-import dev.hivens.launcher.protocol.SmartycraftV1Protocol
+import dev.hivens.launcher.network.UpstreamSite
+import dev.hivens.auth.smartycraft.IServerProtocol
+import dev.hivens.auth.smartycraft.LauncherHashCache
+import dev.hivens.auth.smartycraft.ServerProtocolConfig
+import dev.hivens.auth.smartycraft.ServerProtocolConfigLoader
+import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
+import dev.hivens.auth.smartycraft.SmartycraftV1Protocol
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.core.api.SkinRepository
+import dev.hivens.auth.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
@@ -382,6 +385,9 @@ fun Declarations.network() {
         MsaConfigLoader(get()).load(get<Path>())
     }
 
+    // Two strings of the upstream for the shell, so it reads them instead of the provider's own configuration.
+    single { UpstreamSite(baseUrl = get<ServerProtocolConfig>().baseUrl, certificateHost = get<ServerProtocolConfig>().sslBypassHost) }
+
     single { LauncherHashCache(
         dataDir        = get<Path>().toFile(),
         clientProvider = get<HttpClientProvider>(),
@@ -392,8 +398,8 @@ fun Declarations.network() {
         SmartycraftV1Protocol(get<HttpClientProvider>(), get(), get<LauncherHashCache>(), get<ServerProtocolConfig>())
     }
 
-    // Repositories -- thin adapters over IServerProtocol.
-    single { SkinRepository(get<IServerProtocol>()) }
+    // What puts a skin on an account, bound by the contract the accounts read rather than by the provider's class.
+    single<SkinUploader> { SmartyCraftSkinUpload(get<IServerProtocol>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -1068,7 +1074,7 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
         }
 
         defaultRequest {
-            header("User-Agent", "SMARTYlauncher/${Protocol.MIMIC_LAUNCHER_VERSION}")
+            header("User-Agent", "SMARTYlauncher/${MimicVersion.CURRENT}")
             contentType(ContentType.Application.Json)
         }
     }

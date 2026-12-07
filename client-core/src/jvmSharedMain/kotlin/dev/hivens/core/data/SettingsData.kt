@@ -191,7 +191,7 @@ data class SettingsData(
     /**
      * Override for the version string sent in the dashboard handshake,
      * the User-Agent header, and `-Dminecraft.launcher.version`. Null /
-     * blank uses `Protocol.DEFAULT_MIMIC_LAUNCHER_VERSION`. Persisted
+     * blank uses `MimicVersion.DEFAULT`. Persisted
      * (rather than relying on the `-Dsmrt.mimic.version` CLI flag) so
      * the override survives launcher restart; aimed at reacting to an
      * upstream version pin faster than the Nexira release cycle.

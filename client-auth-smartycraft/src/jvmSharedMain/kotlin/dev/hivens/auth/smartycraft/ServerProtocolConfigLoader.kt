@@ -1,7 +1,6 @@
-package dev.hivens.launcher.network
+package dev.hivens.auth.smartycraft
 
 import dev.hivens.files.readUtf8
-import dev.hivens.config.ExperimentalConduitOverride
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

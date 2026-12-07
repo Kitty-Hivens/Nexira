@@ -1,6 +1,4 @@
-package dev.hivens.launcher.protocol
-
-import dev.hivens.config.md5
+package dev.hivens.auth.smartycraft
 
 /**
  * Builds the `check=` MD5 signature SmartyCraft requires on signed actions

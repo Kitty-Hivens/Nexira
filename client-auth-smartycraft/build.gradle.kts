@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -29,16 +30,24 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // Protocol.AUTH_SALT / DEFAULT_JAR / DEFAULT_CSUM -- the SmartyCraft-specific
-                // constants the V1 token + login request need.
+                // MimicVersion, the one wire value of this protocol that is not kept here. See its own note.
                 implementation(project(":client-config"))
-                // IServerProtocol + protocol models + SessionData/AuthStatus live in core.
+                // The dashboard's servers and news, which the dashboard response carries and the packs read.
                 implementation(project(":client-core"))
-                // AuthProvider SPI + AbstractCachingAuthProvider base.
-                implementation(project(":client-auth"))
+                // AuthProvider SPI, AbstractCachingAuthProvider, SessionData, and the skin upload contract.
+                api(project(":client-auth"))
+                // The account's file manifest, which a login response carries.
+                api(project(":file-manifest"))
+                // Where a request goes out on, which follows a certificate the person let through.
+                implementation(project(":http"))
+                // The launcher-hash cache writes whole or not at all, and the config is read as strict UTF-8.
+                implementation(project(":files"))
+                // MD5 over the official jar's bytes, with the digests everything else here is checked by.
+                implementation(project(":transfers"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.client.core)
             }
         }
@@ -49,8 +58,8 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.mockk)
                 implementation(libs.slf4j.simple)
-                // FakeServerProtocol for the ported provider test.
-                implementation(project(":client-core-testing"))
+                // The hash cache's own tests answer its downloads without a server.
+                implementation(libs.ktor.client.mock)
             }
         }
     }

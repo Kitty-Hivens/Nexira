@@ -1,7 +1,7 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.config.ExperimentalProtocolOverride
-import dev.hivens.config.Protocol
+import dev.hivens.config.MimicVersion
 import dev.hivens.core.api.interfaces.ISettingsService
 import org.slf4j.LoggerFactory
 
@@ -9,9 +9,8 @@ import org.slf4j.LoggerFactory
  * At start, pushes persisted user preferences from [ISettingsService]
  * into the global state holders that consume them from places no service reaches.
  *
- * One such holder today: [Protocol.setMimicLauncherVersion], backed by a JVM
- * system property that `Protocol.MIMIC_LAUNCHER_VERSION` re-reads on every
- * access.
+ * One such holder today: [MimicVersion.set], backed by a JVM system property
+ * that [MimicVersion.CURRENT] re-reads on every access.
  *
  * Declared eager in [app], so it is made while the services start and the
  * `init {}` side-effects land before the first network call.
@@ -27,7 +26,7 @@ class SettingsRestoreHook(
         runCatching {
             val settings = settingsService.getSettings()
             @OptIn(ExperimentalProtocolOverride::class)
-            Protocol.setMimicLauncherVersion(settings.mimicVersionOverride)
+            MimicVersion.set(settings.mimicVersionOverride)
         }.onFailure {
             LoggerFactory.getLogger("SettingsRestoreHook")
                 .warn("Failed to restore persisted experimental overrides at startup", it)

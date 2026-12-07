@@ -7,7 +7,7 @@ import dev.hivens.cache.PassthroughCache
 import dev.hivens.cache.read
 import dev.hivens.core.data.NewsItem
 import dev.hivens.core.data.NewsPage
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.auth.smartycraft.ServerProtocolConfig
 import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.call.body
 import io.ktor.client.request.get

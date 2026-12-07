@@ -1,6 +1,5 @@
-package dev.hivens.launcher.network
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.ExperimentalConduitOverride
 import java.net.URI
 import kotlinx.serialization.Serializable
 
@@ -42,7 +41,7 @@ data class ServerProtocolConfig(
     /** POST endpoint for `action=login`/`action=loader`/etc. */
     val authUrl: String get() = "$baseUrl/launcher2/index.php"
 
-    /** Latest official launcher binary -- used by [dev.hivens.launcher.protocol.LauncherHashCache]. */
+    /** Latest official launcher binary, which [LauncherHashCache] hashes. */
     val officialJarUrl: String get() = "$baseUrl/downloads/smartycraft.jar"
 
     /** Per-server client-file CDN root; a reader appends `/<server>/<file>`. */

@@ -2,16 +2,10 @@ package dev.hivens.auth.smartycraft
 
 import dev.hivens.auth.AbstractCachingAuthProvider
 import dev.hivens.auth.AuthCapabilities
-import dev.hivens.config.Protocol
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.core.api.interfaces.IServerProtocol
-import dev.hivens.core.api.protocol.LoginRequest
-import dev.hivens.core.api.protocol.LoginResponse
-import dev.hivens.core.api.protocol.ProtocolStatus
 import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.SessionData
-import dev.hivens.config.md5
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.Random

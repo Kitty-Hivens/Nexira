@@ -19,7 +19,7 @@ import dev.hivens.news.api.NewsPolicy
 import dev.hivens.news.api.NewsItem
 import dev.hivens.news.api.NewsOrder
 import dev.hivens.news.api.NewsPage
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.news.CuratedNewsFeed
 import dev.hivens.ui.news.EngineNewsFeed
 import dev.hivens.themes.Themes
@@ -52,8 +52,11 @@ import dev.hivens.ui.theme.NxColor
 class NewsChannelRenderTest {
 
     private val services = testGraph { graph ->
-        single { ServerProtocolConfig() }
+        single { upstream }
     }
+
+    /** Any upstream will do here: what is under test is how a row is drawn, not where it came from. */
+    private val upstream = UpstreamSite(baseUrl = "https://example.invalid", certificateHost = "example.invalid")
 
     @AfterTest fun tearDown() = services.close()
 
@@ -117,14 +120,14 @@ class NewsChannelRenderTest {
             val suffix = if (dark) "dark" else "light"
             // The launcher's own feed: dated rows that open at the site.
             sheet("upstream-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+                CompactNewsFeed(baseUrl = upstream.baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(entries, NewsPolicy()),
                 )
             }
             // The alternate: the same entries as inert text, no arrow to click.
             sheet("alternate-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+                CompactNewsFeed(baseUrl = upstream.baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(
                         entries,
@@ -140,13 +143,13 @@ class NewsChannelRenderTest {
         val emptyDir = createTempDirectory("curated-render")
         for (dark in listOf(true, false)) {
             sheet("curated-${if (dark) "dark" else "light"}", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 5, feed = EngineNewsFeed(CuratedNewsFeed(emptyDir)))
+                CompactNewsFeed(baseUrl = upstream.baseUrl, maxItems = 5, feed = EngineNewsFeed(CuratedNewsFeed(emptyDir)))
             }
         }
 
         // The alternate with no address: a sentence, and deliberately no retry.
         sheet("alternate-unconfigured", true) {
-            CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+            CompactNewsFeed(baseUrl = upstream.baseUrl,
                 maxItems = 4,
                 feed = FakeFeed(emptyList(), NewsPolicy(opensSource = false)),
                 unavailable = "Адрес ленты не задан",

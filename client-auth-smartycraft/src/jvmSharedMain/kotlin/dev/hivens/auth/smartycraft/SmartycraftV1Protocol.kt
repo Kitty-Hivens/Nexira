@@ -1,10 +1,7 @@
-package dev.hivens.launcher.protocol
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.Protocol
+import dev.hivens.config.MimicVersion
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.interfaces.IServerProtocol
-import dev.hivens.core.api.protocol.*
-import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.client.request.forms.*
@@ -61,7 +58,7 @@ class SmartycraftV1Protocol(
     private suspend fun postLoader(hash: String): LoaderResponse {
         val payload = json.encodeToString(
             LoaderRequest(
-                version = Protocol.MIMIC_LAUNCHER_VERSION,
+                version = MimicVersion.CURRENT,
                 cheksum = hash,
             )
         )

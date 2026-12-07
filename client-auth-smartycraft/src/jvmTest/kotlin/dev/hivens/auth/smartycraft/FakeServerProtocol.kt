@@ -1,10 +1,4 @@
-package dev.hivens.test
-
-import dev.hivens.core.api.interfaces.IServerProtocol
-import dev.hivens.core.api.protocol.LoaderResponse
-import dev.hivens.core.api.protocol.LoginRequest
-import dev.hivens.core.api.protocol.LoginResponse
-import dev.hivens.core.api.protocol.StatusOnlyResponse
+package dev.hivens.auth.smartycraft
 
 /**
  * Hand-rolled fake [IServerProtocol] for unit tests.

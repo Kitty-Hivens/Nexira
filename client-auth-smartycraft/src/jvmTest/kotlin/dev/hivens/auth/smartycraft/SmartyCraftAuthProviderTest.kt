@@ -1,13 +1,8 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.Protocol
 import dev.hivens.auth.AuthException
 import dev.hivens.auth.TwoFactorRequiredException
-import dev.hivens.core.api.protocol.LoginResponse
-import dev.hivens.core.api.protocol.StatusOnlyResponse
 import dev.hivens.auth.AuthStatus
-import dev.hivens.config.md5
-import dev.hivens.test.FakeServerProtocol
 import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
 import java.net.SocketTimeoutException

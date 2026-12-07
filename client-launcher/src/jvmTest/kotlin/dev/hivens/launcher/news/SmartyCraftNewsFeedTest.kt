@@ -1,7 +1,7 @@
 package dev.hivens.launcher.news
 
 import dev.hivens.core.data.NewsItem
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.auth.smartycraft.ServerProtocolConfig
 import dev.hivens.test.MockResponse
 import dev.hivens.test.buildMockClient
 import io.ktor.http.ContentType

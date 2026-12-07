@@ -1,4 +1,4 @@
-package dev.hivens.core.api.protocol
+package dev.hivens.auth.smartycraft
 
 import dev.hivens.core.api.dto.SmartyNews
 import dev.hivens.core.api.dto.SmartyServer

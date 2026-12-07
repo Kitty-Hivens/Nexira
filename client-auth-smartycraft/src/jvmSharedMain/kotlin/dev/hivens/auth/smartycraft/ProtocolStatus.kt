@@ -1,4 +1,4 @@
-package dev.hivens.core.api.protocol
+package dev.hivens.auth.smartycraft
 
 /**
  * Status enum returned by every SmartyCraft protocol response. Captured

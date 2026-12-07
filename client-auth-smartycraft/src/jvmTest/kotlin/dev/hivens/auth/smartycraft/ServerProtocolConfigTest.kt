@@ -1,6 +1,5 @@
-package dev.hivens.launcher.network
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.ExperimentalConduitOverride
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

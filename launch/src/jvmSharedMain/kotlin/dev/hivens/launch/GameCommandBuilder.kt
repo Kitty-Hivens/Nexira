@@ -1,7 +1,7 @@
 package dev.hivens.launch
 
 import dev.hivens.config.Branding
-import dev.hivens.config.Protocol
+import dev.hivens.config.MimicVersion
 import dev.hivens.auth.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
@@ -224,7 +224,7 @@ class GameCommandBuilder(
             args.add("-Dminecraft.api.services.host=http://${redirect.sessionHost}")
         }
         args.add("-Dminecraft.launcher.brand=${Branding.UPSTREAM_NAME}")
-        args.add("-Dminecraft.launcher.version=${Protocol.MIMIC_LAUNCHER_VERSION}")
+        args.add("-Dminecraft.launcher.version=${MimicVersion.CURRENT}")
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
         args.add("-Djava.library.path=$nativesPath")
@@ -441,7 +441,7 @@ class GameCommandBuilder(
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
             $$"${launcher_name}" to Branding.UPSTREAM_NAME,
-            $$"${launcher_version}" to Protocol.MIMIC_LAUNCHER_VERSION,
+            $$"${launcher_version}" to MimicVersion.CURRENT,
         )
         fun substitute(token: String): String {
             var result = token

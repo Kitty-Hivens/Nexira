@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.config.ExperimentalProtocolOverride
-import dev.hivens.config.Protocol
+import dev.hivens.config.MimicVersion
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.diag.ActionRing
@@ -199,16 +199,16 @@ internal fun AdvancedSection(
                 onValueChange = { newValue ->
                     form.mimicVersionText = newValue.filter {
                         @OptIn(ExperimentalProtocolOverride::class)
-                        it in Protocol.MIMIC_VERSION_ALLOWED_CHARS
+                        it in MimicVersion.ALLOWED_CHARS
                     }
                 },
-                placeholder   = s.text("settingsMimicVersionPlaceholder", Protocol.DEFAULT_MIMIC_LAUNCHER_VERSION),
+                placeholder   = s.text("settingsMimicVersionPlaceholder", MimicVersion.DEFAULT),
                 modifier      = Modifier.fillMaxWidth(),
             )
             PuppetField("settings.mimicVersion.text", form.mimicVersionText) { newValue ->
                 form.mimicVersionText = newValue.filter {
                     @OptIn(ExperimentalProtocolOverride::class)
-                    it in Protocol.MIMIC_VERSION_ALLOWED_CHARS
+                    it in MimicVersion.ALLOWED_CHARS
                 }
             }
             LaunchedEffect(form.mimicVersionText) {

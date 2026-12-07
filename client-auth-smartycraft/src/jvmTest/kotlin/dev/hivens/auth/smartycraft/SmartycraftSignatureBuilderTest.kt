@@ -1,4 +1,4 @@
-package dev.hivens.launcher.protocol
+package dev.hivens.auth.smartycraft
 
 import java.security.MessageDigest
 import kotlin.test.Test

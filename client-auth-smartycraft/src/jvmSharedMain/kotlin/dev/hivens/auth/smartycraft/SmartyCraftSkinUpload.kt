@@ -1,51 +1,24 @@
-package dev.hivens.core.api
+package dev.hivens.auth.smartycraft
 
 import dev.hivens.auth.SessionData
-import dev.hivens.core.api.interfaces.IServerProtocol
-import dev.hivens.core.api.protocol.ProtocolStatus
+import dev.hivens.auth.SkinUploadResult
+import dev.hivens.auth.SkinUploader
 import org.slf4j.LoggerFactory
 import java.io.File
 
 /**
- * How an upload of a skin or a cape ended, in the terms the protocol tells apart. No words: whoever shows one
- * says it in the reader's own language, and a reason the server gave stays as the server's words rather than
- * becoming the sentence.
- */
-sealed interface SkinUploadResult {
-    data object Accepted : SkinUploadResult
-
-    /** The session handed in has no uid, so nothing could be signed with it. */
-    data object NoSession : SkinUploadResult
-
-    /** The file could not be read, with what the system said where it said anything. */
-    data class Unreadable(val reason: String?) : SkinUploadResult
-
-    /** The image is not a size the server takes. */
-    data object WrongSize : SkinUploadResult
-
-    /** The file is not an image the server takes. */
-    data object WrongFormat : SkinUploadResult
-
-    /** The account may not use a skin of that resolution. */
-    data object HdNotAllowed : SkinUploadResult
-
-    /** Refused for a reason of the server's own, which is [reason] where it gave one. */
-    data class Refused(val reason: String?) : SkinUploadResult
-}
-
-/**
- * Puts a skin or a cape on an account over [IServerProtocol].
+ * Puts a skin or a cape on a SmartyCraft account over [IServerProtocol].
  *
  * It answers what happened and nothing about how to say it. The shape before this one answered a sentence in
  * English, which left the engine deciding what a person reads and left every reader but an English one with a
  * line it could not translate.
  */
-class SkinRepository(
+class SmartyCraftSkinUpload(
     private val protocol: IServerProtocol,
-) {
-    private val logger = LoggerFactory.getLogger("SkinRepository")
+) : SkinUploader {
+    private val logger = LoggerFactory.getLogger("SmartyCraftSkinUpload")
 
-    suspend fun uploadSkin(file: File, isCloak: Boolean, session: SessionData): SkinUploadResult {
+    override suspend fun uploadSkin(file: File, isCloak: Boolean, session: SessionData): SkinUploadResult {
         if (session.uid.isBlank()) {
             logger.warn("upload{} called with blank uid", if (isCloak) "Cloak" else "Skin")
             return SkinUploadResult.NoSession

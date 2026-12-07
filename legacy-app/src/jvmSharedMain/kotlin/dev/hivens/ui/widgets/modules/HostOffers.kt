@@ -7,7 +7,7 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.SkinRepository
+import dev.hivens.auth.SkinUploader
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
@@ -158,7 +158,7 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         // The SmartyCraft channel, which follows the certificate the person let through, for what a module reads
         // from the SmartyCraft site: the skins and the player pages.
         HttpClientProvider::class,
-        SkinRepository::class,
+        SkinUploader::class,
         AccountsHost::class,
         TwoFactorLaunchGate::class,
     ),

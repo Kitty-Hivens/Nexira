@@ -1,8 +1,6 @@
-package dev.hivens.launcher.protocol
+package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.Storage
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.launcher.network.ServerProtocolConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -78,7 +76,7 @@ class LauncherHashCacheTest {
         val newHash = cache.refresh()
         assertNotNull(newHash)
         assertEquals(newHash, cache.get())
-        assertEquals(newHash, dataDir.resolve(Storage.HASH_CACHE_FILE).readText().trim())
+        assertEquals(newHash, dataDir.resolve(LauncherHashCache.CACHE_FILE).readText().trim())
     }
 
     @Test
@@ -116,7 +114,7 @@ class LauncherHashCacheTest {
 
         assertNull(cache.refresh())
         assertEquals(1, downloads.get(), "the network attempt did happen -- slot is consumed")
-        assertFalse(dataDir.resolve(Storage.HASH_CACHE_FILE).exists(), "nothing may be persisted")
+        assertFalse(dataDir.resolve(LauncherHashCache.CACHE_FILE).exists(), "nothing may be persisted")
     }
 
     @Test
@@ -133,7 +131,7 @@ class LauncherHashCacheTest {
         )
 
         assertNull(cache.refresh())
-        assertFalse(dataDir.resolve(Storage.HASH_CACHE_FILE).exists(), "nothing may be persisted")
+        assertFalse(dataDir.resolve(LauncherHashCache.CACHE_FILE).exists(), "nothing may be persisted")
     }
 
     /** Zip local-file-header magic plus filler -- what a real jar download opens with. */
