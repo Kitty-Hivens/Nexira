@@ -236,7 +236,10 @@ object MemoryReport {
     }
 
     private fun bucketFor(name: String): String = when {
-        name.endsWith(".jsa")                        -> "class archive"
+        // Both kinds the launcher maps: the AOT cache it starts on, and the class-data
+        // archive that preceded it, which an install the person has not updated still
+        // carries. One bucket, because they cost the process the same way.
+        name.endsWith(".jsa") || name.endsWith(".aot") -> "class archive"
         name.endsWith(".jar")                        -> "jar"
         // On the file name only. The path carries the AppImage mount point and the
         // user's home directory, and someone whose home is /home/mesa would

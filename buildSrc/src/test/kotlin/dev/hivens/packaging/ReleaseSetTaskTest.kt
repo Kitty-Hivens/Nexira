@@ -71,4 +71,22 @@ class ReleaseSetTaskTest {
         val (task, _) = task(launchArgs = listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "-Xmx512m"))
         assertFailsWith<GradleException> { task.layOut() }
     }
+
+    /**
+     * The set's own launch line is the one place that could name both kinds of archive, and a JVM handed an AOT cache
+     * and a class-data archive at once does not start. Caught here, it is a failed build. Not caught, it is a launcher
+     * that refuses to run for whoever installed the update.
+     */
+    @Test
+    fun `launch options naming both an AOT cache and a class-data archive fail the build`() {
+        val (task, _) = task(launchArgs = moduleArgs + listOf("-XX:AOTCache=\$SETDIR/../app.aot", "-XX:+AutoCreateSharedArchive"))
+        assertFailsWith<GradleException> { task.layOut() }
+    }
+
+    @Test
+    fun `an AOT cache on its own is laid out as the set's launch option`() {
+        val (task, out) = task(launchArgs = moduleArgs + "-XX:AOTCache=\$SETDIR/../app.aot")
+        task.layOut()
+        assertEquals(moduleArgs + "-XX:AOTCache=\$SETDIR/../app.aot", out.resolve("files/launch.args").readLines())
+    }
 }

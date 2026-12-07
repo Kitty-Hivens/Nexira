@@ -25,6 +25,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Start-up
+
+- The launcher starts on an AOT cache in place of the application class-data archive. The archive saved the loading of classes and nothing else. The cache keeps them loaded AND linked and carries the method profiles the compiler learned, which is what a start measured at 327 deoptimizations in its first 45 seconds against 58 in a later recording of the same process has to gain from. It is still made on the machine that runs it, at the exit of the first run that finds none, and still lives in the data dir under a name carrying the build and the jar's digest: the archive it replaces measures 106 MB, so putting a trained one in the download would weigh on every release and on every update layer more than the start it buys back.
+- Which of the two AOT flags a launch line carries is settled before the JVM sees it, because the JVM cannot settle it. A line naming both the cache and the file to write it to is refused before the VM starts, and an AOT cache has no auto-create of the kind `-XX:+AutoCreateSharedArchive` was for the archive. The AppImage's AppRun looks for the file and names one flag or the other, and a set an update installed is started by `SetHandOff`, which does the same to the `-XX:AOTCache` line in the set's `launch.args`. A cache that no longer fits its jars needs no handling beyond leaving `AOTMode` at its default, which reports the mismatch and runs without the cache, where `AOTMode=on` would refuse to start the VM at all.
+- The jpackage launch line on Windows keeps the class-data archive, because that line is baked at package time and nothing looks at the filesystem before it runs. The first update moves such an install onto a set, whose line is composed at launch.
+- `releaseSet` refuses a set whose options name both an AOT cache and a class-data archive. A JVM handed one of each refuses to start, so the mistake would otherwise be found by whoever installed the update rather than by the build that made it.
+- The AppRun clears what the move leaves behind as well as the builds that are gone: the previous build's `.jsa`, and the flat `app.jsa` a launcher before 2.4.0 wrote, which nothing has read since and which nothing deleted either.
+
 ## [2.4.9] - 2026-12-05
 
 ### The window host

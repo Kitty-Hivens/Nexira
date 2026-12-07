@@ -83,6 +83,18 @@ abstract class ReleaseSetTask : DefaultTask() {
             )
         }
 
+        // An AOT cache and a class-data archive are alternatives, not layers. The JVM refuses to start at all on a line
+        // naming one of each ("Option AOTCache cannot be used at the same time with ... SharedArchiveFile"), so a set
+        // built with both would be a launcher nobody can start, found only by somebody installing the update.
+        val aot = launchArgs.get().filter { it.startsWith("-XX:AOTCache") }
+        val archive = launchArgs.get().filter { "SharedArchiveFile" in it || "AutoCreateSharedArchive" in it }
+        if (aot.isNotEmpty() && archive.isNotEmpty()) {
+            throw GradleException(
+                "releaseSet: the set's launch options name both an AOT cache $aot and a class-data archive $archive, " +
+                    "and a JVM given both refuses to start",
+            )
+        }
+
         val out = outputDir.get().asFile
         fileSystem.delete { delete(out) }
         val files = out.resolve("files")

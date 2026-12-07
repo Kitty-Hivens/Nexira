@@ -20,10 +20,14 @@ class MemoryReportTest {
         Size:             266240 kB
         Rss:              172544 kB
         Pss:              172544 kB
-        1dc9d000-245a9000 r--s 00000000 fd:02 1234    /home/user/.local/share/nexira/app-2.4.0-abc.jsa
+        1dc9d000-245a9000 r--s 00000000 fd:02 1234    /home/user/.local/share/nexira/app-2.5.0-abc.aot
         Size:             106448 kB
         Rss:              106448 kB
         Pss:              106448 kB
+        2a1b0000-2b5b0000 r--s 00000000 fd:02 1235    /home/user/.local/share/nexira/app-2.4.0-abc.jsa
+        Size:              20480 kB
+        Rss:               20480 kB
+        Pss:               20480 kB
         55ff20197000-55ff29b8d000 rw-p 00000000 00:00 0                          [heap]
         Size:             159192 kB
         Rss:              136192 kB
@@ -52,7 +56,7 @@ class MemoryReportTest {
     @Test
     fun `the class archive is its own bucket and not just another file`() {
         val groups = MemoryReport.groupSmaps(smaps).associate { it.name to it.usedMb }
-        assertEquals(103, groups["class archive"])
+        assertEquals(123, groups["class archive"], "the AOT cache and the class-data archive that preceded it, both")
         assertEquals(133, groups[MemoryReport.MALLOC_ARENA])
         assertEquals(19, groups["gpu stack"])
         assertEquals(13, groups["jvm library"])
@@ -60,8 +64,8 @@ class MemoryReportTest {
 
     @Test
     fun `resident and proportional totals come from the same text`() {
-        assertEquals(454, MemoryReport.sumSmapsField(smaps, "Rss:"))
-        assertEquals(437, MemoryReport.sumSmapsField(smaps, "Pss:"))
+        assertEquals(474, MemoryReport.sumSmapsField(smaps, "Rss:"))
+        assertEquals(457, MemoryReport.sumSmapsField(smaps, "Pss:"))
     }
 
     @Test
