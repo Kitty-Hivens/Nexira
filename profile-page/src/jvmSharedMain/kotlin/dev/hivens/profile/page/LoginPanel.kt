@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.PasswordSignIn
 import dev.hivens.accounts.api.SignInCode
-import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
@@ -30,10 +29,7 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.ui.nx.CalloutBanner
-import dev.hivens.ui.nx.CalloutTone
 import dev.hivens.ui.press.Button
-import dev.hivens.ui.press.OutlinedButton
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetField
 import dev.hivens.ui.puppet.PuppetScreen
@@ -81,11 +77,10 @@ fun LoginPanel(
     val offlineFlow = flows[AccountKeys.OFFLINE]
     val registerUrl = providers.firstOrNull { it.key == provider }?.registerUrl
     val isLoading = flow == SignInFlow.Working
-    val twoFactorUnsupported = (flow as? SignInFlow.Failed)?.error?.code == SignInError.SECOND_FACTOR_UNSUPPORTED
     // What went wrong, the sign-in's own failure first and then offline play's.
     val errorMessage = listOfNotNull(flow, offlineFlow)
         .filterIsInstance<SignInFlow.Failed>()
-        .firstOrNull { it.error.code != SignInError.SECOND_FACTOR_UNSUPPORTED }
+        .firstOrNull()
         ?.error?.words(s)
 
     // Typing over a failure says it was read: the form stops showing it.
@@ -137,23 +132,6 @@ fun LoginPanel(
             fontWeight = FontWeight.Bold,
             color      = NxInk.main
         )
-
-        // ── 2FA unsupported banner ────────────────────────────────────────
-        if (twoFactorUnsupported) {
-            CalloutBanner(
-                tone  = CalloutTone.Warning,
-                title = s.text("auth2faUnsupportedTitle"),
-                body  = s.text("auth2faUnsupportedBody"),
-            ) {
-                OutlinedButton(
-                    onClick  = { cancel(provider) },
-                    modifier = Modifier.align(Alignment.End),
-                    shape    = NxShapes.control,
-                ) {
-                    NxText(s.text("auth2faUnsupportedDismiss"), color = NxInk.quiet)
-                }
-            }
-        }
 
         // ── Regular error ─────────────────────────────────────────────────
         if (errorMessage != null) {
