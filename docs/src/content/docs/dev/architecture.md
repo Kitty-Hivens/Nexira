@@ -46,7 +46,7 @@ What holds the most, by how many other parts name it:
 | 11     | 1               | `ui-layers`       | what `nx-ui` itself waits for                      |
 | 10     | 0               | `pack-ui-kit`     | what the pack pages share                          |
 
-Seventeen parts have exactly one blocker, and eleven of those wait on `nx-ui` alone, which itself waits on `ui-layers`. So the order is counted rather than chosen: `ui-layers`, then `nx-ui`, then eleven parts come clean with no work inside them at all.
+Seventeen parts have exactly one blocker, and eleven of those wait on `nx-ui` alone. The gate is that `nx-ui` declares no module of its own, so everything that draws with it reaches it rather than asking for it. Counted, not chosen: `nx-ui` declaring itself is what frees those eleven, with no work inside them at all.
 
 The per-part walk, saying for each one which state it is in and what it needs, is unfinished. What is written below is the shape of the tree by layer, which is stable, rather than a per-part verdict, which is not.
 
