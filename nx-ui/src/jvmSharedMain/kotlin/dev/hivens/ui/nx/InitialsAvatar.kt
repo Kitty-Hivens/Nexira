@@ -1,9 +1,9 @@
 package dev.hivens.ui.nx
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hivens.ui.theme.NxColor
+import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.Previewed
 
@@ -41,34 +45,31 @@ fun InitialsAvatar(name: String, hue: Color = pictureGround, modifier: Modifier 
         .take(2)
         .joinToString("") { it.first().uppercaseChar().toString() }
         .ifEmpty { "?" }
-    BoxWithConstraints(
-        modifier         = modifier.fillMaxSize().background(hue),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Set from the plate rather than at one size: the same monogram stands in for a
-        // twenty-eight point avatar and a ninety-six point mark, and a fixed size was
-        // either clipped in the first or lost in the second.
-        //
-        // The floor is load-bearing. A plate measures to nothing for a frame wherever its
-        // size arrives late, and a text drawn at no size at all is refused outright: Skia
-        // takes a line height as a multiple of the size, and the one it was handed was a
-        // division by zero.
-        val edge = minOf(maxWidth, maxHeight).value
-        NxText(
-            text       = initials,
-            color      = NxColor.on(hue),
-            fontSize   = (edge * LETTER).coerceAtLeast(SMALLEST).sp,
-            fontWeight = FontWeight.Bold,
-            maxLines   = 1,
+    // Set from the plate's own side, which is known where it is drawn: the same monogram stands
+    // in for a twenty point mark in a list and a ninety-six point one at the top of a page, and
+    // one size is clipped in the first or lost in the second. Measured in the draw rather than in
+    // a layout of its own, since a plate that measured its letters by composing them again was a
+    // subcomposition for every mark in a list of them.
+    val measurer = rememberTextMeasurer()
+    val ink = NxColor.on(hue)
+    val style = NxType.titleLarge
+    Canvas(modifier.fillMaxSize().background(hue)) {
+        val edge = minOf(size.width, size.height)
+        if (edge <= 0f) return@Canvas
+        val letters = measurer.measure(
+            text = initials,
+            style = style.copy(fontSize = (edge * LETTER).toSp(), fontWeight = FontWeight.Bold, color = ink),
+            maxLines = 1,
+        )
+        drawText(
+            textLayoutResult = letters,
+            topLeft = Offset((size.width - letters.size.width) / 2f, (size.height - letters.size.height) / 2f),
         )
     }
 }
 
-/** How much of the plate's short side a letter is set at. Two of them then fill about two thirds of it. */
+/** How much of the plate's own side a letter is set at. Two of them then fill about two thirds of it. */
 private const val LETTER = 0.42f
-
-/** Under this the letters are not read anyway, and a plate measured to nothing still draws something. */
-private const val SMALLEST = 6f
 
 @Preview
 @Composable
