@@ -3,11 +3,9 @@ package dev.hivens.launcher
 import dev.hivens.core.data.SessionData
 import dev.hivens.launcher.LauncherService.Companion.adaptiveApplies
 import dev.hivens.launcher.LauncherService.Companion.baselineMemory
-import dev.hivens.launcher.LauncherService.Companion.findAuthlibLibrary
 import dev.hivens.launcher.LauncherService.Companion.joinMechanismWarning
 import dev.hivens.launcher.LauncherService.Companion.joinsBoundServer
 import dev.hivens.launcher.LauncherService.Companion.normalizeMemory
-import dev.hivens.launcher.LauncherService.Companion.swapAuthlibPath
 import dev.hivens.launcher.runtime.MavenCoord
 import dev.hivens.launcher.runtime.loader.ResolvedLibrary
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
@@ -90,26 +88,6 @@ class LauncherServiceTest {
     private val authlib = ResolvedLibrary(MavenCoord("com.mojang", "authlib", "1.5.25"), Path.of("/libs/authlib-1.5.25.jar"))
 
     @Test
-    fun `findAuthlibLibrary picks the com_mojang authlib entry`() {
-        assertEquals(authlib, findAuthlibLibrary(runtimeOf(listOf(lwjgl, authlib))))
-    }
-
-    @Test
-    fun `findAuthlibLibrary returns null when no authlib is present`() {
-        assertEquals(null, findAuthlibLibrary(runtimeOf(listOf(lwjgl))))
-    }
-
-    @Test
-    fun `swapAuthlibPath repoints only the authlib entry`() {
-        val patched = Path.of("/cache/smrt-authlib/Industrial/authlib-1.5.25.jar")
-        val out = swapAuthlibPath(runtimeOf(listOf(lwjgl, authlib)), authlib, patched)
-
-        assertEquals(patched, out.libraries.first { it.coord.artifact == "authlib" }.path, "authlib path is swapped")
-        assertEquals(lwjgl.path, out.libraries.first { it.coord.artifact == "lwjgl" }.path, "other libraries untouched")
-        assertEquals(2, out.libraries.size, "no entry added or dropped")
-    }
-
-    @Test
     fun `an offline session does not join the bound server`() {
         val online = SessionData(playerName = "p", accessToken = "t")
         assertTrue(joinsBoundServer(scBound = true, session = online))
@@ -120,10 +98,9 @@ class LauncherServiceTest {
     @Test
     fun `an agent that was switched on but not produced still warns`() {
         val agent = Path.of("agent.jar")
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = null, swapAuthlib = false))
-        assertNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = agent, swapAuthlib = false))
-        assertNull(joinMechanismWarning(joins = true, useNetworkAgent = false, agentJar = null, swapAuthlib = true))
-        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = false, agentJar = null, swapAuthlib = false))
-        assertNull(joinMechanismWarning(joins = false, useNetworkAgent = false, agentJar = null, swapAuthlib = false))
+        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = null))
+        assertNull(joinMechanismWarning(joins = true, useNetworkAgent = true, agentJar = agent))
+        assertNotNull(joinMechanismWarning(joins = true, useNetworkAgent = false, agentJar = null))
+        assertNull(joinMechanismWarning(joins = false, useNetworkAgent = false, agentJar = null))
     }
 }

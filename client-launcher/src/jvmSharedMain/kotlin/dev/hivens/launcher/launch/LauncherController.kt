@@ -786,7 +786,6 @@ class LauncherController(
                     // (default on) and/or SC's patched authlib jar (default off,
                     // fallback). Both no-op on non-SC packs.
                     useNetworkAgent       = settings.useNetworkAgent,
-                    useSmartycraftAuthLib = settings.useSmartycraftAuthLib,
                     displayName          = refreshedInstance.displayName,
                     onLog                = onLog,
                 ))

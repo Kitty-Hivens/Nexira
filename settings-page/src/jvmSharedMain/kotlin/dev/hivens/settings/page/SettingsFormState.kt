@@ -41,7 +41,6 @@ class SettingsFormState(initial: SettingsData) {
     var mimicOverrideEnabled   by mutableStateOf(!initial.mimicVersionOverride.isNullOrBlank())
     var mimicVersionText       by mutableStateOf(initial.mimicVersionOverride ?: "")
     var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
-    var useSmartycraftAuthLib  by mutableStateOf(initial.useSmartycraftAuthLib)
     var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
     var altNewsFeedUrl         by mutableStateOf(initial.altNewsFeedUrl ?: "")
     // Simple pre-releases toggle: ON maps updateChannel to Beta (previews + betas),
@@ -73,7 +72,6 @@ class SettingsFormState(initial: SettingsData) {
             adaptiveMemoryEnabled       = adaptiveMemoryEnabled,
             mimicVersionOverride        = normalisedMimic,
             useNetworkAgent             = useNetworkAgent,
-            useSmartycraftAuthLib       = useSmartycraftAuthLib,
             experimentalReuseSession    = experimentalReuseSession,
             // Blank is the off state for this one, and null is how the field
             // stores it: an empty string would read as a configured address that

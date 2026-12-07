@@ -318,7 +318,6 @@ class LaunchDriver(
     /** Auth/credential failures where an offline singleplayer launch is a useful fallback. */
     private fun LaunchError.isAuthFailure(): Boolean = when (this) {
         is LaunchError.MissingAuthProvider -> true
-        is LaunchError.AuthlibUnavailable -> true
         LaunchError.TwoFactorExpired -> true
         else -> false
     }
@@ -379,7 +378,6 @@ class LaunchDriver(
                                                 ?: s.text("notifReasonInternal")
         is LaunchError.MissingAuthProvider -> s.text("notifReasonMissingAuthProvider", reason.providerKey)
         is LaunchError.InstanceBusy        -> s.text("notifReasonInstanceBusy")
-        is LaunchError.AuthlibUnavailable  -> s.text("stateAuthlibUnavailable", reason.mcVersion)
         LaunchError.ContentChangedDuringLaunch -> s.text("stateContentChanged")
         LaunchError.OfflineNoClient        -> s.text("notifReasonOfflineNoClient")
         LaunchError.TwoFactorExpired       -> s.text("notifReasonTwoFactorExpired")

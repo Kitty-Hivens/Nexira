@@ -18,11 +18,9 @@ import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launcher.component.JvmHeapArgs
 import dev.hivens.launcher.launch.ContentAdvisory
 import dev.hivens.launcher.launch.GameHost
-import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.PackPrepBlocked
 import dev.hivens.launcher.launch.RuntimeRequest
 import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.ResolvedLibrary
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
@@ -45,7 +43,6 @@ internal class LauncherService(
     private val runtimeProvisioner: RuntimeProvisioner,
     private val profilerStore: ProfilerProfileStore,
     private val agentExtractor: AgentExtractor,
-    private val patchedAuthlib: PatchedAuthlib,
     private val sharedAssetsDir: Path,
     private val sharedLibrariesDir: Path,
     /** What the mods of an instance are missing, said before a spawn. */
@@ -63,7 +60,6 @@ internal class LauncherService(
         adaptiveEnabled: Boolean,
         redirectAuthHost: Boolean,
         useNetworkAgent: Boolean,
-        useSmartycraftAuthLib: Boolean,
         boundLaunch: Boolean,
         seal: (suspend () -> Boolean)?,
         displayName: String,
@@ -109,17 +105,14 @@ internal class LauncherService(
         if (scBound && !joins) {
             onLog("Offline launch: the SmartyCraft join is not possible, so no authlib binding is applied", LauncherLogType.INFO)
         }
-        val resolved = applySmrtBinding(
-            manifest, sessionData, mcVersion, baseRuntime,
-            swapAuthlib = useSmartycraftAuthLib && joins, onLog = onLog,
-        )
+        val resolved = baseRuntime
 
         // An SC-bound join needs at least one mechanism; with neither, the vanilla
         // authlib hits Mojang and the server rejects the session. Surface it rather
         // than spawn a guaranteed-to-fail join silently. Asked of what was actually
         // produced: the agent switched on but not extracted is no mechanism either.
         val authlibAgent = if (joins && useNetworkAgent) agentExtractor.ensureAuthlibAgent() else null
-        joinMechanismWarning(joins, useNetworkAgent, authlibAgent, useSmartycraftAuthLib)?.let {
+        joinMechanismWarning(joins, useNetworkAgent, authlibAgent)?.let {
             onLog(it, LauncherLogType.WARN)
         }
 
@@ -245,51 +238,6 @@ internal class LauncherService(
     }
 
     /**
-     * Applies SC-binding to a freshly provisioned pack [runtime]: returns it
-     * unchanged for a non-SC pack or when [swapAuthlib] is off; otherwise
-     * repoints the vanilla authlib classpath entry to SC's patched jar.
-     *
-     * The authlib swap is the OPT-IN fallback to the authlib-redirect agent (the
-     * default mechanism, wired in [launchPackClient] / [GameCommandBuilder]); it
-     * does not run unless the user enabled it. When it does run it throws
-     * [PackPrepBlocked] (mapped to a [LaunchError] by the controller) if the
-     * patched authlib cannot be sourced -- with the swap selected, vanilla authlib
-     * is a guaranteed rejection.
-     *
-     * No mods are touched here. A pack carries its own mods (the open-smrt-network
-     * interop included) and mod content is the sync's job, scoped to the manifest;
-     * injecting a helper on top would duplicate the coremod the pack already ships.
-     *
-     * The patched authlib comes from the SC session's own file manifest
-     * ([SessionData.fileManifest], populated by the pre-spawn re-auth), so it is
-     * pulled from SC's own client distribution and nothing of SC's is rehosted. Only the resolved classpath entry is rewritten; the
-     * shared `libraries/` root stays vanilla (a patched jar there would hit every
-     * pack of that MC version and be reverted by the provisioner's size check).
-     */
-    private suspend fun applySmrtBinding(
-        manifest: CachedManifestSnapshot,
-        sessionData: SessionData,
-        mcVersion: String,
-        runtime: ResolvedRuntime,
-        swapAuthlib: Boolean,
-        onLog: (String, LauncherLogType) -> Unit,
-    ): ResolvedRuntime {
-        // SC binding covers SmartyCraft and the SC half of Both -- both expose a
-        // non-null scServerId; Microsoft-only (null) needs no SC authlib.
-        val scServerId = manifest.authRequirement?.scServerId ?: return runtime
-
-        // authlib swap: opt-in fallback to the redirect agent. When selected the
-        // patched jar is mandatory (vanilla authlib is a guaranteed 403).
-        if (!swapAuthlib) return runtime
-        val authlib = findAuthlibLibrary(runtime)
-            ?: throw PackPrepBlocked(LaunchError.AuthlibUnavailable(mcVersion))
-        val patched = patchedAuthlib.forServer(scServerId, sessionData.fileManifest)
-            ?: throw PackPrepBlocked(LaunchError.AuthlibUnavailable(mcVersion))
-        onLog("Using SmartyCraft authlib for $scServerId", LauncherLogType.INFO)
-        return swapAuthlibPath(runtime, authlib, patched)
-    }
-
-    /**
      * One warning line per requirement a mod in `mods/` has that nothing enabled
      * meets. A scan that fails is logged and left: the check is advice, and a
      * folder the scanner cannot read is no reason to stop the launch.
@@ -366,29 +314,19 @@ internal class LauncherService(
 
         /**
          * What to tell the player when a bound join has nothing to steer it to the
-         * server's auth, or null when something does. [agentJar] is the agent as it
-         * was produced, not the setting: extraction can fail on a full or read-only
+         * server's auth, or null when it does. [agentJar] is the agent as it was
+         * produced, not the setting: extraction can fail on a full or read-only
          * disk, and the setting then still reads as covered.
          */
         internal fun joinMechanismWarning(
             joins: Boolean,
             useNetworkAgent: Boolean,
             agentJar: Path?,
-            swapAuthlib: Boolean,
         ): String? = when {
-            !joins || swapAuthlib || agentJar != null -> null
-            useNetworkAgent ->
-                "The network agent could not be prepared and the SmartyCraft authlib is not enabled; the SC join will be rejected"
-            else -> "Neither the network agent nor the SmartyCraft authlib is enabled; the SC join will be rejected"
+            !joins || agentJar != null -> null
+            useNetworkAgent -> "The network agent could not be prepared; the SmartyCraft join will be rejected"
+            else -> "The network agent is switched off; the SmartyCraft join will be rejected"
         }
-
-        /** The vanilla `com.mojang:authlib` classpath entry in [runtime], or null if absent. */
-        internal fun findAuthlibLibrary(runtime: ResolvedRuntime): ResolvedLibrary? =
-            runtime.libraries.firstOrNull { it.coord.group == "com.mojang" && it.coord.artifact == "authlib" }
-
-        /** [runtime] with [target]'s path repointed to [newPath]; every other entry left as-is. */
-        internal fun swapAuthlibPath(runtime: ResolvedRuntime, target: ResolvedLibrary, newPath: Path): ResolvedRuntime =
-            runtime.copy(libraries = runtime.libraries.map { if (it === target) it.copy(path = newPath) else it })
 
         /**
          * A pinned heap as the launch will use it: anything below 768 MB is bumped

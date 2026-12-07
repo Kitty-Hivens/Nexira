@@ -55,9 +55,6 @@ interface ILauncherService {
         // Attach the authlib-redirect agent for an SC-bound join (default
         // mechanism). No effect on non-SC packs.
         useNetworkAgent: Boolean = true,
-        // Swap SC's patched authlib jar onto the classpath instead (opt-in
-        // fallback to the agent). No effect on non-SC packs.
-        useSmartycraftAuthLib: Boolean = false,
         // This launch will be handed a session token, so what runs beside the
         // game is the launcher's business. Carries the caller's server-binding
         // answer and decides three things at once, because they are one

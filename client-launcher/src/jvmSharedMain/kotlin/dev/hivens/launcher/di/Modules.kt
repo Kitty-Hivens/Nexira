@@ -34,7 +34,6 @@ import dev.hivens.launcher.component.AuthlibRedirect
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.AgentExtractor
@@ -100,7 +99,6 @@ import dev.hivens.launcher.news.SmartyCraftNewsFeed
 import dev.hivens.launcher.news.toNewsItem
 import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.smrt.SmrtAuthlibSwapper
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.smrt.ModStraySweep
@@ -542,7 +540,6 @@ fun Declarations.mirror() {
     // SC-bound pack authlib swap. Default (smartycraft) channel: the patched jar
     // is pulled from the SC client distribution, the same source the pack's own
     // sync reads.
-    single { SmrtAuthlibSwapper(get<SmartyCraftTransfers>().engine, get<ServerProtocolConfig>(), get()) }
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
     // Instance-level mutations that reach past the registry (full delete, detach,
     // reattach). A detach keeps the cover the resolver already knows, and a reattach
@@ -724,9 +721,7 @@ fun Declarations.launchPipeline() {
             runtimeProvisioner = get(),
             profilerStore      = get(),
             agentExtractor     = get(),
-            // The server's own distribution answers for its authlib, and whoever reads the mods writes the line
-            // about what they are missing. The launch names neither.
-            patchedAuthlib     = PatchedAuthlib(get<SmrtAuthlibSwapper>()::ensurePatchedAuthlib),
+            // Whoever reads the mods writes the line about what they are missing. The launch does not.
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,
             advisory           = ModAdvisory(get()),

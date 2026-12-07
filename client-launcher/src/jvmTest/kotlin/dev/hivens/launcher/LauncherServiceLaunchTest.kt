@@ -13,13 +13,11 @@ import dev.hivens.launcher.component.AuthlibRedirect
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launcher.component.GameLaunch
 import dev.hivens.launcher.launch.GameHost
-import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.PackPrepBlocked
 import dev.hivens.launcher.launch.PreparedRuntime
 import dev.hivens.launcher.launch.RuntimeRequest
 import dev.hivens.launcher.runtime.RuntimeProvisioner
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
-import dev.hivens.launcher.smrt.SmrtAuthlibSwapper
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -137,7 +135,6 @@ class LauncherServiceLaunchTest {
             runtimeProvisioner = provisioner,
             profilerStore = mockk<ProfilerProfileStore>(relaxed = true),
             agentExtractor = agents,
-            patchedAuthlib = PatchedAuthlib { _, _ -> null },
             sharedAssetsDir = root.resolve("assets"),
             sharedLibrariesDir = root.resolve("libraries"),
         )

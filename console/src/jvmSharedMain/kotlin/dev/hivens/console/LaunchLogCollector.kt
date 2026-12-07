@@ -98,7 +98,6 @@ private fun localizeError(error: LaunchError, s: Strings): String = when (error)
     is LaunchError.ContentChangedDuringLaunch -> s.text("console.content.changed")
     is LaunchError.OfflineNoClient      -> s.text("console.offline.no.client")
     is LaunchError.TwoFactorExpired     -> s.text("console.two.factor.expired")
-    is LaunchError.AuthlibUnavailable   -> s.text("console.authlib.unavailable", error.mcVersion)
     is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerKey)
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }
