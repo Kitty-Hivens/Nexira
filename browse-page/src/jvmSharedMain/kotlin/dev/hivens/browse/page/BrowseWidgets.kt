@@ -55,6 +55,7 @@ import dev.hivens.catalogue.api.FilterPick
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.SearchResults
+import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.catalogueTypeOf
@@ -231,15 +232,25 @@ fun BrowseResultsWidget(instance: WidgetInstance) {
         modifier       = Modifier.fillMaxSize(),
         label          = "browseKind",
     ) { (kind, from) ->
+        // An answer replaces the one on screen when it is ready, not when it is asked for.
+        // A list swept away by a spinner on every keystroke took what the reader was
+        // reading with it, so what is kept here is the last answer that arrived, and the
+        // list says a search is running instead of leaving.
         val last = remember { arrayOf<SearchResults?>(null) }
         val mine = results.question?.let { it.kind == kind && it.origin == from } == true
-        if (mine) last[0] = results
-        val shown = if (mine) results else last[0] ?: SearchResults()
+        if (mine && results.status == SearchStatus.Loaded) last[0] = results
+        val kept = last[0]
+        val coming = mine && results.status == SearchStatus.Loading && kept != null
+        val shown = when {
+            !mine -> kept ?: SearchResults()
+            coming -> checkNotNull(kept)
+            else -> results
+        }
         if (catalogueTypeOf(kind, browse.sources.firstOrNull { it.id == from }?.packType) == null) {
             val source = browse.sources.firstOrNull { it.id == from }
-            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourceLabel(it) } ?: from)
+            PackBrowse(shown, openPack, shown = browse::shows, sourceName = source?.let { sourceLabel(it) } ?: from, coming = coming)
         } else {
-            ProjectResults(results = shown, kind = kind, onOpenProject = openProject, onOpenPack = openPack)
+            ProjectResults(results = shown, kind = kind, onOpenProject = openProject, onOpenPack = openPack, coming = coming)
         }
     }
 }

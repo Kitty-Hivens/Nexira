@@ -65,6 +65,8 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxBasicTextField
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxIconButton
+import dev.hivens.ui.nx.NxProgressBar
+import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.content.kit.warm
 import dev.hivens.ui.puppet.PuppetClick
@@ -165,6 +167,8 @@ internal fun PackBrowse(
     shown: (CatalogueCard) -> Boolean = { true },
     /** What the source packs are listed from is called, for what the list says when it has nothing to show. */
     sourceName: String = "",
+    /** Whether a newer answer to this question is on its way behind the list that is up. */
+    coming: Boolean = false,
 ) {
     val s = strings(BrowsePageModule.ID)
     val imageContext = LocalPlatformContext.current
@@ -223,7 +227,9 @@ internal fun PackBrowse(
                         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
                             .collect { last -> if (last >= total - 3) more?.invoke() }
                     }
-                    BrowseList(packs = visible, listState = listState, onOpenPack = onOpenPack)
+                    ResultsArea(listState, coming) {
+                        BrowseList(packs = visible, listState = listState, onOpenPack = onOpenPack)
+                    }
                 }
             }
         }
@@ -438,6 +444,40 @@ private fun BrowseError(notice: BrowseNotice, onRetry: () -> Unit) {
     )
 }
 
+/**
+ * A list of results, with the bar beside it and, while the next answer is on its way, a
+ * line over it.
+ *
+ * The bar shows while the pointer is over the list or while the list moves. Without one
+ * there was nothing to say how long an answer was and nothing to grab to get through it.
+ * The line is what says a search is running, now that the list it will replace stays up
+ * until that search has something to put there.
+ */
+@Composable
+internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(Modifier.fillMaxSize().hoverable(interaction)) {
+        content()
+        NxVerticalScrollbar(
+            state    = listState,
+            revealed = hovered || listState.isScrollInProgress,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+        AnimatedVisibility(
+            visible  = coming,
+            enter    = Motion.fade.enter,
+            exit     = Motion.fade.exit,
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            NxProgressBar(progress = null, modifier = Modifier.fillMaxWidth(), height = 2.dp)
+        }
+    }
+}
+
+/** The lane the bar takes out of a list's width, so a card does not run under it. */
+internal val RESULTS_BAR_LANE = 12.dp
+
 @Composable
 private fun BrowseList(
     packs: List<CatalogueCard>,
@@ -447,7 +487,7 @@ private fun BrowseList(
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
-        contentPadding      = PaddingValues(bottom = 16.dp),
+        contentPadding      = PaddingValues(end = RESULTS_BAR_LANE, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = packs, key = { it.key }) { pack ->
