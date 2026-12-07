@@ -34,8 +34,6 @@ object LibraryPageModule : CompiledModule {
     override val name: String = "library.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(LibraryPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(LibraryPageApi.ID to LibraryPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(LibraryPageApi.ID to setOf(LibraryPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, the engine makes and imports packs, and the kit draws them.
     override val requires: Map<String, ApiVersion> = mapOf(

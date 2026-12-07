@@ -26,7 +26,6 @@ class AboutPageModuleTest {
     fun `the module answers the about page's API under the API's own id and contributes its screen`() {
         assertEquals(AboutPageApi.ID, AboutPageModule.id)
         assertEquals(mapOf(AboutPageApi.ID to AboutPageApi.VERSION), AboutPageModule.provides)
-        assertEquals(setOf("dev.hivens.about.page.api"), AboutPageModule.apiPackages.getValue(AboutPageApi.ID))
         val screen = AboutPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(AboutPage.Screen.value, screen.id)
         assertEquals("screen.about", screen.kind.value)

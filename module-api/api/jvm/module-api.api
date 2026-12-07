@@ -15,7 +15,6 @@ public abstract interface class dev/hivens/module/api/BringIn {
 }
 
 public abstract interface class dev/hivens/module/api/CompiledModule {
-	public fun getApiPackages ()Ljava/util/Map;
 	public fun getContributionKinds ()Ljava/util/List;
 	public abstract fun getContributions ()Ljava/util/List;
 	public abstract fun getId ()Ljava/lang/String;
@@ -28,7 +27,6 @@ public abstract interface class dev/hivens/module/api/CompiledModule {
 }
 
 public final class dev/hivens/module/api/CompiledModule$DefaultImpls {
-	public static fun getApiPackages (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;
 	public static fun getContributionKinds (Ldev/hivens/module/api/CompiledModule;)Ljava/util/List;
 	public static fun getProvides (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;
 	public static fun getRequires (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;

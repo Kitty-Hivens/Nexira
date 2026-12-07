@@ -31,7 +31,6 @@ class ProjectPageModuleTest {
     fun `the module answers the project page's API under the API's own id`() {
         assertEquals(ProjectPageApi.ID, ProjectPageModule.id)
         assertEquals(mapOf(ProjectPageApi.ID to ProjectPageApi.VERSION), ProjectPageModule.provides)
-        assertEquals(setOf("dev.hivens.project.page.api"), ProjectPageModule.apiPackages.getValue(ProjectPageApi.ID))
     }
 
     @Test

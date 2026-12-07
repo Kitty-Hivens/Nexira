@@ -19,8 +19,6 @@ object ColourModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ColourModule::class.java, ColourApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ColourApi.ID to ColourApi.VERSION)
 
-    // The API's own object lives in the API's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(ColourApi.ID to setOf(ColourApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(Colour)
 }

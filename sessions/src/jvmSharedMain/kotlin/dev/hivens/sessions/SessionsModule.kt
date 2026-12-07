@@ -30,7 +30,7 @@ object SessionsModule : CompiledModule {
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(SessionsModule::class.java, SessionsApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(SessionsApi.ID to SessionsApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> = mapOf(SessionsApi.ID to setOf(SessionsApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(SessionKeysContribution)
 

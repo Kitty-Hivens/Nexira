@@ -43,11 +43,6 @@ object LaunchModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(LaunchModule::class.java, LaunchApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it. The loader
-    // contract is a package under it, which the covering rule includes.
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(LaunchApi.ID to setOf(LaunchApi::class.java.name.substringBeforeLast('.')))
-
     // The record a launch is handed, which the packs API publishes: a pack's runtime settings, its manifest
     // snapshot and the files it laid down. Used and not required: nothing here brings the packs in, and a
     // launcher with no packs module has nothing asking it to start anything.

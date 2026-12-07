@@ -65,10 +65,6 @@ object CatalogueModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(CatalogueModule::class.java, CatalogueApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(CatalogueApi.ID to setOf(CatalogueApi::class.java.name.substringBeforeLast('.')))
-
-
     // The record an install answers with, which the packs API publishes. Used and not required: a document
     // that brings in no packs lists packs all the same and installs nothing.
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)

@@ -79,8 +79,6 @@ object UpdateModule : CompiledModule {
     // What the launcher's own update needs of the host, which can restart the application and write into its install.
     override val requires: Map<String, ApiVersion> = mapOf(HostGates.UPDATE to ApiVersion(1, 0))
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(UpdateApi.ID to setOf(UpdateApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(UpdateKeysContribution)
 
     private const val NAME = "update.name"

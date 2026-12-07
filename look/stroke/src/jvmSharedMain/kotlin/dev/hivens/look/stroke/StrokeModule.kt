@@ -19,8 +19,6 @@ object StrokeModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(StrokeModule::class.java, StrokeApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(StrokeApi.ID to StrokeApi.VERSION)
 
-    // The API's own object lives in the API's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(StrokeApi.ID to setOf(StrokeApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(Stroke)
 }

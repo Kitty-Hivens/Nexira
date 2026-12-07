@@ -43,13 +43,6 @@ interface CompiledModule {
     val uses: Map<String, ApiVersion> get() = emptyMap()
 
     /**
-     * The packages each API in [provides] lives in, by the same API id: what of the
-     * application a jar that names the API is shown. An API in [provides] with no
-     * packages here is one no jar could use, and the loader refuses a jar that requires it.
-     */
-    val apiPackages: Map<String, Set<String>> get() = emptyMap()
-
-    /**
      * The kinds of contribution this module takes from the other modules, each an interface
      * in one of its APIs, the themes module's theme say. The host has the loader read them beside
      * the kinds the parts of the launcher itself take, the widget kernel's among them, and hands

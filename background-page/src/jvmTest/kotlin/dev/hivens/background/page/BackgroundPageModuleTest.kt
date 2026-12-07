@@ -37,7 +37,6 @@ class BackgroundPageModuleTest {
     fun `the module answers the background page's API under the API's own id and contributes its screen`() {
         assertEquals(BackgroundPageApi.ID, BackgroundPageModule.id)
         assertEquals(mapOf(BackgroundPageApi.ID to BackgroundPageApi.VERSION), BackgroundPageModule.provides)
-        assertEquals(setOf("dev.hivens.background.page.api"), BackgroundPageModule.apiPackages.getValue(BackgroundPageApi.ID))
         val screen = BackgroundPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(BackgroundPage.Screen.value, screen.id)
         assertEquals("screen.background", screen.kind.value)

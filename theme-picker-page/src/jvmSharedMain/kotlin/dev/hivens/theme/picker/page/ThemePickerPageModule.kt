@@ -23,8 +23,7 @@ object ThemePickerPageModule : CompiledModule {
     override val name: String = "theme.picker.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ThemePickerPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ThemePickerPageApi.ID to ThemePickerPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(ThemePickerPageApi.ID to setOf(ThemePickerPageApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = emptyMap()
     // The screen is the pages module's to show, and the picker is there only where a document brings pages in.
     override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)

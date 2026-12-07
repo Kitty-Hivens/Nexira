@@ -102,56 +102,26 @@ data class WidgetModuleScan(
  * or it is not, which is the model people already have for game mods and the one
  * thing about mod loading nobody needs explained.
  *
- * Each module gets its own [URLClassLoader], and its parent is a view of the
- * application that answers only what a module is meant to compile against. Those
- * names are parent-first, which is load-bearing: a widget is a composable, and a
- * composable compiled against a second copy of compose-runtime would hand the wrong
- * Composer type across every call. A module that bundles its own copy of something
- * shared simply gets the launcher's. Everything else the launcher carries is not
- * visible from the jar at all: a name outside the shared set is looked up in the jar
- * and nowhere else, so a jar that bundles a library the launcher also uses gets its
- * own copy, which knows nothing of the launcher's.
+ * Each module gets its own [URLClassLoader], and its parent is the application itself: a jar sees
+ * every class the launcher has. A module compiled into the launcher sits on its class path and reads
+ * everything there, declared or not, so a jar shown a curated subset was a second class of citizen in
+ * a scheme whose own rule is that every module has the same rights, compiled in or a jar. The gate
+ * also bought less than it looked: what breaks a jar is a change to the API it was built against,
+ * which happens whether or not a package was hidden, and reflection reaches past any of it.
  *
- * The shared set, which is all a jar sees of the application besides the JDK:
+ * The application is answered first, which is load-bearing rather than tidy: a widget is a
+ * composable, and a composable compiled against a second copy of compose-runtime would hand the wrong
+ * Composer type across every call. Parent-first means a jar that bundles its own copy of anything the
+ * launcher carries gets the launcher's, every time. A library the launcher does not carry is the
+ * jar's own, found in the jar and nowhere else.
  *
- * - the module contract, `dev.hivens.module.api` and the module system's own vocabulary
- *   `dev.hivens.module`, which say what a module is without saying what one is for;
- * - the widget kernel, `dev.hivens.widget.api`, `dev.hivens.widget.model` and its services, `dev.hivens.services`;
- * - the API artifact of each module API the jar names in its manifest's
- *   `Nexira-Module-Requires` or `Nexira-Module-Uses`, by the packages [apiPackages] gives
- *   for that API id (`dev.hivens.packs.api` for `nexira.packs`, `dev.hivens.accounts.api` for
- *   `nexira.accounts`), or from the jar that publishes it. An API the jar does not name is
- *   not visible to it, so what it compiles against is what the version check below has
- *   checked, and one it only uses is visible only in a version that serves;
- * - Compose: `androidx` (Compose and the Jetpack libraries it is built on),
- *   `org.jetbrains.compose`, and Skiko, `org.jetbrains.skia` and `org.jetbrains.skiko`;
- * - the Kotlin standard library, `kotlin`, kotlinx coroutines and serialization, and slf4j;
- * - the media engine, `dev.hivens.skinema`, whose native libraries a process can
- *   load once and which the pixel player example plays through;
- * - the design system, nx-ui, by artifact and not by package: its classes are shared
- *   one by one from the list its build writes ([SHARED_ARTIFACTS], [SharedClassList]),
- *   because `dev.hivens.ui.theme` and `dev.hivens.ui.nx` also hold classes of the launcher's
- *   own interface, which stay hidden. This is a stand-in rather than a position: nx-ui is a
- *   module like any other and ought to be reached by naming its API, and until it has one
- *   this list is what lets a jar draw with the launcher's own components. While it stands, a
- *   change that breaks nx-ui's public API breaks the jars built on it, with nothing in a
- *   manifest to say which version they wanted;
- * - the colour library, `com.materialkolor`.
+ * What another module publishes is a different axis and still gated: a jar is shown the packages of
+ * an API another jar declares in `Nexira-Module-Provides`, and only where it names that API. Those
+ * classes belong to another jar rather than to the launcher, and a name the launcher has is still the
+ * launcher's.
  *
- * Every other library stays hidden. A module that uses one, an HTTP client or an
- * image loader the launcher also carries, bundles it in its jar and gets its own copy.
- *
- * Not visible: the launcher itself (`dev.hivens.ui` outside the kernel, the design
- * system and the layers, `dev.hivens.auth`, `dev.hivens.accounts` and `dev.hivens.packs`
- * outside their API packages, `dev.hivens.launcher`, `dev.hivens.core` and the rest) and
- * this loader, so a jar can neither name the launcher's services nor reach its
- * dependency graph. The libraries the launcher is built out of are not visible either:
- * the safe file writing, the transfers and their HTTP client, the cache, the clock, the
- * redactor, what machine this is and the game JVM's flags are ordinary jar dependencies
- * of what is compiled in, and a module reaches none of them. Resources follow the same
- * rule by the package of their path. One loader per module also keeps modules from
- * seeing each other beyond what one publishes as an API and the other names, so a name
- * collision between two of them is not a way to hijack a third.
+ * This is not a sandbox and never was: a jar runs with whatever access the JVM has, and code
+ * determined to reach past a loader with reflection is outside what a loader can hold back.
  *
  * While this loader runs a module's code, its constructors and the reads of what it
  * declares, the thread's context class loader is the module's own loader, so a
@@ -186,18 +156,11 @@ data class WidgetModuleScan(
  * does one whose requirement is switched off or waits itself. The jars are opened in the
  * order the graph gives, so a jar finds what it requires already there.
  *
- * A jar publishes APIs of its own too (`Nexira-Module-Provides`): the jars that name one are
- * shown its packages, read through the loader of the jar that publishes it. An API the
- * launcher or an earlier jar already offers is not published twice, and the later jar is
- * refused, as is one that publishes packages the launcher shares, since a jar would be shown
- * the launcher's.
- *
- * [apiPackages] is the packages each offered API's artifact lives in, by API id, which a jar
- * that names the API is shown, and none for a module offered by its id alone. A jar that
- * requires something offered here that is not in it is refused, since it would load and fail
- * on the first class it names.
- *
- * [sharedArtifacts] is the artifacts shared class by class, read off [parent].
+ * A jar publishes APIs of its own too (`Nexira-Module-Provides`, with the packages each lives in):
+ * the jars that name one are shown its packages, read through the loader of the jar that publishes
+ * it. An API the launcher or an earlier jar already offers is not published twice, and the later jar
+ * is refused. That gate stays because those classes are another jar's rather than the launcher's,
+ * and because the launcher's own copy of a name wins over either.
  *
  * [contributionKinds] is the kinds of contribution read out of each jar: the kernel's own
  * ([KernelContributions.kinds]) and the ones the APIs of the modules compiled into the
@@ -213,23 +176,9 @@ class WidgetModuleLoader(
     private val disabled: Set<String> = emptySet(),
     private val contributionKinds: List<Class<out ModuleContribution>> = KernelContributions.kinds,
     private val offered: Map<String, ApiVersion> = emptyMap(),
-    private val apiPackages: Map<String, Set<String>> = emptyMap(),
-    private val sharedArtifacts: List<String> = SHARED_ARTIFACTS,
 ) {
 
     private val log = LoggerFactory.getLogger(WidgetModuleLoader::class.java)
-
-    /**
-     * The classes of [sharedArtifacts], from the lists their builds wrote. An artifact
-     * the application carries no list for shares nothing, and says so once.
-     */
-    private val sharedClasses: Set<String> by lazy {
-        sharedArtifacts.flatMap { artifact ->
-            SharedClassList.read(parent, artifact) ?: emptySet<String>().also {
-                log.warn("No list of the classes of '{}' at {}: widget modules see none of them", artifact, SharedClassList.pathOf(artifact))
-            }
-        }.toSet()
-    }
 
     fun scan(): WidgetModuleScan {
         if (!Files.isDirectory(directory)) {
@@ -332,9 +281,6 @@ class WidgetModuleLoader(
                     other != null && other.id != candidate.id -> "offers '$name', which ${other.jar.fileName} already offers"
                     else -> null
                 }
-            } ?: candidate.apiPackages.values.flatten().firstNotNullOfOrNull { pkg ->
-                val shared = (SHARED_PACKAGES + apiPackages.values.flatten()).firstOrNull { it.covers(pkg) || pkg.covers(it) }
-                shared?.let { "publishes the package '$pkg', and the launcher shares '$it' with every module" }
             }
             if (fault != null) {
                 rejected += RejectedWidgetModule(candidate.jar, fault)
@@ -394,7 +340,6 @@ class WidgetModuleLoader(
         // Its words, its settings and what is required by its id would be taken for the launcher's own module's.
         if (id in offered) return Read(fault = "its id '$id' is one of the launcher's own modules'")
         val node = declarations.node ?: return Read(fault = declarations.fault)
-        (unsharedApi(node) ?: unnamedApiFault(jar, node.requires.keys + node.uses.keys))?.let { return Read(fault = it) }
         return Read(Candidate(jar, id, name, node, declarations.apiPackages))
     }
 
@@ -430,11 +375,6 @@ class WidgetModuleLoader(
         return Declarations(ModuleNode(id, offers, requires, uses), apiPackages = packages)
     }
 
-    /** Why [node] cannot be shown an API it requires of the launcher, or null when it can be shown every one. */
-    private fun unsharedApi(node: ModuleNode): String? =
-        node.requires.keys.firstOrNull { it in offered && it !in apiPackages }
-            ?.let { "built against the module API '$it', which this launcher carries without sharing its classes" }
-
     /** Opens [candidate]'s jar, which [graph] lets run, over the modules in [running] it names. */
     private fun load(candidate: Candidate, graph: ModuleGraph, running: Map<String, LoadedWidgetModule>): WidgetModuleResult {
         val jar = candidate.jar
@@ -459,7 +399,7 @@ class WidgetModuleLoader(
         // Named after the module, which is what lets a crash be traced back to it:
         // every frame of a stack trace carries the name of the loader its class came
         // from. See [moduleIdIn].
-        val view = ModuleClassView(VIEW_PREFIX + id, parent, visiblePackages(shown), sharedClasses, published)
+        val view = ModuleClassView(VIEW_PREFIX + id, parent, published)
         val loader = URLClassLoader(LOADER_PREFIX + id, arrayOf(opened.toUri().toURL()), view)
         // Module code runs from here, its constructors and the reads of what it declares, so
         // the thread's context class loader is the module's own: a library the jar bundles
@@ -467,8 +407,7 @@ class WidgetModuleLoader(
         return withContextLoader(loader) {
             val contributions = mutableListOf<ModuleContribution>()
             val byKind = mutableListOf<List<ModuleContribution>>()
-            // A kind of an API the jar only uses, which is not there for it, is one it does without.
-            contributionKinds.filter { kind -> apiOwning(kind).let { it == null || it !in candidate.uses || it in shown } }.forEach { kind ->
+            contributionKinds.forEach { kind ->
                 val found = runCatching {
                     ServiceLoader.load(kind, loader).filter { it.javaClass.classLoader === loader }
                 }.getOrElse {
@@ -559,31 +498,6 @@ class WidgetModuleLoader(
         return if (tables.isEmpty() && namespaces.isEmpty() && languages.isEmpty()) ModuleStrings.EMPTY else ModuleStrings(tables, namespaces, languages)
     }
 
-    /**
-     * Why a jar that carries services of a kind of contribution a module API declares, without
-     * naming that API in [named], cannot work, or null when it names every such API. Read off
-     * the jar's service files before any of its classes is loaded, so the reason says what to
-     * change in the manifest rather than which class could not be linked. A jar that cannot be
-     * listed is left to the reads that follow, which refuse it with their own reason.
-     */
-    private fun unnamedApiFault(jar: Path, named: Set<String>): String? {
-        val owners = contributionKinds.mapNotNull { kind -> apiOwning(kind)?.let { kind to it } }
-        if (owners.isEmpty()) return null
-        val services = runCatching {
-            JarFile(jar.toFile()).use { file ->
-                file.entries().asSequence().map { it.name }.filter { it.startsWith(SERVICES_DIR) }.map { it.removePrefix(SERVICES_DIR) }.toSet()
-            }
-        }.getOrElse { return null }
-        val (kind, api) = owners.firstOrNull { (kind, api) -> kind.name in services && api !in named } ?: return null
-        return "carries ${kind.simpleName} services, which come from the module API '$api': name $api in ${WidgetApi.MANIFEST_REQUIRES}"
-    }
-
-    /** The module API whose packages hold [kind], or null for a kind of the kernel's own. */
-    private fun apiOwning(kind: Class<*>): String? {
-        val pkg = kind.packageName
-        return apiPackages.entries.firstOrNull { (_, packages) -> packages.any { it.covers(pkg) } }?.key
-    }
-
     /** Runs [block] with [loader] as this thread's context class loader, and puts the one before back. */
     private inline fun <T> withContextLoader(loader: ClassLoader, block: () -> T): T {
         val thread = Thread.currentThread()
@@ -595,10 +509,6 @@ class WidgetModuleLoader(
             thread.contextClassLoader = before
         }
     }
-
-    /** The packages of the launcher a jar that is shown the APIs [shown] sees, see the class KDoc. */
-    private fun visiblePackages(shown: Set<String>): Set<String> =
-        SHARED_PACKAGES + shown.flatMap { apiPackages[it].orEmpty() }
 
     /** [reason] for the log. */
     private fun said(reason: ModuleWait): String = when (reason) {
@@ -691,48 +601,6 @@ class WidgetModuleLoader(
 
         /** What the view of the application a module's loader sits on is named, ahead of the module's id. */
         private const val VIEW_PREFIX = "widget-module-view:"
-
-        /**
-         * The packages of the application every jar is shown, with the packages below
-         * them, whatever it names. The API artifacts a jar names come on top, see the
-         * class KDoc for the whole set.
-         */
-        val SHARED_PACKAGES: Set<String> = setOf(
-            "dev.hivens.widget.api",
-            "dev.hivens.widget.model",
-            "dev.hivens.services",
-            // The module contract and the module system's own vocabulary. A module answers in
-            // ApiVersion and reads a ModuleWait off the module list, so a jar that could not see
-            // these would fail to link on the first line that touched one. Covering
-            // dev.hivens.module covers what sits below it, which this application does not carry.
-            "dev.hivens.module.api",
-            "dev.hivens.module",
-            // The scope tree and the keys answered on it, which every module declares into.
-            "dev.hivens.scope",
-            // A tree of files with their hashes, which a pack's record and a session both carry and which
-            // belongs to no subject. Shared rather than lent to one API, since otherwise everything that
-            // names a manifest would read as naming whichever API borrowed it.
-            "dev.hivens.manifest",
-            "androidx",
-            "org.jetbrains.compose",
-            "org.jetbrains.skia",
-            "org.jetbrains.skiko",
-            "kotlin",
-            "kotlinx.coroutines",
-            "kotlinx.serialization",
-            "org.slf4j",
-            "dev.hivens.skinema",
-            "com.materialkolor",
-        )
-
-        /**
-         * The artifacts of the application every jar is shown class by class, from the
-         * list each one's build writes (see [SharedClassList]): the design system, nx-ui,
-         * whose packages the launcher's own interface also uses.
-         */
-        val SHARED_ARTIFACTS: List<String> = listOf("nx-ui")
-
-        private const val SERVICES_DIR = "META-INF/services/"
 
         private val STRINGS_FILE = Regex("""i18n/([A-Za-z][A-Za-z0-9_-]*)\.properties""")
 

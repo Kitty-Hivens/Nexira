@@ -82,7 +82,6 @@ import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.ui.widgets.modules.offeredApiPackages
 import dev.hivens.ui.widgets.modules.offeredApis
 import dev.hivens.ui.widgets.modules.offeredContributionKinds
 import dev.hivens.ui.widgets.services.MusicPlayerService
@@ -148,7 +147,6 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
                     directory         = directory,
                     shadowDir         = dataDir.resolve("cache").resolve("widget-modules"),
                     offered           = offeredApis(),
-                    apiPackages       = offeredApiPackages(),
                     contributionKinds = offeredContributionKinds(),
                 )
             },

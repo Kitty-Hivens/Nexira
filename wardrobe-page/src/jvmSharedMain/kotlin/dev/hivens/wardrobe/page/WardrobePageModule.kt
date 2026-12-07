@@ -33,8 +33,6 @@ object WardrobePageModule : CompiledModule {
     override val name: String = "wardrobe.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(WardrobePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(WardrobePageApi.ID to WardrobePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(WardrobePageApi.ID to setOf(WardrobePageApi::class.java.name.substringBeforeLast('.')))
 
     // The layers it draws over, the pages it is one of, and the SmartyCraft channel the skins are read over, which
     // is behind the gate over what acts with a person's credentials.

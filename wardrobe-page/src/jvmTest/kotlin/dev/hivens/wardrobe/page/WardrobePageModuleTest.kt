@@ -26,7 +26,6 @@ class WardrobePageModuleTest {
     fun `the module answers the wardrobe page's API under the API's own id and contributes its screen`() {
         assertEquals(WardrobePageApi.ID, WardrobePageModule.id)
         assertEquals(mapOf(WardrobePageApi.ID to WardrobePageApi.VERSION), WardrobePageModule.provides)
-        assertEquals(setOf("dev.hivens.wardrobe.page.api"), WardrobePageModule.apiPackages.getValue(WardrobePageApi.ID))
         val screen = WardrobePageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(WardrobePage.Screen.value, screen.id)
         assertEquals("screen.wardrobe", screen.kind.value)

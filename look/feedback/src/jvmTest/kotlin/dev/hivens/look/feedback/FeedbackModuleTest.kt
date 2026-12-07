@@ -13,7 +13,6 @@ class FeedbackModuleTest {
         assertEquals(FeedbackApi.ID, FeedbackModule.id)
         assertEquals(listOf<Any>(Feedback), FeedbackModule.contributions)
         assertEquals(mapOf(FeedbackApi.ID to FeedbackApi.VERSION), FeedbackModule.provides)
-        assertEquals(mapOf(FeedbackApi.ID to setOf("dev.hivens.look.feedback.api")), FeedbackModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), FeedbackModule.strings.tables.keys)
         assertTrue(FeedbackModule.strings.tables.values.all { Feedback.label in it }, "the axis is named in every language the module ships")
     }

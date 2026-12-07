@@ -86,7 +86,7 @@ class SettingsDomainModulesTest {
         json      = json,
         builtIn   = GeneratedWidgetRegistry,
         scope     = scope,
-        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis(), apiPackages = offeredApiPackages())),
+        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis())),
     )
 
     private val domains by lazy { SettingsDomainFiles(tmp.resolve(Storage.SETTINGS_DIR), tmp.resolve(Storage.SETTINGS_FILE)) }

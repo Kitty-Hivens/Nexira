@@ -57,8 +57,6 @@ object PagesModule : CompiledModule {
     // The host swaps pages with the kit's swap, which reads its timing from the look's motion.
     override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(PagesApi.ID to setOf(PagesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution, widgetsOf(pagesWidgets))
 

@@ -32,8 +32,7 @@ object BackgroundPageModule : CompiledModule {
     override val name: String = "background.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(BackgroundPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BackgroundPageApi.ID to BackgroundPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(BackgroundPageApi.ID to setOf(BackgroundPageApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
     // The wallpaper and the way back are read where they are answered, and the words and the look of the kit where

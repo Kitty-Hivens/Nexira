@@ -22,6 +22,5 @@ class ThemePickerPageModuleTest {
     fun `the module answers the picker's page API under the API's own id`() {
         assertEquals(ThemePickerPageApi.ID, ThemePickerPageModule.id)
         assertEquals(mapOf(ThemePickerPageApi.ID to ThemePickerPageApi.VERSION), ThemePickerPageModule.provides)
-        assertEquals(setOf("dev.hivens.theme.picker.page.api"), ThemePickerPageModule.apiPackages.getValue(ThemePickerPageApi.ID))
     }
 }

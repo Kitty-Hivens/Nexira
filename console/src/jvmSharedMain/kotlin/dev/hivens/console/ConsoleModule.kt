@@ -36,8 +36,6 @@ object ConsoleModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ConsoleModule::class.java, ConsoleApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ConsoleApi.ID to ConsoleApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(ConsoleApi.ID to setOf(ConsoleApi::class.java.name.substringBeforeLast('.')))
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ConsoleKeysContribution)
 

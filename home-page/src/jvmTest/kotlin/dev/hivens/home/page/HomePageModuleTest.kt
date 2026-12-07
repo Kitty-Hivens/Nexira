@@ -33,7 +33,6 @@ class HomePageModuleTest {
     fun `the module answers the home page's API under the API's own id`() {
         assertEquals(HomePageApi.ID, HomePageModule.id)
         assertEquals(mapOf(HomePageApi.ID to HomePageApi.VERSION), HomePageModule.provides)
-        assertEquals(setOf("dev.hivens.home.page.api"), HomePageModule.apiPackages.getValue(HomePageApi.ID))
     }
 
     @Test

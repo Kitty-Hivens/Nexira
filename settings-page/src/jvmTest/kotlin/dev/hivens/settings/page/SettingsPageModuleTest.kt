@@ -28,7 +28,6 @@ class SettingsPageModuleTest {
     fun `the module answers the settings page's API under the API's own id and contributes its screen`() {
         assertEquals(SettingsPageApi.ID, SettingsPageModule.id)
         assertEquals(mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION), SettingsPageModule.provides)
-        assertEquals(setOf("dev.hivens.settings.page.api"), SettingsPageModule.apiPackages.getValue(SettingsPageApi.ID))
         val screen = SettingsPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(SettingsPage.Screen.value, screen.id)
         assertEquals("settings.page.parts", SettingsPartsSource.id, "what the page is made from is a key of the module's own")

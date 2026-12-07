@@ -13,7 +13,6 @@ class StrokeModuleTest {
         assertEquals(StrokeApi.ID, StrokeModule.id)
         assertEquals(listOf<Any>(Stroke), StrokeModule.contributions)
         assertEquals(mapOf(StrokeApi.ID to StrokeApi.VERSION), StrokeModule.provides)
-        assertEquals(mapOf(StrokeApi.ID to setOf("dev.hivens.look.stroke.api")), StrokeModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), StrokeModule.strings.tables.keys)
         assertTrue(StrokeModule.strings.tables.values.all { Stroke.label in it }, "the axis is named in every language the module ships")
     }

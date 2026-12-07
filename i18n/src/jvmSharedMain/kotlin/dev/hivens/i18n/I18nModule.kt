@@ -50,8 +50,6 @@ object I18nModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(I18nModule::class.java, I18nApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(I18nApi.ID to setOf(I18nApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(I18nKeysContribution, bootAnswers(::bootAnswer))
 
     /** The folder under the launcher's data directory a person's own translations are in. */

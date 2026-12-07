@@ -40,8 +40,6 @@ object BrowsePageModule : CompiledModule {
     override val name: String = "browse.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(BrowsePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BrowsePageApi.ID to BrowsePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(BrowsePageApi.ID to setOf(BrowsePageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, and the kits draw what it lists.
     override val requires: Map<String, ApiVersion> = mapOf(

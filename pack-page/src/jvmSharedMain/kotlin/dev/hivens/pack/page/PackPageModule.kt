@@ -46,8 +46,6 @@ object PackPageModule : CompiledModule {
     override val name: String = "pack.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(PackPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(PackPageApi.ID to PackPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(PackPageApi.ID to setOf(PackPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages hold its values, the engine keeps the pack, and the kit draws it.
     override val requires: Map<String, ApiVersion> = mapOf(

@@ -16,9 +16,8 @@ class UiLayersApiTest {
     }
 
     @Test
-    fun `the module publishes its own package under its own id, and nothing else`() {
+    fun `the module publishes itself under its own id`() {
         assertEquals(mapOf(UiLayersApi.ID to UiLayersApi.VERSION), UiLayersModule.provides)
-        assertEquals(mapOf(UiLayersApi.ID to setOf("dev.hivens.ui.layers")), UiLayersModule.apiPackages)
         assertEquals(UiLayersApi.ID, UiLayersModule.id)
     }
 

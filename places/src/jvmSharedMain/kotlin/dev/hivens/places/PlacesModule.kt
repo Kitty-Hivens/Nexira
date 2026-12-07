@@ -40,8 +40,6 @@ object PlacesModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PlacesModule::class.java, PlacesApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(PlacesApi.ID to PlacesApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(PlacesApi.ID to setOf(PlacesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PlaceContribution::class.java)
     override val contributions: List<ModuleContribution> = listOf(PlacesKeysContribution, widgetsOf(placesWidgets))
 

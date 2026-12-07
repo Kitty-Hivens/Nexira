@@ -36,8 +36,6 @@ object HomePageModule : CompiledModule {
     override val name: String = "home.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(HomePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(HomePageApi.ID to HomePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(HomePageApi.ID to setOf(HomePageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, and the kit draws its packs and their launch control.
     override val requires: Map<String, ApiVersion> = mapOf(

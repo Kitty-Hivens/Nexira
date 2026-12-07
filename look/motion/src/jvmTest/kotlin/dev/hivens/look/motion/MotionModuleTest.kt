@@ -13,7 +13,6 @@ class MotionModuleTest {
         assertEquals(MotionApi.ID, MotionModule.id)
         assertEquals(listOf<Any>(Motion), MotionModule.contributions)
         assertEquals(mapOf(MotionApi.ID to MotionApi.VERSION), MotionModule.provides)
-        assertEquals(mapOf(MotionApi.ID to setOf("dev.hivens.look.motion.api")), MotionModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), MotionModule.strings.tables.keys)
         assertTrue(MotionModule.strings.tables.values.all { Motion.label in it }, "the axis is named in every language the module ships")
     }

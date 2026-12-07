@@ -88,7 +88,9 @@ What ships today, as examples of the same mechanism:
 
 ## What a module is handed
 
-Through its own contract, and nothing beyond it: its words, its settings domain, the files it keeps under the data directory, and what the host offers every module alike. Reaching further is not a matter of permission, it is a matter of there being nothing to reach: a module compiles against published APIs and the kernel, not against the launcher.
+Through its own contract: its words, its settings domain, the files it keeps under the data directory, and what the host offers every module alike.
+
+That is what it is *handed*. What it can *see* is everything, because a module compiled into the launcher sits on the launcher's own class path and reads every class there, and a jar shown less than that would be a second class of citizen in a scheme whose rule is that every module has the same rights. So the discipline is the declaration, not a wall: compile against the APIs you name, and the launcher's own copy of a class answers first, every time, which is what stops a module bringing a second Compose or a second Kotlin standard library into the process.
 
 What a module reads of **another** module follows what it declared. A widget reads nothing of the graph at all, only keys.
 

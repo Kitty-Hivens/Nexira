@@ -32,8 +32,7 @@ object AboutPageModule : CompiledModule {
     override val name: String = "about.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(AboutPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(AboutPageApi.ID to AboutPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(AboutPageApi.ID to setOf(AboutPageApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
     // The way back, the machine's facts and the launcher's update are read where they are answered, and the words and

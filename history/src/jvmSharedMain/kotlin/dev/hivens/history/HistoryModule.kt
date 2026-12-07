@@ -51,8 +51,6 @@ object HistoryModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(HistoryApi.ID to HistoryApi.VERSION)
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(HistoryApi.ID to setOf(HistoryApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(HistoryKeysContribution)
 
     private const val NAME = "history.name"

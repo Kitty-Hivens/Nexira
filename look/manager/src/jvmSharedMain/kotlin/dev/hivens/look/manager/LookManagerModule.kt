@@ -58,8 +58,6 @@ object LookManagerModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(LookManagerModule::class.java, LookApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(LookApi.ID to setOf(LookApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> =
         listOf(LookAxis::class.java, LookProvider::class.java, LookPack::class.java)
     override val contributions: List<ModuleContribution> = listOf(LookKeysContribution, bootAnswers(::bootAnswer))

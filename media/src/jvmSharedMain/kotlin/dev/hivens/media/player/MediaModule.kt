@@ -41,7 +41,5 @@ object MediaModule : CompiledModule {
         CursorApi.ID to CursorApi.VERSION,
     )
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(MediaApi.ID to setOf(MediaApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(MediaKeysContribution, widgetsOf(mediaWidgets))
 }

@@ -19,8 +19,6 @@ object MotionModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(MotionModule::class.java, MotionApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
 
-    // The API's own object lives in the API's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(MotionApi.ID to setOf(MotionApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(Motion)
 }

@@ -69,7 +69,6 @@ class WidgetModulesTest {
                 directory         = folder,
                 shadowDir         = tmp.resolve("shadow"),
                 offered           = offeredApis(),
-                apiPackages       = offeredApiPackages(),
                 contributionKinds = offeredContributionKinds(),
             ),
         ),

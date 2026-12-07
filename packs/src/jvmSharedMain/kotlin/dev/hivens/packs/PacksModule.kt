@@ -60,11 +60,6 @@ object PacksModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PacksModule::class.java, PacksApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    // The API's own package, read off the API object that lives in it. The file manifest a record carries is
-    // not here: it belongs to nobody, so the launcher shares it with every module rather than lending it to
-    // this API, which would make everything that names a manifest read as naming the packs.
-    override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
     // The session a launch runs as is the accounts module's, read where it is brought in.
     // Starting a game is the launch module's, and a pack that cannot be launched is not what this module is for.
     override val requires: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)

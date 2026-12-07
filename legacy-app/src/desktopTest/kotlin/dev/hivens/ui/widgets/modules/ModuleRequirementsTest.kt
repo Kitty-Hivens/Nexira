@@ -1,6 +1,39 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.ui.layers.UiLayersApi
+import dev.hivens.about.page.api.AboutPageApi
+import dev.hivens.background.page.api.BackgroundPageApi
+import dev.hivens.boot.api.BootApi
+import dev.hivens.browse.page.api.BrowsePageApi
+import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
+import dev.hivens.console.api.ConsoleApi
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.home.page.api.HomePageApi
+import dev.hivens.library.page.api.LibraryPageApi
+import dev.hivens.look.colour.api.ColourApi
+import dev.hivens.look.cursor.api.CursorApi
+import dev.hivens.look.feedback.api.FeedbackApi
+import dev.hivens.look.icon.api.IconApi
+import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.look.shape.api.ShapeApi
+import dev.hivens.look.sound.api.SoundApi
+import dev.hivens.look.stroke.api.StrokeApi
+import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.look.timing.api.TimingApi
+import dev.hivens.look.type.api.TypeApi
+import dev.hivens.media.api.MediaApi
+import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.versions.page.api.PackVersionsPageApi
+import dev.hivens.pages.api.PagesApi
+import dev.hivens.places.api.PlacesApi
+import dev.hivens.profile.page.api.ProfilePageApi
+import dev.hivens.project.page.api.ProjectPageApi
+import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
+import dev.hivens.sessions.api.SessionsApi
+import dev.hivens.settings.page.api.SettingsPageApi
+import dev.hivens.theme.picker.page.api.ThemePickerPageApi
+import dev.hivens.update.api.UpdateApi
+import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -39,7 +72,26 @@ import dev.hivens.ui.screens.LauncherScreensModule
  */
 class ModuleRequirementsTest {
 
-    private val packagesOf: Map<String, Set<String>> = offeredApiPackages().filterValues { it.isNotEmpty() }
+    /**
+     * Where each module API's classes live, by API id. Declared here and nowhere else: it is what this
+     * check reads a package back to an API with, and the launcher itself has no use for it, since a jar
+     * is shown every class it has.
+     *
+     * [`every module API offered has a package here`] holds it to the APIs this build actually offers,
+     * so a new one cannot quietly widen what a module may name without declaring.
+     */
+    private val packagesOf: Map<String, Set<String>> =
+        (listOf(I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
+            .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
+            HostDomainApis.associate { it.id to setOf(it.packageName) }
+
+    @Test
+    fun `every module API offered has a package here`() {
+        // Without this the map above could fall behind quietly: an API missing from it is read as not
+        // being a module API at all, so a module naming its classes passes the check below for free.
+        val offered = offeredApis().keys.filter { id -> CompiledModules.any { id in it.provides } || id in HostDomainApis.map { it.id } }
+        assertEquals(emptyList(), offered.filterNot { it in packagesOf }, "APIs with no package in packagesOf")
+    }
 
     @Test
     fun `every module compiled in runs, with no circle and nothing missing`() {
@@ -126,13 +178,11 @@ class ModuleRequirementsTest {
             override val contributions: List<ModuleContribution> = emptyList()
         }
         assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - KernelApis.keys - HostDomainApis.map { it.id }.toSet())
-        assertEquals(emptySet(), offeredApiPackages(listOf(module)).getValue("test.base"), "a module offered by its id shares no classes for it")
     }
 
     @Test
     fun `a jar may require the kernel's module list, whose classes it sees already, and the host offers it`() {
         assertEquals(ModuleList.VERSION, offeredApis(emptyList())[ModuleList.API])
-        assertEquals(emptySet(), offeredApiPackages(emptyList()).getValue(ModuleList.API))
         assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(ModuleList.API))
         assertEquals(ModuleList.VERSION, moduleGraph(emptyList()).versionOf(ModuleList.API))
         assertEquals(listOf(ModuleList::class), HostApiOffers[ModuleList.API])
@@ -141,7 +191,6 @@ class ModuleRequirementsTest {
     @Test
     fun `a jar may require the kernel's document, whose classes it sees already, and the host offers it`() {
         assertEquals(InterfaceDocument.VERSION, offeredApis(emptyList())[InterfaceDocument.API])
-        assertEquals(emptySet(), offeredApiPackages(emptyList()).getValue(InterfaceDocument.API))
         assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(InterfaceDocument.API), "the host answers it in the graph")
         assertEquals(InterfaceDocument.VERSION, moduleGraph(emptyList()).versionOf(InterfaceDocument.API))
         assertEquals(listOf(InterfaceDocument::class, WidgetStates::class), HostApiOffers[InterfaceDocument.API], "and hands the document and its widgets' state to the modules depending on it")
@@ -174,7 +223,6 @@ class ModuleRequirementsTest {
     fun `a domain API the host answers is offered by the host, with the package a jar naming it is shown`() {
         val system = HostDomainApis.single { it.id == SystemApi.ID }
         assertEquals(SystemApi.VERSION, offeredApis(emptyList())[SystemApi.ID])
-        assertEquals(setOf(system.packageName), offeredApiPackages(emptyList())[SystemApi.ID])
         assertEquals(setOf(SystemInfoModule.ID), broughtIn(setOf(SystemInfoModule.ID), CompiledModules), "a module requiring it needs nothing but the host")
     }
 }

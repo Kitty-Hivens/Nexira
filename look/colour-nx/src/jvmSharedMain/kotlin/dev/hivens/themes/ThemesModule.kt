@@ -57,8 +57,6 @@ object ThemesModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ThemesModule::class.java, ThemesApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ThemesApi.ID to ThemesApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(ThemesApi.ID to setOf(ThemesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ThemeContribution::class.java)
     override val uses: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION, ColourApi.ID to ColourApi.VERSION, I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ThemesKeysContribution, NxColourProvider, bootAnswers(::bootAnswer))

@@ -64,8 +64,6 @@ object BootScreenModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(BootScreenModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BootApi.ID to BootApi.VERSION)
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(BootApi.ID to setOf(BootApi::class.java.name.substringBeforeLast('.')))
     // Its words, and the update a start waits for, which the boot hands it: drawn where they are there.
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, UpdateApi.ID to UpdateApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(

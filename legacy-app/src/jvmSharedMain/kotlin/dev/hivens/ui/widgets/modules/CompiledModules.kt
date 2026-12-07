@@ -207,12 +207,3 @@ internal fun broughtIn(
     return asked + graph.requiredBy(asked) - HOST_ID
 }
 
-/**
- * The packages each module API [modules] publish lives in, by API id: what a jar that
- * names the API in its manifest is shown of the application, beside the widget kernel.
- * Each module declares them beside the API itself (see [CompiledModule.apiPackages]).
- * A module that offers itself by its id shares no classes for it, and nor does a kernel
- * API, whose classes are the kernel's.
- */
-fun offeredApiPackages(modules: List<CompiledModule> = CompiledModules): Map<String, Set<String>> =
-    modules.fold(KernelApis.mapValues { emptySet<String>() } + HostDomainApis.associate { it.id to setOf(it.packageName) }) { all, module -> all + (if (module.version == null) emptyMap() else mapOf(module.id to emptySet())) + module.apiPackages }

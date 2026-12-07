@@ -37,8 +37,6 @@ object ProjectPageModule : CompiledModule {
     override val name: String = "project.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ProjectPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ProjectPageApi.ID to ProjectPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(ProjectPageApi.ID to setOf(ProjectPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, and the kits draw it.
     override val requires: Map<String, ApiVersion> = mapOf(

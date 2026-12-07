@@ -19,8 +19,6 @@ object ShapeModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ShapeModule::class.java, ShapeApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ShapeApi.ID to ShapeApi.VERSION)
 
-    // The API's own object lives in the API's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(ShapeApi.ID to setOf(ShapeApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(Shape)
 }

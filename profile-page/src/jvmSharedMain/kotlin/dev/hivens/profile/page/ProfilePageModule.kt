@@ -32,8 +32,6 @@ object ProfilePageModule : CompiledModule {
     override val name: String = "profile.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ProfilePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(ProfilePageApi.ID to setOf(ProfilePageApi::class.java.name.substringBeforeLast('.')))
 
     // The wardrobe keeps the skins the profile shows, and the host offers where the launcher keeps its files, which a
     // picked skin is copied under, with the engine.

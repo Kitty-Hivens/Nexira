@@ -35,7 +35,6 @@ class BrowsePageModuleTest {
     fun `the module answers the browse's page API under the API's own id`() {
         assertEquals(BrowsePageApi.ID, BrowsePageModule.id)
         assertEquals(mapOf(BrowsePageApi.ID to BrowsePageApi.VERSION), BrowsePageModule.provides)
-        assertEquals(setOf("dev.hivens.browse.page.api"), BrowsePageModule.apiPackages.getValue(BrowsePageApi.ID))
     }
 
     @Test

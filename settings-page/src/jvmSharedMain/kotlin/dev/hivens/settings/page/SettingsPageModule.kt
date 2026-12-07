@@ -34,8 +34,6 @@ object SettingsPageModule : CompiledModule {
     override val name: String = "settings.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(SettingsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(SettingsPageApi.ID to SettingsPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(SettingsPageApi.ID to setOf(SettingsPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages it is one of, and the certificates the person let through, which are behind the gate over what acts
     // with a person's credentials.

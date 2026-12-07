@@ -26,7 +26,6 @@ class PackVersionsPageModuleTest {
     fun `the module answers the builds' page API under the API's own id`() {
         assertEquals(PackVersionsPageApi.ID, PackVersionsPageModule.id)
         assertEquals(mapOf(PackVersionsPageApi.ID to PackVersionsPageApi.VERSION), PackVersionsPageModule.provides)
-        assertEquals(setOf("dev.hivens.pack.versions.page.api"), PackVersionsPageModule.apiPackages.getValue(PackVersionsPageApi.ID))
     }
 
     @Test

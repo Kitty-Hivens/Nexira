@@ -27,10 +27,5 @@ object UiLayersModule : CompiledModule {
 
     override val provides: Map<String, ApiVersion> = mapOf(UiLayersApi.ID to UiLayersApi.VERSION)
 
-    // The API's own object lives in this module's package, so the package is read off it: what it
-    // publishes is itself, which is what a library module publishes.
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(UiLayersApi.ID to setOf(UiLayersApi::class.java.name.substringBeforeLast('.')))
-
     override val contributions: List<ModuleContribution> = emptyList()
 }

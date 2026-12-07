@@ -43,8 +43,6 @@ object AccountsModule : CompiledModule {
     // The sign-in machinery and the credentials it keeps, which the host hands only to a module that asks for them.
     override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(AccountsApi.ID to setOf(AccountsApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(AccountKeysContribution)
 
     private const val NAME = "accounts.name"
