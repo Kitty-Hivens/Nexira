@@ -56,6 +56,15 @@ sudo apt install libfuse2
 **Intel** -- community-tier build (`Nexira-*-x86_64-community.dmg`); CI-validated but not part of the primary release set.
 :::
 
+## Which Minecraft versions
+
+The launcher declares no oldest version of its own. It reads Mojang's version manifest and launches what that describes, so the list of versions is Mojang's rather than ours, and the Java each one needs is resolved per version: a loader's declaration wins over Mojang's, which wins over the launcher's fallback.
+
+The real limit is the assets. From **1.7.3** Mojang publishes the asset index the launcher builds, hashed objects in a shared store, and everything from there to the newest release is complete. Older versions use the `virtual` layout instead, where the files have to be laid out by name before the game starts, and the launcher does not build it. Those versions start, and they start without the sounds and the language files that layout carries.
+
+So 1.5 and 1.6 packs run in a degraded state rather than not at all, which is why LiteLoader, whose own range begins at 1.5, is offered.
+
+1.7.10 is not a floor of ours. It is simply the oldest server the project runs, which is where that number came from.
 ## Android (beta)
 
 1. Download `Nexira-*-Android-arm64.apk` on the phone

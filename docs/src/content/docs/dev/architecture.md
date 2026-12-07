@@ -128,7 +128,7 @@ The test that tells a shared artifact from a module: **can a change in this thin
 | `net-api`                    | Whether a server is reached past its certificate, and the question about a refused one.                                                                                                      |
 | `boot-api`, `boot-screen`    | What a boot screen is handed, how far the boot has come, and the launcher's own boot screen as a module.                                                                                     |
 
-Every module carries its own words, in `src/jvmSharedMain/resources/i18n/<module id>/{en,ru,de,ja}.properties`. There is no shared table, and a module that shows a size or a date formats it itself with its own words. `check-words.py` fails on a key a module reads but lacks, on host words outside the host, and on a table of words inside an API.
+A module that shows any text registers its own localisation through the i18n API: it ships `src/jvmSharedMain/resources/i18n/<module id>/{en,ru,de,ja}.properties` and reads keys out of that namespace. There is no shared table to add a string to, and formatting a size or a date is done by the module with its own strings. `check-words.py` fails the build on a key a module reads without shipping, on host strings declared outside the host, and on a table of strings inside an API.
 
 ### The look
 
