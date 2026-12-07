@@ -14,8 +14,8 @@ dependencies {
     implementation(project(":files"))
     api(project(":window-api"))
     api(project(":platform-api"))
-    // OS detection and the atomic file write the window record is saved with.
-    implementation(project(":client-core"))
+    // Which OS this is, and the atomic file write the window record is saved with.
+    implementation(project(":machine"))
     // The window's state is published as StateFlows, so callers see the type.
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

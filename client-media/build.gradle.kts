@@ -37,7 +37,6 @@ kotlin {
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":machine"))
-                implementation(project(":client-core"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)
