@@ -8,7 +8,7 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.get
 import dev.hivens.module.api.CompiledModule

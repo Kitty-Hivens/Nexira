@@ -9,14 +9,14 @@ import dev.hivens.transfer.Transfer
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.record.PackFileEntry
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
@@ -43,7 +43,7 @@ import java.util.zip.ZipFile
  * A `.mrpack` is a zip with `modrinth.index.json` (mc + loader dependencies and
  * a list of files to fetch by URL + hash) plus `overrides/` and
  * `client-overrides/` trees copied verbatim into the instance. The loader
- * dependency key is mapped to this project's [dev.hivens.launcher.runtime.loader.LoaderRegistry]
+ * dependency key is mapped to this project's [dev.hivens.launch.runtime.loader.LoaderRegistry]
  * id and fed to [RuntimeProvisioner.ensureRuntime].
  *
  * Security: every `files[].path` and override entry is resolved under the

@@ -5,14 +5,14 @@ import dev.hivens.core.api.dto.curseforge.CfManifest
 import dev.hivens.files.UnpackBudget
 import dev.hivens.files.UnpackLimits
 import dev.hivens.core.api.dto.curseforge.CfModLoader
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json

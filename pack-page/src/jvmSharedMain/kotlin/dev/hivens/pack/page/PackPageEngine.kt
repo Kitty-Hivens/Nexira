@@ -1,7 +1,7 @@
 package dev.hivens.pack.page
 
 import androidx.compose.runtime.Composable
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -10,12 +10,12 @@ import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackOperationService
-import dev.hivens.launcher.ProfilerProfileStore
+import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.instance.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.SourceWorks

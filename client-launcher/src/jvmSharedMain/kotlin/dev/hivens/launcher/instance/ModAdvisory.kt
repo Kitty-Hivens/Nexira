@@ -1,6 +1,6 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.launcher.launch.ContentAdvisory
+import dev.hivens.launch.ContentAdvisory
 
 /**
  * [ContentAdvisory] over what is actually in an instance's `mods/`: scans the folder, works out which requirements

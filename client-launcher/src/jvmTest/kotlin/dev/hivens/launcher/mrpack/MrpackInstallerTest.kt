@@ -2,12 +2,12 @@ package dev.hivens.launcher.mrpack
 
 import dev.hivens.test.testTransferEngine
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources
 import io.ktor.client.HttpClient

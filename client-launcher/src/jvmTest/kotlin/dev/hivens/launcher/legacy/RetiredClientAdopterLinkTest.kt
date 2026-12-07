@@ -139,7 +139,7 @@ class RetiredClientAdopterLinkTest {
         assertEquals(13L, adopted.sharedBytes, "three bytes of jei plus ten of config")
     }
 
-    private object NoJava : dev.hivens.core.api.interfaces.IJavaManager {
+    private object NoJava : dev.hivens.launch.IJavaManager {
         override suspend fun getJavaPath(version: String): Path = Path.of("/usr/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path =
             Path.of("/usr/bin/java")

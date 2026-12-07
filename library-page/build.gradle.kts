@@ -56,6 +56,7 @@ kotlin {
                 // Not named here, and unavoidable: what the install and the import services of the launcher
                 // hand back is an instance of the engine's own, so the type arrives by inference.
                 implementation(project(":client-core"))
+                implementation(project(":launch"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))
                 implementation(project(":ui-layers"))

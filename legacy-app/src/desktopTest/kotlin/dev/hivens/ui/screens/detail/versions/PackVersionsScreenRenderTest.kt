@@ -42,7 +42,7 @@ import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.core.update.UpdatePlan
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed

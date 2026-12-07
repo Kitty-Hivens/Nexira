@@ -37,7 +37,7 @@ import dev.hivens.launcher.instance.PackPlacedContent
 import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.instance.pathIn
 import dev.hivens.launcher.instance.swapFor
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.widget.api.PickedCopies

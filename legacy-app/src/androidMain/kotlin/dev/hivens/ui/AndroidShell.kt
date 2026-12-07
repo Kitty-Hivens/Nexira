@@ -40,7 +40,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.ui.chrome.EscapeAsBack
 import dev.hivens.ui.chrome.inputEventOf
 import dev.hivens.ui.chrome.unclaimedPresses

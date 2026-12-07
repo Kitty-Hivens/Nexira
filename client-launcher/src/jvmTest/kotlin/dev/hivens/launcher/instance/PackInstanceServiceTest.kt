@@ -11,7 +11,7 @@ import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.SourcePackWork

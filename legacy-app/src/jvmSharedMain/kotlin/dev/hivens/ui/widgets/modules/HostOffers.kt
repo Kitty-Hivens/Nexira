@@ -9,7 +9,7 @@ import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.SkinRepository
 import dev.hivens.core.security.SslBypassStore
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -22,7 +22,7 @@ import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackInstaller
-import dev.hivens.launcher.ProfilerProfileStore
+import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.imports.LocalPackCreator
@@ -32,12 +32,12 @@ import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.smrt.ModStraySweep
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.PackArtResolver

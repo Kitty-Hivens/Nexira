@@ -2,7 +2,7 @@ package dev.hivens.launcher.legacy
 
 import dev.hivens.files.deleteTree
 import dev.hivens.launcher.util.instanceDirName
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
@@ -45,7 +45,7 @@ import kotlin.io.path.name
 class RetiredClientAdopter(
     /**
      * Fills the shared roots for a version and loader, which is the one thing
-     * this needs out of [dev.hivens.launcher.runtime.RuntimeProvisioner]. Taken as a
+     * this needs out of [dev.hivens.launch.runtime.RuntimeProvisioner]. Taken as a
      * function rather than the provisioner itself so the adoption can be exercised
      * over a real tree without standing up an HTTP stack to download a runtime the
      * assertions never look at. Answers the loader version it resolved, which the

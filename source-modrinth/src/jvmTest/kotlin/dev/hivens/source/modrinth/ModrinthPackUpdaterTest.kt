@@ -1,7 +1,7 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
@@ -12,12 +12,12 @@ import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.mrpack.MrpackSource
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.smrt.SyncStraySweep
 import dev.hivens.launcher.sources.EngineSources

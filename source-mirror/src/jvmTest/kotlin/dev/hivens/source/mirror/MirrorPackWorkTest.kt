@@ -13,10 +13,10 @@ import dev.hivens.launcher.PackInstallCoordinator
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.sources.PackArt

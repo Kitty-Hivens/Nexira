@@ -20,8 +20,8 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.RoutingPackUpdater
 import dev.hivens.launcher.sources.SourceOperation
 import dev.hivens.launcher.sources.SourcePackWork

@@ -24,7 +24,7 @@ import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.platform.PlatformPaths

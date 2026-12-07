@@ -18,7 +18,7 @@ import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService

@@ -34,7 +34,6 @@ kotlin {
                 implementation(project(":files"))
                 implementation(project(":clock"))
                 implementation(project(":redaction"))
-                implementation(project(":launch"))
                 implementation(project(":machine"))
                 implementation(project(":client-config"))
 

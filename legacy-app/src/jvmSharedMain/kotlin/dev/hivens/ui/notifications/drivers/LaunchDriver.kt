@@ -15,7 +15,7 @@ import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
 import dev.hivens.notices.api.Kind

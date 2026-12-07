@@ -20,7 +20,7 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.sources.SourceStatus
 import dev.hivens.launcher.update.ReattachConfirmation
 import dev.hivens.launcher.update.ReattachPreviewStaleException

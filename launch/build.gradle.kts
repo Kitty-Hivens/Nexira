@@ -3,6 +3,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    // The profiles a loader and the version manifests arrive as are read with it, and an instance's heap profile
+    // is written with it.
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -43,6 +46,29 @@ kotlin {
                 // api, not implementation: which instances are busy and where a launch stands are published as
                 // StateFlows, so a caller sees the type.
                 api(libs.kotlinx.coroutines.core)
+
+                // What a pack is, as the record the launch is handed: its runtime settings, the manifest snapshot
+                // the command is built from, and the session the game runs as. The engine still keeps those.
+                api(project(":client-core"))
+                implementation(project(":client-config"))
+                implementation(project(":files"))
+                implementation(project(":http"))
+                implementation(project(":transfers"))
+                implementation(project(":machine"))
+                implementation(project(":jvm-args"))
+                implementation(project(":redaction"))
+                // A launch bound to a server mints its session right before the spawn, so it asks the sign-in.
+                implementation(project(":client-auth"))
+
+                implementation(libs.slf4j.api)
+                // Every line of one launch carries its own tag across each dispatcher hop, so a log can be sliced
+                // per play click.
+                implementation(libs.kotlinx.coroutines.slf4j)
+                implementation(libs.kotlinx.serialization.json)
+                // The runtime is provisioned over HTTP: Mojang's CDN, the loaders' and the JDK sources.
+                implementation(libs.ktor.client.core)
+                // A JDK arrives as a zip or a tar.gz, and a loader's installer as a jar.
+                implementation(libs.commons.compress)
             }
         }
 
@@ -50,6 +76,10 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.mockk)
+                implementation(libs.slf4j.simple)
+                implementation(libs.ktor.client.mock)
+                implementation(project(":client-core-testing"))
             }
         }
     }

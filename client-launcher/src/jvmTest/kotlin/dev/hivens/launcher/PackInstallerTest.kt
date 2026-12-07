@@ -7,7 +7,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.flatten
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.test.testTransferEngine

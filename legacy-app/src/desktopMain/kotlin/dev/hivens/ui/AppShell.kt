@@ -33,7 +33,7 @@ import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.platform.AppRelauncher

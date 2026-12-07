@@ -15,7 +15,7 @@ import dev.hivens.core.data.PackReference
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources

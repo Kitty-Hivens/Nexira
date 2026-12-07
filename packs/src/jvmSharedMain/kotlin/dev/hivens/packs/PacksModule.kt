@@ -20,7 +20,7 @@ import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.PackKeys

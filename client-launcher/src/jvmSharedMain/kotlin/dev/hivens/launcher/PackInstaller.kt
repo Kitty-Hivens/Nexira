@@ -11,7 +11,7 @@ import dev.hivens.core.data.InstanceRuntime
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.sources.EngineSources
 import org.slf4j.LoggerFactory

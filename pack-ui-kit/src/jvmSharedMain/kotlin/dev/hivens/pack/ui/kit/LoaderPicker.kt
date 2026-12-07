@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import dev.hivens.launcher.runtime.loader.LoaderVersionOption
+import dev.hivens.launch.runtime.loader.LoaderVersionOption
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxChoiceChip
 import dev.hivens.ui.nx.NxChoiceItem

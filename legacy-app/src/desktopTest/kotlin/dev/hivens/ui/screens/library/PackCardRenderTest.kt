@@ -27,7 +27,7 @@ import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.sources.SourceWorks

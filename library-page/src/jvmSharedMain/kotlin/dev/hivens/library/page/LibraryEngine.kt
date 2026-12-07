@@ -5,7 +5,7 @@ import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.imports.LocalPackCreator
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
 import dev.hivens.scope.KeyContribution

@@ -1,6 +1,6 @@
 package dev.hivens.ui.legacy
 
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.launcher.legacy.RetiredClientAdopter

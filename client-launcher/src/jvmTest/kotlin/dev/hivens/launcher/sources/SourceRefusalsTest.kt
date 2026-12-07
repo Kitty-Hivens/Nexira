@@ -13,7 +13,7 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.update.ApplyJournal
 import dev.hivens.launcher.update.PackSnapshotService
 import dev.hivens.launcher.update.ReattachConfirmation

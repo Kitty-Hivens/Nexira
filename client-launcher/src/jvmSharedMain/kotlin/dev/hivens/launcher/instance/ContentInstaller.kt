@@ -8,7 +8,7 @@ import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.folderName
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.modrinth.Placement
 import dev.hivens.launcher.modrinth.PlacementRefusal

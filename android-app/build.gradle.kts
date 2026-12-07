@@ -102,6 +102,7 @@ dependencies {
     implementation(project(":transfers"))
     implementation(project(":client-playback"))
     implementation(project(":client-auth"))
+    implementation(project(":launch"))
     implementation(project(":client-core"))
     implementation(project(":client-launcher"))
     implementation(project(":legacy-app"))

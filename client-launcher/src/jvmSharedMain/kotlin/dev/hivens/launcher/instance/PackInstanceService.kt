@@ -7,7 +7,7 @@ import dev.hivens.core.data.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.SourceCannotException
 import dev.hivens.launcher.sources.SourceMissingException

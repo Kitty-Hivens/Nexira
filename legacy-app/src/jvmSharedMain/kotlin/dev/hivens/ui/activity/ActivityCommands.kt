@@ -5,7 +5,7 @@ import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityKind
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import org.slf4j.LoggerFactory
 
 /**
