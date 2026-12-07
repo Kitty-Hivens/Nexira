@@ -1,6 +1,6 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.launcher.util.DirectorySnapshot
+import dev.hivens.files.DirectorySnapshot
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext

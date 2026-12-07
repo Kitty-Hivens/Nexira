@@ -16,17 +16,14 @@ import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.EnvironmentPreparer
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launcher.component.JvmHeapArgs
-import dev.hivens.launcher.instance.ContentRef
-import dev.hivens.launcher.instance.DependencyIssue
-import dev.hivens.launcher.instance.InstanceContentScanner
-import dev.hivens.launcher.instance.dependencyIssues
+import dev.hivens.launcher.launch.ContentAdvisory
 import dev.hivens.launcher.launch.GameHost
+import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.PackPrepBlocked
 import dev.hivens.launcher.launch.RuntimeRequest
 import dev.hivens.launcher.runtime.RuntimeProvisioner
 import dev.hivens.launcher.runtime.loader.ResolvedLibrary
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
-import dev.hivens.launcher.smrt.SmrtAuthlibSwapper
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
@@ -48,11 +45,11 @@ internal class LauncherService(
     private val runtimeProvisioner: RuntimeProvisioner,
     private val profilerStore: ProfilerProfileStore,
     private val agentExtractor: AgentExtractor,
-    private val authlibSwapper: SmrtAuthlibSwapper,
+    private val patchedAuthlib: PatchedAuthlib,
     private val sharedAssetsDir: Path,
     private val sharedLibrariesDir: Path,
-    /** Reads what is in `mods/`, for the dependency check before a spawn. */
-    private val contentScanner: InstanceContentScanner = InstanceContentScanner(),
+    /** What the mods of an instance are missing, said before a spawn. */
+    private val advisory: ContentAdvisory = ContentAdvisory { _, _ -> emptyList() },
 ) : ILauncherService {
 
     private val log = LoggerFactory.getLogger(LauncherService::class.java)
@@ -286,7 +283,7 @@ internal class LauncherService(
         if (!swapAuthlib) return runtime
         val authlib = findAuthlibLibrary(runtime)
             ?: throw PackPrepBlocked(LaunchError.AuthlibUnavailable(mcVersion))
-        val patched = authlibSwapper.ensurePatchedAuthlib(scServerId, sessionData.fileManifest)
+        val patched = patchedAuthlib.forServer(scServerId, sessionData.fileManifest)
             ?: throw PackPrepBlocked(LaunchError.AuthlibUnavailable(mcVersion))
         onLog("Using SmartyCraft authlib for $scServerId", LauncherLogType.INFO)
         return swapAuthlibPath(runtime, authlib, patched)
@@ -298,15 +295,15 @@ internal class LauncherService(
      * folder the scanner cannot read is no reason to stop the launch.
      */
     private suspend fun warnAboutDependencies(clientRootPath: Path, loader: String, onLog: (String, LauncherLogType) -> Unit) {
-        val issues = try {
-            dependencyIssues(contentScanner.scanMods(clientRootPath), loader)
+        val lines = try {
+            advisory.warnings(clientRootPath, loader)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.warn("Could not check the mods' dependencies in {}", clientRootPath, e)
             return
         }
-        for ((ref, list) in issues) for (issue in list) onLog(describeDependencyIssue(ref, issue), LauncherLogType.WARN)
+        for (line in lines) onLog(line, LauncherLogType.WARN)
     }
 
     /**
@@ -383,18 +380,6 @@ internal class LauncherService(
             useNetworkAgent ->
                 "The network agent could not be prepared and the SmartyCraft authlib is not enabled; the SC join will be rejected"
             else -> "Neither the network agent nor the SmartyCraft authlib is enabled; the SC join will be rejected"
-        }
-
-        /** The console line for one unmet requirement of the mod at [ref]. */
-        internal fun describeDependencyIssue(ref: ContentRef, issue: DependencyIssue): String {
-            val req = issue.requirement
-            val wanted = req.ranges.joinToString(" or ")
-            return when (issue) {
-                is DependencyIssue.Missing ->
-                    "mods/${ref.fileName} needs ${req.id}${if (wanted.isEmpty()) "" else " $wanted"}, which is not installed or is turned off"
-                is DependencyIssue.WrongVersion ->
-                    "mods/${ref.fileName} needs ${req.id} $wanted, the installed one is ${issue.installed.joinToString(", ")}"
-            }
         }
 
         /** The vanilla `com.mojang:authlib` classpath entry in [runtime], or null if absent. */

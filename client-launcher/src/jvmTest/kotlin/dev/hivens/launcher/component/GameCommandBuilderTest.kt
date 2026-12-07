@@ -11,7 +11,9 @@ import kotlin.test.*
 
 class GameCommandBuilderTest {
 
-    private val builder = GameCommandBuilder()
+    // The addresses a bound join is pointed at. The values are the test's own: what matters here is which argument
+    // carries which of them, not what the server is called.
+    private val builder = GameCommandBuilder(AuthlibRedirect(launcherUrl = "https://example.invalid/launcher/", sessionHost = "example.invalid"))
 
     // ─── Fixtures ─────────────────────────────────────────────────────────────
 
@@ -165,14 +167,14 @@ class GameCommandBuilderTest {
     fun `buildPackCommand attaches the authlib agent pointed at the SC host when given a jar`() {
         val agent = Path.of("/tmp/runtime/authlib-agent-deadbeef.jar")
         val cmd = packCommand(authlibAgentJarPath = agent)
-        // The agent flag carries the jar path plus the host as an option suffix;
-        // sslBypassHost of the default config is the production SC host.
+        // The agent flag carries the jar path plus the session host as an option suffix. Held to the host the
+        // builder was given rather than to a spelling of the server's name, which is the wiring this is about.
         val flag = cmd.firstOrNull { it.startsWith("-javaagent:") && it.contains("authlib-agent") }
         assertNotNull(flag, "authlib agent must be on the command; got: $cmd")
         assertTrue(flag.replace('\\', '/').contains("/tmp/runtime/authlib-agent-deadbeef.jar"),
             "agent jar path must be in the flag; got: $flag")
-        assertTrue(flag.endsWith("=host=www.smartycraft.ru"),
-            "host option must point at the SC host; got: $flag")
+        assertTrue(flag.endsWith("=host=example.invalid"),
+            "host option must point at the session host the builder was given; got: $flag")
     }
 
     @Test

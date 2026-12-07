@@ -5,7 +5,6 @@ import dev.hivens.config.Protocol
 import dev.hivens.core.data.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
-import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.runtime.loader.ResolvedRuntime
 import dev.hivens.launcher.security.JvmArgPolicy
 import org.slf4j.LoggerFactory
@@ -81,8 +80,18 @@ data class GameLaunch(
     }
 }
 
+/**
+ * Where a bound join's authlib is pointed instead of Mojang: [launcherUrl] answers the auth and account hosts, and
+ * [sessionHost] the session and services hosts, which is also what the redirect agent is given.
+ *
+ * A value rather than the server's whole protocol configuration. The command builder needs two addresses and has no
+ * business knowing a base url, a timeout or where the official jar is, and naming the configuration tied the launch
+ * to the one server whose protocol that is.
+ */
+data class AuthlibRedirect(val launcherUrl: String, val sessionHost: String)
+
 internal class GameCommandBuilder(
-    private val protocolConfig: ServerProtocolConfig = ServerProtocolConfig(),
+    private val redirect: AuthlibRedirect,
 ) {
     private val logger = LoggerFactory.getLogger(GameCommandBuilder::class.java)
 
@@ -209,10 +218,10 @@ internal class GameCommandBuilder(
         // hosts so its own auth provider (e.g. real Yggdrasil) is never
         // redirected to the mirror.
         if (redirectAuthHost) {
-            args.add("-Dminecraft.api.auth.host=${protocolConfig.baseUrl}/launcher/")
-            args.add("-Dminecraft.api.account.host=${protocolConfig.baseUrl}/launcher/")
-            args.add("-Dminecraft.api.session.host=http://${protocolConfig.sslBypassHost}")
-            args.add("-Dminecraft.api.services.host=http://${protocolConfig.sslBypassHost}")
+            args.add("-Dminecraft.api.auth.host=${redirect.launcherUrl}")
+            args.add("-Dminecraft.api.account.host=${redirect.launcherUrl}")
+            args.add("-Dminecraft.api.session.host=http://${redirect.sessionHost}")
+            args.add("-Dminecraft.api.services.host=http://${redirect.sessionHost}")
         }
         args.add("-Dminecraft.launcher.brand=${Branding.UPSTREAM_NAME}")
         args.add("-Dminecraft.launcher.version=${Protocol.MIMIC_LAUNCHER_VERSION}")
@@ -497,7 +506,7 @@ internal class GameCommandBuilder(
      */
     private fun addAuthlibAgentArg(args: MutableList<String>, authlibAgentJarPath: Path?) {
         if (authlibAgentJarPath == null) return
-        args.add("-javaagent:${authlibAgentJarPath.toAbsolutePath()}=host=${protocolConfig.sslBypassHost}")
+        args.add("-javaagent:${authlibAgentJarPath.toAbsolutePath()}=host=${redirect.sessionHost}")
     }
 
     private fun addSessionAuthArgs(args: MutableList<String>, session: SessionData) {

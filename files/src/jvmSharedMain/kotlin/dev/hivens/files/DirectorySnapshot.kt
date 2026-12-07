@@ -1,4 +1,4 @@
-package dev.hivens.launcher.util
+package dev.hivens.files
 
 import java.nio.file.Files
 import java.nio.file.Path

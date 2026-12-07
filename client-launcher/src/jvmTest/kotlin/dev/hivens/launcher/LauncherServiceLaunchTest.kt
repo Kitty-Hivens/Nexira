@@ -9,9 +9,11 @@ import dev.hivens.launch.LaunchHandle
 import dev.hivens.launch.SpawnResult
 import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.component.EnvironmentPreparer
+import dev.hivens.launcher.component.AuthlibRedirect
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launcher.component.GameLaunch
 import dev.hivens.launcher.launch.GameHost
+import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.PackPrepBlocked
 import dev.hivens.launcher.launch.PreparedRuntime
 import dev.hivens.launcher.launch.RuntimeRequest
@@ -131,11 +133,11 @@ class LauncherServiceLaunchTest {
         return LauncherService(
             host = host,
             envPreparer = mockk<EnvironmentPreparer>(relaxed = true),
-            commandBuilder = GameCommandBuilder(),
+            commandBuilder = GameCommandBuilder(AuthlibRedirect("https://example.invalid/launcher/", "example.invalid")),
             runtimeProvisioner = provisioner,
             profilerStore = mockk<ProfilerProfileStore>(relaxed = true),
             agentExtractor = agents,
-            authlibSwapper = mockk<SmrtAuthlibSwapper>(relaxed = true),
+            patchedAuthlib = PatchedAuthlib { _, _ -> null },
             sharedAssetsDir = root.resolve("assets"),
             sharedLibrariesDir = root.resolve("libraries"),
         )

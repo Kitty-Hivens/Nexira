@@ -1,7 +1,7 @@
 package dev.hivens.launcher.launch
 
 import dev.hivens.core.api.interfaces.IPackSyncService
-import dev.hivens.launcher.util.DirectorySnapshot
+import dev.hivens.files.DirectorySnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay

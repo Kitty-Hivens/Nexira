@@ -30,9 +30,11 @@ import dev.hivens.core.api.interfaces.*
 import dev.hivens.launcher.*
 import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.EnvironmentPreparer
+import dev.hivens.launcher.component.AuthlibRedirect
 import dev.hivens.launcher.component.GameCommandBuilder
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launcher.launch.PatchedAuthlib
 import dev.hivens.launcher.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.AgentExtractor
@@ -90,6 +92,7 @@ import dev.hivens.launcher.instance.InstanceContentManager
 import dev.hivens.launcher.instance.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
+import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.news.CuratedNewsFeed
@@ -651,7 +654,10 @@ fun Declarations.mirror() {
 fun Declarations.runtime() {
     // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
-    single { GameCommandBuilder(get()) }
+    single {
+        val protocol = get<ServerProtocolConfig>()
+        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${protocol.baseUrl}/launcher/", sessionHost = protocol.sslBypassHost))
+    }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
     // official Mojang/Forge CDNs into the shared roots. Direct channel: these
@@ -718,10 +724,12 @@ fun Declarations.launchPipeline() {
             runtimeProvisioner = get(),
             profilerStore      = get(),
             agentExtractor     = get(),
-            authlibSwapper     = get(),
+            // The server's own distribution answers for its authlib, and whoever reads the mods writes the line
+            // about what they are missing. The launch names neither.
+            patchedAuthlib     = PatchedAuthlib(get<SmrtAuthlibSwapper>()::ensurePatchedAuthlib),
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,
-            contentScanner     = get(),
+            advisory           = ModAdvisory(get()),
         )
     }
 }
