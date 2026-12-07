@@ -4,7 +4,6 @@ import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
 import dev.hivens.launch.api.loader.LoaderContribution
-import dev.hivens.launch.runtime.loader.LaunchLoaders
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderShelf
 import dev.hivens.module.ApiVersion
@@ -33,9 +32,9 @@ import kotlinx.coroutines.flow.stateIn
  * module answers for the launch itself. The machinery behind the key is the controller, which the host offers.
  *
  * It takes the mod loaders: a loader is a [LoaderContribution] and the launch is what resolves a runtime, so
- * every loader a module brings in is on its shelf, and the ones the launch brings itself are there as
- * contributions like any other. A document that brings in no launch brings in no loader either, which is right:
- * nothing could start a game with one.
+ * every loader a module brings in is on its shelf. It brings none itself, and knows no loader's name: each is its
+ * own module. A document that brings in no launch brings in no loader either, which is right, since nothing could
+ * start a game with one.
  */
 object LaunchModule : CompiledModule {
     override val id: String = LaunchApi.ID
@@ -50,7 +49,7 @@ object LaunchModule : CompiledModule {
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(LoaderContribution::class.java)
 
-    override val contributions: List<ModuleContribution> = listOf(LaunchKeysContribution) + LaunchLoaders
+    override val contributions: List<ModuleContribution> = listOf(LaunchKeysContribution)
 
     private const val NAME = "launch.name"
 }

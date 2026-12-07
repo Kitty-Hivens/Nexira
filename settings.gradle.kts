@@ -341,6 +341,16 @@ include(":editor")
 // source contract, which a third party implements the same way.
 include(":source-mirror")
 include(":source-modrinth")
+// The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
+// game starts with it, brought as a contribution of the launch API's loader contract. A document that names none
+// of them starts vanilla and nothing else, and a third party adds a loader the same way.
+// What more than one of them needs and none owns is an artifact beside them, not a module.
+include(":loaders:kit")
+include(":loaders:forge")
+include(":loaders:fabric")
+include(":loaders:cleanroom")
+include(":loaders:lwjgl3ify")
+include(":loaders:liteloader")
 // The language module: the words of the launcher and of every module, by namespace and
 // key, in the languages that ship and in any a person adds as files. Its API is what a
 // module looks its words up through. The window the launcher boots in already speaks, so

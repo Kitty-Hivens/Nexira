@@ -277,6 +277,12 @@ kotlin {
                 // the catalogue takes their contributions.
                 implementation(project(":source-mirror"))
                 implementation(project(":source-modrinth"))
+                // The mod loaders, compiled in the same way: the launch takes their contributions.
+                implementation(project(":loaders:forge"))
+                implementation(project(":loaders:fabric"))
+                implementation(project(":loaders:cleanroom"))
+                implementation(project(":loaders:lwjgl3ify"))
+                implementation(project(":loaders:liteloader"))
                 // The language module and the themes module, the same way: their APIs for the
                 // shell and the built-in widgets, the modules compiled in. The window the
                 // launcher boots in asks them for its words and its theme before the host is up,

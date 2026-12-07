@@ -147,6 +147,12 @@
 :sky
 :source-mirror
 :source-modrinth
+# The mod loaders, compiled in beside the catalogue's sources: the launch takes their contributions.
+:loaders:cleanroom
+:loaders:fabric
+:loaders:forge
+:loaders:liteloader
+:loaders:lwjgl3ify
 :system-api
 :system-info
 :theme-picker-page
