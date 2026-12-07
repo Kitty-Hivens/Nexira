@@ -11,9 +11,9 @@ import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
 import android.util.Log
-import dev.hivens.core.data.LauncherLogType
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchHandle
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchHandle
 import dev.hivens.launcher.component.GameLaunch
 import dev.hivens.launcher.component.ProcessLogHandler
 import dev.hivens.launcher.launch.GameHost

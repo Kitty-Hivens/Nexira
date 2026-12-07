@@ -4,10 +4,10 @@ import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.launch.PrepareStage
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.PrepareStage
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateDirection

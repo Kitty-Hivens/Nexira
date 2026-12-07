@@ -1,7 +1,7 @@
 package dev.hivens.launcher.launch
 
-import dev.hivens.core.data.LauncherLogType
-import dev.hivens.core.launch.LaunchHandle
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.LaunchHandle
 import dev.hivens.launcher.component.GameLaunch
 import java.nio.file.Path
 

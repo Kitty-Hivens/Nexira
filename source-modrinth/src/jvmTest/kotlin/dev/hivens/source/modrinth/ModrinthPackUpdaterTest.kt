@@ -7,7 +7,7 @@ import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
 import dev.hivens.files.DirectoryLock
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.launcher.instance.InstanceSizeService

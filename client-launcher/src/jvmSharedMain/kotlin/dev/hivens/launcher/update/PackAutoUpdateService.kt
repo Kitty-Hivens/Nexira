@@ -4,8 +4,8 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater

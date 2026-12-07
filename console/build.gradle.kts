@@ -40,6 +40,7 @@ kotlin {
                 // The words the console prints a launch in, the language module's where it is brought in.
                 implementation(project(":i18n-api"))
                 implementation(project(":redaction"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(libs.slf4j.api)

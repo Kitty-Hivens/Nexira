@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.launch
 
 /**
  * Type of log message coming from the Minecraft process.

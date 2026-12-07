@@ -10,10 +10,10 @@ import dev.hivens.core.api.interfaces.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.launch.AuthRefreshFailure
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchLogEvent
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.AuthRefreshFailure
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchLogEvent
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.launch.LauncherController
 import dev.hivens.ui.notifications.IndicationCenter

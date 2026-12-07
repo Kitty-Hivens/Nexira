@@ -1,6 +1,6 @@
 package dev.hivens.launcher.component
 
-import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launch.LauncherLogType
 import org.slf4j.LoggerFactory
 import java.io.BufferedReader
 import java.io.InputStream

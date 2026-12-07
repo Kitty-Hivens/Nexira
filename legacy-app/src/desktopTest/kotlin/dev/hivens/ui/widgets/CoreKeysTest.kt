@@ -50,7 +50,7 @@ import dev.hivens.core.data.PackReference
 import dev.hivens.core.data.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchState
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore

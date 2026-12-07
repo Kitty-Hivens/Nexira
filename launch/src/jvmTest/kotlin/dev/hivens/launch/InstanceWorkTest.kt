@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -2,11 +2,11 @@ package dev.hivens.launcher
 
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launch.LauncherLogType
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchHandle
-import dev.hivens.core.launch.SpawnResult
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchHandle
+import dev.hivens.launch.SpawnResult
 import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.component.EnvironmentPreparer
 import dev.hivens.launcher.component.GameCommandBuilder

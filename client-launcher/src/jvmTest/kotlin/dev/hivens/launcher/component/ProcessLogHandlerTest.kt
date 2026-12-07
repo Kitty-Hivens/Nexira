@@ -1,6 +1,6 @@
 package dev.hivens.launcher.component
 
-import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launch.LauncherLogType
 import java.io.ByteArrayInputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream

@@ -50,6 +50,7 @@ kotlin {
                 implementation(project(":cache"))
                 implementation(project(":catalogue-api"))
                 implementation(project(":widget-api"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(libs.slf4j.api)

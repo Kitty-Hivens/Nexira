@@ -14,7 +14,7 @@ import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.update.PackUpdateStatusHub

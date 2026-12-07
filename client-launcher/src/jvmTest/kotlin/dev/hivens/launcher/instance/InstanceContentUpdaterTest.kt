@@ -5,8 +5,8 @@ import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthFile
 import dev.hivens.core.api.dto.modrinth.ModrinthHashes
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.test.testTransferEngine

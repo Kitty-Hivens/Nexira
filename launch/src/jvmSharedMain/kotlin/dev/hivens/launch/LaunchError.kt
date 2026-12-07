@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 /**
  * Semantic reasons a launch can terminate with [LaunchState.Error].

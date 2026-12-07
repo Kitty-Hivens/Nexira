@@ -1,6 +1,6 @@
 package dev.hivens.launcher.launch
 
-import dev.hivens.core.launch.LaunchError
+import dev.hivens.launch.LaunchError
 
 /**
  * Thrown from the pack launch service when an SC-bound preparation step cannot

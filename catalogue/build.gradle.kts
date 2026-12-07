@@ -46,6 +46,7 @@ kotlin {
                 implementation(project(":http"))
                 api(project(":catalogue-api"))
                 api(project(":widget-api"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(libs.slf4j.api)

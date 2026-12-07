@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.browse.page.api.BrowsePage
-import dev.hivens.core.launch.LaunchControlMode
+import dev.hivens.launch.LaunchControlMode
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView

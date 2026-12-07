@@ -7,11 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.hivens.accounts.api.SessionState
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.LaunchBlock
-import dev.hivens.core.launch.LaunchControlMode
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.launch.launchBlockFor
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.LaunchBlock
+import dev.hivens.launch.LaunchControlMode
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.launchBlockFor
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.packs.api.PackKeys

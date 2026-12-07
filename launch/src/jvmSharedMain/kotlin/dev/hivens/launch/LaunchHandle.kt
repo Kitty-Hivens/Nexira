@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 import java.io.OutputStream
 

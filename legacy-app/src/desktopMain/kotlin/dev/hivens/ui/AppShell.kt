@@ -29,7 +29,7 @@ import dev.hivens.core.data.ReadOnlyReason
 import dev.hivens.core.data.ReadOnlyStore
 import dev.hivens.core.data.SessionData
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.bootstrap.LauncherBootstrap

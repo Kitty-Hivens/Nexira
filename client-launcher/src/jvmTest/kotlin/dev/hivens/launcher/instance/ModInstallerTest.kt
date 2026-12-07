@@ -12,8 +12,8 @@ import dev.hivens.core.data.fileManifestOf
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient

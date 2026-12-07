@@ -2,9 +2,9 @@ package dev.hivens.core.api.interfaces
 
 import dev.hivens.core.data.CachedManifestSnapshot
 import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launch.LauncherLogType
 import dev.hivens.core.data.SessionData
-import dev.hivens.core.launch.SpawnResult
+import dev.hivens.launch.SpawnResult
 import java.nio.file.Path
 
 interface ILauncherService {

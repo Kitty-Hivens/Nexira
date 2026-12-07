@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Log
 import dev.hivens.nexira.host.AndroidGameHost
 import dev.hivens.nexira.host.AndroidJavaManager
-import dev.hivens.core.data.LauncherLogType
+import dev.hivens.launch.LauncherLogType
 import dev.hivens.launcher.component.GameLaunch
 import dev.hivens.launcher.launch.PackPrepBlocked
 import dev.hivens.launcher.launch.RuntimeRequest

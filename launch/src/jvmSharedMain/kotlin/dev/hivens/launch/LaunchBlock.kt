@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 /**
  * Why a launch control cannot start a game right now.

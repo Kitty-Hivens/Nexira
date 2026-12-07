@@ -38,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.launcher.launch.LauncherController
 import dev.hivens.ui.chrome.EscapeAsBack

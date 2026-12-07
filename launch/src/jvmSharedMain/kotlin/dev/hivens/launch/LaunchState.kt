@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 /**
  * Domain state machine for a launch attempt. Lives in `client-core` so the

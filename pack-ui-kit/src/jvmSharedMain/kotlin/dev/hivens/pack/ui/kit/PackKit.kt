@@ -3,7 +3,7 @@ package dev.hivens.pack.ui.kit
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.launch.LauncherController

@@ -1,9 +1,9 @@
 package dev.hivens.launcher.launch
 
 import dev.hivens.core.api.interfaces.IJavaManager
-import dev.hivens.core.data.LauncherLogType
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchHandle
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchHandle
 import dev.hivens.launcher.component.GameLaunch
 import dev.hivens.launcher.component.ProcessLogHandler
 import dev.hivens.launcher.security.JavaBinary

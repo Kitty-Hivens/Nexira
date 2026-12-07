@@ -1,7 +1,7 @@
 package dev.hivens.console
 
-import dev.hivens.core.data.LauncherLogType
-import dev.hivens.core.launch.LaunchLogEvent
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.CoroutineScope

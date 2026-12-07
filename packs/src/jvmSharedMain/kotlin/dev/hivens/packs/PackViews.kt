@@ -2,8 +2,8 @@ package dev.hivens.packs
 
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackReference
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchState
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot

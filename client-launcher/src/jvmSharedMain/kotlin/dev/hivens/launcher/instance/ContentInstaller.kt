@@ -4,8 +4,8 @@ import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.data.PackInstance
 import dev.hivens.core.data.PackOrigin
 import dev.hivens.core.data.flatten
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.launch.RunningPackSource

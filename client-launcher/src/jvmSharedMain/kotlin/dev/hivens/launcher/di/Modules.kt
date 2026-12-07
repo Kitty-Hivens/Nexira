@@ -31,7 +31,7 @@ import dev.hivens.launcher.*
 import dev.hivens.launcher.component.EarlyLoadingScreen
 import dev.hivens.launcher.component.EnvironmentPreparer
 import dev.hivens.launcher.component.GameCommandBuilder
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.launch.LauncherController
 import dev.hivens.launcher.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller

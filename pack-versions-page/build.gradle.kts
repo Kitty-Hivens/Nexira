@@ -50,6 +50,7 @@ kotlin {
                 implementation(project(":history-api"))
                 implementation(project(":pack-page-api"))
                 implementation(project(":i18n-api"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))

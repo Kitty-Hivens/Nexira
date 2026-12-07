@@ -57,6 +57,7 @@ kotlin {
                 implementation(project(":i18n-api"))
                 // The launcher's name, which the line about its own update says.
                 implementation(project(":client-config"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 // The art the kit resolves for a pack.
                 implementation(project(":client-launcher"))

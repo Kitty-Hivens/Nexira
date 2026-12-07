@@ -3,8 +3,8 @@ package dev.hivens.launcher.update
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.files.DirectoryLock
 import dev.hivens.files.deleteTree
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

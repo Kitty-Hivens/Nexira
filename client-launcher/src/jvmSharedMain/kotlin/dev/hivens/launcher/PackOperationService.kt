@@ -1,8 +1,8 @@
 package dev.hivens.launcher
 
 import dev.hivens.core.data.PackInstance
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.sources.SourceCannotException
 import dev.hivens.launcher.sources.SourceOperation

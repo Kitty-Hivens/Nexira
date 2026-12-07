@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Bridges the services that already publish their own progress into the single
  * [ActivityRegistry], the way [dev.hivens.ui.notifications.drivers.InstallDriver]
  * bridges them into the notification centre. Launch and game states are not here
- * because [dev.hivens.core.launch.LaunchState] carries no target identity -- the
+ * because [dev.hivens.launch.LaunchState] carries no target identity -- the
  * launch driver is the only place that knows which pack a launch belongs to, so
  * it reports those itself.
  *

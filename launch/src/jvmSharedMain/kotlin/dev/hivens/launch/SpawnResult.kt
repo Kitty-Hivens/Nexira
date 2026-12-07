@@ -1,4 +1,4 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
 /**
  * Result of an `ILauncherService` spawn. Replaces the prior `Process` return +

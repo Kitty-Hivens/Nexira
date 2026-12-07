@@ -3,7 +3,7 @@ package dev.hivens.ui.logic
 import dev.hivens.auth.AccountStore
 import dev.hivens.core.data.PackAuthRequirement
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.launch.LaunchLogEvent
+import dev.hivens.launch.LaunchLogEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow

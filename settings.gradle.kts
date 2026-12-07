@@ -106,6 +106,9 @@ include(":machine")
 // heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
 // the arguments and a pack's settings page edits them.
 include(":jvm-args")
+// Starting a game and following it. The vocabulary of a launch so far, with the machinery to follow: it becomes a
+// module with an API of its own once the controller, the game host and the runtime provisioning are in it.
+include(":launch")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")

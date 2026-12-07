@@ -8,7 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.versions.page.PackVersionsScreen
 import androidx.compose.foundation.background
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene

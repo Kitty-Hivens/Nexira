@@ -1,6 +1,5 @@
-package dev.hivens.core.launch
+package dev.hivens.launch
 
-import dev.hivens.core.data.LauncherLogType
 
 /**
  * One-shot launch-flow events emitted by the launch orchestrator for the UI's
