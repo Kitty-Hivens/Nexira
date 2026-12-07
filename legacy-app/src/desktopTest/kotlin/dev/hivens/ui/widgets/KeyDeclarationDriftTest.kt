@@ -18,6 +18,11 @@ import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.library.page.LibraryPageModule
+import dev.hivens.loader.cleanroom.CleanroomModule
+import dev.hivens.loader.fabric.FabricModule
+import dev.hivens.loader.forge.ForgeModule
+import dev.hivens.loader.liteloader.LiteLoaderModule
+import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
 import dev.hivens.home.page.HomePageModule
 import dev.hivens.pack.versions.page.PackVersionsPageModule
 import dev.hivens.pack.page.PackPageModule
@@ -133,9 +138,9 @@ class KeyDeclarationDriftTest {
     }
 
     @Test
-    fun `the standard document names the language, themes, look, packs, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the pages that are modules of their own and the kits they draw with, the layout containers, the input bindings, the decor, the sessions strip, its update, its boot screen, the machine's facts, the running games, the console and its page, the players, the news feed, the media, the backgrounds and the village, so a fresh install has their keys`() {
+    fun `the standard document names the language, themes, look, packs, the five mod loaders, accounts and catalogue modules, the two sources, the pages, the editor, the history, the launcher's screens, the pages that are modules of their own and the kits they draw with, the layout containers, the input bindings, the decor, the sessions strip, its update, its boot screen, the machine's facts, the running games, the console and its page, the players, the news feed, the media, the backgrounds and the village, so a fresh install has their keys`() {
         assertEquals(
-            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID, VillageModule.ID),
+            listOf(I18nApi.ID, ThemesApi.ID, LookApi.ID, ColourNxControls.ID, MotionNxControls.ID, PacksApi.ID, ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID, AccountsApi.ID, CatalogueApi.ID, MirrorSourceModule.ID, ModrinthSourceModule.ID, PagesApi.ID, EditorModule.ID, HistoryApi.ID, LauncherScreensModule.ID, ThemePickerPageApi.ID, AboutPageApi.ID, BackgroundPageApi.ID, WardrobePageApi.ID, ProfilePageApi.ID, SettingsPageApi.ID, PackUiKitModule.ID, HomePageModule.ID, LibraryPageModule.ID, PackVersionsPageModule.ID, PackPageModule.ID, ContentKitModule.ID, CatalogueKitModule.ID, BrowsePageModule.ID, CataloguePackPageModule.ID, ProjectPageModule.ID, ProjectBuildPageModule.ID, LayoutContainersModule.ID, InputBindingsModule.ID, DecorModule.ID, SessionsStripModule.ID, UpdateApi.ID, BootScreenModule.ID, SystemInfoModule.ID, SessionsApi.ID, ConsoleApi.ID, ConsolePageModule.ID, NoticesNxModule.ID, PlayersModule.ID, NewsFeedModule.ID, MediaApi.ID, BackgroundsModule.ID, VillageModule.ID),
             StandardDocument.load().modules,
         )
         assertTrue(CompiledModules.any { it.id == PacksApi.ID }, "and the build carries the packs module")
@@ -146,6 +151,10 @@ class KeyDeclarationDriftTest {
         assertTrue(CompiledModules.any { it.id == LookApi.ID }, "and the look manager")
         assertTrue(CompiledModules.any { it.id == ColourNxControls.ID }, "and the colour provider's controls")
         assertTrue(CompiledModules.any { it.id == MotionNxControls.ID }, "and the motion provider's controls")
+        assertTrue(
+            CompiledModules.map { it.id }.containsAll(listOf(ForgeModule.ID, FabricModule.ID, CleanroomModule.ID, Lwjgl3ifyModule.ID, LiteLoaderModule.ID)),
+            "and every mod loader, without which a modded pack is refused by name",
+        )
         assertTrue(CompiledModules.any { it.id == MirrorSourceModule.ID }, "and the mirror source")
         assertTrue(CompiledModules.any { it.id == ModrinthSourceModule.ID }, "and the Modrinth source")
         assertTrue(CompiledModules.any { it.id == PagesApi.ID }, "and the pages module")
