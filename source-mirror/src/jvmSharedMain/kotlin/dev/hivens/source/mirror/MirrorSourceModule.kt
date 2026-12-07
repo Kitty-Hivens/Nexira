@@ -1,7 +1,7 @@
 package dev.hivens.source.mirror
 
 import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.SourceFilter

@@ -10,7 +10,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.PackOrigin

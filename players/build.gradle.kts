@@ -49,7 +49,6 @@ kotlin {
                 implementation(project(":client-playback"))
                 // Where a picked track with no path of its own is copied.
                 implementation(project(":i18n-api"))
-                implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 // The colour a cover seeds a card with.
                 implementation(project(":look:colour-nx-api"))

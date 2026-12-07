@@ -51,9 +51,6 @@ kotlin {
                 implementation(project(":clock"))
                 api(project(":wardrobe-page-api"))
                 api(project(":widget-api"))
-                // The skins are read over the engine's SmartyCraft channel, and what the profile page is handed of
-                // them names the engine's types.
-                api(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":accounts-api"))
                 implementation(project(":pages-api"))

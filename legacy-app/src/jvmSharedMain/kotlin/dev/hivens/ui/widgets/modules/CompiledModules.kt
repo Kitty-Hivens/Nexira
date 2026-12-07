@@ -1,6 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.editor.EditorModule

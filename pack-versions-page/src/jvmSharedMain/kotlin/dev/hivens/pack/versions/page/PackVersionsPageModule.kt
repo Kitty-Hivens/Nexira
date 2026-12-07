@@ -1,6 +1,6 @@
 package dev.hivens.pack.versions.page
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi

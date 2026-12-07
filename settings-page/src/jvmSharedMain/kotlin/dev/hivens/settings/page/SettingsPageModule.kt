@@ -3,7 +3,7 @@ package dev.hivens.settings.page
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi

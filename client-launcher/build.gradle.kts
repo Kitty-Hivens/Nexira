@@ -63,6 +63,8 @@ kotlin {
                 implementation(libs.xodus.environment)
                 // The kernel's services, which the engine declares its own through as the host.
                 api(project(":services"))
+                // The ids the host offers its services under, which the module contract carries.
+                implementation(project(":module-api"))
                 implementation(libs.slf4j.api)
                 // The secret store's contract (SecretVault, VaultConfig). The keyrings behind
                 // it are the host's: libvault on the desktop, libvault-android on a phone.

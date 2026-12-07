@@ -20,7 +20,7 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.PackInstance
 import dev.hivens.launcher.InstallSnapshot

@@ -53,6 +53,8 @@ kotlin {
                 implementation(project(":pack-versions-page-api"))
                 implementation(project(":browse-page-api"))
                 implementation(project(":i18n-api"))
+                // Not named here, and unavoidable: what the install and the import services of the launcher
+                // hand back is an instance of the engine's own, so the type arrives by inference.
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))

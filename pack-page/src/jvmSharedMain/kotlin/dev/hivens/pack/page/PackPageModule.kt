@@ -5,7 +5,7 @@ import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.activity.api.ActivityApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi

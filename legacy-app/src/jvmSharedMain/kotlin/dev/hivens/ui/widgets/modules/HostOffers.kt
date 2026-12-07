@@ -50,7 +50,7 @@ import dev.hivens.module.api.BringIn
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.widget.api.TakenWords
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles

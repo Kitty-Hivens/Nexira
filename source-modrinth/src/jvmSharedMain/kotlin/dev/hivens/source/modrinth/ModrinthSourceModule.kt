@@ -1,7 +1,7 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution

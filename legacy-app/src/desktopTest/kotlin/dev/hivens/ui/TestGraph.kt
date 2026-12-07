@@ -1,6 +1,6 @@
 package dev.hivens.ui
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations

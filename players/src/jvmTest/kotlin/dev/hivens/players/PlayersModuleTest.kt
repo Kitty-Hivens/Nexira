@@ -1,7 +1,7 @@
 package dev.hivens.players
 
 import dev.hivens.widget.api.widgets
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals

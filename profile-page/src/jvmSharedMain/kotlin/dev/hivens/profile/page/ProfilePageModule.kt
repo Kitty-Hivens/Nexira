@@ -1,7 +1,7 @@
 package dev.hivens.profile.page
 
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.HostApis
+import dev.hivens.module.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi

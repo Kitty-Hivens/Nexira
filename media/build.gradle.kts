@@ -50,8 +50,7 @@ kotlin {
                 implementation(project(":client-media"))
                 // Whether skinema may decode, which boot recovery switches off.
                 implementation(project(":client-playback"))
-                // The engine's transfers and where the launcher keeps its files, which the host offers it.
-                implementation(project(":client-core"))
+                // Where the launcher keeps its files, which the host offers it.
                 implementation(project(":client-launcher"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
