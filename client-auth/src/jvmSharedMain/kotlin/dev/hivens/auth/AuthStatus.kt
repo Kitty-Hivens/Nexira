@@ -1,28 +1,23 @@
 package dev.hivens.auth
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-
 /**
- * UX-layer auth status. Derived from wire `ProtocolStatus` by the
- * SmartyCraft auth provider's status mapping; unknown wire values collapse
- * into [INTERNAL_ERROR] (mirrors upstream `bf.java`; see
- * `docs/dev/smartycraft-v1-protocol.md`).
+ * How a sign-in ended, as the launcher reads it: the one value every provider answers in and every screen
+ * decides its words by.
  *
- * The server also emits `LOGIN` on the wire which is not modeled here;
- * UI routes it through the generic error path until a concrete
- * user-not-found screen lands.
+ * Not a wire value. A provider maps whatever its own protocol says onto this, and a status it does not
+ * recognise becomes [INTERNAL_ERROR] rather than a silence, so a screen always has something to say.
  */
-@Serializable
 enum class AuthStatus {
-    @SerialName("OK") OK,
-    @SerialName("ACTIVE") ACTIVE,
-    @SerialName("BAD_LOGIN") BAD_LOGIN,
-    @SerialName("NEED_2FA") NEED_2FA,
-    /** Wrong 2FA code on `twoauth` follow-up; UI re-prompts. */
-    @SerialName("WRONG_CODE") WRONG_CODE,
-    /** TWOAUTH session expired before code arrived; UI must restart full login. */
-    @SerialName("TWO_FACTOR_EXPIRED") TWO_FACTOR_EXPIRED,
-    @SerialName("INTERNAL_ERROR") INTERNAL_ERROR,
-    @SerialName("PASSWORD") PASSWORD,
+    OK,
+    ACTIVE,
+    BAD_LOGIN,
+    NEED_2FA,
+
+    /** The second factor was answered with the wrong code, and the screen asks again. */
+    WRONG_CODE,
+
+    /** The sign-in that asked for a second factor expired before the code arrived, so it starts over. */
+    TWO_FACTOR_EXPIRED,
+    INTERNAL_ERROR,
+    PASSWORD,
 }

@@ -201,7 +201,6 @@ class SmartyCraftAuthProvider(
             uid = response.uid ?: "",
             uuid = cleanUuid,
             accessToken = finalGameToken ?: "",
-            fileManifest = response.client,
             serverId = serverId,
             cachedPassword = password,
             balance = response.money,
