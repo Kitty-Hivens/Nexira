@@ -28,21 +28,29 @@ class BackdropTransformTest {
     }
 
     @Test
-    fun parallaxTranslationIsZeroAtCenter() {
-        assertEquals(Offset.Zero, parallaxTranslationFor(Offset(0.5f, 0.5f), 1f))
+    fun parallaxShareIsZeroAtCenter() {
+        assertEquals(Offset.Zero, parallaxShareFor(Offset(0.5f, 0.5f)))
     }
 
     @Test
-    fun parallaxTranslationSignsAwayFromCursor() {
+    fun parallaxShareSignsAwayFromCursor() {
         // Cursor at top-left -> image pushed down-right (positive x, ... y by formula).
-        val t = parallaxTranslationFor(Offset(0f, 1f), 1f)
-        near(40f, t.x)   // (0.5 - 0.0) * 1 * 80
-        near(-40f, t.y)  // (0.5 - 1.0) * 1 * 80
+        val share = parallaxShareFor(Offset(0f, 1f))
+        near(0.5f, share.x)
+        near(-0.5f, share.y)
+    }
+
+    @Test
+    fun parallaxTranslationFillsTheRoomTheScaleLeaves() {
+        // At full intensity the scale leaves 7.5 per cent of the span on each side, and the
+        // pointer at an edge spends nine tenths of it.
+        near(0.0675f * 2000f, parallaxTranslationFor(0.5f, 1f, 2000f))
+        near(-0.0675f * 2000f, parallaxTranslationFor(-0.5f, 1f, 2000f))
     }
 
     @Test
     fun parallaxTranslationZeroWhenDisabled() {
-        assertEquals(Offset.Zero, parallaxTranslationFor(Offset(0f, 0f), 0f))
+        near(0f, parallaxTranslationFor(0.5f, 0f, 2000f))
     }
 
     @Test
