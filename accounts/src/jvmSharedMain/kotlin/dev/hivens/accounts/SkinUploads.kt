@@ -5,6 +5,7 @@ import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.SessionData
+import dev.hivens.core.api.SkinUploadResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,8 +26,8 @@ import java.io.File
  * seen through even when the person left the screen that started it.
  */
 class SkinUploads(
-    /** Sends the file, a cape or not, signed with the session, and answers what the server said: `OK` when it took it. */
-    private val send: suspend (file: File, cape: Boolean, session: SessionData) -> String,
+    /** Sends the file, a cape or not, signed with the session, and answers how it ended. */
+    private val send: suspend (file: File, cape: Boolean, session: SessionData) -> SkinUploadResult,
     private val accounts: AccountStore,
     /** The session the launcher is signed in as, tokens and all, or null. */
     private val signedIn: () -> SessionData?,
@@ -52,19 +53,31 @@ class SkinUploads(
         scope.launch {
             val status = try {
                 val result = withContext(Dispatchers.IO) {
-                    val session = (if (request.asSignedIn) signedIn() else accounts.accountFor(provider)) ?: return@withContext null
+                    val session = (if (request.asSignedIn) signedIn() else accounts.accountFor(provider))
+                        ?: return@withContext SkinUploadResult.NoSession
                     send(File(request.path), request.cape, session)
                 }
-                when (result) {
-                    "OK" -> SkinUploadStatus.Done
-                    else -> SkinUploadStatus.Failed(result)
-                }
+                result.asStatus()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SkinUploadStatus.Failed(e.message)
+                SkinUploadStatus.Failed(SkinUploadStatus.Failed.REFUSED, e.message)
             }
             _uploads.update { it + (provider to SkinUploadView(request.ticket, status)) }
         }
     }
+}
+
+/**
+ * The same outcome in the words the API carries: a code a surface chooses its own text by, and the server's own
+ * reason beside it where there was one.
+ */
+private fun SkinUploadResult.asStatus(): SkinUploadStatus = when (this) {
+    SkinUploadResult.Accepted -> SkinUploadStatus.Done
+    SkinUploadResult.NoSession -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)
+    is SkinUploadResult.Unreadable -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.UNREADABLE, reason)
+    SkinUploadResult.WrongSize -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.WRONG_SIZE)
+    SkinUploadResult.WrongFormat -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.WRONG_FORMAT)
+    SkinUploadResult.HdNotAllowed -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.HD_NOT_ALLOWED)
+    is SkinUploadResult.Refused -> SkinUploadStatus.Failed(SkinUploadStatus.Failed.REFUSED, reason)
 }

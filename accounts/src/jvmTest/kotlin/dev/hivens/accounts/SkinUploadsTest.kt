@@ -4,6 +4,7 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.SessionData
+import dev.hivens.core.api.SkinUploadResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class SkinUploadsTest {
         send = { _, _, session ->
             signedWith += session.playerName
             if (hold) release.await()
-            "OK"
+            SkinUploadResult.Accepted
         },
         accounts = store,
         signedIn = { signedIn },
@@ -68,7 +69,11 @@ class SkinUploadsTest {
         assertEquals(listOf("Alex"), signedWith.toList())
 
         skins.upload(SkinUpload("smartycraft", "/tmp/skin.png", ticket = "c"))
-        assertEquals(SkinUploadStatus.Failed(null), skins.ended("smartycraft", "c").status, "without one, a stored upload has nothing to sign with")
+        assertEquals(
+            SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION),
+            skins.ended("smartycraft", "c").status,
+            "without one, a stored upload has nothing to sign with and says so",
+        )
     }
 
     @Test

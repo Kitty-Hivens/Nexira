@@ -359,7 +359,7 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                 skinManager.invalidate(sc.name)
                 refreshKey++
             } else {
-                error = s.text("profileUploadError", (outcome as? SkinUploadStatus.Failed)?.message ?: "error")
+                error = s.text("profileUploadError", (outcome as? SkinUploadStatus.Failed)?.let { uploadFailureText(s, it) } ?: s.text("uploadFailedRefused"))
             }
         }
     }
@@ -714,3 +714,20 @@ private fun CapeThumbnail(cape: ImageBitmap, modifier: Modifier) {
 
 private fun decodeSkin(bytes: ByteArray): ImageBitmap? =
     runCatching { decodeRaster(bytes)?.use { it.toImageBitmap() } }.getOrNull()
+
+/**
+ * Why an upload was not taken, in this page's own words. A code this build does not know reads as a refusal,
+ * and a reason the provider gave is shown as the provider's own words beside the line rather than as the line.
+ */
+internal fun uploadFailureText(s: Strings, failed: SkinUploadStatus.Failed): String {
+    val line = when (failed.code) {
+        SkinUploadStatus.Failed.NO_SESSION -> s.text("uploadFailedNoSession")
+        SkinUploadStatus.Failed.UNREADABLE -> s.text("uploadFailedUnreadable")
+        SkinUploadStatus.Failed.WRONG_SIZE -> s.text("uploadFailedWrongSize")
+        SkinUploadStatus.Failed.WRONG_FORMAT -> s.text("uploadFailedWrongFormat")
+        SkinUploadStatus.Failed.HD_NOT_ALLOWED -> s.text("uploadFailedHd")
+        else -> s.text("uploadFailedRefused")
+    }
+    val said = failed.detail?.takeIf { it.isNotBlank() } ?: return line
+    return "$line ($said)"
+}
