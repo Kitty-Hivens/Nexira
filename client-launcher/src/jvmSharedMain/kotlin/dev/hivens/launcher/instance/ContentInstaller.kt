@@ -1,8 +1,8 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry

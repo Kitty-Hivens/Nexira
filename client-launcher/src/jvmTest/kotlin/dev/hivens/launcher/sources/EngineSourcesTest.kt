@@ -1,6 +1,6 @@
 package dev.hivens.launcher.sources
 
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

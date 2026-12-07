@@ -1,23 +1,18 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Auth provider a pack needs the user to be signed in with before
- * the game process is spawned. Carried on
- * [CachedManifestSnapshot.authRequirement] -- null means the pack
- * launches without an auth precondition (vanilla, offline-only packs).
+ * Who a pack needs the person signed in as before the game starts, carried on
+ * [CachedManifestSnapshot.authRequirement]. Null is a pack that needs nobody, which is vanilla content and
+ * anything meant to be played offline.
  *
- * The launcher uses this for two things on a Play click:
- *   1. Precondition gate -- if the user is not signed in with the
- *      required provider, the spawn is refused with a friendly
- *      surface ("this pack needs <provider>") instead of starting the
- *      game and failing later with a stale-token error.
- *   2. Session refresh -- when the provider IS available, the
- *      launcher re-authenticates right before spawn so the game's
- *      first server join sees a fresh token (a cold mod-load can
- *      take minutes; server-side sessions age out in the meantime).
+ * It answers two things when a person presses play. Whether to start at all: a pack whose provider nobody is
+ * signed in with is refused by name, rather than started and left to fail later on a token the server has
+ * already dropped. And whether to mint a session first: where the provider is there, the launcher signs in
+ * again right before the spawn, so the game's first join carries a fresh session. A cold mod load takes
+ * minutes, and a session minted before it can age out inside them.
  *
  * [SmartyCraft] is satisfiable today. [Microsoft] / [Both] route to a
  * Microsoft account whose provider lands in a later phase; until it is
@@ -84,9 +79,8 @@ sealed interface PackAuthRequirement {
     }
 
     /**
-     * Hivens content that needs both a Microsoft account and a SmartyCraft
-     * join at [serverId] -- the SC half drives the same authlib/helper binding
-     * as [SmartyCraft].
+     * Content that needs both a Microsoft account and a join at [serverId]. The join half binds the game the
+     * way [SmartyCraft] does.
      */
     // The name its records were written under, which stays as the package moves.
     @SerialName("hivens.core.data.PackAuthRequirement.Both")

@@ -1,6 +1,6 @@
 package dev.hivens.launcher
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.curseforge.CurseForgeZipInstaller
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import kotlinx.coroutines.Dispatchers

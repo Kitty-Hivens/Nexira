@@ -1,6 +1,6 @@
 package dev.hivens.launcher.sources
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.update.PackBuild
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.core.update.PackUpdater

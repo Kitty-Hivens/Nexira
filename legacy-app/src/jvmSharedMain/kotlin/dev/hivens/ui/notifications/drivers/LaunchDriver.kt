@@ -8,8 +8,8 @@ import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.launch.LaunchError
 import dev.hivens.launch.LaunchLogEvent

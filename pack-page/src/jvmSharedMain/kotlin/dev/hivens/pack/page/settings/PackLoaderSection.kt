@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle

@@ -1,6 +1,6 @@
 package dev.hivens.core.api.catalogue
 
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.VersionChannel
 
 /**

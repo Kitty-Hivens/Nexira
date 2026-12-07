@@ -1,6 +1,6 @@
 package dev.hivens.packs
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.update.ReattachPreview
 import kotlinx.coroutines.CancellationException

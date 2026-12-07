@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 import kotlinx.serialization.Serializable
 
@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
  * What an instance says about the JVM it wants: which one, how much heap, which flags, and what
  * the game window opens as. The launch path reads it off the instance and asks nothing else.
  *
- * All fields default to sensible values for a fresh instance so `InstanceRuntime()` is a valid
- * starting state. Optional content is not here: a pack instance keeps that as a list of toggles
- * on [PackInstance.optionalContent], which covers mods, shaders and resource packs uniformly.
+ * Every field defaults to what a fresh instance wants, so `InstanceRuntime()` is a valid starting state.
+ * Optional content is not here: a record keeps that as a list of toggles on [PackInstance.optionalContent],
+ * which covers mods, shaders and resource packs alike.
  */
 @Serializable
 data class InstanceRuntime(
@@ -28,11 +28,9 @@ data class InstanceRuntime(
      */
     val memoryMb: Int = NO_PINNED_MEMORY,
     /**
-     * Pin this instance to its explicit [memoryMb] instead of the global adaptive
-     * sizer. Default false so [SettingsData.adaptiveMemoryEnabled] governs every
-     * instance; a pack RAM editor would set it true on an explicit pick. A fresh
-     * field (not a flipped opt-in) so instances persisted before it default to
-     * adaptive, not to a stale opt-out.
+     * Hold this instance to its [memoryMb] instead of sizing it from the machine. Default false, so a record
+     * written before the field, and one nobody has touched, is sized rather than held to a stale number, and
+     * the launcher's own setting governs it. Whoever lets a person pick a heap sets it true on the pick.
      */
     val fixedMemory: Boolean = false,
     val jvmArgs: String? = null,
@@ -43,9 +41,8 @@ data class InstanceRuntime(
      * Emit an explicit game-window size (`--width`/`--height`) at launch from
      * [windowWidth]/[windowHeight]. Default false so an instance keeps the
      * client's own remembered size; the pack window's resolution editor flips
-     * it true on an explicit pick. A fresh opt-in field, mirroring [fixedMemory]
-     * -- instances persisted before it stay on the client default rather than a
-     * stale 925x530.
+     * it true on an explicit pick. A fresh opt-in field, as [fixedMemory] is, so a record written before it
+     * stays on the client's own size rather than on a stale 925 by 530.
      */
     val windowSizeOverride: Boolean = false,
     /**

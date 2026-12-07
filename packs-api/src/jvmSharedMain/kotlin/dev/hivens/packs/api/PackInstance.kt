@@ -1,25 +1,21 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 import dev.hivens.manifest.FileManifest
 import kotlinx.serialization.Serializable
 
 /**
- * One local installation of a [Pack]. Multiple instances of the
- * same pack are allowed -- "Industrial vanilla" and "Industrial with
- * shaders" can coexist as two PackInstances pointing at the same
- * `(packRef.origin, packRef.id)` with different selected optional
- * content and different runtime preferences.
+ * One pack as the launcher keeps it: what it was installed from, where its files are, what it is pinned to and
+ * what the person has set on it.
  *
- * The instance's files live under
- * `<dataDir>/instances/<instanceDirName>/`. The resolved [java.nio.file.Path]
- * is not held here on purpose -- the data class stays pure data,
- * path resolution is a repository concern.
+ * This is the record, and it is what a source module's work is written against: an install answers with one, and
+ * an update, a repair and a reattach each take one. A widget reads [PackView] instead, which is a copy of the
+ * same pack in the words a person is shown.
  *
- * Identity is the UUID-string [id]. It's preferred over the slug-
- * style `instanceDirName` because (a) two instances can legitimately
- * want the same human-readable folder name across packs ("default")
- * with disambiguation handled at fs-creation time, and (b) UUIDs
- * never need a uniqueness check at create time.
+ * Two installations of one pack are allowed, so the record's identity is its own [id], a UUID as a string, and
+ * not the pack it points at: two instances may legitimately want the same folder name, and a UUID needs no
+ * uniqueness check when one is created. The files live under the launcher's instances folder in a folder named
+ * [instanceDirName], and the resolved path is not held here on purpose, since a record is data and resolving a
+ * path is the repository's.
  */
 @Serializable
 data class PackInstance(
@@ -38,10 +34,8 @@ data class PackInstance(
     /** Total seconds spent in-game across all sessions; summed on each game exit. */
     val playtimeSeconds: Long = 0L,
     /**
-     * Pack version this instance is pinned to. Null means "follow
-     * whatever [Pack.latestVersion] currently is". Pinning is the
-     * pack-centric analogue of a server-list snapshot -- the user
-     * explicitly opts out of auto-updates for this instance.
+     * The build this instance is on, as its source labels builds. Null means it follows whatever its source
+     * calls latest. See [followLatest], which says whether it may move on its own.
      */
     val pinnedPackVersion: String? = null,
     val runtime: InstanceRuntime = InstanceRuntime(),
@@ -83,13 +77,11 @@ data class PackInstance(
      */
     val bannerUrl: String? = null,
     /**
-     * The set of files the pack itself laid down at install / last sync -- the
-     * update BASELINE. Captured by the installers (sha1 + size per file, reused from
-     * the source manifest). Null on instances created before this field existed (and
-     * on Local instances never installed from a remote source). The
-     * [dev.hivens.core.update.UpdateReconciler] diffs a new version's target manifest
-     * against this baseline + the current on-disk state to decide what to add /
-     * update / safely delete, leaving user-added files (which are NOT in here) alone.
+     * The files the pack itself laid down when it was installed or last synced, which is the baseline an
+     * update is measured against: a new build's manifest, this baseline and what is on disk together say what
+     * to add, what to replace and what may safely go, and a file the person added is in none of the three and
+     * is left alone. Recorded by whoever installs, from the hashes the source's manifest already carries. Null
+     * on a record written before the field existed and on a pack of the person's own that no source installed.
      */
     val installedManifest: FileManifest? = null,
     /**

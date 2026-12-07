@@ -10,7 +10,7 @@ import dev.hivens.cache.Cache
 import dev.hivens.cache.CacheValue
 import dev.hivens.cache.Freshness
 import dev.hivens.cache.PassthroughCache
-import dev.hivens.core.data.PackAuthRequirement
+import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.smrt.SmrtPackClient
 import io.ktor.client.HttpClient

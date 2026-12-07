@@ -1,6 +1,6 @@
 package dev.hivens.launch
 
-import dev.hivens.core.data.PackAuthRequirement
+import dev.hivens.packs.api.PackAuthRequirement
 
 /**
  * Resolves the auth requirement for a pack launch. An explicit manifest
@@ -12,7 +12,7 @@ import dev.hivens.core.data.PackAuthRequirement
  * bind gets no session token unless a licensed provider is registered and signed
  * in. See `LauncherController.preparePackLaunch` for where that is decided.
  *
- * [PackOrigin.Smartycraft][dev.hivens.core.data.PackOrigin.Smartycraft] used to derive
+ * [PackOrigin.Smartycraft][dev.hivens.packs.api.PackOrigin.Smartycraft] used to derive
  * an SC binding from its pack id. Nothing creates that origin any more, and the
  * derived binding handed a live session to a launch the manifest had never bound,
  * so none of the guards a bound launch runs under were armed for it.

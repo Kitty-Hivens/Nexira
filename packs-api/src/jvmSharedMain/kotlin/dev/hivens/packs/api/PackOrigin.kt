@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -9,8 +9,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * Where a [Pack] comes from: the id of the source that lists it, as every pack record
- * stores it.
+ * Where a pack comes from: the id of the source that lists it, as every pack record stores it.
  *
  * Open, because a source is a module and a module can bring one this build has never
  * heard of. The id is kept exactly as the record wrote it, so a pack from a source that
@@ -20,8 +19,8 @@ import kotlinx.serialization.encoding.Encoder
  * older build folded an origin it did not know. Two ids are one source only when they
  * are the same string.
  *
- * Two meanings belong to the core: [Local] and [Smartycraft]. Every other id belongs to
- * the source that declares it, and nothing here names one.
+ * Two meanings belong to the launcher itself: [Local] and [Smartycraft]. Every other id belongs to the
+ * source that declares it, and nothing here names one.
  */
 @JvmInline
 @Serializable(with = PackOriginSerializer::class)
@@ -53,7 +52,7 @@ value class PackOrigin(val id: String) {
 
 /** Persistence codec for [PackOrigin]: the id as a string, read and written as it stands. */
 object PackOriginSerializer : KSerializer<PackOrigin> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("dev.hivens.core.data.PackOrigin", PrimitiveKind.STRING)
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("dev.hivens.packs.api.PackOrigin", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): PackOrigin = PackOrigin(decoder.decodeString())
 
@@ -63,16 +62,14 @@ object PackOriginSerializer : KSerializer<PackOrigin> {
 }
 
 /**
- * Cross-origin pack identifier. Used wherever a piece of state has
- * to point at a pack regardless of which source it came from:
- * notably [PackInstance.forkedFrom] for fork-tracking, and any
- * future cross-source operation (import-from-X, share-instance).
+ * A pack named across sources: what points at one wherever which source it came from is not the subject, a
+ * record's [PackInstance.forkedFrom] among them.
  */
 @Serializable
 data class PackReference(
     @Serializable(with = PackOriginSerializer::class)
     val origin: PackOrigin,
-    /** Origin-specific identifier, same shape as [Pack.id]. */
+    /** The pack's id at its source, which only that source gives meaning to. */
     val id: String,
     /**
      * Specific pack version this reference points at, in the

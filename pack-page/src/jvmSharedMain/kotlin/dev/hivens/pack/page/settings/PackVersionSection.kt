@@ -19,8 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateDirection

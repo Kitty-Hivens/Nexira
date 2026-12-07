@@ -16,7 +16,7 @@ import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi

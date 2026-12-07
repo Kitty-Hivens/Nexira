@@ -7,7 +7,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.take
 import dev.hivens.launcher.sources.EngineSources

@@ -1,8 +1,8 @@
 package dev.hivens.launcher.record
 
-import dev.hivens.core.data.ContentToggle
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.ContentToggle
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 
 /**
  * This record with the build [source] describes: which build of the pack is on

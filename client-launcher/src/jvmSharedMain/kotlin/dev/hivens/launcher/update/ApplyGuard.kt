@@ -1,7 +1,7 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory

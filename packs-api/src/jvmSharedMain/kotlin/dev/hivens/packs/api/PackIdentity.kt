@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 /**
  * Well-formedness of the identity a [PackInstance] carries, checked on the way
@@ -17,10 +17,9 @@ package dev.hivens.core.data
  * still a legitimate instance. What is answerable offline is whether every
  * identifier the instance carries is an identifier at all.
  *
- * A version is either a pin or absent. The blank string is neither, and it
- * reads as a pin everywhere it is displayed or compared, so it is rejected
- * rather than normalised here -- the installers already resolve an empty
- * upstream version to null, and this holds them to it.
+ * A version is either a pin or absent. The blank string is neither, and it reads as a pin everywhere it is
+ * shown or compared, so it is refused rather than quietly put right here. Whoever installs already turns an
+ * empty version from a source into none, and this holds them to it.
  */
 object PackIdentity {
 

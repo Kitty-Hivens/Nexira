@@ -2,9 +2,9 @@ package dev.hivens.launcher
 
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.KeptDownloads

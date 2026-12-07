@@ -3,12 +3,12 @@ package dev.hivens.launcher.update
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.flatten
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange

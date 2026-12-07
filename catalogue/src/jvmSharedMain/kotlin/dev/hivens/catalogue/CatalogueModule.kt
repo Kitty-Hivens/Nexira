@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.CatalogueApi
@@ -21,7 +22,7 @@ import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.imports.LocalPackCreator
@@ -67,6 +68,10 @@ object CatalogueModule : CompiledModule {
     // The API's own object lives in the API artifact's package, so the package is read off it.
     override val apiPackages: Map<String, Set<String>> = mapOf(CatalogueApi.ID to setOf(CatalogueApi::class.java.name.substringBeforeLast('.')))
 
+
+    // The record an install answers with, which the packs API publishes. Used and not required: a document
+    // that brings in no packs lists packs all the same and installs nothing.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSearchContribution::class.java)

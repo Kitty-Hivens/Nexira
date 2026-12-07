@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.packs.api
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

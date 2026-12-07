@@ -69,7 +69,7 @@ class SmrtPackClient(
     /**
      * Fetch a specific historical manifest version. Pinned-version
      * instances (the install-time `pack_version` is recorded on
-     * [dev.hivens.core.data.PackInstance.pinnedPackVersion]) must call
+     * [dev.hivens.packs.api.PackInstance.pinnedPackVersion]) must call
      * this rather than the latest endpoint, since the mirror may
      * have bumped the pack since install and a divergent latest
      * manifest's MC version / loader / Java major would not match

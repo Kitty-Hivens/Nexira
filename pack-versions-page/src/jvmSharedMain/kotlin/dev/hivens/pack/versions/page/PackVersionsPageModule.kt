@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
@@ -42,6 +43,8 @@ object PackVersionsPageModule : CompiledModule {
     // Each read where it is brought in: the pack page's value it is opened with, the way back, the words by the
     // language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        // The record it reads the installed build off, which the packs API publishes.
+        PacksApi.ID to PacksApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,

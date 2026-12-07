@@ -57,9 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateDirection
 import dev.hivens.accounts.api.SessionState

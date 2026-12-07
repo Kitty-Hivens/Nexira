@@ -1,9 +1,9 @@
 package dev.hivens.launch
 
 import dev.hivens.launch.ILauncherService
-import dev.hivens.core.data.CachedManifestSnapshot
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.jvm.HeapProfile
-import dev.hivens.core.data.InstanceRuntime
+import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.auth.SessionData
 import dev.hivens.jvm.AutomaticHeap

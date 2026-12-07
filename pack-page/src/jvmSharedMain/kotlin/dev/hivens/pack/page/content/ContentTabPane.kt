@@ -69,7 +69,7 @@ import coil3.request.ImageRequest
 import coil3.compose.LocalPlatformContext
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ProjectTarget

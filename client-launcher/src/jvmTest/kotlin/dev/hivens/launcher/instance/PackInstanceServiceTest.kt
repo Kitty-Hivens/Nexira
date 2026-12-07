@@ -1,11 +1,11 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.files.DirectoryLock
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry

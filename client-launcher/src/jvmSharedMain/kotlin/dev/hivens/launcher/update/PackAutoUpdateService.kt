@@ -2,7 +2,7 @@ package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.data.AmberUpdatePolicy
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.InstanceWork
 import dev.hivens.launch.InstanceWorkRegistry

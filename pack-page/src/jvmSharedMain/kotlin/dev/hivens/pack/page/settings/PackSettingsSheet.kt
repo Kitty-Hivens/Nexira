@@ -45,9 +45,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.PackOperation

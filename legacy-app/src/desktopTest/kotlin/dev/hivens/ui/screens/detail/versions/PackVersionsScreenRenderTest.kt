@@ -28,8 +28,8 @@ import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackSnapshot

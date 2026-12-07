@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxSourceBadge
 import dev.hivens.scope.rememberScopedSource

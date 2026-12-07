@@ -7,7 +7,7 @@ import dev.hivens.catalogue.api.ProjectSearchContribution
 import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.SourceOperation
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceWorks

@@ -9,13 +9,13 @@ import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toDomain
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.ContentToggle
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
 import dev.hivens.auth.OfflineIdentity
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.core.diag.ActionRing

@@ -6,10 +6,10 @@ import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.instance.ModInstaller
 import dev.hivens.launcher.modrinth.ModrinthClient

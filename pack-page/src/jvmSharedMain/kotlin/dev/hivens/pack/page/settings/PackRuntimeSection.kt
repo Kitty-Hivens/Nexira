@@ -19,8 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.launch.IJavaManager
-import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.JvmArgsPresets
 import dev.hivens.jvm.JvmConfig

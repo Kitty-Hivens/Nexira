@@ -2,7 +2,7 @@ package dev.hivens.launcher.instance
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.modrinth.Placement
 import dev.hivens.launcher.modrinth.chooseBuild

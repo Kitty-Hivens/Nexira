@@ -2,7 +2,7 @@ package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.manifest.FileManifest
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.files.DirectoryLock
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.launcher.record.PackFileRecord

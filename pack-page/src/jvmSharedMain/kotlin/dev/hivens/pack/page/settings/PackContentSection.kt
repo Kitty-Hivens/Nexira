@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPresence
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.pack.page.content.problemReason

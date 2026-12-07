@@ -2,7 +2,7 @@ package dev.hivens.ui.legacy
 
 import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.legacy.RetiredDataSweeper
@@ -178,7 +178,7 @@ class RetiredClientsStateTest {
         s.run()
 
         val instance = repo.last ?: error("the adoption registered nothing")
-        assertEquals(dev.hivens.core.data.PackOrigin.Local, instance.packRef.origin)
+        assertEquals(dev.hivens.packs.api.PackOrigin.Local, instance.packRef.origin)
         assertEquals("Industrial", instance.displayName)
         assertEquals("1.12.2", instance.cachedManifest?.minecraftVersion)
         assertEquals("forge", instance.cachedManifest?.loaderName)

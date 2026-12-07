@@ -3,8 +3,15 @@ package dev.hivens.packs.api
 import dev.hivens.module.ApiVersion
 
 /**
- * The packs module's API: what another module compiles against to read and fire the
- * keys in [PackKeys].
+ * The packs module's API, in two parts, and a module needs only the one it is for.
+ *
+ * The keys in [PackKeys] and the plain values they carry, which a widget reads and fires. A pack as a widget
+ * reads one is [PackView]: a copy of what the library holds, in the words a person is shown.
+ *
+ * The record, [PackInstance], which is a pack as the launcher keeps it on disk. A module that brings a source
+ * does the work on the packs installed from it, and every one of those operations takes the record, so it is
+ * already the contract between this subject and its sources. Publishing it is what lets a source arrive as a
+ * jar. A widget has no business with it and reads [PackView] instead.
  *
  * A module built against it names [ID] and the version it was built against in its
  * manifest, and the loader refuses it where this launcher carries a version that
@@ -40,6 +47,8 @@ object PacksApi {
      * 6.0: `launch.state` and `LaunchView` are gone. Where the launch stands is the launch module's own API
      * (`dev.hivens.launch.api.LaunchKeys`), since starting a game is its own subject. What is launched is still a
      * pack, so [PackKeys.LaunchPack], [PackKeys.StopPack] and [PackKeys.Launches] stay here.
+     *
+     * 6.1: the record, [PackInstance] and what it holds, which a source module's work is written against.
      */
-    val VERSION: ApiVersion = ApiVersion(6, 0)
+    val VERSION: ApiVersion = ApiVersion(6, 1)
 }

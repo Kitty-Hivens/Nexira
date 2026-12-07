@@ -1,5 +1,6 @@
 package dev.hivens.source.modrinth
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackListing
@@ -43,6 +44,9 @@ object ModrinthSourceModule : CompiledModule {
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(ModrinthSourceModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+
+    // The record every operation on one of its packs takes, which the packs API publishes.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource)
 
     private const val NAME = "modrinth.name"

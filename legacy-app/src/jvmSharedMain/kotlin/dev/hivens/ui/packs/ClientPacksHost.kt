@@ -1,6 +1,6 @@
 package dev.hivens.ui.packs
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.PacksHost
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.ui.notifications.CoreProblem

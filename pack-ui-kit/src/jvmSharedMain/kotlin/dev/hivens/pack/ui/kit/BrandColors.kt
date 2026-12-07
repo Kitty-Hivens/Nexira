@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import dev.hivens.core.api.dto.smrt.SmrtSource
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.ui.theme.NxColor
 

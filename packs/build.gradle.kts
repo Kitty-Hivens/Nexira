@@ -43,6 +43,8 @@ kotlin {
             dependencies {
                 implementation(project(":transfers"))
                 api(project(":packs-api"))
+                // The package a pack's record carries, which this module publishes to a jar that reads one.
+                implementation(project(":file-manifest"))
                 api(project(":widget-api"))
                 implementation(project(":accounts"))
                 // What a pack is installed from: the sources the catalogue lists from.

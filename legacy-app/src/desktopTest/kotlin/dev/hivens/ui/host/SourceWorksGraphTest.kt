@@ -4,7 +4,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launcher.platform.PlatformPaths

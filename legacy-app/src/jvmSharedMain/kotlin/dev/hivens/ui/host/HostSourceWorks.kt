@@ -1,7 +1,7 @@
 package dev.hivens.ui.host
 
 import dev.hivens.catalogue.SourceShelf
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.scope.LevelScope
 import dev.hivens.services.find

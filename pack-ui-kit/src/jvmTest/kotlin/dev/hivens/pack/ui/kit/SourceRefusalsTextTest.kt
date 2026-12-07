@@ -1,6 +1,6 @@
 package dev.hivens.pack.ui.kit
 
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.sources.SourceCannotException
 import dev.hivens.launcher.sources.SourceMissingException

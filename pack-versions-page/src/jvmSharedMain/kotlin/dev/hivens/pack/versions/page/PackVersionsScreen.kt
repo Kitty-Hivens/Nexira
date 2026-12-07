@@ -48,7 +48,7 @@ import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.update.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.smrt.DiffEntry
 import dev.hivens.core.smrt.DiffKind
 import dev.hivens.core.smrt.ModIconResolver

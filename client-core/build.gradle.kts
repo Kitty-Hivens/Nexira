@@ -33,6 +33,9 @@ kotlin {
                 implementation(project(":transfers"))
                 // api, not implementation: a pack record carries the baseline an install laid down, so a caller sees the type.
                 api(project(":file-manifest"))
+                // api, not implementation: what is left of the engine passes the pack record about, and the
+                // record is published by the packs API, since a source module's work is written against it.
+                api(project(":packs-api"))
                 implementation(project(":files"))
                 implementation(project(":clock"))
                 implementation(project(":redaction"))

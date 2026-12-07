@@ -5,7 +5,7 @@ import dev.hivens.manifest.FileManifest
 import dev.hivens.manifest.fileManifestOf
 
 /**
- * Builds the update BASELINE ([dev.hivens.core.data.PackInstance.installedManifest])
+ * Builds the update BASELINE ([dev.hivens.packs.api.PackInstance.installedManifest])
  * from the manifest a mirror install just laid down: every mod at
  * `mods/<filename>` and every asset at its `dest`, each with the manifest's sha1
  * and size. This is the "what the pack shipped" side that

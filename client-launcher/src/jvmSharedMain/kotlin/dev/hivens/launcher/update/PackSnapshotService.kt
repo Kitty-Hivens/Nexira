@@ -1,7 +1,7 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.files.readUtf8
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.files.deleteTree
 import dev.hivens.files.AtomicFiles
 import dev.hivens.core.update.PackSnapshot

@@ -22,9 +22,9 @@ import dev.hivens.core.api.interfaces.IPackSyncService
 import dev.hivens.core.api.interfaces.RosterVerdict
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.auth.AuthStatus
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.launch.AuthRefreshFailure
@@ -232,9 +232,9 @@ class LauncherControllerTest {
         // covered separately further down; this test asserts the
         // launch flow for vanilla / future offline-only packs lands
         // in Idle without ever calling authService.
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-1",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Mirror,
                 id      = "modern-explorer",
                 version = "2026.05.26.1",
@@ -244,7 +244,7 @@ class LauncherControllerTest {
             createdAtEpoch        = 0L,
             lastPlayedEpochOrZero = 0L,
             pinnedPackVersion     = "2026.05.26.1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -261,7 +261,7 @@ class LauncherControllerTest {
         // returns the latest put, so the exit write builds on the lastPlayed bump
         // instead of clobbering it. No cached-manifest write happens because the
         // instance arrived pre-populated.
-        val puts = mutableListOf<dev.hivens.core.data.PackInstance>()
+        val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: instance }
 
@@ -310,9 +310,9 @@ class LauncherControllerTest {
             )
         } returns SpawnResult.Started(handle)
 
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-running",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Mirror,
                 id      = "modern-explorer",
                 version = "2026.05.26.1",
@@ -321,7 +321,7 @@ class LauncherControllerTest {
             instanceDirName       = "modern-explorer-i-running",
             createdAtEpoch        = 0L,
             pinnedPackVersion     = "2026.05.26.1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -344,9 +344,9 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value, "and nothing is playing once the process is gone")
     }
 
-    private fun packInstance(id: String) = dev.hivens.core.data.PackInstance(
+    private fun packInstance(id: String) = dev.hivens.packs.api.PackInstance(
         id                    = id,
-        packRef               = dev.hivens.core.data.PackReference(
+        packRef               = dev.hivens.packs.api.PackReference(
             origin  = EngineSources.Mirror,
             id      = "modern-explorer",
             version = "2026.05.26.1",
@@ -355,7 +355,7 @@ class LauncherControllerTest {
         instanceDirName       = "dir-$id",
         createdAtEpoch        = 0L,
         pinnedPackVersion     = "2026.05.26.1",
-        cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+        cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
             minecraftVersion = "1.12.2",
             loaderName       = "forge",
             loaderVersion    = "14.23.5.2922",
@@ -419,7 +419,7 @@ class LauncherControllerTest {
             packRef = stale.packRef.copy(version = "2026.06.01.1"),
             pinnedPackVersion = "2026.06.01.1",
         )
-        val puts = mutableListOf<dev.hivens.core.data.PackInstance>()
+        val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coEvery { packRepository.get("i-toggle") } returns applied
         coJustRun { packRepository.put(capture(puts)) }
 
@@ -435,7 +435,7 @@ class LauncherControllerTest {
                 loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
                 java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
             ),
-            toggles = listOf(dev.hivens.core.data.ContentToggle("modrinth:abc", enabled = false)),
+            toggles = listOf(dev.hivens.packs.api.ContentToggle("modrinth:abc", enabled = false)),
         )
         advanceUntilIdle()
 
@@ -443,7 +443,7 @@ class LauncherControllerTest {
         assertEquals("2026.06.01.1", written.pinnedPackVersion, "the flip must not roll the pin back")
         assertEquals("2026.06.01.1", written.packRef.version, "nor the reference it was applied to")
         assertEquals(
-            listOf(dev.hivens.core.data.ContentToggle("modrinth:abc", enabled = false)),
+            listOf(dev.hivens.packs.api.ContentToggle("modrinth:abc", enabled = false)),
             written.optionalContent,
             "and the field the toggle does own is the one that changed",
         )
@@ -616,10 +616,10 @@ class LauncherControllerTest {
         serverId: String = "Industrial",
         authRequirement: PackAuthRequirement? = PackAuthRequirement.SmartyCraft(serverId),
         origin: PackOrigin = EngineSources.Mirror,
-    ): dev.hivens.core.data.PackInstance {
-        val instance = dev.hivens.core.data.PackInstance(
+    ): dev.hivens.packs.api.PackInstance {
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = id,
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = origin,
                 id      = packId,
                 version = "v1",
@@ -629,7 +629,7 @@ class LauncherControllerTest {
             createdAtEpoch        = 0L,
             lastPlayedEpochOrZero = 0L,
             pinnedPackVersion     = "v1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -910,7 +910,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
-        val manifestPassed = slot<dev.hivens.core.data.CachedManifestSnapshot>()
+        val manifestPassed = slot<dev.hivens.packs.api.CachedManifestSnapshot>()
         val redirect = slot<Boolean>()
         val bound = slot<Boolean>()
         coEvery {
@@ -1744,9 +1744,9 @@ class LauncherControllerTest {
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-mr",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Modrinth,
                 id      = "sodium",
                 version = "1",
@@ -1754,7 +1754,7 @@ class LauncherControllerTest {
             displayName           = "Sodium Pack",
             instanceDirName       = "sodium-i-mr",
             createdAtEpoch        = 0L,
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.20.1",
                 loaderName       = "fabric",
                 loaderVersion    = "0.15",

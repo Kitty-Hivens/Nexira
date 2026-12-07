@@ -24,7 +24,7 @@ import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
 import dev.hivens.update.WholeFileUpdateLeftovers
 import dev.hivens.stores.NewerBuildData
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.stores.ReadOnlyReason
 import dev.hivens.stores.ReadOnlyStore
 import dev.hivens.auth.SessionData

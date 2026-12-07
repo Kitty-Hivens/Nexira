@@ -2,8 +2,8 @@ package dev.hivens.launcher.sources
 
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.transfer.RepairReport
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.update.PackReattacher

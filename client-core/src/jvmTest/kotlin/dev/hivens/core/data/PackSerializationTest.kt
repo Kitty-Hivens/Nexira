@@ -1,5 +1,7 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackReference
+import dev.hivens.packs.api.PackOrigin
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

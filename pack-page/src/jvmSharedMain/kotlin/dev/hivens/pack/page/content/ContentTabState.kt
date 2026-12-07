@@ -19,8 +19,8 @@ import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.manifest.flatten
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.launcher.content.ContentKind

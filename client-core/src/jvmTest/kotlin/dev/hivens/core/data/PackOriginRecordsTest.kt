@@ -1,5 +1,7 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

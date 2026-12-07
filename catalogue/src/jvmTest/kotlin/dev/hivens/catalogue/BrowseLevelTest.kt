@@ -2,7 +2,7 @@ package dev.hivens.catalogue
 
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
 import dev.hivens.scope.HostAccess

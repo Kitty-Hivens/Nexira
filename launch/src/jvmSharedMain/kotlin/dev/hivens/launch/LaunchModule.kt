@@ -6,6 +6,7 @@ import dev.hivens.launch.api.LaunchView
 import dev.hivens.launch.api.loader.LoaderContribution
 import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.launch.runtime.loader.LoaderShelf
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -46,6 +47,11 @@ object LaunchModule : CompiledModule {
     // contract is a package under it, which the covering rule includes.
     override val apiPackages: Map<String, Set<String>> =
         mapOf(LaunchApi.ID to setOf(LaunchApi::class.java.name.substringBeforeLast('.')))
+
+    // The record a launch is handed, which the packs API publishes: a pack's runtime settings, its manifest
+    // snapshot and the files it laid down. Used and not required: nothing here brings the packs in, and a
+    // launcher with no packs module has nothing asking it to start anything.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(LoaderContribution::class.java)
 

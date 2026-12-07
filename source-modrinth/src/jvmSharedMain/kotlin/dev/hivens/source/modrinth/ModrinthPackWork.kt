@@ -1,7 +1,7 @@
 package dev.hivens.source.modrinth
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller

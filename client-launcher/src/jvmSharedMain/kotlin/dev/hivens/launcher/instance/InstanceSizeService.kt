@@ -1,6 +1,6 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.transfer.BlockMapStore
 import dev.hivens.transfer.TransferStaging
 import dev.hivens.clock.Clock

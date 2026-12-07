@@ -6,7 +6,7 @@ import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.auth.SessionData
 import dev.hivens.launch.LaunchState
 import dev.hivens.core.update.PackUpdateStatus

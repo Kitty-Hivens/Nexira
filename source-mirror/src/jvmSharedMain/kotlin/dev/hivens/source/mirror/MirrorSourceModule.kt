@@ -1,5 +1,6 @@
 package dev.hivens.source.mirror
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
@@ -36,6 +37,9 @@ object MirrorSourceModule : CompiledModule {
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(MirrorSourceModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+
+    // The record every operation on one of its packs takes, which the packs API publishes.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource)
 
     private const val NAME = "mirror.name"

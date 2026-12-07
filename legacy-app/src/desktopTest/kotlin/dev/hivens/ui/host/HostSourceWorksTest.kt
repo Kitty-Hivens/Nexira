@@ -9,8 +9,8 @@ import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.sources.SourceStatus
 import dev.hivens.launcher.sources.SourceWorks

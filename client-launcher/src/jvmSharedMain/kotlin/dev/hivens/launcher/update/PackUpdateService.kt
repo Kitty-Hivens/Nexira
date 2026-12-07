@@ -6,11 +6,11 @@ import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.dto.smrt.toDomain
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.manifest.FileManifest
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.manifest.fileManifestOf
 import dev.hivens.manifest.flatten
 import dev.hivens.files.DirectoryLock

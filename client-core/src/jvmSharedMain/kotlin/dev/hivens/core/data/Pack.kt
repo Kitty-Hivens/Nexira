@@ -1,5 +1,7 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackOriginSerializer
+import dev.hivens.packs.api.PackOrigin
 import kotlinx.serialization.Serializable
 
 /**

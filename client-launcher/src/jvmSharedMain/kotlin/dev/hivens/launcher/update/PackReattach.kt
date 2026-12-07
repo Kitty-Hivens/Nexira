@@ -1,7 +1,7 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.update.CompatChange
 import java.nio.file.Files
 import dev.hivens.transfer.DigestAlgorithm

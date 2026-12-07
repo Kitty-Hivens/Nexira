@@ -709,6 +709,10 @@ class WidgetModuleLoader(
             "dev.hivens.module",
             // The scope tree and the keys answered on it, which every module declares into.
             "dev.hivens.scope",
+            // A tree of files with their hashes, which a pack's record and a session both carry and which
+            // belongs to no subject. Shared rather than lent to one API, since otherwise everything that
+            // names a manifest would read as naming whichever API borrowed it.
+            "dev.hivens.manifest",
             "androidx",
             "org.jetbrains.compose",
             "org.jetbrains.skia",

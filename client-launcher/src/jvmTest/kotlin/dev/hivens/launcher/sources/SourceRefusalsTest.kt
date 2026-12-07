@@ -3,9 +3,9 @@ package dev.hivens.launcher.sources
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.PackInstallCoordinator
 import dev.hivens.launcher.PackOperationKind
