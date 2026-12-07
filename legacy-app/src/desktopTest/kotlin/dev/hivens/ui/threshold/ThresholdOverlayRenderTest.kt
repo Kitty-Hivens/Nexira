@@ -171,7 +171,11 @@ class ThresholdOverlayRenderTest {
     }
 
     /** The first row from the top with anything drawn in the middle tenth: where the mark begins, clear of the windows around it. */
-    private fun Shot.markTop(): Int = (0 until height).first { y -> (width * 45 / 100 until width * 55 / 100).any { x -> !close(image.colorAt(x, y), page) } }
+    private fun Shot.markTop(): Int = checkNotNull(markTopOrNull()) { "nothing is drawn down the middle of the screen" }
+
+    /** [markTop], or null in a frame faded in too far to read, which the entry's first frames are. */
+    private fun Shot.markTopOrNull(): Int? =
+        (0 until height).firstOrNull { y -> (width * 45 / 100 until width * 55 / 100).any { x -> !close(image.colorAt(x, y), page) } }
 
     @Test
     fun `the mark stands in one place whatever is drawn beneath it`() {
@@ -182,5 +186,14 @@ class ThresholdOverlayRenderTest {
         val (failing) = walk("still-failed", dark = true, outcome = failed, at = listOf(1500))
         assertEquals(booting.markTop(), updating.markTop(), "the download beneath the line moved the mark")
         assertEquals(booting.markTop(), failing.markTop(), "the failure panel moved the mark")
+    }
+
+    @Test
+    fun `the mark is where it will be in every frame of the entry`() {
+        val shots = walk("entry", dark = true, outcome = { null }, at = listOf(16, 48, 96, 1500))
+        val settled = shots.last().markTop()
+        val entering = shots.dropLast(1).mapNotNull { it.markTopOrNull() }
+        assertTrue(entering.isNotEmpty(), "the entry drew nothing to measure in any of its frames")
+        entering.forEach { assertEquals(settled, it, "the screen slid into place as it came up") }
     }
 }
