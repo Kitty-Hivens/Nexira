@@ -22,6 +22,11 @@ concurrency:
 env:
   JAVA_VERSION: '27'
   JAVA_DISTRIBUTION: 'liberica'
+  # Gradle names every task it considers, and nine tenths of a run's log is tasks that did
+  # nothing: of 22800 lines in one Tests run, 20692 were task headers and 10982 of those said
+  # UP-TO-DATE, NO-SOURCE or SKIPPED. The headers are lifecycle output, so asking for warnings
+  # and above drops them and keeps every warning, every failure and the reports.
+  GRADLE_OPTS: '-Dorg.gradle.logging.level=warn'
   # Every setup-java step below uses `cache: 'gradle'` -- reuses
   # ~/.gradle/caches + ~/.gradle/wrapper across runs (keyed on *.gradle*,
   # gradle-wrapper.properties, gradle/libs.versions.toml). Saves 30-90s
