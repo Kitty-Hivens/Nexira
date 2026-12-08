@@ -94,7 +94,6 @@ data class GroundPlayerProps(
     id = "home.new.player.ground",
     displayName = "widget.home.new.player.ground",
     propsClass = GroundPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun GroundPlayerWidget(instance: WidgetInstance) {

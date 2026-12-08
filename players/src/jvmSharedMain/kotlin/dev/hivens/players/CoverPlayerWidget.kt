@@ -87,7 +87,6 @@ data class CoverPlayerProps(
     id = "home.new.player.cover",
     displayName = "widget.home.new.player.cover",
     propsClass = CoverPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun CoverPlayerWidget(instance: WidgetInstance) {

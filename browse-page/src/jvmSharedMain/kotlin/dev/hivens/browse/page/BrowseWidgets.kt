@@ -422,10 +422,14 @@ private fun FilterChip(
 @Widget(
     id = "browse.scope",
     displayName = "widget.browse.scope",
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun BrowseScopeWidget(instance: WidgetInstance) {
+fun BrowseScopeWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    BrowseScopeWidgetBody(instance)
+}
+
+@Composable
+private fun BrowseScopeWidgetBody(instance: WidgetInstance) {
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull() ?: return
     val setKind = rememberScopedCommand(CatalogueKeys.SetKind)
     val setOrigin = rememberScopedCommand(CatalogueKeys.SetOrigin)

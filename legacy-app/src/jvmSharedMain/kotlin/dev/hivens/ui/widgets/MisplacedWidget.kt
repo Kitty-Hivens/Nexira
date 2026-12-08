@@ -28,12 +28,10 @@ import dev.hivens.widget.api.LocalArranging
 import dev.hivens.scope.LocalScope
 import dev.hivens.ui.nx.DimMark
 import dev.hivens.ui.nx.SAMPLE_ALPHA
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.MisplacedWidgetDecorator
 import dev.hivens.scope.ProvideSamples
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.scope.hasSamples
-import dev.hivens.widget.api.resolveSurface
 import dev.hivens.widget.model.WidgetInstance
 
 /**
@@ -65,12 +63,7 @@ fun SampledWidget(descriptor: WidgetDescriptor, instance: WidgetInstance) {
     Box {
         Box(Modifier.alpha(SAMPLE_ALPHA)) {
             ProvideSamples(descriptor.needs) {
-                val surface = descriptor.resolveSurface(instance)
-                if (surface == null) {
-                    descriptor.Render(instance)
-                } else {
-                    LocalWidgetSurfaceRenderer.current(surface) { descriptor.Render(instance) }
-                }
+                descriptor.Render(instance)
             }
         }
         DimMark(nexiraStrings().text("editorNotAvailableHere"), Modifier.align(Alignment.TopEnd).padding(6.dp))

@@ -115,7 +115,6 @@ data class ColumnPlayerProps(
     minHeight = 244, prefHeight = 304,
     displayName = "widget.home.new.player.column",
     propsClass = ColumnPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun ColumnPlayerWidget(instance: WidgetInstance) {

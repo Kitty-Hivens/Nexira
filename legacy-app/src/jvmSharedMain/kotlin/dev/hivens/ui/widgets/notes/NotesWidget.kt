@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.notes
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,10 +63,14 @@ data class NotesState(
     maxWidth = 880, maxHeight = 720,
     displayName = "widget.notes.scratch",
     propsClass = NotesProps::class,
-    surface = """{"fill":"panel"}""",
 )
 @Composable
-fun NotesWidget(instance: WidgetInstance) {
+fun NotesWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    NotesWidgetBody(instance)
+}
+
+@Composable
+private fun NotesWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<NotesProps>()
     val strings = nexiraStrings()
     var notes by instance.rememberWidgetState { NotesState() }

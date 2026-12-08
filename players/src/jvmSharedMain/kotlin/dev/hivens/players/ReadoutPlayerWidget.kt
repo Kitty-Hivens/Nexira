@@ -84,7 +84,6 @@ data class ReadoutPlayerProps(
     id = "home.new.player.readout",
     displayName = "widget.home.new.player.readout",
     propsClass = ReadoutPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun ReadoutPlayerWidget(instance: WidgetInstance) {

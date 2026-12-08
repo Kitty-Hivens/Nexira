@@ -64,7 +64,6 @@ import dev.hivens.widget.model.Widget
 @Widget(
     id = "theme.picker.grid",
     displayName = "widget.theme.picker.grid",
-    drawsOwnSurface = true,
     minWidth = 260, minHeight = 220,
     maxWidth = 960, maxHeight = 1600,
     needs = [ThemesKeys.OFFERED_ID, ThemesKeys.ACTIVE_ID, ThemesKeys.DARK_ID, "theme.picker.selection"],

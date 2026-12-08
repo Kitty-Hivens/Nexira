@@ -1,6 +1,8 @@
 package dev.hivens.home.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,11 +43,15 @@ data class QuickLaunchProps(
     enter = "rise",
     displayName = "widget.home.new.quicklaunch",
     propsClass = QuickLaunchProps::class,
-    surface = """{"fill":"panel","padding":{"top":12.0}}""",
     needs = ["packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewQuickLaunch(instance: WidgetInstance) {
+fun HomeNewQuickLaunch(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewQuickLaunchBody(instance)
+}
+
+@Composable
+private fun HomeNewQuickLaunchBody(instance: WidgetInstance) {
     val p = instance.rememberProps<QuickLaunchProps>()
     val s = strings(HomePageModule.ID)
     val quickLaunch = rememberQuickLaunchTarget(p.buttonLabel.ifBlank { s.text("homeQuickButton") }) ?: return

@@ -2,6 +2,8 @@ package dev.hivens.notices.nx
 
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -107,12 +109,16 @@ private val PILL_BUTTON_SIZE = 28.dp
     id = "notifications.history",
     displayName = "widget.notifications.history",
     propsClass = NotificationHistoryProps::class,
-    surface = """{"fill":"panel","border":{"widthDp":1.0}}""",
     minWidth = 260, minHeight = 160,
     maxWidth = 720, maxHeight = 1200,
 )
 @Composable
-fun NotificationHistoryWidget(instance: WidgetInstance) {
+fun NotificationHistoryWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 1f) {
+    NotificationHistoryWidgetBody(instance)
+}
+
+@Composable
+private fun NotificationHistoryWidgetBody(instance: WidgetInstance) {
     val props = instance.rememberProps<NotificationHistoryProps>()
     // Bound declaratively to the notifications source for the read and the clear
     // command for the write; the store is injected for per-message removal.

@@ -25,13 +25,11 @@ import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
@@ -210,7 +208,6 @@ class UnboundedSlotTest {
                         CompositionLocalProvider(
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides launcherAndControls,
-                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
                             LocalSourceRegistry provides data,
                             LocalScope provides app,
                         ) {

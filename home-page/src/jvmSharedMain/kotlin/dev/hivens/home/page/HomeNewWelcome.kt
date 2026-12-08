@@ -1,6 +1,8 @@
 package dev.hivens.home.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,11 +41,15 @@ data class WelcomeProps(
     enter = "rise",
     displayName = "widget.home.new.welcome",
     propsClass = WelcomeProps::class,
-    surface = """{"fill":"panel"}""",
     needs = ["app.state"],
 )
 @Composable
-fun HomeNewWelcome(instance: WidgetInstance) {
+fun HomeNewWelcome(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewWelcomeBody(instance)
+}
+
+@Composable
+private fun HomeNewWelcomeBody(instance: WidgetInstance) {
     val p = instance.rememberProps<WelcomeProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull() ?: return
     val s = strings(HomePageModule.ID)

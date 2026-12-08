@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import dev.hivens.ui.widgets.NxMapControls
 import dev.hivens.ui.widgets.NxViewportScrollbar
 import dev.hivens.ui.widgets.PlayedWidgetEntrance
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.ui.host.previews.HostWidgetPreviewer
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.state.WidgetStateStore
@@ -21,7 +20,6 @@ import dev.hivens.widget.api.LocalWidgetPreviewer
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
 import dev.hivens.widget.api.LocalWidgetStateHost
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
@@ -55,7 +53,6 @@ fun KernelLocals(content: @Composable () -> Unit) {
         LocalScope                 provides app,
         LocalCommandRegistry provides commands,
         LocalWidgetStateHost       provides state,
-        LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         LocalWidgetEntrance        provides PlayedWidgetEntrance,
         LocalViewportScrollbar     provides NxViewportScrollbar,
         LocalMapControls           provides NxMapControls,

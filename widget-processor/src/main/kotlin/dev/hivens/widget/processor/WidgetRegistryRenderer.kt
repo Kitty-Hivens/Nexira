@@ -31,7 +31,6 @@ internal data class WidgetModel(
     val id: String,
     val displayName: String,
     val removable: Boolean,
-    val drawsOwnSurface: Boolean,
     val slots: List<String>,
     /** FQN of the @Serializable props class, or null for a propless widget. */
     val propsClassFqn: String?,
@@ -48,7 +47,6 @@ internal data class WidgetModel(
     /** Service contracts from @InjectService, by FQN. */
     val injects: List<String> = emptyList(),
     /** The default plane as JSON, or null for a widget that draws none. */
-    val surfaceJson: String? = null,
     /** What the widget needs, wants and can use, per axis. Zeroes mean undeclared. */
     val sizing: SizingArgs = SizingArgs(),
     /** The declared arrival as an Entrance constant name, or null for the default. */
@@ -118,16 +116,13 @@ internal fun renderRegistry(
     appendLine("import dev.hivens.widget.model.SlotId")
     appendLine("import dev.hivens.widget.model.WidgetInstance")
     appendLine("import dev.hivens.widget.model.WidgetKind")
-    // Serialization imports + the shared Json only when at least one widget
-    // declares props or a default plane -- otherwise they would be unused and
-    // warn on a build that has neither.
+    // Serialization imports and the shared Json only when at least one widget
+    // declares props, or they would be unused and warn on a build with none.
     val hasProps = widgets.any { it.propsClassFqn != null }
-    val hasSurface = widgets.any { it.surfaceJson != null }
     val hasSizing = widgets.any { it.sizing.declared }
     if (hasSizing) appendLine("import dev.hivens.widget.model.WidgetSizing")
     if (widgets.any { it.enter != null }) appendLine("import dev.hivens.widget.model.Entrance")
-    if (hasSurface) appendLine("import dev.hivens.widget.model.SurfaceSpec")
-    if (hasProps || hasSurface) appendLine("import kotlinx.serialization.json.Json")
+    if (hasProps) appendLine("import kotlinx.serialization.json.Json")
     if (hasProps) {
         appendLine("import kotlinx.serialization.KSerializer")
         appendLine("import kotlinx.serialization.json.JsonObject")
@@ -140,11 +135,6 @@ internal fun renderRegistry(
         // the editor overlays the instance's stored overrides.
         appendLine("    private val propsJson: Json = Json { encodeDefaults = true; ignoreUnknownKeys = true }")
     }
-    if (hasSurface) {
-        // The literals were decoded once at build time to check them; this decodes
-        // them again on first read -- see the note on laziness below.
-        appendLine("    private val surfaceJson: Json = Json { ignoreUnknownKeys = true }")
-    }
     appendLine("    private val map: Map<WidgetKind, WidgetDescriptor> = buildMap {")
     widgets.forEach { entry ->
         val kindLiteral = "WidgetKind(\"${entry.id.kotlinEscape()}\")"
@@ -152,7 +142,6 @@ internal fun renderRegistry(
         appendLine("            override val kind: WidgetKind = $kindLiteral")
         appendLine("            override val displayName: String = \"${entry.displayName.kotlinEscape()}\"")
         appendLine("            override val removable: Boolean = ${entry.removable}")
-        if (entry.drawsOwnSurface) appendLine("            override val drawsOwnSurface: Boolean = true")
         appendLine("            override val slots: List<SlotId> = ${entry.slots.toSlotIdListLiteral()}")
         if (entry.openSlots) appendLine("            override val openSlots: Boolean = true")
         // Only when the widget said something. A literal of six zeroes on every
@@ -179,18 +168,12 @@ internal fun renderRegistry(
         if (entry.hands.isNotEmpty()) {
             appendLine("            override val hands: List<String> = ${entry.hands.toStringListLiteral()}")
         }
-        // Lazy, all three. The registry is built in full at class-init because the
-        // palette lists every kind, but these are the expensive members and none of
-        // them is needed to list one: a surface is read when a placed widget draws,
-        // and the serializer and its default baseline when the editor opens that
-        // widget's props. Eager, a launcher whose owner keeps two screens still paid
-        // to decode thirteen surface literals and build thirty serializers, each of
-        // which loads its props class, before anything was on screen.
-        if (entry.surfaceJson != null) {
-            appendLine("            override val defaultSurface: SurfaceSpec? by lazy {")
-            appendLine("                surfaceJson.decodeFromString(SurfaceSpec.serializer(), \"${entry.surfaceJson.kotlinEscape()}\")")
-            appendLine("            }")
-        }
+        // Lazy. The registry is built in full at class-init because the palette lists
+        // every kind, but these are the expensive members and neither is needed to list
+        // one: the serializer and its default baseline are read when the editor opens
+        // that widget's props. Eager, a launcher whose owner keeps two screens still
+        // paid to build thirty serializers, each of which loads its props class, before
+        // anything was on screen.
         if (entry.propsClassFqn != null) {
             val fqn = entry.propsClassFqn
             appendLine("            override val propsSerializer: KSerializer<*>? by lazy { $fqn.serializer() }")

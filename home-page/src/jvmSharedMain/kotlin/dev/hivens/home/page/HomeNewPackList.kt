@@ -56,6 +56,8 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
@@ -98,13 +100,17 @@ data class PackListProps(
     enter = "rise",
     displayName = "widget.home.new.packlist",
     propsClass = PackListProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 280, minHeight = 120,
     maxWidth = 2400, maxHeight = 1600,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewPackList(instance: WidgetInstance) {
+fun HomeNewPackList(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewPackListBody(instance)
+}
+
+@Composable
+private fun HomeNewPackListBody(instance: WidgetInstance) {
     val p = instance.rememberProps<PackListProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return

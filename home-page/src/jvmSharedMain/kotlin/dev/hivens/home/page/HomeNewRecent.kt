@@ -64,6 +64,8 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
@@ -110,13 +112,17 @@ data class RecentProps(
     enter = "rise",
     displayName = "widget.home.new.recent",
     propsClass = RecentProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 240, minHeight = 120,
     maxWidth = 2400, maxHeight = 1600,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewRecent(instance: WidgetInstance) {
+fun HomeNewRecent(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewRecentBody(instance)
+}
+
+@Composable
+private fun HomeNewRecentBody(instance: WidgetInstance) {
     val p = instance.rememberProps<RecentProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return

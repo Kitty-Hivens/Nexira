@@ -19,6 +19,8 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxType
@@ -43,14 +45,18 @@ import dev.hivens.widget.model.WidgetInstance
     id = "home.new.whatsnew",
     enter = "rise",
     displayName = "widget.home.new.whatsnew",
-    surface = """{"fill":"panel"}""",
     minWidth = 240, minHeight = 60,
     maxWidth = 2400, maxHeight = 800,
     needs = ["nav.show", "packs.library", "packs.updates"],
 )
 @Composable
 @Suppress("UNUSED_PARAMETER")
-fun HomeNewWhatsNew(instance: WidgetInstance) {
+fun HomeNewWhatsNew(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewWhatsNewBody(instance)
+}
+
+@Composable
+private fun HomeNewWhatsNewBody(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val s = strings(HomePageModule.ID)

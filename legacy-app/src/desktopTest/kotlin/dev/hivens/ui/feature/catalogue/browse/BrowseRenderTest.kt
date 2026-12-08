@@ -57,12 +57,10 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
@@ -96,9 +94,9 @@ import dev.hivens.content.kit.ContentKitModule
  *
  * The card is where an action reports on itself in line, so the four states are
  * drawn side by side: three of them otherwise read as the absence of the fourth.
- * The rail is drawn through the bundled layout and the KSP registry, because each
- * block's card comes from its `@Widget(surface = ...)` and nothing paints it unless
- * the kernel is in the loop. What it reads is the window's browse, put up the way the
+ * The rail is drawn through the bundled layout and the KSP registry, so the blocks are
+ * the descriptors the running app places rather than hand-built calls. What it reads is
+ * the window's browse, put up the way the
  * catalogue module answers it, with each sheet's state set directly.
  */
 class BrowseRenderTest {
@@ -283,7 +281,6 @@ class BrowseRenderTest {
     private fun Kernel(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalWidgetRegistry provides launcherAndControls,
-            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalSourceRegistry provides sources,
             LocalCommandRegistry provides commands,
             LocalScope provides window,

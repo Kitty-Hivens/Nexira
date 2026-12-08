@@ -23,24 +23,20 @@ class WidgetRegistryRendererTest {
         id: String,
         displayName: String = "Display",
         removable: Boolean = true,
-        drawsOwnSurface: Boolean = false,
         slots: List<String> = emptyList(),
         openSlots: Boolean = false,
         propsClassFqn: String? = null,
         functionFqn: String = "dev.hivens.ui.widgets.Sample",
         takesInstance: Boolean = true,
-        surfaceJson: String? = null,
     ) = WidgetModel(
         id = id,
         displayName = displayName,
         removable = removable,
-        drawsOwnSurface = drawsOwnSurface,
         slots = slots,
         openSlots = openSlots,
         propsClassFqn = propsClassFqn,
         functionFqn = functionFqn,
         takesInstance = takesInstance,
-        surfaceJson = surfaceJson,
     )
 
     // --- slots named by the content ---
@@ -53,37 +49,26 @@ class WidgetRegistryRendererTest {
         assertFalse("override val openSlots" in plain, plain)
     }
 
-    // --- the declared default plane ---
-
-    @Test
-    fun `a declared plane is emitted, decoded on first read`() {
-        val src = renderRegistry(listOf(widget("home.card", surfaceJson = """{"fill":"panel","opacity":0.45}""")))
-        assertContains(src, "import dev.hivens.widget.model.SurfaceSpec")
-        assertContains(src, "override val defaultSurface: SurfaceSpec? by lazy {")
-        // Escaped into a Kotlin literal, not pasted raw: an unescaped quote here
-        // would not compile, and the failure would be in generated code.
-        assertContains(src, """decodeFromString(SurfaceSpec.serializer(), "{\"fill\":\"panel\",\"opacity\":0.45}")""")
-    }
-
-    @Test
-    fun `a widget without a plane emits neither the import nor the field`() {
-        val src = renderRegistry(listOf(widget("home.card")))
-        assertFalse("SurfaceSpec" in src, "an unused import warns on a build that declares no plane")
-        assertFalse("defaultSurface" in src, src)
-    }
+    // --- the plane is the widget's own ---
 
     /**
-     * A widget that paints its own plane says so in the descriptor, which is
-     * what stops the editor offering a second one around it. The default is
-     * silence, so the override appears only where it was declared.
+     * What a widget looks like is the widget's, so the registry says nothing about a
+     * plane: not a declared one, not that the widget paints its own, and not the record
+     * either of those was written in. The kernel places a widget, measures it and says
+     * when it arrives, and draws nothing around it.
+     *
+     * Written as a test rather than left to the absence of code because the plane WAS
+     * here: a widget declared one in its annotation, the processor decoded it at build
+     * time and emitted it into the descriptor, and the kernel painted it. Every part of
+     * that is gone, and a reader who does not know it was here would read a new
+     * `defaultSurface` as a reasonable addition.
      */
     @Test
-    fun `a widget that paints its own plane emits the override`() {
-        val own = renderRegistry(listOf(widget("home.music", drawsOwnSurface = true)))
-        assertContains(own, "override val drawsOwnSurface: Boolean = true")
-
-        val plain = renderRegistry(listOf(widget("home.card")))
-        assertFalse("drawsOwnSurface" in plain, plain)
+    fun `the generated registry says nothing about a plane`() {
+        val src = renderRegistry(listOf(widget("home.card"), widget("home.music", propsClassFqn = "p.Props")))
+        for (gone in listOf("SurfaceSpec", "defaultSurface", "drawsOwnSurface", "surfaceJson")) {
+            assertFalse(gone in src, "$gone is back in the generated registry, and a plane is the widget's own")
+        }
     }
 
     // --- duplicate ids ---
@@ -361,7 +346,6 @@ class WidgetEntranceDeclarationTest {
         id = id,
         displayName = "Display",
         removable = true,
-        drawsOwnSurface = false,
         slots = emptyList(),
         propsClassFqn = null,
         functionFqn = "dev.hivens.ui.widgets.Sample",
@@ -403,7 +387,6 @@ class WidgetNeedsDeclarationTest {
         id = id,
         displayName = "Display",
         removable = true,
-        drawsOwnSurface = false,
         slots = emptyList(),
         propsClassFqn = null,
         functionFqn = "dev.hivens.ui.widgets.Sample",
@@ -455,7 +438,6 @@ class WidgetShownWhenDeclarationTest {
         id = id,
         displayName = "Display",
         removable = true,
-        drawsOwnSurface = false,
         slots = emptyList(),
         propsClassFqn = null,
         functionFqn = "dev.hivens.ui.widgets.Sample",
@@ -505,7 +487,6 @@ class WidgetHandsDeclarationTest {
         id = id,
         displayName = "Display",
         removable = true,
-        drawsOwnSurface = false,
         slots = listOf("body"),
         propsClassFqn = null,
         functionFqn = "dev.hivens.ui.widgets.Sample",

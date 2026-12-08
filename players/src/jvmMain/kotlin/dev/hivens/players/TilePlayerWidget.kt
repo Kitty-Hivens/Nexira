@@ -112,7 +112,6 @@ data class TilePlayerProps(
     maxWidth = 480, maxHeight = 480,
     displayName = "widget.home.new.player.tile",
     propsClass = TilePlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun TilePlayerWidget(instance: WidgetInstance) {

@@ -93,7 +93,6 @@ data class WavePlayerProps(
     id = "home.new.player.wave",
     displayName = "widget.home.new.player.wave",
     propsClass = WavePlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun WavePlayerWidget(instance: WidgetInstance) {

@@ -82,7 +82,6 @@ import dev.hivens.ui.theme.Status
 @Widget(
     id          = "home.new.playback.mini",
     displayName = "widget.home.new.playback.mini",
-    drawsOwnSurface = true,
 )
 @Composable
 fun PlaybackMiniControlWidget() {

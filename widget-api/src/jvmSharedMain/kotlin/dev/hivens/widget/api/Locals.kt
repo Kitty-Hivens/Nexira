@@ -20,7 +20,6 @@ import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SurfaceSpec
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetSizing
 
@@ -77,26 +76,6 @@ val LocalWidgetDecorator: ProvidableCompositionLocal<WidgetDecorator> =
         // mounted (release builds, headless smoke, future TUI surface)
         { _, _, _, _, content -> content() }
     }
-
-/**
- * Paints the optional per-instance plane around a widget, whenever its record has one, not only while somebody
- * arranges. The kernel's own draws none, so it stays free of any look, and the host provides the one that follows its
- * look rather than anything the kernel knows about.
- */
-fun interface WidgetSurfaceRenderer {
-    @Composable
-    operator fun invoke(surface: SurfaceSpec, content: @Composable () -> Unit)
-
-    /**
-     * The opacity [surface]'s plane is drawn at where it names none, which an editor shows a plane's opacity at before
-     * anybody sets it. A renderer that draws no plane draws its content whole.
-     */
-    @Composable
-    fun defaultOpacity(surface: SurfaceSpec): Float = 1f
-}
-
-val LocalWidgetSurfaceRenderer: ProvidableCompositionLocal<WidgetSurfaceRenderer> =
-    staticCompositionLocalOf { WidgetSurfaceRenderer { _, content -> content() } }
 
 /**
  * Plays a widget's arrival. [entrance] is the character it arrives by, [onNode] whether

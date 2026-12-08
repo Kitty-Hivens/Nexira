@@ -53,12 +53,10 @@ import dev.hivens.ui.feature.catalogue.toTags
 import dev.hivens.ui.feature.catalogue.toView
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
@@ -204,7 +202,6 @@ class ModPageRenderTest {
             LocalWidgetRegistry provides launcherAndControls,
             LocalSourceRegistry provides registry,
             LocalCommandRegistry provides remember { CommandRegistry() },
-            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
             LocalScope provides window,
         ) {
             Row(Modifier.fillMaxSize().background(NxColor.page)) {

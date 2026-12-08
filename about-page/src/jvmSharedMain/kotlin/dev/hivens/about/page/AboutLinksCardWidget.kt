@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
@@ -31,10 +33,14 @@ data class AboutLinksProps(
     displayName = "widget.about.links.card",
     propsClass = AboutLinksProps::class,
     needs = ["system.open.url"],
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun AboutLinksCardWidget(instance: WidgetInstance) {
+fun AboutLinksCardWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutLinksCardWidgetBody(instance)
+}
+
+@Composable
+private fun AboutLinksCardWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutLinksProps>()
     val s = strings(AboutPageModule.ID)
 

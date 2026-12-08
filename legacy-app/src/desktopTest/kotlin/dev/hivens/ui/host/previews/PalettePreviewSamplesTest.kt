@@ -31,7 +31,6 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.services.ContributedServices
@@ -39,7 +38,6 @@ import dev.hivens.scope.LocalScope
 import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.LevelScope
@@ -137,7 +135,6 @@ class PalettePreviewSamplesTest {
                             LocalScope provides app,
                             LocalWidgetRegistry provides launcherAndControls,
                             LocalDocument provides StandardDocument.load(),
-                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
                         ) {
                             ChildLevel(ScopeLevel.Composition) {
                                 host = OffscreenPreviewHost(currentCompositionLocalContext, LocalDensity.current)

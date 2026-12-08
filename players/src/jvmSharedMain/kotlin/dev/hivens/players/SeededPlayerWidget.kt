@@ -106,7 +106,6 @@ data class SeededPlayerProps(
     id = "home.new.player.seeded",
     displayName = "widget.home.new.player.seeded",
     propsClass = SeededPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun SeededPlayerWidget(instance: WidgetInstance) {

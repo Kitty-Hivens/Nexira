@@ -87,7 +87,6 @@ data class TimelinePlayerProps(
     id = "home.new.player.timeline",
     displayName = "widget.home.new.player.timeline",
     propsClass = TimelinePlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun TimelinePlayerWidget(instance: WidgetInstance) {

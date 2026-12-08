@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.notes
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
@@ -80,10 +82,14 @@ data class ChecklistState(val items: List<ChecklistItem> = emptyList(), val next
     maxWidth = 960, maxHeight = 880,
     displayName = "widget.checklist",
     propsClass = ChecklistProps::class,
-    surface = """{"fill":"panel"}""",
 )
 @Composable
-fun ChecklistWidget(instance: WidgetInstance) {
+fun ChecklistWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    ChecklistWidgetBody(instance)
+}
+
+@Composable
+private fun ChecklistWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ChecklistProps>()
     val strings = nexiraStrings()
     var state by instance.rememberWidgetState { ChecklistState() }

@@ -25,12 +25,7 @@ data class WidgetInstance(
      * and the two sizes out of it and ignores the rest.
      */
     val placement: Placement? = null,
-    // Per-instance surface the kernel paints around the widget. Null = none --
-    // back-compat default for a widget that wants no plane of its own. The
-    // editor's "Surface" section sets it on ANY widget, propless included.
-    // Rendered in production via LocalWidgetSurfaceRenderer.
-    val surface: SurfaceSpec? = null,
-    // How this instance arrives when its surface opens, over its widget's
+    // How this instance arrives when the surface it is on opens, over its widget's
     // declaration. Null says nothing, which is every instance until somebody
     // changes it in the editor.
     val motion: WidgetMotion? = null,

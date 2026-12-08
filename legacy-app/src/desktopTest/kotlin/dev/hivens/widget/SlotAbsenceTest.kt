@@ -42,7 +42,7 @@ import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.scope.SourceKey
-import dev.hivens.widget.model.SurfaceInsets
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +106,7 @@ class SlotAbsenceTest {
 
     @Test
     fun `the room around a widget that draws nothing collapses with it`() {
-        val padded = Placement(padding = SurfaceInsets(all = 8f))
+        val padded = Placement(padding = Insets(all = 8f))
         for (flow in listOf(FlowSpec.Column, FlowSpec.Row, FlowSpec(FlowSpec.HORIZONTAL, wrap = 3))) {
             assertFrame(
                 frame(slot(flow, "a", "empty", "b", placements = mapOf(1 to padded))),
@@ -125,7 +125,7 @@ class SlotAbsenceTest {
 
     @Test
     fun `the room around a widget that draws is kept`() {
-        val padded = Placement(padding = SurfaceInsets(top = 8f))
+        val padded = Placement(padding = Insets(top = 8f))
         assertFalse(frame(slot(FlowSpec.Column, "a", "b", placements = mapOf(1 to padded))).contentEquals(frame(slot(FlowSpec.Column, "a", "b"))))
     }
 

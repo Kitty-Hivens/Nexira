@@ -21,7 +21,6 @@ import dev.hivens.widget.model.WidgetInstance
     id          = "container.group",
     displayName = "widget.container.group",
     slots       = ["body"],
-    surface     = """{"fill":"panel","opacity":0.0}""",
 )
 @Composable
 fun GroupContainerWidget(instance: WidgetInstance) {

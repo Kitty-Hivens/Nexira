@@ -8,6 +8,8 @@ import dev.hivens.pages.api.Show
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
@@ -28,13 +30,17 @@ import dev.hivens.widget.model.WidgetInstance
     id = "home.new.empty",
     enter = "rise",
     displayName = "widget.home.new.empty",
-    surface = """{"fill":"panel"}""",
     minWidth = 280, minHeight = 160,
     maxWidth = 2400, maxHeight = 640,
     needs = ["nav.show", "packs.library"],
 )
 @Composable
-fun HomeNewEmpty(instance: WidgetInstance) {
+fun HomeNewEmpty(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewEmptyBody(instance)
+}
+
+@Composable
+private fun HomeNewEmptyBody(instance: WidgetInstance) {
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     if (all.isNotEmpty()) return
     val show = rememberScopedCommand(PagesKeys.Show) ?: return

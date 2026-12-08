@@ -223,7 +223,6 @@ private fun CollapsedRegionStrip() {
     removable = false,
     slots = ["top", "bottom"],
     propsClass = ShellLeftRegionProps::class,
-    drawsOwnSurface = true,
     needs = ["nav.show"],
 )
 @Composable
@@ -291,7 +290,6 @@ val NAV_RAIL_DEFAULT_WIDTH = 65.dp
     displayName = "widget.appshell.region.center",
     removable = false,
     propsClass = ShellCenterRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["layers", "body", "bottom"],
 )
 @Composable
@@ -405,7 +403,6 @@ private val RAIL_INSET = 4.dp
     displayName = "widget.appshell.region.right",
     removable = false,
     propsClass = ShellRightRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["main", "bottom"],
 )
 @Composable
@@ -592,7 +589,6 @@ data class ShellTopRegionProps(
     displayName = "widget.appshell.region.top",
     removable = false,
     propsClass = ShellTopRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["left", "center", "right"],
 )
 @Composable

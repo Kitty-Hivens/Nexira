@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.about
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -51,10 +53,14 @@ data class AboutLogoProps(
     id = "about.logo",
     displayName = "widget.about.logo",
     propsClass = AboutLogoProps::class,
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun AboutLogoWidget(instance: WidgetInstance) {
+fun AboutLogoWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutLogoWidgetBody(instance)
+}
+
+@Composable
+private fun AboutLogoWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutLogoProps>()
     val s = nexiraStrings()
 

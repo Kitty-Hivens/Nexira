@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.system.api.HostSystemKeys
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.rememberProps
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -37,11 +39,15 @@ data class AboutSystemProps(
     id = "about.system.card",
     displayName = "widget.about.system.card",
     propsClass = AboutSystemProps::class,
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
     needs = ["system.info"],
 )
 @Composable
-fun AboutSystemCardWidget(instance: WidgetInstance) {
+fun AboutSystemCardWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutSystemCardWidgetBody(instance)
+}
+
+@Composable
+private fun AboutSystemCardWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutSystemProps>()
     val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return
     val displayInfo = rememberDisplayInfo()

@@ -30,7 +30,6 @@ class ServiceContractTest {
         id = id,
         displayName = "Display",
         removable = true,
-        drawsOwnSurface = false,
         slots = emptyList(),
         propsClassFqn = null,
         functionFqn = "dev.hivens.ui.widgets.$id",

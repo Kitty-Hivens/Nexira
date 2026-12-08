@@ -20,7 +20,6 @@ class DecorModuleTest {
     fun `every widget builds its plane, its props and their default, and is named in the module's words`() {
         val english = DecorModule.strings.tables.getValue("en")
         DecorModule.widgets.all().values.forEach { widget ->
-            widget.defaultSurface
             widget.defaultPropsJson
             assertTrue(widget.displayName in english, "${widget.kind.value} is named by ${widget.displayName}")
             val props = widget.propsSerializer?.descriptor ?: return@forEach

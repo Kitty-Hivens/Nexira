@@ -41,6 +41,8 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
@@ -76,13 +78,17 @@ data class ContinueProps(
     enter = "rise",
     displayName = "widget.home.new.continue",
     propsClass = ContinueProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 280, minHeight = 160,
     maxWidth = 2400, maxHeight = 640,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewContinue(instance: WidgetInstance) {
+fun HomeNewContinue(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewContinueBody(instance)
+}
+
+@Composable
+private fun HomeNewContinueBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ContinueProps>()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val s = strings(HomePageModule.ID)

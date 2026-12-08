@@ -282,7 +282,6 @@ public final class dev/hivens/widget/api/LocalsKt {
 	public static final fun getLocalWidgetServiceRegistry ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetSizing ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalWidgetStateHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-	public static final fun getLocalWidgetSurfaceRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class dev/hivens/widget/api/Notice {
@@ -556,9 +555,7 @@ public abstract interface class dev/hivens/widget/api/WidgetDescriptor {
 	public fun getContainer ()Z
 	public fun getDefaultEntrance ()Ldev/hivens/widget/model/Entrance;
 	public fun getDefaultPropsJson ()Lkotlinx/serialization/json/JsonObject;
-	public fun getDefaultSurface ()Ldev/hivens/widget/model/SurfaceSpec;
 	public abstract fun getDisplayName ()Ljava/lang/String;
-	public fun getDrawsOwnSurface ()Z
 	public fun getHands ()Ljava/util/List;
 	public fun getInjects ()Ljava/util/Set;
 	public abstract fun getKind-8nKQ-Ns ()Ljava/lang/String;
@@ -576,8 +573,6 @@ public final class dev/hivens/widget/api/WidgetDescriptor$DefaultImpls {
 	public static fun getContainer (Ldev/hivens/widget/api/WidgetDescriptor;)Z
 	public static fun getDefaultEntrance (Ldev/hivens/widget/api/WidgetDescriptor;)Ldev/hivens/widget/model/Entrance;
 	public static fun getDefaultPropsJson (Ldev/hivens/widget/api/WidgetDescriptor;)Lkotlinx/serialization/json/JsonObject;
-	public static fun getDefaultSurface (Ldev/hivens/widget/api/WidgetDescriptor;)Ldev/hivens/widget/model/SurfaceSpec;
-	public static fun getDrawsOwnSurface (Ldev/hivens/widget/api/WidgetDescriptor;)Z
 	public static fun getHands (Ldev/hivens/widget/api/WidgetDescriptor;)Ljava/util/List;
 	public static fun getInjects (Ldev/hivens/widget/api/WidgetDescriptor;)Ljava/util/Set;
 	public static fun getNeeds (Ldev/hivens/widget/api/WidgetDescriptor;)Ljava/util/List;
@@ -647,7 +642,6 @@ public abstract interface class dev/hivens/widget/api/WidgetRegistry {
 
 public final class dev/hivens/widget/api/WidgetRegistryKt {
 	public static final fun resolveEntrance (Ldev/hivens/widget/api/WidgetDescriptor;Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/Entrance;
-	public static final fun resolveSurface (Ldev/hivens/widget/api/WidgetDescriptor;Ldev/hivens/widget/model/WidgetInstance;)Ldev/hivens/widget/model/SurfaceSpec;
 }
 
 public final class dev/hivens/widget/api/WidgetServiceHelpersKt {
@@ -682,15 +676,6 @@ public final class dev/hivens/widget/api/WidgetStateKt {
 public abstract interface class dev/hivens/widget/api/WidgetStates {
 	public abstract fun copy (Ljava/lang/String;Ljava/lang/String;)V
 	public abstract fun hold (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
-}
-
-public abstract interface class dev/hivens/widget/api/WidgetSurfaceRenderer {
-	public fun defaultOpacity (Ldev/hivens/widget/model/SurfaceSpec;Landroidx/compose/runtime/Composer;I)F
-	public abstract fun invoke (Ldev/hivens/widget/model/SurfaceSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class dev/hivens/widget/api/WidgetSurfaceRenderer$DefaultImpls {
-	public static fun defaultOpacity (Ldev/hivens/widget/api/WidgetSurfaceRenderer;Ldev/hivens/widget/model/SurfaceSpec;Landroidx/compose/runtime/Composer;I)F
 }
 
 public abstract interface class dev/hivens/widget/api/WidgetWords {

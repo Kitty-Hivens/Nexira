@@ -114,7 +114,6 @@ data class TokenPlayerProps(
     maxWidth = 320, maxHeight = 320,
     displayName = "widget.home.new.player.token",
     propsClass = TokenPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun TokenPlayerWidget(instance: WidgetInstance) {

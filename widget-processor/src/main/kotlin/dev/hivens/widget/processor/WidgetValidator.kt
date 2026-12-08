@@ -36,7 +36,6 @@ internal object WidgetValidator {
         val id: String,
         val displayName: String,
         val removable: Boolean,
-        val drawsOwnSurface: Boolean,
         val slots: List<String>,
         /** Whether its slots are named by what it holds, beyond [slots]. */
         val openSlots: Boolean,
@@ -50,7 +49,6 @@ internal object WidgetValidator {
         /** Contracts declared via @InjectService, by FQN. */
         val injects: List<String>,
         /** The default plane as JSON, already checked to parse. Null for none. */
-        val surfaceJson: String?,
         /** What the widget needs, wants and can use, already checked to be in order. */
         val sizing: SizingArgs,
         /** The declared arrival as an [dev.hivens.widget.model.Entrance] constant name, or null for none. */
@@ -122,11 +120,9 @@ internal object WidgetValidator {
         val id = (args["id"] as? String).orEmpty()
         val displayName = (args["displayName"] as? String).orEmpty()
         val removable = (args["removable"] as? Boolean) ?: true
-        val drawsOwnSurface = (args["drawsOwnSurface"] as? Boolean) ?: false
         // KSP reports Array<String> annotation values as List<*>.
         val rawSlots = (args["slots"] as? List<*>).orEmpty().filterIsInstance<String>()
         val openSlots = (args["openSlots"] as? Boolean) ?: false
-        val rawSurface = (args["surface"] as? String).orEmpty().trim()
 
         if (id.isBlank()) {
             env.logger.error("@Widget id must be non-blank", symbol)
@@ -210,33 +206,6 @@ internal object WidgetValidator {
             }
         }
 
-        // A malformed default plane is a build error rather than a widget that
-        // quietly draws none: it is a literal in source, so the author is right here
-        // and the cost of telling them is one line.
-        val surface = if (rawSurface.isEmpty()) null else {
-            val parsed = runCatching {
-                kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-                    .decodeFromString(dev.hivens.widget.model.SurfaceSpec.serializer(), rawSurface)
-            }
-            if (parsed.isFailure) {
-                env.logger.error(
-                    "@Widget surface is not a SurfaceSpec: ${parsed.exceptionOrNull()?.message}",
-                    symbol,
-                )
-                return null
-            }
-            rawSurface
-        }
-        // drawsOwnSurface says nothing should paint a plane for this widget, so a
-        // declared plane beside it is one of the two claims that cannot hold.
-        if (surface != null && drawsOwnSurface) {
-            env.logger.error(
-                "@Widget '$id' declares a surface and drawsOwnSurface together -- keep one",
-                symbol,
-            )
-            return null
-        }
-
         val sizing = SizingArgs(
             minWidth = args.int("minWidth"),
             minHeight = args.int("minHeight"),
@@ -282,14 +251,12 @@ internal object WidgetValidator {
             id = id,
             displayName = displayName,
             removable = removable,
-            drawsOwnSurface = drawsOwnSurface,
             slots = sanitized,
             openSlots = openSlots,
             propsClassFqn = propsClassFqn,
             takesInstance = takesInstance,
             provides = symbol.serviceContracts(PROVIDES_SERVICE_FQN, "classes"),
             injects = symbol.serviceContracts(INJECT_SERVICE_FQN, "services"),
-            surfaceJson = surface,
             sizing = sizing,
             enter = Entrance.parse(rawEnter)?.name,
             needs = needs,

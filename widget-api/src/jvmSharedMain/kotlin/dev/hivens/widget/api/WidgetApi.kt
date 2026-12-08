@@ -111,7 +111,7 @@ import dev.hivens.services.SettingsDomain
  *    list is to a module that manages the modules ([ModuleList]), each handed only to a module that
  *    declares its API. The widgets' words ([WidgetWords]), a gallery's pictures ([WidgetPreviewer]) and
  *    the room a composition's content stands in ([CompositionKeys.ContentPane]) are the kernel's, the
- *    surface renderer says what opacity it draws a plane at ([WidgetSurfaceRenderer.defaultOpacity]),
+ *    surface renderer of the day said what opacity it drew a plane at,
  *    and a window's state says whether it can wear a frame of its own ([WindowState.framesItself]).
  * 5: the services a level carries are the kernel's own module, `dev.hivens.services`, apart from Compose, so the
  *    engine declares its services there the way a module does: [dev.hivens.services.LevelServices],
@@ -145,9 +145,18 @@ import dev.hivens.services.SettingsDomain
  *    [SourceKey], [CommandKey], [KeyContribution], [ModuleKeys], [LevelContext], [PageLevels], [BootAnswers],
  *    [BootValues], [ScopedSource] and the reads moved as they were. The scope tree itself,
  *    [dev.hivens.services.ScopeLevel], moved from the widget model to the services that answer in it.
+ * 9: what a widget LOOKS like is the widget's own, so the plane this kernel used to paint around one is gone, the
+ *    record and all. Out of the widget model: `SurfaceSpec` with its fill words, shape kinds, blur, shadow and
+ *    border, and `WidgetInstance.surface`. Out of this kernel: `WidgetDescriptor.defaultSurface`,
+ *    `drawsOwnSurface`, `resolveSurface`, `WidgetSurfaceRenderer` and its local, and the branch in the slot
+ *    renderer that drew through it. A widget that wants a plane draws one in its own body with a component of the
+ *    interface it is written for, which is what the eighteen widgets that painted their own already did, and the
+ *    kernel places it, measures it and says when it arrives. `SurfaceInsets` stays as [dev.hivens.widget.model.Insets]:
+ *    `Placement.padding` reserves room AROUND a widget and was never a surface's. A saved document that carries a
+ *    plane still reads, since the reader ignores a key it does not know, and the plane is not drawn.
  */
 object WidgetApi {
-    const val VERSION: Int = 8
+    const val VERSION: Int = 9
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

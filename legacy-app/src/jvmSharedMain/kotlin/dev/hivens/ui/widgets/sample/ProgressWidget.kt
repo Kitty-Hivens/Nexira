@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.sample
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +48,14 @@ data class ProgressProps(
     id = "home.new.progress",
     displayName = "widget.home.new.progress",
     propsClass = ProgressProps::class,
-    surface = """{"fill":"panel","padding":{"top":12.0}}""",
 )
 @Composable
-fun ProgressWidget(instance: WidgetInstance) {
+fun ProgressWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    ProgressWidgetBody(instance)
+}
+
+@Composable
+private fun ProgressWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ProgressProps>()
     val s = nexiraStrings()
     // Bound declaratively to the activity source -- the widget no longer knows

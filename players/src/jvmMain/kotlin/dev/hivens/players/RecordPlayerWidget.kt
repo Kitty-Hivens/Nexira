@@ -112,7 +112,6 @@ data class RecordPlayerProps(
     prefHeight = 168,
     displayName = "widget.home.new.player.record",
     propsClass = RecordPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun RecordPlayerWidget(instance: WidgetInstance) {

@@ -16,10 +16,10 @@ import dev.hivens.ui.theme.NxInk
  * The inside of one card in the right rail: its name, then its groups.
  *
  * Shared by every block of a side rail, so a block about a project and a block
- * about a search are the same object to the eye. The card's plane and hairline come from
- * the widget's own `@Widget(surface = ...)` record and the kernel paints them; the
- * sixteen of padding is here, because the record's padding is an outer inset and
- * putting it there shrank the card instead of insetting its text.
+ * about a search are the same object to the eye. The card's plane and hairline are the
+ * widget's own, drawn around this with `NxSurface`. The sixteen of padding is here,
+ * because a widget's outer spacing reserves room around the card rather than insetting
+ * its text.
  */
 @Composable
 fun RailBlock(title: String, content: @Composable () -> Unit) {

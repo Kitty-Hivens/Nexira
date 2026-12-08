@@ -37,7 +37,6 @@ import dev.hivens.history.api.HistoryKeys
     id = "theme.picker.header",
     displayName = "widget.theme.picker.header",
     removable = false,
-    drawsOwnSurface = true,
     enter = "none",
     needs = [ThemesKeys.ACTIVE_ID, "theme.picker.selection"],
     shownWhen = NX_DRAWING_ID,
