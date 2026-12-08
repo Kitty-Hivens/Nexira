@@ -16,6 +16,7 @@ import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import coil3.request.NullRequestDataException
 import coil3.request.Options
 import coil3.size.Precision
 import coil3.getExtra
@@ -95,7 +96,18 @@ private class PictureFailures : EventListener() {
     private val log = LoggerFactory.getLogger(PictureFailures::class.java)
 
     override fun onError(request: ImageRequest, result: ErrorResult) {
-        log.warn("A picture did not arrive: {} ({})", request.data, result.throwable)
+        // One placeholder, because the throwable is the last argument and the logger takes it as the
+        // stack to print rather than as something to substitute. A second placeholder for it could
+        // never be filled, and every one of these lines carried a literal pair of braces instead.
+        //
+        // A request with no address at all is a caller asking for a picture it does not have, which
+        // is a different thing from a fetch that failed. It is said in words and without the stack,
+        // since the stack of a deferred request names the loader's own plumbing and no caller.
+        if (result.throwable is NullRequestDataException) {
+            log.warn("A picture was asked for with no address, so nothing was fetched")
+        } else {
+            log.warn("A picture did not arrive: {}", request.data, result.throwable)
+        }
     }
 
     override fun onCancel(request: ImageRequest) {
