@@ -746,7 +746,7 @@ fun ConsoleContent(
                         gameConsole.print("> $txt", LogType.INFO)
                         val handled = gameConsole.submit(txt)
                         if (!handled && !gameTakesInput) {
-                            gameConsole.print("no game running -- command ignored", LogType.WARN)
+                            gameConsole.print(s.text("consoleNoGame"), LogType.WARN)
                         }
                         cmdHistory.add(0, txt)
                         if (cmdHistory.size > 200) cmdHistory.removeAt(cmdHistory.size - 1)

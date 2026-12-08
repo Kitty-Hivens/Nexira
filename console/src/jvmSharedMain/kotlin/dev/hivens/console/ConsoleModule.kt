@@ -7,6 +7,7 @@ import dev.hivens.console.api.GameConsole
 import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translator
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
@@ -22,6 +23,7 @@ import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
@@ -68,14 +70,32 @@ object ConsoleKeysContribution : KeyContribution {
 private fun GameConsoleService.startWith(app: LevelContext) {
     if (!started.compareAndSet(false, true)) return
     LogRetention(app.services.get<PlatformPaths>().logsDir).start(app.coroutineScope)
-    BuiltInCommands.of(this).forEach { val _ = addCommand(it) }
     val controller = app.services.get<LauncherController>()
     val words = { (app.find(I18nKeys.Words)?.state?.value ?: Translator.KEYS).strings(ConsoleApi.ID) }
+    installBuiltIns(words, app)
     LaunchLogCollector(controller.events, this, words).start(app.coroutineScope)
     followLaunches(controller, app)
     app.find(ConsoleKeys.Settings)?.let { settings ->
         app.coroutineScope.launch {
             settings.state.collect { maxLines = it.maxInMemoryLines.coerceIn(ConsoleSettings.MIN_IN_MEMORY_LINES, ConsoleSettings.MAX_IN_MEMORY_LINES) }
+        }
+    }
+}
+
+/**
+ * The console's own commands, added again whenever the words change.
+ *
+ * A summary is a string the command carries, so a console that registered them once kept answering `help` in the
+ * language the launcher started in after the reader had changed it. Each registration closes the one before it, so
+ * nothing is listed twice. Where no language module is brought in there is one registration and nothing to follow.
+ */
+private fun GameConsoleService.installBuiltIns(words: () -> Strings, app: LevelContext) {
+    var handles = BuiltInCommands.of(this, words()).map { addCommand(it) }
+    val spoken = app.find(I18nKeys.Words) ?: return
+    app.coroutineScope.launch {
+        spoken.state.drop(1).collect {
+            handles.forEach { it.close() }
+            handles = BuiltInCommands.of(this@installBuiltIns, words()).map { command -> addCommand(command) }
         }
     }
 }
