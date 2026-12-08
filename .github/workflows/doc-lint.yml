@@ -1,0 +1,46 @@
+name: doc-lint
+
+# The documentation shows a module author the manifest line to write, with the API
+# versions in it as literal text. Nothing compiles that text and no test reads it, so
+# it sits at whatever the APIs stood at the day the page was written. Found stale at
+# six ids at once on 2026-12-08, and the loader refuses a jar built against another
+# major, so the page was handing out a manifest the launcher would turn away.
+#
+# Same shape as the other scanners, pointed at the docs and at what the APIs say of
+# themselves.
+
+on:
+  pull_request:
+    branches: [stable, dev]
+    paths:
+      - "docs/src/content/docs/**"
+      - "scripts/check-doc-versions.py"
+      - "**/*Api.kt"
+      - "**/NxUi.kt"
+      - ".github/workflows/doc-lint.yml"
+  push:
+    branches: [dev, stable]
+    paths:
+      - "docs/src/content/docs/**"
+      - "scripts/check-doc-versions.py"
+      - "**/*Api.kt"
+      - "**/NxUi.kt"
+      - ".github/workflows/doc-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Documented API versions match the APIs
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check every version the docs name against the API that declares it
+        run: python3 scripts/check-doc-versions.py --strict
