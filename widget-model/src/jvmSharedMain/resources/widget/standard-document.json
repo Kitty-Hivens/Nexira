@@ -125,6 +125,17 @@
                                                                                                                             "main": {
                                                                                                                                 "widgets": [
                                                                                                                                     {
+                                                                                                                                        "kind": "home.new.empty",
+                                                                                                                                        "instance_id": "home-new-empty-default",
+                                                                                                                                        "placement": {
+                                                                                                                                            "padding": {
+                                                                                                                                                "top": 20.0,
+                                                                                                                                                "end": 24.0,
+                                                                                                                                                "start": 24.0
+                                                                                                                                            }
+                                                                                                                                        }
+                                                                                                                                    },
+                                                                                                                                    {
                                                                                                                                         "kind": "home.new.continue",
                                                                                                                                         "instance_id": "home-new-continue-default",
                                                                                                                                         "placement": {

@@ -17,6 +17,7 @@ class HomePageModuleTest {
     private val homeWidgets = listOf(
         "home.new.welcome", "home.new.recent", "home.new.quicklaunch", "home.new.hero", "home.new.whatsnew",
         "home.new.continue", "home.new.packlist", "home.new.spines", "home.new.time", "home.new.launchbutton",
+        "home.new.empty",
     )
 
     @Test

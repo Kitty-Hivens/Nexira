@@ -112,11 +112,10 @@ fun HomeNewPackList(instance: WidgetInstance) {
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val continued = rememberQuickLaunchTarget()?.target
 
-    // An empty library is where somebody starts, and this is the widget that says how.
-    if (all.isEmpty()) {
-        EmptyPacksCta(onBrowse = { show(Show(BrowsePage.Screen)) })
-        return
-    }
+    // An empty library is where somebody starts, and what the home says then is its own
+    // widget ([HomeNewEmpty]): it is placed first and carries the room around it, which a
+    // list that is never first cannot.
+    if (all.isEmpty()) return
 
     val rows = remember(all, continued, p.skipContinued, p.maxRows) {
         all.sortedWith(RecentFirst)
