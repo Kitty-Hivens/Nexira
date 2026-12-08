@@ -62,6 +62,10 @@ internal object BellSoftSource : JdkSource {
      * The musl builds carry no `-full` bundle (that is the one with JavaFX, which the
      * game does not use) and the aarch64 ones are the plain JDK throughout, so the
      * names below are the ones that exist for every pinned major.
+     *
+     * No 32-bit entry, on any system: the launcher runs on the 64-bit runtime it ships
+     * with, so the architecture it reads of itself cannot say otherwise. The two Windows
+     * i586 archives that used to be here were unreachable for that reason.
      */
     override fun url(major: Int, target: RuntimeTarget): String? {
         val os = target.os
@@ -78,7 +82,6 @@ internal object BellSoftSource : JdkSource {
         return when (major) {
             8 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-windows-amd64-full.zip"
-                "win" if arch == "x32" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-windows-i586.zip"
                 "linux" if arch == "x64" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-linux-amd64-full.tar.gz"
                 "linux" if arch == "arm64" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-linux-aarch64.tar.gz"
                 "mac" if arch == "x64" -> "$ROOT/8u472+9/bellsoft-jdk8u472+9-macos-amd64-full.tar.gz"
@@ -87,7 +90,6 @@ internal object BellSoftSource : JdkSource {
             }
             17 -> when (os) {
                 "win" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-amd64-full.zip"
-                "win" if arch == "x32" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-windows-i586-full.zip"
                 "linux" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-linux-amd64-full.tar.gz"
                 "linux" if arch == "arm64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-linux-aarch64.tar.gz"
                 "mac" if arch == "x64" -> "$ROOT/17.0.17+15/bellsoft-jdk17.0.17+15-macos-amd64-full.tar.gz"

@@ -114,6 +114,18 @@ class JdkCatalogTest {
         assertTrue(JdkCatalog.urls(11, linux("x64", Libc.GLIBC)).isEmpty())
     }
 
+    @Test
+    fun `no system is offered a 32-bit archive`() {
+        // The launcher runs on the 64-bit runtime it ships with, so the architecture it
+        // reads of itself cannot be a 32-bit one. Windows carried two i586 archives on
+        // that unreachable branch.
+        for (major in majors) {
+            for (os in listOf("win", "linux", "mac")) {
+                assertTrue(JdkCatalog.urls(major, RuntimeTarget(os, "x32", Libc.UNKNOWN)).isEmpty(), "$os $major")
+            }
+        }
+    }
+
     // -- what the runtime is called on disk --------------------------------------------
 
     @Test
