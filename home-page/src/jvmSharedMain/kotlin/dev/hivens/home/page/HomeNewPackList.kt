@@ -172,10 +172,13 @@ internal fun ScrollingRows(
     Box(Modifier.fillMaxWidth().hoverable(interaction)) {
         Column(Modifier.fillMaxWidth().verticalScroll(state), content = content)
         Box(Modifier.matchParentSize()) {
+            // The bar answers the pointer itself as well as the rows, since it stands in
+            // the padding beside them: on the way to grab it the pointer leaves the rows,
+            // and a bar that read only their hover faded out from under the hand.
             NxVerticalScrollbar(
                 state    = state,
                 revealed = hovered || state.isScrollInProgress,
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight(),
+                modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight().hoverable(interaction),
             )
         }
     }

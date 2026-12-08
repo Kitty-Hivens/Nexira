@@ -178,7 +178,7 @@ internal fun ProjectResults(
                     LazyColumn(
                         state               = listState,
                         modifier            = Modifier.fillMaxSize(),
-                        contentPadding      = PaddingValues(end = RESULTS_BAR_LANE, bottom = 16.dp),
+                        contentPadding      = PaddingValues(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(CARD_GAP),
                     ) {
                         items(items = results.projects, key = { it.projectId }) { hit ->

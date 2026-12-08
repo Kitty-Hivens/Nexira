@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -452,6 +453,10 @@ private fun BrowseError(notice: BrowseNotice, onRetry: () -> Unit) {
  * there was nothing to say how long an answer was and nothing to grab to get through it.
  * The line is what says a search is running, now that the list it will replace stays up
  * until that search has something to put there.
+ *
+ * It stands in the screen's own side gutter rather than at the end of the list's width,
+ * so a card keeps the whole column: a lane taken out of the list ended every card short
+ * of where the column ends and laid the bar over them.
  */
 @Composable
 internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Composable () -> Unit) {
@@ -459,10 +464,13 @@ internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Co
     val hovered by interaction.collectIsHoveredAsState()
     Box(Modifier.fillMaxSize().hoverable(interaction)) {
         content()
+        // The bar answers the pointer itself as well as the list, since it stands outside
+        // the list's own width: on the way to grab it the pointer leaves the list, and a
+        // bar that read only the list's hover faded out from under the hand reaching it.
         NxVerticalScrollbar(
             state    = listState,
             revealed = hovered || listState.isScrollInProgress,
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+            modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight().hoverable(interaction),
         )
         AnimatedVisibility(
             visible  = coming,
@@ -475,8 +483,8 @@ internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Co
     }
 }
 
-/** The lane the bar takes out of a list's width, so a card does not run under it. */
-internal val RESULTS_BAR_LANE = 12.dp
+/** Into the screen's 24dp side padding, so the 8dp bar stands 8dp off the content's edge. */
+private val BAR_OFFSET = 16.dp
 
 @Composable
 private fun BrowseList(
@@ -487,7 +495,7 @@ private fun BrowseList(
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
-        contentPadding      = PaddingValues(end = RESULTS_BAR_LANE, bottom = 16.dp),
+        contentPadding      = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = packs, key = { it.key }) { pack ->
