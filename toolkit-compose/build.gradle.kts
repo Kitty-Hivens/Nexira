@@ -12,6 +12,7 @@ dependencies {
     api(project(":toolkit-api"))
     // The pointer's shape is asked of this, and it is named in the constructor, so it travels with the artifact.
     api(project(":cursor-api"))
+    api(project(":clipboard-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
     implementation(libs.slf4j.api)

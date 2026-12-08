@@ -7,6 +7,11 @@ import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.config.Branding
 import dev.hivens.config.Storage
 import dev.hivens.cursor.sdl.SdlCursors
+import dev.hivens.clipboard.sdl.SdlClipboard
+import dev.hivens.clipboard.api.Clipboard
+import kotlin.coroutines.EmptyCoroutineContext
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.gl.GlDrawTargets
 import dev.hivens.draw.software.SdlSurfaceDrawTargets
@@ -127,7 +132,13 @@ import kotlin.time.Duration.Companion.seconds
  * [GuiBootstrap.completeBoot], without inverting the module dependency direction
  * (client-launcher must not know about app types).
  */
-fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<ComposeUi>, surface: WindowSurface) {
+fun Declarations.ui(
+    graph: LauncherGraph,
+    platform: Platform,
+    app: AppWindows<ComposeUi>,
+    surface: WindowSurface,
+    clipboard: Clipboard,
+) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
     // one thread the system insists on, and everything that opens one needs the application that owns the loop.
@@ -139,6 +150,8 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none.
     single<FileDialogs> { SdlFileDialogs(platform) }
+    // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
+    single { clipboard }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -324,6 +337,7 @@ fun runLauncher(args: Array<String>) {
     val platform = host.platform
     val app = host.app
     val surface = host.surface
+    val clipboard = host.clipboard
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -364,7 +378,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
                 bootStage.value = phase.toStage()
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
@@ -443,6 +457,8 @@ private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
     val surface: WindowSurface,
+    /** The one the interface copies to, carried from here because the toolkit needs it before the services exist. */
+    val clipboard: Clipboard,
 )
 
 /**
@@ -465,6 +481,10 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // What it talks to and what it draws with, together, because this is the only place that knows both.
     RenderBackend.publish("${platform.windowingSystem} · ${if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE}")
     val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    // Named once, here, which is the one place a concrete provider may be named. What is handed on from here is the
+    // contract, so the toolkit and every consumer hold the same object and a different provider replaces it for all
+    // of them at once. Built twice, they would not: the toolkit would keep this one whatever the services held.
+    val clipboard: Clipboard = OnTheSystemThread(SdlClipboard(platform), platform)
     return WindowSystem(
         platform = platform,
         app = AppWindows(
@@ -473,10 +493,11 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
             targets = drawing,
             // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather
             // than declared, like the windowing system itself: it exists before the services do, as the window does.
-            toolkit = ComposeToolkit(platform, SdlCursors(platform)),
+            toolkit = ComposeToolkit(platform, SdlCursors(platform), clipboard),
             typing = SdlTextInput(platform),
         ),
         surface = surface,
+        clipboard = clipboard,
     )
 }
 
@@ -714,3 +735,41 @@ private fun runShellWithRecovery(
 
 /** How wide the band along each edge of a window that draws its own frame is, in pixels. */
 private const val GRIP_PIXELS = 6
+
+/**
+ * A clipboard that may be asked from any thread, over one that may not.
+ *
+ * The contract says every call belongs on the windowing system's thread, and holding every caller to that would put
+ * the system's threading rule in front of code that shares a file with Android, where there is no such system. So the
+ * rule is answered here, in the one place that already knows both: a copy is handed to that thread and not waited
+ * for, since a command is fire and forget, and a read runs there and is waited for, since there is an answer to carry
+ * back. Already on it, both run as they are, which is the common case: almost everything that asks is drawing.
+ */
+private class OnTheSystemThread(
+    private val held: Clipboard,
+    private val platform: Platform,
+) : Clipboard {
+
+    override fun put(text: String) {
+        if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
+    }
+
+    override fun text(): String? = answered { held.text() }
+
+    override fun hasText(): Boolean = answered { held.hasText() } ?: false
+
+    private fun <T> answered(body: () -> T): T? {
+        if (platform.onMain()) return body()
+        val answer = CompletableFuture<T>()
+        platform.main.dispatch(EmptyCoroutineContext) {
+            try {
+                answer.complete(body())
+            } catch (e: Throwable) {
+                answer.completeExceptionally(e)
+            }
+        }
+        // Bounded, because what is being waited for is the thread that draws: if it is not free in this long,
+        // something is holding it that a clipboard should not wait behind.
+        return runCatching { answer.get(2, TimeUnit.SECONDS) }.getOrNull()
+    }
+}

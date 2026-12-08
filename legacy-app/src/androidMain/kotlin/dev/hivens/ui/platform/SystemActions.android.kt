@@ -19,9 +19,3 @@ internal actual fun hostOpenUrl(url: String) {
     }
 }
 
-internal actual fun hostCopyToClipboard(text: String) {
-    val _ = runCatching {
-        val context = AndroidAppContext.require()
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", text))
-    }
-}

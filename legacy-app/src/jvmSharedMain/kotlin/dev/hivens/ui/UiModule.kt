@@ -97,6 +97,7 @@ import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.platform.SystemActions
+import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.settings.LegacySettingsThroughService
@@ -812,7 +813,17 @@ internal fun uiCommandRegistry(
     register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
     register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
     register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
-    register(SystemKeys.CopyText, command(SystemActions::copyToClipboard))
+    // Asked of whatever holds a clipboard, which is a module the assembly named rather than a branch per platform.
+    // Where it named none there is nothing to copy to, and a copy is a command that did nothing, which is the answer
+    // the interface already gives for every key nobody answers.
+    //
+    // Nothing about threads here, deliberately. The clipboard contract says its calls belong on the windowing
+    // system's thread, and this is the code both platforms share, where there is no windowing system to name: the
+    // one that has one hands over a clipboard already safe to call from anywhere.
+    registerFactory(SystemKeys.CopyText) { app ->
+        val clipboard = app.hostServices.find(Clipboard::class)
+        command { text: String -> clipboard?.put(text) }
+    }
     registerFactory(ConsoleKeys.SetVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition

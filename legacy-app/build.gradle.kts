@@ -143,6 +143,8 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                // The clipboard is a contract a provider answers, so the shared code names the contract and never SDL.
+                api(project(":clipboard-api"))
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":pictures"))
@@ -387,6 +389,7 @@ kotlin {
                 implementation(project(":text-input-sdl"))
                 implementation(project(":file-dialog-sdl"))
                 implementation(project(":cursor-sdl"))
+                implementation(project(":clipboard-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges.
                 // Deliberately NOT coil-svg: its renderer on this platform is Skia's

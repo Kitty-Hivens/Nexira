@@ -112,6 +112,8 @@ The windowing system, split into contracts and providers. Every one of these wri
 
 Beside them, `app-windows` is an application made of windows over those contracts, and `sdl-keys` is deliberately not a provider: two providers need the one scancode table in opposite directions and a provider may not depend on another, so it is a third artifact both depend on.
 
+Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
+
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 
 ### The shared artifacts

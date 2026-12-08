@@ -1,8 +1,6 @@
 package dev.hivens.ui.platform
 
 import java.awt.Desktop
-import java.awt.Toolkit
-import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.net.URI
 
@@ -66,18 +64,6 @@ internal object DesktopSystemActions {
         }
     }
 
-    /**
-     * Copy [text] to the system clipboard. Best-effort + off-thread like the
-     * open* helpers: the AWT clipboard call can block on a stalled clipboard
-     * manager, and failures (headless, no clipboard) are silent.
-     */
-    fun copyToClipboard(text: String) {
-        runOnThread("aura-copy-clipboard") {
-            val clipboard = Toolkit.getDefaultToolkit()?.systemClipboard ?: return@runOnThread
-            clipboard.setContents(StringSelection(text), null)
-        }
-    }
-
     private inline fun runOnThread(name: String, crossinline body: () -> Unit) {
         Thread({ val _ = runCatching { body() } }, name).apply {
             isDaemon = true
@@ -92,4 +78,3 @@ internal actual fun hostOpenFile(file: File) = DesktopSystemActions.openFile(fil
 
 internal actual fun hostOpenUrl(url: String) = DesktopSystemActions.openUrl(url)
 
-internal actual fun hostCopyToClipboard(text: String) = DesktopSystemActions.copyToClipboard(text)
