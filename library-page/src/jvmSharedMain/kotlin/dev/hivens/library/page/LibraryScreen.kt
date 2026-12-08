@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -215,8 +216,11 @@ fun LibraryScreen(
                 text = err,
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
+                // Clipped and inset, so what answers the pointer is a rounded plate
+                // behind the words and not a control's rectangle on their glyph bounds.
                 modifier = Modifier.align(Alignment.BottomStart)
-                    .padding(start = 24.dp, end = 96.dp, bottom = 34.dp)
+                    .padding(start = 16.dp, end = 88.dp, bottom = 30.dp)
+                    .clip(NxShapes.control)
                     .clickable {
                         if (importError != null) {
                             importKey?.let(installService::dismiss)
@@ -225,7 +229,8 @@ fun LibraryScreen(
                             createKey?.let(installService::dismiss)
                             createKey = null
                         }
-                    },
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
 

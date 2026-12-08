@@ -1,6 +1,7 @@
 package dev.hivens.notices.nx
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -131,14 +133,19 @@ fun NotificationStack(center: Notices) {
                         color      = NxInk.quiet,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,
+                        // Clipped and inset, so what answers the pointer is a rounded
+                        // plate behind the words and not a control's rectangle on their
+                        // glyph bounds.
                         modifier   = Modifier
                             .animateItem(fadeInSpec = motion, placementSpec = placement, fadeOutSpec = motion)
+                            .padding(top = 4.dp)
+                            .clip(NxShapes.control)
                             .clickable { overflowExpanded = !overflowExpanded }
                             .semantics {
                                 role = Role.Button
                                 contentDescription = label
                             }
-                            .padding(top = 4.dp, end = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
