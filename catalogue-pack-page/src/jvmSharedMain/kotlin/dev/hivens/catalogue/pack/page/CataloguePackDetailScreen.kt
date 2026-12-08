@@ -6,6 +6,7 @@ import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetScreen
-import dev.hivens.rich.text.MarkdownHtml
+import dev.hivens.rich.text.MarkdownPage
 import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -430,20 +431,24 @@ private fun PackBody(
     val follow = rememberLinkFollower()
     val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     when (tab) {
-        PackTab.Description -> Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        ) {
+        PackTab.Description -> {
             val body = details.bodyMarkdown
             if (!body.isNullOrBlank()) {
-                MarkdownHtml(
+                // The description scrolls itself and composes the blocks on screen, so
+                // opening this tab costs a screenful rather than the whole description.
+                MarkdownPage(
                     markdown = body,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
                     onLink   = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
                 )
             } else {
                 // A source that says nothing about its pack is not a page that
                 // failed to load, and must not read like one.
-                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize().padding(16.dp).heightIn(min = 120.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     NxText(s.text("browseDetailNoDescription"), style = NxType.bodyMedium, color = NxInk.quiet)
                 }
             }

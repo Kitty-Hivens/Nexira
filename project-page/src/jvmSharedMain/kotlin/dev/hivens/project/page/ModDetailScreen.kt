@@ -9,6 +9,7 @@ import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.InstallOffer
@@ -51,7 +53,7 @@ import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.content.kit.ImageGallery
 import dev.hivens.content.kit.galleryMedia
-import dev.hivens.rich.text.MarkdownHtml
+import dev.hivens.rich.text.MarkdownPage
 import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
@@ -178,17 +180,20 @@ internal fun ProjectPageBody(page: ProjectPagePart, modifier: Modifier = Modifie
     val onReload = { reload?.invoke(); Unit }
     Box(modifier) {
         when (page.tab) {
-            ModPageTab.Description -> Column(
-                modifier = Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    // Sixteen all round, the same as the rail's blocks. The body
-                    // and the sidebar are the same kind of card in the reference
-                    // and giving one of them a different inset is what makes a
-                    // page look assembled from parts.
-                    .padding(16.dp),
-            ) {
-                Body(view, onReload)
-            }
+            // Sixteen all round, the same as the rail's blocks. The body and the
+            // sidebar are the same kind of card in the reference and giving one of
+            // them a different inset is what makes a page look assembled from parts.
+            //
+            // The description scrolls itself, so this pane does not: a page's cost is
+            // then the screenful in front of the reader and not the length of the
+            // description. Everything else the body can be is one block, which
+            // scrolls with nothing to scroll.
+            ModPageTab.Description -> Body(
+                state = view,
+                onRetry = onReload,
+                padding = 16.dp,
+                modifier = Modifier.fillMaxSize(),
+            )
             ModPageTab.Versions -> VersionsPane(
                 view = view,
                 onOpenVersion = page.onOpenVersion,
@@ -218,39 +223,59 @@ internal enum class ModPageTab { Description, Versions, Changelog, Gallery }
 internal fun tabOnceLoaded(tab: ModPageTab, loading: Boolean, noGallery: Boolean): ModPageTab =
     if (!loading && noGallery && tab == ModPageTab.Gallery) ModPageTab.Description else tab
 
+/**
+ * The description, or what stands in for it while there is none.
+ *
+ * [padding] is the inset of the pane: the description takes it as the list's own, so the
+ * blocks it is not showing cost nothing, and everything else here takes it as padding.
+ */
 @Composable
-internal fun Body(state: ProjectPageView, onRetry: () -> Unit) {
+internal fun Body(
+    state: ProjectPageView,
+    onRetry: () -> Unit,
+    padding: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+) {
     val s = strings(ProjectPageModule.ID)
     val follow = rememberLinkFollower(state.packId)
+    // What is not a description is one block, so it is laid out rather than listed.
+    val plain: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        Column(modifier.padding(padding)) { content() }
+    }
     when {
-        state.loading -> Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
-            NxSpinner(
-                color = NxColor.wash(NxColor.lead(), 0.6f),
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(26.dp),
-            )
+        state.loading -> plain {
+            Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) {
+                NxSpinner(
+                    color = NxColor.wash(NxColor.lead(), 0.6f),
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
         }
         // The lookup did not run. Distinct from a project that has no body, and
         // the only one of the three that is worth offering to try again.
-        state.failed -> RetryStateBlock(
-            title = s.text("contentTabFetchErrorTitle"),
-            message = s.text("contentTabFetchErrorGeneric"),
-            retryLabel = s.text("contentTabRetry"),
-            onRetry = onRetry,
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            titleStyle = NxType.titleMedium,
-        )
-        state.body != null -> MarkdownHtml(
+        state.failed -> plain {
+            RetryStateBlock(
+                title = s.text("contentTabFetchErrorTitle"),
+                message = s.text("contentTabFetchErrorGeneric"),
+                retryLabel = s.text("contentTabRetry"),
+                onRetry = onRetry,
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                titleStyle = NxType.titleMedium,
+            )
+        }
+        state.body != null -> MarkdownPage(
             markdown = state.body.orEmpty(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(padding),
             // A description that links to another mod opens that mod HERE.
             onLink = follow,
         )
         // Two different silences. The catalogue has an entry and the author left
         // it blank, or there is no entry at all and the description lives
         // somewhere this file is not linked to.
-        state.source == ProjectSource.Catalogue -> Unknown(s.text("modPageBodyEmpty"))
-        else -> Unknown(s.text("modPageBodyUnknown"))
+        state.source == ProjectSource.Catalogue -> plain { Unknown(s.text("modPageBodyEmpty")) }
+        else -> plain { Unknown(s.text("modPageBodyUnknown")) }
     }
 }
 

@@ -1,19 +1,34 @@
 package dev.hivens.rich.text
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
+import dev.hivens.ui.nx.NxText
 import dev.hivens.themes.Themes
 import dev.hivens.ui.FRAME_NANOS
+import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.Bitmap
@@ -66,10 +81,35 @@ class DescriptionCostProbe {
         </details>
         """.trimIndent()
 
+
+    /** A document made of the blocks that hold something while they are composed. */
+    private val SCROLL_BACK_BODY: String = buildString {
+        // Enough inside the fold that opening it moves the whole page, so a click that only
+        // lit the header up cannot be mistaken for a click that opened it.
+        append("<details>\n<summary>A fold the reader opens</summary>\n\n")
+        append((1..20).joinToString("\n\n") { "Folded paragraph ${'$'}it, which is on the page only once the reader has unfolded it." })
+        append("\n\n</details>\n\n")
+        append("![a picture]($RED_PIXEL)\n\n")
+        append(
+            """
+            | Option | Default |
+            |--------|---------|
+            | one    | on      |
+            """.trimIndent(),
+        )
+        append("\n\n")
+        append((1..300).joinToString("\n\n") { "Paragraph ${'$'}it, so the fold at the top is far out of the list and certainly disposed." })
+    }
+
     private fun body(sections: Int): String = (1..sections).joinToString("\n\n") { section(it) }
 
+    /**
+     * [whole] composes the body in one piece, the way a description embedded in a page that
+     * scrolls has to be. Otherwise the description scrolls itself and only the blocks on
+     * screen are composed, which is what the two panes showing one now do.
+     */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun cost(markdown: String): Cost {
+    private fun cost(markdown: String, whole: Boolean = true): Cost {
         val htmlStart = System.nanoTime()
         val html = markdownToHtml(markdown)
         val htmlMs = (System.nanoTime() - htmlStart) / 1_000_000
@@ -81,8 +121,17 @@ class DescriptionCostProbe {
         val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 Box(Modifier.fillMaxSize().background(NxColor.page)) {
-                    Box(Modifier.verticalScroll(rememberScrollState()).padding(32.dp)) {
-                        MarkdownHtml(markdown = markdown, modifier = Modifier.fillMaxWidth(), onLink = {})
+                    if (whole) {
+                        Box(Modifier.verticalScroll(rememberScrollState()).padding(32.dp)) {
+                            MarkdownHtml(markdown = markdown, modifier = Modifier.fillMaxWidth(), onLink = {})
+                        }
+                    } else {
+                        MarkdownPage(
+                            markdown = markdown,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(32.dp),
+                            onLink = {},
+                        )
                     }
                 }
             }
@@ -209,6 +258,274 @@ class DescriptionCostProbe {
         }
     }
 
+
+    /**
+     * What scrolling a long description costs, each way of composing it.
+     *
+     * The list composes a block as it arrives and disposes it when it leaves, so what the one
+     * frame no longer pays for is paid again, a few blocks at a time, whenever the reader moves.
+     * That is the trade this measures: against the whole body composed once, which costs
+     * everything up front and then nothing to scroll.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun scrollCost(markdown: String, whole: Boolean): Scroll {
+        val scroll = ScrollState(0)
+        val list = LazyListState()
+        val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+            NxThemed(Themes.default, dark = true) {
+                Box(Modifier.fillMaxSize().background(NxColor.page)) {
+                    if (whole) {
+                        Box(Modifier.verticalScroll(scroll).padding(32.dp)) {
+                            MarkdownHtml(markdown = markdown, modifier = Modifier.fillMaxWidth(), onLink = {})
+                        }
+                    } else {
+                        MarkdownPage(
+                            markdown = markdown,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(32.dp),
+                            state = list,
+                            onLink = {},
+                        )
+                    }
+                }
+            }
+        }
+        try {
+            var t = 0L
+            repeat(FRAME_FLOOR) {
+                scene.render(t).close()
+                t += FRAME_NANOS
+                Thread.sleep(5)
+            }
+            fun run(step: Float): List<Long> {
+                val frames = ArrayList<Long>(SCROLL_FRAMES)
+                repeat(SCROLL_FRAMES) {
+                    // Raw, not a gesture: a probe wants one known step per frame and not a
+                    // fling's own curve on top of it.
+                    if (whole) scroll.dispatchRawDelta(step) else list.dispatchRawDelta(step)
+                    val started = System.nanoTime()
+                    scene.render(t).close()
+                    frames += (System.nanoTime() - started) / 1_000_000
+                    t += FRAME_NANOS
+                }
+                return frames
+            }
+            return Scroll(down = run(SCROLL_STEP), up = run(-SCROLL_STEP))
+        } finally {
+            scene.close()
+        }
+    }
+
+    private data class Scroll(val down: List<Long>, val up: List<Long>)
+
+    private fun List<Long>.mean(): Double = if (isEmpty()) 0.0 else sum().toDouble() / size
+
+    private fun List<Long>.at(share: Double): Long = if (isEmpty()) 0L else sorted()[((size - 1) * share).toInt()]
+
+    @Test
+    fun `what scrolling a long description costs, each way of composing it`() {
+        val markdown = body(150)
+        println("scrolling 86 KB, ${SCROLL_FRAMES} frames at ${SCROLL_STEP.toInt()} px, each way")
+        println("path            down mean  down p95  down worst    up mean  up p95  up worst")
+        listOf(true to "whole body", false to "on screen only").forEach { (whole, name) ->
+            val s = scrollCost(markdown, whole)
+            println(
+                "%-15s %9.1f %9d %11d %10.1f %7d %9d".format(
+                    name,
+                    s.down.mean(),
+                    s.down.at(0.95),
+                    s.down.max(),
+                    s.up.mean(),
+                    s.up.at(0.95),
+                    s.up.max(),
+                ),
+            )
+        }
+    }
+
+
+    /**
+     * What the reader sees after scrolling away from a block and back to it.
+     *
+     * A list disposes what leaves the screen, so anything a block was holding in composition is
+     * gone when it returns: a fold the reader opened, a picture's own proportions, a picture
+     * that had already arrived. If any of that comes back differently, the page flickers under
+     * the reader's hand, which is a worse fault than the one the list was brought in to fix.
+     *
+     * Measured as pixels: the top of the document is photographed, the list is scrolled far away
+     * and back to exactly where it was, and the two frames are compared. Anything above a
+     * rounding difference is something the reader would see change.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `scrolling away and back brings the same page back`() {
+        val markdown = SCROLL_BACK_BODY
+        listOf(true to "whole body", false to "on screen only").forEach { (whole, name) ->
+            val scroll = ScrollState(0)
+            val list = LazyListState()
+            val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+                NxThemed(Themes.default, dark = true) {
+                    Box(Modifier.fillMaxSize().background(NxColor.page)) {
+                        if (whole) {
+                            Box(Modifier.verticalScroll(scroll).padding(32.dp)) {
+                                MarkdownHtml(markdown = markdown, modifier = Modifier.fillMaxWidth(), onLink = {})
+                            }
+                        } else {
+                            MarkdownPage(
+                                markdown = markdown,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(32.dp),
+                                state = list,
+                                onLink = {},
+                            )
+                        }
+                    }
+                }
+            }
+            try {
+                var t = 0L
+                fun pump(times: Int) = repeat(times) {
+                    scene.render(t).close()
+                    t += FRAME_NANOS
+                    Thread.sleep(5)
+                }
+                fun move(by: Float) {
+                    if (whole) scroll.dispatchRawDelta(by) else list.dispatchRawDelta(by)
+                }
+                pump(FRAME_FLOOR)
+                val closed = pixels(scene.render(t))
+                // The reader opens the fold. Nothing in the document says it is open, so what
+                // holds it open is state the composition is carrying, which is the whole point:
+                // a block that is disposed and composed again has to come back open.
+                scene.sendPointerEvent(PointerEventType.Press, Offset(FOLD_X, FOLD_Y))
+                scene.sendPointerEvent(PointerEventType.Release, Offset(FOLD_X, FOLD_Y))
+                pump(FRAME_FLOOR)
+                val before = pixels(scene.render(t))
+                val opened = differing(closed, before)
+                assertTrue(
+                    opened > OPENED_FOLD,
+                    "$name: the click moved ${"%.1f".format(opened * 100)}% of the page, which is not a fold opening",
+                )
+                // Far enough that everything on screen is disposed several times over.
+                repeat(40) { move(AWAY_STEP); pump(1) }
+                pump(FRAME_FLOOR)
+                val away = differing(before, pixels(scene.render(t)))
+                assertTrue(
+                    away > MOVED_AWAY,
+                    "$name: ${"%.1f".format(away * 100)}% of the page changed on scrolling away, so nothing scrolled",
+                )
+                repeat(40) { move(-AWAY_STEP); pump(1) }
+                pump(FRAME_FLOOR)
+                val after = pixels(scene.render(t))
+                val share = differing(before, after)
+                println(
+                    "%-15s opening the fold moved %5.1f%%, scrolling away moved %5.1f%%, coming back differs by %7.3f%%"
+                        .format(name, opened * 100, away * 100, share * 100),
+                )
+                assertTrue(share < MAX_DIFFERING, "$name: ${"%.2f".format(share * 100)}% of the page came back different")
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    /** The share of pixels that differ between two frames of the same size. */
+    private fun differing(a: IntArray, b: IntArray): Double =
+        a.indices.count { a[it] != b[it] }.toDouble() / a.size
+
+    /** Every pixel of a frame, for comparing one against another. */
+    private fun pixels(frame: Image): IntArray {
+        val bmp = Bitmap.makeFromImage(frame)
+        frame.close()
+        val out = IntArray(bmp.width * bmp.height)
+        var i = 0
+        var y = 0
+        while (y < bmp.height) {
+            var x = 0
+            while (x < bmp.width) {
+                out[i++] = bmp.getColor(x, y)
+                x++
+            }
+            y++
+        }
+        return out.copyOf(i)
+    }
+
+
+    /**
+     * The same prose, put on screen two ways: a text node for each paragraph, which is what the
+     * renderer composes today, and one canvas that measures each paragraph and draws it.
+     *
+     * The second is the console's own answer, taken for the same reason: a node for every line
+     * was more than the thread could carry. This is not a proposal, it is the ceiling. It says
+     * what the composition machinery costs per paragraph over the text itself, so the worth of
+     * writing the renderer that way can be judged from a number instead of a hunch.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `the same prose as text nodes and as one drawn canvas`() {
+        val paragraphs = (1..BLOCKS).map {
+            "Paragraph $it, of the length a description is written in, long enough to wrap at any width a page gives it and then some."
+        }
+        // The same paragraph sixty times, for the question the first two cannot answer on
+        // their own: whether what is paid is per paragraph on screen, or per paragraph whose
+        // text has not been laid out before.
+        val oneText = List(BLOCKS) { paragraphs.first() }
+        println("way                     slowest frame   per paragraph")
+        // Warmed first and thrown away, in both shapes: the first composition in a process pays
+        // for class loading and for code not yet compiled, and whichever way went first wore it.
+        listOf(
+            Triple(true, paragraphs, ""),
+            Triple(false, paragraphs, ""),
+            Triple(true, paragraphs, "a node per paragraph"),
+            Triple(false, paragraphs, "one canvas, measured"),
+            Triple(true, oneText, "nodes, one text over"),
+            Triple(false, oneText, "canvas, one text over"),
+        ).forEach { (nodes, paragraphs, name) ->
+            val scene = ImageComposeScene(1100, 1600, density = Density(1f)) {
+                NxThemed(Themes.default, dark = true) {
+                    Box(Modifier.fillMaxSize().background(NxColor.page).padding(32.dp)) {
+                        val style = TextStyle(color = NxInk.main, lineHeight = 1.5.em)
+                        if (nodes) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                paragraphs.forEach { NxText(it, style = style) }
+                            }
+                        } else {
+                            val measurer = rememberTextMeasurer()
+                            Canvas(Modifier.fillMaxSize()) {
+                                var y = 0f
+                                paragraphs.forEach { text ->
+                                    val layout = measurer.measure(
+                                        text = text,
+                                        style = style,
+                                        constraints = Constraints(maxWidth = size.width.toInt()),
+                                    )
+                                    drawText(layout, topLeft = Offset(0f, y))
+                                    y += layout.size.height + 14f
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            var slowest = 0L
+            try {
+                var t = 0L
+                repeat(FRAME_FLOOR) {
+                    val started = System.nanoTime()
+                    scene.render(t).close()
+                    val ms = (System.nanoTime() - started) / 1_000_000
+                    if (ms > slowest) slowest = ms
+                    t += FRAME_NANOS
+                    Thread.sleep(5)
+                }
+            } finally {
+                scene.close()
+            }
+            if (name.isNotEmpty()) println("%-22s %13d %15.2f".format(name, slowest, slowest.toDouble() / BLOCKS))
+        }
+    }
+
     @Test
     fun `what each kind of block in a description costs`() {
         cost(body(1))
@@ -234,23 +551,23 @@ class DescriptionCostProbe {
         // pays for class loading and for code not yet compiled, and that cost belongs to
         // the measurement of nothing.
         cost(body(1))
-        println("sections  chars  html  nodes  md->html  jsoup  slowest frame  frames    ink")
-        val costs = listOf(1, 4, 16, 48).map { sections ->
-            val cost = cost(body(sections))
+        println("sections  chars  nodes  md->html  jsoup  whole body  on screen only")
+        val costs = listOf(1, 4, 16, 48, 150).flatMap { sections ->
+            val markdown = body(sections)
+            val all = cost(markdown, whole = true)
+            val seen = cost(markdown, whole = false)
             println(
-                "%8d %6d %5d %6d %9d %6d %14d %7d %6.3f".format(
+                "%8d %6d %6d %9d %6d %11d %15d".format(
                     sections,
-                    cost.markdownChars,
-                    cost.htmlChars,
-                    cost.nodes,
-                    cost.htmlMs,
-                    cost.domMs,
-                    cost.slowestFrameMs,
-                    cost.frames,
-                    cost.ink,
+                    all.markdownChars,
+                    all.nodes,
+                    all.htmlMs,
+                    all.domMs,
+                    all.slowestFrameMs,
+                    seen.slowestFrameMs,
                 ),
             )
-            cost
+            listOf(all, seen)
         }
         assertTrue(costs.all { it.nodes > 0 }, "a body was never parsed")
         // A page with prose on it clears a few percent of its ground. Without this the
@@ -269,6 +586,28 @@ class DescriptionCostProbe {
 
         /** Frames the scene must ask for nothing before the body is called settled. */
         const val QUIET_FRAMES = 8
+
+        /** Frames of scrolling measured in each direction. */
+        const val SCROLL_FRAMES = 120
+
+        /** How far the description is moved per frame, which is a brisk drag at this size. */
+        const val SCROLL_STEP = 100f
+
+        /** How far a frame is moved when the point is only to leave and come back. */
+        const val AWAY_STEP = 400f
+
+        /** Pixels that may differ between the same page shown twice, for rounding in the raster. */
+        const val MAX_DIFFERING = 0.001
+
+        /** How much of the page must change on scrolling away, so a list that never moved is caught. */
+        const val MOVED_AWAY = 0.05
+
+        /** How much of the page an opened fold moves, against a click that only lit the header. */
+        const val OPENED_FOLD = 0.2
+
+        /** Where the fold's own header is, which is the first thing in the document. */
+        const val FOLD_X = 200f
+        const val FOLD_Y = 50f
 
         /** How many blocks of one kind a body is built of, for the cost of that kind. */
         const val BLOCKS = 60

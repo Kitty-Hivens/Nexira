@@ -11,6 +11,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import dev.hivens.ui.press.clickable
 import java.util.Locale
@@ -20,9 +24,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -39,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -177,6 +182,62 @@ fun MarkdownHtml(
         value = markdown to withContext(Dispatchers.Default) { markdownToHtml(markdown) }
     }
     parsed?.takeIf { it.first == markdown }?.let { HtmlBody(it.second, modifier, onLink = onLink) }
+}
+
+/**
+ * A description as a page of its own: it scrolls itself, and composes only the blocks that
+ * are on screen.
+ *
+ * [MarkdownHtml] builds the whole body in the frame its parse lands in, which is what a
+ * reader feels as the page sticking: a twenty-seven kilobyte description is thirteen hundred
+ * nodes, and all of them are composed and measured before that frame can be drawn. Measured
+ * on one machine it is about a fifth of a millisecond per node, so the cost of opening a page
+ * was the length of its description.
+ *
+ * Here the top level of the document is a list, so the cost is the screenful in front of the
+ * reader however long the description runs.
+ *
+ * What a list gives it takes: a block that leaves the screen is disposed, and reaching it again
+ * composes it again. Scrolling therefore pays for every block that arrives, in either direction,
+ * which is a few blocks per frame against the whole document in one. The numbers for both are in
+ * `DescriptionCostProbe`.
+ *
+ * It takes the scroll, so whatever holds it must not: this is the whole of the pane it is
+ * drawn in. A description that sits among other things on a scrolling page is [MarkdownHtml],
+ * which cannot scroll itself and must not.
+ */
+@Composable
+fun MarkdownPage(
+    markdown: String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    baseColor: Color = NxInk.main,
+    state: LazyListState = rememberLazyListState(),
+    onLink: (String) -> Unit = rememberBrowserOpener() ?: { _: String -> },
+) {
+    // Both parses and the split into blocks off the composition, for the reason the other
+    // two paths do it: all three walk the whole document.
+    val parsed by produceState<Pair<String, List<Frag>>?>(null, markdown) {
+        value = markdown to withContext(Dispatchers.Default) { group(Jsoup.parse(markdownToHtml(markdown)).body()) }
+    }
+    val frags = parsed?.takeIf { it.first == markdown }?.second ?: return
+    val ctx = InlineCtx(
+        linkColor = linkColor(baseColor),
+        baseColor = baseColor,
+        codeBg = NxColor.wash(NxInk.quiet, CODE_WASH),
+    )
+    LazyColumn(
+        modifier = modifier,
+        state = state,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(BLOCK_GAP),
+    ) {
+        items(frags) { frag ->
+            // A column of one, so a block is drawn by the same code that draws it inside a
+            // document. Nothing here reads its scope for anything but that.
+            Column { fragment(frag, ctx, onLink, center = false, depth = 0) }
+        }
+    }
 }
 
 @Composable
@@ -322,36 +383,53 @@ private fun ColumnScope.blocks(
         return
     }
     for (frag in remember(parent) { group(parent) }) {
-        when (frag) {
-            is InlineRun -> {
-                // A link wrapping a picture is inline markup, so a run of them
-                // reaches here rather than the paragraph branch -- and only the
-                // paragraph branch used to look for pictures, which is why
-                // `<div align="center"><a><img></a></div>`, the ordinary banner,
-                // came out as its alt text.
-                val imgs = imageRunOfNodes(frag.nodes)
-                val ann = if (imgs == null) buildInline(frag.nodes, ctx, onLink) else null
-                val spacers = if (imgs == null) breakRun(frag.nodes) else 0
-                if (imgs != null) ImageRunBlock(imgs, onLink, center = center)
-                // A run of bare `<br>` between two blocks is how a description
-                // spaces itself out -- Essential's uses thirty-nine of them, four
-                // at a time. They carry no text, so the blank-text guard below
-                // dropped every one of them and the page came out with its
-                // pictures stacked flush against each other. The author asked for
-                // air; this is the air.
-                else if (spacers > 0) Spacer(Modifier.height(BREAK_HEIGHT * spacers))
-                else if (ann != null && ann.text.isNotBlank()) HtmlText(
-                    ann,
-                    style    = TextStyle(
-                        color = ctx.baseColor,
-                        lineHeight = PROSE_LINE_HEIGHT,
-                        textAlign = if (center) TextAlign.Center else TextAlign.Unspecified,
-                    ),
-                    modifier = if (center) Modifier.fillMaxWidth() else Modifier,
-                )
-            }
-            is BlockEl -> block(frag.el, ctx, onLink, center, depth)
+        fragment(frag, ctx, onLink, center, depth)
+    }
+}
+
+/**
+ * One piece of a document: a block element, or the run of inline nodes between two of them.
+ *
+ * Apart from [blocks] because a description's top level is also drawn one piece at a time by
+ * [MarkdownPage], which composes only the pieces on screen.
+ */
+@Composable
+private fun ColumnScope.fragment(
+    frag: Frag,
+    ctx: InlineCtx,
+    onLink: (String) -> Unit,
+    center: Boolean,
+    depth: Int,
+) {
+    when (frag) {
+        is InlineRun -> {
+            // A link wrapping a picture is inline markup, so a run of them
+            // reaches here rather than the paragraph branch -- and only the
+            // paragraph branch used to look for pictures, which is why
+            // `<div align="center"><a><img></a></div>`, the ordinary banner,
+            // came out as its alt text.
+            val imgs = imageRunOfNodes(frag.nodes)
+            val ann = if (imgs == null) buildInline(frag.nodes, ctx, onLink) else null
+            val spacers = if (imgs == null) breakRun(frag.nodes) else 0
+            if (imgs != null) ImageRunBlock(imgs, onLink, center = center)
+            // A run of bare `<br>` between two blocks is how a description
+            // spaces itself out -- Essential's uses thirty-nine of them, four
+            // at a time. They carry no text, so the blank-text guard below
+            // dropped every one of them and the page came out with its
+            // pictures stacked flush against each other. The author asked for
+            // air; this is the air.
+            else if (spacers > 0) Spacer(Modifier.height(BREAK_HEIGHT * spacers))
+            else if (ann != null && ann.text.isNotBlank()) HtmlText(
+                ann,
+                style    = TextStyle(
+                    color = ctx.baseColor,
+                    lineHeight = PROSE_LINE_HEIGHT,
+                    textAlign = if (center) TextAlign.Center else TextAlign.Unspecified,
+                ),
+                modifier = if (center) Modifier.fillMaxWidth() else Modifier,
+            )
         }
+        is BlockEl -> block(frag.el, ctx, onLink, center, depth)
     }
 }
 
@@ -767,8 +845,7 @@ internal sealed interface CssWidth {
  * The style wins over the attribute, as it does in a browser.
  */
 internal fun declaredWidth(el: Element): CssWidth? {
-    val fromStyle = Regex("(?:^|;)\\s*width\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
-        .find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()
+    val fromStyle = STYLE_WIDTH.find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()
     val raw = (fromStyle ?: el.attr("width")).trim().lowercase(Locale.ROOT)
     if (raw.isEmpty()) return null
     // Finite and bounded before anything adds them up: `1e40` parses, as infinity,
@@ -810,7 +887,9 @@ private fun DetailsBlock(el: Element, ctx: InlineCtx, onLink: (String) -> Unit, 
             copy.children().filter { it.tagName().equals("summary", true) }.forEach { it.remove() }
         }
     }
-    var open by remember(el) { mutableStateOf(el.hasAttr("open")) }
+    // Saveable, not remembered: a list disposes a block that leaves the screen, and a fold
+    // the reader opened has to come back open rather than shut under their hand.
+    var open by rememberSaveable(el) { mutableStateOf(el.hasAttr("open")) }
     val shape = NxShapes.control
     val line = NxInk.line
     Column(
@@ -1029,8 +1108,7 @@ private fun ImageBlock(el: Element) {
  */
 private fun declaredPx(el: Element, axis: String): Dp? {
     val fromAttr = el.attr(axis).trim()
-    val fromStyle = Regex("(?:^|;)\\s*$axis\\s*:\\s*([0-9.]+)\\s*px", RegexOption.IGNORE_CASE)
-        .find(el.attr("style"))?.groupValues?.getOrNull(1)
+    val fromStyle = STYLE_PX.getValue(axis).find(el.attr("style"))?.groupValues?.getOrNull(1)
     val raw = (fromStyle ?: fromAttr).removeSuffix("px").trim()
     val value = raw.toFloatOrNull() ?: return null
     return value.takeIf { it > 0f }?.dp
@@ -1348,11 +1426,24 @@ private fun AnnotatedString.Builder.appendInline(
     }
 }
 
+/**
+ * The inline-style readers' patterns, built once.
+ *
+ * Alignment is asked of every block, a width of every cell and every picture, a colour of every
+ * span: a pattern compiled inside those functions was compiled thousands of times over one
+ * description, on the thread composing it.
+ */
+private val STYLE_TEXT_ALIGN = Regex("(?:^|;)\\s*text-align\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
+private val STYLE_WIDTH = Regex("(?:^|;)\\s*width\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
+private val STYLE_COLOR = Regex("(?:^|;)\\s*color\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
+private val STYLE_PX = listOf("width", "height").associateWith {
+    Regex("(?:^|;)\\s*$it\\s*:\\s*([0-9.]+)\\s*px", RegexOption.IGNORE_CASE)
+}
+
 /** `text-align` / legacy `align` -> Compose [TextAlign]; [TextAlign.Unspecified] when unset. */
 private fun cssTextAlign(el: Element): TextAlign {
     val v = el.attr("align").lowercase().ifBlank {
-        Regex("(?:^|;)\\s*text-align\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
-            .find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()?.lowercase().orEmpty()
+        STYLE_TEXT_ALIGN.find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()?.lowercase().orEmpty()
     }
     return when (v) {
         "center" -> TextAlign.Center
@@ -1365,8 +1456,7 @@ private fun cssTextAlign(el: Element): TextAlign {
 
 /** Inline `style="color: ..."` or legacy `color=` -> Compose [Color]; hex (#rgb/#rrggbb) + a few names. */
 private fun cssColor(el: Element): Color? {
-    val raw = Regex("(?:^|;)\\s*color\\s*:\\s*([^;]+)", RegexOption.IGNORE_CASE)
-        .find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()
+    val raw = STYLE_COLOR.find(el.attr("style"))?.groupValues?.getOrNull(1)?.trim()
         ?: el.attr("color").ifBlank { null }
         ?: return null
     return parseColor(raw)
