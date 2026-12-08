@@ -55,6 +55,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
+import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchResults
@@ -492,6 +493,10 @@ private fun BrowseList(
     listState: LazyListState,
     onOpenPack: (CatalogueCard) -> Unit,
 ) {
+    // A pack's page is a round trip to its source, and until it lands the page is a header
+    // with nothing under it. Asked while the pointer rests on the card, it is in hand by the
+    // time the click arrives.
+    val warm = rememberScopedCommand(CatalogueKeys.WarmPack)
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
@@ -506,7 +511,7 @@ private fun BrowseList(
                     fadeInSpec    = Motion.fade,
                     placementSpec = Motion.reveal.of<IntOffset>(),
                     fadeOutSpec   = Motion.fade,
-                ),
+                ).onPointerRest { warm?.invoke(CataloguePackRef(pack.origin, pack.id)) },
             )
             PuppetClick("browse.open.${pack.origin}.${pack.id}") { onOpenPack(pack) }
         }

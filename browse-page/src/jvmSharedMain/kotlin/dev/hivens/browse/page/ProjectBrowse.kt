@@ -54,6 +54,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
+import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.InstallSubject
@@ -122,6 +123,11 @@ internal fun ProjectResults(
     val more = rememberScopedAction(CatalogueKeys.MoreResults)
     val scroll = rememberScopedCommand(CatalogueKeys.ScrollResults)
     val installResult = rememberScopedCommand(CatalogueKeys.InstallResult)
+    // Read ahead of the click, while the pointer rests: see the same in the pack list. A
+    // modpack's card opens a pack's page and a mod's card a project's, so each warms the
+    // page its own click leads to.
+    val warmProject = rememberScopedCommand(CatalogueKeys.WarmProject)
+    val warmPack = rememberScopedCommand(CatalogueKeys.WarmPack)
     var choosing by remember { mutableStateOf<InstallSubject?>(null) }
     // The pack installs go into, where the search has one that takes the kind.
     val packId = results.question?.packId?.takeIf { kind != null }
@@ -207,7 +213,10 @@ internal fun ProjectResults(
                                     fadeInSpec    = Motion.fade,
                                     placementSpec = Motion.reveal.of<IntOffset>(),
                                     fadeOutSpec   = Motion.fade,
-                                ),
+                                ).onPointerRest {
+                                    if (kind == null) warmPack?.invoke(CataloguePackRef(question?.origin.orEmpty(), id))
+                                    else warmProject?.invoke(id)
+                                },
                                 action   = if (kind == null) {
                                     null
                                 } else {

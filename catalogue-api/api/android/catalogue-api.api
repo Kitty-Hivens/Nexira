@@ -304,6 +304,8 @@ public final class dev/hivens/catalogue/api/CatalogueKeys {
 	public static final field TOGGLE_HIDE_INSTALLED_ID Ljava/lang/String;
 	public static final field TOGGLE_SOURCE_OPTION_ID Ljava/lang/String;
 	public static final field UNLOCK_ID Ljava/lang/String;
+	public static final field WARM_PACK_ID Ljava/lang/String;
+	public static final field WARM_PROJECT_ID Ljava/lang/String;
 	public final fun getAim ()Ldev/hivens/scope/CommandKey;
 	public final fun getBrowse ()Ldev/hivens/scope/SourceKey;
 	public final fun getBuildPage ()Ldev/hivens/scope/SourceKey;
@@ -354,6 +356,8 @@ public final class dev/hivens/catalogue/api/CatalogueKeys {
 	public final fun getToggleHideInstalled ()Ldev/hivens/scope/CommandKey;
 	public final fun getToggleSourceOption ()Ldev/hivens/scope/CommandKey;
 	public final fun getUnlock ()Ldev/hivens/scope/CommandKey;
+	public final fun getWarmPack ()Ldev/hivens/scope/CommandKey;
+	public final fun getWarmProject ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/catalogue/api/CataloguePackRef {

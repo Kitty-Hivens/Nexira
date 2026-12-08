@@ -23,6 +23,8 @@ class CatalogueApiTest {
         Triple(CatalogueKeys.LOAD_TAGS_ID, CatalogueKeys.LoadTags, ScopeLevel.App),
         Triple(CatalogueKeys.SOURCES_ID, CatalogueKeys.Sources, ScopeLevel.App),
         Triple(CatalogueKeys.NAMES_ID, CatalogueKeys.Names, ScopeLevel.App),
+        Triple(CatalogueKeys.WARM_PACK_ID, CatalogueKeys.WarmPack, ScopeLevel.App),
+        Triple(CatalogueKeys.WARM_PROJECT_ID, CatalogueKeys.WarmProject, ScopeLevel.App),
         Triple(CatalogueKeys.BROWSE_ID, CatalogueKeys.Browse, ScopeLevel.Window),
         Triple(CatalogueKeys.RESULTS_ID, CatalogueKeys.Results, ScopeLevel.Window),
         Triple(CatalogueKeys.OPEN_PROJECT_ID, CatalogueKeys.OpenProject, ScopeLevel.Window),

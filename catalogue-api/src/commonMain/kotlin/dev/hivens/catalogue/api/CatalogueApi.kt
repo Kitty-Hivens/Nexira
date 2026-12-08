@@ -32,5 +32,5 @@ object CatalogueApi {
      *
      * 5.0: the API moved into the package dev.hivens, beside the domain the project has.
      */
-    val VERSION: ApiVersion = ApiVersion(5, 0)
+    val VERSION: ApiVersion = ApiVersion(5, 1)
 }

@@ -59,6 +59,9 @@ object CatalogueKeys {
     const val RETRY_CHOICE_ID: String = "catalogue.install.retry"
     const val DISMISS_INSTALL_ID: String = "catalogue.install.dismiss"
 
+    const val WARM_PACK_ID: String = "catalogue.pack.warm"
+    const val WARM_PROJECT_ID: String = "catalogue.project.warm"
+
     const val PROJECT_ID: String = "catalogue.project"
     const val BUILD_ID: String = "catalogue.build"
     const val PACK_ID: String = "catalogue.pack"
@@ -95,6 +98,21 @@ object CatalogueKeys {
      * first one read.
      */
     val Names: SourceKey<Map<String, String>> = SourceKey(NAMES_ID)
+
+    /**
+     * Reads a pack's page into the place a page opens from, for a pack the reader is about
+     * to open: the card under the pointer, which is the one a click lands on.
+     *
+     * The reading a page does when it opens is a round trip to the source, and the page
+     * cannot draw its body until it lands. Asked a moment earlier, while the pointer rests,
+     * it is in hand by the time the click arrives. Asking for a pack already read costs
+     * nothing, and asking for one nobody opens costs one read of a source that was going to
+     * be read anyway.
+     */
+    val WarmPack: CommandKey<CataloguePackRef> = CommandKey(WARM_PACK_ID)
+
+    /** The same for a catalogue project, named by its id. */
+    val WarmProject: CommandKey<String> = CommandKey(WARM_PROJECT_ID)
 
     // ── Window ──────────────────────────────────────────────────────────
 

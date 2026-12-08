@@ -121,6 +121,16 @@ object CatalogueKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { _ -> PackSnapshots() }
         keys.service(ScopeLevel.App) { _ -> ProjectSnapshots() }
         keys.service(ScopeLevel.App) { _ -> PageNames() }
+        keys.service(ScopeLevel.App) { context ->
+            val shelf = context.services.get<SourceShelf>()
+            val modrinth = context.services.find<ModrinthClient>()
+            PageWarming(
+                packSource = shelf::pack,
+                packs = context.services.get<PackSnapshots>(),
+                readProject = { id -> modrinth?.resolveProject(id) },
+                scope = context.services.get<CatalogueWork>().scope,
+            )
+        }
 
         // ── Window ──────────────────────────────────────────────────────
         keys.service(ScopeLevel.Window) { context ->
@@ -202,6 +212,8 @@ object CatalogueKeysContribution : KeyContribution {
             val tags = app.services.get<CatalogueTagsService>()
             command { tags.ensure() }
         }
+        keys.command(CatalogueKeys.WarmPack) { app -> command(app.services.get<PageWarming>()::pack) }
+        keys.command(CatalogueKeys.WarmProject) { app -> command(app.services.get<PageWarming>()::project) }
         keys.command(CatalogueKeys.SetKind) { window -> command(window.browse()::setKind) }
         keys.command(CatalogueKeys.SetOrigin) { window -> command(window.browse()::setOrigin) }
         keys.command(CatalogueKeys.SetQuery) { window -> command(window.browse()::setQuery) }
