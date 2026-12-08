@@ -775,6 +775,21 @@ compose.desktop {
             // `-PnexiraInterface=sky` for the new interface over the village while it is being built.
             *(providers.gradleProperty("nexiraInterface").orNull
                 ?.let { arrayOf("-Dnexira.interface=$it") }
+                ?: emptyArray()),
+
+            // A flight recording of the run, for a stall that only happens in the real launcher:
+            // `-PnexiraRecord` writes build/nexira.jfr, `-PnexiraRecord=<path>` writes where it is
+            // told. It records from the first frame, so the first of anything in a session is in
+            // it, and it is written as the launcher closes rather than after a guessed window.
+            // Read it with `jfr summary` and `jfr print --events jdk.ExecutionSample`.
+            *(providers.gradleProperty("nexiraRecord").orNull
+                ?.let {
+                    val file = it.ifBlank { rootProject.layout.buildDirectory.file("nexira.jfr").get().asFile.path }
+                    arrayOf(
+                        "-XX:StartFlightRecording=settings=profile,filename=$file,dumponexit=true",
+                        "-XX:FlightRecorderOptions=stackdepth=192",
+                    )
+                }
                 ?: emptyArray())
         )
     }
