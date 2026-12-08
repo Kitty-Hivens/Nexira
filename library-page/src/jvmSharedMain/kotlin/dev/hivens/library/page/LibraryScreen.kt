@@ -9,6 +9,7 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.ContentMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -204,7 +205,7 @@ fun LibraryScreen(
                 Modifier.fillMaxHeight()
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = ContentInset, vertical = 20.dp),
             ) {
                 SlotRenderer(instance, SlotId("header"), modifier = Modifier.fillMaxWidth(), spacing = 8.dp)
                 SlotRenderer(instance, SlotId("body"), modifier = Modifier.weight(1f).fillMaxWidth(), spacing = 8.dp)

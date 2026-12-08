@@ -4,6 +4,7 @@ import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.ContentMaxWidth
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -144,9 +144,13 @@ fun BrowseScreen(
             Modifier.fillMaxHeight()
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(vertical = 20.dp),
         ) {
-            SlotRenderer(instance, SlotId("header"), Modifier.fillMaxWidth(), spacing = 8.dp)
+            // The header takes the screen's inset. The body does not: what stands there scrolls,
+            // and a scroller is the whole width the way a window is, with its content inset
+            // inside it and its bar at its own edge. That is what keeps a bar out of the cards
+            // without anything drawing outside itself.
+            SlotRenderer(instance, SlotId("header"), Modifier.fillMaxWidth().padding(horizontal = ContentInset), spacing = 8.dp)
             SlotRenderer(instance, SlotId("body"), Modifier.weight(1f).fillMaxWidth(), spacing = 8.dp)
         }
     }
@@ -465,13 +469,13 @@ internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Co
     val hovered by interaction.collectIsHoveredAsState()
     Box(Modifier.fillMaxSize().hoverable(interaction)) {
         content()
-        // The bar answers the pointer itself as well as the list, since it stands outside
-        // the list's own width: on the way to grab it the pointer leaves the list, and a
-        // bar that read only the list's hover faded out from under the hand reaching it.
+        // At the area's own right edge, which is inside the inset its content keeps, so the
+        // bar stands beside the cards with air on both sides and nothing is drawn outside
+        // the thing that draws it. The pointer is over the area the whole way to the bar.
         NxVerticalScrollbar(
             state    = listState,
             revealed = hovered || listState.isScrollInProgress,
-            modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight().hoverable(interaction),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
         )
         AnimatedVisibility(
             visible  = coming,
@@ -483,9 +487,6 @@ internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Co
         }
     }
 }
-
-/** Into the screen's 24dp side padding, so the 8dp bar stands 8dp off the content's edge. */
-private val BAR_OFFSET = 16.dp
 
 @Composable
 private fun BrowseList(
@@ -500,7 +501,7 @@ private fun BrowseList(
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
-        contentPadding      = PaddingValues(bottom = 16.dp),
+        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = packs, key = { it.key }) { pack ->

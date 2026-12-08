@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -184,7 +185,7 @@ internal fun ProjectResults(
                     LazyColumn(
                         state               = listState,
                         modifier            = Modifier.fillMaxSize(),
-                        contentPadding      = PaddingValues(bottom = 16.dp),
+                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(CARD_GAP),
                     ) {
                         items(items = results.projects, key = { it.projectId }) { hit ->
