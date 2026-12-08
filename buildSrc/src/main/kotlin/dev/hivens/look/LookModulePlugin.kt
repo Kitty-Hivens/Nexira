@@ -6,6 +6,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -65,6 +66,13 @@ class LookModulePlugin : Plugin<Project> {
             getByName("jvmMain").dependsOn(jvmSharedMain)
             getByName("androidMain").dependsOn(jvmSharedMain)
             getByName("jvmTest").dependencies { implementation("org.jetbrains.kotlin:kotlin-test") }
+            // The plugin above turns the Compose compiler on for every look module, and that compiler
+            // refuses to run without the runtime on the class path, whether or not the module writes a
+            // single @Composable of its own. The runtime used to arrive by accident, re-exported by the
+            // widget kernel that every look module named, so taking that dependency away from the ones
+            // that import nothing from it stopped them compiling. What applies the compiler owes the
+            // runtime, so it is asked for here rather than by each module in turn.
+            commonMain.dependencies { api(project.composeRuntime()) }
         }
 
         project.tasks.withType(Test::class.java).configureEach { useJUnitPlatform() }
@@ -113,3 +121,13 @@ class LookModuleNames(private val module: String) {
     val versionProperty: String
         get() = "nexira.look" + module.removeSuffix("-api").split('-').joinToString("") { it.replaceFirstChar(Char::uppercaseChar) } + "Api"
 }
+
+/**
+ * The Compose runtime at the version the catalogue names, read from the catalogue rather than written
+ * here, so the look modules cannot drift from the version everything else compiles against.
+ */
+private fun Project.composeRuntime(): Any =
+    extensions.getByType(VersionCatalogsExtension::class.java)
+        .named("libs")
+        .findLibrary("compose-runtime")
+        .orElseThrow { GradleException("the version catalogue has no compose-runtime, which every look module needs") }
