@@ -45,7 +45,6 @@ kotlin {
                 implementation(project(":pack-ui-kit"))
                 // Which links are videos, marked with a play badge.
                 implementation(project(":media-api"))
-                implementation(project(":widget-api"))
                 implementation(project(":nx-ui"))
                 implementation(project(":ui-layers"))
                 implementation(libs.compose.foundation)

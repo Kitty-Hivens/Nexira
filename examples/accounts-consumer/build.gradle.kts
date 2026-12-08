@@ -11,7 +11,7 @@ plugins {
 // made from the session, so the build itself proves a module needs nothing more, and
 // that what it reads carries no secret it could not have compiled against anyway.
 dependencies {
-    api(project(":widget-api"))
+    api(project(":scope"))
     implementation(project(":accounts-api"))
     implementation(libs.compose.runtime)
 

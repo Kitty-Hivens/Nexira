@@ -35,7 +35,10 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":console-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
                 // The words the console prints a launch in, the language module's where it is brought in.
                 implementation(project(":i18n-api"))
                 implementation(project(":redaction"))

@@ -41,7 +41,9 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
                 // The catalogue's shots, which the gallery is built from.
                 implementation(project(":catalogue-api"))
                 // What counts as a video, and the window's video a shot that is one opens in.
