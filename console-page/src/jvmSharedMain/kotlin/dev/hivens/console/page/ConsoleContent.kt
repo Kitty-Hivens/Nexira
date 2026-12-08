@@ -680,7 +680,10 @@ fun ConsoleContent(
             ) { showing ->
                 if (showing != null) {
                     val toastFill = NxColor.status(Status.Success)
-                    NxPaint(color = toastFill) {
+                    // The corner a small floating label takes, which is what this is: it says
+                    // one word over the log and goes. Drawn square it was the one floating
+                    // thing in the launcher that asked the shape axis for nothing.
+                    NxPaint(color = toastFill, shape = NxShapes.tooltip) {
                         NxText(
                             text     = showing,
                             // The ink is chosen against the success fill, so it
