@@ -40,13 +40,17 @@ kotlin {
 
         getByName("commonMain") {
             dependencies {
+                // What this contract actually names, rather than the widget kernel it used to take them
+                // through. A place is a section a navigation leads to, and nothing of it is a widget except
+                // the kind that draws one, so a new interface does not inherit the kernel to declare a place.
+                api(project(":scope"))
                 api(project(":widget-model"))
             }
         }
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":widget-api"))
+                api(project(":module-api"))
             }
         }
 

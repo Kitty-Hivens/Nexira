@@ -20,6 +20,53 @@ A Gradle subproject is not a module. It is a place to put files. Most of this tr
 
 Two ways of declaring exist today, and both count. The host layer writes a manifest into its artifact (`META-INF/nexira-module.properties`, written by the `nexira.module` build plugin, read by `module-loader`), which is what lets it be loaded as a jar. Everything else declares a `CompiledModule` in code with its `requires` and `uses`, and is compiled in. A test holds each compiled module's declaration against the API packages its classes actually name, so a declaration cannot drift from the code.
 
+### What modules are for
+
+So that an assembly can leave a part out, replace it with another implementation, or reuse it from a different interface without inheriting the first interface's presentation. Compiling a module into the application exists so that nobody is handed a bare launcher. It is not a way to make a part compulsory.
+
+That is the only measure of whether this is working, and it is not a count of anything. The question of a part is what it forces on whoever takes it: the transitive closure of its main dependencies, and for each edge in that closure, the symbols the depending code actually imports. An edge nothing imports is an accident. An edge justified by one symbol means that symbol is in the wrong place.
+
+Read that way the tree says uncomfortable things. A second interface that merely mentions a wallpaper inherits the whole widget kernel, because `background-api` names one class out of it, `PickedFile`, whose subject is a file the person chose and for which `file-dialog-api` already carries a contract of its own. Six more APIs name the kernel while importing nothing from it, having declared it only to receive `scope`, `module-api`, `services` or `widget-model` through its re-export. None of that is visible in a dependency list that merely looks tidy.
+
+### Deciding: extend, a new part, a split, or remove the reach
+
+Count the parts that name the thing, and let the count answer.
+
+| What the measurement says                                           | What it means              | Example                                                                      |
+|---------------------------------------------------------------------|----------------------------|------------------------------------------------------------------------------|
+| many parts name it and no module owns it                            | the subject has no home    | `PlatformPaths`, named by twelve modules: where the launcher's files live    |
+| one part names it                                                   | it moves into that part    | eighteen such names for the pack page, seventeen for the Modrinth source     |
+| it is a provider's own vocabulary and somebody else names it         | remove the reach, move nothing | Modrinth's project and version types, read by the catalogue and a page   |
+| one part covers several subjects that others name separately         | split that part            | `client-core`                                                                |
+
+Extend a module rather than write a new one when the thing is plainly that module's subject already. The test for "plainly" is whether you can say whose subject it is in one phrase without naming a reader: who reads it today says nothing about where it belongs, since today's readers are the shape being taken apart.
+
+The third row is the one worth reading twice, because it is the only case where the right answer is to move nothing at all. A provider's wire vocabulary in shared ground makes a second provider impossible by construction, whatever the dependency graph looks like afterwards.
+
+### What has no owner yet
+
+Measured from the imports, by how many modules reach into the engine for it:
+
+| Asked for                                                                             | By  | Subject                            |
+|---------------------------------------------------------------------------------------|-----|------------------------------------|
+| `PlatformPaths`                                                                       | 12  | where the launcher's files live    |
+| `ISettingsService` and `SettingsData`                                                 | 7+2 | the settings, field by field       |
+| `VersionChannel` and `ReleaseChannel`                                                 | 7+3 | one subject under two spellings    |
+| `IPackRepository`, `PackUpdater`, `PackOperation*`, `PackInstallService`, `InstallPhase` | 3-6 | the pack machinery              |
+| `EngineSources`, `SourcePackWork`, `SourceInstaller`, `PackReattacher`, `PackRepairer`   | 2-6 | what a catalogue source answers |
+| `SetStore`, `SignedIndex`, `TrustedKey`, `LauncherVersions`                           | 2   | the launcher's own update          |
+
+A hundred and forty three engine names are imported by modules in all. The ones above are the subjects; the rest are named by one module each and travel with it.
+
+### What cannot be done today
+
+Worth knowing before planning anything, and none of it is a detail:
+
+- A compiled module cannot be switched off. The disabled set reaches the jar loader only, so a module in the build is a module in the distribution, and the document decides only whether anything places its widgets.
+- The list of compiled modules is a literal inside the assembly. Everything that consumes it already takes it as a parameter, so a different assembly is possible in shape, but the list lives in one file of `legacy-app` beside its own dependency declarations.
+- Nothing is published, so an outside author can neither compile against the kernel nor assemble their own launcher from these modules.
+- A domain's presentation cannot be reused. The packs contract is 873 lines and what draws it in the nx interface is 13716; the catalogue contract is 1616 against 10449. The pixel interface shows packs in 186 lines because it reuses the contract and reimplements everything else. There is no layer between a contract and a drawn widget, so the knowledge of what a page shows and in what order exists only fused to one design system.
+
 ### Where the parts stand
 
 What a part may depend on is decided by the boundary rule in the root `build.gradle.kts`, and it fails the build rather than reporting. A part is finished when its allowed set is written there and the build passes. That is the whole measure.
@@ -143,7 +190,7 @@ Two visual directions exist and they do not ride the same mechanism. **nx** is p
 
 `android-app` is the Android application, left out of a build on a machine without an Android SDK. It is the only part in the tree that names `legacy-app`.
 
-`:app`, the host the scheme describes, does not exist yet. The new interface runs today in `dev-tools/interface-bench`, which drives the modules over `app-windows`.
+There is no Gradle project called `:app`, and that is not the same as the host being unwritten. The host of the scheme is the layer above: the platform, the window, the drawing target, the toolkit and the rest, each a module answering a contract, with `app-windows` over them as the application made of windows. `legacy-app` already runs on all of it. What is still to be written is the boot and loader application around that layer, which is what `experimental/client-boot` holds the beginning of: the boot config and its reader. The core is meant to be small, a few hundred lines that draw nothing and hand control to whatever claims the frontend, so what is missing is the loading and the handover rather than a layer. The new interface runs today in `dev-tools/interface-bench`, which drives the modules over `app-windows`.
 
 Beside them: `authlib-agent` redirects the game's authlib endpoints for a bound join, `profiler-agent` watches heap and GC inside the game JVM, `client-core-testing` and `nx-ui-testing` hold test doubles and a render of a component in one theme, `examples/` holds three widget modules built the way an outside author would build one, and `experimental/client-boot` is parked groundwork kept compiling.
 
