@@ -9,6 +9,7 @@ import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.media.api.MediaApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
@@ -48,11 +49,12 @@ object ProjectPageModule : CompiledModule {
         CatalogueKitModule.ID to CatalogueKitModule.version,
     )
 
-    // Each read where it is brought in: the catalogue's page of the project, the page of one of its builds, the words by
-    // the language module and the look the kits read.
+    // Each read where it is brought in: the catalogue's page of the project, the page of one of its builds, the window's
+    // video, the words by the language module and the look the kits read.
     override val uses: Map<String, ApiVersion> = mapOf(
         CatalogueApi.ID to CatalogueApi.VERSION,
         ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION,
+        MediaApi.ID to MediaApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,

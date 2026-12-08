@@ -1,5 +1,8 @@
 package dev.hivens.project.page
 
+import dev.hivens.media.api.MediaKeys
+import dev.hivens.media.api.VideoShow
+import dev.hivens.media.api.isPlayableVideoUrl
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.widget.api.SystemKeys
@@ -238,6 +241,7 @@ internal fun Body(
 ) {
     val s = strings(ProjectPageModule.ID)
     val follow = rememberLinkFollower(state.packId)
+    val showOverWindow = rememberScopedCommand(MediaKeys.ShowVideo)
     // What is not a description is one block, so it is laid out rather than listed.
     val plain: @Composable (@Composable () -> Unit) -> Unit = { content ->
         Column(modifier.padding(padding)) { content() }
@@ -268,8 +272,11 @@ internal fun Body(
             markdown = state.body.orEmpty(),
             modifier = modifier.fillMaxWidth(),
             contentPadding = PaddingValues(padding),
-            // A description that links to another mod opens that mod HERE.
-            onLink = follow,
+            // A video plays in the window, the way the pack's own page plays one, and
+            // everything else is a link: one to another mod opens that mod HERE. Where
+            // nothing answers the video command, which is a build with no media module,
+            // a video is a link like any other and goes out to a browser.
+            onLink = { url -> if (showOverWindow != null && isPlayableVideoUrl(url)) showOverWindow(VideoShow(url)) else follow(url) },
         )
         // Two different silences. The catalogue has an entry and the author left
         // it blank, or there is no entry at all and the description lives

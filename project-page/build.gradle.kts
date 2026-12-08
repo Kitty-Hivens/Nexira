@@ -51,6 +51,8 @@ kotlin {
                 implementation(project(":content-kit"))
                 implementation(project(":catalogue-kit"))
                 implementation(project(":markup-compose"))
+                // The window's video, for a description that embeds one.
+                implementation(project(":media-api"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
                 implementation(project(":ui-puppet"))
