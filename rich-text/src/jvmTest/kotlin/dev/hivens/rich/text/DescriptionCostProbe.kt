@@ -355,6 +355,14 @@ class DescriptionCostProbe {
      * Measured as pixels: the top of the document is photographed, the list is scrolled far away
      * and back to exactly where it was, and the two frames are compared. Anything above a
      * rounding difference is something the reader would see change.
+     *
+     * The two steps that set the page up are checked against the layout and not against pixels.
+     * The share of pixels an opened fold moves is a share of the page's ink, which is how the
+     * text happened to rasterise, and a threshold under it fails on a machine whose glyphs cover
+     * slightly less: this read 21.9 and 22.7 per cent against a floor of 20 and went under it on
+     * another platform. What is actually being asked is whether the fold opened and whether the
+     * page scrolled, and the layout answers both exactly. The shares are still printed, as a
+     * measurement rather than a gate.
      */
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
@@ -392,7 +400,16 @@ class DescriptionCostProbe {
                 fun move(by: Float) {
                     if (whole) scroll.dispatchRawDelta(by) else list.dispatchRawDelta(by)
                 }
+                // What an opened fold adds to the layout. The whole body grows by everything that
+                // was unfolded, and in the list the fold is the first item, so its own height is
+                // the answer. Either way the number is hundreds of pixels against a click that
+                // missed, which adds none.
+                fun foldHeight(): Int =
+                    if (whole) scroll.maxValue else list.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0
+                fun awayFromTop(): Int = if (whole) scroll.value else list.firstVisibleItemIndex
+
                 pump(FRAME_FLOOR)
+                val shut = foldHeight()
                 val closed = pixels(scene.render(t))
                 // The reader opens the fold. Nothing in the document says it is open, so what
                 // holds it open is state the composition is carrying, which is the whole point:
@@ -400,28 +417,24 @@ class DescriptionCostProbe {
                 scene.sendPointerEvent(PointerEventType.Press, Offset(FOLD_X, FOLD_Y))
                 scene.sendPointerEvent(PointerEventType.Release, Offset(FOLD_X, FOLD_Y))
                 pump(FRAME_FLOOR)
+                val grew = foldHeight() - shut
                 val before = pixels(scene.render(t))
                 val opened = differing(closed, before)
-                assertTrue(
-                    opened > OPENED_FOLD,
-                    "$name: the click moved ${"%.1f".format(opened * 100)}% of the page, which is not a fold opening",
-                )
                 // Far enough that everything on screen is disposed several times over.
-                repeat(40) { move(AWAY_STEP); pump(1) }
+                repeat(AWAY_FRAMES) { move(AWAY_STEP); pump(1) }
                 pump(FRAME_FLOOR)
+                val moved = awayFromTop()
                 val away = differing(before, pixels(scene.render(t)))
-                assertTrue(
-                    away > MOVED_AWAY,
-                    "$name: ${"%.1f".format(away * 100)}% of the page changed on scrolling away, so nothing scrolled",
-                )
-                repeat(40) { move(-AWAY_STEP); pump(1) }
+                repeat(AWAY_FRAMES) { move(-AWAY_STEP); pump(1) }
                 pump(FRAME_FLOOR)
                 val after = pixels(scene.render(t))
                 val share = differing(before, after)
                 println(
-                    "%-15s opening the fold moved %5.1f%%, scrolling away moved %5.1f%%, coming back differs by %7.3f%%"
-                        .format(name, opened * 100, away * 100, share * 100),
+                    "%-15s the fold added %5d px and moved %5.1f%% of the page, scrolling away moved %5.1f%%, coming back differs by %7.3f%%"
+                        .format(name, grew, opened * 100, away * 100, share * 100),
                 )
+                assertTrue(grew > FOLD_GROWTH, "$name: the click added $grew px to the layout, which is not a fold opening")
+                assertTrue(moved > 0, "$name: the page never left the top, so nothing scrolled")
                 assertTrue(share < MAX_DIFFERING, "$name: ${"%.2f".format(share * 100)}% of the page came back different")
             } finally {
                 scene.close()
@@ -596,14 +609,19 @@ class DescriptionCostProbe {
         /** How far a frame is moved when the point is only to leave and come back. */
         const val AWAY_STEP = 400f
 
+        /** Frames of that step, each way. */
+        const val AWAY_FRAMES = 40
+
         /** Pixels that may differ between the same page shown twice, for rounding in the raster. */
         const val MAX_DIFFERING = 0.001
 
-        /** How much of the page must change on scrolling away, so a list that never moved is caught. */
-        const val MOVED_AWAY = 0.05
-
-        /** How much of the page an opened fold moves, against a click that only lit the header. */
-        const val OPENED_FOLD = 0.2
+        /**
+         * Pixels an opened fold must add to the layout. The twenty folded paragraphs measure about
+         * 670 of them, and a click that missed or that only lit the header up adds none, so there
+         * is nothing in between for a floor to tell apart. It sits low on purpose: how tall a line
+         * of prose is belongs to the platform's text metrics, and this is not a measurement of it.
+         */
+        const val FOLD_GROWTH = 200
 
         /** Where the fold's own header is, which is the first thing in the document. */
         const val FOLD_X = 200f
