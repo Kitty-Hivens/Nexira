@@ -79,10 +79,13 @@ you really need to push WIP, but please don't make a habit of it.
 
 ## ── Module structure ──
 
-The launcher is modules, not a handful of folders: what a module is, the four
-states a part can be in and where every part sits are on the
+The launcher is modules, not a handful of folders: what a module is and where
+every part sits are on the
 [Architecture](https://kitty-hivens.github.io/Nexira/dev/architecture/) page.
-The count is taken by `scripts/module-census.py` rather than kept by hand.
+A module names what it does not run without and what it makes use of, the
+loader resolves that, and the compile graph is Gradle's. What a part may depend
+on is enforced by the boundary rule in the root `build.gradle.kts`, which fails
+the build rather than keeping a score.
 
 ## ── Changing an API ──
 

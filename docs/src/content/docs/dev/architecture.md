@@ -22,35 +22,13 @@ Two ways of declaring exist today, and both count. The host layer writes a manif
 
 ### Where the parts stand
 
-Counted from every `build.gradle.kts` rather than by hand, by `scripts/module-census.py`, so the figures below can be taken again rather than believed.
+What a part may depend on is decided by the boundary rule in the root `build.gradle.kts`, and it fails the build rather than reporting. A part is finished when its allowed set is written there and the build passes. That is the whole measure.
 
-| Measure                                                                 | Count |
-|-------------------------------------------------------------------------|-------|
-| parts                                                                   | 196   |
-| parts whose main dependencies are APIs, the kernel and shared artifacts | 159   |
-| parts still reaching into another part's implementation                 | 37    |
-| parts that write a manifest into their artifact                         | 21    |
+There used to be a table of counts here, taken by a script that had to be told by hand which projects were shared artifacts and which were declared libraries. Two lists maintained by a person are not a measure of modularity: an entry left out invented offences, an entry added hid them, and the number they produced was an opinion wearing a figure. They are gone, and nothing replaces them. The declarations are the mechanism: a module names what it does not run without (`Nexira-Module-Requires`) and what it makes use of where it is there (`Nexira-Module-Uses`), the loader resolves those, and the compile graph is Gradle's business.
 
-A dependency is allowed when it is an `*-api` project, one of the kernel's own (`widget-api`, `widget-model`, `services`, `module-api`, `module-model`, `module-loader`, `scope`), or one of the shared artifacts named below. Everything else is counted against the part that names it. Only main dependencies count: in a Kotlin Multiplatform build file the function is `implementation` whatever the source set, so main is told from test by the enclosing `sourceSets` block.
+What is left to read off the tree is the shape below, which is stable, rather than a per-part verdict, which is not. The engine is what most parts still reach into: `client-core`, `client-launcher` and `client-config`, with `launch` on the first two, and `pack-ui-kit` among the interface kits.
 
-The yardstick is not this count but the boundary rule in the root `build.gradle.kts`, which already fails the build when an application, a frozen part or a provider depends on the wrong thing. A part is finished when its allowed set is written there and the build passes.
-
-What holds the most, by how many other parts name it:
-
-| Blocks | Sole blocker of | Part              | Why                                                |
-|--------|-----------------|-------------------|----------------------------------------------------|
-| 22     | 2               | `client-core`     | the subjects still living inside the engine's core |
-| 17     | 0               | `client-launcher` | the engine                                         |
-| 12     | 0               | `launch`          | itself still on `client-core` and `client-auth`    |
-| 10     | 1               | `pack-ui-kit`     | what the pack pages share                          |
-| 8      | 0               | `client-auth`     | the sign-in SPI, reached as an implementation      |
-| 6      | 0               | `client-config`   |                                                    |
-
-`nx-ui` is no longer in that table: it declares itself a module, publishes `nexira.nx.ui` at a version, and the twenty-eight parts that draw with it name it in their own `requires`. That freed fifteen parts at once and changed nothing inside any of them.
-
-The same is true of `ui-layers`, for the same reason: it is declared, and what calls it names it.
-
-The per-part walk, saying for each one which state it is in and what it needs, is unfinished. What is written below is the shape of the tree by layer, which is stable, rather than a per-part verdict, which is not.
+`nx-ui` and `ui-layers` used to be reached without being named and are not any more: each declares itself and publishes its API at a version, and what draws with them names that version. Nothing inside those parts changed to make it so.
 
 ### Under everything
 
