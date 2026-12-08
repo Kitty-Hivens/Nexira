@@ -9,9 +9,7 @@ import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.nx.InitialsAvatar
-import coil3.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
+import dev.hivens.ui.nx.Picture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -380,12 +378,9 @@ private fun DependencyMark(dep: VersionDependency, kind: DependencyKind) {
         Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Error), size = 16.dp)
         return
     }
-    val box = Modifier.size(20.dp).clip(NxShapes.mark)
-    if (dep.iconUrl != null) {
-        AsyncImage(model = dep.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)
-    } else {
-        Box(box) { InitialsAvatar(dep.title) }
-    }
+    // The kit's mark, which knows the difference between a project with no picture and one
+    // whose picture did not arrive: the first gets the letters, the second the bare plane.
+    Picture(dep.iconUrl, dep.title, Modifier.size(20.dp).clip(NxShapes.mark))
 }
 
 @Composable

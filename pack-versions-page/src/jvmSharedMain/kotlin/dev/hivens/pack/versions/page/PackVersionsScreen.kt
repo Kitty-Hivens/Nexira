@@ -2,7 +2,7 @@ package dev.hivens.pack.versions.page
 
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
-import dev.hivens.ui.nx.pictureGround
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -40,11 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.update.PackBuild
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
@@ -833,21 +831,11 @@ private fun ModDiffIcon(entry: SmrtModEntry, icons: ModIconResolver) {
         value = icons.cached(entry)
         if (value == null) value = runCatching { icons.resolve(entry) }.getOrNull()
     }
-    val box = Modifier.size(24.dp).clip(NxShapes.mark)
-    val current = url
-    if (current != null) {
-        AsyncImage(model = current, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)
-    } else {
-        val plate = pictureGround
-        Box(box.background(plate), contentAlignment = Alignment.Center) {
-            NxText(
-                text       = (entry.display?.name ?: entry.filename).firstOrNull()?.uppercase() ?: "?",
-                style      = NxType.labelSmall,
-                color      = NxColor.on(plate),
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
+    // The kit's own mark: the picture over the plane a picture stands on, and the thing's
+    // initials where it has none. Written out by hand here, it was a letter of its own size
+    // on a plate of its own, and a fetch that failed left the same letter as a mod that has
+    // no icon at all.
+    Picture(url, entry.display?.name ?: entry.filename, Modifier.size(24.dp).clip(NxShapes.mark))
 }
 
 // ─── Snapshots ───────────────────────────────────────────────────────────────
