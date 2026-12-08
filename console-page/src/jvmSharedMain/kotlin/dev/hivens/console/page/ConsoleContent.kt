@@ -1304,19 +1304,23 @@ internal fun StatusFooter(
         }
         Spacer(Modifier.width(12.dp))
 
-        // Follow / paused chip: clickable when paused to resume tailing.
-        // success doubles as "everything is on track"; pause uses warm
-        // orange so the chip reads as a deliberate halt rather than an
-        // error, which the error status would conflate with ERROR severity.
-        // Its own size, like the severity chips: a Material text button forced
-        // into the slim row kept its padding inside and left the label a few
-        // pixels of height.
-        val followText  = if (following) strings.text("consoleStatusFollow") else strings.text("consoleStatusPaused")
+        // Following, this is a state and there is nothing to press: the log is already at its
+        // end. Stopped, it is the one thing in the row worth pressing, so it says what the
+        // press does rather than what is the case. Labelled with the state either way, as it
+        // was, it offered a press that did nothing most of the time and a word that answered
+        // no question the rest of it.
+        //
+        // Success doubles as "everything is on track"; the halt uses warm orange so it reads
+        // as a deliberate stop rather than an error, which the error status would conflate
+        // with ERROR severity. Its own size, like the severity chips: a Material text button
+        // forced into the slim row kept its padding inside and left the label a few pixels
+        // of height.
+        val followText  = if (following) strings.text("consoleStatusFollow") else strings.text("consoleFollowResume")
         val followColor = if (following) NxColor.status(Status.Success) else CONSOLE_PAUSE_ACCENT
         Box(
             modifier = Modifier
                 .clip(NxShapes.control)
-                .clickable(onClick = onResumeFollow)
+                .then(if (following) Modifier else Modifier.clickable(onClick = onResumeFollow))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
