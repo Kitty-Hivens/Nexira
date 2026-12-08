@@ -1,4 +1,4 @@
-package dev.hivens.rich.text
+package dev.hivens.markup.compose
 
 import dev.hivens.pack.ui.kit.isBrowsableUrl
 import dev.hivens.pack.ui.kit.rememberBrowserOpener

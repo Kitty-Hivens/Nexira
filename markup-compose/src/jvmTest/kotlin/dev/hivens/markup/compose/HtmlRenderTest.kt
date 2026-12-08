@@ -1,4 +1,4 @@
-package dev.hivens.rich.text
+package dev.hivens.markup.compose
 
 import org.jsoup.Jsoup
 import kotlin.test.Test

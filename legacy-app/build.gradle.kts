@@ -216,7 +216,7 @@ kotlin {
                 // A pack's page, which answers its page API. The launcher draws it in its screen, with the window's video and selection.
                 implementation(project(":pack-page"))
                 // The rich text a description is written in, which the catalogue draws its pages' bodies with.
-                implementation(project(":rich-text"))
+                implementation(project(":markup-compose"))
                 // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
                 implementation(project(":content-kit"))
                 // The parts the catalogue's pages share, and the blocks the right rail describes a project with.

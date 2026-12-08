@@ -95,7 +95,7 @@ Things nobody owns as a subject, which anything may depend on freely: `files` (w
 
 The test that tells a shared artifact from a module: **can a change in this thing break somebody who named nothing?** A table of scancodes cannot, so no version of it is worth negotiating. A component library of twenty thousand lines can, and does it silently, so it is a module and wants an id and a version. Owning a subject is the wrong question: a module may be nothing but a library.
 
-`rich-text` sits in the tree as though it were one of these and is not: it depends on `nx-ui`, `pack-ui-kit` and `ui-layers`, so it is a library module standing on the design system, and a change in it can break a reader who named nothing. The census counts it as a part with blockers, and the two parts that reach it are counted for doing so.
+`markup-compose` converts the markup a catalogue description is written in, Markdown with HTML in it, into Compose. It was called `rich-text`, which named a kind of text rather than the job, and the name said nothing about what the module is for. It depends on `nx-ui` and `ui-layers`, which it names, and on two functions of `pack-ui-kit` for opening a link, which is not the pack kit's subject and is the one thing left to move.
 
 ### The engine and its subjects
 

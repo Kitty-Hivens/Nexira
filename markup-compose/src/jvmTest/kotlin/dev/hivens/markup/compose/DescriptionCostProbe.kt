@@ -1,4 +1,4 @@
-package dev.hivens.rich.text
+package dev.hivens.markup.compose
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState

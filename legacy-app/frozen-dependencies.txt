@@ -140,7 +140,7 @@
 :project-page-api
 :read-only-stores
 :redaction
-:rich-text
+:markup-compose
 :sessions
 :sessions-api
 :sessions-strip

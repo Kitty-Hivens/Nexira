@@ -18,7 +18,7 @@ kotlin {
 
     jvm()
     android {
-        namespace = "dev.hivens.rich.text"
+        namespace = "dev.hivens.markup.compose"
         compileSdk { launcherApi(providers) }
         minSdk = 31
         compilerOptions {
