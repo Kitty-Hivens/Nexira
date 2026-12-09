@@ -433,7 +433,15 @@ kotlin {
                 val hostOs = providers.systemProperty("os.name").get().lowercase()
                 val hostArch = providers.systemProperty("os.arch").get().lowercase()
                 val hostArm64 = hostArch == "aarch64" || hostArch == "arm64"
-                val skinemaNativeClassifier = when {
+                // Null where there is no bundle to ship, which from 0.10.0 is the Intel mac:
+                // macos-x64 is no longer built or published, because it cross-compiled on an
+                // arm mac and an arm JVM cannot load x86_64 dylibs, so it was the one bundle
+                // nobody could load to check it. Such a host takes the route of any machine
+                // with no bundle on the classpath, which is the system's own FFmpeg through
+                // the loader's last fallback, and Homebrew on Intel installs into
+                // /usr/local/lib where dyld already looks. Naming the classifier anyway
+                // would fail resolution rather than fall back.
+                val skinemaNativeClassifier: String? = when {
                     // Linux splits by C library as well as by architecture, so the key is the
                     // one skinema's own loader computes (dev.hivens.skinema.libav
                     // .nativesPlatform) rather than os.name + os.arch. Handing a musl host the
@@ -446,10 +454,12 @@ kotlin {
                     }
                     hostOs.contains("windows") -> if (hostArm64) "decode-windows-arm64" else "decode-windows-x64"
                     hostOs.contains("mac") || hostOs.contains("darwin") ->
-                        if (hostArm64) "decode-macos-arm64" else "decode-macos-x64"
+                        if (hostArm64) "decode-macos-arm64" else null
                     else -> error("skinema-natives: no decode classifier for host OS '$hostOs' (arch '$hostArch')")
                 }
-                runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
+                if (skinemaNativeClassifier != null) {
+                    runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
+                }
             }
         }
 
