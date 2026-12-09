@@ -15,7 +15,7 @@ A jar you drop into the modules folder declares itself in its **jar manifest**, 
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to "8",
+            "Nexira-Widget-Api" to "9",
             "Nexira-Module-Id" to "clock",
             "Nexira-Module-Name" to "Clock",
             "Nexira-Module-Version" to "1.0",
@@ -65,7 +65,7 @@ Every name is asked for at a version, written `major.minor`.
 
 So `Nexira-Module-Requires: nexira.i18n=2.0` runs against 2.0 and 2.3, and is refused by 1.9 and by 3.0.
 
-The widget kernel's own number is separate and is one exact figure, `Nexira-Widget-Api`, today **8**. It says whether a compiled widget can link against the Compose runtime at all, which is not a question with a minor step in it: a module built against another number is refused outright rather than found out on a frame.
+The widget kernel's own number is separate and is one exact figure, `Nexira-Widget-Api`, today **9**. It says whether a compiled widget can link against the Compose runtime at all, which is not a question with a minor step in it: a module built against another number is refused outright rather than found out on a frame.
 
 ## What a module can bring
 
