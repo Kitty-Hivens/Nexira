@@ -45,7 +45,7 @@ object BackdropKeys {
  * launcher's default source where none is chosen or the chosen one is gone, over the page's own colour while either is
  * being made ready or where there is neither. What it shows it tells the themes module, which decides the dark scheme
  * and the wallpaper theme from a picture, and the composition, whose planes are glass over it. A source holds still
- * while the look holds ambient movement still and while the window is minimised or out of focus. Placed first on the
+ * while the look holds ambient movement still and while nobody is looking at the window. Placed first on the
  * composition's first plane, so everything else stands over it.
  */
 @Widget(id = "backdrop.wallpaper", displayName = "widget.backdrop.wallpaper", enter = "none")
@@ -102,16 +102,30 @@ private fun rememberBackgroundSource(settings: BackgroundSettings): BackgroundSo
 
 /**
  * What a background source is told of the window: where the pointer is, the composition's ledges, and whether to hold
- * still, which it does while the look holds ambient movement still and while the window is minimised or out of focus.
+ * still, which it does while the look holds ambient movement still and while nobody is looking at the window.
  */
 @Composable
 private fun rememberBackgroundFrame(): BackgroundFrame {
     val pointer by rememberUpdatedState(rememberScopedSource(WindowKeys.Pointer).valueOrNull())
     val window by rememberUpdatedState(rememberScopedSource(WindowKeys.State).valueOrNull())
     val board = rememberScopedSource(BackgroundKeys.Ledges).valueOrNull()
-    val still = Motion.drift == null || window?.minimized == true || window?.focused == false
+    val still = Motion.drift == null || !window.lookedAt()
     return remember(board, still) { BackgroundFrame(pointer = { normalized(pointer, window) }, ledges = { board?.ledges().orEmpty() }, still = still) }
 }
+
+/**
+ * Whether anybody is looking at this window, which is what decides whether what is drawn in it moves.
+ *
+ * Not whether it holds the keyboard. The wallpaper used to stop the moment the window lost focus, so a window plainly
+ * visible beside another one, or on a second screen, was frozen while being looked at, while the parallax beside it
+ * asked nothing at all and followed the pointer either way. Two things drawn one behind the other disagreed about what
+ * being in use means, which is the fault rather than either answer on its own.
+ *
+ * What a widget can read of the window says minimised and says nothing about a window hidden to the tray, so that
+ * second case is not answered here. It is the smaller one by far, since a hidden window draws nothing anyway, and
+ * naming it needs a field on the state a widget sees. See #777 and #836.
+ */
+internal fun WindowState?.lookedAt(): Boolean = this != null && !minimized
 
 /** [pointer] over [window] as a fraction of its size, the centre where there is no pointer or no size to measure by. */
 internal fun normalized(pointer: Offset?, window: WindowState?): Offset {

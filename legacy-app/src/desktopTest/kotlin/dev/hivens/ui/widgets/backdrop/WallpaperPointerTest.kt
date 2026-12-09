@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import dev.hivens.widget.api.WindowState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Where the wallpaper takes the pointer to be, as a fraction of the window it moves under. */
 class WallpaperPointerTest {
@@ -24,5 +26,24 @@ class WallpaperPointerTest {
     @Test
     fun `a pointer past the edge holds at the edge`() {
         assertEquals(Offset(1f, 0f), normalized(Offset(900f, -5f), window))
+    }
+
+    @Test
+    fun `a window without the keyboard is still being looked at`() {
+        // The wallpaper used to stop the moment focus went, so a window plainly
+        // visible beside another one was frozen while somebody was watching it.
+        assertTrue(window.copy(focused = false).lookedAt())
+        assertTrue(window.copy(focused = true).lookedAt())
+    }
+
+    @Test
+    fun `a minimised window is not`() {
+        assertFalse(window.copy(minimized = true, focused = true).lookedAt())
+        assertFalse(window.copy(minimized = true, focused = false).lookedAt())
+    }
+
+    @Test
+    fun `a window the platform has not described yet is not looked at`() {
+        assertFalse(null.lookedAt())
     }
 }
