@@ -25,18 +25,18 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Hold a row to start selecting, keep holding and move to select the run you
- * drag across, tap to pick one more once a selection is running.
+ * Hold a row to start selecting, keep holding and move to draw the run, tap to
+ * pick one more once a selection is running.
  *
  * One gesture rather than a tap detector and a drag detector side by side. Both
  * would compete for the same press, and which of them consumed it would decide
- * whether a hold selected anything -- a race whose outcome depends on timing the
+ * whether a hold selected anything, a race whose outcome depends on timing the
  * user cannot see.
  *
- * The direction is decided by what the drag begins on, which is the rule people
- * already know from picking messages: starting on an unselected row paints the
- * run selected, starting on a selected one clears it. Without that, dragging
- * back over your own path toggles everything twice and lands where it started.
+ * What the drag draws is a RANGE anchored on the row the hold began on, not a
+ * stripe painted along the path. Moving further grows it, moving back shrinks it
+ * and gives those rows back, within the one gesture and without lifting a finger.
+ * See [DragRange] for why that is neither of the two obvious rules.
  *
  * It lives on the list rather than on the rows because a drag has to be followed
  * across children, and a row only ever hears about itself.
@@ -54,7 +54,7 @@ internal fun Modifier.dragSelect(
     val scope = rememberCoroutineScope()
     // Read through the latest composition, never keyed on. Keying on "is a
     // selection running" meant the first hold flipped that flag, Compose restarted
-    // the block, and the drag was cancelled by its own first pick -- so only the
+    // the block, and the drag was cancelled by its own first pick, so only the
     // second drag of a session appeared to work. Reading them this way also keeps
     // a long-lived gesture from acting on a stale set of what is already selected.
     val currentKeyAt by rememberUpdatedState(keyAt)
@@ -92,12 +92,20 @@ internal fun Modifier.dragSelect(
                 return@awaitEachGesture
             }
 
-            // Held. The row under the finger decides both the first pick and what
-            // the rest of the drag does.
-            var lastIndex = indexAt(listState, down.position) ?: return@awaitEachGesture
-            val startKey = currentKeyAt(lastIndex) ?: return@awaitEachGesture
-            val paint = paintValue(currentIsSelected(startKey))
-            currentSetSelected(startKey, paint)
+            // Held. The row under the finger anchors the range and decides which
+            // way it goes, selecting or clearing.
+            val anchor = indexAt(listState, down.position) ?: return@awaitEachGesture
+            val anchorKey = currentKeyAt(anchor) ?: return@awaitEachGesture
+            val range = DragRange(anchor, paint = paintValue(currentIsSelected(anchorKey)))
+
+            /** Applies what the range asks for, through the keys the caller tracks. */
+            fun apply(changes: List<RowChange>) {
+                for (change in changes) {
+                    currentKeyAt(change.index)?.let { key -> currentSetSelected(key, change.selected) }
+                }
+            }
+
+            apply(range.moveTo(anchor) { i -> currentKeyAt(i)?.let(currentIsSelected) ?: false })
 
             try {
                 while (true) {
@@ -111,16 +119,8 @@ internal fun Modifier.dragSelect(
                     if (!change.pressed) break
                     change.consume()
 
-                    val index = indexAt(listState, change.position)
-                    if (index != null) {
-                        // Everything between the last row and this one, not only the
-                        // one under the pointer. A pointer moving faster than the
-                        // event rate steps over rows, and a run with holes in it is
-                        // not the run the user drew.
-                        for (i in between(lastIndex, index)) {
-                            currentKeyAt(i)?.let { key -> currentSetSelected(key, paint) }
-                        }
-                        lastIndex = index
+                    indexAt(listState, change.position)?.let { index ->
+                        apply(range.moveTo(index) { i -> currentKeyAt(i)?.let(currentIsSelected) ?: false })
                     }
 
                     // Rows below the fold are still part of the run the user is
@@ -136,17 +136,101 @@ internal fun Modifier.dragSelect(
     }
 }
 
+/** One row the gesture asks the caller to set, and what to set it to. */
+internal data class RowChange(val index: Int, val selected: Boolean)
+
 /**
- * Which row the pointer is over. Falls to the nearest one when the pointer sits
- * in the space between two rows: a gap belongs to no item, so answering nothing
- * there drops a press that began in one and stalls a drag passing through.
+ * The range one drag is drawing, and the only state the gesture keeps.
+ *
+ * Three rules are possible here and two of them are wrong, which is worth writing
+ * down because each looks right in isolation.
+ *
+ * Toggling every row as it is crossed means dragging back over your own path
+ * undoes it twice and the gesture lands where it started.
+ *
+ * Painting every row with one value, decided from the anchor, is stable under a
+ * path drawn back over itself, and it was what this did. Its cost is that a drag
+ * can only ever add or only ever remove: begun on an unselected row, nothing
+ * comes off until the finger is lifted and a fresh hold is begun on a selected
+ * one. That is the fault this class exists to remove.
+ *
+ * What is left, and what a phone does: the selection is the range from the anchor
+ * to the row under the finger. Moving further grows it, moving back shrinks it,
+ * and a row that leaves the range is given back exactly what it held before this
+ * gesture touched it, which is why [before] is kept rather than inferred.
  */
-private fun indexAt(listState: LazyListState, position: Offset): Int? {
-    val y = position.y.toInt()
-    val visible = listState.layoutInfo.visibleItemsInfo
-    if (visible.isEmpty()) return null
-    visible.firstOrNull { y >= it.offset && y < it.offset + it.size }?.let { return it.index }
-    return visible.minByOrNull { abs(it.offset + it.size / 2 - y) }?.index
+internal class DragRange(private val anchor: Int, private val paint: Boolean) {
+
+    /** What each row held before this gesture reached it, so leaving the range restores it. */
+    private val before = HashMap<Int, Boolean>()
+
+    /** The range as it stands, or null before the first move. */
+    private var covered: IntRange? = null
+
+    /**
+     * Moves the range to end at [index] and answers the rows that have to change.
+     * [wasSelected] is asked once per row, the first time the range reaches it.
+     */
+    fun moveTo(index: Int, wasSelected: (Int) -> Boolean): List<RowChange> {
+        val wanted = between(anchor, index)
+        val held = covered
+        if (held == wanted) return emptyList()
+        val changes = ArrayList<RowChange>()
+        if (held != null) {
+            for (i in held) if (i !in wanted) before[i]?.let { changes += RowChange(i, it) }
+        }
+        for (i in wanted) {
+            if (held == null || i !in held) {
+                // Asked once per row. The gesture is what changes what the caller
+                // answers, so asking again would record this drag's own work as
+                // what the row held before it.
+                if (i !in before) before[i] = wasSelected(i)
+                changes += RowChange(i, paint)
+            }
+        }
+        covered = wanted
+        return changes
+    }
+}
+
+/**
+ * Which row the pointer is over, decided by the row's MIDDLE and not by its edge.
+ *
+ * Taking the row whose bounds the pointer is inside reads as the obvious answer
+ * and is not: it hands a row over the instant the pointer touches its first pixel,
+ * so a hand wavering on a boundary takes a row nobody aimed at, and a range drawn
+ * through it is a row longer than it looks.
+ *
+ * Nearest centre is the other obvious answer and is no better. For rows of one
+ * height the nearest centre changes hands exactly at the edge between them, which
+ * is the rule it was meant to replace, written a longer way.
+ *
+ * What is wanted is the last row whose centre the pointer has gone PAST. Moving
+ * down, the next row joins when the pointer reaches its middle; moving up, the
+ * last row leaves at the same line. One threshold per boundary, the same going
+ * either way, so a hand resting on a boundary does not flicker between two rows.
+ */
+private fun indexAt(listState: LazyListState, position: Offset): Int? =
+    rowAt(listState.layoutInfo.visibleItemsInfo.map { RowSpan(it.index, it.offset, it.size) }, position.y)
+
+/** One row of the list as this file needs it: where it sits and how tall it is. */
+internal data class RowSpan(val index: Int, val offset: Int, val size: Int)
+
+/**
+ * The last row of [rows] whose centre is at or above [y], or the first row where
+ * the pointer is above every centre. Null only where there are no rows at all.
+ *
+ * [rows] arrive in index order, which is how the list reports them, so the first
+ * centre below the pointer ends the walk.
+ */
+internal fun rowAt(rows: List<RowSpan>, y: Float): Int? {
+    if (rows.isEmpty()) return null
+    var answer = rows.first().index
+    for (row in rows) {
+        if (row.offset + row.size / 2f > y) break
+        answer = row.index
+    }
+    return answer
 }
 
 /** Every index from [from] to [to], whichever way round they arrived. */
@@ -192,12 +276,11 @@ private fun edgeScroll(
 }
 
 /**
- * What a drag beginning on [startSelected] does to every row it crosses.
+ * Which way a drag beginning on [startSelected] goes.
  *
- * Starting on an unselected row paints the run selected, starting on a selected
- * one clears it -- the rule from picking messages. The alternative, toggling each
- * row as it is crossed, means dragging back over your own path undoes it and the
- * gesture lands where it started.
+ * Starting on an unselected row draws the range selected, starting on a selected
+ * one clears it. Which rows the range covers is [DragRange]'s, and this says only
+ * what they become.
  */
 internal fun paintValue(startSelected: Boolean): Boolean = !startSelected
 
