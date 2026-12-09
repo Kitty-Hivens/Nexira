@@ -45,7 +45,6 @@ import dev.hivens.platform.api.PointerButton
 import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
 import dev.hivens.window.api.Window
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -155,9 +154,20 @@ private class ComposeRoot(
 
     private val context = RootContext()
 
-    // The recomposer asks the platform for a frame instead of running a loop of its own. That is what keeps an idle
-    // launcher at no cost: nothing asks, nothing is drawn, and the pump sleeps.
-    private val recomposer = FrameRecomposer(Dispatchers.Unconfined) { platform.invalidate() }
+    /**
+     * The recomposer asks the platform for a frame instead of running a loop of its own. That is what keeps an idle
+     * launcher at no cost: nothing asks, nothing is drawn, and the pump sleeps.
+     *
+     * It is given the platform's own dispatcher, and that is load-bearing rather than tidy. [FrameRecomposer] says in
+     * as many words that what it is handed must be confined to a single thread, and it layers its two queues over it,
+     * one for coroutine dispatch and one for composition effects. What it was handed before was `Dispatchers.Unconfined`,
+     * which is the opposite of confined: a continuation on it resumes on whichever thread finished the thing it was
+     * waiting for, and the queue above it asks the same dispatcher whether a hop is needed and is told no. So an effect
+     * waiting on a picture ran its composition work on the loader's thread, beside a frame being measured and drawn on
+     * this one, and the tree was mutated in the middle of a pass over it. The crashes reading
+     * `LayoutNode N not found in RectList` and `LayoutNode should be attached to an owner` are that.
+     */
+    private val recomposer = FrameRecomposer(platform.main) { platform.invalidate() }
 
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = recomposer,
