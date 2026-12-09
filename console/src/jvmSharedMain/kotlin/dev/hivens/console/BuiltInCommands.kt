@@ -33,10 +33,10 @@ internal object BuiltInCommands {
             print("  ${words.text("console.cmd.more")}", LogType.INFO)
         },
         ConsoleCommand(name = "mem", summary = words.text("console.cmd.mem")) { print ->
-            MemoryReport.summaryLines(MemoryReport.collect()).forEach { print(it, LogType.INFO) }
+            MemoryLines.summary(MemoryReport.collect(), words).forEach { print(it, LogType.INFO) }
         },
         ConsoleCommand(name = "mem full", summary = words.text("console.cmd.mem.full")) { print ->
-            MemoryReport.fullLines(MemoryReport.collect(withNativeCategories = true)).forEach { print(it, LogType.INFO) }
+            MemoryLines.full(MemoryReport.collect(withNativeCategories = true), words).forEach { print(it, LogType.INFO) }
         },
         ConsoleCommand(name = "mem gc", summary = words.text("console.cmd.mem.gc")) { print ->
             val (before, after, pauseMs) = MemoryReport.collectAfterGc()

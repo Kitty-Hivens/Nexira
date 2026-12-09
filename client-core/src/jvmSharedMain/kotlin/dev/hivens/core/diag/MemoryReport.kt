@@ -116,63 +116,14 @@ object MemoryReport {
         return Triple(before, collect(), pause)
     }
 
-    // ── Rendering ────────────────────────────────────────────────────────────
-
     /**
-     * The short report: what it costs now, and what the host talked the JVM into.
-     * [withHint] is false when the long report follows, which already contains
-     * everything the hint would point at.
+     * Duration in the shortest form that still reads as a duration.
+     *
+     * A format rather than prose, which is why it is here and not with the words
+     * that name the rows: it turns one number into a shorter number, and the
+     * letters carry no meaning a reader has to be told.
      */
-    fun summaryLines(s: Snapshot, withHint: Boolean = true): List<String> = buildList {
-        add("memory on this host")
-        add("  host       ${s.hostRamMb?.let { "$it MB RAM" } ?: "RAM unknown"}, " +
-            "${s.cpuThreads} threads${s.cpuCores?.let { " ($it cores)" } ?: ""}")
-        add("  process    ${s.rssMb?.let { "resident $it MB" } ?: "resident unknown"}" +
-            "${s.pssMb?.let { ", proportional $it MB" }.orEmpty()}, " +
-            "${s.threads} threads, up ${formatDuration(s.uptimeMs)}")
-        add("  heap       used ${s.heap.usedMb} MB, committed ${s.heap.committedMb} MB" +
-            "${s.heap.maxMb?.let { ", ceiling $it MB" }.orEmpty()}")
-        val pools = s.pools.joinToString(", ") { "${it.name.lowercase()} ${it.committedMb} MB" }
-        if (pools.isNotEmpty()) add("  off heap   $pools, direct buffers ${s.directBufferMb} MB")
-        if (s.mappings.isNotEmpty()) {
-            add("  resident   anonymous ${s.anonymousMb} MB, file backed ${s.fileBackedMb} MB " +
-                "(class archive and libraries, evictable)")
-        }
-        s.classesLoaded?.let { add("  classes    $it loaded") }
-        s.collectors.forEach { add("  gc         ${it.name}: ${it.collections} collections, ${it.totalPauseMs} ms stopped") }
-        if (withHint) add("  more       \"mem full\" for the breakdown, \"mem gc\" for the live set")
-    }
-
-    /** The long report: where every resident megabyte is, and which knobs are in force. */
-    fun fullLines(s: Snapshot): List<String> = buildList {
-        addAll(summaryLines(s, withHint = false))
-        if (s.mappings.isNotEmpty()) {
-            add("")
-            add("resident breakdown")
-            s.mappings.sortedByDescending { it.usedMb }.forEach {
-                add("  ${it.name.padEnd(26)} ${it.usedMb} MB")
-            }
-            add("  the anonymous bucket is split by the jvm below, not by the kernel")
-        }
-        if (s.nativeCategories.isNotEmpty()) {
-            add("")
-            add("jvm native categories (committed, which is what was taken, not what is resident)")
-            s.nativeCategories.sortedByDescending { it.committedMb }.take(12).forEach {
-                add("  ${it.name.padEnd(26)} ${it.committedMb} MB")
-            }
-        } else {
-            add("")
-            add("jvm native categories unavailable: start with -XX:NativeMemoryTracking=summary to see them")
-        }
-        if (s.ergonomics.isNotEmpty()) {
-            add("")
-            add("what ergonomics chose for this host")
-            s.ergonomics.forEach { (name, value) -> add("  ${name.padEnd(22)} $value") }
-        }
-    }
-
-    /** Duration in the shortest form that still reads as a duration. */
-    internal fun formatDuration(ms: Long): String {
+    fun formatDuration(ms: Long): String {
         val totalSeconds = ms / 1000
         val h = totalSeconds / 3600
         val m = (totalSeconds % 3600) / 60
@@ -195,7 +146,15 @@ object MemoryReport {
 
     // ── Pure parsers (internal for tests) ────────────────────────────────────
 
-    internal const val MALLOC_ARENA = "allocator arena"
+    /**
+     * A mapping bucket is named by an ID and never by a label.
+     *
+     * The core is the loader and carries no table of words, so what a reader sees
+     * for one of these is the console's to name. These were the label as well
+     * until the report was built here, which is what made two commands of one
+     * family answer in two languages.
+     */
+    const val MALLOC_ARENA = "arena"
 
     /**
      * Everything the kernel reports as anonymous, in one bucket. The Java heap,
@@ -205,7 +164,7 @@ object MemoryReport {
      * to it. The split that follows in the report comes from the JVM itself,
      * which does not have to guess.
      */
-    internal const val ANONYMOUS = "anonymous (heap, code, gc)"
+    const val ANONYMOUS = "anonymous"
 
     /**
      * Group `/proc/self/smaps` regions into the handful of buckets worth naming.
@@ -239,19 +198,19 @@ object MemoryReport {
         // Both kinds the launcher maps: the AOT cache it starts on, and the class-data
         // archive that preceded it, which an install the person has not updated still
         // carries. One bucket, because they cost the process the same way.
-        name.endsWith(".jsa") || name.endsWith(".aot") -> "class archive"
+        name.endsWith(".jsa") || name.endsWith(".aot") -> "class-archive"
         name.endsWith(".jar")                        -> "jar"
         // On the file name only. The path carries the AppImage mount point and the
         // user's home directory, and someone whose home is /home/mesa would
         // otherwise have every library in the report filed under the gpu stack.
         fileName(name).contains("skiko")             -> "skia"
-        GL_LIB.containsMatchIn(fileName(name))       -> "gpu stack"
-        fileName(name).contains("libjvm")            -> "jvm library"
-        name.endsWith(".so") || name.contains(".so.") -> "other libraries"
+        GL_LIB.containsMatchIn(fileName(name))       -> "gpu"
+        fileName(name).contains("libjvm")            -> "jvm"
+        name.endsWith(".so") || name.contains(".so.") -> "libraries"
         name == "[heap]"                             -> MALLOC_ARENA
         name.isEmpty()                               -> ANONYMOUS
         name.startsWith("[")                         -> "kernel"
-        else                                         -> "other files"
+        else                                         -> "files"
     }
 
     private fun fileName(path: String): String = path.substringAfterLast('/')

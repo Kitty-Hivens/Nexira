@@ -2,11 +2,10 @@ package dev.hivens.core.diag
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The report is only worth printing if its parsers name the right things. The
+ * The measurement is only worth printing if its parsers name the right things. The
  * class archive is the bucket that decides whether an idle launcher looks fat or
  * reasonable, and it is a plain file mapping that reads like any other library
  * until its suffix is checked. Everything anonymous stays in one bucket on
@@ -56,10 +55,10 @@ class MemoryReportTest {
     @Test
     fun `the class archive is its own bucket and not just another file`() {
         val groups = MemoryReport.groupSmaps(smaps).associate { it.name to it.usedMb }
-        assertEquals(123, groups["class archive"], "the AOT cache and the class-data archive that preceded it, both")
+        assertEquals(123, groups["class-archive"], "the AOT cache and the class-data archive that preceded it, both")
         assertEquals(133, groups[MemoryReport.MALLOC_ARENA])
-        assertEquals(19, groups["gpu stack"])
-        assertEquals(13, groups["jvm library"])
+        assertEquals(19, groups["gpu"])
+        assertEquals(13, groups["jvm"])
     }
 
     @Test
@@ -103,22 +102,5 @@ class MemoryReportTest {
         assertEquals("42s", MemoryReport.formatDuration(42_000))
         assertEquals("4m 12s", MemoryReport.formatDuration(252_000))
         assertEquals("2h 5m", MemoryReport.formatDuration(7_500_000))
-    }
-
-    @Test
-    fun `the summary names the host, the heap and the fixed cost`() {
-        val snapshot = MemoryReport.collect()
-        val text = MemoryReport.summaryLines(snapshot).joinToString("\n")
-        assertTrue("heap" in text, text)
-        assertTrue("threads" in text, text)
-        assertTrue("classes" in text, text)
-        assertNotNull(snapshot.collectors.firstOrNull(), "a running JVM always has a collector")
-    }
-
-    @Test
-    fun `the full report explains an absent tracker instead of leaving a hole`() {
-        val snapshot = MemoryReport.collect().copy(nativeCategories = emptyList())
-        val text = MemoryReport.fullLines(snapshot).joinToString("\n")
-        assertTrue("NativeMemoryTracking" in text, text)
     }
 }
