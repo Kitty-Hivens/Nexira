@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -181,35 +182,50 @@ internal fun ProjectPageBody(page: ProjectPagePart, modifier: Modifier = Modifie
     val view = page.view
     val reload = rememberScopedAction(CatalogueKeys.ReloadProject)
     val onReload = { reload?.invoke(); Unit }
+    // Leaving a tab disposes its pane, so everything the pane remembered went with
+    // it and coming back landed at the top of a list the reader had scrolled down.
+    // Every scroll position in here is already saveable, `rememberLazyListState` and
+    // `rememberScrollState` both being `rememberSaveable` underneath; what was
+    // missing is somewhere for a disposed pane's saved values to wait. The holder
+    // keeps one bundle per pane for as long as the page is open.
+    //
+    // Keyed by the visit as well as the tab, so the bundles of the project read
+    // before this one cannot restore into it: the page outlives a visit, and a
+    // scroll position restored across two different projects is worse than losing
+    // it. Each bundle is a couple of integers, so holding the ones a reader walked
+    // past costs nothing worth reclaiming.
+    val panes = rememberSaveableStateHolder()
     Box(modifier) {
-        when (page.tab) {
-            // Sixteen all round, the same as the rail's blocks. The body and the
-            // sidebar are the same kind of card in the reference and giving one of
-            // them a different inset is what makes a page look assembled from parts.
-            //
-            // The description scrolls itself, so this pane does not: a page's cost is
-            // then the screenful in front of the reader and not the length of the
-            // description. Everything else the body can be is one block, which
-            // scrolls with nothing to scroll.
-            ModPageTab.Description -> Body(
-                state = view,
-                onRetry = onReload,
-                padding = 16.dp,
-                modifier = Modifier.fillMaxSize(),
-            )
-            ModPageTab.Versions -> VersionsPane(
-                view = view,
-                onOpenVersion = page.onOpenVersion,
-                onReload = onReload,
-                modifier = Modifier.fillMaxSize(),
-            )
-            ModPageTab.Changelog -> ChangelogPane(view, onReload = onReload, modifier = Modifier.fillMaxSize())
-            ModPageTab.Gallery -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            ) {
-                // The pack gallery's own component. One strip, one lightbox, one
-                // answer to a shot with no caption. A project's shots are stills, so it is handed no player.
-                ImageGallery(page.gallery, Modifier.fillMaxWidth())
+        panes.SaveableStateProvider("${view.visit}/${page.tab.name}") {
+            when (page.tab) {
+                // Sixteen all round, the same as the rail's blocks. The body and the
+                // sidebar are the same kind of card in the reference and giving one of
+                // them a different inset is what makes a page look assembled from parts.
+                //
+                // The description scrolls itself, so this pane does not: a page's cost is
+                // then the screenful in front of the reader and not the length of the
+                // description. Everything else the body can be is one block, which
+                // scrolls with nothing to scroll.
+                ModPageTab.Description -> Body(
+                    state = view,
+                    onRetry = onReload,
+                    padding = 16.dp,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                ModPageTab.Versions -> VersionsPane(
+                    view = view,
+                    onOpenVersion = page.onOpenVersion,
+                    onReload = onReload,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                ModPageTab.Changelog -> ChangelogPane(view, onReload = onReload, modifier = Modifier.fillMaxSize())
+                ModPageTab.Gallery -> Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                ) {
+                    // The pack gallery's own component. One strip, one lightbox, one
+                    // answer to a shot with no caption. A project's shots are stills, so it is handed no player.
+                    ImageGallery(page.gallery, Modifier.fillMaxWidth())
+                }
             }
         }
     }
