@@ -258,11 +258,10 @@ internal fun VideoPlayer(
                         scrubbing = false
                     } else {
                         scope.launch {
+                            val asked = (frac * durationNanos).toLong()
                             try {
-                                player.seek((frac * durationNanos).toLong(), exact = false)
-                                withTimeoutOrNull(LANDING_MS) {
-                                    while (player.state == SkinemaPlayer.State.Seeking) delay(LANDING_STEP_MS.milliseconds)
-                                }
+                                player.seek(asked, exact = false)
+                                withTimeoutOrNull(LANDING_MS) { awaitLanding(player, asked) }
                                 positionNanos = player.positionNanos()
                             } finally {
                                 // Whatever happened, the readout has to start
@@ -561,6 +560,31 @@ private val LANDING_MS = 1_500L
 
 /** How often it asks, which is about a frame. */
 private const val LANDING_STEP_MS = 16L
+
+/**
+ * Waits until the player reports a position this seek could have produced.
+ *
+ * Waiting for it to leave [SkinemaPlayer.State.Seeking] is not enough and reads worse than not
+ * waiting at all: the state does not turn over the instant the call returns, so the loop saw a
+ * player that was not seeking yet, believed it had landed, and took the position from BEFORE the
+ * seek. Measured once at a hundred and five seconds wrong, where the fault it was meant to remove
+ * is one or two.
+ *
+ * An inexact landing is at or before what was asked and within one keyframe of it, so a position
+ * inside that window is this seek's and anything else is the old one. A landing further back than
+ * [LANDING_WINDOW_NANOS] is possible on a stream with very long gaps between keyframes, and costs
+ * the caller its timeout and then the truth, which is still one movement rather than two.
+ */
+private suspend fun awaitLanding(player: SkinemaPlayer, asked: Long) {
+    while (true) {
+        val now = player.positionNanos()
+        if (now <= asked && asked - now <= LANDING_WINDOW_NANOS) return
+        delay(LANDING_STEP_MS.milliseconds)
+    }
+}
+
+/** How far before what was asked a landing may be before it is read as the position from before it. */
+private const val LANDING_WINDOW_NANOS = 15_000_000_000L
 
 // How long a still pointer keeps the transport up over a running picture.
 private const val CONTROLS_IDLE_MS = 2_500L
