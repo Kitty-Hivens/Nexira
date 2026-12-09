@@ -59,10 +59,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Size
+import dev.hivens.pictures.keep
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.catalogue.api.GalleryItem
 import dev.hivens.ui.icons.NxIcon
@@ -339,6 +341,16 @@ private fun GalleryLightbox(
         val jelly = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
         val gallerySlide = Motion.panelSlide.of<Float>()
 
+        // Moving through a gallery is a straight line, so a neighbour is the one
+        // picture certainly wanted next. Fetched to disk and not decoded: the fetch is
+        // the part that costs hundreds of milliseconds, while a full-res original held
+        // decoded for each neighbour would evict the memory cache a page at a time.
+        LaunchedEffect(images, index) {
+            for (step in intArrayOf(1, -1)) {
+                images.getOrNull(index + step)?.let { SingletonImageLoader.get(ctx).keep(ctx, it.full) }
+            }
+        }
+
         // Commit a page move with slide-out -> swap -> slide-in; spring back to centre
         // when there is no neighbour in that direction.
         fun page(dir: Int) {
@@ -401,6 +413,27 @@ private fun GalleryLightbox(
                     .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
                 contentAlignment = Alignment.Center,
             ) {
+                val frame = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 80.dp, vertical = 56.dp)
+                    .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                    .clip(NxShapes.card)
+                // The grid behind this holds a decoded copy of this very shot, and the
+                // full one is a different address, so nothing in memory can answer it
+                // and an empty frame stood here for as long as the fetch took. The
+                // thumbnail stands under the full picture until that is drawn: blurry
+                // and immediate, which is the whole of what it is for. Let go after,
+                // the way [Picture] lets its own placeholder go, since it would show
+                // through a shot with clear parts.
+                var drawn by remember(images, index) { mutableStateOf(false) }
+                if (!drawn) {
+                    AsyncImage(
+                        model              = images[index].thumb,
+                        contentDescription = null,
+                        contentScale       = ContentScale.Fit,
+                        modifier           = frame,
+                    )
+                }
                 // Full-res decode (Size.ORIGINAL) of the full-res source URL; offset by
                 // the live drag. A click anywhere on the photo dismisses -- the nav
                 // arrows / close button sit on top and consume their clicks first.
@@ -410,11 +443,8 @@ private fun GalleryLightbox(
                     },
                     contentDescription = null,
                     contentScale       = ContentScale.Fit,
-                    modifier           = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 80.dp, vertical = 56.dp)
-                        .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                        .clip(NxShapes.card),
+                    modifier           = frame,
+                    onSuccess          = { drawn = true },
                 )
             }
 

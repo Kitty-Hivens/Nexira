@@ -56,6 +56,8 @@ kotlin {
                 implementation(libs.compose.material3)
                 // The shots, drawn and loaded ahead by the image loader the host sets up.
                 implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
+                // Fetching the next shot ahead, through the one request shape every reader ahead uses.
+                implementation(project(":pictures"))
             }
         }
 
