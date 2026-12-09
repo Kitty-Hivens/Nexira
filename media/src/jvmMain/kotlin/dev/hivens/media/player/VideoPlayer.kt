@@ -5,6 +5,9 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import dev.hivens.ui.diag.SkinemaGate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -63,6 +66,7 @@ import dev.hivens.ui.layers.Layer
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.press.clickable
+import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -218,7 +222,16 @@ internal fun VideoPlayer(
             else -> {}
         }
 
-        if (controlsShown && state !is SkinemaPlayer.State.Failed) {
+        // Faded rather than switched. The whole transport appearing and vanishing in
+        // one frame over a moving picture reads as a glitch in the video rather than
+        // as chrome arriving, and the timing is the look's to answer, not a literal
+        // here: Motion.fade is what everything else in the launcher appears on.
+        AnimatedVisibility(
+            visible  = controlsShown && state !is SkinemaPlayer.State.Failed,
+            enter    = fadeIn(Motion.fade),
+            exit     = fadeOut(Motion.fade),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
             VideoControls(
                 isPlaying     = isPlaying,
                 ended         = ended,
@@ -275,7 +288,6 @@ internal fun VideoPlayer(
                 onToggleMute  = { muted = !muted },
                 onVolume      = { v -> volume = v; if (v > 0f) muted = false },
                 onFullscreen  = { (onExitFullscreen ?: onRequestFullscreen)?.invoke() },
-                modifier      = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
