@@ -75,6 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private val log = LoggerFactory.getLogger("VideoPlayer")
@@ -254,7 +255,15 @@ internal fun VideoPlayer(
                 // second step, so these are exact.
                 onSkipBack    = { player.seekBy(-SKIP_NANOS, exact = true) },
                 onSkipForward = { player.seekBy(SKIP_NANOS, exact = true) },
-                onScrubStart  = { scrubbing = true },
+                // Takes the hold where it landed and moves the thumb there, and seeks
+                // nothing. A press used to seek inexactly here and then exactly on
+                // release, and the release read the first of those two landings back
+                // into the readout, so a tap on the track jumped to where it was
+                // pressed and then sideways by a keyframe. A press is one seek.
+                onScrubStart  = { frac ->
+                    scrubbing = true
+                    positionNanos = (frac * durationNanos).toLong()
+                },
                 // The one seek that stays inexact, and deliberately. A drag asks for
                 // one of these per pointer move, where the picture is only following
                 // the hand and nobody is reading the frame; decoding forward to the
@@ -437,7 +446,7 @@ private fun VideoControls(
     onPlayPause: () -> Unit,
     onSkipBack: () -> Unit,
     onSkipForward: () -> Unit,
-    onScrubStart: () -> Unit,
+    onScrubStart: (Float) -> Unit,
     onScrub: (Float) -> Unit,
     onScrubEnd: (Float) -> Unit,
     onToggleMute: () -> Unit,
@@ -495,8 +504,14 @@ private fun VideoControls(
 
 /**
  * Thin track + draggable handle reporting a 0..1 fraction. Drives both the
- * scrubber (with start/end so the drag and its release are told apart) and the
- * volume bar (change only).
+ * scrubber (with start/end so the press, the drag and the release are told apart)
+ * and the volume bar.
+ *
+ * [onStart] is the press, [onChange] every move under it, [onEnd] the release.
+ * The three are separate because a scrubber wants them to mean different things:
+ * the press only moves the thumb, the moves seek roughly to follow the hand, and
+ * the release seeks exactly. A control that wants a press to act at once, the
+ * volume bar, leaves [onStart] alone and gets [onChange].
  *
  * The callbacks are read through [rememberUpdatedState], as the shared playback
  * scrubber does. The gesture never restarts, and the scrubber's close over the
@@ -507,8 +522,8 @@ private fun VideoControls(
 private fun MediaSlider(
     fraction: Float,
     modifier: Modifier = Modifier,
-    onStart: () -> Unit = {},
     onChange: (Float) -> Unit,
+    onStart: (Float) -> Unit = onChange,
     onEnd: (Float) -> Unit = {},
 ) {
     var widthPx by remember { mutableStateOf(1) }
@@ -525,9 +540,8 @@ private fun MediaSlider(
                     // Consumed so the picture's play/pause click does not also
                     // fire: a tap on the scrubber is a seek, not a pause.
                     down.consume()
-                    start()
                     var frac = (down.position.x / widthPx).coerceIn(0f, 1f)
-                    change(frac)
+                    start(frac)
                     // finally: a cancelled drag must still release (commit the seek).
                     try {
                         drag(down.id) { moved ->
@@ -588,7 +602,7 @@ private val LANDING_MS = 1_500L
 private const val LANDING_STEP_MS = 16L
 
 /**
- * Waits until the player reports a position this seek could have produced.
+ * Waits until the player reports a position only THIS seek could have produced.
  *
  * Waiting for it to leave [SkinemaPlayer.State.Seeking] is not enough and reads worse than not
  * waiting at all: the state does not turn over the instant the call returns, so the loop saw a
@@ -596,23 +610,28 @@ private const val LANDING_STEP_MS = 16L
  * seek. Measured once at a hundred and five seconds wrong, where the fault it was meant to remove
  * is one or two.
  *
- * A landing is at or before what was asked, so a position inside [LANDING_WINDOW_NANOS] of it is
- * this seek's and anything else is the one the player had before. The window was sized for an
- * inexact landing, which could be a whole keyframe interval early; an exact landing is within a
- * frame, so it is now a generous tolerance rather than the thing that makes this work. It is left
- * wide on purpose: the live drag above still seeks inexactly, and a release that lands while one
- * of those is still in flight reads that position first.
+ * The window is [LANDING_WINDOW_NANOS] on BOTH sides of what was asked, and both halves are
+ * load-bearing. An exact landing is on the frame containing the asked position, which is as often
+ * a few milliseconds past it as before it: measured at 1 to 33 ms either way on a thirty frame
+ * stream, so a one-sided "at or before" window waits out its own timeout every time. And the
+ * window has to be tight, because a drag's last inexact seek can still be in flight when the
+ * release lands: a wide one accepted that landing, a keyframe early, and reported it as this
+ * seek's. That is the sideways jump a press used to make.
  */
 private suspend fun awaitLanding(player: SkinemaPlayer, asked: Long) {
     while (true) {
-        val now = player.positionNanos()
-        if (now <= asked && asked - now <= LANDING_WINDOW_NANOS) return
+        if (abs(player.positionNanos() - asked) <= LANDING_WINDOW_NANOS) return
         delay(LANDING_STEP_MS.milliseconds)
     }
 }
 
-/** How far before what was asked a landing may be before it is read as the position from before it. */
-private const val LANDING_WINDOW_NANOS = 15_000_000_000L
+/**
+ * How far from what was asked a landing may be and still be this seek's.
+ *
+ * A frame and a half at twenty four a second, so it covers one frame at every rate a video
+ * arrives at while staying far below the keyframe interval an inexact landing would be out by.
+ */
+private const val LANDING_WINDOW_NANOS = 60_000_000L
 
 // How long a still pointer keeps the transport up over a running picture.
 private const val CONTROLS_IDLE_MS = 2_500L
