@@ -32,6 +32,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +68,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
@@ -121,6 +123,7 @@ internal fun VideoPlayer(
         return
     }
 
+    val scope = rememberCoroutineScope()
     val state = rememberPlayerState(player)
     val isPlaying = state == SkinemaPlayer.State.Playing
     val ended = state == SkinemaPlayer.State.Ended
@@ -241,9 +244,34 @@ internal fun VideoPlayer(
                 // and an exact landing there ends it now and then, for the reason
                 // WallpaperSession.seek measures: a few dozen scrubs and the video
                 // was "video error" until the widget was mounted again.
+                //
+                // The thumb is held where the hand left it until the player says
+                // where it actually landed, and then moves once. Letting go of it
+                // at once showed the asked for position, and the poller below
+                // replaced it with the real one a fifth of a second later: two
+                // movements for one press, which reads as the video sliding back
+                // on its own. An inexact landing is up to a keyframe early, so the
+                // two differ by a second or two and the second movement is plainly
+                // visible.
                 onScrubEnd    = { frac ->
-                    if (durationNanos > 0) player.seek((frac * durationNanos).toLong(), exact = false)
-                    scrubbing = false
+                    if (durationNanos <= 0) {
+                        scrubbing = false
+                    } else {
+                        scope.launch {
+                            try {
+                                player.seek((frac * durationNanos).toLong(), exact = false)
+                                withTimeoutOrNull(LANDING_MS) {
+                                    while (player.state == SkinemaPlayer.State.Seeking) delay(LANDING_STEP_MS.milliseconds)
+                                }
+                                positionNanos = player.positionNanos()
+                            } finally {
+                                // Whatever happened, the readout has to start
+                                // following the player again, or it is frozen for
+                                // the rest of the session.
+                                scrubbing = false
+                            }
+                        }
+                    }
                 },
                 onToggleMute  = { muted = !muted },
                 onVolume      = { v -> volume = v; if (v > 0f) muted = false },
@@ -527,6 +555,12 @@ private enum class FullscreenControl { None, Enter, Exit }
 
 // Skip step for the +/-10s controls.
 private const val SKIP_NANOS = 10_000_000_000L
+
+/** How long a release waits for the player to land before it believes the position anyway. */
+private val LANDING_MS = 1_500L
+
+/** How often it asks, which is about a frame. */
+private const val LANDING_STEP_MS = 16L
 
 // How long a still pointer keeps the transport up over a running picture.
 private const val CONTROLS_IDLE_MS = 2_500L
