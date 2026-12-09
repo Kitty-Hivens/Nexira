@@ -352,10 +352,10 @@ internal fun rememberSkinemaFrame(
             // a decoder to ask. Zero is a first open on this file, which starts
             // where the file does and needs no seek.
             //
-            // Inexact for the reason the transport's own seek carries in full: an
-            // exact landing on a GPU-decoded file intermittently fails to download
-            // its frame, and skinema ends the player on that. A wallpaper put back
-            // roughly where it was is the whole requirement here anyway.
+            // Inexact, and the only seek left that is. A wallpaper put back roughly
+            // where it was is the whole requirement, so there is nothing to spend a
+            // decode forward to the exact frame on. The transport's own seek is
+            // exact, and WallpaperSession.seek carries why that took until 0.10.0.
             if (!resumed && player.state != VideoPlayer.State.Opening) {
                 resumed = true
                 resume.positionNanos.takeIf { it > 0L }?.let { player.seek(it, exact = false) }

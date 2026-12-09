@@ -141,8 +141,12 @@ internal fun VideoPlayer(
 
     // Land where the previous player stood before anything is heard: skinema
     // opens playing, and the seek is queued behind the open on its own thread.
+    //
+    // Exact, so the swap into and out of the full screen resumes on the frame it
+    // left. Inexact it landed on the keyframe before, which on an ordinary encode
+    // rewound a second or two every time the view changed.
     LaunchedEffect(player) {
-        handoff?.positionNanos?.takeIf { it > 0L }?.let { player.seek(it, exact = false) }
+        handoff?.positionNanos?.takeIf { it > 0L }?.let { player.seek(it, exact = true) }
         if (!(handoff?.playing ?: autoPlay)) player.pause()
     }
 
@@ -246,26 +250,36 @@ internal fun VideoPlayer(
                     else                        -> FullscreenControl.None
                 },
                 onPlayPause   = togglePlayback,
-                onSkipBack    = { player.seekBy(-SKIP_NANOS, exact = false) },
-                onSkipForward = { player.seekBy(SKIP_NANOS, exact = false) },
+                // A ten second step that lands on the keyframe before is not a ten
+                // second step, so these are exact.
+                onSkipBack    = { player.seekBy(-SKIP_NANOS, exact = true) },
+                onSkipForward = { player.seekBy(SKIP_NANOS, exact = true) },
                 onScrubStart  = { scrubbing = true },
+                // The one seek that stays inexact, and deliberately. A drag asks for
+                // one of these per pointer move, where the picture is only following
+                // the hand and nobody is reading the frame; decoding forward to the
+                // exact frame that many times in a row buys precision nobody can see
+                // at a cost that is felt. The release below lands exactly.
                 onScrub       = { frac ->
                     positionNanos = (frac * durationNanos).toLong()
                     if (durationNanos > 0) player.seek((frac * durationNanos).toLong(), exact = false)
                 },
-                // Inexact on release too. The player decodes on the GPU where it can,
-                // and an exact landing there ends it now and then, for the reason
-                // WallpaperSession.seek measures: a few dozen scrubs and the video
-                // was "video error" until the widget was mounted again.
+                // Exact since skinema 0.10.0. It used to be inexact because an exact
+                // landing on a GPU decode ended the player: a refused frame download
+                // was fatal, so a hundred exact seeks died around the forty eighth
+                // while the same run asked inexactly was clean. 0.10.0 makes a
+                // refused download cost that one picture, drops the session to the
+                // CPU after three in a row, and the release notes name this very
+                // workaround as no longer needed. WallpaperSession.seek carries the
+                // old measurement.
                 //
-                // The thumb is held where the hand left it until the player says
-                // where it actually landed, and then moves once. Letting go of it
-                // at once showed the asked for position, and the poller below
-                // replaced it with the real one a fifth of a second later: two
-                // movements for one press, which reads as the video sliding back
-                // on its own. An inexact landing is up to a keyframe early, so the
-                // two differ by a second or two and the second movement is plainly
-                // visible.
+                // The thumb is still held where the hand left it until the player
+                // says where it landed, and then moves once. Letting go of it at once
+                // showed the asked for position and the poller below replaced it a
+                // fifth of a second later, which is two movements for one press. That
+                // is worth keeping even now the two agree: the seek is still
+                // asynchronous, so the readout would otherwise run ahead of the
+                // picture.
                 onScrubEnd    = { frac ->
                     if (durationNanos <= 0) {
                         scrubbing = false
@@ -273,7 +287,7 @@ internal fun VideoPlayer(
                         scope.launch {
                             val asked = (frac * durationNanos).toLong()
                             try {
-                                player.seek(asked, exact = false)
+                                player.seek(asked, exact = true)
                                 withTimeoutOrNull(LANDING_MS) { awaitLanding(player, asked) }
                                 positionNanos = player.positionNanos()
                             } finally {
@@ -582,10 +596,12 @@ private const val LANDING_STEP_MS = 16L
  * seek. Measured once at a hundred and five seconds wrong, where the fault it was meant to remove
  * is one or two.
  *
- * An inexact landing is at or before what was asked and within one keyframe of it, so a position
- * inside that window is this seek's and anything else is the old one. A landing further back than
- * [LANDING_WINDOW_NANOS] is possible on a stream with very long gaps between keyframes, and costs
- * the caller its timeout and then the truth, which is still one movement rather than two.
+ * A landing is at or before what was asked, so a position inside [LANDING_WINDOW_NANOS] of it is
+ * this seek's and anything else is the one the player had before. The window was sized for an
+ * inexact landing, which could be a whole keyframe interval early; an exact landing is within a
+ * frame, so it is now a generous tolerance rather than the thing that makes this work. It is left
+ * wide on purpose: the live drag above still seeks inexactly, and a release that lands while one
+ * of those is still in flight reads that position first.
  */
 private suspend fun awaitLanding(player: SkinemaPlayer, asked: Long) {
     while (true) {

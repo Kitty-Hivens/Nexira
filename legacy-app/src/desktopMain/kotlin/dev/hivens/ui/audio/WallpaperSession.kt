@@ -214,36 +214,37 @@ class WallpaperSession(
     }
 
     /**
-     * Where the clip goes, to the nearest keyframe.
+     * Where the clip goes, on the frame asked for.
      *
-     * Inexact because an exact landing kills a wallpaper that decodes on the GPU.
-     * The decoder downloads the landing frame to system memory, that download
-     * fails intermittently, and skinema ends the player on it: hardware decode
-     * has no in-place software recovery, so it surfaces as a decode failure and
-     * the wallpaper goes blank for the rest of the session.
+     * Exact since skinema 0.10.0, and inexact for a year before it, which is worth
+     * keeping because the reason was real and the measurement is the only record of
+     * it. An exact landing used to kill a wallpaper decoding on the GPU: the decoder
+     * downloads the landing frame to system memory, that download fails
+     * intermittently, and the library ended the player on it, so the wallpaper went
+     * blank for the rest of the session.
      *
-     * Measured on 720p60 H.264 over VAAPI. An exact seek died somewhere between
-     * the third press and the hundredth, at an unhurried pace rather than only
-     * under a storm, so a minute of dragging was enough to reach it. The same
-     * seeks asked inexactly ran 1920 times without a single failure, and the file
-     * decoded in software ran clean as well. A reference player doing the same
-     * GPU decode and the same frame download, on this machine and this driver,
-     * did not fail either, so the driver is not what refuses.
+     * Measured then on 720p60 H.264 over VAAPI. An exact seek died somewhere between
+     * the third press and the hundredth, at an unhurried pace rather than only under
+     * a storm, so a minute of dragging was enough to reach it. The same seeks asked
+     * inexactly ran 1920 times without a single failure, and the file decoded in
+     * software ran clean as well. A reference player doing the same GPU decode and
+     * the same frame download, on this machine and this driver, did not fail either,
+     * so the driver was never what refused.
      *
-     * What it costs is a landing up to a keyframe interval early. Nothing drifts
-     * apart from it: skinema re-anchors the position and the sound to the same
-     * keyframe, so the whole seek arrives sooner than asked rather than the
-     * picture and the sound disagreeing. Frame precision on a wallpaper buys
-     * nothing that staying alive does not buy more of.
+     * 0.10.0 answers it where it belonged all along. A refused download costs that
+     * one picture, the player commits no frame for it and keeps what is on screen,
+     * three refusals in a row drop the session to the CPU in place, and the release
+     * notes name this workaround as no longer needed. What the workaround cost was a
+     * landing up to a keyframe interval early on every press.
      *
-     * Every player widget and the media session reach the wallpaper through here,
-     * so this one call is all of them.
+     * Every player widget and the media session reach the wallpaper through here, so
+     * this one call is all of them.
      */
     override fun seek(positionMs: Long) {
         val p = player ?: return
         val wanted = positionMs.coerceAtLeast(0L) * 1_000_000L
         val duration = p.durationNanos
-        p.seek(if (duration != null && duration > 0L) wanted.coerceAtMost(duration) else wanted, exact = false)
+        p.seek(if (duration != null && duration > 0L) wanted.coerceAtMost(duration) else wanted, exact = true)
     }
 
     override fun setVolume(level: Float) {
