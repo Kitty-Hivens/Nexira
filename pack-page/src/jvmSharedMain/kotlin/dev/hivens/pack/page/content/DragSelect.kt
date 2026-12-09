@@ -85,7 +85,7 @@ internal fun Modifier.dragSelect(
 
             if (!held) {
                 if (up != null && currentSelecting) {
-                    indexAt(listState, down.position)?.let { index ->
+                    tapRow(listState, down.position)?.let { index ->
                         currentKeyAt(index)?.let { key -> currentSetSelected(key, !currentIsSelected(key)) }
                     }
                 }
@@ -94,7 +94,7 @@ internal fun Modifier.dragSelect(
 
             // Held. The row under the finger anchors the range and decides which
             // way it goes, selecting or clearing.
-            val anchor = indexAt(listState, down.position) ?: return@awaitEachGesture
+            val anchor = dragRow(listState, down.position) ?: return@awaitEachGesture
             val anchorKey = currentKeyAt(anchor) ?: return@awaitEachGesture
             val range = DragRange(anchor, paint = paintValue(currentIsSelected(anchorKey)))
 
@@ -119,7 +119,7 @@ internal fun Modifier.dragSelect(
                     if (!change.pressed) break
                     change.consume()
 
-                    indexAt(listState, change.position)?.let { index ->
+                    dragRow(listState, change.position)?.let { index ->
                         apply(range.moveTo(index) { i -> currentKeyAt(i)?.let(currentIsSelected) ?: false })
                     }
 
@@ -194,12 +194,12 @@ internal class DragRange(private val anchor: Int, private val paint: Boolean) {
 }
 
 /**
- * Which row the pointer is over, decided by the row's MIDDLE and not by its edge.
+ * Which row a DRAG has reached, decided by the row's MIDDLE and not by its edge.
  *
  * Taking the row whose bounds the pointer is inside reads as the obvious answer
- * and is not: it hands a row over the instant the pointer touches its first pixel,
- * so a hand wavering on a boundary takes a row nobody aimed at, and a range drawn
- * through it is a row longer than it looks.
+ * and is not, for a drag: it hands a row over the instant the pointer touches its
+ * first pixel, so a hand wavering on a boundary takes a row nobody aimed at and a
+ * range drawn through it is a row longer than it looks.
  *
  * Nearest centre is the other obvious answer and is no better. For rows of one
  * height the nearest centre changes hands exactly at the edge between them, which
@@ -210,8 +210,26 @@ internal class DragRange(private val anchor: Int, private val paint: Boolean) {
  * last row leaves at the same line. One threshold per boundary, the same going
  * either way, so a hand resting on a boundary does not flicker between two rows.
  */
-private fun indexAt(listState: LazyListState, position: Offset): Int? =
-    rowAt(listState.layoutInfo.visibleItemsInfo.map { RowSpan(it.index, it.offset, it.size) }, position.y)
+private fun dragRow(listState: LazyListState, position: Offset): Int? =
+    rowPassed(listState.spans(), position.y)
+
+/**
+ * Which row a TAP landed on, which is a different question and gets a different
+ * answer: the row the pointer is inside.
+ *
+ * A tap has no direction, so there is nothing for a midpoint to be a threshold
+ * between. Deciding it the way a drag is decided means a tap on the upper half of
+ * a row picks the row above it, which is what this did for one build and is wrong
+ * by inspection. Measured by tapping a list and watching the row above light up.
+ *
+ * A pointer in the gap between two rows is inside neither, and answering nothing
+ * there would drop the tap, so the nearest centre has it.
+ */
+private fun tapRow(listState: LazyListState, position: Offset): Int? =
+    rowUnder(listState.spans(), position.y)
+
+private fun LazyListState.spans(): List<RowSpan> =
+    layoutInfo.visibleItemsInfo.map { RowSpan(it.index, it.offset, it.size) }
 
 /** One row of the list as this file needs it: where it sits and how tall it is. */
 internal data class RowSpan(val index: Int, val offset: Int, val size: Int)
@@ -223,7 +241,7 @@ internal data class RowSpan(val index: Int, val offset: Int, val size: Int)
  * [rows] arrive in index order, which is how the list reports them, so the first
  * centre below the pointer ends the walk.
  */
-internal fun rowAt(rows: List<RowSpan>, y: Float): Int? {
+internal fun rowPassed(rows: List<RowSpan>, y: Float): Int? {
     if (rows.isEmpty()) return null
     var answer = rows.first().index
     for (row in rows) {
@@ -231,6 +249,12 @@ internal fun rowAt(rows: List<RowSpan>, y: Float): Int? {
         answer = row.index
     }
     return answer
+}
+
+/** The row of [rows] the pointer is inside, or the nearest centre where it is in a gap. */
+internal fun rowUnder(rows: List<RowSpan>, y: Float): Int? {
+    rows.firstOrNull { y >= it.offset && y < it.offset + it.size }?.let { return it.index }
+    return rows.minByOrNull { abs(it.offset + it.size / 2f - y) }?.index
 }
 
 /** Every index from [from] to [to], whichever way round they arrived. */
