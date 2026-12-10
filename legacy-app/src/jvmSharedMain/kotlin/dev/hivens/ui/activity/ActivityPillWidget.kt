@@ -155,9 +155,18 @@ fun ActivityPillWidget(instance: WidgetInstance) {
     //
     // The layer outlives the object's own exit: dropped the moment nothing is
     // happening, it would cut the leaving animation off at its first frame.
+    //
+    // While something is selected the layer is closable, so Escape and back reach the
+    // selection before the screen under it: the first press drops the selection and
+    // only the next one leaves. Without a selection there is nothing here to close,
+    // and Escape goes on to whatever is open beneath.
     val presence = remember { MutableTransitionState(false) }
     presence.targetState = subject != null || selection != null
-    Layer(visible = presence.currentState || presence.targetState, staysUsable = true) {
+    Layer(
+        visible = presence.currentState || presence.targetState,
+        staysUsable = true,
+        onDismissRequest = selection?.clear,
+    ) {
         // The object must not outgrow the window it floats in: a long pack name on a
         // narrow window would otherwise push it past the edge, since the pill sizes to
         // its content. The cap turns that into an ellipsis instead.
