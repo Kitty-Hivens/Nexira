@@ -68,12 +68,6 @@ class DragSelectTest {
         assertEquals(listOf(4), between(4, 4).toList(), "standing still covers one row")
     }
 
-    @Test
-    fun `the direction is decided by the row the hold began on`() {
-        assertTrue(paintValue(startSelected = false), "begun on an unselected row the range selects")
-        assertTrue(!paintValue(startSelected = true), "begun on a selected row the range clears")
-    }
-
     // ----- which row the pointer is over -----
 
     /** Ten rows a hundred tall, so a row's centre sits fifty past its top. */
@@ -203,17 +197,23 @@ class DragSelectTest {
         )
     }
 
+    /**
+     * The decision this replaced read the direction off the anchor, so a hold inside a running
+     * selection, where the row under the finger is usually selected, cleared what it covered. A
+     * drag adds wherever it begins, and removing is a tap.
+     */
     @Test
-    fun `a drag begun on a selected row clears the range instead`() {
-        val range = DragRange(anchor = 3, paint = paintValue(startSelected = true))
-        val state = mutableMapOf(3 to true, 4 to true, 5 to true)
+    fun `a drag begun inside a running selection extends it`() {
+        val range = DragRange(anchor = 3, paint = true)
+        val state = mutableMapOf(1 to true, 2 to true, 3 to true, 4 to false, 5 to false)
         val was = { i: Int -> state[i] ?: false }
         apply(state, range.moveTo(3, was))
         apply(state, range.moveTo(5, was))
-        assertEquals(mapOf(3 to false, 4 to false, 5 to false), state)
+        assertEquals(mapOf(1 to true, 2 to true, 3 to true, 4 to true, 5 to true), state)
 
         apply(state, range.moveTo(4, was))
-        assertEquals(true, state[5], "row 5 left the range and is selected again")
+        assertEquals(false, state[5], "row 5 left the range and is back to what it was")
+        assertEquals(true, state[3], "the anchor stays selected, since it was before the drag")
     }
 
     @Test

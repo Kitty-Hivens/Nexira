@@ -92,11 +92,15 @@ internal fun Modifier.dragSelect(
                 return@awaitEachGesture
             }
 
-            // Held. The row under the finger anchors the range and decides which
-            // way it goes, selecting or clearing.
+            // Held. The row under the finger anchors the range, and a drag always
+            // adds: removing is a tap. Reading the direction off the anchor's own
+            // state turned every hold inside a running selection into an erase,
+            // because there the row under the finger is usually selected already,
+            // and growing a selection meant scrolling past it to find a row that
+            // was not.
             val anchor = dragRow(listState, down.position) ?: return@awaitEachGesture
-            val anchorKey = currentKeyAt(anchor) ?: return@awaitEachGesture
-            val range = DragRange(anchor, paint = paintValue(currentIsSelected(anchorKey)))
+            if (currentKeyAt(anchor) == null) return@awaitEachGesture
+            val range = DragRange(anchor, paint = true)
 
             /** Applies what the range asks for, through the keys the caller tracks. */
             fun apply(changes: List<RowChange>) {
@@ -298,15 +302,6 @@ private fun edgeScroll(
         }
     }
 }
-
-/**
- * Which way a drag beginning on [startSelected] goes.
- *
- * Starting on an unselected row draws the range selected, starting on a selected
- * one clears it. Which rows the range covers is [DragRange]'s, and this says only
- * what they become.
- */
-internal fun paintValue(startSelected: Boolean): Boolean = !startSelected
 
 /** How close to an end the pointer has to be before the list starts moving. */
 private const val EDGE_BAND_PX = 96f
