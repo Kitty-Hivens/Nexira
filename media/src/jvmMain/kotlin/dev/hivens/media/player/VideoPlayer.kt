@@ -55,6 +55,9 @@ import dev.hivens.skinema.compose.VideoScale
 import dev.hivens.skinema.compose.VideoSurface
 import dev.hivens.skinema.compose.rememberPlayerState
 import dev.hivens.skinema.libav.HwAccel
+import dev.hivens.audio.api.AudioKeys
+import dev.hivens.audio.api.AudioLatency
+import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer as SkinemaPlayer
 import dev.hivens.i18n.api.strings
@@ -116,7 +119,7 @@ internal fun VideoPlayer(
         VideoUnavailable(modifier)
         return
     }
-    val video = rememberInlineVideo(path, loop, audio) ?: run {
+    val video = rememberInlineVideo(path, loop, audio, handoff?.let { if (it.muted) 0f else it.volume } ?: 1f) ?: run {
         VideoUnavailable(modifier)
         return
     }
@@ -264,14 +267,19 @@ internal fun VideoPlayer(
                     scrubbing = true
                     positionNanos = (frac * durationNanos).toLong()
                 },
-                // The one seek that stays inexact, and deliberately. A drag asks for
-                // one of these per pointer move, where the picture is only following
-                // the hand and nobody is reading the frame; decoding forward to the
-                // exact frame that many times in a row buys precision nobody can see
-                // at a cost that is felt. The release below lands exactly.
+                // Exact, which is what the library's own guide says a timeline scrubber
+                // asks for: an exact seek shows the target keyframe at once as a preview
+                // and then lands on the frame as it decodes forward. So the picture
+                // follows the hand immediately AND ends up where it was asked, and the
+                // preview this issue wanted is the library's, not something to build.
+                //
+                // Inexact was the opposite choice and cost two rounds of work: it lands
+                // only on the keyframe, so following the hand meant one seek per pointer
+                // move, and a throttle had to be invented to survive the storm. The guide
+                // names inexact for skip buttons, not for this.
                 onScrub       = { frac ->
                     positionNanos = (frac * durationNanos).toLong()
-                    if (durationNanos > 0) player.seek((frac * durationNanos).toLong(), exact = false)
+                    if (durationNanos > 0) player.seek(positionNanos, exact = true)
                 },
                 // Exact since skinema 0.10.0. It used to be inexact because an exact
                 // landing on a GPU decode ended the player: a refused frame download
@@ -334,6 +342,8 @@ private class InlineVideo(
     path: Path,
     loop: Boolean,
     audio: Boolean,
+    sink: PcmSink?,
+    volume: Float,
     private val closeScope: CoroutineScope,
 ) : RememberObserver {
 
@@ -341,15 +351,30 @@ private class InlineVideo(
      * Hardware decode where a device is available (AUTO falls back to software
      * per file), so a 4K clip is not decoded on the CPU.
      *
+     * [sink] is where the sound goes: the launcher's own stream where a provider
+     * answers the audio contract, and null to let the player open a line for
+     * itself. Handed in at construction because that is the only moment it can be:
+     * the player closes the sink it was given, and it can only do that once it has
+     * one, so a constructor that throws leaves the stream ours to close.
+     *
+     * [volume] is passed here rather than set after. The audio thread opens the
+     * device and writes its first chunk on its own schedule, so there is no moment
+     * after the constructor that reliably beats it: a player resumed muted used to
+     * let a chunk through at full before the effect that sets the level ran.
+     *
      * Null when the media natives will not load. That failure is a
      * [LinkageError] rather than an exception, and it lands during composition,
      * so it used to leave the caller with nothing to catch it.
      */
     val player: SkinemaPlayer? = try {
-        SkinemaPlayer(input = MediaInput.File(path), loop = loop, audio = audio, hardware = HwAccel.AUTO)
+        SkinemaPlayer(input = MediaInput.File(path), loop = loop, audio = audio, sink = sink, volume = volume, hardware = HwAccel.AUTO)
     } catch (e: LinkageError) {
         log.error("Video natives unavailable for {}", path, e)
+        val _ = runCatching { sink?.close() }
         null
+    } catch (e: Exception) {
+        val _ = runCatching { sink?.close() }
+        throw e
     }
 
     @Volatile
@@ -381,10 +406,29 @@ private fun VideoUnavailable(modifier: Modifier) {
     }
 }
 
+/**
+ * One player over one file, with the launcher's own audio stream where something answers the audio
+ * contract.
+ *
+ * Without that stream skinema opens a line for itself, which the mixer shows as an anonymous row
+ * named after the virtual machine: no icon, no role, a volume belonging to the whole JVM, and a
+ * buffer that keeps playing at the old level for a fifth of a second after the level is changed.
+ *
+ * The stream is opened once per player rather than per composition, which is what `remember` on the
+ * same keys gives: it is the player that closes it.
+ */
 @Composable
-private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean): InlineVideo? {
+private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean, volume: Float): InlineVideo? {
     val closeScope = rememberScopedSource(VideoSourcesKey).valueOrNull()?.closeScope ?: return null
-    return remember(path, loop, audio) { InlineVideo(path, loop, audio, closeScope) }
+    val output = rememberScopedSource(AudioKeys.Output).valueOrNull()
+    val named = strings(MediaApi.ID).text("videoStream")
+    return remember(path, loop, audio) {
+        // Balanced: a picture rides on this stream's own clock, so the depth is also how long the
+        // picture waits after a seek. Silent players ask for nothing, since a player with no sound
+        // never opens the sink it is handed.
+        val sink = if (audio) output?.sink(AudioLatency.Balanced, named) else null
+        InlineVideo(path, loop, audio, sink, volume, closeScope)
+    }
 }
 
 /**
@@ -542,6 +586,16 @@ private fun MediaSlider(
                     down.consume()
                     var frac = (down.position.x / widthPx).coerceIn(0f, 1f)
                     start(frac)
+                    // Every move follows the hand, with no travel threshold in front of
+                    // it. One was tried and is the wrong tool: the touch slop is a
+                    // finger's, around twenty pixels, so under a pointer a real drag of
+                    // ten never registered at all and the release committed the position
+                    // of the PRESS instead of where the hand had gone. What that
+                    // threshold was guarding against is already answered where it
+                    // belongs, in the landing window below: a press seeks nothing now,
+                    // so there is no rough landing of its own for the release to mistake
+                    // for its own.
+                    //
                     // finally: a cancelled drag must still release (commit the seek).
                     try {
                         drag(down.id) { moved ->
@@ -632,6 +686,8 @@ private suspend fun awaitLanding(player: SkinemaPlayer, asked: Long) {
  * arrives at while staying far below the keyframe interval an inexact landing would be out by.
  */
 private const val LANDING_WINDOW_NANOS = 60_000_000L
+
+/** How far back the readout may step before it is worth saying so: a frame at any rate is not. */
 
 // How long a still pointer keeps the transport up over a running picture.
 private const val CONTROLS_IDLE_MS = 2_500L
