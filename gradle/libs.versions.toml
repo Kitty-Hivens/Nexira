@@ -191,7 +191,7 @@ skiko             = "0.156.1"
 # their test compilation inherited release 8 from the shipped-agent pin; only the
 # agent classes need Java 8 bytecode, so that pin is now scoped to compileJava and
 # 6.x resolves on every test classpath.
-mockk             = "1.14.12"
+mockk             = "1.14.13"
 junit             = "6.1.3"
 
 [libraries]
