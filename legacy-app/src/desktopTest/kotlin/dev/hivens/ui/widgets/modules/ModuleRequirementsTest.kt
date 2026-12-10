@@ -37,6 +37,7 @@ import dev.hivens.update.api.UpdateApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.audio.api.AudioApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
@@ -89,7 +90,7 @@ class ModuleRequirementsTest {
     )
 
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 

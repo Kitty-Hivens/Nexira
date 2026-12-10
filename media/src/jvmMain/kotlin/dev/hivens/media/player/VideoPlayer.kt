@@ -55,7 +55,7 @@ import dev.hivens.skinema.compose.VideoScale
 import dev.hivens.skinema.compose.VideoSurface
 import dev.hivens.skinema.compose.rememberPlayerState
 import dev.hivens.skinema.libav.HwAccel
-import dev.hivens.audio.api.AudioKeys
+import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
 import dev.hivens.skinema.audio.PcmSink
@@ -421,7 +421,7 @@ private fun VideoUnavailable(modifier: Modifier) {
 @Composable
 private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean, volume: Float): InlineVideo? {
     val closeScope = rememberScopedSource(VideoSourcesKey).valueOrNull()?.closeScope ?: return null
-    val output = rememberScopedSource(AudioKeys.Output).valueOrNull()
+    val output = AudioOutput.found
     val named = strings(MediaApi.ID).text("videoStream")
     return remember(path, loop, audio) {
         // The role is what the desktop acts on: a video is paused by the picture and ducked like a
@@ -429,7 +429,7 @@ private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean, volum
         // and it is also how long the picture waits after a seek, since the stream carries its
         // clock. Silent players ask for nothing, since a player with no sound never opens the sink
         // it is handed.
-        val sink = if (audio) output?.open(AudioStream(AudioRole.Video, name = named)) else null
+        val sink = if (audio) output.open(AudioStream(AudioRole.Video, name = named)) else null
         InlineVideo(path, loop, audio, sink, volume, closeScope)
     }
 }

@@ -15,9 +15,11 @@ plugins {
 // what the contract's null answer means.
 dependencies {
     api(project(":audio-api"))
+    // What a module declares about itself. Named here because nothing else brings it: the contract
+    // carries no key, so it reaches nothing of the key machinery that used to pull this in.
+    implementation(project(":module-api"))
     implementation(libs.libsound.core)
     implementation(libs.libsound.audio)
-    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.slf4j.api)
 
     testImplementation(kotlin("test"))

@@ -13,9 +13,10 @@ dependencies {
     implementation(project(":places-api"))
     implementation(project(":background-api"))
     // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through,
-    // and out through the one provider of the audio contract, which an assembly names and the mixer does not.
+    // and out through the one provider of the audio contract. Runtime only, because nothing here names it: the
+    // contract finds its provider on the class path, and putting it there is all an assembly does.
     implementation(project(":sound"))
-    implementation(project(":audio-libsound"))
+    runtimeOnly(project(":audio-libsound"))
     implementation(project(":look:sound-api"))
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)

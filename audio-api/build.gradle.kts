@@ -54,9 +54,6 @@ kotlin {
                 // api, not implementation: what a caller is handed IS skinema's sink, so every
                 // caller names the type. Wrapping it would add an adapter per provider for nothing.
                 api(libs.skinema.core)
-                // The key the output is read through, and the level it lives at.
-                api(project(":scope"))
-                api(project(":services"))
             }
         }
 

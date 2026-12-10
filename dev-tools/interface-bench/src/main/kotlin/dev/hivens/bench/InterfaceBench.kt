@@ -32,7 +32,6 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import dev.hivens.audio.libsound.LibsoundOutput
 import dev.hivens.background.api.BackgroundFrame
 import dev.hivens.background.api.LedgeBoard
 import dev.hivens.look.sound.api.Sound
@@ -67,13 +66,11 @@ fun main(args: Array<String>) {
     val began = LocalDateTime.now()
     val clock: () -> LocalDateTime = if (start == null) LocalDateTime::now else { { start.plus(Duration.between(began, LocalDateTime.now())) } }
     VillageSource.clock = clock
-    val output = if ("--mute" in args) null else LibsoundOutput()
-    val mixer = output?.let { SoundMixer(audioLines(it)) }
+    val mixer = if ("--mute" in args) null else SoundMixer(audioLines())
     application {
         Window(
             onCloseRequest = {
                 mixer?.close()
-                output?.close()
                 exitApplication()
             },
             title = "Nexira interface bench",

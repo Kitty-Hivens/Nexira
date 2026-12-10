@@ -4,11 +4,6 @@ public final class dev/hivens/audio/api/AudioApi {
 	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
 }
 
-public final class dev/hivens/audio/api/AudioKeys {
-	public static final field INSTANCE Ldev/hivens/audio/api/AudioKeys;
-	public final fun getOutput ()Ldev/hivens/scope/SourceKey;
-}
-
 public final class dev/hivens/audio/api/AudioLatency : java/lang/Enum {
 	public static final field Balanced Ldev/hivens/audio/api/AudioLatency;
 	public static final field Low Ldev/hivens/audio/api/AudioLatency;
@@ -24,6 +19,7 @@ public abstract interface class dev/hivens/audio/api/AudioOutput {
 }
 
 public final class dev/hivens/audio/api/AudioOutput$Companion {
+	public final fun getFound ()Ldev/hivens/audio/api/AudioOutput;
 	public final fun getNone ()Ldev/hivens/audio/api/AudioOutput;
 }
 

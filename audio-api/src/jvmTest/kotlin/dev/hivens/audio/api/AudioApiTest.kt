@@ -1,10 +1,10 @@
 package dev.hivens.audio.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class AudioApiTest {
 
@@ -21,13 +21,12 @@ class AudioApiTest {
     }
 
     /**
-     * The connection behind the output is the process's, so a second window or a second player must
-     * read the same one rather than open another row in the mixer.
+     * The contract finds its provider itself, and this module's own class path carries none, so what
+     * it finds is the contract's own empty answer rather than a null for every caller to branch on.
      */
     @Test
-    fun `the output lives at the application's level`() {
-        assertEquals(ScopeLevel.App, AudioKeys.Output.level)
-        assertEquals("audio.output", AudioKeys.Output.id)
+    fun `with no provider on the class path the output found is the empty one`() {
+        assertSame(AudioOutput.None, AudioOutput.found)
     }
 
     /**

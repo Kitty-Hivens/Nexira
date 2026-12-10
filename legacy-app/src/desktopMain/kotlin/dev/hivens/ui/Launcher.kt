@@ -45,7 +45,6 @@ import dev.hivens.tray.TrayController
 import dev.hivens.ui.activity.ActivityCommands
 import dev.hivens.ui.activity.ActivityDriver
 import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.audio.api.AudioOutput
 import dev.hivens.ui.audio.AudioPlayer
 import dev.hivens.ui.audio.MediaSessionBridge
 import dev.hivens.ui.audio.PlaybackRouter
@@ -238,7 +237,7 @@ fun Declarations.ui(
             // the named output must never cost the sound itself, and a get() that
             // throws is exactly that cost, paid by everything else in the process
             // as well.
-            engines       = SkinemaEngines(output = { find<AudioOutput>() }),
+            engines       = SkinemaEngines(),
             artworkDecoder = { decodeArtwork(it) },
             persistQueue  = { files, index ->
                 settings.updateSettings { it.copy(

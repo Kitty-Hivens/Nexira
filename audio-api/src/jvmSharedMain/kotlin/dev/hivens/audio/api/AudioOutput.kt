@@ -1,6 +1,7 @@
 package dev.hivens.audio.api
 
 import dev.hivens.skinema.audio.PcmSink
+import java.util.ServiceLoader
 
 /**
  * Where a decoder's sound leaves the launcher.
@@ -38,5 +39,18 @@ public fun interface AudioOutput {
          * behaves exactly as one handed nothing.
          */
         public val None: AudioOutput = AudioOutput { null }
+
+        /**
+         * The provider's output, found on the class path, or [None] where no provider is there.
+         *
+         * The contract finds its implementation itself, so a caller names this API and nothing
+         * else: no service to resolve, no key to read, nothing in an application to hand it over.
+         * A provider registers its implementation as a service of this interface and is found the
+         * first time anything asks. Never null, so a caller has nothing to branch on, and a build
+         * with no provider plays through each decoder's own line, which is what [None] means.
+         */
+        public val found: AudioOutput by lazy {
+            ServiceLoader.load(AudioOutput::class.java, AudioOutput::class.java.classLoader).firstOrNull() ?: None
+        }
     }
 }

@@ -20,8 +20,10 @@ import org.slf4j.LoggerFactory
  * Nothing here is specific to a platform any more, which is why this replaced an expect and two actuals. Android
  * was silent not because Android cannot play but because this module knew only one backend and that backend had no
  * Android. The day a provider answers the contract there, the mixer plays there, and this file does not change.
+ *
+ * [output] is the contract's own find unless a caller hands another, which only a test does.
  */
-fun audioLines(output: AudioOutput, named: String? = null): PcmLineOpener = PcmLineOpener { rate ->
+fun audioLines(output: AudioOutput = AudioOutput.found, named: String? = null): PcmLineOpener = PcmLineOpener { rate ->
     val sink = output.open(AudioStream(AudioRole.Interface, AudioLatency.Low, named))
     sink?.let { negotiate(it, rate) }
 }

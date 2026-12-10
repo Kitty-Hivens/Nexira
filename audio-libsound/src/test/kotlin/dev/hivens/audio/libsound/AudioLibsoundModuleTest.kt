@@ -2,10 +2,12 @@ package dev.hivens.audio.libsound
 
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.audio.api.AudioLatency
+import dev.hivens.audio.api.AudioOutput
 import dev.hivens.libsound.LatencyProfile
 import dev.hivens.module.ApiVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** What the provider says about itself, which is what a loader reads before it loads anything. */
@@ -27,12 +29,21 @@ class AudioLibsoundModuleTest {
         assertEquals(AudioApi.VERSION, ApiVersion.parse(stamped))
     }
 
-    /** It brings the key and nothing else: no widgets, no settings, no contribution kinds of its own. */
+    /** The contract finds the implementation itself, so the module hands nothing over by any other road. */
     @Test
-    fun `it brings one contribution, the key the output is read through`() {
-        assertEquals(listOf<Any>(AudioKeysContribution), AudioLibsoundModule.contributions)
+    fun `it carries no contribution, because the contract finds its implementation`() {
+        assertTrue(AudioLibsoundModule.contributions.isEmpty(), "no key, no service, nothing for an application to wire")
         assertTrue(AudioLibsoundModule.requires.isEmpty(), "it answers a contract and needs no other module to do it")
         assertTrue(AudioLibsoundModule.contributionKinds.isEmpty(), "it takes nothing from other modules")
+    }
+
+    /**
+     * What a caller of the contract gets when this module is on the class path: this implementation,
+     * found through its registration, with nothing in between that an application had to set up.
+     */
+    @Test
+    fun `the contract finds this provider when it is on the class path`() {
+        assertIs<LibsoundOutput>(AudioOutput.found)
     }
 
     @Test

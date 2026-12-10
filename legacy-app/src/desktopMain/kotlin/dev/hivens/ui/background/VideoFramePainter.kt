@@ -25,11 +25,9 @@ import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
 import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
-import dev.hivens.audio.api.AudioKeys
 import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
-import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.audio.RepeatMode
 import dev.hivens.ui.mediaParts
@@ -136,7 +134,7 @@ private class BackgroundVideo(
     file: File,
     loop: Boolean,
     audio: Boolean,
-    output: AudioOutput?,
+    output: AudioOutput,
     hardware: HwAccel,
     unwatched: WhenUnwatched,
     private val closeScope: CoroutineScope,
@@ -210,11 +208,11 @@ private fun openBackgroundPlayer(
     file: File,
     loop: Boolean,
     audio: Boolean,
-    output: AudioOutput?,
+    output: AudioOutput,
     hardware: HwAccel,
     unwatched: WhenUnwatched,
 ): VideoPlayer? {
-    val sink: PcmSink? = if (audio) output?.open(AudioStream(AudioRole.Video)) else null
+    val sink: PcmSink? = if (audio) output.open(AudioStream(AudioRole.Video)) else null
     return try {
         VideoPlayer(input = MediaInput.File(file.toPath()), loop = loop, audio = audio, sink = sink, hardware = hardware, unwatched = unwatched)
     } catch (e: LinkageError) {
@@ -251,14 +249,13 @@ internal fun rememberSkinemaFrame(
     // Skinema disabled by boot recovery -> no animated background (same draw-
     // nothing contract as the decode-failure gate below).
     if (!SkinemaGate.enabled) return null
-    // Read as a key, like any widget reads anything: the output belongs to the audio
-    // module, not to the host, and this is the host's wallpaper reaching it on the
-    // same terms a jar would. Optional all the way down, the same way the music
-    // player reads it: what the named output buys is a mixer row that says Nexira
-    // rather than an anonymous JVM, and losing that must never cost the sound itself,
-    // so no provider is an answer here and never a throw out of composition.
+    // Asked of the contract, which finds its provider itself, so nothing here knows
+    // which module answers or whether one does. No provider is the contract's empty
+    // output, and a stream it does not open is the decoder's own line: what the
+    // provider buys is a mixer row that says Nexira, and losing that must never cost
+    // the sound itself.
     val media = mediaParts()
-    val output = rememberScopedSource(AudioKeys.Output).valueOrNull()
+    val output = AudioOutput.found
     // Outlives the player on purpose: it exists to survive the re-open that a
     // constructor argument forces, so it is keyed on the file and on nothing else.
     val resume = remember(file) { BackgroundResume() }

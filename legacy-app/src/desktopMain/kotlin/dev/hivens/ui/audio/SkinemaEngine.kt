@@ -17,17 +17,18 @@ import java.nio.file.Path
  * above decides what happens at the end of a file, and an engine that turns the
  * lap by itself would take that decision away and make a repeat mode a lie.
  *
- * [output] is where the sound leaves, when the system will have it under our own
- * name. Null, and skinema opens a line for itself exactly as it always did. That is
- * the fallback and not a degraded mode: what the system output buys is a stream the
- * mixer shows as Nexira rather than as an anonymous JVM, and losing that must never
- * cost the sound itself.
+ * [output] is where the sound leaves: the audio contract's own find, which is its
+ * provider where one is on the class path and its empty output where none is. A
+ * stream the output does not open, and skinema opens a line for itself exactly as it
+ * always did. That is the fallback and not a degraded mode: what the provider buys is
+ * a stream the mixer shows as Nexira rather than as an anonymous JVM, and losing that
+ * must never cost the sound itself. A parameter only so a test can hand its own.
  *
  * [construct] builds the engine from a file and the stream, and is a parameter so
  * the handling of that stream can be driven without FFmpeg on the path.
  */
 public class SkinemaEngines(
-    private val output: () -> AudioOutput? = { null },
+    private val output: () -> AudioOutput? = { AudioOutput.found },
     private val construct: (Path, PcmSink?) -> PlaybackEngine = ::openSkinema,
 ) : PlaybackEngines {
 
@@ -47,9 +48,9 @@ public class SkinemaEngines(
         // and the added latency is imperceptible for playback. The video wallpaper
         // keeps the default, where audio must stay in step with the frame.
         //
-        // Asked for here rather than held from construction: the output is a module's,
-        // and a module is up by the time somebody presses play, not necessarily when
-        // the launcher builds its services.
+        // Asked for here rather than held from construction, so the contract looks for
+        // its provider the first time somebody presses play and not while the
+        // launcher is still starting.
         val sink = output()?.open(AudioStream(AudioRole.Music, AudioLatency.Relaxed))
         return try {
             construct(file, sink)
