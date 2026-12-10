@@ -1,6 +1,6 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.machine.OS
 import org.slf4j.LoggerFactory
 import java.awt.Toolkit
@@ -31,12 +31,12 @@ object XToolkitOverride {
             val cls = Class.forName("sun.awt.X11.XToolkit")
             val field = cls.getDeclaredField("awtAppClassName")
             field.isAccessible = true
-            field.set(null, Branding.WM_CLASS)
+            field.set(null, AppInformation.found.windowClass)
         }.onFailure {
             log.warn(
                 "Could not override XToolkit.awtAppClassName ({}); " +
                 "compositors may show a generic icon. Cause: {}",
-                Branding.WM_CLASS, it.toString()
+                AppInformation.found.windowClass, it.toString()
             )
         }
     }

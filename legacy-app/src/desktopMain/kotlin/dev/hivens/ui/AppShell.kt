@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import coil3.disk.directory
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
@@ -415,7 +415,7 @@ private fun ShellContent(
             if (UiRecoverySignal.consumeRecovered()) {
                 notificationCenter.push(
                     sourceKey = "ui-recovery",
-                    sender    = Branding.TITLE,
+                    sender    = AppInformation.found.name,
                     iconUrl   = null,
                     severity  = Severity.Warn,
                     kind      = Kind.OneShot,
@@ -450,7 +450,7 @@ private fun ShellContent(
                 val named = names.joinToString(", ")
                 notificationCenter.push(
                     sourceKey = "storage-read-only-${reason.name.lowercase()}",
-                    sender    = Branding.TITLE,
+                    sender    = AppInformation.found.name,
                     iconUrl   = null,
                     severity  = Severity.Warn,
                     kind      = Kind.Sticky,
@@ -472,7 +472,7 @@ private fun ShellContent(
             val notice = crashNotice ?: return@LaunchedEffect
             notificationCenter.push(
                 sourceKey = "widget-module-crash",
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Warn,
                 kind      = Kind.Sticky,
@@ -496,7 +496,7 @@ private fun ShellContent(
             if (count == 0) return@LaunchedEffect
             notificationCenter.push(
                 sourceKey = "retired-clients",
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Info,
                 kind      = Kind.Sticky,
@@ -540,12 +540,12 @@ private fun ShellContent(
                 ),
                 bringUpTray     = { icon ->
                     withContext(Dispatchers.IO) {
-                        tray.init(iconStream = icon.inputStream(), strings = trayLabels, appName = Branding.TITLE)
+                        tray.init(iconStream = icon.inputStream(), strings = trayLabels, appName = AppInformation.found.name)
                     }
                 },
                 bringUpNotifier = { icon ->
                     withContext(Dispatchers.IO) {
-                        SystemNotifier.init(appName = Branding.TITLE, appId = NEXIRA_APP_ID, iconBytes = icon)
+                        SystemNotifier.init(appName = AppInformation.found.name, appId = NEXIRA_APP_ID, iconBytes = icon)
                     }
                 },
                 // Off the composition dispatcher: Res.readBytes is suspend but never

@@ -14,7 +14,7 @@ import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.NotificationCenter
@@ -108,7 +108,7 @@ fun AppRoot() {
         if (!store.takeOutdatedNotice()) return@LaunchedEffect
         notifications.push(
             sourceKey = "interface-outdated",
-            sender    = Branding.TITLE,
+            sender    = AppInformation.found.name,
             iconUrl   = null,
             severity  = Severity.Info,
             kind      = Kind.Sticky,

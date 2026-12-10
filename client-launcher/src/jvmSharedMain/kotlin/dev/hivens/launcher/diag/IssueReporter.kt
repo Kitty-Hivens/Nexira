@@ -1,6 +1,7 @@
 package dev.hivens.launcher.diag
 
 import dev.hivens.machine.HostSystem
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Branding
 import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.CrashReporter
@@ -133,7 +134,7 @@ object IssueReporter {
         appendLine("Contents: redacted launcher / network / game / crash logs, action ring, system info, crash reports.")
         appendLine()
         appendLine("---")
-        appendLine("- **Nexira version:** ${Branding.VERSION}")
+        appendLine("- **Nexira version:** ${AppInformation.found.version}")
         appendLine("- **OS:** ${HostSystem.info.os}")
     }.trimToUrlBudget()
 

@@ -2,6 +2,7 @@ package dev.hivens.ui.audio
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.libsound.LoopMode
 import dev.hivens.libsound.MediaSession
 import dev.hivens.libsound.SessionCommand
@@ -79,9 +80,9 @@ class MediaSessionBridge(
                 runCatching {
                     MediaSessions.open(
                         SessionConfig(
-                            applicationName = APPLICATION,
-                            identity = IDENTITY,
-                            desktopEntry = DESKTOP_ENTRY,
+                            applicationName = AppInformation.found.name,
+                            identity = AppInformation.found.name,
+                            desktopEntry = AppInformation.found.desktopEntry,
                             // The launcher's window is its own to raise, and quitting
                             // it from a media widget is not something a person means
                             // when they press a key on a keyboard.
@@ -97,7 +98,7 @@ class MediaSessionBridge(
             session = opened
             opened.onCommand { command -> scope.launch { handle(command) } }
             releaseOnShutdown()
-            log.info("Media session published as {}", IDENTITY)
+            log.info("Media session published as {}", AppInformation.found.name)
 
             val publisher = SessionPublisher(opened) { message, cause -> log.warn(message, cause) }
             val covers = CoverTrail()
@@ -274,11 +275,6 @@ class MediaSessionBridge(
         session = null
     }
 
-    private companion object {
-        const val APPLICATION = "Nexira"
-        const val IDENTITY = "Nexira"
-        const val DESKTOP_ENTRY = "nexira"
-    }
 }
 
 /**

@@ -40,6 +40,8 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                // The launcher's own name and version, for crash reports, diagnostics and the log.
+                implementation(project(":app-information-api"))
                 implementation(project(":transfers"))
                 implementation(project(":file-manifest"))
                 implementation(project(":http"))
@@ -105,6 +107,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // Who this application is: what the code under test reads, answered the way an assembly answers it.
+                runtimeOnly(project(":app-information"))
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)

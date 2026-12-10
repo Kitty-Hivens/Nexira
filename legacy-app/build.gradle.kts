@@ -145,6 +145,10 @@ kotlin {
             dependencies {
                 // The clipboard is a contract a provider answers, so the shared code names the contract and never SDL.
                 api(project(":clipboard-api"))
+                // Who this application is: the contract every part reads it through, and the module that
+                // answers it, which this assembly brings and lists among the modules it is made of.
+                implementation(project(":app-information-api"))
+                implementation(project(":app-information"))
                 implementation(project(":transfers"))
                 implementation(project(":http"))
                 implementation(project(":pictures"))
@@ -548,9 +552,7 @@ val gitCommitTimeMillis: Long = runCatching {
 
 buildConfig {
     packageName("dev.hivens.ui")
-    buildConfigField("String", "FORK_VERSION",    "\"${project.version}\"")
     buildConfigField("long",   "BUILD_TIME",      "${gitCommitTimeMillis}L")
-    buildConfigField("String", "APP_NAME",        "\"Nexira\"")
     buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
     buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")

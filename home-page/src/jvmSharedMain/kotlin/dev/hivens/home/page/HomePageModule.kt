@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.browse.page.api.BrowsePageApi
@@ -43,6 +44,7 @@ object HomePageModule : CompiledModule {
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
+        AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
     // Each read where it is brought in: the packs it lists and launches with their builds waiting, the session a launch

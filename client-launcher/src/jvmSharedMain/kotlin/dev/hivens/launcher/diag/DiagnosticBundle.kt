@@ -2,7 +2,7 @@ package dev.hivens.launcher.diag
 
 import dev.hivens.machine.HostSystem
 import dev.hivens.files.readUtf8
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.platform.PlatformPaths
@@ -129,7 +129,7 @@ object DiagnosticBundle {
         appendLine(" Nexira diagnostic bundle")
         appendLine("==============================")
         appendLine(" Generated  : ${isoFmt.format(Instant.now())}")
-        appendLine(" Version    : ${Branding.VERSION}")
+        appendLine(" Version    : ${AppInformation.found.version}")
         appendLine(" SessionId  : ${(System.getProperty("nexira.sessionId") ?: "unknown")}")
         // A module switched off by boot recovery stays off across restarts and
         // changes what whole features do -- with skinema off, every player

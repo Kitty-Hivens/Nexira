@@ -3,7 +3,7 @@ package dev.hivens.ui.debug
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.widget.api.SlotChromeModifier
 import dev.hivens.widget.api.WidgetDecorator
@@ -26,7 +26,7 @@ import dev.hivens.widget.api.WidgetDecorator
 class DebugOverlayState {
     /** True on any non-release build. See the class doc for the release-proofing. */
     val available: Boolean =
-        ReleaseChannel.classify(Branding.VERSION.removePrefix("v")) != ReleaseChannel.Release
+        ReleaseChannel.classify(AppInformation.found.version.removePrefix("v")) != ReleaseChannel.Release
 
     /** Window-space node bounds reported by the debug decorators; drawn by DebugOverlay. */
     val bounds = DebugBoundsRegistry()

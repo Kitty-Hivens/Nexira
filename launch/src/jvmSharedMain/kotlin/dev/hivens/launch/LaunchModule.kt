@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.launch.api.LaunchView
@@ -47,6 +48,9 @@ object LaunchModule : CompiledModule {
     // snapshot and the files it laid down. Used and not required: nothing here brings the packs in, and a
     // launcher with no packs module has nothing asking it to start anything.
     override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
+
+    // The launcher's own name and version, which the game is told it was started by.
+    override val requires: Map<String, ApiVersion> = mapOf(AppInformationApi.ID to AppInformationApi.VERSION)
 
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(LoaderContribution::class.java)
 

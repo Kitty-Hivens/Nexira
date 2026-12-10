@@ -46,6 +46,8 @@ kotlin {
                 // api, not implementation: which instances are busy and where a launch stands are published as
                 // StateFlows, so a caller sees the type.
                 api(libs.kotlinx.coroutines.core)
+                // Who started the game, which it is told as the launcher's brand and version.
+                implementation(project(":app-information-api"))
 
                 // What a pack is, as the record the launch is handed: its runtime settings, the manifest snapshot
                 // the command is built from, and the session the game runs as. The engine still keeps those.
@@ -80,6 +82,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // Who this application is: what the code under test reads, answered the way an assembly answers it.
+                runtimeOnly(project(":app-information"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.mockk)
                 implementation(libs.slf4j.simple)

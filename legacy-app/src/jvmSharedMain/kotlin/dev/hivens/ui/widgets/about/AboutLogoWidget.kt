@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Branding
 import dev.hivens.ui.BuildConfig
 import dev.hivens.ui.generated.resources.Res
@@ -76,7 +77,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         Spacer(Modifier.height(16.dp))
 
         NxText(
-            text       = p.title.ifBlank { Branding.TITLE },
+            text       = p.title.ifBlank { AppInformation.found.name },
             style      = NxType.headlineMedium,
             fontWeight = FontWeight.Black,
             color      = NxInk.main,
@@ -90,7 +91,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 NxText(
-                    text       = "v${Branding.VERSION.removePrefix("v")}",
+                    text       = "v${AppInformation.found.version.removePrefix("v")}",
                     style      = NxType.labelLarge,
                     color      = NxColor.lead(),
                     fontWeight = FontWeight.Bold,

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Storage
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
@@ -1041,7 +1041,7 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
         defaultRequest {
             // This launcher, under its own name. Presenting itself as somebody else's launcher was
             // part of their sign-in ritual, and that ritual is the bridge's now.
-            header("User-Agent", "Nexira/${Branding.VERSION}")
+            header("User-Agent", "Nexira/${AppInformation.found.version}")
             contentType(ContentType.Application.Json)
         }
     }

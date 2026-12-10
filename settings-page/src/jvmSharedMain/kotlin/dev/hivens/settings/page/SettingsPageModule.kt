@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.background.page.api.BackgroundPageApi
@@ -42,6 +43,7 @@ object SettingsPageModule : CompiledModule {
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         HostGates.SECRETS to ApiVersion(1, 0),
+        AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
     // The pages it leads to, the console's settings, the language, what the host can do and the look of the kit, read

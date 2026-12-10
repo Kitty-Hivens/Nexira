@@ -4,7 +4,7 @@ import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformSubscription
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Storage
 import dev.hivens.cursor.sdl.SdlCursors
 import dev.hivens.clipboard.sdl.SdlClipboard
@@ -456,7 +456,7 @@ private class WindowSystem(
  * because the services are declared with the application among them and the boot is what builds those.
  */
 private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
-    val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
+    val platform = SdlPlatform.start(appId = AppInformation.found.windowClass, appName = AppInformation.found.name)
     // How this machine can be drawn on, asked BEFORE any window is opened.
     //
     // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,

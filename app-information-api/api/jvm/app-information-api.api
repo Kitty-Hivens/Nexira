@@ -1,0 +1,20 @@
+public abstract interface class dev/hivens/app/information/api/AppInformation {
+	public static final field Companion Ldev/hivens/app/information/api/AppInformation$Companion;
+	public abstract fun getDesktopEntry ()Ljava/lang/String;
+	public abstract fun getIcon ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getVersion ()Ljava/lang/String;
+	public abstract fun getWindowClass ()Ljava/lang/String;
+}
+
+public final class dev/hivens/app/information/api/AppInformation$Companion {
+	public final fun getFound ()Ldev/hivens/app/information/api/AppInformation;
+}
+
+public final class dev/hivens/app/information/api/AppInformationApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/app/information/api/AppInformationApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.bootstrap
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.di.LauncherGraph
@@ -119,7 +119,7 @@ object LauncherBootstrap {
         // Beacon: the very first entry in the action ring -- handy when reading a
         // bundle to confirm what process / version / OS produced it.
         ActionRing.record(
-            "Launcher started (v${Branding.VERSION}, sessionId=$sessionId, os=${System.getProperty("os.name")})"
+            "Launcher started (v${AppInformation.found.version}, sessionId=$sessionId, os=${System.getProperty("os.name")})"
         )
 
         if (singleInstance) {

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.Box
 import dev.hivens.boot.api.BootIdentity
 import dev.hivens.boot.api.BootProgress
 import dev.hivens.boot.api.BootScreen
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.icon
 import org.jetbrains.compose.resources.painterResource
@@ -184,7 +184,7 @@ fun ThresholdOverlay(
                         updateFraction = updateBar,
                         startNow = onStartNow,
                     ),
-                    BootIdentity(painterResource(Res.drawable.icon), Branding.TITLE),
+                    BootIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
                 )
             }
         }

@@ -2,7 +2,7 @@ package dev.hivens.ui.notifications
 
 import dev.hivens.notices.api.Severity
 import dev.hivens.notices.api.Kind
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -137,7 +137,7 @@ class NotifiedCoreProblems(
             val s = strings()
             val _ = notifications.push(
                 sourceKey = problem.key,
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Critical,
                 kind      = Kind.Sticky,

@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
@@ -77,7 +77,7 @@ private fun HomeNewWhatsNewBody(instance: WidgetInstance) {
         )
         launcher?.let { version ->
             NxRow(
-                title    = s.text("homeWhatsNewLauncher", Branding.TITLE, "v$version"),
+                title    = s.text("homeWhatsNewLauncher", AppInformation.found.name, "v$version"),
                 subtitle = s.text("homeWhatsNewLauncherHint"),
                 icon     = NxIcon.FiberNew,
                 iconTint = NxColor.lead(),

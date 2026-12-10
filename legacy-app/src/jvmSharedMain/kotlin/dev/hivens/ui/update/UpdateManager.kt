@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
@@ -65,7 +65,7 @@ fun UpdateManager() {
             }
             moment.ready -> center?.push(
                 sourceKey = UPDATE_SOURCE_KEY,
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Info,
                 kind      = Kind.ActionRequired,
@@ -79,7 +79,7 @@ fun UpdateManager() {
             )
             else -> center?.push(
                 sourceKey = UPDATE_SOURCE_KEY,
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Info,
                 kind      = Kind.ActionRequired,

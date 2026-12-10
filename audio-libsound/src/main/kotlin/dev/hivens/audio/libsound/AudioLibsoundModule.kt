@@ -1,5 +1,6 @@
 package dev.hivens.audio.libsound
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
@@ -24,5 +25,8 @@ public object AudioLibsoundModule : CompiledModule {
     override val name: String = "module.audio.libsound"
     override val strings: ModuleStrings = ModuleStrings.resources(AudioLibsoundModule::class.java, id)
     override val provides: Map<String, ApiVersion> = mapOf(AudioApi.ID to AudioApi.VERSION)
+
+    // Whose streams these are: the name, the identifier and the icon a volume panel shows them under.
+    override val requires: Map<String, ApiVersion> = mapOf(AppInformationApi.ID to AppInformationApi.VERSION)
     override val contributions: List<ModuleContribution> = emptyList()
 }

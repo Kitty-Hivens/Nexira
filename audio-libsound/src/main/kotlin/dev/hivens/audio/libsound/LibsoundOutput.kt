@@ -1,5 +1,6 @@
 package dev.hivens.audio.libsound
 
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
@@ -42,6 +43,13 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
 
     private val log = LoggerFactory.getLogger(LibsoundOutput::class.java)
 
+    /**
+     * Who the streams say they belong to: the name, the identifier and the icon a volume panel shows
+     * the row under. Asked of the contract when the first stream opens, not at construction, since
+     * nothing here needs to know before something plays.
+     */
+    private val identity: AppInformation get() = AppInformation.found
+
     private var backend: AudioBackend? = null
     private var attempted = false
     private val lock = Any()
@@ -58,9 +66,9 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
             SkinemaAdapter(
                 open.createSink(
                     SinkConfig(
-                        applicationName = APPLICATION,
-                        applicationId = APPLICATION_ID,
-                        iconName = ICON,
+                        applicationName = identity.name,
+                        applicationId = identity.id,
+                        iconName = identity.icon,
                         mediaName = want.name,
                         mediaRole = roleOf(want.role),
                         latency = profileOf(want.latency),
@@ -103,7 +111,7 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
         if (attempted) return backend
         attempted = true
         backend = try {
-            AudioBackends.open(APPLICATION)
+            AudioBackends.open(identity.name)
         } catch (e: Exception) {
             log.warn("No system audio backend; falling back to the decoder's own line", e)
             null
@@ -149,17 +157,6 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
         }
     }
 
-    private companion object {
-        const val APPLICATION = "Nexira"
-        const val APPLICATION_ID = "dev.hivens.nexira"
-
-        /**
-         * The icon a mixer row draws beside the name, by the name the desktop knows it under: the
-         * same one the desktop entry names and the one the packaging installs into hicolor. A
-         * generic freedesktop name was what made the row a note glyph like any other player's.
-         */
-        const val ICON = "nexira"
-    }
 }
 
 /**

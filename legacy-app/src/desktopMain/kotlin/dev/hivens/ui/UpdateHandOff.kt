@@ -1,6 +1,6 @@
 package dev.hivens.ui
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.update.release.ReleaseKeys
 import dev.hivens.core.update.release.ReleasePlatform
 import dev.hivens.core.update.release.SetStore
@@ -24,7 +24,7 @@ internal fun handedToUpdate(args: Array<String>): Boolean {
     val trusted = ReleaseKeys.trusted
     if (trusted.isEmpty()) return false
     val dataDir = PlatformPaths.system().dataDir
-    val handOff = SetHandOff(SetStore(dataDir.resolve(LauncherUpdateHost.SETS_DIR)), Branding.VERSION.removePrefix("v"), trusted, ReleasePlatform.current())
+    val handOff = SetHandOff(SetStore(dataDir.resolve(LauncherUpdateHost.SETS_DIR)), AppInformation.found.version.removePrefix("v"), trusted, ReleasePlatform.current())
     val set = (handOff.decide() as? SetHandOff.Decision.Run)?.set ?: return false
     if (!SingleInstance.acquire(dataDir)) exitProcess(0)
     SingleInstance.release()

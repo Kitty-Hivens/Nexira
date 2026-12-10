@@ -17,6 +17,8 @@ dependencies {
     // contract finds its provider on the class path, and putting it there is all an assembly does.
     implementation(project(":sound"))
     runtimeOnly(project(":audio-libsound"))
+    // Who the bench's streams belong to, which the audio provider requires.
+    runtimeOnly(project(":app-information"))
     implementation(project(":look:sound-api"))
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)

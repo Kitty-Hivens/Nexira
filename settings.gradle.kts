@@ -282,6 +282,10 @@ include(":news-api")
 include(":background-api")
 include(":backgrounds")
 include(":village")
+// Who this application is: its name, how the desktop knows it, its version. The contract, and Nexira's own answer
+// to it, which is the one place the launcher's identity is written.
+include(":app-information-api")
+include(":app-information")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
 include(":sound-api")
 // Where a decoder's sound leaves the launcher: the contract, and the provider that answers it over

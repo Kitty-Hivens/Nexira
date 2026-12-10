@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Branding
 import dev.hivens.auth.SessionData
 import dev.hivens.files.resolveWithinRoot
@@ -227,7 +228,7 @@ class GameCommandBuilder(
         // official SmartyCraft launcher that this one presents itself as upstream, and that claim
         // belongs where the sign-in is made rather than on the game's command line: the server
         // reads it in neither place, and the game shows it to whoever opens the right screen.
-        args.add("-Dminecraft.launcher.version=${Branding.VERSION}")
+        args.add("-Dminecraft.launcher.version=${AppInformation.found.version}")
 
         val nativesPath = resolveWithinRoot(gameDir, nativesDirName).toAbsolutePath()
         args.add("-Djava.library.path=$nativesPath")
@@ -444,7 +445,7 @@ class GameCommandBuilder(
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
             $$"${launcher_name}" to Branding.UPSTREAM_NAME,
-            $$"${launcher_version}" to Branding.VERSION,
+            $$"${launcher_version}" to AppInformation.found.version,
         )
         fun substitute(token: String): String {
             var result = token

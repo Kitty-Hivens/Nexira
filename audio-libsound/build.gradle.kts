@@ -18,11 +18,15 @@ dependencies {
     // What a module declares about itself. Named here because nothing else brings it: the contract
     // carries no key, so it reaches nothing of the key machinery that used to pull this in.
     implementation(project(":module-api"))
+    // Whose streams these are.
+    implementation(project(":app-information-api"))
     implementation(libs.libsound.core)
     implementation(libs.libsound.audio)
     implementation(libs.slf4j.api)
 
     testImplementation(kotlin("test"))
+    // Whose streams these are, answered the way an assembly answers it.
+    testRuntimeOnly(project(":app-information"))
 }
 
 kotlin {
@@ -41,4 +45,5 @@ tasks.withType<Test>().configureEach {
 module {
     id = "nexira.audio.libsound"
     provides("nexira.audio" to "1.0")
+    requires("nexira.app.information" to "1.0")
 }

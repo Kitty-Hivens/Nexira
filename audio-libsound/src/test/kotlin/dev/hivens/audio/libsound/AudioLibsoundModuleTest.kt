@@ -1,5 +1,6 @@
 package dev.hivens.audio.libsound
 
+import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
@@ -33,7 +34,7 @@ class AudioLibsoundModuleTest {
     @Test
     fun `it carries no contribution, because the contract finds its implementation`() {
         assertTrue(AudioLibsoundModule.contributions.isEmpty(), "no key, no service, nothing for an application to wire")
-        assertTrue(AudioLibsoundModule.requires.isEmpty(), "it answers a contract and needs no other module to do it")
+        assertEquals(setOf(AppInformationApi.ID), AudioLibsoundModule.requires.keys, "it needs whose streams these are, and nothing else")
         assertTrue(AudioLibsoundModule.contributionKinds.isEmpty(), "it takes nothing from other modules")
     }
 

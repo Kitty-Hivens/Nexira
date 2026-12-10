@@ -1,7 +1,7 @@
 package dev.hivens.launcher
 
 import dev.hivens.machine.HostSystem
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.redaction.Redactor
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launcher.platform.PlatformPaths
@@ -48,7 +48,7 @@ class CrashReporter(
         val rt = Runtime.getRuntime()
         return CrashReport(
             timestamp = Instant.now().toString(),
-            version = Branding.VERSION,
+            version = AppInformation.found.version,
             osName = HostSystem.info.osName,
             osVersion = HostSystem.info.osVersion,
             osArch = HostSystem.info.osArch,
