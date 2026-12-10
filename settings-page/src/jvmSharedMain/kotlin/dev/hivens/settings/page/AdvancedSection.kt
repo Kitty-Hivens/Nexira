@@ -12,8 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.config.ExperimentalProtocolOverride
-import dev.hivens.config.Protocol
 import dev.hivens.core.data.AmberUpdatePolicy
 import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.diag.ActionRing
@@ -34,7 +32,7 @@ import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,7 +83,6 @@ internal fun AdvancedSection(
     // What each debounced field below last saved, so its effect saves a change and
     // nothing else. Compared with the settings as the screen opened, a field cleared
     // after a save matched them again and the clear was never written.
-    var savedMimic    by remember { mutableStateOf(form.mimicVersionText) }
     var savedNewsFeed by remember { mutableStateOf(form.altNewsFeedUrl) }
     // Leaving the category, or Settings, cancels those two effects with whatever
     // they had not written yet, and coming back found nothing to save because the
@@ -94,7 +91,7 @@ internal fun AdvancedSection(
     val currentSave by rememberUpdatedState(save)
     DisposableEffect(Unit) {
         onDispose {
-            if (form.mimicVersionText != savedMimic || form.altNewsFeedUrl != savedNewsFeed) currentSave()
+            if (form.altNewsFeedUrl != savedNewsFeed) currentSave()
         }
     }
 
@@ -181,43 +178,6 @@ internal fun AdvancedSection(
         }
         PuppetToggle("settings.jvmBuilder", form.jvmBuilderEnabled) { form.jvmBuilderEnabled = it; save() }
 
-        NxToggle(s.text("settingsMimicVersion"), form.mimicOverrideEnabled, description = s.text("settingsMimicVersionDesc"), icon = NxIcon.Tag) {
-            form.mimicOverrideEnabled = it; save()
-        }
-        PuppetToggle("settings.mimicVersion", form.mimicOverrideEnabled) { form.mimicOverrideEnabled = it; save() }
-
-        // The revealed field is debounced (400 ms after the last keystroke) because
-        // save() writes the file and applies the value to live protocol traffic, and
-        // per-keystroke saves would write the disk once per key and push partial
-        // values. The toggle flip persists immediately via its own callback.
-        if (form.mimicOverrideEnabled) {
-            // Filter at every keystroke: the value flows into a User-Agent header, a
-            // JVM system property, and the spawned game's -Dminecraft.launcher.version
-            // argv, all of which reject non-ASCII.
-            NxField(
-                value         = form.mimicVersionText,
-                onValueChange = { newValue ->
-                    form.mimicVersionText = newValue.filter {
-                        @OptIn(ExperimentalProtocolOverride::class)
-                        it in Protocol.MIMIC_VERSION_ALLOWED_CHARS
-                    }
-                },
-                placeholder   = s.text("settingsMimicVersionPlaceholder", Protocol.DEFAULT_MIMIC_LAUNCHER_VERSION),
-                modifier      = Modifier.fillMaxWidth(),
-            )
-            PuppetField("settings.mimicVersion.text", form.mimicVersionText) { newValue ->
-                form.mimicVersionText = newValue.filter {
-                    @OptIn(ExperimentalProtocolOverride::class)
-                    it in Protocol.MIMIC_VERSION_ALLOWED_CHARS
-                }
-            }
-            LaunchedEffect(form.mimicVersionText) {
-                if (form.mimicVersionText == savedMimic) return@LaunchedEffect
-                delay(400.milliseconds)
-                save()
-                savedMimic = form.mimicVersionText
-            }
-        }
     }
 
     Spacer(Modifier.height(16.dp))

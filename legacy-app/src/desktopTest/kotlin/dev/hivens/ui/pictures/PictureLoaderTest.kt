@@ -11,7 +11,10 @@ import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.PictureRechecks
+import dev.hivens.pictures.keep
+import dev.hivens.pictures.pictureLoader
+import dev.hivens.pictures.warm
 import dev.hivens.ui.pictures.PictureServer.Companion.BLUE
 import dev.hivens.ui.pictures.PictureServer.Companion.RED
 import dev.hivens.ui.pictures.PictureServer.Companion.send
@@ -206,6 +209,21 @@ class PictureLoaderTest {
         assertEquals(DataSource.MEMORY_CACHE, assertIs<SuccessResult>(at(64)).dataSource)
         assertEquals(DataSource.MEMORY_CACHE, assertIs<SuccessResult>(at(32)).dataSource, "a smaller one is drawn from it too")
         assertEquals(DataSource.DISK, assertIs<SuccessResult>(at(128)).dataSource, "a larger one is not stretched out of it")
+    }
+
+    @Test
+    fun `a mark decoded for a list is drawn by a page that asks a size of its own`() {
+        server.answer = { it.send(200, png(RED, edge = 256)) }
+        val loader = run()
+        loader.warm(PlatformContext.INSTANCE, server.url(), 100, 100)
+        until("it is decoded") { loader.memoryCache?.keys.orEmpty().isNotEmpty() }
+        // What a drawn picture asks for, saying nothing about precision: the page's
+        // ninety-six against the list's hundred is where it used to read the disk again
+        // and open with a hole where the icon had been a moment earlier.
+        val page = runBlocking {
+            loader.execute(ImageRequest.Builder(PlatformContext.INSTANCE).data(server.url()).size(96).scale(Scale.FILL).build())
+        }
+        assertEquals(DataSource.MEMORY_CACHE, assertIs<SuccessResult>(page).dataSource)
     }
 
     @Test

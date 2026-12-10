@@ -38,7 +38,7 @@ import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.read
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Document
@@ -78,7 +78,7 @@ fun OpenedWindows(look: ShellLook, graph: LauncherGraph) {
         val platform: Platform = hostService()
         val windows: CompositionWindows = hostService()
         val store: DocumentStore = hostService()
-        val appLevel: WidgetScope = hostService()
+        val appLevel: LevelScope = hostService()
         val registry: WindowRegistry = hostService()
         val surface: WindowSurface = hostService()
 
@@ -101,7 +101,7 @@ fun OwnedCompositionWindows(document: Document, windows: CompositionWindows) {
     val app: AppWindows<ComposeUi>? = hostServiceOrNull()
     val platform: Platform? = hostServiceOrNull()
     val registry: WindowRegistry? = hostServiceOrNull()
-    val appLevel: WidgetScope? = hostServiceOrNull()
+    val appLevel: LevelScope? = hostServiceOrNull()
     val graph: LauncherGraph? = hostServiceOrNull()
     val surface: WindowSurface? = hostServiceOrNull()
     // A composition drawn where the host has no window for it owns nothing it could be held to.
@@ -127,7 +127,7 @@ private class CompositionWindowOpener(
     private val app: AppWindows<ComposeUi>,
     private val platform: Platform,
     private val registry: WindowRegistry,
-    private val appLevel: WidgetScope,
+    private val appLevel: LevelScope,
     private val graph: LauncherGraph,
     private val look: ShellLook?,
     private val surface: WindowSurface,

@@ -4,7 +4,7 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.AccountStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Puts a skin or a cape on an account, signed with that account's own session, or
@@ -25,8 +24,12 @@ import java.io.File
  * seen through even when the person left the screen that started it.
  */
 class SkinUploads(
-    /** Sends the file, a cape or not, signed with the session, and answers what the server said: `OK` when it took it. */
-    private val send: suspend (file: File, cape: Boolean, session: SessionData) -> String,
+    /**
+     * Sends the file, a cape or not, with what the session signs an action on that account with, and
+     * answers where the upload stands. The standing is the API's own: there is one set of words for
+     * an upload's outcome and a second would be two tables to keep equal.
+     */
+    private val send: suspend (path: String, cape: Boolean, signedWith: String) -> SkinUploadStatus,
     private val accounts: AccountStore,
     /** The session the launcher is signed in as, tokens and all, or null. */
     private val signedIn: () -> SessionData?,
@@ -51,20 +54,18 @@ class SkinUploads(
         }
         scope.launch {
             val status = try {
-                val result = withContext(Dispatchers.IO) {
-                    val session = (if (request.asSignedIn) signedIn() else accounts.accountFor(provider)) ?: return@withContext null
-                    send(File(request.path), request.cape, session)
-                }
-                when (result) {
-                    "OK" -> SkinUploadStatus.Done
-                    else -> SkinUploadStatus.Failed(result)
+                withContext(Dispatchers.IO) {
+                    val session = (if (request.asSignedIn) signedIn() else accounts.accountFor(provider))
+                        ?: return@withContext SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION)
+                    send(request.path, request.cape, session.uid)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SkinUploadStatus.Failed(e.message)
+                SkinUploadStatus.Failed(SkinUploadStatus.Failed.REFUSED, e.message)
             }
             _uploads.update { it + (provider to SkinUploadView(request.ticket, status)) }
         }
     }
 }
+

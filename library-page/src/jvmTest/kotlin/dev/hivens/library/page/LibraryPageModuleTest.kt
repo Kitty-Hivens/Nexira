@@ -1,5 +1,6 @@
 package dev.hivens.library.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.library.page.api.LibraryPage
 import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.pages.api.ScreenContribution
@@ -28,7 +29,6 @@ class LibraryPageModuleTest {
     fun `the module answers the library's page API under the API's own id`() {
         assertEquals(LibraryPageApi.ID, LibraryPageModule.id)
         assertEquals(mapOf(LibraryPageApi.ID to LibraryPageApi.VERSION), LibraryPageModule.provides)
-        assertEquals(setOf("dev.hivens.library.page.api"), LibraryPageModule.apiPackages.getValue(LibraryPageApi.ID))
     }
 
     @Test

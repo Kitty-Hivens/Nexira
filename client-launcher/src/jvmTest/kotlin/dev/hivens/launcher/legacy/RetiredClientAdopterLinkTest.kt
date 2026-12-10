@@ -139,18 +139,18 @@ class RetiredClientAdopterLinkTest {
         assertEquals(13L, adopted.sharedBytes, "three bytes of jei plus ten of config")
     }
 
-    private object NoJava : dev.hivens.core.api.interfaces.IJavaManager {
+    private object NoJava : dev.hivens.launch.IJavaManager {
         override suspend fun getJavaPath(version: String): Path = Path.of("/usr/bin/java")
         override suspend fun getJavaPathForMajor(javaMajor: Int, onProgress: (String) -> Unit): Path =
             Path.of("/usr/bin/java")
     }
 
     private object NullRepo : dev.hivens.core.api.interfaces.IPackRepository {
-        private val flow = kotlinx.coroutines.flow.MutableStateFlow<List<dev.hivens.core.data.PackInstance>>(emptyList())
+        private val flow = kotlinx.coroutines.flow.MutableStateFlow<List<dev.hivens.packs.api.PackInstance>>(emptyList())
         override fun observe() = flow
         override suspend fun list() = flow.value
         override suspend fun get(id: String) = null
-        override suspend fun put(instance: dev.hivens.core.data.PackInstance) {}
+        override suspend fun put(instance: dev.hivens.packs.api.PackInstance) {}
         override suspend fun delete(id: String) {}
     }
 }

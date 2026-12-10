@@ -1,12 +1,12 @@
 package dev.hivens.editor
 
 import dev.hivens.pages.api.PagesHost
-import dev.hivens.widget.api.KeyDeclaration
-import dev.hivens.widget.api.KeyOrigin
+import dev.hivens.scope.KeyDeclaration
+import dev.hivens.scope.KeyOrigin
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.NodePath
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.contentAt

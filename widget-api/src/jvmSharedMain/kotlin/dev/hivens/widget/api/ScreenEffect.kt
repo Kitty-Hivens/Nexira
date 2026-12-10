@@ -1,5 +1,7 @@
 package dev.hivens.widget.api
 
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleValues
 import androidx.compose.runtime.Composable
 
 /**

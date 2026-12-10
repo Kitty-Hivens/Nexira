@@ -10,8 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationKind
 import dev.hivens.launcher.PackOperationPhase
@@ -32,7 +32,7 @@ import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.ReattachRequest
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.ui.puppet.PuppetClick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

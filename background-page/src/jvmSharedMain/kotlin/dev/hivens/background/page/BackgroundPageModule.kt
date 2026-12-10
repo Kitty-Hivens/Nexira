@@ -1,5 +1,6 @@
 package dev.hivens.background.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.background.api.BackgroundApi
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
@@ -12,10 +13,10 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -32,9 +33,9 @@ object BackgroundPageModule : CompiledModule {
     override val name: String = "background.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(BackgroundPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BackgroundPageApi.ID to BackgroundPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(BackgroundPageApi.ID to setOf(BackgroundPageApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
     // The wallpaper and the way back are read where they are answered, and the words and the look of the kit where
     // they are brought in. The page draws without any of them.
@@ -50,6 +51,6 @@ object BackgroundPageModule : CompiledModule {
     )
     override val contributions: List<ModuleContribution> = listOf(
         BackgroundPage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id")) },
+        widgetsOf(backgroundPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = backgroundPageWidgets
 }

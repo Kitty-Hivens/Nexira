@@ -1,6 +1,8 @@
 package dev.hivens.browse.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -69,10 +71,10 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
 import dev.hivens.ui.nx.RailBlock
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.catalogue.kit.kitWords
@@ -86,51 +88,63 @@ import dev.hivens.catalogue.kit.kitWords
  * pack's, environments a mod's. The slot gives a widget that drew nothing no gap.
  */
 
-private const val CARD = """{"fill":"card","border":{"widthDp":1.0}}"""
-
-@Widget(id = "browse.filter.version", displayName = "widget.browse.filter.version", surface = CARD)
+/**
+ * The card every filter block sits on.
+ *
+ * One definition rather than thirteen, which is what the declared record it replaces was
+ * for. A block with nothing to show draws nothing inside it, and a plane around nothing
+ * measures nothing, so an empty block still takes no room.
+ */
 @Composable
-fun BrowseVersionFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.GameVersion, instance)
+private fun FilterCard(content: @Composable () -> Unit) =
+    NxSurface(SurfaceKind.Card, borderWidthDp = 1f) { content() }
 
-@Widget(id = "browse.filter.loader", displayName = "widget.browse.filter.loader", surface = CARD)
+@Widget(id = "browse.filter.version", displayName = "widget.browse.filter.version")
 @Composable
-fun BrowseLoaderFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Loader, instance)
+fun BrowseVersionFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.GameVersion, instance) }
 
-@Widget(id = "browse.filter.categories", displayName = "widget.browse.filter.categories", surface = CARD)
+@Widget(id = "browse.filter.loader", displayName = "widget.browse.filter.loader")
 @Composable
-fun BrowseCategoriesFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Categories, instance)
+fun BrowseLoaderFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Loader, instance) }
 
-@Widget(id = "browse.filter.features", displayName = "widget.browse.filter.features", surface = CARD)
+@Widget(id = "browse.filter.categories", displayName = "widget.browse.filter.categories")
 @Composable
-fun BrowseFeaturesFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Features, instance)
+fun BrowseCategoriesFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Categories, instance) }
 
-@Widget(id = "browse.filter.resolutions", displayName = "widget.browse.filter.resolutions", surface = CARD)
+@Widget(id = "browse.filter.features", displayName = "widget.browse.filter.features")
 @Composable
-fun BrowseResolutionsFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Resolutions, instance)
+fun BrowseFeaturesFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Features, instance) }
 
-@Widget(id = "browse.filter.performance", displayName = "widget.browse.filter.performance", surface = CARD)
+@Widget(id = "browse.filter.resolutions", displayName = "widget.browse.filter.resolutions")
 @Composable
-fun BrowsePerformanceFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Performance, instance)
+fun BrowseResolutionsFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Resolutions, instance) }
 
-@Widget(id = "browse.filter.environment", displayName = "widget.browse.filter.environment", surface = CARD)
+@Widget(id = "browse.filter.performance", displayName = "widget.browse.filter.performance")
 @Composable
-fun BrowseEnvironmentFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Environment, instance)
+fun BrowsePerformanceFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Performance, instance) }
 
-@Widget(id = "browse.filter.license", displayName = "widget.browse.filter.license", surface = CARD)
+@Widget(id = "browse.filter.environment", displayName = "widget.browse.filter.environment")
 @Composable
-fun BrowseLicenseFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.License, instance)
+fun BrowseEnvironmentFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Environment, instance) }
 
-@Widget(id = "browse.filter.exclusions", displayName = "widget.browse.filter.exclusions", surface = CARD)
+@Widget(id = "browse.filter.license", displayName = "widget.browse.filter.license")
 @Composable
-fun BrowseExclusionsFilterWidget(instance: WidgetInstance) = FilterBlock(FilterGroup.Exclusions, instance)
+fun BrowseLicenseFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.License, instance) }
+
+@Widget(id = "browse.filter.exclusions", displayName = "widget.browse.filter.exclusions")
+@Composable
+fun BrowseExclusionsFilterWidget(instance: WidgetInstance) = FilterCard { FilterBlock(FilterGroup.Exclusions, instance) }
 
 /**
  * Leaves out what the target pack already holds. Only there while a pack that takes
  * the kind is chosen: without one nothing is held.
  */
-@Widget(id = "browse.filter.installed", displayName = "widget.browse.filter.installed", surface = CARD)
+@Widget(id = "browse.filter.installed", displayName = "widget.browse.filter.installed")
 @Composable
-fun BrowseInstalledFilterWidget(instance: WidgetInstance) {
+fun BrowseInstalledFilterWidget(instance: WidgetInstance) = FilterCard { BrowseInstalledFilterWidgetBody(instance) }
+
+@Composable
+private fun BrowseInstalledFilterWidgetBody(instance: WidgetInstance) {
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull() ?: return
     // Flipped where the view is kept, since the view read here arrives a frame late.
     val toggleHide = rememberScopedAction(CatalogueKeys.ToggleHideInstalled)
@@ -153,9 +167,12 @@ fun BrowseInstalledFilterWidget(instance: WidgetInstance) {
  * from a source that declares one. The widget keeps the id it had while the one such
  * filter was who built a mirror pack, so a layout that placed it keeps it.
  */
-@Widget(id = "browse.filter.builtBy", displayName = "widget.browse.filter.builtBy", surface = CARD)
+@Widget(id = "browse.filter.builtBy", displayName = "widget.browse.filter.builtBy")
 @Composable
-fun BrowseSourceFiltersWidget(instance: WidgetInstance) {
+fun BrowseSourceFiltersWidget(instance: WidgetInstance) = FilterCard { BrowseSourceFiltersWidgetBody(instance) }
+
+@Composable
+private fun BrowseSourceFiltersWidgetBody(instance: WidgetInstance) {
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull() ?: return
     // Flipped where the view is kept, since the view read here arrives a frame late.
     val toggle = rememberScopedCommand(CatalogueKeys.ToggleSourceOption)

@@ -40,17 +40,15 @@ import dev.hivens.ui.feature.catalogue.toView
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.WidgetSurfaces
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -68,10 +66,8 @@ import dev.hivens.ui.widgets.themepicker.launcherAndControls
  * kernel, so the visual port can be looked at rather than argued about.
  *
  * Not a unit test of a rule. It renders what the running app renders: the bundled
- * layout's `projectView` family, the KSP registry's own descriptors, and the
- * production plane renderer -- which is the part a hand-built preview would miss,
- * because each block's card comes from its `@Widget(surface = ...)` and nothing
- * paints it unless the kernel is in the loop.
+ * layout's `projectView` family and the KSP registry's own descriptors, which is the
+ * part a hand-built preview would miss.
  *
  * Three projects, chosen to break the column rather than to flatter it: one with
  * fifty-eight game versions and a four-line body, one that declares three things
@@ -123,12 +119,12 @@ class ProjectRailRenderTest {
     }
 
     /** An app level whose windows answer the open project with [project], the way a window's page publishes it. */
-    private fun app(project: OpenProject): Pair<WidgetScope, WidgetDataRegistry> {
-        val registry = WidgetDataRegistry().apply {
+    private fun app(project: OpenProject): Pair<LevelScope, SourceRegistry> {
+        val registry = SourceRegistry().apply {
             registerFactory(CatalogueKeys.OpenProject) { flowSource(MutableStateFlow<OpenProject?>(project)) }
         }
-        val app: WidgetScope = testGraph { graph ->
-            single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
+        val app: LevelScope = testGraph { graph ->
+            single { LevelScope.app(registry, graph.app, Dispatchers.Unconfined) }
         }.get()
         return app to registry
     }
@@ -136,13 +132,13 @@ class ProjectRailRenderTest {
     @Composable
     private fun Rail(project: OpenProject) {
         val (app, registry) = remember(project) { app(project) }
-        val commands = remember { WidgetCommandRegistry() }
+        val commands = remember { CommandRegistry() }
         // The registries the host provides at its root, which a block reading an app key, the
         // sign-in providers or the link opener, reads through.
         CompositionLocalProvider(
             LocalScope provides app,
-            LocalWidgetDataRegistry provides registry,
-            LocalWidgetCommandRegistry provides commands,
+            LocalSourceRegistry provides registry,
+            LocalCommandRegistry provides commands,
         ) {
             // The rail reads the project off the window it is drawn in.
             ChildLevel(ScopeLevel.Window) { RailInWindow() }
@@ -153,7 +149,6 @@ class ProjectRailRenderTest {
     private fun RailInWindow() {
         CompositionLocalProvider(
             LocalWidgetRegistry provides launcherAndControls,
-            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
         ) {
             // The rail as the shell sits it: 300 wide, its own plane, rounded only
             // on the edge that faces the page.

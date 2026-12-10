@@ -55,10 +55,9 @@ kotlin {
                 implementation(project(":pack-ui-kit"))
                 implementation(project(":content-kit"))
                 implementation(project(":catalogue-kit"))
-                implementation(project(":rich-text"))
+                implementation(project(":markup-compose"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
-                implementation(project(":ui-layers"))
                 implementation(project(":ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

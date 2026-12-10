@@ -6,6 +6,8 @@ import dev.hivens.packs.api.PackView
 import dev.hivens.places.api.PlaceContribution
 import dev.hivens.places.api.PlaceGroups
 import dev.hivens.places.api.PlaceHints
+import dev.hivens.widget.api.widgets
+import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,11 +16,14 @@ class PacksPlaceTest {
 
     @Test
     fun `the module brings the packs place, for playing, pictured as houses, drawn by its book`() {
-        val place = PacksPlaceModule.contributions.single() as PlaceContribution
+        // The module brings its widget as a contribution too, so the place is picked by type rather than
+        // by being the only one.
+        val place = PacksPlaceModule.contributions.filterIsInstance<PlaceContribution>().single()
         assertEquals("packs", place.id)
         assertEquals(PlaceGroups.PLAY, place.group)
         assertEquals(PlaceHints.COTTAGES, place.hint)
         assertEquals(PacksPlaceModule.BOOK, place.kind.value)
+        assertEquals(setOf(WidgetKind(PacksPlaceModule.BOOK)), PacksPlaceModule.widgets.all().keys, "the kind the place names is the one the module brings")
         assertTrue(PacksPlaceModule.strings.tables.values.all { table -> listOf(PacksPlaceModule.name, place.label, "widget.packs.place.book").all { it in table } })
     }
 

@@ -1,10 +1,11 @@
 package dev.hivens.pack.page
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.activity.api.ActivityApi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.console.api.ConsoleApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
@@ -19,12 +20,12 @@ import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.pageValue
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,13 +47,12 @@ object PackPageModule : CompiledModule {
     override val name: String = "pack.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(PackPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(PackPageApi.ID to PackPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(PackPageApi.ID to setOf(PackPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages hold its values, the engine keeps the pack, and the kit draws it.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 

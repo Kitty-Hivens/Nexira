@@ -1,7 +1,7 @@
 package dev.hivens.notices.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test

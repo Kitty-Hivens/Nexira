@@ -35,12 +35,12 @@ public final class dev/hivens/notices/api/NoticesKeys {
 	public static final field HISTORY_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/notices/api/NoticesKeys;
 	public static final field SET_DO_NOT_DISTURB_ID Ljava/lang/String;
-	public final fun getBoard ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getClearHistory ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getDismissHistory ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getDoNotDisturb ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getHistory ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSetDoNotDisturb ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getBoard ()Ldev/hivens/scope/SourceKey;
+	public final fun getClearHistory ()Ldev/hivens/scope/CommandKey;
+	public final fun getDismissHistory ()Ldev/hivens/scope/CommandKey;
+	public final fun getDoNotDisturb ()Ldev/hivens/scope/SourceKey;
+	public final fun getHistory ()Ldev/hivens/scope/SourceKey;
+	public final fun getSetDoNotDisturb ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/notices/api/NotifAction {

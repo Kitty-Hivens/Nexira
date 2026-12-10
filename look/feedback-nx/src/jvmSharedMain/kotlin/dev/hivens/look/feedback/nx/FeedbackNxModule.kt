@@ -8,9 +8,9 @@ import dev.hivens.look.colour.api.ColourApi
 import dev.hivens.look.feedback.api.Feedback
 import dev.hivens.look.feedback.api.FeedbackAnswers
 import dev.hivens.look.feedback.api.FeedbackApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

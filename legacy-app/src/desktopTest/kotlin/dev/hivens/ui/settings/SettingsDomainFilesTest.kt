@@ -1,7 +1,7 @@
 package dev.hivens.ui.settings
 
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.ReadOnlyStore
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.stores.ReadOnlyStore
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nSettings
 import dev.hivens.services.SettingsChange

@@ -47,6 +47,10 @@ kotlin {
                 // Where popups, tooltips and dialogs stand and what closes them. This
                 // module draws them and asks ui-layers to place them.
                 implementation(project(":ui-layers"))
+                // What a module is at run time, which this library declares itself as: it owns no
+                // subject and still has an id and a version, because what it publishes carries behaviour.
+                api(project(":module-model"))
+                api(project(":module-api"))
                 // What every colour here is read from: the colour axis's answers, provided by
                 // whatever answers the axis around the composition, and its base answers outside any.
                 api(project(":look:colour-api"))
@@ -118,35 +122,6 @@ kotlin {
     }
 }
 
-// Every class this artifact holds, one binary name per line, for the widget module loader:
-// widget modules are shown the design system class by class from this list, because its
-// packages (dev.hivens.ui.theme, dev.hivens.ui.nx) also hold classes of the launcher's own
-// interface, which modules are not shown. The loader reads the list off the application at
-// run time, so it holds in the merged release jar as it does on a class path of separate
-// jars. See SharedClassList in :widget-loader for the format and the path.
-val sharedClassListDir = layout.buildDirectory.dir("generated/sharedClassList")
-val listSharedClasses = tasks.register("listSharedClasses") {
-    // The compile task's own output and not the compilation's classes, which the
-    // resources this list goes into are part of.
-    val classDirs = files(tasks.named<KotlinJvmCompile>("compileKotlinDesktop").flatMap { it.destinationDirectory })
-    val listFile = sharedClassListDir.map { it.file("META-INF/nexira/shared/nx-ui.classes") }
-    inputs.files(classDirs).withPropertyName("classes").withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.file(listFile).withPropertyName("list")
-    doLast {
-        val names = classDirs.files.filter { it.isDirectory }.flatMap { dir ->
-            dir.walkTopDown()
-                .filter { it.isFile && it.name.endsWith(".class") && it.name != "module-info.class" }
-                .map { it.relativeTo(dir).invariantSeparatorsPath.removeSuffix(".class").replace('/', '.') }
-                .toList()
-        }.sorted()
-        listFile.get().asFile.apply {
-            parentFile.mkdirs()
-            writeText(names.joinToString("\n", postfix = "\n"))
-        }
-    }
-}
-kotlin.sourceSets.getByName("desktopMain").resources.srcDir(files(sharedClassListDir).builtBy(listSharedClasses))
-
 // What the IDE draws a @Preview with on the Android side. On this module's own runtime class
 // path only, so it reaches neither the published artifact nor the app.
 dependencies {
@@ -161,4 +136,9 @@ tasks.withType<KotlinJvmCompile>().matching { !it.name.contains("Android") }.con
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_27)
     }
+}
+
+tasks.withType<Test>().configureEach {
+    // What a module build stamps into its manifest, for the test that holds it equal to NxUi.VERSION.
+    systemProperty("nexira.nxUiApi", providers.gradleProperty("nexira.nxUiApi").get())
 }

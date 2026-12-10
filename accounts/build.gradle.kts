@@ -43,7 +43,10 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":accounts-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
                 // The session with its tokens is what the host and the modules that use this
                 // module's API are handed, so the types it is made of are part of its face.
                 api(project(":client-core"))

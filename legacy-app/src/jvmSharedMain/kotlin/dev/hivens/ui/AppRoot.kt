@@ -14,18 +14,18 @@ import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.navigation.NavRequests
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.ui.pictures.PictureRechecks
+import dev.hivens.pictures.PictureRechecks
+import dev.hivens.pictures.pictureLoader
 import dev.hivens.ui.pictures.WarmLibrary
-import dev.hivens.ui.pictures.pictureLoader
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import okhttp3.Call
@@ -108,7 +108,7 @@ fun AppRoot() {
         if (!store.takeOutdatedNotice()) return@LaunchedEffect
         notifications.push(
             sourceKey = "interface-outdated",
-            sender    = Branding.TITLE,
+            sender    = AppInformation.found.name,
             iconUrl   = null,
             severity  = Severity.Info,
             kind      = Kind.Sticky,

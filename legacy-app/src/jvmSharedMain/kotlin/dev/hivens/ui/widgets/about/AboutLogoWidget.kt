@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.about
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.Image
@@ -20,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Branding
 import dev.hivens.ui.BuildConfig
 import dev.hivens.ui.generated.resources.Res
@@ -51,10 +54,14 @@ data class AboutLogoProps(
     id = "about.logo",
     displayName = "widget.about.logo",
     propsClass = AboutLogoProps::class,
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun AboutLogoWidget(instance: WidgetInstance) {
+fun AboutLogoWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutLogoWidgetBody(instance)
+}
+
+@Composable
+private fun AboutLogoWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutLogoProps>()
     val s = nexiraStrings()
 
@@ -70,7 +77,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
         Spacer(Modifier.height(16.dp))
 
         NxText(
-            text       = p.title.ifBlank { Branding.TITLE },
+            text       = p.title.ifBlank { AppInformation.found.name },
             style      = NxType.headlineMedium,
             fontWeight = FontWeight.Black,
             color      = NxInk.main,
@@ -84,7 +91,7 @@ fun AboutLogoWidget(instance: WidgetInstance) {
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 NxText(
-                    text       = "v${Branding.VERSION.removePrefix("v")}",
+                    text       = "v${AppInformation.found.version.removePrefix("v")}",
                     style      = NxType.labelLarge,
                     color      = NxColor.lead(),
                     fontWeight = FontWeight.Bold,

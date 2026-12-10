@@ -3,7 +3,7 @@ package dev.hivens.media.player
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.skinema.compose.VideoScale
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.media.VideoCacheService
 import dev.hivens.media.YtDlpService
 import dev.hivens.media.api.MediaKeys
@@ -13,9 +13,9 @@ import dev.hivens.media.api.isPlayableVideoUrl
 import dev.hivens.media.api.isVideoServiceUrl
 import dev.hivens.media.player.generated.MediaWidgetRegistry
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import kotlinx.coroutines.CoroutineScope
 import java.nio.file.Path
 

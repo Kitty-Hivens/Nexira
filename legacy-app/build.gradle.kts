@@ -143,6 +143,21 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                // The clipboard is a contract a provider answers, so the shared code names the contract and never SDL.
+                api(project(":clipboard-api"))
+                // Who this application is: the contract every part reads it through, and the module that
+                // answers it, which this assembly brings and lists among the modules it is made of.
+                implementation(project(":app-information-api"))
+                implementation(project(":app-information"))
+                implementation(project(":transfers"))
+                implementation(project(":http"))
+                implementation(project(":pictures"))
+                implementation(project(":files"))
+                implementation(project(":read-only-stores"))
+                implementation(project(":clock"))
+                implementation(project(":redaction"))
+                implementation(project(":launch"))
+                implementation(project(":machine"))
                 implementation(project(":client-config"))
                 implementation(project(":client-playback"))
                 implementation(project(":client-core"))
@@ -207,7 +222,7 @@ kotlin {
                 // A pack's page, which answers its page API. The launcher draws it in its screen, with the window's video and selection.
                 implementation(project(":pack-page"))
                 // The rich text a description is written in, which the catalogue draws its pages' bodies with.
-                implementation(project(":rich-text"))
+                implementation(project(":markup-compose"))
                 // The parts the pages of content share: a loader's mark, an age, a gallery, a picture loaded ahead.
                 implementation(project(":content-kit"))
                 // The parts the catalogue's pages share, and the blocks the right rail describes a project with.
@@ -270,6 +285,12 @@ kotlin {
                 // the catalogue takes their contributions.
                 implementation(project(":source-mirror"))
                 implementation(project(":source-modrinth"))
+                // The mod loaders, compiled in the same way: the launch takes their contributions.
+                implementation(project(":loaders:forge"))
+                implementation(project(":loaders:fabric"))
+                implementation(project(":loaders:cleanroom"))
+                implementation(project(":loaders:lwjgl3ify"))
+                implementation(project(":loaders:liteloader"))
                 // The language module and the themes module, the same way: their APIs for the
                 // shell and the built-in widgets, the modules compiled in. The window the
                 // launcher boots in asks them for its words and its theme before the host is up,
@@ -372,6 +393,7 @@ kotlin {
                 implementation(project(":text-input-sdl"))
                 implementation(project(":file-dialog-sdl"))
                 implementation(project(":cursor-sdl"))
+                implementation(project(":clipboard-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges.
                 // Deliberately NOT coil-svg: its renderer on this platform is Skia's
@@ -391,11 +413,12 @@ kotlin {
                 // there is none.
                 implementation(libs.libsound.core)
                 implementation(libs.libsound.session)
-                // The output channel. What it buys over the JavaSound line skinema
-                // opens for itself is a stream the system mixer shows under our own
-                // name with its own volume, and PipeWire spoken natively rather than
-                // through its PulseAudio server.
-                implementation(libs.libsound.audio)
+                // Where decoded sound leaves, as a contract the host reads like any
+                // other module's and a provider the assembly names. The host owns
+                // neither: it used to declare both, which is why a module could not
+                // reach the output and video fell back to a JavaSound line.
+                implementation(project(":audio-api"))
+                implementation(project(":audio-libsound"))
                 // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.
@@ -415,7 +438,15 @@ kotlin {
                 val hostOs = providers.systemProperty("os.name").get().lowercase()
                 val hostArch = providers.systemProperty("os.arch").get().lowercase()
                 val hostArm64 = hostArch == "aarch64" || hostArch == "arm64"
-                val skinemaNativeClassifier = when {
+                // Null where there is no bundle to ship, which from 0.10.0 is the Intel mac:
+                // macos-x64 is no longer built or published, because it cross-compiled on an
+                // arm mac and an arm JVM cannot load x86_64 dylibs, so it was the one bundle
+                // nobody could load to check it. Such a host takes the route of any machine
+                // with no bundle on the classpath, which is the system's own FFmpeg through
+                // the loader's last fallback, and Homebrew on Intel installs into
+                // /usr/local/lib where dyld already looks. Naming the classifier anyway
+                // would fail resolution rather than fall back.
+                val skinemaNativeClassifier: String? = when {
                     // Linux splits by C library as well as by architecture, so the key is the
                     // one skinema's own loader computes (dev.hivens.skinema.libav
                     // .nativesPlatform) rather than os.name + os.arch. Handing a musl host the
@@ -428,10 +459,12 @@ kotlin {
                     }
                     hostOs.contains("windows") -> if (hostArm64) "decode-windows-arm64" else "decode-windows-x64"
                     hostOs.contains("mac") || hostOs.contains("darwin") ->
-                        if (hostArm64) "decode-macos-arm64" else "decode-macos-x64"
+                        if (hostArm64) "decode-macos-arm64" else null
                     else -> error("skinema-natives: no decode classifier for host OS '$hostOs' (arch '$hostArch')")
                 }
-                runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
+                if (skinemaNativeClassifier != null) {
+                    runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
+                }
             }
         }
 
@@ -519,12 +552,15 @@ val gitCommitTimeMillis: Long = runCatching {
 
 buildConfig {
     packageName("dev.hivens.ui")
-    buildConfigField("String", "FORK_VERSION",    "\"${project.version}\"")
     buildConfigField("long",   "BUILD_TIME",      "${gitCommitTimeMillis}L")
-    buildConfigField("String", "APP_NAME",        "\"Nexira\"")
     buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
     buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
+    buildConfigField("String", "SKIKO_VERSION",   "\"${libs.versions.skiko.get()}\"")
+    // Taken from the catalogue and not from KotlinVersion.CURRENT, which the launcher used to show. That constant
+    // carries a major, a minor and a patch and nothing else, so every release candidate reported itself as the
+    // final release: the page said 2.5.0 while the build was on 2.5.0-RC2.
+    buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
 }
 
 // ── The launcher's JVM launch profile ───────────────────────────────────────
@@ -755,6 +791,21 @@ compose.desktop {
             // `-PnexiraInterface=sky` for the new interface over the village while it is being built.
             *(providers.gradleProperty("nexiraInterface").orNull
                 ?.let { arrayOf("-Dnexira.interface=$it") }
+                ?: emptyArray()),
+
+            // A flight recording of the run, for a stall that only happens in the real launcher:
+            // `-PnexiraRecord` writes build/nexira.jfr, `-PnexiraRecord=<path>` writes where it is
+            // told. It records from the first frame, so the first of anything in a session is in
+            // it, and it is written as the launcher closes rather than after a guessed window.
+            // Read it with `jfr summary` and `jfr print --events jdk.ExecutionSample`.
+            *(providers.gradleProperty("nexiraRecord").orNull
+                ?.let {
+                    val file = it.ifBlank { rootProject.layout.buildDirectory.file("nexira.jfr").get().asFile.path }
+                    arrayOf(
+                        "-XX:StartFlightRecording=settings=profile,filename=$file,dumponexit=true",
+                        "-XX:FlightRecorderOptions=stackdepth=192",
+                    )
+                }
                 ?: emptyArray())
         )
     }

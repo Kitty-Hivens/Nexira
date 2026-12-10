@@ -6,10 +6,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountRemoval
 import dev.hivens.accounts.api.RemovalOutcome
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.UUID

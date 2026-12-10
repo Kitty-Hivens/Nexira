@@ -1,5 +1,6 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.missingNeeds
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
@@ -102,7 +103,7 @@ import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.Placement
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
-import dev.hivens.widget.model.SurfaceInsets
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.ViewportMode
 import dev.hivens.widget.model.WidgetSizing
@@ -957,7 +958,7 @@ private fun boundedModifier(placement: FlowPlacement.Bounded, sizing: WidgetSizi
  * does, so a widget that draws is laid out exactly as before, and it answers intrinsic
  * sizes by the same rule: none where the content's is none.
  */
-private fun Modifier.outerPadding(insets: SurfaceInsets?): Modifier {
+private fun Modifier.outerPadding(insets: Insets?): Modifier {
     if (insets == null) return this
     val start = insets.start(0f)
     val top = insets.top(0f)
@@ -1441,18 +1442,14 @@ private fun rememberWidgetMovable(descriptor: WidgetDescriptor, instance: Widget
     return remember { movableContentOf { RenderWidget(descriptorState.value, instanceState.value, orderState.value) } }
 }
 
-// Renders a widget, wrapped in the plane it resolves to. The wrap is inside the
-// editor decorator (the drag handle and remove button surround the plane) but is
-// PRODUCTION styling: it paints whether the editor is mounted or not.
-//
-// Which plane it draws is [resolveSurface]'s answer, so the renderer and the
-// editor's panel read the same one.
+// Renders a widget. What it looks like, the plane under it included, is the widget's
+// own: the kernel places it, measures it and says when it arrives, and draws nothing
+// around it.
 @Composable
 private fun RenderWidget(descriptor: WidgetDescriptor, instance: WidgetInstance, order: Int) {
-    val surface = descriptor.resolveSurface(instance)
-    // The arrival wraps the plane too, so a widget and the panel under it come up
-    // as one thing. Inside the movable content, so it plays once per mount and not
-    // again when the editor relocates the widget.
+    // The arrival wraps the whole widget, so it and whatever it paints behind itself
+    // come up as one thing. Inside the movable content, so it plays once per mount and
+    // not again when the editor relocates the widget.
     val entrance = LocalWidgetEntrance.current
     // Published around the body so a widget can read its own declaration without
     // being handed its descriptor. AdaptiveWidget takes its reference size from
@@ -1465,10 +1462,8 @@ private fun RenderWidget(descriptor: WidgetDescriptor, instance: WidgetInstance,
             val missing = missingNeeds(descriptor.needs)
             if (missing.isNotEmpty()) {
                 LocalMisplacedWidget.current(descriptor, instance, missing)
-            } else if (surface == null) {
-                descriptor.Render(instance)
             } else {
-                LocalWidgetSurfaceRenderer.current(surface) { descriptor.Render(instance) }
+                descriptor.Render(instance)
             }
         }
         // One funnel, so every widget in every branch is covered once. The node is

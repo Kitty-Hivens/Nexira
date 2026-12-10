@@ -2,7 +2,7 @@ package dev.hivens.launcher
 
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.sources.SourceCannotException
 import dev.hivens.launcher.sources.SourceMissingException
 import dev.hivens.launcher.sources.SourceOperation

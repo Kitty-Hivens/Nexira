@@ -10,7 +10,11 @@
 # and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
 # 2.5.0 when it ships stable.
 kotlin            = "2.5.0-RC2"
-compose           = "1.13.0-rc01"
+# The plugin version and the runtime artifacts have to be the same string, and the
+# plugin says so at every build when they are not. skinema 0.10.0 depends on the
+# 1.13.0 final, so the runtime resolved to it while the plugin stayed on the rc,
+# which is the mismatch the warning named.
+compose           = "1.13.0"
 buildconfigPlugin = "6.1.2"
 versionsPlugin    = "0.67.0"
 # ksp tracks its own release line, decoupled from the Kotlin version. KSP2 runs
@@ -41,7 +45,7 @@ coroutines        = "1.11.0"
 # which has no stable release on any line the desktop target has used. The
 # version here is the alpha paired with the compose core above; the two move
 # together, and the pairing is the only thing that makes an alpha acceptable.
-composeMaterial3  = "1.13.0-rc01"
+composeMaterial3  = "1.13.0"
 # androidx graphics-shapes -- rounded polygons with corner SMOOTHING (squircles)
 # and star/polygon outlines, which RoundedCornerShape cannot express. Already on
 # the classpath transitively; declared so the source depends on it deliberately.
@@ -127,23 +131,33 @@ touchcontrollerProxy = "0.0.9"
 # Replaces the in-tree Skia-Codec animation path in CustomBackground and adds
 # video wallpapers. dev.hivens family, mavenCentral; decode-only LGPL FFmpeg +
 # libass ship in per-platform skinema-natives classifier jars.
-# 0.8.0 needs Compose 1.12 (skiko is compileOnly there, so the copy that runs is
-# the one Compose brings, and the library compiles against skiko 0.150.1, the
-# exact version `compose` above resolves). It also moves the FFmpeg pin to the
-# n9.0 line, which renames every soname the loader asks for, so it pairs only
-# with the natives below.
-skinema           = "0.9.0"
+# 0.10.0 makes Compose 1.13 a FLOOR rather than a preference: skiko is
+# compileOnly there, so the copy that runs is the one Compose brings, and the
+# library is built against skiko 0.156.1, which is the `skiko` version below. It
+# also needs a Kotlin 2.5 compiler to read its metadata, and compileSdk 37.1 or
+# later on the Android side, both of which this build already has.
+#
+# What it buys here is `exact = true` on a GPU decode. A refused frame download
+# now costs that one picture instead of the session, three in a row drop the
+# session to the CPU in place, and three lost devices in a process stop AUTO
+# offering one at all. That is what the player's seeks were turned inexact to
+# survive, see the seek call sites in media/.../VideoPlayer.kt.
+skinema           = "0.10.0"
 
 # The natives are versioned as the FFmpeg build they carry plus a repack
-# revision, not as the library: skinema names the natives version it pairs with
-# in its release notes, and that version stays put across library releases that
-# do not touch the bundles. 9.0.1-1 is FFmpeg 9.0.1.
+# revision, not as the library, and spelled exactly as upstream names the FFmpeg
+# release: 9.1-1 rather than 9.1.0-1. That version stays put across library
+# releases that do not touch the bundles.
 #
-# The two lines are not free to drift. skinema-core 0.8.0 publishes a `strictly`
+# The two lines are not free to drift. skinema-core publishes a `strictly`
 # constraint on dev.hivens:skinema-natives at the version it was built against,
 # so a bump of one without the other is a Gradle resolution conflict rather than
 # an UnsatisfiedLinkError on the first frame. Bump both, or neither.
-skinemaNatives    = "9.0.1-1"
+#
+# 9.1-1 is FFmpeg 9.1. The soname majors do not move inside the 9.x line, so a
+# host that loads FFmpeg from the system rather than from a bundle is unaffected
+# as long as it was already on 9.x.
+skinemaNatives    = "9.1-1"
 
 # System audio (Kitty-Hivens/libsound): Panama bindings to the sound server the
 # machine already runs, PipeWire spoken natively with libpulse below it,
@@ -261,6 +275,7 @@ libvault-android                = { group = "dev.hivens", name = "libvault-andro
 # bridge, VideoFrameImage) is also a compile dep -- the background renders
 # frames through its own Painter rather than VideoSurface. Natives are
 # per-platform runtimeOnly classifiers, declared directly in app.
+skinema-core                    = { group = "dev.hivens", name = "skinema-core",    version.ref = "skinema" }
 skinema-compose                 = { group = "dev.hivens", name = "skinema-compose", version.ref = "skinema" }
 skinema-skiko                   = { group = "dev.hivens", name = "skinema-skiko",   version.ref = "skinema" }
 

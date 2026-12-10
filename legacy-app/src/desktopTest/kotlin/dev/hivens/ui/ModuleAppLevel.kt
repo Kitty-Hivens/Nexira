@@ -10,23 +10,23 @@ import dev.hivens.ui.widgets.modules.broughtIn
 import dev.hivens.ui.widgets.modules.HostTakenContributions
 import dev.hivens.ui.widgets.modules.hostTakenWords
 import dev.hivens.ui.widgets.modules.offerAsLauncher
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,17 +61,17 @@ internal class ModuleAppLevel(
     private val taken = HostTakenContributions(modulesIn.ids, compiled, jars, scope) { id -> keys.moduleView(id) }
 
     // What the host offers every module and what each sees, as UiModule offers it.
-    private val keys: HostKeys = HostKeys(WidgetDataRegistry(), WidgetCommandRegistry(), ContributedServices().also { services ->
+    private val keys: HostKeys = HostKeys(SourceRegistry(), CommandRegistry(), ContributedServices().also { services ->
         offerAsLauncher(services, compiled, { jars.value }, dataDir, takenFor = { moduleId -> taken.forModule(moduleId, scope) })
     }).also { keys ->
         moduleKeys(keys, broughtIn(named, compiled), compiled, jars = emptyList())
     }
 
     /** The app's source registry, which the host provides at its composition root. */
-    val registry: WidgetDataRegistry get() = keys.sources
+    val registry: SourceRegistry get() = keys.sources
 
     /** The app's command registry, which the host provides at its composition root. */
-    val commands: WidgetCommandRegistry get() = keys.commands
+    val commands: CommandRegistry get() = keys.commands
 
 
     /** How a module brings in one of [compiled] that [named] leaves out, as the launcher's services make it. */
@@ -86,7 +86,7 @@ internal class ModuleAppLevel(
         ),
     )
 
-    val app: WidgetScope = WidgetScope.app(
+    val app: LevelScope = LevelScope.app(
         registry = keys.sources,
         services = keys.appServices(keys.services.host(host, scope.coroutineContext)),
         context  = scope.coroutineContext,

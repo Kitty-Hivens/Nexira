@@ -30,4 +30,13 @@
         are built for nothing else, and its JVM shim has to match them.
     -->
     <issue id="ChromeOsAbiSupport" severity="ignore" />
+
+    <!--
+        A library shipped lint checks of its own built against an older lint, so lint skipped
+        them. It reports a library's build and not our code, there is nothing in this tree to
+        change about it, and which libraries it names depends on what a module happens to
+        resolve: androidx lifecycle's checks are skipped in a module that pulls it through coil
+        and not in one that pulls the Compose fork of it beside it.
+    -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
 </lint>

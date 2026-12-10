@@ -3,23 +3,23 @@ package dev.hivens.pack.ui.kit
 import androidx.compose.runtime.Composable
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.services.LevelServices
 import dev.hivens.services.get
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

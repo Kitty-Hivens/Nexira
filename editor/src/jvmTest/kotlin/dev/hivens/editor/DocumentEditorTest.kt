@@ -11,8 +11,7 @@ import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.NodeRoot
 import dev.hivens.widget.model.Placement
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SurfaceInsets
-import dev.hivens.widget.model.SurfaceSpec
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.WidgetMotion
@@ -59,7 +58,7 @@ class DocumentEditorTest {
         ),
     )
 
-    private val clock = WidgetInstance(WidgetKind("clock"), "clock", placement = Placement(x = 4f, padding = SurfaceInsets(all = 8f)))
+    private val clock = WidgetInstance(WidgetKind("clock"), "clock", placement = Placement(x = 4f, padding = Insets(all = 8f)))
 
     private var minted = 0
     private fun editor(document: Document = standard(clock), own: Boolean = true): Pair<DocumentEditor, DocumentStore> {
@@ -214,44 +213,21 @@ class DocumentEditorTest {
     }
 
     @Test
-    fun `a plane equal to the declared one is none of the widget's own`() {
-        val (editor, store) = editor()
-        val declared = SurfaceSpec(fill = "panel")
-        editor.surface(root, "clock", "fill", declared) { it.copy(fill = "chrome") }
-        editor.settle()
-        assertEquals(declared.copy(fill = "chrome"), store.widgets().single().surface)
-        editor.surface(root, "clock", "fill", declared) { it.copy(fill = "panel") }
-        editor.settle()
-        assertNull(store.widgets().single().surface)
-    }
-
-    @Test
-    fun `two fields of the plane written in one frame both land`() {
-        val (editor, store) = editor()
-        editor.surface(root, "clock", "fill", null) { it.copy(fill = "chrome") }
-        editor.surface(root, "clock", "opacity", null) { it.copy(opacity = 0.5f) }
-        editor.settle()
-        assertEquals(SurfaceSpec(fill = "chrome", opacity = 0.5f), store.widgets().single().surface)
-    }
-
-    @Test
-    fun `a reset puts props, plane, arrival and room back in one step`() {
+    fun `a reset puts props, arrival and room back in one step`() {
         val (editor, store) = editor()
         editor.props(root, "clock", "title") { JsonObject(mapOf("title" to JsonPrimitive("x"))) }
-        editor.surface(root, "clock", "fill", null) { it.copy(fill = "chrome") }
         editor.motion(root, "clock", "delay") { it.copy(delayMs = 100) }
         editor.settle()
         editor.reset(root, "clock")
         editor.settle()
         val w = store.widgets().single()
         assertEquals(JsonObject(emptyMap()), w.props)
-        assertNull(w.surface)
         assertNull(w.motion)
-        assertEquals(SurfaceInsets(), w.placement?.padding)
+        assertEquals(Insets(), w.placement?.padding)
         assertEquals(4f, w.placement?.x, "where it stands is not what it says")
         editor.undo()
         editor.settle()
-        assertEquals(SurfaceInsets(all = 8f), store.widgets().single().placement?.padding, "one undo brings all of it back")
+        assertEquals(Insets(all = 8f), store.widgets().single().placement?.padding, "one undo brings all of it back")
         assertEquals(WidgetMotion(delayMs = 100), store.widgets().single().motion)
     }
 }

@@ -13,7 +13,6 @@ class SoundModuleTest {
         assertEquals(SoundApi.ID, SoundModule.id)
         assertEquals(listOf<Any>(Sound), SoundModule.contributions)
         assertEquals(mapOf(SoundApi.ID to SoundApi.VERSION), SoundModule.provides)
-        assertEquals(mapOf(SoundApi.ID to setOf("dev.hivens.look.sound.api")), SoundModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), SoundModule.strings.tables.keys)
         assertTrue(SoundModule.strings.tables.values.all { Sound.label in it }, "the axis is named in every language the module ships")
     }

@@ -17,15 +17,15 @@ import dev.hivens.ui.layers.LayerHost
 import dev.hivens.ui.layers.rememberWindowLayers
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
@@ -42,13 +42,13 @@ class LoginPasswordTypingTest {
 
     private val signIns = CopyOnWriteArrayList<PasswordSignIn>()
 
-    private val data = WidgetDataRegistry().apply {
+    private val data = SourceRegistry().apply {
         register(AccountKeys.SignIns, flowSource(MutableStateFlow<Map<String, SignInFlow>>(emptyMap())))
         register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView(AccountKeys.SMARTYCRAFT, "SmartyCraft", ProviderView.PASSWORD)))))
         register(AccountKeys.Remember, flowSource(MutableStateFlow(false)))
     }
 
-    private val commands = WidgetCommandRegistry().apply {
+    private val commands = CommandRegistry().apply {
         register(AccountKeys.SignInSmartyCraft, command { request -> signIns += request })
         register(AccountKeys.SignInOffline, command { })
         register(AccountKeys.SignInCode, command { })
@@ -56,9 +56,9 @@ class LoginPasswordTypingTest {
         register(AccountKeys.SetRemember, command { })
     }
 
-    private val app: WidgetScope = testGraph { graph ->
+    private val app: LevelScope = testGraph { graph ->
         levelServices()
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
     // The form's words are its module's own, taken in the way the language module takes them.
@@ -72,8 +72,8 @@ class LoginPasswordTypingTest {
                 NxThemed(Themes.default, dark = true) {
                     LayerHost(rememberWindowLayers(), Modifier.fillMaxSize()) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
-                            LocalWidgetCommandRegistry provides commands,
+                            LocalSourceRegistry provides data,
+                            LocalCommandRegistry provides commands,
                             LocalScope provides app,
                         ) {
                             ChildLevel(ScopeLevel.Window) {

@@ -4,6 +4,7 @@ import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.ContentMaxWidth
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -54,6 +55,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
+import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchResults
@@ -65,8 +67,10 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxBasicTextField
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxIconButton
+import dev.hivens.ui.nx.NxProgressBar
+import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.nx.RetryStateBlock
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.warm
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
@@ -76,10 +80,10 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import java.util.UUID
@@ -140,9 +144,13 @@ fun BrowseScreen(
             Modifier.fillMaxHeight()
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(vertical = 20.dp),
         ) {
-            SlotRenderer(instance, SlotId("header"), Modifier.fillMaxWidth(), spacing = 8.dp)
+            // The header takes the screen's inset. The body does not: what stands there scrolls,
+            // and a scroller is the whole width the way a window is, with its content inset
+            // inside it and its bar at its own edge. That is what keeps a bar out of the cards
+            // without anything drawing outside itself.
+            SlotRenderer(instance, SlotId("header"), Modifier.fillMaxWidth().padding(horizontal = ContentInset), spacing = 8.dp)
             SlotRenderer(instance, SlotId("body"), Modifier.weight(1f).fillMaxWidth(), spacing = 8.dp)
         }
     }
@@ -165,6 +173,8 @@ internal fun PackBrowse(
     shown: (CatalogueCard) -> Boolean = { true },
     /** What the source packs are listed from is called, for what the list says when it has nothing to show. */
     sourceName: String = "",
+    /** Whether a newer answer to this question is on its way behind the list that is up. */
+    coming: Boolean = false,
 ) {
     val s = strings(BrowsePageModule.ID)
     val imageContext = LocalPlatformContext.current
@@ -223,7 +233,9 @@ internal fun PackBrowse(
                         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
                             .collect { last -> if (last >= total - 3) more?.invoke() }
                     }
-                    BrowseList(packs = visible, listState = listState, onOpenPack = onOpenPack)
+                    ResultsArea(listState, coming) {
+                        BrowseList(packs = visible, listState = listState, onOpenPack = onOpenPack)
+                    }
                 }
             }
         }
@@ -438,16 +450,58 @@ private fun BrowseError(notice: BrowseNotice, onRetry: () -> Unit) {
     )
 }
 
+/**
+ * A list of results, with the bar beside it and, while the next answer is on its way, a
+ * line over it.
+ *
+ * The bar shows while the pointer is over the list or while the list moves. Without one
+ * there was nothing to say how long an answer was and nothing to grab to get through it.
+ * The line is what says a search is running, now that the list it will replace stays up
+ * until that search has something to put there.
+ *
+ * It stands in the screen's own side gutter rather than at the end of the list's width,
+ * so a card keeps the whole column: a lane taken out of the list ended every card short
+ * of where the column ends and laid the bar over them.
+ */
+@Composable
+internal fun ResultsArea(listState: LazyListState, coming: Boolean, content: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(Modifier.fillMaxSize().hoverable(interaction)) {
+        content()
+        // At the area's own right edge, which is inside the inset its content keeps, so the
+        // bar stands beside the cards with air on both sides and nothing is drawn outside
+        // the thing that draws it. The pointer is over the area the whole way to the bar.
+        NxVerticalScrollbar(
+            state    = listState,
+            revealed = hovered || listState.isScrollInProgress,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+        AnimatedVisibility(
+            visible  = coming,
+            enter    = Motion.fade.enter,
+            exit     = Motion.fade.exit,
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            NxProgressBar(progress = null, modifier = Modifier.fillMaxWidth(), height = 2.dp)
+        }
+    }
+}
+
 @Composable
 private fun BrowseList(
     packs: List<CatalogueCard>,
     listState: LazyListState,
     onOpenPack: (CatalogueCard) -> Unit,
 ) {
+    // A pack's page is a round trip to its source, and until it lands the page is a header
+    // with nothing under it. Asked while the pointer rests on the card, it is in hand by the
+    // time the click arrives.
+    val warm = rememberScopedCommand(CatalogueKeys.WarmPack)
     LazyColumn(
         state               = listState,
         modifier            = Modifier.fillMaxSize(),
-        contentPadding      = PaddingValues(bottom = 16.dp),
+        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = packs, key = { it.key }) { pack ->
@@ -458,7 +512,7 @@ private fun BrowseList(
                     fadeInSpec    = Motion.fade,
                     placementSpec = Motion.reveal.of<IntOffset>(),
                     fadeOutSpec   = Motion.fade,
-                ),
+                ).onPointerRest { warm?.invoke(CataloguePackRef(pack.origin, pack.id)) },
             )
             PuppetClick("browse.open.${pack.origin}.${pack.id}") { onOpenPack(pack) }
         }

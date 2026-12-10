@@ -1,0 +1,483 @@
+public final class dev/hivens/launch/api/LaunchApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/launch/api/LaunchKeys {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchKeys;
+	public static final field LAUNCH_ID Ljava/lang/String;
+	public final fun getLaunch ()Ldev/hivens/scope/SourceKey;
+}
+
+public abstract interface class dev/hivens/launch/api/LaunchView {
+}
+
+public final class dev/hivens/launch/api/LaunchView$Downloading : dev/hivens/launch/api/LaunchView {
+	public fun <init> (IIJJJ)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (IIJJJ)Ldev/hivens/launch/api/LaunchView$Downloading;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Downloading;IIJJJILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Downloading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytesPerSecond ()J
+	public final fun getDownloadedBytes ()J
+	public final fun getFile ()I
+	public final fun getFiles ()I
+	public final fun getTotalBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Failed : dev/hivens/launch/api/LaunchView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/LaunchView$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getDetail ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Idle : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Preparing : dev/hivens/launch/api/LaunchView {
+	public fun <init> (Ljava/lang/String;F)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun copy (Ljava/lang/String;F)Ldev/hivens/launch/api/LaunchView$Preparing;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/LaunchView$Preparing;Ljava/lang/String;FILjava/lang/Object;)Ldev/hivens/launch/api/LaunchView$Preparing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProgress ()F
+	public final fun getStage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Running : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Running;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/LaunchView$Stopping : dev/hivens/launch/api/LaunchView {
+	public static final field INSTANCE Ldev/hivens/launch/api/LaunchView$Stopping;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/InstallerRunner {
+	public abstract fun installClient (Ljava/lang/Integer;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/launch/api/loader/LibrarySpec {
+	public fun <init> (Ldev/hivens/launch/api/loader/MavenCoord;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;[BLjava/nio/file/Path;)V
+	public synthetic fun <init> (Ldev/hivens/launch/api/loader/MavenCoord;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;[BLjava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBundled ()[B
+	public final fun getCoord ()Ldev/hivens/launch/api/loader/MavenCoord;
+	public final fun getLocalFile ()Ljava/nio/file/Path;
+	public final fun getMd5 ()Ljava/lang/String;
+	public final fun getSha1 ()Ljava/lang/String;
+	public final fun getSize ()J
+	public final fun getUrl ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderChoice {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/hivens/launch/api/loader/LoaderChoice;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderChoice;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderChoice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBrought ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getNeedsVersion ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/LoaderContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun getLoader ()Ljava/lang/String;
+	public fun getNeedsVersion ()Z
+	public abstract fun open (Ldev/hivens/services/LevelServices;Ldev/hivens/launch/api/loader/LoaderSetup;)Ldev/hivens/launch/api/loader/LoaderResolver;
+	public fun serves (Ljava/lang/String;)Z
+}
+
+public final class dev/hivens/launch/api/loader/LoaderContribution$DefaultImpls {
+	public static fun getNeedsVersion (Ldev/hivens/launch/api/loader/LoaderContribution;)Z
+	public static fun getSettings (Ldev/hivens/launch/api/loader/LoaderContribution;)Ljava/util/List;
+	public static fun serves (Ldev/hivens/launch/api/loader/LoaderContribution;Ljava/lang/String;)Z
+}
+
+public abstract interface class dev/hivens/launch/api/loader/LoaderFetch {
+	public abstract fun file (Ljava/lang/String;Ljava/nio/file/Path;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun text (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun textOrNull (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderFetch$DefaultImpls {
+	public static fun text (Ldev/hivens/launch/api/loader/LoaderFetch;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/LoaderKeep {
+	public abstract fun dirFor (Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun discard (Ljava/nio/file/Path;)V
+	public abstract fun fileFor (Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun readText (Ljava/nio/file/Path;)Ljava/lang/String;
+	public abstract fun writeText (Ljava/nio/file/Path;Ljava/lang/String;)V
+}
+
+public final class dev/hivens/launch/api/loader/LoaderProfile {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/Integer;Lkotlin/jvm/functions/Function1;Ljava/util/List;Z)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/Integer;Lkotlin/jvm/functions/Function1;Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/Integer;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/Integer;Lkotlin/jvm/functions/Function1;Ljava/util/List;Z)Ldev/hivens/launch/api/loader/LoaderProfile;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderProfile;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/Integer;Lkotlin/jvm/functions/Function1;Ljava/util/List;ZILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderProfile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGameArgs ()Ljava/util/List;
+	public final fun getInheritsVanillaArguments ()Z
+	public final fun getJavaMajor ()Ljava/lang/Integer;
+	public final fun getJvmArgs ()Ljava/util/List;
+	public final fun getLibraries ()Ljava/util/List;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getNativesOverride ()Ljava/util/List;
+	public final fun getPlaceOnlyFiles ()Ljava/util/List;
+	public final fun getRemoveFromBase ()Lkotlin/jvm/functions/Function1;
+	public final fun getReplacesVanillaLibraries ()Z
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/LoaderResolver {
+	public fun availableVersions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun resolve (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderResolver$DefaultImpls {
+	public static fun availableVersions (Ldev/hivens/launch/api/loader/LoaderResolver;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/hivens/launch/api/loader/LoaderSetup {
+	public abstract fun getFetch ()Ldev/hivens/launch/api/loader/LoaderFetch;
+	public abstract fun getInstaller ()Ldev/hivens/launch/api/loader/InstallerRunner;
+	public abstract fun getJson ()Lkotlinx/serialization/json/Json;
+	public abstract fun getKeep ()Ldev/hivens/launch/api/loader/LoaderKeep;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderVersionJson {
+	public static final field Companion Ldev/hivens/launch/api/loader/LoaderVersionJson$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangArguments;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangArguments;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/hivens/launch/api/loader/MojangArguments;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangArguments;)Ldev/hivens/launch/api/loader/LoaderVersionJson;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderVersionJson;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangArguments;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderVersionJson;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArguments ()Ldev/hivens/launch/api/loader/MojangArguments;
+	public final fun getInheritsFrom ()Ljava/lang/String;
+	public final fun getLibraries ()Ljava/util/List;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getMinecraftArguments ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/LoaderVersionJson$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/LoaderVersionJson$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/LoaderVersionJson;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/LoaderVersionJson;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderVersionJson$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/LoaderVersionOption {
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;ZZ)Ldev/hivens/launch/api/loader/LoaderVersionOption;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/LoaderVersionOption;Ljava/lang/String;ZZILjava/lang/Object;)Ldev/hivens/launch/api/loader/LoaderVersionOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRecommended ()Z
+	public final fun getStable ()Z
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/MavenCoord {
+	public static final field Companion Ldev/hivens/launch/api/loader/MavenCoord$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/MavenCoord;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MavenCoord;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MavenCoord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifact ()Ljava/lang/String;
+	public final fun getClassifier ()Ljava/lang/String;
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getGroup ()Ljava/lang/String;
+	public final fun getGroupArtifact ()Ljava/lang/String;
+	public final fun getNativeClassifier ()Ljava/lang/String;
+	public final fun getRelativePath ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/launch/api/loader/MavenCoord$Companion {
+	public final fun parse (Ljava/lang/String;)Ldev/hivens/launch/api/loader/MavenCoord;
+}
+
+public final class dev/hivens/launch/api/loader/MojangArguments {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangArguments$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/hivens/launch/api/loader/MojangArguments;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangArguments;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangArguments;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGame ()Ljava/util/List;
+	public final fun getJvm ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangArguments$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangArguments$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangArguments;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangArguments;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangArguments$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangArtifact {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangArtifact$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Ldev/hivens/launch/api/loader/MojangArtifact;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangArtifact;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangArtifact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSha1 ()Ljava/lang/String;
+	public final fun getSize ()J
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangArtifact$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangArtifact$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangArtifact;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangArtifact;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangArtifact$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangLibrary {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangLibrary$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangLibraryDownloads;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangLibraryDownloads;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/launch/api/loader/MojangLibraryDownloads;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangLibraryDownloads;Ljava/util/List;)Ldev/hivens/launch/api/loader/MojangLibrary;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangLibrary;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangLibraryDownloads;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangLibrary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDownloads ()Ldev/hivens/launch/api/loader/MojangLibraryDownloads;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRules ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangLibrary$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangLibrary$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangLibrary;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangLibrary;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangLibrary$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangLibraryDownloads {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangLibraryDownloads$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/hivens/launch/api/loader/MojangArtifact;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/hivens/launch/api/loader/MojangArtifact;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/launch/api/loader/MojangArtifact;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ldev/hivens/launch/api/loader/MojangArtifact;Ljava/util/Map;)Ldev/hivens/launch/api/loader/MojangLibraryDownloads;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangLibraryDownloads;Ldev/hivens/launch/api/loader/MojangArtifact;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangLibraryDownloads;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifact ()Ldev/hivens/launch/api/loader/MojangArtifact;
+	public final fun getClassifiers ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangLibraryDownloads$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangLibraryDownloads$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangLibraryDownloads;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangLibraryDownloads;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangLibraryDownloads$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangMetaKt {
+	public static final fun flattenArguments (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+	public static final fun libraryRulesAllow (Ljava/util/List;Ljava/lang/String;Z)Z
+	public static synthetic fun libraryRulesAllow$default (Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Z
+}
+
+public final class dev/hivens/launch/api/loader/MojangOs {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangOs$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/launch/api/loader/MojangOs;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangOs;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangOs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArch ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangOs$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangOs$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangOs;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangOs;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangOs$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangRule {
+	public static final field Companion Ldev/hivens/launch/api/loader/MojangRule$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangOs;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangOs;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/launch/api/loader/MojangOs;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangOs;)Ldev/hivens/launch/api/loader/MojangRule;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/MojangRule;Ljava/lang/String;Ldev/hivens/launch/api/loader/MojangOs;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/MojangRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction ()Ljava/lang/String;
+	public final fun getOs ()Ldev/hivens/launch/api/loader/MojangOs;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/hivens/launch/api/loader/MojangRule$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/hivens/launch/api/loader/MojangRule$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/launch/api/loader/MojangRule;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/launch/api/loader/MojangRule;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/MojangRule$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/hivens/launch/api/loader/PlaceOnlyFile {
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/nio/file/Path;
+	public final fun copy (Ljava/lang/String;Ljava/nio/file/Path;)Ldev/hivens/launch/api/loader/PlaceOnlyFile;
+	public static synthetic fun copy$default (Ldev/hivens/launch/api/loader/PlaceOnlyFile;Ljava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Ldev/hivens/launch/api/loader/PlaceOnlyFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRelPath ()Ljava/lang/String;
+	public final fun getSource ()Ljava/nio/file/Path;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

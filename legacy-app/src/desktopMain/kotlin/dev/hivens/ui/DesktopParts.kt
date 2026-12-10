@@ -4,18 +4,17 @@ import androidx.compose.runtime.Composable
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.legacy.RetiredDataSweeper
-import dev.hivens.ui.audio.AudioOutput
 import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.screens.ScreenRoot
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.hostServices
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.hostServices
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Path
@@ -28,12 +27,6 @@ import kotlin.reflect.KClass
 internal class MediaParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val wallpaper: WallpaperSession by lazy { get<WallpaperSession>() }
     val router: PlaybackRouter by lazy { get<PlaybackRouter>() }
-
-    /**
-     * Where the sound leaves, null where it cannot be had. Optional, and read as optional: what the named output buys
-     * is a mixer row that says Nexira rather than an anonymous JVM, and losing that must never cost the sound itself.
-     */
-    val output: AudioOutput? by lazy { runCatching { get<AudioOutput>() }.getOrNull() }
 
     /** The app's scope: a native player is closed off the thread that draws, after the screen that held it went. */
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }
@@ -60,7 +53,7 @@ internal object DesktopSources {
 }
 
 /** Registers the desktop's keys into [registry], each answered by the root of its kind the app level's services hold. */
-internal fun registerDesktopSources(registry: WidgetDataRegistry) {
+internal fun registerDesktopSources(registry: SourceRegistry) {
     registry.registerFactory(DesktopSources.Media) { app -> flowSource(MutableStateFlow(app.hostServices.get<MediaParts>())) }
     registry.registerFactory(DesktopSources.Retired) { app -> flowSource(MutableStateFlow(app.hostServices.get<RetiredParts>())) }
 }

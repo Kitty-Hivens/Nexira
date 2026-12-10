@@ -228,7 +228,10 @@ internal fun LogCanvas(
                 // viewport was known.
                 state.scroll.reclamp()
             }
-            .cursor(CursorRole.Text)
+            // The pointer says what can be done where it stands, so the text pointer is
+            // asked for only where there is a line to select. Over an empty buffer, which
+            // is what a console shows before a game has printed anything, there is not.
+            .then(if (lines.lines.isEmpty()) Modifier else Modifier.cursor(CursorRole.Text))
             .onWheelScroll { dy ->
                 if (dy != 0f) state.scroll.scrollBy(dy * lineHeightPx * SCROLL_LINES_PER_NOTCH)
             }

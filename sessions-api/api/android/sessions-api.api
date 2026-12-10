@@ -1,7 +1,7 @@
 public final class dev/hivens/sessions/api/SessionKeys {
 	public static final field ACTIVE_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/sessions/api/SessionKeys;
-	public final fun getActive ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getActive ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/sessions/api/SessionView {

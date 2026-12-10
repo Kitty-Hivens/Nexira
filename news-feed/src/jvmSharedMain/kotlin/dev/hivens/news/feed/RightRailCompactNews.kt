@@ -8,8 +8,8 @@ import dev.hivens.net.api.NetKeys
 import dev.hivens.news.api.NewsChannel
 import dev.hivens.news.api.NewsKeys
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget

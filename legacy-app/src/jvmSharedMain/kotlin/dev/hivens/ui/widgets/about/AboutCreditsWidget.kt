@@ -2,6 +2,8 @@ package dev.hivens.ui.widgets.about
 
 import dev.hivens.about.page.SectionLabel
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,13 +53,17 @@ data class AboutCreditsProps(
     id = "about.credits",
     displayName = "widget.about.credits",
     propsClass = AboutCreditsProps::class,
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
     minWidth = 260, minHeight = 180,
     prefWidth = 320, prefHeight = 428,
     maxWidth = 720, maxHeight = 1200,
 )
 @Composable
-fun AboutCreditsWidget(instance: WidgetInstance) {
+fun AboutCreditsWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutCreditsWidgetBody(instance)
+}
+
+@Composable
+private fun AboutCreditsWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutCreditsProps>()
     val s = nexiraStrings()
 
@@ -97,11 +103,11 @@ fun AboutCreditsWidget(instance: WidgetInstance) {
         Spacer(Modifier.height(8.dp))
 
         val techs = listOf(
-            "Kotlin ${KotlinVersion.CURRENT}"      to s.text("techKotlinDesc"),
+            "Kotlin ${BuildConfig.KOTLIN_VERSION}"   to s.text("techKotlinDesc"),
             "Compose ${BuildConfig.COMPOSE_VERSION}" to s.text("techComposeDesc"),
-            "Ktor ${BuildConfig.KTOR_VERSION}"     to s.text("techKtorDesc"),
-            "Coil ${BuildConfig.COIL_VERSION}"     to s.text("techCoilDesc"),
-            "Skia (Skiko)"                          to s.text("techSkiaDesc"),
+            "Ktor ${BuildConfig.KTOR_VERSION}"       to s.text("techKtorDesc"),
+            "Coil ${BuildConfig.COIL_VERSION}"       to s.text("techCoilDesc"),
+            "Skia (Skiko) ${BuildConfig.SKIKO_VERSION}" to s.text("techSkiaDesc"),
         )
 
         techs.forEach { (name, desc) ->

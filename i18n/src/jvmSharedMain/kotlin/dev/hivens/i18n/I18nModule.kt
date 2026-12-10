@@ -5,25 +5,25 @@ import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.I18nSettings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
-import dev.hivens.widget.api.BootAnswers
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.HostFiles
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.scope.bootAnswers
+import dev.hivens.module.api.BootContext
+import dev.hivens.scope.BootValues
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
 import dev.hivens.widget.api.TakenWords
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -50,10 +50,7 @@ object I18nModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(I18nModule::class.java, I18nApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(I18nApi.ID to setOf(I18nApi::class.java.name.substringBeforeLast('.')))
-    override val contributions: List<ModuleContribution> = listOf(I18nKeysContribution)
-    override val boot: BootAnswers = BootAnswers(::bootAnswer)
+    override val contributions: List<ModuleContribution> = listOf(I18nKeysContribution, bootAnswers(::bootAnswer))
 
     /** The folder under the launcher's data directory a person's own translations are in. */
     const val TRANSLATIONS_DIR: String = "translations"

@@ -33,7 +33,7 @@ import dev.hivens.accounts.api.RemovalOutcome
 import dev.hivens.accounts.api.RemovalView
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.StoredAccount
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.themes.Themes
 import dev.hivens.ui.HostKeys
 import dev.hivens.ui.accounts.accountsEngineStandIns
@@ -59,15 +59,15 @@ import dev.hivens.ui.puppet.PuppetRegistry
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -104,7 +104,7 @@ class SignOutQuestionTest {
     private val signedOut = CopyOnWriteArrayList<String>()
     private val removed = CopyOnWriteArrayList<String>()
 
-    private val data = WidgetDataRegistry().apply {
+    private val data = SourceRegistry().apply {
         register(AccountKeys.Session, flowSource(session))
         register(AccountKeys.Accounts, flowSource(accounts))
         register(AccountKeys.Providers, flowSource(MutableStateFlow(listOf(ProviderView(AccountKeys.MICROSOFT, "Microsoft", ProviderView.DEVICE_CODE)))))
@@ -112,7 +112,7 @@ class SignOutQuestionTest {
         register(AccountKeys.Removals, flowSource(removals))
     }
 
-    private val commands = WidgetCommandRegistry().apply {
+    private val commands = CommandRegistry().apply {
         register(AccountKeys.SignOut, command {
             signedOut += "signed out"
             accounts.value = emptyList()
@@ -130,9 +130,9 @@ class SignOutQuestionTest {
 
     // Made with the launcher's access, as the launcher makes every app level, so the window's own services are read
     // the way the launcher reads them.
-    private val app: WidgetScope = testGraph { graph ->
+    private val app: LevelScope = testGraph { graph ->
         levelServices()
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands, access = LauncherHostAccess) }
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands, access = LauncherHostAccess) }
     }.get()
 
     /**
@@ -141,23 +141,23 @@ class SignOutQuestionTest {
      */
     private fun drawn(
         content: @Composable () -> Unit,
-        app: WidgetScope = this.app,
-        data: WidgetDataRegistry = this.data,
-        commands: WidgetCommandRegistry = this.commands,
+        app: LevelScope = this.app,
+        data: SourceRegistry = this.data,
+        commands: CommandRegistry = this.commands,
         // Where the accounts module is brought in it answers the window's question itself, elsewhere a stand-in does.
         standIn: Boolean = true,
         steps: (ImageComposeScene, () -> StateFlow<Boolean>) -> Unit,
     ) {
         val question = if (standIn) Question(commands) else null
-        var window: WidgetScope? = null
+        var window: LevelScope? = null
         onEventThread {
             val scene = ImageComposeScene(900, 900, density = Density(1f)) {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         LayerHost(rememberWindowLayers(), Modifier.fillMaxSize()) {
                             CompositionLocalProvider(
-                                LocalWidgetDataRegistry provides data,
-                                LocalWidgetCommandRegistry provides commands,
+                                LocalSourceRegistry provides data,
+                                LocalCommandRegistry provides commands,
                                 LocalScope provides app,
                             ) {
                                 ChildLevel(ScopeLevel.Window) {
@@ -284,11 +284,11 @@ class SignOutQuestionTest {
             launcherServices(listOf(AccountsModule)),
         )
         moduleKeys(keys, named = setOf(AccountsApi.ID), compiled = listOf(AccountsModule), jars = emptyList())
-        val real: WidgetScope = testGraph { graph ->
+        val real: LevelScope = testGraph { graph ->
             levelServices()
             accountsEngineStandIns(store)
             single {
-                WidgetScope.app(
+                LevelScope.app(
                     keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
                     keys.commands, access = LauncherHostAccess,
                 )
@@ -359,10 +359,10 @@ class SignOutQuestionTest {
      * The window's sign-out question as the accounts module answers it, provided at a window level: asked, and answered
      * with a yes that fires [AccountKeys.SignOut] of [commands].
      */
-    class Question(private val commands: WidgetCommandRegistry) {
+    class Question(private val commands: CommandRegistry) {
         val asked = MutableStateFlow(false)
 
-        fun provideAt(window: WidgetScope): List<AutoCloseable> = listOf(
+        fun provideAt(window: LevelScope): List<AutoCloseable> = listOf(
             window.provideSource(AccountKeys.SignOutAsked, flowSource(asked)),
             window.provideCommand(AccountKeys.AskSignOut, command { asked.value = true }),
             window.provideCommand(AccountKeys.AnswerSignOut, command { yes ->

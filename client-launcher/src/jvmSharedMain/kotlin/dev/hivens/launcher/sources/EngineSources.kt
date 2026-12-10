@@ -1,6 +1,6 @@
 package dev.hivens.launcher.sources
 
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 
 /**
  * The ids of the two sources the launcher still names outside their modules, as their

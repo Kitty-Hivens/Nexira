@@ -11,8 +11,8 @@ import dev.hivens.look.manager.api.LookSnapshot
 import dev.hivens.look.manager.api.LookSource
 import dev.hivens.look.manager.api.LookState
 import dev.hivens.look.manager.api.LookView
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.TakenContribution
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

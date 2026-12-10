@@ -1,7 +1,7 @@
 package dev.hivens.media
 
-import dev.hivens.core.platform.Arch
-import dev.hivens.core.platform.Platform
+import dev.hivens.machine.Arch
+import dev.hivens.machine.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

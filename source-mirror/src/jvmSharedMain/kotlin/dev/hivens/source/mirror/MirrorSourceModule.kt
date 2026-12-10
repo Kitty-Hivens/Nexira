@@ -1,7 +1,7 @@
 package dev.hivens.source.mirror
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
 import dev.hivens.catalogue.api.SourceFilter
@@ -14,17 +14,17 @@ import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.update.PackUpdateService
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.find
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /**
  * The Hivens mirror as a source of the catalogue, as the application carries it:
@@ -36,7 +36,10 @@ object MirrorSourceModule : CompiledModule {
     override val id: String = ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(MirrorSourceModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, HostApis.ENGINE to ApiVersion(1, 0))
+    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+
+    // The record every operation on one of its packs takes, which the packs API publishes.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(MirrorSourceKeys, MirrorPackSource)
 
     private const val NAME = "mirror.name"

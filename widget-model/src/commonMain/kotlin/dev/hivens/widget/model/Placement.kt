@@ -109,14 +109,13 @@ data class Placement(
     /** A share of a flow slot's main axis. 0 means natural size. Read only by a flow. */
     val weight: Float = 0f,
     /**
-     * Space reserved AROUND the widget, in dp, applied by the slot wrapper rather
-     * than by the widget's own plane. It lives here, on the record every widget
-     * carries in both slot modes, so a widget that paints its own plane
-     * (drawsOwnSurface) gets spacing too, which a plane-only setting could not
-     * give it. Outer, so it never shrinks the plane: it offsets and reserves,
-     * the way a margin does, not the way inner padding does.
+     * Space reserved AROUND the widget, in dp, applied by the slot wrapper and never
+     * by the widget. It lives here, on the record every widget carries in both slot
+     * modes, so every widget has it whatever it draws. Outer, so it never shrinks what
+     * the widget paints: it offsets and reserves, the way a margin does, not the way
+     * inner padding does.
      */
-    val padding: SurfaceInsets = SurfaceInsets(),
+    val padding: Insets = Insets(),
     /**
      * Held where it is while the slot it sits in scrolls or is moved: a header that
      * stays at the top of a page, a button that stays in a map's corner. In a flow

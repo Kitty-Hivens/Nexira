@@ -6,7 +6,7 @@ import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.sound.SoundMixer
 import dev.hivens.sound.api.SoundOut
-import dev.hivens.sound.systemLines
+import dev.hivens.sound.audioLines
 import dev.hivens.textinput.sdl.SdlTextInput
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
@@ -43,7 +43,7 @@ fun main(args: Array<String>) {
     val began = LocalDateTime.now()
     val clock: () -> LocalDateTime = if (start == null) LocalDateTime::now else { { start.plus(Duration.between(began, LocalDateTime.now())) } }
     VillageSource.clock = clock
-    val mixer = if ("--mute" in args) null else SoundMixer(systemLines())
+    val mixer = if ("--mute" in args) null else SoundMixer(audioLines())
 
     val platform = SdlPlatform.start()
     val app = AppWindows(

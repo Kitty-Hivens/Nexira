@@ -1,13 +1,13 @@
 package dev.hivens.packs
 
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.launch.PrepareStage
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.PrepareStage
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateDirection
@@ -15,7 +15,6 @@ import dev.hivens.launcher.PackOperation
 import dev.hivens.launcher.PackOperationKind
 import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.OperationStatus
 import dev.hivens.packs.api.PackOperationView
 import dev.hivens.packs.api.PackSource
@@ -95,14 +94,6 @@ class PackViewsTest {
         assertEquals(null, view.gameVersion)
         assertEquals(null, view.loader)
         assertEquals(null, view.packVersion)
-    }
-
-    @Test
-    fun `the launch reads as words, its handle left in the engine`() {
-        assertEquals(LaunchView.Preparing("jvm", 0.5f), LaunchState.Prepare(PrepareStage.JVM, 0.5f).toView())
-        assertEquals(LaunchView.Failed("exit-code", "137"), LaunchState.Error(LaunchError.ExitCode(137)).toView())
-        assertEquals(LaunchView.Failed("busy", "content-update"), LaunchState.Error(LaunchError.InstanceBusy(InstanceWork.ContentUpdate)).toView())
-        assertEquals(LaunchView.Failed("two-factor-expired"), LaunchState.Error(LaunchError.TwoFactorExpired).toView())
     }
 
     @Test

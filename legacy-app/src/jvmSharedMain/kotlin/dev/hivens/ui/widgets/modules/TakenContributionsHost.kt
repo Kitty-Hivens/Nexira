@@ -1,12 +1,12 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.NoServices
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.NoServices
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,7 +15,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.slf4j.LoggerFactory
 import kotlin.reflect.KClass
+
+private val log = LoggerFactory.getLogger("TakenContributions")
+
+/**
+ * What [read] answers, module code read where nothing above catches: outside the per-module guards, in a
+ * pass over every module at once. A module whose own list throws is left out of it, named in the log, and
+ * [otherwise] stands in for what it would have said, so the others still reach whoever takes them.
+ */
+private fun <T> readOf(moduleId: String, what: String, otherwise: T, read: () -> T): T =
+    try {
+        read()
+    } catch (e: Throwable) {
+        if (e is VirtualMachineError) throw e
+        log.warn("The module '{}' could not be read for its {}, and contributes none", moduleId, what, e)
+        otherwise
+    }
 
 /**
  * What the modules brought in contribute of the kinds [compiled] take, as the host keeps it: the contributions of
@@ -94,9 +111,10 @@ internal fun only(taken: TakenContributions, kinds: List<Class<out ModuleContrib
 
 /** The kinds the module [moduleId] of [compiled] takes, none for a module that is not one of them. */
 internal fun kindsOf(compiled: List<CompiledModule>, moduleId: String): List<Class<out ModuleContribution>> =
-    compiled.firstOrNull { it.id == moduleId }?.contributionKinds.orEmpty()
+    compiled.firstOrNull { it.id == moduleId }?.let { module -> readOf(moduleId, "kinds", emptyList()) { module.contributionKinds } }.orEmpty()
 
-private fun takenKinds(compiled: List<CompiledModule>): List<Class<out ModuleContribution>> = compiled.flatMap { it.contributionKinds }.distinct()
+private fun takenKinds(compiled: List<CompiledModule>): List<Class<out ModuleContribution>> =
+    compiled.flatMap { module -> readOf(module.id, "kinds", emptyList()) { module.contributionKinds } }.distinct()
 
 /** What every module of [compiled] carries of [kinds], in the build's order, each with what [opened] answers for its module. */
 private fun compiledTaken(
@@ -106,7 +124,9 @@ private fun compiledTaken(
 ): List<TakenContribution<ModuleContribution>> =
     compiled.flatMap { module ->
         val (services, boot) = opened(module.id)
-        module.contributions.filter { item -> kinds.any { it.isInstance(item) } }.map { TakenContribution(module.id, it, services, boot) }
+        readOf(module.id, "contributions", emptyList<ModuleContribution>()) { module.contributions }
+            .filter { item -> kinds.any { it.isInstance(item) } }
+            .map { TakenContribution(module.id, it, services, boot) }
     }
 
 /** A module's view, made the first time it is asked, once the levels it is a view of exist. */

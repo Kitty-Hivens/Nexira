@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.hivens.i18n.api.Strings
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import java.text.MessageFormat
 import java.util.Locale
 import kotlin.test.Test

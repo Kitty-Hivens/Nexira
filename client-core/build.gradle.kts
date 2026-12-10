@@ -30,7 +30,16 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                implementation(project(":client-config"))
+                implementation(project(":transfers"))
+                // api, not implementation: a pack record carries the baseline an install laid down, so a caller sees the type.
+                api(project(":file-manifest"))
+                // api, not implementation: what is left of the engine passes the pack record about, and the
+                // record is published by the packs API, since a source module's work is written against it.
+                api(project(":packs-api"))
+                implementation(project(":files"))
+                implementation(project(":clock"))
+                implementation(project(":redaction"))
+                implementation(project(":machine"))
 
                 // Logging
                 implementation(libs.slf4j.api)
@@ -44,13 +53,9 @@ kotlin {
                 // JSON
                 implementation(libs.kotlinx.serialization.json)
 
-                // Coroutines (Mutex / StateFlow / CompletableDeferred for the cache layer).
+                // Coroutines (the Mutex and the StateFlows the engine's own state is published as).
                 // Was previously only transitive via ktor; depend on it explicitly.
                 implementation(libs.kotlinx.coroutines.core)
-
-                // Archive extraction with unix-mode-aware ZipArchiveEntry -- needed by
-                // ZipUtils to reject symlink entries that bypass plain Zip Slip checks.
-                implementation(libs.commons.compress)
             }
         }
 

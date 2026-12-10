@@ -2,6 +2,8 @@ package dev.hivens.ui.widgets.about
 
 import dev.hivens.about.page.SectionLabel
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,12 +29,12 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedAction
+import dev.hivens.scope.rememberScopedAction
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -54,11 +56,15 @@ data class AboutUpdateProps(
     id = "about.update.panel",
     displayName = "widget.about.update.panel",
     propsClass = AboutUpdateProps::class,
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
     needs = ["update.state", "update.details"],
 )
 @Composable
-fun AboutUpdatePanelWidget(instance: WidgetInstance) {
+fun AboutUpdatePanelWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutUpdatePanelWidgetBody(instance)
+}
+
+@Composable
+private fun AboutUpdatePanelWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<AboutUpdateProps>()
     val view = rememberScopedSource(UpdateKeys.State).valueOrNull() ?: return
     val openDialog = rememberScopedAction(UpdateKeys.ShowDetails) ?: return

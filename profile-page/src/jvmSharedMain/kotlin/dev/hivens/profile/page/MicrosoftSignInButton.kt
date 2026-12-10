@@ -28,9 +28,9 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * Microsoft device-code sign-in as a self-contained control: the button, and the
@@ -112,5 +112,9 @@ internal fun SignInError.words(s: Strings): String = when (code) {
     SignInError.EMPTY -> s.text("loginErrorEmpty")
     SignInError.WRONG_CODE -> s.text("auth2faInvalid")
     SignInError.SECOND_FACTOR_EXPIRED -> s.text("auth2faExpired")
+    // Nothing the launcher ships reaches this: the provider that asks for a code is the one that
+    // completes it. A provider from a jar can still ask for one it cannot finish, and saying so is
+    // the difference between a refusal a person can act on and a form that goes quiet.
+    SignInError.SECOND_FACTOR_UNSUPPORTED -> s.text("auth2faUnsupportedHere")
     else -> message ?: s.text("loginErrorGeneric")
 }

@@ -8,7 +8,8 @@ plugins {
 // choice names nx for surface.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         implementation(project(":look:surface-api"))
         implementation(libs.compose.runtime)
     }

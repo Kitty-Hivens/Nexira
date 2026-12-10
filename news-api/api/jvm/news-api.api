@@ -66,7 +66,7 @@ public final class dev/hivens/news/api/NewsItem {
 public final class dev/hivens/news/api/NewsKeys {
 	public static final field CHANNELS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/news/api/NewsKeys;
-	public final fun getChannels ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getChannels ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/news/api/NewsOrder : java/lang/Enum {

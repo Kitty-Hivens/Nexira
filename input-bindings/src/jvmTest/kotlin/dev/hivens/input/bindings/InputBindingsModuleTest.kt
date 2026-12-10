@@ -1,5 +1,6 @@
 package dev.hivens.input.bindings
 
+import dev.hivens.widget.api.widgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,7 +19,6 @@ class InputBindingsModuleTest {
     fun `the widget builds its props and their default, and is named in the module's words`() {
         val english = InputBindingsModule.strings.tables.getValue("en")
         InputBindingsModule.widgets.all().values.forEach { widget ->
-            widget.defaultSurface
             widget.defaultPropsJson
             assertTrue(widget.displayName in english, "${widget.kind.value} is named by ${widget.displayName}")
         }

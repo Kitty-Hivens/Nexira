@@ -1,8 +1,8 @@
 package dev.hivens.sessions.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 
 /**
  * The sessions API: what another module compiles against to read the games running now ([SessionKeys]). Answered by

@@ -6,7 +6,7 @@ import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenView
 import dev.hivens.pages.api.withPagesHostProps
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.TakenContribution
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.serialization.json.JsonObject

@@ -1,6 +1,7 @@
 package dev.hivens.pack.versions.page
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.history.api.HistoryApi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.icon.api.IconApi
@@ -12,10 +13,10 @@ import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -31,19 +32,19 @@ object PackVersionsPageModule : CompiledModule {
     override val name: String = "pack.versions.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(PackVersionsPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(PackVersionsPageApi.ID to PackVersionsPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(PackVersionsPageApi.ID to setOf(PackVersionsPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, the engine keeps the builds, and the kit draws them.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 
     // Each read where it is brought in: the pack page's value it is opened with, the way back, the words by the
     // language module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
+        // The record it reads the installed build off, which the packs API publishes.
+        PacksApi.ID to PacksApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         HistoryApi.ID to HistoryApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
@@ -55,6 +56,6 @@ object PackVersionsPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(PackVersionsPage.Screen.value, "screen.${PackVersionsPage.Screen.value}", WidgetKind("screen.${PackVersionsPage.Screen.value}")),
         PackVersionsKeys,
+        widgetsOf(packVersionsPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = packVersionsPageWidgets
 }

@@ -1,9 +1,9 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.io.deleteTree
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.readUtf8
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.files.deleteTree
+import dev.hivens.files.AtomicFiles
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.launcher.smrt.SmrtSyncService
 import kotlinx.serialization.Serializable

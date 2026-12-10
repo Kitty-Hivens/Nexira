@@ -1,7 +1,7 @@
 package dev.hivens.auth
 
-import dev.hivens.core.api.interfaces.ICredentialStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.ICredentialStore
+import dev.hivens.auth.SessionData
 
 /** Non-secret summary of a stored account, for the account-manager UI. */
 data class StoredAccount(

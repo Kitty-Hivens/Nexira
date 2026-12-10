@@ -1,7 +1,7 @@
 package dev.hivens.packs.api
 
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
 
 /**
  * Every key the packs module answers: the id as a constant, for `needs` and for the
@@ -12,13 +12,12 @@ import dev.hivens.widget.model.SourceKey
  * widget that needs one stands misplaced anywhere else.
  *
  * Commands are fire-and-forget. What came of one is read from a source: a launch
- * from [Launches] and [Launch], an install from [Installs], an update, a repair, a
- * reattach or a delete from [Operations].
+ * from [Launches] and, in more detail, from the launch module's own key, an install
+ * from [Installs], an update, a repair, a reattach or a delete from [Operations].
  */
 object PackKeys {
     const val LIBRARY_ID: String = "packs.library"
     const val LAUNCHES_ID: String = "packs.launches"
-    const val LAUNCH_ID: String = "launch.state"
     const val INSTALLS_ID: String = "packs.installs"
     const val UPDATES_ID: String = "packs.updates"
     const val OPERATIONS_ID: String = "packs.operations"
@@ -45,9 +44,6 @@ object PackKeys {
      * Moved by [LaunchPack] and [StopPack].
      */
     val Launches: SourceKey<Map<String, PackLaunch>> = SourceKey(LAUNCHES_ID)
-
-    /** What the one launch the launcher runs at a time is doing, from preparing to the game's exit. */
-    val Launch: SourceKey<LaunchView> = SourceKey(LAUNCH_ID)
 
     /** Every pack install there is, running or finished and not yet dismissed, by its key. Started by [InstallPack]. */
     val Installs: SourceKey<Map<String, InstallView>> = SourceKey(INSTALLS_ID)

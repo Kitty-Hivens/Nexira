@@ -1,7 +1,7 @@
 package dev.hivens.media.player
 
 import androidx.compose.runtime.Stable
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.media.MediaResolver
 import kotlinx.coroutines.CoroutineScope
 import java.nio.file.Path

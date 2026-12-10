@@ -1,6 +1,6 @@
 package dev.hivens.launcher.news
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.api.interfaces.INewsFeed
 import dev.hivens.core.data.NewsChannelPolicy
 import dev.hivens.core.data.NewsItem

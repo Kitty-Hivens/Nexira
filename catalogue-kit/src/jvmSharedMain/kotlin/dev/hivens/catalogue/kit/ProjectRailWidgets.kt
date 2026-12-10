@@ -2,6 +2,9 @@ package dev.hivens.catalogue.kit
 
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -23,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
@@ -37,7 +39,6 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
-import coil3.compose.AsyncImage
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.Disclosure
@@ -51,13 +52,12 @@ import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.pack.ui.kit.humanSize
 import dev.hivens.ui.nx.RailBlock
 import dev.hivens.ui.nx.RailGroup
 import dev.hivens.ui.nx.RailLabel
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.ui.theme.NxInk
@@ -104,10 +104,14 @@ private const val PENDING = "…"
     // card's sixteen in it shrank every card by thirty-two, pushed the text flat
     // against the border, and turned the twelve between cards into forty-four. The
     // inside of a block belongs to the block.
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun ProjectCompatibilityWidget(instance: WidgetInstance) {
+fun ProjectCompatibilityWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    ProjectCompatibilityWidgetBody(instance)
+}
+
+@Composable
+private fun ProjectCompatibilityWidgetBody(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
     val s = strings(CatalogueKitModule.ID)
 
@@ -231,10 +235,14 @@ private fun environmentIcon(environment: Environment): IconKey = when (environme
     // card's sixteen in it shrank every card by thirty-two, pushed the text flat
     // against the border, and turned the twelve between cards into forty-four. The
     // inside of a block belongs to the block.
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun ProjectTagsWidget(instance: WidgetInstance) {
+fun ProjectTagsWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    ProjectTagsWidgetBody(instance)
+}
+
+@Composable
+private fun ProjectTagsWidgetBody(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
     val s = strings(CatalogueKitModule.ID)
     if (p.categories.isEmpty()) return
@@ -267,10 +275,14 @@ fun ProjectTagsWidget(instance: WidgetInstance) {
     // card's sixteen in it shrank every card by thirty-two, pushed the text flat
     // against the border, and turned the twelve between cards into forty-four. The
     // inside of a block belongs to the block.
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun ProjectLinksWidget(instance: WidgetInstance) {
+fun ProjectLinksWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    ProjectLinksWidgetBody(instance)
+}
+
+@Composable
+private fun ProjectLinksWidgetBody(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
     val s = strings(CatalogueKitModule.ID)
     val follow = rememberLinkFollower(p.packId)
@@ -347,10 +359,14 @@ private fun linkIcon(kind: ProjectLinkKind): IconKey = when (kind) {
     // card's sixteen in it shrank every card by thirty-two, pushed the text flat
     // against the border, and turned the twelve between cards into forty-four. The
     // inside of a block belongs to the block.
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun ProjectCreatorsWidget(instance: WidgetInstance) {
+fun ProjectCreatorsWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    ProjectCreatorsWidgetBody(instance)
+}
+
+@Composable
+private fun ProjectCreatorsWidgetBody(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
     val s = strings(CatalogueKitModule.ID)
     if (p.creators.isEmpty()) return
@@ -400,27 +416,7 @@ fun ProjectCreatorsWidget(instance: WidgetInstance) {
 
 @Composable
 private fun CreatorAvatar(creator: ProjectCreator) {
-    val shape = CircleShape
-    if (creator.avatarUrl != null) {
-        AsyncImage(
-            model = creator.avatarUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(28.dp).clip(shape),
-        )
-    } else {
-        Box(
-            Modifier.size(28.dp).clip(shape).background(decorativeColor(creator.name)),
-            contentAlignment = Alignment.Center,
-        ) {
-            NxText(
-                creator.name.firstOrNull()?.uppercase() ?: "?",
-                style = NxType.labelSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
+    Picture(creator.avatarUrl, creator.name, Modifier.size(28.dp).clip(CircleShape))
 }
 
 @Widget(
@@ -437,10 +433,14 @@ private fun CreatorAvatar(creator: ProjectCreator) {
     // card's sixteen in it shrank every card by thirty-two, pushed the text flat
     // against the border, and turned the twelve between cards into forty-four. The
     // inside of a block belongs to the block.
-    surface = """{"fill":"card","border":{"widthDp":1.0}}""",
 )
 @Composable
-fun ProjectDetailsWidget(instance: WidgetInstance) {
+fun ProjectDetailsWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    ProjectDetailsWidgetBody(instance)
+}
+
+@Composable
+private fun ProjectDetailsWidgetBody(instance: WidgetInstance) {
     val p = rememberScopedSource(CatalogueKeys.OpenProject).valueOrNull() ?: return
     val s = strings(CatalogueKitModule.ID)
 

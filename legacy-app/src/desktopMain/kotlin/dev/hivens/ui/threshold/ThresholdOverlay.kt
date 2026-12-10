@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.Box
 import dev.hivens.boot.api.BootIdentity
 import dev.hivens.boot.api.BootProgress
 import dev.hivens.boot.api.BootScreen
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.icon
 import org.jetbrains.compose.resources.painterResource
@@ -39,10 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import java.nio.file.Files
 import dev.hivens.i18n.api.Strings
 import dev.hivens.ui.nx.NxText
@@ -173,13 +171,11 @@ fun ThresholdOverlay(
         contentAlignment = Alignment.TopCenter,
     ) {
         if (failed == null && screen != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .alpha(contentAlpha)
-                    // Rises the last few points into place as it fades in, and settles a little as it leaves.
-                    .graphicsLayer { translationY = (1f - entry.value) * 10.dp.toPx() - (1f - exitFade.value) * 6.dp.toPx() },
-            ) {
+            // Fades, and holds its place while it does. It used to rise the last points into place
+            // as it came up and settle a little as it left, and the mark at the top is the first
+            // thing anybody sees of the launcher, so what read was a logo sliding rather than a
+            // screen arriving.
+            Box(Modifier.fillMaxSize().alpha(contentAlpha)) {
                 screen.Draw(
                     BootProgress(
                         fraction = bar,
@@ -188,7 +184,7 @@ fun ThresholdOverlay(
                         updateFraction = updateBar,
                         startNow = onStartNow,
                     ),
-                    BootIdentity(painterResource(Res.drawable.icon), Branding.TITLE),
+                    BootIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
                 )
             }
         }

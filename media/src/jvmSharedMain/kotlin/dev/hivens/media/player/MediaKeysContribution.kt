@@ -1,17 +1,17 @@
 package dev.hivens.media.player
 
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.services.get
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.service
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

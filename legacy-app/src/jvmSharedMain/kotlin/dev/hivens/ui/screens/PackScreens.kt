@@ -7,8 +7,8 @@ import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.ui.activity.SelectionRegistry
 import dev.hivens.ui.widgets.Sources
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlin.reflect.KClass
 

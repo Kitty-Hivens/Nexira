@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.media.VideoCacheService
 import dev.hivens.media.api.VideoEmbed
 import dev.hivens.media.api.VideoShow

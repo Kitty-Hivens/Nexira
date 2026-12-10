@@ -3,8 +3,8 @@ package dev.hivens.launcher.cache
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.PassthroughCache
+import dev.hivens.cache.Cache
+import dev.hivens.cache.PassthroughCache
 
 /**
  * Per-endpoint caches the [dev.hivens.launcher.modrinth.ModrinthClient] reads

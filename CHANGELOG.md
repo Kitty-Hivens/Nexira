@@ -25,6 +25,100 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-10
+
+### Signing in to SmartyCraft
+
+- The launcher asks a bridge of our own to sign in, and performs none of SmartyCraft's ritual itself. What it sent before was built out of the person's machine: their operating system, their Java version and the path Java is installed at, which on a Linux install carries their own name in it. What it sends now is a login, a password and a world. Nothing else about the machine leaves it.
+- Gone with that: the MD5 of the official launcher's jar and the cache that refreshed it, the `check=` signature over a ten-second time bucket, the AES session and the digest chain that turned it into the game's token, the twelve-field login form, the status enum, the three model files, the `IServerProtocol` seam and the fake under it. There is no second implementation and no abstraction over "the protocol": an interface kept over both is what would have preserved all of it.
+- `BridgeClient` is the whole of what the launcher asks anybody about a SmartyCraft account: sign in, confirm a code, read the dashboard's news, replace a picture. The shapes it reads are in one file, so a change to the surface is a change in one place. A sign-in answers one of three states rather than a status string to switch on, and the second factor carries a continuation that belongs to the bridge and means nothing upstream.
+- `TwoFactorRequiredException.uid` is `continuation`, through the sign-in SPI and both providers. It was SmartyCraft's session id that the follow-up had to be signed with, and it is now an opaque value from whoever answered the demand.
+- The mimic-version setting is gone: its row, its form state, its persisted field, its words in four languages, and the start-up hook that replayed it. Nothing mimics a version any more, and the pin it existed to react to is repaired on the machine that carries the bridge rather than in a release.
+- The game is told this launcher's own version through `-Dminecraft.launcher.version`, and requests go out as `Nexira/<version>`. Presenting as somebody else's launcher was part of their sign-in gate, and that gate is answered elsewhere now.
+- The question about a refused certificate is keyed to the site's host rather than to the address the launcher asks at. The bridge carries a certificate that validates, and what is still read off the site directly, the news archive among it, is where a refused one turns up.
+- `ServerProtocolConfig` is `BridgeConfig`, reading the same `server-config.json` that is on disk already, with the bridge as its default base. `SmartyCraftSite` holds the site apart from it, because where a person reads and where the launcher asks stopped being one address.
+- The dashboard's server list was read by nothing in the launcher at all, so it is not in the surface and `SmartyServer` is deleted rather than ported.
+- The news are read by the bridge too, a page at a time. The launcher used to fetch a page of their site and scan its markup for the archive, with the dashboard's three entries as a floor underneath, and `SmartyNewsParser` went with its 243 lines of tests, `SmartyCraftNewsFeed` with it, and the floor's own cache with both. Which of their two sources answers a page is the bridge's business now, and the pictures in it arrive as addresses that can actually be fetched.
+- How an account looks is a call rather than a page scan. `ClanRoleProvider` fetched `player_<nick>` and read a heading out of it with Jsoup, from a module whose business is drawing. `AccountAppearances` answers it now, with `Permitted` and `AccountAppearance` beside it, and `SkinUploader` joins them in the sign-in SPI beside `AuthProvider`: both are seams a provider answers, and a seam is not an API. An API carries data, keys and pure functions, so no version of it moved. Why a cape is permitted stays with the service that decides it and the word clan appears in no shared ground at all: SmartyCraft gates it on leading one, and the provider maps that to a yes or a no on its own.
+- The upload answers `SkinUploadStatus`, which is what a surface already reads an upload's standing in. The first shape of this carried a second vocabulary for the same six outcomes and a mapping between the two, which is two tables to keep equal and was caught before it shipped.
+- `SkinManager` no longer knows where a skin lives. The address is answered by whoever holds the account, which is also what carries it for somebody whose provider does not route there, and its nickname URL-encoder went with the constant it served.
+- All of that was broken for the audience the bridge exists for, not merely untidy: a player who cannot reach SmartyCraft had no news archive, no clan standing, no news pictures and no skin in their wardrobe, because each was an absolute address at a host they cannot reach.
+- Nothing in the launcher fetches `smartycraft.ru` any more. What is left of the site's address is the links a person opens in a browser and the host the certificate question is keyed by, and that question now has nothing to ask about: the bypass store, the trust gate, its interceptor and the second HTTP channel are waiting to be taken out as their own change.
+- Nothing of this works until the bridge answers `/v1`. It is written against the surface on #797 and the service carries the forward and the game relay today.
+
+### The engine, taken apart
+
+- Two fifths of `client-core` was plumbing that belonged to nobody, so taking a subject out of the engine dragged the engine with it. It comes out as artifacts nobody owns: `:files` (a write lands whole or not at all, owner-only credentials, a path refused outside its root, unpacking under a budget), `:http` (which client a request goes out on), `:transfers` (resume, block repair, mirrors, digests, a stall noticed), `:clock`, `:cache` (an answer kept for a while over a store the caller supplies), `:redaction` (what a log line may not carry), `:machine` (OS family, architecture, libc, RAM, cores, swap) and `:jvm-args` (the game JVM's flags and the heap derived from past runs). `:pictures` holds where a decoded picture lives between the places that draw it, which had been the host's.
+- Hashing goes through the transfers' one digest instead of eleven hand-written loops, each with its own algorithm string, buffer and hex formatting.
+- The engine id is gone. It handed a module thirty-seven concrete engine classes under one name that published no packages and could never change version. The two host gates that do guard something, secrets and the update, stay. The offline sign-in is handed out under the sign-in id beside the account store, and the session, the auth status, the offline identity, the auth exceptions and the credential store move from the engine into `client-auth`.
+- Twenty-one build declarations the extraction left behind go, judged by the compiler: the tree builds without every one of them.
+
+### Starting a game, and the mod loaders
+
+- The launch is a module of its own, `:launch`, publishing `nexira.launch` with one key, `launch.state`, which left `packs-api` at its 6.0 under the same id. Eight thousand lines move into it: the controller, the service that provisions and spawns, the game host, the command, the natives, the loader's own screen, the heap flags and argument policy, the log reader, the agent extraction and the runtime provisioning with its eleven resolvers.
+- The command builder takes the two addresses a bound join needs as a value, instead of the whole protocol configuration of one server.
+- A mod loader is a contribution of the launch API's contract, and the launch knows no loader's name. Forge in both eras with NeoForge, Fabric with Quilt and Legacy Fabric, Cleanroom, lwjgl3ify and LiteLoader are six modules under `loaders/`, with `loaders/kit` for the helpers more than one needs. A launcher assembled without one says by name that it cannot install that loader. The loader picker reads the modules' own declarations, label and whether a build must be named, instead of a list of nine English labels in the pack kit, so a loader that arrives as a jar appears in it.
+- The pack record is published in `packs-api` 6.1, since every operation a source does on one of its packs takes it. The file manifest it carries is an artifact of its own, `:file-manifest`, so an API naming it does not drag a network stack onto every widget.
+
+### The module kernel, and what a jar sees
+
+- The module contract moves out of the widget kernel into `:module-api`, which names no widget even through a dependency, and where a value lives (levels, keys, the registries) into `:scope`. `ScopeLevel` moves to the services system, so the services no longer depend on the widget kernel to say what a level is.
+- A jar sees everything the launcher has, parent first, instead of the packages of the APIs it declared plus a hand-written list of classes. A module compiled in already reads every class on the class path, so the gate was a second class of citizen, and it bought less than it looked, since what breaks a jar is a change to the API it compiled against. `apiPackages` still carries what one jar publishes to another.
+- `nx-ui` publishes `nexira.nx.ui` and the layers publish `nexira.ui.layers`, so a jar that draws with either declares a version it can be refused by. Forty-seven build files that named the widget kernel and imported nothing from it name what they use instead.
+- What a widget looks like is the widget's own: `SurfaceSpec`, one interface's design system written into the document format, leaves the kernel.
+- `rich-text` is `markup-compose`, which is what it does.
+
+### Sound and video
+
+- Where decoded sound leaves is the audio contract, `nexira.audio`, answered by `audio-libsound`. The contract finds its provider itself through `ServiceLoader` (`AudioOutput.found`), so the players, the music engines, the wallpaper and the clip mixer name the API and no backend. A stream states its role (`AudioRole`) and its depth (`AudioLatency`), which the desktop acts on. `SystemAudioOutput` in the host is deleted, and the clip mixer no longer opens a libsound connection of its own, so the launcher holds one connection to the sound server and shows one row in a volume panel. The mixer has no platform code left: it negotiates its stream shape down from float to the floor every sink owes.
+- The skinema adapter passes the whole stream shape, channel layout and significant bits included, and refuses a layout libsound cannot place rather than substituting the default for the channel count, which played `5.1(side)` as `5.1`.
+- skinema 0.10.0 with the FFmpeg 9.1 natives it is strictly paired with, and Compose aligned to 1.13.0. Seeks are exact again: a refused frame download on a GPU decode costs that one picture rather than the player, measured over 300 seeks on VAAPI with no deaths. The scrubber seeks exact on drag and on release, with a symmetric landing window, and moves once on release. The transport fades.
+- A mod's description hands a playable link to the window's video, as a pack's did. The mod's page had not declared the media API, so the command that shows a video over the window was not visible from it. It uses the API, so a build without the media module still draws the page.
+
+### Who the launcher is
+
+- The application information contract, `nexira.app.information`, answered by `app-information`, states the name, the reverse-DNS id, the window class, the icon, the desktop entry and the stamped version once. Twenty-three readers moved off `Branding`, and the copies in the audio provider, the media session and the old shell's generated config are gone. The provider's test holds the window class, the icon and the entry name to `resources/nexira.desktop`.
+
+### Catalogue, descriptions and pictures
+
+- A description composes the blocks on screen rather than the whole document: an 86 KB description, four thousand nodes, cost 721 ms in the frame its parse landed in and costs 80 ms as a list, which does not grow with the document.
+- A pack's page starts being read while the pointer rests on its card. Measured frame by frame, the second between the click and the body was one chain of requests to the source with the drawing thread idle, so the fix is starting earlier, not drawing faster.
+- The install dialog read its model where it was called and captured it in the layer's slot, which went on drawing the model it opened with, whose list was null, which is the spinner. It reads inside its own slot now, as the reattach confirmation already did.
+- The catalogue's lists keep what they show until the next answer is ready, with a line over them while a search runs, and both draw the kit's bar beside the cards at the list's own edge. Filter rows are named in a word or two.
+- A picture that did not arrive is told apart from one that was never there: initials stand for an absence, and a picture on its way or one that failed leaves a neutral plane one step off the surface, not a colour hashed from the name. Marks are filed by what holds them, so a picture inside a mod jar is not decoded again on every composition, and a monogram is measured where it is drawn and set a step heavier than the look's title.
+
+### Console
+
+- The console's built-in commands, their output and the memory report speak the interface's language from the console's own words, re-registered when the words change. The caret stands on the input line, the text pointer appears only over a line, and the follow chip names its press when stopped and stops being a button while following.
+
+### The window, the wallpaper and the one thread
+
+- A composition and everything it starts run on the thread that draws. The recomposer was handed `Dispatchers.Unconfined`, which is confined to no thread, so an effect resumed on whichever thread finished what it waited for.
+- What moves behind the composition asks whether the window is looked at rather than whether it holds the keyboard, so a visible unfocused window no longer freezes its wallpaper. The parallax travels a share of the window and arrives in a quarter of a second.
+
+### Interface
+
+- The activity pill opens in the window's layer, centred on the application and lifted off the bottom, instead of in the content column's bottom slot. It is closable while a selection runs, so Escape drops the selection before it leaves the screen.
+- Dragging over a pack's content draws a range from where it began, a row changes hands at its middle, a tap picks the row it landed in, and a drag always adds while removing is a tap.
+- Copying goes through the clipboard contract. A field's copy went to a clipboard the composition was never given and the launcher's own copy reached for the toolkit's, which wants a toolkit window the launcher no longer opens, so copying did nothing anywhere and said nothing.
+- A layer leaving asks the group it took the focus from only while that group is attached, which a node of the host's own beside each requester reports, so closing the window under a modal layer no longer prints Compose's focus warning.
+- A project's tab is rebuilt where it was left, a shot opens on the copy already decoded behind it with its neighbour fetched ahead, one plane lies under a pack's sections, the boot screen fades without moving, the home's empty state is a centred block of its own, and words that act on a click take a rounded plate.
+- The about page takes every version from the catalogue the build uses, names the windowing system from the host rather than the environment, and its right half scrolls.
+- The skin upload answers what happened rather than an English sentence, and the page says it in the reader's language. The Russian tables address the player informally throughout.
+
+### Update
+
+- A set carries the entry point `hivens.ui.MainKt`, which a launcher built before the package moved to `dev.hivens` names from a constant of its own. Without it such an install marked every new set as broken and never moved again.
+
+### Removed
+
+- The authlib swap, the older opt-in route to a bound server: the swapper, the classpath step, its helpers, the setting and its words. The per-file patch planner the update by sets replaced. The SmartyCraft server path's leftover models and screen, and the server-pinned NeoForge arguments. The JDK catalogue's two Windows 32-bit archives, unreachable since the launcher runs on its own 64-bit runtime.
+
+### Build, CI and documentation
+
+- A run prints warnings and above by default, since nine tenths of a captured log were task headers. `-PnexiraRecord` arms the flight recorder on the launcher's own JVM. The Compose plugin owes the Compose runtime wherever it turns the compiler on.
+- The architecture page states what a module is and what modules are for, the documented manifest versions are held to the APIs by `check-doc-versions.py`, and the wiki wears the launcher's look and is split by reader.
+
 ## [2.4.9] - 2026-12-05
 
 ### The window host

@@ -39,19 +39,19 @@ import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.config.Storage
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.data.SessionData
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.launch.LaunchState
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.security.SslBypassEntry
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.CompatChange
@@ -80,6 +80,10 @@ import dev.hivens.packs.ReattachPreviewState
 import dev.hivens.packs.ReattachPreviews
 import dev.hivens.packs.api.InstallRequest
 import dev.hivens.packs.api.OperationStatus
+import dev.hivens.launch.LaunchModule
+import dev.hivens.launch.LaunchStates
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
 import dev.hivens.packs.api.PackOperationView
@@ -134,36 +138,36 @@ import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.modules.fixedTakenWords
 import dev.hivens.ui.widgets.modules.launcherWords
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.HostFiles
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.KeyOrigin
+import dev.hivens.module.api.HostFiles
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.KeyOrigin
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.current
+import dev.hivens.scope.current
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.CommandKey
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.CommandKey
 import dev.hivens.widget.model.CompositionName
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -486,7 +490,7 @@ class CoreKeysTest {
         val domains = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), dir.resolve(Storage.SETTINGS_FILE), preferences::write).also {
             Files.writeString(dir.resolve(Storage.SETTINGS_FILE), legacyJson.encodeToString(SettingsData.serializer(), settings))
         }
-        val compiled = listOf(I18nModule, ThemesModule, PacksModule, AccountsModule, CatalogueModule)
+        val compiled = listOf(I18nModule, ThemesModule, LaunchModule, PacksModule, AccountsModule, CatalogueModule)
 
         /** What the host says outside a composition, in the words the language module answers at the app level, as the launcher's services make it. */
         val words = HostWords { app }
@@ -501,7 +505,9 @@ class CoreKeysTest {
             moduleKeys(
                 keys     = keys,
                 named    = setOfNotNull(
-                    PacksApi.ID.takeIf { withPacks }, AccountsApi.ID.takeIf { withAccounts },
+                    // The launch comes in with the packs, which require it, the way the host brings it in.
+                    PacksApi.ID.takeIf { withPacks }, LaunchApi.ID.takeIf { withPacks },
+                    AccountsApi.ID.takeIf { withAccounts },
                     CatalogueApi.ID.takeIf { withCatalogue }, I18nApi.ID.takeIf { withI18n },
                     ThemesApi.ID.takeIf { withThemes },
                 ),
@@ -522,6 +528,9 @@ class CoreKeysTest {
             levelServices()
             single<CoroutineScope> { scope }
             single<ISettingsService> { this@Launcher.settings }
+            // Answered whatever withActions says: this test's point is one notice for one service that cannot be
+            // made, so only the pack actions are ever missing.
+            single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
             single<AuthProvider> { auth }
             single { OfflineAuthProvider() }
@@ -545,21 +554,21 @@ class CoreKeysTest {
             single<TakenWords> { fixedTakenWords(launcherWords(compiled)) }
             single {
                 val services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined))
-                WidgetScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
+                LevelScope.app(data, services, Dispatchers.Unconfined, commands, access = LauncherHostAccess, failures = reportedTo(reporter, keys))
             }
 
         }.also { launcherGraphList += it }
 
         val launcherGraph = application
 
-        val app: WidgetScope = launcherGraph.get()
+        val app: LevelScope = launcherGraph.get()
 
         /** A window and a composition in it, the way a host opens one. */
-        fun composition(): WidgetScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition)
+        fun composition(): LevelScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition)
 
-        fun <T> source(level: WidgetScope, key: SourceKey<T>): T = assertNotNull(level.current(key), "${key.id} has no answer at ${level.level}")
+        fun <T> source(level: LevelScope, key: SourceKey<T>): T = assertNotNull(level.current(key), "${key.id} has no answer at ${level.level}")
 
-        fun <P> fire(level: WidgetScope, key: CommandKey<P>, payload: P) =
+        fun <P> fire(level: LevelScope, key: CommandKey<P>, payload: P) =
             assertNotNull(level.findCommand(key), "${key.id} has no answer at ${level.level}").run(payload)
 
         /** The themes module's manager, made the way the first read of one of its keys makes it. */
@@ -596,7 +605,7 @@ class CoreKeysTest {
         override val capabilities = AuthCapabilities(supports2FA = false)
         override suspend fun login(username: String, password: String, serverId: String): SessionData =
             throw IOException("no route to host")
-        override suspend fun completeTwoFactor(username: String, password: String, serverId: String, uid: String, code: String): SessionData =
+        override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData =
             throw IOException("no route to host")
     }
 
@@ -651,7 +660,7 @@ class CoreKeysTest {
 
     private val appWide: List<SourceKey<*>> = listOf(
         PackKeys.Library, PackKeys.Launches,
-        PackKeys.Launch, PackKeys.Installs, PackKeys.Updates, PackKeys.Operations, PackKeys.ReattachPreviews,
+        LaunchKeys.Launch, PackKeys.Installs, PackKeys.Updates, PackKeys.Operations, PackKeys.ReattachPreviews,
         ConsoleKeys.Visible, I18nKeys.Settings, I18nKeys.Language, I18nKeys.Languages, I18nKeys.Words,
     ) + accountSources + themeSources
 
@@ -663,7 +672,7 @@ class CoreKeysTest {
 
     /** Every key the packs module brings, by id. */
     private val packIds: List<String> = listOf(
-        PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.LAUNCH_ID, PackKeys.INSTALLS_ID, PackKeys.UPDATES_ID,
+        PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.INSTALLS_ID, PackKeys.UPDATES_ID,
         PackKeys.OPERATIONS_ID, PackKeys.REATTACH_PREVIEWS_ID, PackKeys.LAUNCH_PACK_ID, PackKeys.STOP_PACK_ID,
         PackKeys.INSTALL_PACK_ID, PackKeys.DISMISS_INSTALL_ID, PackKeys.CANCEL_INSTALL_ID, PackKeys.UPDATE_PACK_ID,
         PackKeys.DELETE_PACK_ID, PackKeys.PREVIEW_REATTACH_ID, PackKeys.REATTACH_PACK_ID,
@@ -695,7 +704,9 @@ class CoreKeysTest {
     @Test
     fun `a core service that cannot be made is one notice in the person's words, however many keys and windows`() {
         val launcher = Launcher(withActions = false, notified = true)
-        assertNull(launcher.app.find(PackKeys.Launch))
+        // The launch's own key still answers: one module's service that cannot be made takes its own keys down
+        // and nobody else's, and where the launch stands is the launch module's.
+        assertNotNull(launcher.app.find(LaunchKeys.Launch))
         assertNull(launcher.app.findCommand(PackKeys.StopPack))
         assertNull(launcher.app.findCommand(PackKeys.LaunchPack))
         assertNull(launcher.app.find(PackKeys.Installs))
@@ -1403,8 +1414,8 @@ class CoreKeysTest {
         onEventThread {
             val scene = ImageComposeScene(100, 100, density = Density(1f)) {
                 CompositionLocalProvider(
-                    LocalWidgetDataRegistry provides launcher.data,
-                    LocalWidgetCommandRegistry provides launcher.commands,
+                    LocalSourceRegistry provides launcher.data,
+                    LocalCommandRegistry provides launcher.commands,
                     LocalScope provides launcher.app,
                 ) {
                     ChildLevel(ScopeLevel.Window) {

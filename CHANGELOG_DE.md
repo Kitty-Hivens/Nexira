@@ -10,6 +10,64 @@ nicht gelesen werden, um eine Version zu verstehen.
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-10
+
+2.4.10 ändert, wie die Anmeldung bei SmartyCraft funktioniert, bringt das Kopieren zurück und behebt eine lange Liste von Dingen, die kaputt oder langsam waren.
+
+### Anmeldung bei SmartyCraft
+
+Die Anmeldung läuft jetzt über einen eigenen Dienst von uns, statt dass der Launcher selbst das Protokoll von SmartyCraft spricht. Deren Seite ist für einige von euch nicht erreichbar, unser Dienst schon. Auch das Nachrichtenarchiv und wie dein Konto aussieht kommen darüber, sie sind also zurück für alle, die eine leere Leiste gesehen haben.
+
+Was das bedeutet, offen gesagt: Bei der Anmeldung erhält der Dienst deinen Benutzernamen und dein Passwort. Das Passwort wird so gehasht, wie SmartyCraft es verlangt, in derselben Anfrage weitergereicht und verworfen. Es wird nirgends gespeichert, nicht protokolliert und nicht aufbewahrt, und eine Liste der Angemeldeten gibt es nicht.
+
+Was der Launcher nicht mehr sendet: Das alte Anmeldeformular enthielt dein Betriebssystem, deine Java-Version und den Pfad, unter dem Java installiert ist, und unter Linux steht darin meist dein Benutzername. Nichts davon verlässt deinen Rechner mehr.
+
+Die Anmeldung mit Zwei-Faktor-Schutz funktioniert, und der Launcher behauptet nicht mehr das Gegenteil. Wird ein Skin-Upload abgelehnt, sagt der Launcher in deiner Sprache, warum.
+
+### Wenn dein Launcher sich nicht mehr aktualisiert hat
+
+Ein vor Anfang Dezember installierter Launcher konnte kein danach erstelltes Update starten und lief einfach selbst weiter. Dieses Update kann er installieren.
+
+### Kopieren
+
+Kopieren von Text funktionierte nirgends im Launcher. Jetzt funktioniert es wieder.
+
+### Video
+
+- Beim Ziehen der Zeitleiste siehst du das Bild unterwegs, und losgelassen landet sie genau auf dem gewünschten Bild. Früher landete sie bis zu zwei Sekunden zu früh, und der Regler rutscht nach dem Loslassen nicht mehr zurück.
+- Die Bedienelemente blenden sanft ein und aus.
+- Der Ton eines Videos läuft als eigener Stream des Launchers, deshalb zeigt die Lautstärkeanzeige deines Systems ihn unter Nexira, als Video.
+- Ein Video in der Beschreibung einer Mod spielt im Fenster, wie es eines in der Beschreibung eines Modpacks schon tat.
+
+### Inhalte eines Modpacks auswählen
+
+- Eine Zeile gedrückt halten und ziehen wählt einen Bereich ab der Startzeile, und zurückziehen gibt Zeilen wieder frei.
+- Ziehen innerhalb einer laufenden Auswahl erweitert sie. Eine Zeile entfernst du mit einem Tippen.
+- Ein Tippen wählt die Zeile, auf der es landet. Ein Tippen auf die obere Hälfte einer Zeile wählte früher die darüber.
+- Escape hebt zuerst die Auswahl auf, erst der nächste Druck verlässt die Seite.
+
+### Katalog und Seiten
+
+- Gefragt, wohin ein Projekt soll, zeigte der Installationsdialog nichts und drehte sich endlos. Jetzt antwortet er.
+- Eine Seite mit langer Beschreibung öffnet sich schnell. Was fast eine Sekunde dauerte, dauert jetzt ein Zehntel davon.
+- Die Seite eines Modpacks beginnt zu laden, während dein Zeiger auf seiner Karte ruht, und ist nach dem Klick schneller bereit.
+- Suchergebnisse bleiben stehen, bis die nächsten bereit sind, und die Listen haben eine Bildlaufleiste.
+- Der Tab eines Projekts öffnet sich dort, wo du ihn verlassen hast, und ein Screenshot öffnet sich sofort.
+- Ein Bild, das nicht geladen wurde, sieht anders aus als eines, das es nicht gibt.
+
+### Konsole
+
+Die Konsole spricht die Sprache der Oberfläche, ihr Cursor steht in der Zeile, in der du tippst, und die Folgen-Schaltfläche sagt, was ein Druck bewirkt.
+
+### Sonstiges
+
+- Die Leiste, die zeigt, was der Launcher gerade tut, sitzt in der Mitte des Fensters, etwas über dem unteren Rand.
+- Das Hintergrundbild bewegt sich weiter, solange das Fenster sichtbar ist, auch ohne Fokus, und seine Parallaxe reicht weiter und kommt schneller zur Ruhe.
+- Die Seite „Über“ lässt sich in einem niedrigen Fenster scrollen und zeigt die richtigen Versionen.
+- Der Startbildschirm blendet ein, ohne dass sein Logo verrutscht.
+- Ein leerer Startbildschirm steht mittig statt in einer Ecke.
+- Die Einstellung, die das authlib eines Servers einsetzte, ist entfernt. Niemand hat sie benutzt.
+
 ## [2.4.9] - 2026-12-05
 
 2.4.9 repariert zwei Seiten, die 2.4.8 kaputt gemacht hat, und ersetzt das Fenster, in dem der Launcher lebt.

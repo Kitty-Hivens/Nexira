@@ -5,15 +5,16 @@ import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.WidgetApi
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.ModuleWait
 import org.slf4j.Logger
@@ -83,18 +84,17 @@ class WidgetModuleLoaderTest {
      * own package, and its kind of contribution read beside the kernel's [kinds].
      */
     private fun themesScan(
-        kinds: List<Class<out ModuleContribution>> = ModuleContribution.kinds + ThemeContribution::class.java,
+        kinds: List<Class<out ModuleContribution>> = KernelContributions.kinds + ThemeContribution::class.java,
     ): WidgetModuleScan =
         WidgetModuleLoader(
             modules,
             contributionKinds = kinds,
-            offered = mapOf(ThemesApi.ID to ThemesApi.VERSION),
-            apiPackages = mapOf(ThemesApi.ID to setOf(ThemesApi::class.java.name.substringBeforeLast('.'))),
+            offered = mapOf(ThemesApi.ID to ThemesApi.VERSION)
         ).scan().also { opened += it.loaded }
 
     /** Scans, remembering what it opened, with each API [offered] sharing a package of its own. */
     private fun scan(dir: Path = modules, offered: Map<String, ApiVersion> = emptyMap()): WidgetModuleScan =
-        WidgetModuleLoader(dir, offered = offered, apiPackages = offered.mapValues { (id, _) -> setOf("fixture.api.$id") }).scan()
+        WidgetModuleLoader(dir, offered = offered).scan()
             .also { opened += it.loaded }
 
     @Test
@@ -336,26 +336,6 @@ class WidgetModuleLoaderTest {
     }
 
     @Test
-    fun `a jar that brings a theme without naming the themes API cannot see it, and is refused where themes are read`() {
-        install("unthemed.jar")
-
-        val scan = themesScan()
-
-        assertEquals(emptyList(), scan.loaded)
-        val reason = scan.rejected.single().reason
-        assertTrue("ThemeContribution" in reason && "name ${ThemesApi.ID} in ${WidgetApi.MANIFEST_REQUIRES}" in reason, reason)
-    }
-
-    @Test
-    fun `the themes API is not shown to a jar that does not name it`() {
-        install("good.jar")
-
-        val loader = themesScan(kinds = ModuleContribution.kinds).loaded.single().loader
-
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(ThemeContribution::class.java.name) }
-    }
-
-    @Test
     fun `two jars carrying one module id load the first and refuse the second by name`() {
         install("a.jar")
         install("b.jar")
@@ -501,8 +481,8 @@ class WidgetModuleLoaderTest {
         install("good.jar")
 
         val keys = scan().loaded.single().contributions.filterIsInstance<KeyContribution>().single()
-        val sources = WidgetDataRegistry()
-        val result = registerModuleKeys("fixture", keys, sources, WidgetCommandRegistry(), ContributedServices())
+        val sources = SourceRegistry()
+        val result = registerModuleKeys("fixture", keys, sources, CommandRegistry(), ContributedServices())
 
         assertTrue(result is ModuleKeysResult.Registered, "$result")
         assertTrue(keys.javaClass.classLoader !== javaClass.classLoader, "the contribution resolved through the parent loader")
@@ -635,16 +615,17 @@ class WidgetModuleLoaderTest {
         install("a.jar", id = "first", provides = "wobble=1.0", apiPackages = "wobble=fixture.wobble.api")
         install("b.jar", id = "second", provides = "wobble=2.0", apiPackages = "wobble=fixture.other.api")
         install("c.jar", id = "third", provides = "nexira.packs=1.0", apiPackages = "nexira.packs=fixture.packs.api")
+        // A package the launcher also has is published all the same: the launcher's own copy answers
+        // first for every name it holds, so nothing of its own can be shadowed by publishing one.
         install("d.jar", id = "fourth", provides = "mine=1.0", apiPackages = "mine=kotlin.mine")
         install("e.jar", id = "nexira.packs")
 
         val scan = scan(offered = mapOf("nexira.packs" to ApiVersion(1, 0)))
 
-        assertEquals(listOf("first"), scan.loaded.map { it.id })
+        assertEquals(listOf("first", "fourth"), scan.loaded.map { it.id })
         val reasons = scan.rejected.associate { it.file.fileName.toString() to it.reason }
         assertTrue("a.jar already offers" in reasons.getValue("b.jar"), "$reasons")
         assertTrue("which this launcher offers" in reasons.getValue("c.jar"), "$reasons")
-        assertTrue("the launcher shares 'kotlin'" in reasons.getValue("d.jar"), "$reasons")
         assertTrue("one of the launcher's own" in reasons.getValue("e.jar"), "$reasons")
     }
 
@@ -686,8 +667,7 @@ class WidgetModuleLoaderTest {
 
         val scan = WidgetModuleLoader(
             modules,
-            offered = mapOf("nexira.look.system" to ApiVersion(1, 0)),
-            apiPackages = mapOf("nexira.look.system" to emptySet()),
+            offered = mapOf("nexira.look.system" to ApiVersion(1, 0))
         ).scan().also { opened += it.loaded }
 
         assertEquals(listOf("app"), scan.loaded.map { it.id })
@@ -706,64 +686,16 @@ class WidgetModuleLoaderTest {
         }
     }
 
-    @Test
-    fun `the launcher's own classes outside the shared set are not found through a jar`() {
-        install("good.jar")
-
-        val loader = scan().loaded.single().loader
-
-        // On this test's class path, so the launcher has it: only the jar's view hides it.
-        assertSame(WidgetModuleLoader::class.java, javaClass.classLoader.loadClass(WidgetModuleLoader::class.java.name))
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(WidgetModuleLoader::class.java.name) }
-        assertEquals(null, loader.getResource("dev/hivens/widget/loader/WidgetModuleLoader.class"))
-    }
-
-    @Test
-    fun `a class an artifact lists is shared by name, and its package beside it is not`() {
-        install("good.jar")
-        // A host whose list names one class of a package that holds others as well, the
-        // way the design system shares its packages with the launcher's interface.
-        val listed = WidgetModuleLoader::class.java.name
-        val unlisted = LoadedWidgetModule::class.java.name
-        val host = ListingHost(javaClass.classLoader, mapOf(SharedClassList.pathOf("fixture-artifact") to listed))
-
-        val loader = WidgetModuleLoader(modules, parent = host, sharedArtifacts = listOf("fixture-artifact")).scan()
-            .also { opened += it.loaded }.loaded.single().loader
-
-        assertSame(WidgetModuleLoader::class.java, loader.loadClass(listed))
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(unlisted) }
-    }
-
-    @Test
-    fun `an artifact the application carries no list for shares nothing`() {
-        install("good.jar")
-
-        val loader = WidgetModuleLoader(modules, sharedArtifacts = listOf("not-carried")).scan()
-            .also { opened += it.loaded }.loaded.single().loader
-
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(WidgetModuleLoader::class.java.name) }
-    }
-
-    @Test
-    fun `a jar built against an API offered without its classes is refused, not loaded to fail later`() {
-        install("unshared-api.jar", requires = "nexira.packs=1.0")
-
-        val scan = WidgetModuleLoader(modules, offered = mapOf("nexira.packs" to ApiVersion(1, 0))).scan().also { opened += it.loaded }
-
-        assertEquals(emptyList(), scan.loaded)
-        assertTrue("without sharing its classes" in scan.rejected.single().reason, scan.rejected.single().reason)
-    }
-
     @OptIn(HostApi::class)
     @Test
     fun `a jar's code runs with its own loader as the thread's context class loader`() {
         install("good.jar")
         val module = scan().loaded.single()
         val keys = module.contributions.filterIsInstance<KeyContribution>().single()
-        val sources = WidgetDataRegistry()
+        val sources = SourceRegistry()
         val before = Thread.currentThread().contextClassLoader
 
-        registerModuleKeys("fixture", keys, sources, WidgetCommandRegistry(), ContributedServices())
+        registerModuleKeys("fixture", keys, sources, CommandRegistry(), ContributedServices())
         val seen = sources.sampleOf("fixture.contextLoaders")?.invoke()
 
         val own = module.loader.name
@@ -831,10 +763,6 @@ class WidgetModuleLoaderTest {
     // -- fixture ------------------------------------------------------------
 
     /** [parent] with [extra] resources on top, by path and text, the way an artifact's list would be there. */
-    private class ListingHost(parent: ClassLoader, private val extra: Map<String, String>) : ClassLoader(parent) {
-        override fun getResourceAsStream(name: String): InputStream? =
-            extra[name]?.let { ByteArrayInputStream(it.toByteArray(Charsets.UTF_8)) } ?: super.getResourceAsStream(name)
-    }
 
     /**
      * Copies the built fixture module into the scan directory, optionally with a
@@ -883,7 +811,7 @@ class WidgetModuleLoaderTest {
                     .filterNot { it.isDirectory }
                     .filterNot { it.name.equals("META-INF/MANIFEST.MF", ignoreCase = true) }
                     .filterNot { !withService && it.name.startsWith("META-INF/services/") }
-                    .filterNot { !withRegistryService && it.name == "META-INF/services/dev.hivens.widget.api.WidgetRegistry" }
+                    .filterNot { !withRegistryService && it.name == "META-INF/services/dev.hivens.widget.api.WidgetContribution" }
                     .forEach { entry ->
                         out.putNextEntry(JarEntry(entry.name))
                         source.getInputStream(entry).use { it.copyTo(out) }

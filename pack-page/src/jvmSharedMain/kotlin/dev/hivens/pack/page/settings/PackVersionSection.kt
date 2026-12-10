@@ -19,8 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateDirection
@@ -30,7 +30,7 @@ import dev.hivens.launcher.PackOperationPhase
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.i18n.api.strings
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.pack.ui.kit.formatBuildTimestamp
 import dev.hivens.pack.ui.kit.rememberRunningPackGuard

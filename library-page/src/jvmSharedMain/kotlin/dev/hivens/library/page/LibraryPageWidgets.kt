@@ -3,7 +3,7 @@ package dev.hivens.library.page
 import androidx.compose.runtime.Composable
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pages.api.PagesKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 

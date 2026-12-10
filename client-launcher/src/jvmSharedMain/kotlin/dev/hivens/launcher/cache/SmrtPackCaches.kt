@@ -5,8 +5,8 @@ import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.PassthroughCache
+import dev.hivens.cache.Cache
+import dev.hivens.cache.PassthroughCache
 
 /**
  * The per-endpoint caches the [dev.hivens.launcher.smrt.SmrtPackClient] reads through.

@@ -1,7 +1,7 @@
 package dev.hivens.ui.widgets.state
 
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.widget.api.WidgetStateHost
 import kotlinx.coroutines.CoroutineScope

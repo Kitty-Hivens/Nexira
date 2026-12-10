@@ -1,9 +1,9 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.io.InstanceMutationLock
+import dev.hivens.manifest.FileManifest
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.files.DirectoryLock
 import dev.hivens.core.update.PackSnapshot
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
@@ -36,7 +36,7 @@ class SnapshotRollback(
      */
     suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
         val clientDir = dataDir.resolve("instances").resolve(instance.instanceDirName)
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 val managed = managedRealPaths(null, current.installedManifest ?: FileManifest()) +

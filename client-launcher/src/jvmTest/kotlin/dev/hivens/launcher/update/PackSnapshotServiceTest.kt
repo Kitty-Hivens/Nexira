@@ -1,8 +1,8 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.AtomicFiles
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

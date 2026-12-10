@@ -18,15 +18,15 @@ import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.launcher.instance.InstanceContentUpdater
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.network.CertificateTrustGate
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.update.ApplyRecovery
@@ -68,7 +68,9 @@ import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.host.WindowPolicy
 import dev.hivens.ui.host.WindowRegistry
+import dev.hivens.ui.host.loadersOf
 import dev.hivens.ui.host.sourceWorksOf
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.layout.INTERFACE_STEPS_FILE
@@ -95,6 +97,7 @@ import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.platform.SystemActions
+import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.settings.LegacySettingsThroughService
@@ -123,40 +126,40 @@ import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateGc
 import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.widget.api.AppWindowKeys
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
-import dev.hivens.widget.api.FactoryFailures
+import dev.hivens.scope.FactoryFailures
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.api.InterfaceKeys
 import dev.hivens.widget.api.InterfaceRestarts
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.ModuleList
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.module.api.ModuleList
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.widget.api.TakenWords
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStates
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.hostServices
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.hostServices
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.Config
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.StandardDocument
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.scope.DataSource
 import dev.hivens.widget.model.instanceIdsIn
 import java.io.File
 import java.nio.file.Files
@@ -205,9 +208,9 @@ fun Declarations.uiCore(
     graph: LauncherGraph,
     builtIn: WidgetRegistry,
     moduleHost: (widgetsDir: Path, dataDir: Path) -> WidgetModuleHost,
-    platformCommands: Maker.(WidgetCommandRegistry) -> Unit = {},
+    platformCommands: Maker.(CommandRegistry) -> Unit = {},
     /** The keys only the platform answers, registered beside the launcher's own. */
-    platformSources: (WidgetDataRegistry) -> Unit = {},
+    platformSources: (SourceRegistry) -> Unit = {},
     /** What of its own the platform offers every module beside [HostOffers], a phone's application context say. */
     platformOffers: List<KClass<*>> = emptyList(),
     windowPolicy: WindowPolicy = WindowPolicy.Unlimited,
@@ -306,7 +309,7 @@ fun Declarations.uiCore(
     // app level, read there each time they are asked for, since the module makes them there.
     single {
         val host: Maker = this
-        HostWords { host.get<WidgetScope>() }
+        HostWords { host.get<LevelScope>() }
     }
     // What the engine fetches in a language, the catalogue's texts and the release notes, is
     // fetched in the language the words are in now, and in the one the settings file names
@@ -393,7 +396,7 @@ fun Declarations.uiCore(
             keys     = get(),
             compiled = compiled,
             modules  = get(),
-            app      = { host.find<WidgetScope>() },
+            app      = { host.find<LevelScope>() },
             nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
         )
     }
@@ -426,7 +429,7 @@ fun Declarations.uiCore(
             problems        = get(),
             preferences     = get(),
             certificates    = get(),
-            certificateHost = get<ServerProtocolConfig>().sslBypassHost,
+            certificateHost = get<UpstreamSite>().certificateHost,
         )
     }
 
@@ -445,7 +448,7 @@ fun Declarations.uiCore(
                 activity         = activityFeed(get<ActivityRegistry>().activities, appScope),
                 notifications    = archive.log,
                 doNotDisturb     = center.doNotDisturb,
-                sslBypass        = sslBypassSource(get(), get<ServerProtocolConfig>().sslBypassHost, appScope),
+                sslBypass        = sslBypassSource(get(), get<UpstreamSite>().certificateHost, appScope),
                 background       = backgrounds.settings,
                 restarts         = get<InterfaceRestartLog>().restarts,
             ).apply(platformSources),
@@ -510,7 +513,7 @@ fun Declarations.uiCore(
     single {
         val appScope: CoroutineScope = get()
         val keys: HostKeys = get()
-        WidgetScope.app(
+        LevelScope.app(
             registry = get(),
             services = keys.appServices(graph.app),
             context  = appScope.coroutineContext,
@@ -522,6 +525,7 @@ fun Declarations.uiCore(
             followModuleReloads(get<WidgetModules>().state, keys, app, appScope)
             followRequirements(get<WidgetModules>().state, compiled, get(), appScope)
             get<SourceWorks>().attach(sourceWorksOf(app))
+            get<LoaderRegistry>().attach(loadersOf(app))
         }
     }
 
@@ -716,10 +720,10 @@ internal fun uiDataRegistry(
     activity: StateFlow<List<Activity>>,
     notifications: StateFlow<List<PersistedNotification>>,
     doNotDisturb: StateFlow<Boolean>,
-    sslBypass: WidgetDataSource<Boolean>,
+    sslBypass: DataSource<Boolean>,
     background: StateFlow<BackgroundSettings>,
     restarts: StateFlow<InterfaceRestarts> = MutableStateFlow(InterfaceRestarts()),
-): WidgetDataRegistry = WidgetDataRegistry().apply {
+): SourceRegistry = SourceRegistry().apply {
     register(ActivityKeys.Feed, flowSource(activity))
     register(NoticesKeys.History, flowSource(notifications))
     register(NoticesKeys.DoNotDisturb, flowSource(doNotDisturb))
@@ -753,7 +757,7 @@ internal fun uiDataRegistry(
     registerFactory(ConsoleKeys.Settings, sample = { ConsoleSettings() }) { app -> flowSource(app.hostServices.get<ConsoleSettingsStore>().settings) }
     registerFactory(NewsKeys.Channels) { app ->
         val host = app.hostServices
-        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<ServerProtocolConfig>().baseUrl)))
+        flowSource(MutableStateFlow(hostNewsChannels(host.get(), host.get(), host.get(), host.get<UpstreamSite>().baseUrl)))
     }
     registerFactory(NoticesKeys.Board) { app -> flowSource(MutableStateFlow(app.hostServices.get<NotificationCenter>())) }
     registerFactory(NetKeys.CertificateQuestion, sample = { null }) { app ->
@@ -795,7 +799,7 @@ internal fun uiCommandRegistry(
     toggleDebugOverlay: (() -> Unit)? = null,
     /** The board the kernel's notices go on while the notices are the host's, none where nothing keeps them. */
     notices: Notices? = null,
-): WidgetCommandRegistry = WidgetCommandRegistry().apply {
+): CommandRegistry = CommandRegistry().apply {
     notices?.let { board ->
         register(NoticeKeys.Post, command { notice -> board.post(notice) })
         register(NoticeKeys.Withdraw, command(board::dismiss))
@@ -809,7 +813,17 @@ internal fun uiCommandRegistry(
     register(SystemKeys.OpenUrl, command { url: String -> openInBrowser(url, browse) })
     register(SystemKeys.OpenFolder, command(SystemActions::openFolder))
     register(SystemKeys.OpenFile, command { path: String -> SystemActions.openFile(File(path)) })
-    register(SystemKeys.CopyText, command(SystemActions::copyToClipboard))
+    // Asked of whatever holds a clipboard, which is a module the assembly named rather than a branch per platform.
+    // Where it named none there is nothing to copy to, and a copy is a command that did nothing, which is the answer
+    // the interface already gives for every key nobody answers.
+    //
+    // Nothing about threads here, deliberately. The clipboard contract says its calls belong on the windowing
+    // system's thread, and this is the code both platforms share, where there is no windowing system to name: the
+    // one that has one hands over a clipboard already safe to call from anywhere.
+    registerFactory(SystemKeys.CopyText) { app ->
+        val clipboard = app.hostServices.find(Clipboard::class)
+        command { text: String -> clipboard?.put(text) }
+    }
     registerFactory(ConsoleKeys.SetVisible) { app ->
         val windows = app.hostServices.get<CompositionWindows>()
         val console = LauncherConfigs.ConsoleComposition
@@ -846,7 +860,7 @@ internal fun uiCommandRegistry(
  * host the protocol names, and a grant expiring is heard on the next change to them,
  * the way the rail heard it before it read this.
  */
-private fun sslBypassSource(store: SslBypassStore, host: String, scope: CoroutineScope): WidgetDataSource<Boolean> =
+private fun sslBypassSource(store: SslBypassStore, host: String, scope: CoroutineScope): DataSource<Boolean> =
     flowSource(store.bypasses.map { store.isBypassed(host) }.stateIn(scope, SharingStarted.Eagerly, store.isBypassed(host)))
 
 /** A module that brought keys: its id, and its name in the person's language as it is when asked. */
@@ -860,8 +874,8 @@ internal class ModuleOwner(val moduleId: String, val name: () -> String)
  * the launcher's services close with themselves.
  */
 internal class HostKeys(
-    val sources: WidgetDataRegistry,
-    val commands: WidgetCommandRegistry,
+    val sources: SourceRegistry,
+    val commands: CommandRegistry,
     val services: ContributedServices,
 ) {
     private var app: LevelServicesHost? = null
@@ -995,7 +1009,7 @@ private fun settle(keys: HostKeys, moduleId: String, owner: ModuleOwner, result:
  * running code of a class loader the module list is about to close. The next read
  * makes the key afresh from the module as it is then, or finds it missing.
  */
-internal fun followModuleReloads(modules: StateFlow<WidgetModules.Snapshot>, keys: HostKeys, app: WidgetScope, scope: CoroutineScope) {
+internal fun followModuleReloads(modules: StateFlow<WidgetModules.Snapshot>, keys: HostKeys, app: LevelScope, scope: CoroutineScope) {
     val followed = synchronized(keys) { keys.jars.values.toList() }
     if (followed.isEmpty()) return
     val seen = HashMap<String, KeyContribution?>()

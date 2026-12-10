@@ -1,9 +1,9 @@
 package dev.hivens.look.manager.api
 
 import dev.hivens.services.SettingsChange
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 
 /**
  * The keys the look manager answers, all at the app level. The ids are constants so a widget can name

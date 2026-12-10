@@ -13,7 +13,6 @@ class ShapeModuleTest {
         assertEquals(ShapeApi.ID, ShapeModule.id)
         assertEquals(listOf<Any>(Shape), ShapeModule.contributions)
         assertEquals(mapOf(ShapeApi.ID to ShapeApi.VERSION), ShapeModule.provides)
-        assertEquals(mapOf(ShapeApi.ID to setOf("dev.hivens.look.shape.api")), ShapeModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), ShapeModule.strings.tables.keys)
         assertTrue(ShapeModule.strings.tables.values.all { Shape.label in it }, "the axis is named in every language the module ships")
     }

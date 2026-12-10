@@ -1,10 +1,10 @@
 package dev.hivens.update.module
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.core.data.ReleaseManifest
 import dev.hivens.core.data.UpdateChannelMeta
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import dev.hivens.core.update.release.LauncherVersions
 import dev.hivens.update.api.UpdateUrgency
 import io.ktor.client.request.get

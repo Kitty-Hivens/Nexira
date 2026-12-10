@@ -43,7 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.diag.RenderBackend
 import kotlin.time.Duration.Companion.milliseconds
 import dev.hivens.ui.theme.NxColor
@@ -157,7 +157,7 @@ private fun DebugControlPanel(state: DebugOverlayState, modifier: Modifier = Mod
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         NxText("UI DEBUG", color = NxColor.lead(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        NxText(Branding.VERSION, color = PANEL_DIM, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        NxText(AppInformation.found.version, color = PANEL_DIM, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         Spacer(Modifier.height(6.dp))
         FacetRow("Slot bounds", state.slotBounds) { state.slotBounds = it }
         FacetRow("Widget bounds", state.widgetBounds) { state.widgetBounds = it }

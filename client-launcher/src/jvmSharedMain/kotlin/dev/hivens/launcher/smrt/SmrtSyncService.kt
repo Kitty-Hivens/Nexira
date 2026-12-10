@@ -8,17 +8,17 @@ import dev.hivens.core.api.interfaces.IPackSyncService
 import dev.hivens.core.api.interfaces.RosterInspection
 import dev.hivens.core.api.interfaces.RosterVerdict
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.deleteTree
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.io.fileOpRetry
-import dev.hivens.core.io.resolveWithinRoot
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.RepairReport
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.of
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.deleteTree
+import dev.hivens.files.DirectoryLock
+import dev.hivens.files.fileOpRetry
+import dev.hivens.files.resolveWithinRoot
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.RepairReport
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.UpdatePlan
 import dev.hivens.launcher.util.ModArchives
 import dev.hivens.launcher.modrinth.ModrinthClient
@@ -88,7 +88,7 @@ class SmrtSyncService(
         // optional-content toggle relabel), so a rename can't land between the
         // existence check and the move below. Reads are not gated -- they open
         // delete-shared and cannot corrupt a rename.
-        InstanceMutationLock.withLock(clientDir) {
+        DirectoryLock.withLock(clientDir) {
             log.info(
                 "smrt sync: pack={}, pack_version={}, mods={}, assets={}",
                 manifest.packId, manifest.packVersion,
@@ -189,7 +189,7 @@ class SmrtSyncService(
      * Removes the [paths] a [strays] measured, folders and links included, and
      * nothing else. Measured once and removed as measured, so what goes is what the
      * reattach listed and captured, whatever the jars it has written since declare.
-     * The caller holds [InstanceMutationLock] for [clientDir].
+     * The caller holds [DirectoryLock] for [clientDir].
      */
     internal fun dropStrays(clientDir: Path, paths: Collection<String>): StrayDrop {
         val root = clientDir.normalize()
@@ -242,7 +242,7 @@ class SmrtSyncService(
         assetState: Map<String, Boolean>,
         progress: ((current: Int, total: Int, path: String) -> Unit)?,
     ): RepairReport = withContext(Dispatchers.IO) {
-        InstanceMutationLock.withLock(clientDir) {
+        DirectoryLock.withLock(clientDir) {
             val total = manifest.mods.size + manifest.assets.size
             // Keyed the way the engine keys its own half of this report, by the name
             // of the file that would have landed. One report, one language: a repair
@@ -302,7 +302,7 @@ class SmrtSyncService(
 
     /**
      * Applies a precomputed [UpdateReconciler] plan against an already-fetched
-     * [manifest]. The CALLER must hold [InstanceMutationLock] for [clientDir]:
+     * [manifest]. The CALLER must hold [DirectoryLock] for [clientDir]:
      * this method deliberately does not take it, because [sync] does and the lock
      * is not reentrant; the update driver holds it across scan + reconcile + apply.
      *
@@ -433,7 +433,7 @@ class SmrtSyncService(
             log.warn("mods enforce: no roster for {}, mods/ left alone and the launch stays unverified", clientDir.fileName)
             return@withContext RosterVerdict(verified = false)
         }
-        val sweep = InstanceMutationLock.withLock(clientDir) {
+        val sweep = DirectoryLock.withLock(clientDir) {
             pruneForeignEntries(clientDir, roster, expected.orEmpty())
         }
         if (sweep.blocked.isNotEmpty()) {
@@ -698,7 +698,7 @@ class SmrtSyncService(
     }
 
     override suspend fun settlePending(clientDir: Path): List<String> = withContext(Dispatchers.IO) {
-        InstanceMutationLock.withLock(clientDir) { PendingVariants.settle(clientDir) }
+        DirectoryLock.withLock(clientDir) { PendingVariants.settle(clientDir) }
     }
 
 

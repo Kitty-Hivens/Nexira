@@ -4,13 +4,24 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    // A pack's record is kept as json, and the record is published here.
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
 
-// What another module compiles against to read and fire the packs module's keys: the
-// key ids as constants, the typed keys and the plain data they carry. No Compose and
-// no launcher type, so a widget module needs this and the widget kernel and nothing
-// else. The module that answers the keys is :packs.
+// What another module compiles against to reach the packs module. Two parts, and a module needs only the one
+// it is for.
+//
+// The keys: the key ids as constants, the typed keys and the plain data they carry, a pack as a widget reads
+// one among it. No Compose and no launcher type, so a widget module needs this and the widget kernel and
+// nothing else.
+//
+// The record: a pack as the launcher keeps it on disk, which is a different shape from the one a widget reads
+// and is for a different reader. A module that brings a source does the work on the packs it installed, and
+// every one of those operations takes the record, so the record is already the contract between the subject
+// and its sources and publishing it is what lets a source arrive as a jar.
+//
+// The module that answers the keys and holds the records is :packs.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
     // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
@@ -34,13 +45,30 @@ kotlin {
     sourceSets {
         getByName("commonMain") {
             dependencies {
-                api(project(":widget-model"))
+                api(project(":scope"))
+            }
+        }
+
+        // The record names a file manifest, which is not common code, and the keys stay common.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                // api, not implementation: a record carries the baseline an install laid down, so a caller
+                // of the work contracts sees the type.
+                api(project(":file-manifest"))
+                implementation(libs.kotlinx.serialization.json)
             }
         }
 
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                implementation(libs.kotlinx.serialization.json)
             }
         }
     }

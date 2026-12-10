@@ -31,12 +31,20 @@ import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
+import kotlinx.coroutines.withContext
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.DataFlavor
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.hivens.clipboard.api.Clipboard as SystemClipboard
 import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PointerButton
 import dev.hivens.toolkit.api.Toolkit
 import dev.hivens.toolkit.api.ToolkitRoot
 import dev.hivens.window.api.Window
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,6 +83,15 @@ class ComposeToolkit @JvmOverloads constructor(
      * addition, and this project has already paid for that lesson once.
      */
     private val cursors: Cursors? = null,
+    /**
+     * Where a copy goes and a paste comes from, where the assembly brought something that holds one.
+     *
+     * Optional for the same reason the cursor above is: an assembly that names no provider has no clipboard, a field
+     * copies nowhere and pastes nothing, and nothing fails. What it must not be is the toolkit reaching for a system
+     * clipboard of its own, which is what the launcher did through AWT: with no AWT window to own one, that failed
+     * silently, and copying did not work anywhere in the interface.
+     */
+    private val clipboard: SystemClipboard? = null,
 ) : Toolkit<ComposeUi> {
 
     private val log = LoggerFactory.getLogger(ComposeToolkit::class.java)
@@ -83,7 +100,7 @@ class ComposeToolkit @JvmOverloads constructor(
         check(platform.onMain()) { "an interface is opened on the platform's thread, see Platform.main" }
         registerSkiko()
         log.info("Compose interface on window {}, {}x{}", window.handle.id, target.width, target.height)
-        return ComposeRoot(platform, window, target, cursors, content.body)
+        return ComposeRoot(platform, window, target, cursors, clipboard, content.body)
     }
 
     private companion object {
@@ -112,6 +129,7 @@ private class ComposeRoot(
     window: Window,
     private val target: DrawTarget,
     private val cursors: Cursors?,
+    clipboard: SystemClipboard?,
     body: @Composable () -> Unit,
 ) : ToolkitRoot {
 
@@ -136,9 +154,20 @@ private class ComposeRoot(
 
     private val context = RootContext()
 
-    // The recomposer asks the platform for a frame instead of running a loop of its own. That is what keeps an idle
-    // launcher at no cost: nothing asks, nothing is drawn, and the pump sleeps.
-    private val recomposer = FrameRecomposer(Dispatchers.Unconfined) { platform.invalidate() }
+    /**
+     * The recomposer asks the platform for a frame instead of running a loop of its own. That is what keeps an idle
+     * launcher at no cost: nothing asks, nothing is drawn, and the pump sleeps.
+     *
+     * It is given the platform's own dispatcher, and that is load-bearing rather than tidy. [FrameRecomposer] says in
+     * as many words that what it is handed must be confined to a single thread, and it layers its two queues over it,
+     * one for coroutine dispatch and one for composition effects. What it was handed before was `Dispatchers.Unconfined`,
+     * which is the opposite of confined: a continuation on it resumes on whichever thread finished the thing it was
+     * waiting for, and the queue above it asks the same dispatcher whether a hop is needed and is told no. So an effect
+     * waiting on a picture ran its composition work on the loader's thread, beside a frame being measured and drawn on
+     * this one, and the tree was mutated in the middle of a pass over it. The crashes reading
+     * `LayoutNode N not found in RectList` and `LayoutNode should be attached to an owner` are that.
+     */
+    private val recomposer = FrameRecomposer(platform.main) { platform.invalidate() }
 
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = recomposer,
@@ -165,8 +194,15 @@ private class ComposeRoot(
 
     private var closed = false
 
+    private val composeClipboard = clipboard?.let { ComposeClipboard(it, platform) }
+
     init {
-        scene.setContent { body() }
+        // Provided around the whole tree rather than per field: a layer drawn over the window reads what its call
+        // site had, so one at the root is one clipboard for the interface. Left alone where the assembly named no
+        // provider, so Compose keeps whatever default it has.
+        scene.setContent {
+            if (composeClipboard == null) body() else CompositionLocalProvider(LocalClipboard provides composeClipboard) { body() }
+        }
     }
 
     override fun deliver(event: PlatformEvent) {
@@ -353,4 +389,38 @@ private fun typed(ch: Char): KeyEvent {
         ch,
     )
     return KeyEvent(key = Key.Unknown, type = KeyEventType.Unknown, codePoint = ch.code, nativeEvent = awt)
+}
+
+/**
+ * The clipboard the assembly brought, as the one Compose asks for.
+ *
+ * Compose carries what is copied as a [ClipEntry], which on this platform wraps a `Transferable`, so text goes in and
+ * out through one. That is a data holder and not the AWT toolkit: it starts no event thread and needs no window, which
+ * is the whole difference from the system clipboard reached through `Toolkit.getDefaultToolkit()`.
+ *
+ * Only text crosses. Anything else a `ClipEntry` could carry is left alone rather than flattened into a string.
+ */
+private class ComposeClipboard(
+    private val held: SystemClipboard,
+    private val platform: Platform,
+) : Clipboard {
+
+    override suspend fun getClipEntry(): ClipEntry? =
+        onPlatform { held.text() }?.let { ClipEntry(StringSelection(it)) }
+
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        val carried = clipEntry?.nativeClipEntry as? Transferable ?: return
+        if (!carried.isDataFlavorSupported(DataFlavor.stringFlavor)) return
+        val text = carried.getTransferData(DataFlavor.stringFlavor) as? String ?: return
+        onPlatform { held.put(text) }
+    }
+
+    /**
+     * On the thread the windowing system insists on, which the clipboard contract says every one of its calls belongs
+     * on. Compose asks from wherever it handles the key, and these are suspend functions, so the hop is a context
+     * change rather than a blocked thread. Skipped where the caller is already there, which is what the platform
+     * offers [Platform.onMain] for.
+     */
+    private suspend fun <T> onPlatform(body: () -> T): T =
+        if (platform.onMain()) body() else withContext(platform.main) { body() }
 }

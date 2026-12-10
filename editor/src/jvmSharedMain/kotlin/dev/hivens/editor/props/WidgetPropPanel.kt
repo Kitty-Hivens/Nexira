@@ -46,11 +46,8 @@ import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.ui.surface.defaultOpacity
 import dev.hivens.widget.api.LocalDocument
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.resolveSurface
 import dev.hivens.widget.api.resolveEntrance
 import dev.hivens.widget.api.readableProps
 import dev.hivens.widget.model.Entrance
@@ -60,9 +57,7 @@ import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.model.PropHidden
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.NodePath
-import dev.hivens.widget.model.SurfaceCorners
-import dev.hivens.widget.model.SurfaceInsets
-import dev.hivens.widget.model.SurfaceSpec
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.propsWith
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.contentAt
@@ -72,8 +67,6 @@ import kotlinx.serialization.json.JsonObject
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
-import dev.hivens.ui.theme.plateOutline
-import dev.hivens.ui.theme.plateSurface
 
 // Right-edge prop editor. Opened by a widget's "tune" chrome affordance,
 // which sets the host's prop target (path + instanceId). Resolves the
@@ -275,7 +268,7 @@ private fun PropPanelBody(
             // players (which paint their own plane and reach no backing rows) included.
             // Above Backing because it frames the widget rather than describing its plane.
             PaddingSection(
-                padding = instance.placement?.padding ?: SurfaceInsets(),
+                padding = instance.placement?.padding ?: Insets(),
                 write   = { key, change -> editor.padding(path, instanceId, key, change) },
             )
             Spacer(Modifier.size(8.dp))
@@ -291,43 +284,6 @@ private fun PropPanelBody(
             )
             Spacer(Modifier.size(8.dp))
 
-            // The widget's own surface, as the seven values it is. Available on
-            // every widget, propless included. Each row writes one field and leaves
-            // the rest alone, so nothing here can move something the eye is not on.
-            NxText(
-                text       = s.text("editorBackingTitle"),
-                style      = NxType.labelMedium,
-                color      = NxInk.quiet,
-                fontWeight = FontWeight.SemiBold,
-            )
-            // Seeded through the same resolution the renderer uses, so the sliders
-            // open where the plane on screen actually is. Null is not an empty spec:
-            // it means the widget draws no plane, and seeding one from it turned any
-            // edit into "give this widget a plane", at whatever the renderer fills the
-            // unnamed fields with. Giving one is its own act now.
-            val resolved = descriptor.resolveSurface(instance)
-            fun write(key: String, change: (SurfaceSpec) -> SurfaceSpec) =
-                editor.surface(path, instanceId, key, descriptor.defaultSurface, change)
-            if (descriptor.drawsOwnSurface) {
-                NxText(
-                    text  = s.text("editorSurfaceOwn"),
-                    style = NxType.bodySmall,
-                    color = NxInk.quiet.copy(alpha = 0.7f),
-                )
-            } else if (resolved == null) {
-                NxText(
-                    text  = s.text("editorSurfaceNone"),
-                    style = NxType.bodySmall,
-                    color = NxInk.quiet.copy(alpha = 0.7f),
-                )
-                TextButton(onClick = { write("add") { SurfaceSpec(fill = "panel", opacity = 0.5f) } }) {
-                    Symbol(NxIcon.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    NxText(s.text("editorSurfaceAdd"), style = NxType.labelMedium)
-                }
-            } else {
-                SurfaceRows(surface = resolved, write = ::write)
-            }
         }
 
         TextButton(
@@ -355,210 +311,9 @@ private fun ScopeLine(text: String) {
  */
 internal const val PANEL_SHADOW_DP = 18f
 
-/** The opacity the renderer draws a spec's plane at when the spec names none, as the renderer says it. */
-@Composable
-private fun defaultOpacityOf(spec: SurfaceSpec): Float = LocalWidgetSurfaceRenderer.current.defaultOpacity(spec)
 
 /**
- * The seven values a plane has, one row each.
- *
- * Only rendered for a widget that HAS a plane: a widget without one gets the
- * offer to add it instead, so no row here can bring a surface into being as a
- * side effect of moving something else.
- *
- * A row whose field the record leaves empty opens on what is drawn there, and a row
- * whose field is set can be put back to empty on its own, without the rest of the
- * plane being reset with it.
- */
-@Composable
-private fun SurfaceRows(surface: SurfaceSpec, write: (key: String, change: (SurfaceSpec) -> SurfaceSpec) -> Unit) {
-    val s = editorStrings()
-    // What the plate draws where the record names nothing, so each row opens on it.
-    val plate = plateOutline
-    val planeLook = plateSurface
-    val corner = plate.corner.value
-
-    // One field, a value or a name. Blank follows the theme, a surface word
-    // follows it relative to what holds the widget, a literal does not. A typo
-    // falls back to the theme rather than to black, so a mistake never looks
-    // deliberate.
-    StringRow(s.text("editorSurfaceFill"), surface.fill) { write("fill") { cur -> cur.copy(fill = it) } }
-    NxText(
-        text  = s.text("editorSurfaceFillHint"),
-        style = NxType.bodySmall,
-        color = NxInk.quiet.copy(alpha = 0.7f),
-    )
-    // Both open on what the plane DRAWS at, not on a zero. A value the record
-    // does not name is filled in by the surface's kind, so a slider reading its
-    // own null would report a number the renderer never used. Moving either one
-    // writes it down, which is what makes the number true from then on.
-    LabeledSlider(
-        label         = s.text("editorSurfaceOpacity"),
-        value         = (surface.opacity ?: defaultOpacityOf(surface)) * 100f,
-        range         = 0f..100f,
-        format        = "%.0f%%",
-        keyStep       = 1f,
-        isSet         = surface.opacity != null,
-        onReset       = { write("opacity") { cur -> cur.copy(opacity = null) } },
-        onValueChange = { write("opacity") { cur -> cur.copy(opacity = it / 100f) } },
-    )
-    LabeledSlider(
-        label         = s.text("editorSurfaceBlur"),
-        // Zero when unset, which is what the renderer draws for a widget that names
-        // no radius.
-        value         = surface.blurDp ?: 0f,
-        range         = 0f..40f,
-        format        = "%.0f",
-        keyStep       = 1f,
-        isSet         = surface.blurDp != null,
-        onReset       = { write("blurDp") { cur -> cur.copy(blurDp = null) } },
-        onValueChange = { write("blurDp") { cur -> cur.copy(blurDp = it) } },
-    )
-    // Opens on the plate's corner rather than on a sentinel, and writes
-    // the baseline WITHOUT clearing the per-corner overrides beside it: it
-    // used to replace the whole record, so moving this slider silently threw
-    // away corners set one at a time.
-    LabeledSlider(
-        label         = s.text("editorBackingCorner"),
-        value         = surface.shape.corners.all ?: corner,
-        range         = 0f..40f,
-        format        = "%.0f",
-        keyStep       = 1f,
-        isSet         = surface.shape.corners.all != null,
-        onReset       = { write("shape.corners.all") { cur -> cur.copy(shape = cur.shape.copy(corners = cur.shape.corners.copy(all = null))) } },
-        onValueChange = {
-            write("shape.corners.all") { cur -> cur.copy(shape = cur.shape.copy(corners = cur.shape.corners.copy(all = it))) }
-        },
-    )
-
-    // Everything past this point is a refinement of one of the rows above.
-    // Shown on request rather than always: the panel had eleven rows for a
-    // plane most widgets set two of, and a wall of controls is its own way of
-    // hiding the ones that matter.
-    var showMore by remember { mutableStateOf(false) }
-    DisclosureRow(s.text("editorSurfaceMore"), showMore) { showMore = !showMore }
-    // Revealed rather than switched on. Twelve rows appearing between two
-    // frames reads as the panel having been replaced; the same rows growing
-    // out of the row that asked for them reads as one panel with more in it.
-    AnimatedVisibility(
-        visible = showMore,
-        enter = Motion.reveal.enter,
-        exit = Motion.reveal.exit,
-    ) {
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          StringRow(s.text("editorSurfaceShapeKind"), surface.shape.kind) {
-              write("shape.kind") { cur -> cur.copy(shape = cur.shape.copy(kind = it)) }
-          }
-          NxText(
-              text  = s.text("editorSurfaceShapeKindHint"),
-              style = NxType.bodySmall,
-              color = NxInk.quiet.copy(alpha = 0.7f),
-          )
-          LabeledSlider(
-              label         = s.text("editorSurfaceSmoothing"),
-              value         = (surface.shape.smoothing ?: plate.smoothing) * 100f,
-              range         = 0f..100f,
-              format        = "%.0f%%",
-              keyStep       = 1f,
-              isSet         = surface.shape.smoothing != null,
-              onReset       = { write("shape.smoothing") { cur -> cur.copy(shape = cur.shape.copy(smoothing = null)) } },
-              onValueChange = { write("shape.smoothing") { cur -> cur.copy(shape = cur.shape.copy(smoothing = it / 100f)) } },
-          )
-          // A star's three values, and only where they mean something. Offering
-          // them under a rounded rectangle would put back the thing this panel
-          // was collapsed to remove: rows that move nothing.
-          val kind = surface.shape.kind.trim().lowercase()
-          if (kind == "star" || kind == "polygon") {
-              LabeledSlider(
-                  label         = s.text("editorSurfaceShapePoints"),
-                  value         = (surface.shape.points ?: if (kind == "star") 5 else 6).toFloat(),
-                  range         = 3f..16f,
-                  format        = "%.0f",
-                  keyStep       = 1f,
-                  isSet         = surface.shape.points != null,
-                  onReset       = { write("shape.points") { cur -> cur.copy(shape = cur.shape.copy(points = null)) } },
-                  onValueChange = { write("shape.points") { cur -> cur.copy(shape = cur.shape.copy(points = it.roundToInt())) } },
-              )
-              if (kind == "star") {
-                  LabeledSlider(
-                      label         = s.text("editorSurfaceShapeInnerRadius"),
-                      value         = (surface.shape.innerRadius ?: 0.5f) * 100f,
-                      range         = 5f..95f,
-                      format        = "%.0f%%",
-                      keyStep       = 1f,
-                      isSet         = surface.shape.innerRadius != null,
-                      onReset       = { write("shape.innerRadius") { cur -> cur.copy(shape = cur.shape.copy(innerRadius = null)) } },
-                      onValueChange = { write("shape.innerRadius") { cur -> cur.copy(shape = cur.shape.copy(innerRadius = it / 100f)) } },
-                  )
-              }
-              LabeledSlider(
-                  label         = s.text("editorSurfaceShapePointRounding"),
-                  value         = (surface.shape.pointRounding ?: plate.pointRounding) * 100f,
-                  range         = 0f..100f,
-                  format        = "%.0f%%",
-                  keyStep       = 1f,
-                  isSet         = surface.shape.pointRounding != null,
-                  onReset       = { write("shape.pointRounding") { cur -> cur.copy(shape = cur.shape.copy(pointRounding = null)) } },
-                  onValueChange = { write("shape.pointRounding") { cur -> cur.copy(shape = cur.shape.copy(pointRounding = it / 100f)) } },
-              )
-          }
-          // Each corner opens at whatever the baseline resolves to and, once
-          // moved, pins that corner independently -- which is what makes a plane
-          // square on one side and round on the other.
-          val corners = surface.shape.corners
-          fun withCorners(key: String, change: (SurfaceCorners) -> SurfaceCorners) =
-              write("corners.$key") { it.copy(shape = it.shape.copy(corners = change(it.shape.corners))) }
-          CornerRow(s.text("editorSurfaceCornerTopStart"), corners.topStart(corner), corners.topStart != null, { withCorners("topStart") { c -> c.copy(topStart = null) } }) { v ->
-              withCorners("topStart") { c -> c.copy(topStart = v) }
-          }
-          CornerRow(s.text("editorSurfaceCornerTopEnd"), corners.topEnd(corner), corners.topEnd != null, { withCorners("topEnd") { c -> c.copy(topEnd = null) } }) { v ->
-              withCorners("topEnd") { c -> c.copy(topEnd = v) }
-          }
-          CornerRow(s.text("editorSurfaceCornerBottomEnd"), corners.bottomEnd(corner), corners.bottomEnd != null, { withCorners("bottomEnd") { c -> c.copy(bottomEnd = null) } }) { v ->
-              withCorners("bottomEnd") { c -> c.copy(bottomEnd = v) }
-          }
-          CornerRow(s.text("editorSurfaceCornerBottomStart"), corners.bottomStart(corner), corners.bottomStart != null, { withCorners("bottomStart") { c -> c.copy(bottomStart = null) } }) { v ->
-              withCorners("bottomStart") { c -> c.copy(bottomStart = v) }
-          }
-          LabeledSlider(
-              label         = s.text("editorSurfaceBorder"),
-              value         = surface.border.widthDp ?: planeLook.edgeDp,
-              range         = 0f..6f,
-              format        = "%.1f",
-              keyStep       = 0.5f,
-              isSet         = surface.border.widthDp != null,
-              onReset       = { write("border.widthDp") { cur -> cur.copy(border = cur.border.copy(widthDp = null)) } },
-              onValueChange = { write("border.widthDp") { cur -> cur.copy(border = cur.border.copy(widthDp = it)) } },
-          )
-          StringRow(s.text("editorSurfaceBorderColor"), surface.border.color) {
-              write("border.color") { cur -> cur.copy(border = cur.border.copy(color = it)) }
-          }
-          LabeledSlider(
-              label         = s.text("editorSurfaceBorderOpacity"),
-              value         = (surface.border.opacity ?: 1f) * 100f,
-              range         = 0f..100f,
-              format        = "%.0f%%",
-              keyStep       = 1f,
-              isSet         = surface.border.opacity != null,
-              onReset       = { write("border.opacity") { cur -> cur.copy(border = cur.border.copy(opacity = null)) } },
-              onValueChange = { write("border.opacity") { cur -> cur.copy(border = cur.border.copy(opacity = it / 100f)) } },
-          )
-          LabeledSlider(
-              label         = s.text("editorSurfaceShadow"),
-              value         = surface.shadowDp ?: 0f,
-              range         = 0f..24f,
-              format        = "%.0f",
-              keyStep       = 1f,
-              isSet         = surface.shadowDp != null,
-              onReset       = { write("shadowDp") { cur -> cur.copy(shadowDp = null) } },
-              onValueChange = { write("shadowDp") { cur -> cur.copy(shadowDp = it) } },
-          )
-      }
-    }
-}
-
-/**
- * How the widget arrives when its surface opens.
+ * How the widget arrives when the surface it is on opens.
  *
  * The character is chosen from the closed set by name, never as a duration, so
  * every choice here is one the motion scale already draws well. The delay opens on
@@ -603,14 +358,12 @@ private fun Entrance.label(s: Strings): String = when (this) {
 /**
  * The widget's outer spacing, from [Placement.padding] rather than the plane.
  *
- * Universal, drawsOwnSurface included: it is the one spacing control a widget that
- * paints its own plane can carry, because it reserves room around the widget
- * instead of insetting a surface the widget never asked the kernel to draw. An
- * all-sides slider, with the four sides under the same disclosure the backing
- * section uses.
+ * On every widget, since it reserves room around the widget rather than insetting
+ * anything the widget draws. An all-sides slider, with the four sides under a
+ * disclosure.
  */
 @Composable
-private fun PaddingSection(padding: SurfaceInsets, write: (key: String, change: (SurfaceInsets) -> SurfaceInsets) -> Unit) {
+private fun PaddingSection(padding: Insets, write: (key: String, change: (Insets) -> Insets) -> Unit) {
     val s = editorStrings()
     NxText(
         text       = s.text("editorPaddingTitle"),

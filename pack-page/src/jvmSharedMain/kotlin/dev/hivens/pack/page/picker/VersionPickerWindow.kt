@@ -4,6 +4,7 @@ import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedVisibility
@@ -52,7 +53,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.ReleaseNotes
@@ -79,7 +79,6 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.OnFill
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
 
 /**
  * One version as the picker draws it, mapped by whichever host opened it: the
@@ -148,6 +147,12 @@ fun VersionPickerWindow(
      * icon came out of its own archive fell through to the initials tile.
      */
     packIcon: Any?,
+    /**
+     * What the mark is filed under in memory, for a picture carried as bytes rather than
+     * fetched from an address. Null where the caller has no identity to offer, which costs
+     * a decode every time this window opens.
+     */
+    packIconKey: String? = null,
     versions: List<PickerVersion>,
     intentFor: (PickerVersion) -> PickerIntent,
     onConfirm: (PickerVersion) -> Unit,
@@ -200,7 +205,7 @@ fun VersionPickerWindow(
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {}),
             ) {
                 Column(Modifier.fillMaxSize()) {
-                    Header(title, packName, packIcon, onDismiss)
+                    Header(title, packName, packIcon, packIconKey, onDismiss)
                     NxDivider(color = NxInk.line)
                     VersionBrowser(
                         versions = versions,
@@ -326,14 +331,14 @@ private const val SEARCH_THRESHOLD = 8
 // --- Zones -----------------------------------------------------------------
 
 @Composable
-private fun Header(title: String, packName: String, icon: Any?, onDismiss: () -> Unit) {
+private fun Header(title: String, packName: String, icon: Any?, iconKey: String?, onDismiss: () -> Unit) {
     val s = strings(PackPageModule.ID)
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PackAvatar(icon, packName)
+        PackAvatar(icon, iconKey, packName)
         Column(Modifier.weight(1f)) {
             NxText(
                 text = title,
@@ -657,24 +662,6 @@ private fun Footer(
 }
 
 @Composable
-private fun PackAvatar(icon: Any?, name: String) {
-    val box = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
-    val tint = decorativeColor(name)
-    SubcomposeAsyncImage(
-        model = icon,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = box,
-        loading = { Box(Modifier.fillMaxSize().background(tint)) },
-        error = {
-            Box(Modifier.fillMaxSize().background(tint), contentAlignment = Alignment.Center) {
-                NxText(
-                    text = name.firstOrNull()?.uppercase() ?: "?",
-                    style = NxType.labelMedium,
-                    color = NxColor.on(tint),
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        },
-    )
+private fun PackAvatar(icon: Any?, key: String?, name: String) {
+    Picture(icon, key, name, Modifier.size(40.dp).clip(NxShapes.mark))
 }

@@ -1,6 +1,6 @@
 package dev.hivens.launcher.platform
 
-import dev.hivens.core.platform.Platform
+import dev.hivens.machine.Platform
 import java.nio.file.Path
 import java.nio.file.Paths
 

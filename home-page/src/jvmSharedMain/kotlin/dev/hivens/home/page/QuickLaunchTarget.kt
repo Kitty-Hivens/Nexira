@@ -12,8 +12,8 @@ import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.nx.PlayButton
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * The pack the home launch widgets offer, and its launch control.

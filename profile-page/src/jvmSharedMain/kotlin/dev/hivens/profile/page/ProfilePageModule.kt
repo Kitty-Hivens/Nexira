@@ -1,7 +1,7 @@
 package dev.hivens.profile.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -13,10 +13,10 @@ import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -33,15 +33,13 @@ object ProfilePageModule : CompiledModule {
     override val name: String = "profile.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ProfilePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(ProfilePageApi.ID to setOf(ProfilePageApi::class.java.name.substringBeforeLast('.')))
 
     // The wardrobe keeps the skins the profile shows, and the host offers where the launcher keeps its files, which a
     // picked skin is copied under, with the engine.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
     )
 
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.
@@ -57,6 +55,6 @@ object ProfilePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ProfilePageKeys,
         ProfilePage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id")) },
+        widgetsOf(profilePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = profilePageWidgets
 }

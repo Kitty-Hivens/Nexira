@@ -1,7 +1,7 @@
 package dev.hivens.launcher.cache
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.cache.Cache
+import dev.hivens.cache.Cache
 import dev.hivens.core.smrt.fileSha1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -37,7 +37,7 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.i18n.api.strings
-import dev.hivens.widget.api.rememberScopedAction
+import dev.hivens.scope.rememberScopedAction
 import dev.hivens.pack.ui.kit.ChannelChip
 import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.pack.ui.kit.formatBuildTimestamp

@@ -1,11 +1,11 @@
 package dev.hivens.pack.page
 
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberSource
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -57,9 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatus
 import dev.hivens.core.update.UpdateDirection
 import dev.hivens.accounts.api.SessionState
@@ -244,11 +244,16 @@ fun PackDetailScreen(
                 .fillMaxSize()
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         ) {
+            // One plane under every section, which stays while the section on it changes.
+            // Each body used to bring its own, so switching sections swapped one surface
+            // for another and the whole area changed at once. The bodies draw on this one
+            // now, and what carries the eye across is the plane that does not move.
+            NxSurface(SurfaceKind.Panel, modifier = Modifier.fillMaxSize(), shape = NxShapes.card) {
             // The body being left goes quickly and the next fades in after it. Cut, a
             // body that fills itself in after its first frame (a file tree listed
             // off-thread, worlds scanned) showed as a run of jumps; and a plain
-            // crossfade left both bodies half clear at once, the wallpaper showing
-            // through two panels at the midpoint.
+            // crossfade left both bodies half clear at once, which doubles every line of
+            // print on them at the midpoint.
             val leave = Motion.tap
             val arrive = Motion.fade
             AnimatedContent(
@@ -275,6 +280,7 @@ fun PackDetailScreen(
                 1 -> FileBrowserPane(rootDir = instanceDir)
                 2 -> WorldsTabPane(instanceDir = instanceDir)
                 3 -> PackLogsTab(packId = pack.id, instanceDir = instanceDir)
+            }
             }
             }
             }
@@ -383,17 +389,9 @@ private fun PackLogsTab(packId: String, instanceDir: Path) {
         else                 -> fileEntries?.let { ConsoleSource.FileBacked(it) }  // null while loading
     }
 
-    NxSurface(
-        // Floated card, same treatment as the hero above: full-bleed square
-        // edges read as a foreign element next to the rounded cards the rest
-        // of the screen is built from. The inset around it belongs to the tab
-        // host, which gives every pane the same one.
-        kind     = SurfaceKind.Panel,
-        modifier = Modifier.fillMaxSize(),
-        shape    = NxShapes.card,
-        // Solid, like every body: dense monospace needs a ground it is read
-        // against, which a tint over the wallpaper could never promise.
-    ) {
+    // On the plane the tab host draws, which is solid: dense monospace needs a ground it
+    // is read against, which a tint over the wallpaper could never promise.
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             LogSessionPicker(
                 files           = logFiles,

@@ -1,6 +1,6 @@
 package dev.hivens.ui.notifications
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 
 /**
  * What the launcher spawns, as the notification driver needs to see it: a

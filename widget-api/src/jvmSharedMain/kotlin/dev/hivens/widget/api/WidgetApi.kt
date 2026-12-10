@@ -1,5 +1,34 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.Command
+import dev.hivens.scope.DataSource
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ScopedSource
+import dev.hivens.scope.SourceKey
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.BootAnswers
+import dev.hivens.scope.BootValues
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.PageLevels
+import dev.hivens.scope.bootAnswers
+import dev.hivens.module.api.BootFiles
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleSetting
+import dev.hivens.module.api.ModuleValues
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
@@ -33,7 +62,7 @@ import dev.hivens.services.SettingsDomain
  *    reach it that way. A trusted module's service maker gets another module's view of a
  *    level's services (`ServiceContext.servicesOf`), to run that module's code with what
  *    that module may use. A module compiled in answers some of its app sources before the
- *    host is up ([CompiledModule.boot], [BootAnswers], [BootContext], [BootValues]), and
+ *    host is up ([BootAnswers], [BootContext], [BootValues]), and
  *    makes what it owns from the host's data directory ([HostFiles]), naming a file of its
  *    own a newer build wrote in its own words, and the words every owner ships
  *    ([TakenWords]), both host services. Before the host is up it is handed what the modules
@@ -48,10 +77,10 @@ import dev.hivens.services.SettingsDomain
  *    [ModuleStrings.resources], in the languages the launcher ships
  *    ([ModuleStrings.SHIPPED_LANGUAGES]), through the reader the loader uses for a jar's
  *    ([ModuleStrings.read]).
- *    A module compiled in brings widgets of its own ([CompiledModule.widgets]), and every
+ *    A module compiled in brings widgets of its own, and every
  *    composition answers the kernel's own keys for its history and moving it, whose entries are
  *    configs with the values their pages read. A level stands under its owner whatever the
- *    owner's kind ([WidgetScope.child]).
+ *    owner's kind ([LevelScope.child]).
  *    A settings domain may answer the value a launcher's first start opens on
  *    ([SettingsDomain.firstRun]), which the host writes into the domain's file then.
  *    A widget's arrival is told whether the node itself names its character ([WidgetEntrance]),
@@ -82,7 +111,7 @@ import dev.hivens.services.SettingsDomain
  *    list is to a module that manages the modules ([ModuleList]), each handed only to a module that
  *    declares its API. The widgets' words ([WidgetWords]), a gallery's pictures ([WidgetPreviewer]) and
  *    the room a composition's content stands in ([CompositionKeys.ContentPane]) are the kernel's, the
- *    surface renderer says what opacity it draws a plane at ([WidgetSurfaceRenderer.defaultOpacity]),
+ *    surface renderer of the day said what opacity it drew a plane at,
  *    and a window's state says whether it can wear a frame of its own ([WindowState.framesItself]).
  * 5: the services a level carries are the kernel's own module, `dev.hivens.services`, apart from Compose, so the
  *    engine declares its services there the way a module does: [dev.hivens.services.LevelServices],
@@ -96,9 +125,38 @@ import dev.hivens.services.SettingsDomain
  *    none of its classes. A frame a module draws now SAYS where it can be grabbed (WindowKeys.Frame) instead of
  *    firing a move or a resize from a press: no windowing system offers "drag the window with this press", they ask
  *    where the frame is first and carry the drag out themselves.
+ * 8: what a module IS left this kernel for `dev.hivens.module.api`, which knows nothing of widgets:
+ *    [CompiledModule], [ModuleContribution], [ModuleStrings], [ModuleSetting], [ModuleValues], [ModuleList],
+ *    [TakenContribution], [TakenContributions], [BringIn], [HostFiles], [BootContext] and [BootFiles] moved there,
+ *    and the kernel stands on it. A widget is one of the things a module contributes, so a module no longer names
+ *    the widgets it brings as a member of its own: it carries a [WidgetContribution], which the processor writes
+ *    beside the registry it generates and a module compiled in makes with [widgetsOf]. The same for what it answers
+ *    before the host is up, now [bootAnswers] among its contributions rather than a member. A jar names
+ *    `dev.hivens.widget.api.WidgetContribution` in its services where it named `WidgetRegistry`. The kinds the
+ *    kernel takes are [KernelContributions], where the module contract held them.
+ *
+ *    Where a value lives left this kernel too, for `dev.hivens.scope`: a level, what it hands a factory, the
+ *    registries that say which keys exist, what a module declares into them, what it answers before the host is
+ *    up, and every read a composition does. None of it named a widget, so none of it belonged here, and a module
+ *    that answers keys and draws nothing no longer compiles against the slot renderer. The names went with it,
+ *    since they were never about widgets either: [LevelScope] was WidgetScope, [SourceRegistry] was
+ *    WidgetDataRegistry, [CommandRegistry] was WidgetCommandRegistry, [DataSource] was WidgetDataSource and
+ *    [Command] was WidgetCommand, with [LocalSourceRegistry] and [LocalCommandRegistry] for their locals.
+ *    [SourceKey], [CommandKey], [KeyContribution], [ModuleKeys], [LevelContext], [PageLevels], [BootAnswers],
+ *    [BootValues], [ScopedSource] and the reads moved as they were. The scope tree itself,
+ *    [dev.hivens.services.ScopeLevel], moved from the widget model to the services that answer in it.
+ * 9: what a widget LOOKS like is the widget's own, so the plane this kernel used to paint around one is gone, the
+ *    record and all. Out of the widget model: `SurfaceSpec` with its fill words, shape kinds, blur, shadow and
+ *    border, and `WidgetInstance.surface`. Out of this kernel: `WidgetDescriptor.defaultSurface`,
+ *    `drawsOwnSurface`, `resolveSurface`, `WidgetSurfaceRenderer` and its local, and the branch in the slot
+ *    renderer that drew through it. A widget that wants a plane draws one in its own body with a component of the
+ *    interface it is written for, which is what the eighteen widgets that painted their own already did, and the
+ *    kernel places it, measures it and says when it arrives. `SurfaceInsets` stays as [dev.hivens.widget.model.Insets]:
+ *    `Placement.padding` reserves room AROUND a widget and was never a surface's. A saved document that carries a
+ *    plane still reads, since the reader ignores a key it does not know, and the plane is not drawn.
  */
 object WidgetApi {
-    const val VERSION: Int = 7
+    const val VERSION: Int = 9
 
     /** Jar manifest attribute carrying [VERSION]. */
     const val MANIFEST_VERSION = "Nexira-Widget-Api"

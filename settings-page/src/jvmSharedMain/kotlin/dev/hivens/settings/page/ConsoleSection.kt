@@ -1,8 +1,8 @@
 package dev.hivens.settings.page
 
 import dev.hivens.console.api.ConsoleKeys
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberSource
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.horizontalScroll

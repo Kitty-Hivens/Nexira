@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,7 +16,7 @@ class AuthProviderRegistryTest {
         override val capabilities = AuthCapabilities(supports2FA = false)
         override suspend fun login(username: String, password: String, serverId: String) = SessionData()
         override suspend fun completeTwoFactor(
-            username: String, password: String, serverId: String, uid: String, code: String,
+            username: String, password: String, serverId: String, continuation: String, code: String,
         ) = SessionData()
     }
 

@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackUpdateView
@@ -19,15 +19,17 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxType
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
@@ -43,14 +45,18 @@ import dev.hivens.widget.model.WidgetInstance
     id = "home.new.whatsnew",
     enter = "rise",
     displayName = "widget.home.new.whatsnew",
-    surface = """{"fill":"panel"}""",
     minWidth = 240, minHeight = 60,
     maxWidth = 2400, maxHeight = 800,
     needs = ["nav.show", "packs.library", "packs.updates"],
 )
 @Composable
 @Suppress("UNUSED_PARAMETER")
-fun HomeNewWhatsNew(instance: WidgetInstance) {
+fun HomeNewWhatsNew(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewWhatsNewBody(instance)
+}
+
+@Composable
+private fun HomeNewWhatsNewBody(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val packs = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val s = strings(HomePageModule.ID)
@@ -71,7 +77,7 @@ fun HomeNewWhatsNew(instance: WidgetInstance) {
         )
         launcher?.let { version ->
             NxRow(
-                title    = s.text("homeWhatsNewLauncher", Branding.TITLE, "v$version"),
+                title    = s.text("homeWhatsNewLauncher", AppInformation.found.name, "v$version"),
                 subtitle = s.text("homeWhatsNewLauncherHint"),
                 icon     = NxIcon.FiberNew,
                 iconTint = NxColor.lead(),

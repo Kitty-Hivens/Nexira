@@ -2,7 +2,7 @@ package dev.hivens.ui.logging
 
 import ch.qos.logback.classic.pattern.MessageConverter
 import ch.qos.logback.classic.spi.ILoggingEvent
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 
 /**
  * Custom logback conversion word `%rmsg` -- wraps the standard `%msg` and runs

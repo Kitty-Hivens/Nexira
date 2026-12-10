@@ -23,20 +23,20 @@ import dev.hivens.widget.api.Arrangement
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.LocalArranging
 import dev.hivens.widget.api.LocalDocument
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.PublishSource
+import dev.hivens.scope.PublishSource
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDecorator
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LevelScope
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -52,10 +52,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalComposeUiApi::class)
 class ArrangementTest {
 
-    private val data = WidgetDataRegistry().apply { declare(CompositionKeys.Arrangement) }
-    private val commands = WidgetCommandRegistry()
-    private val app: WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+    private val data = SourceRegistry().apply { declare(CompositionKeys.Arrangement) }
+    private val commands = CommandRegistry()
+    private val app: LevelScope = testGraph { graph ->
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
     }.get()
 
     /** What a widget saw as it was drawn, and how often its remembered state was made. */
@@ -95,8 +95,8 @@ class ArrangementTest {
         val arrangement = Arrangement(widget = wrapping("editor", seen))
         val scene = ImageComposeScene(100, 100, density = Density(1f)) {
             CompositionLocalProvider(
-                LocalWidgetDataRegistry provides data,
-                LocalWidgetCommandRegistry provides commands,
+                LocalSourceRegistry provides data,
+                LocalCommandRegistry provides commands,
                 LocalScope provides app,
                 LocalWidgetRegistry provides registry,
                 LocalDocument provides document,

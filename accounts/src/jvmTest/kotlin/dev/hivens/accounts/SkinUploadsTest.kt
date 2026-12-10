@@ -3,7 +3,7 @@ package dev.hivens.accounts
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +34,10 @@ class SkinUploadsTest {
     private val release = CompletableDeferred<Unit>()
 
     private fun uploads(signedIn: SessionData? = null, hold: Boolean = false) = SkinUploads(
-        send = { _, _, session ->
-            signedWith += session.playerName
+        send = { _, _, signedWithOnTheSession ->
+            signedWith += signedWithOnTheSession
             if (hold) release.await()
-            "OK"
+            SkinUploadStatus.Done
         },
         accounts = store,
         signedIn = { signedIn },
@@ -52,28 +52,32 @@ class SkinUploadsTest {
 
     @Test
     fun `an upload is signed with the stored account of its provider`() {
-        store.byProvider["smartycraft"] = SessionData(playerName = "Steve", accessToken = "token-token-token")
+        store.byProvider["smartycraft"] = SessionData(playerName = "Steve", uid = "steve-signs-with", accessToken = "token-token-token")
         val skins = uploads()
         skins.upload(SkinUpload("smartycraft", "/tmp/skin.png", ticket = "a"))
         assertEquals(SkinUploadStatus.Done, skins.ended("smartycraft", "a").status)
-        assertEquals(listOf("Steve"), signedWith.toList())
+        assertEquals(listOf("steve-signs-with"), signedWith.toList(), "what that account's own session signs with")
     }
 
     // A sign-in the person did not keep has no stored account to sign with.
     @Test
     fun `an upload as the signed-in session needs no stored account`() {
-        val skins = uploads(signedIn = SessionData(playerName = "Alex", accessToken = "token-token-token"))
+        val skins = uploads(signedIn = SessionData(playerName = "Alex", uid = "alex-signs-with", accessToken = "token-token-token"))
         skins.upload(SkinUpload("smartycraft", "/tmp/skin.png", ticket = "b", asSignedIn = true))
         assertEquals(SkinUploadStatus.Done, skins.ended("smartycraft", "b").status)
-        assertEquals(listOf("Alex"), signedWith.toList())
+        assertEquals(listOf("alex-signs-with"), signedWith.toList())
 
         skins.upload(SkinUpload("smartycraft", "/tmp/skin.png", ticket = "c"))
-        assertEquals(SkinUploadStatus.Failed(null), skins.ended("smartycraft", "c").status, "without one, a stored upload has nothing to sign with")
+        assertEquals(
+            SkinUploadStatus.Failed(SkinUploadStatus.Failed.NO_SESSION),
+            skins.ended("smartycraft", "c").status,
+            "without one, a stored upload has nothing to sign with and says so",
+        )
     }
 
     @Test
     fun `two uploads to one account asked at once send one`() {
-        store.byProvider["smartycraft"] = SessionData(playerName = "Steve", accessToken = "token-token-token")
+        store.byProvider["smartycraft"] = SessionData(playerName = "Steve", uid = "steve-signs-with", accessToken = "token-token-token")
         val skins = uploads(hold = true)
         val start = CountDownLatch(1)
         val threads = (1..8).map { n ->

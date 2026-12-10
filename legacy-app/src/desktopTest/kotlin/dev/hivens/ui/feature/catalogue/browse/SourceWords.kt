@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.take
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 
 /**
  * The launcher's shipped words and the words of [modules], in [tag], for a sheet or a

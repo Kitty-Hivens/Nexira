@@ -44,9 +44,9 @@ public final class dev/hivens/activity/api/ActivityKeys {
 	public static final field INSTANCE Ldev/hivens/activity/api/ActivityKeys;
 	public static final field PERFORM_ID Ljava/lang/String;
 	public static final field SELECTION_ID Ljava/lang/String;
-	public final fun getFeed ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getPerform ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSelection ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getFeed ()Ldev/hivens/scope/SourceKey;
+	public final fun getPerform ()Ldev/hivens/scope/CommandKey;
+	public final fun getSelection ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/activity/api/ActivityKind : java/lang/Enum {

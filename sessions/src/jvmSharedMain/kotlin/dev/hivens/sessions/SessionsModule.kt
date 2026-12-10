@@ -7,12 +7,12 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.sessions.api.SessionKeys
 import dev.hivens.sessions.api.SessionView
 import dev.hivens.sessions.api.SessionsApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +30,7 @@ object SessionsModule : CompiledModule {
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(SessionsModule::class.java, SessionsApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(SessionsApi.ID to SessionsApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> = mapOf(SessionsApi.ID to setOf(SessionsApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(SessionKeysContribution)
 

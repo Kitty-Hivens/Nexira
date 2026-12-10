@@ -1,7 +1,7 @@
 package dev.hivens.players
 
-import dev.hivens.core.api.HostApis
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.widget.api.widgets
+import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -23,7 +23,6 @@ class PlayersModuleTest {
     @Test
     fun `the copies of the picked tracks are the module's own key, made under what the engine offers`() {
         assertEquals(ScopeLevel.App, PickedAudioSource.level)
-        assertTrue(HostApis.ENGINE in PlayersModule.requires, "the launcher's data directory is offered with the engine")
         assertTrue(PlayersModule.contributions.contains(PlayersKeys))
     }
 

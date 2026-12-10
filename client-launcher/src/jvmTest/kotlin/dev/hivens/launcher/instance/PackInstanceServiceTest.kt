@@ -1,17 +1,17 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.DirectoryLock
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.launcher.instance.PackInstanceService.DeleteOutcome
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.SourcePackWork
@@ -249,7 +249,7 @@ class PackInstanceServiceTest {
         repo.put(pack)
         val held = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        launch { InstanceMutationLock.withLock(data.resolve("instances").resolve("industrial")) { held.complete(Unit); release.await() } }
+        launch { DirectoryLock.withLock(data.resolve("instances").resolve("industrial")) { held.complete(Unit); release.await() } }
         held.await()
 
         assertFailsWith<InstanceBusyException> { service(repo, data).detachToLocal(pack) }

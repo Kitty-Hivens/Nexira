@@ -5,7 +5,7 @@ import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -100,8 +100,8 @@ internal class ScriptedProvider(
         return answer(logins.removeFirstOrNull() ?: error("no login scripted"))
     }
 
-    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, uid: String, code: String): SessionData {
-        asked += "code $code for $uid"
+    override suspend fun completeTwoFactor(username: String, password: String, serverId: String, continuation: String, code: String): SessionData {
+        asked += "code $code for $continuation"
         return answer(codes.removeFirstOrNull() ?: error("no code scripted"))
     }
 

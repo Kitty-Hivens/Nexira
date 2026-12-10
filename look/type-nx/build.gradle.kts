@@ -10,7 +10,8 @@ plugins {
 // type.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         implementation(project(":look:type-api"))
         implementation(libs.compose.runtime)
         implementation(libs.compose.components.resources)

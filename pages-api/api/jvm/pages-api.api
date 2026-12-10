@@ -63,21 +63,21 @@ public final class dev/hivens/pages/api/Opening$Companion {
 
 public final class dev/hivens/pages/api/PageKeys {
 	public static final field INSTANCE Ldev/hivens/pages/api/PageKeys;
-	public final fun getEntry ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getEntry ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/pages/api/PageLevelKt {
-	public static final fun levelFor (Ldev/hivens/widget/api/PageLevels;Ldev/hivens/pages/api/HistoryEntry;)Ldev/hivens/widget/api/WidgetScope;
-	public static final fun pageValue (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;)V
-	public static synthetic fun pageValue$default (Ldev/hivens/widget/api/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
-	public static final fun read (Ldev/hivens/widget/api/LevelContext;Ldev/hivens/pages/api/PageValue;)Ldev/hivens/widget/model/WidgetDataSource;
+	public static final fun levelFor (Ldev/hivens/scope/PageLevels;Ldev/hivens/pages/api/HistoryEntry;)Ldev/hivens/scope/LevelScope;
+	public static final fun pageValue (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun pageValue$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/pages/api/PageValue;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static final fun read (Ldev/hivens/scope/LevelContext;Ldev/hivens/pages/api/PageValue;)Ldev/hivens/scope/DataSource;
 }
 
 public final class dev/hivens/pages/api/PageValue {
 	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/KSerializer;)V
 	public final fun getId ()Ljava/lang/String;
-	public final fun getKey ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getPresent ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getKey ()Ldev/hivens/scope/SourceKey;
+	public final fun getPresent ()Ldev/hivens/scope/SourceKey;
 	public final fun json (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public final fun of (Ljava/lang/Object;)Lkotlin/Pair;
 	public final fun read (Ljava/util/Map;)Ljava/lang/Object;
@@ -85,7 +85,7 @@ public final class dev/hivens/pages/api/PageValue {
 }
 
 public final class dev/hivens/pages/api/PageValueKt {
-	public static final fun presentKey (Ljava/lang/String;)Ldev/hivens/widget/model/SourceKey;
+	public static final fun presentKey (Ljava/lang/String;)Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/pages/api/PagesApi {
@@ -139,18 +139,18 @@ public final class dev/hivens/pages/api/PagesHostRecordKt {
 
 public final class dev/hivens/pages/api/PagesKeys {
 	public static final field INSTANCE Ldev/hivens/pages/api/PagesKeys;
-	public final fun getKept ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getOpened ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getPresent ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getResume ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getRewrite ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getScreens ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getShow ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getShown ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getStart ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getKept ()Ldev/hivens/scope/SourceKey;
+	public final fun getOpened ()Ldev/hivens/scope/CommandKey;
+	public final fun getPresent ()Ldev/hivens/scope/CommandKey;
+	public final fun getResume ()Ldev/hivens/scope/SourceKey;
+	public final fun getRewrite ()Ldev/hivens/scope/CommandKey;
+	public final fun getScreens ()Ldev/hivens/scope/SourceKey;
+	public final fun getShow ()Ldev/hivens/scope/CommandKey;
+	public final fun getShown ()Ldev/hivens/scope/SourceKey;
+	public final fun getStart ()Ldev/hivens/scope/SourceKey;
 }
 
-public final class dev/hivens/pages/api/ScreenContribution : dev/hivens/widget/api/ModuleContribution {
+public final class dev/hivens/pages/api/ScreenContribution : dev/hivens/module/api/ModuleContribution {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getIcon ()Ljava/lang/String;

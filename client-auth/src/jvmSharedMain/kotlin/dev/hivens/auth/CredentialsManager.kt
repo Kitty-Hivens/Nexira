@@ -1,12 +1,12 @@
 package dev.hivens.auth
 
 import dev.hivens.libvault.SecretVault
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.writeStringOwnerOnly
-import dev.hivens.core.api.interfaces.ICredentialStore
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.files.readUtf8
+import dev.hivens.files.writeStringOwnerOnly
+import dev.hivens.auth.ICredentialStore
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.stores.ReadOnlyStore
+import dev.hivens.auth.SessionData
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

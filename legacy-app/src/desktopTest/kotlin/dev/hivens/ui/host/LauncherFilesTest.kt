@@ -1,7 +1,7 @@
 package dev.hivens.ui.host
 
-import dev.hivens.core.data.ModuleStore
-import dev.hivens.core.data.NewerBuildData
+import dev.hivens.stores.ModuleStore
+import dev.hivens.stores.NewerBuildData
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi

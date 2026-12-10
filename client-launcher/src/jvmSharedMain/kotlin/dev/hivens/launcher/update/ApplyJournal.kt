@@ -1,7 +1,7 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.readUtf8
+import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

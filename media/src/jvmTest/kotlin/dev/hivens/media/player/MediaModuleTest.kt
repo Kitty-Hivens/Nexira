@@ -1,5 +1,6 @@
 package dev.hivens.media.player
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.media.api.MediaApi
 import dev.hivens.media.api.MediaWidgets
 import dev.hivens.media.api.VideoShow
@@ -16,7 +17,6 @@ class MediaModuleTest {
     fun `the module provides the media API under its own id, in its API's package`() {
         assertEquals(MediaApi.ID, MediaModule.id)
         assertEquals(mapOf(MediaApi.ID to MediaApi.VERSION), MediaModule.provides)
-        assertEquals(setOf("dev.hivens.media.api"), MediaModule.apiPackages.getValue(MediaApi.ID))
     }
 
     @Test

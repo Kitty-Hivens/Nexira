@@ -1,9 +1,9 @@
 package dev.hivens.ui.update
 
-import dev.hivens.config.Branding
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.app.information.api.AppInformation
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.data.ReleaseChannel
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.ReleaseKeys
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.update.module.NetworkWatch
@@ -23,7 +23,7 @@ class LauncherUpdateHost(
     override val platform: String,
     platformReason: String? = null,
     private val restartWith: () -> Unit = {},
-    override val running: String = Branding.VERSION.removePrefix("v"),
+    override val running: String = AppInformation.found.version.removePrefix("v"),
     override val network: NetworkWatch = ResolvingNetworkWatch(),
 ) : UpdateHost {
     override val store: SetStore = SetStore(dataDir.resolve(SETS_DIR))

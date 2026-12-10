@@ -16,18 +16,18 @@ import dev.hivens.widget.api.InterfaceKeys
 import dev.hivens.widget.api.InterfaceRestarts
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
 import dev.hivens.widget.model.CompositionName
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,36 +59,36 @@ class HistoryKeysTest {
 
     private val taken = MutableStateFlow(brought(listOf(home, library, pack)))
 
-    private val app: WidgetScope = run {
-        val sources = WidgetDataRegistry().apply {
+    private val app: LevelScope = run {
+        val sources = SourceRegistry().apply {
             register(InterfaceKeys.Restarts, flowSource(restarts))
             // As the module of the value answers which of its values are still there.
             register(packValue.present, flowSource(packs))
         }
-        val commands = WidgetCommandRegistry()
+        val commands = CommandRegistry()
         val services = ContributedServices().apply { listOf(TakenContributions::class).forEach(::expose) }
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(PagesModule.id, PagesKeysContribution, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(HistoryModule.id, HistoryKeysContribution, sources, commands, services))
-        WidgetScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
+        LevelScope.app(sources, services.host(HostWith(Taken(taken)), Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
     }
 
     /** A level of the composition "main", as whoever draws it hands it its name. */
-    private fun composition(): WidgetScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).apply {
+    private fun composition(): LevelScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).apply {
         provide(CompositionKeys.Name, CompositionName("main"))
     }
 
     /** The screen shown, where the history and the pages module agree on it. */
-    private fun WidgetScope.shown(): ScreenId? {
+    private fun LevelScope.shown(): ScreenId? {
         val drawn = current(PagesKeys.Shown)
         assertEquals(current(HistoryKeys.History)?.current, drawn, "the page drawn is the one the history stands on")
         return drawn?.screen
     }
 
-    private fun WidgetScope.show(show: Show) = findCommand(PagesKeys.Show)!!.run(show)
+    private fun LevelScope.show(show: Show) = findCommand(PagesKeys.Show)!!.run(show)
 
-    private fun WidgetScope.back() = findCommand(HistoryKeys.Back)!!.run(Unit)
+    private fun LevelScope.back() = findCommand(HistoryKeys.Back)!!.run(Unit)
 
-    private fun WidgetScope.forward() = findCommand(HistoryKeys.Forward)!!.run(Unit)
+    private fun LevelScope.forward() = findCommand(HistoryKeys.Forward)!!.run(Unit)
 
     @Test
     fun `a page shown moves the history, and back and forward walk it`() {

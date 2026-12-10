@@ -34,8 +34,10 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":system-api"))
-                api(project(":widget-api"))
-                implementation(project(":client-core"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                implementation(project(":machine"))
                 implementation(libs.slf4j.api)
             }
         }

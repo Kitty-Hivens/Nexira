@@ -2,6 +2,7 @@ package dev.hivens.ui.nx
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -60,6 +61,12 @@ fun NxText(
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = currentTextStyle,
+    /**
+     * Set as large as it fits what it is given, between the two sizes named, instead of at one size.
+     * For text whose room is decided by something other than the text: a monogram on a plate drawn
+     * anywhere from twenty points to a hundred.
+     */
+    autoSize: TextAutoSize? = null,
 ) {
     BasicText(
         text = text,
@@ -70,6 +77,7 @@ fun NxText(
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
+        autoSize = autoSize,
     )
 }
 

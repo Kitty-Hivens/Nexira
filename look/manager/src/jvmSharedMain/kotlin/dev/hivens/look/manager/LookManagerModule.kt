@@ -10,26 +10,26 @@ import dev.hivens.look.manager.api.LookProvision
 import dev.hivens.look.manager.api.LookSnapshot
 import dev.hivens.look.manager.api.LookState
 import dev.hivens.look.manager.api.LookView
-import dev.hivens.widget.api.BootAnswers
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.BringIn
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.scope.bootAnswers
+import dev.hivens.module.api.BootContext
+import dev.hivens.scope.BootValues
+import dev.hivens.module.api.BringIn
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.ServiceContext
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,12 +58,9 @@ object LookManagerModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(LookManagerModule::class.java, LookApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(LookApi.ID to setOf(LookApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> =
         listOf(LookAxis::class.java, LookProvider::class.java, LookPack::class.java)
-    override val contributions: List<ModuleContribution> = listOf(LookKeysContribution)
-    override val boot: BootAnswers = BootAnswers(::bootAnswer)
+    override val contributions: List<ModuleContribution> = listOf(LookKeysContribution, bootAnswers(::bootAnswer))
 
     private const val NAME = "look.name"
 }

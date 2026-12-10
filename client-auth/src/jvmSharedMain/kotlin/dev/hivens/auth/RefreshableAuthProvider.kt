@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 
 /**
  * An auth backend that can silently re-mint a session from a stored refresh

@@ -6,10 +6,10 @@ import dev.hivens.places.api.PlaceContribution
 import dev.hivens.places.api.PlaceGroups
 import dev.hivens.places.api.PlaceHints
 import dev.hivens.places.api.PlacesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -31,8 +31,8 @@ object PacksPlaceModule : CompiledModule {
     override val uses: Map<String, ApiVersion> = mapOf(BackgroundApi.ID to BackgroundApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(
         PlaceContribution(PLACE, PacksPlaceWords.LABEL, WidgetKind(BOOK), PlaceGroups.PLAY, PlaceHints.COTTAGES, order = 0),
+        widgetsOf(packsPlaceWidgets),
     )
-    override val widgets: WidgetRegistry get() = packsPlaceWidgets
 
     /** The book's widget kind. */
     const val BOOK: String = "packs.place.book"

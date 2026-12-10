@@ -81,10 +81,14 @@ data class ClockProps(
     maxWidth = 800, maxHeight = 920,
     displayName = "widget.home.new.clock",
     propsClass = ClockProps::class,
-    surface = """{"fill":"panel","padding":{"top":12.0}}""",
 )
 @Composable
-fun ClockWidget(instance: WidgetInstance) {
+fun ClockWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    ClockWidgetBody(instance)
+}
+
+@Composable
+private fun ClockWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ClockProps>()
     val accent = p.accent.toWidgetColorOrNull()
     // Formatted in the launcher's language, not the machine's: the weekday and

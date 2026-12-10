@@ -1,22 +1,22 @@
 package dev.hivens.source.mirror
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.launcher.PackInstallCoordinator
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.sources.PackArt
@@ -142,7 +142,7 @@ class MirrorPackWorkTest {
         val repo = Repo()
         private val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
-            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            transfers = transfers, json = json, loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC, resourcesBaseUrl = "https://resources.test",
         )
         private val mirror = SmrtPackClient(provider, M, json)

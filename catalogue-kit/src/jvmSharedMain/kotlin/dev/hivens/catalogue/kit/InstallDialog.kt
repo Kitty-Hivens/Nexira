@@ -30,19 +30,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.catalogue.api.CandidateState
 import dev.hivens.catalogue.api.CandidateVerdict
 import dev.hivens.catalogue.api.CatalogueKeys
@@ -60,7 +58,6 @@ import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxChoiceChip
@@ -72,6 +69,8 @@ import dev.hivens.ui.nx.NxIconButton
 import dev.hivens.ui.nx.NxSelect
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
+import androidx.compose.ui.draw.alpha
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
@@ -84,12 +83,10 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
-import dev.hivens.pack.ui.kit.decorativePair
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * Where a catalogue project goes, asked when an install has no pack behind it.
@@ -109,11 +106,17 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
     val s = strings(CatalogueKitModule.ID)
     val model = rememberInstallDialogModel(subject)
     var tab by remember { mutableStateOf(InstallTab.Existing) }
-    val tabs = if (model.newPackLoaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
 
     PuppetClick("installDialog.close") { onDismiss() }
     PuppetClick("installDialog.tab.new") { tab = InstallTab.New }
     PuppetClick("installDialog.tab.existing") { tab = InstallTab.Existing }
+
+    // Read inside the dialog's own slot rather than captured by it, so an answer redraws the
+    // layer the slot is composed on. Captured, the answer arrived here and the layer went on
+    // drawing the model the dialog opened with, which is a list of packs that reads forever and
+    // a reader with no way out of it. The same shape stuck the reattach confirmation once
+    // before, where it was worked around the same way and the cause was never found.
+    val latest = rememberUpdatedState(model)
 
     NxDialog(
         onDismissRequest = onDismiss,
@@ -122,6 +125,8 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
         enter            = Motion.emphasis.enter,
         paneTitle        = s.text("installDialogTitle"),
     ) {
+        val current = latest.value
+        val tabs = if (current.newPackLoaders.isNotEmpty()) InstallTab.entries else listOf(InstallTab.Existing)
         NxSurface(
             kind = SurfaceKind.Dialog,
             shape = NxShapes.sheet,
@@ -161,8 +166,8 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     label = "installTab",
                 ) { t ->
                     when (t) {
-                        InstallTab.Existing -> ExistingPacks(model)
-                        InstallTab.New -> NewPack(model)
+                        InstallTab.Existing -> ExistingPacks(current)
+                        InstallTab.New -> NewPack(current)
                     }
                 }
                 NxDivider(color = NxInk.line)
@@ -173,7 +178,7 @@ fun InstallDialog(subject: InstallSubject, onDismiss: () -> Unit) {
                     Symbol(NxIcon.Inventory2, contentDescription = null, tint = NxInk.quiet, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     NxText(
-                        model.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
+                        current.candidates?.let { list -> s.text("installDialogFitCount", list.count { it.verdict == CandidateVerdict.Fits }) }.orEmpty(),
                         style = NxType.bodyMedium,
                         color = NxInk.quiet,
                         modifier = Modifier.weight(1f),
@@ -206,14 +211,7 @@ private fun SubjectBlock(subject: InstallSubject) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val shape = NxShapes.card
-        if (subject.iconUrl != null) {
-            AsyncImage(model = subject.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(shape))
-        } else {
-            Box(Modifier.size(56.dp).clip(shape).background(decorativeColor(subject.title)), contentAlignment = Alignment.Center) {
-                NxText(subject.title.firstOrNull()?.uppercase() ?: "?", style = NxType.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
-            }
-        }
+        Picture(subject.iconUrl, subject.title, Modifier.size(56.dp).clip(NxShapes.mark))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NxText(subject.title, style = NxType.titleMedium, color = NxInk.main, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subject.author.isNotBlank()) {
@@ -582,17 +580,8 @@ private fun Label(text: String) {
 fun PackMark(packId: String, name: String, size: Dp, dimmed: Boolean = false) {
     val pack = rememberScopedSource(PackKeys.Library).valueOrNull()?.firstOrNull { it.id == packId }
     val iconUrl = pack?.let { rememberPackArt(it).iconUrl }
-    val hue = decorativePair(packId).first
     val alpha = if (dimmed) 0.5f else 1f
-    SubcomposeAsyncImage(
-        model              = iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        alpha              = alpha,
-        modifier           = Modifier.size(size).clip(RoundedCornerShape(size / 4)),
-        loading            = { Box(Modifier.fillMaxSize().background(hue.copy(alpha = alpha))) },
-        error              = { InitialsAvatar(name, hue.copy(alpha = alpha)) },
-    )
+    Picture(iconUrl, name, Modifier.size(size).clip(NxShapes.mark).alpha(alpha))
 }
 
 /**

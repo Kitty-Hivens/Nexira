@@ -1,5 +1,6 @@
 package dev.hivens.boot.screen
 
+import dev.hivens.scope.boot
 import dev.hivens.boot.api.BootApi
 import dev.hivens.boot.api.BootKeys
 import dev.hivens.i18n.api.Strings
@@ -8,8 +9,8 @@ import dev.hivens.update.api.LinkQuality
 import dev.hivens.update.api.LinkView
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlin.test.Test
@@ -25,7 +26,8 @@ class BootScreenTest {
 
     @Test
     fun `the module answers the boot screen before the boot, under the API it provides`() {
-        val answered = BootScreenModule.boot.answer(NoContext)
+        val answers = requireNotNull(BootScreenModule.boot) { "the boot screen carries no boot answers" }
+        val answered = answers.answer(NoContext)
         assertSame(LauncherBootScreen, answered[BootKeys.Screen])
         assertEquals(BootApi.VERSION, BootScreenModule.provides[BootApi.ID])
     }

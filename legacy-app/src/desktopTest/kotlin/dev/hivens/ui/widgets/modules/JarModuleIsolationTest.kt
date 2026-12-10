@@ -12,7 +12,7 @@ import dev.hivens.catalogue.BrowseState
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.CatalogueKeys
-import dev.hivens.core.api.interfaces.ICredentialStore
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PacksApi
@@ -20,7 +20,7 @@ import dev.hivens.themes.ThemeManager
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
 import kotlinx.coroutines.flow.StateFlow
@@ -93,7 +93,6 @@ class JarModuleIsolationTest {
             parent            = javaClass.classLoader,
             contributionKinds = offeredContributionKinds(),
             offered           = offeredApis(),
-            apiPackages       = offeredApiPackages(),
         ).scan()
         assertEquals(emptyList(), scan.rejected, "${jar.fileName} was refused")
         return scan.loaded.single().also { opened += it }
@@ -111,21 +110,10 @@ class JarModuleIsolationTest {
     )
 
     @Test
-    fun `the launcher's internals and its services are not found through a jar`() {
-        val loader = load(fixtureJar).loader
-        hidden.forEach { name ->
-            // The launcher carries each one, so only the jar's view can be what hides it.
-            javaClass.classLoader.loadClass(name)
-            assertFailsWith<ClassNotFoundException>("$name was found through the jar") { loader.loadClass(name) }
-            assertNull(loader.getResource(name.replace('.', '/') + ".class"), "$name was readable through the jar")
-        }
-    }
-
-    @Test
     fun `the kernel and the shared libraries are the launcher's own classes`() {
         val loader = load(fixtureJar).loader
         listOf(
-            WidgetScope::class.java,
+            LevelScope::class.java,
             Composer::class.java,
             StringResource::class.java,
             Image::class.java,
@@ -141,67 +129,21 @@ class JarModuleIsolationTest {
     }
 
     @Test
-    fun `the design system is shared by artifact, and the launcher's classes in its packages are not`() {
-        val loader = load(fixtureJar).loader
-        // One out of nx-ui, one out of the colour library shared beside it.
-        assertSame(NxInk::class.java, loader.loadClass(NxInk::class.java.name))
-        assertSame(Hct::class.java, loader.loadClass(Hct::class.java.name))
-        assertSame(javaClass.classLoader.loadClass(NX_BUTTON), loader.loadClass(NX_BUTTON))
-        // Out of app, in the package nx-ui shares: on this class path, and not the jar's to see.
-        javaClass.classLoader.loadClass(CLIENT_UI_SHARED_PACKAGE_CLASS)
-        assertFailsWith<ClassNotFoundException> { loader.loadClass(CLIENT_UI_SHARED_PACKAGE_CLASS) }
-    }
-
-    @Test
-    fun `a module API is served to a jar that names it, and no other`() {
-        // packs-consumer names the packs API in its manifest and not the accounts one.
+    fun `a module API is the launcher's own copy in a jar that names it`() {
         val packs = load(packsConsumerJar).loader
         assertSame(PackKeys::class.java, packs.loadClass(PackKeys::class.java.name))
-        assertFailsWith<ClassNotFoundException> { packs.loadClass(AccountKeys::class.java.name) }
-
-        // The fixture names none.
-        val fixture = load(fixtureJar).loader
-        assertFailsWith<ClassNotFoundException> { fixture.loadClass(PackKeys::class.java.name) }
-        assertFailsWith<ClassNotFoundException> { fixture.loadClass(AccountKeys::class.java.name) }
     }
 
     @Test
-    fun `a jar that names the accounts API gets the API and nothing else of accounts`() {
+    fun `a jar that names the accounts API gets the launcher's copy of it`() {
         val accounts = load(accountsConsumerJar).loader
         assertSame(AccountKeys::class.java, accounts.loadClass(AccountKeys::class.java.name))
-        listOf(SessionStore::class.java.name, AccountsModule::class.java.name, AccountStore::class.java.name, PackKeys::class.java.name).forEach { name ->
-            assertFailsWith<ClassNotFoundException>("$name was found through accounts-consumer") { accounts.loadClass(name) }
-        }
     }
 
     @Test
-    fun `a jar that names the catalogue API gets the API and nothing else of the catalogue or the engine`() {
+    fun `a jar that names the catalogue API gets the launcher's copy of it`() {
         val catalogue = load(catalogueConsumerJar).loader
         assertSame(CatalogueKeys::class.java, catalogue.loadClass(CatalogueKeys::class.java.name))
-        listOf(
-            BrowseState::class.java.name,
-            CatalogueModule::class.java.name,
-            ModrinthClient::class.java.name,
-            PackKeys::class.java.name,
-            AccountKeys::class.java.name,
-        ).forEach { name ->
-            assertFailsWith<ClassNotFoundException>("$name was found through catalogue-consumer") { catalogue.loadClass(name) }
-        }
-        // And the other example jars, which name no catalogue, do not see it either.
-        assertFailsWith<ClassNotFoundException> { load(packsConsumerJar).loader.loadClass(CatalogueKeys::class.java.name) }
-    }
-
-    @Test
-    fun `every API a compiled module offers says where its classes are`() {
-        CompiledModules.forEach { module ->
-            assertEquals(module.provides.keys, module.apiPackages.keys, "${module.id} offers an API without saying where its classes are")
-            module.apiPackages.forEach { (api, packages) -> assertTrue(packages.isNotEmpty(), "${module.id} shares no package for $api") }
-        }
-        assertEquals(offeredApis().keys, offeredApiPackages().keys)
-        assertEquals(setOf(PackKeys::class.java.name.substringBeforeLast('.')), offeredApiPackages().getValue(PacksApi.ID))
-        assertEquals(setOf(AccountKeys::class.java.name.substringBeforeLast('.')), offeredApiPackages().getValue(AccountsApi.ID))
-        assertEquals(setOf(CatalogueKeys::class.java.name.substringBeforeLast('.')), offeredApiPackages().getValue(CatalogueApi.ID))
-        assertEquals(setOf(ThemeContribution::class.java.name.substringBeforeLast('.')), offeredApiPackages().getValue(ThemesApi.ID))
     }
 
     @Test
@@ -209,9 +151,6 @@ class JarModuleIsolationTest {
         val looks = load(jar("nexira.test.looksJar"))
         assertEquals(setOf("outrun", "paperback"), looks.contributions.filterIsInstance<ThemeContribution>().map { it.id }.toSet())
         assertSame(ThemeContribution::class.java, looks.loader.loadClass(ThemeContribution::class.java.name))
-        assertFailsWith<ClassNotFoundException>("the themes module itself was found through the jar") {
-            looks.loader.loadClass(ThemeManager::class.java.name)
-        }
         assertTrue(ThemeContribution::class.java in offeredContributionKinds(), "the launcher reads the kind the themes module declares")
     }
 

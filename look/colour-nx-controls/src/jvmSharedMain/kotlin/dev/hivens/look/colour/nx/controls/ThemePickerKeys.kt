@@ -9,8 +9,8 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.themes.api.ThemePreview
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.Theme
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 
 /**
  * The theme the picker has chosen and not yet applied. The grid writes it on a click, the preview

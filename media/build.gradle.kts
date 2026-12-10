@@ -43,14 +43,17 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":widget-api"))
                 api(project(":media-api"))
+                // Where a video's sound leaves: the contract alone, so this module names no backend
+                // and a build with no provider has its players open their own lines.
+                implementation(project(":audio-api"))
                 // Its own library: what fetches a video file or a service's page into the cache it plays from.
                 implementation(project(":client-media"))
                 // Whether skinema may decode, which boot recovery switches off.
                 implementation(project(":client-playback"))
-                // The engine's transfers and where the launcher keeps its files, which the host offers it.
-                implementation(project(":client-core"))
+                // Where the launcher keeps its files, which the host offers it.
                 implementation(project(":client-launcher"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))

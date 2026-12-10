@@ -1,8 +1,8 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.OfflineIdentity
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.SessionData
 
 /**
  * Offline-play identity provider: mints a local [SessionData] from a chosen name
@@ -37,7 +37,7 @@ class OfflineAuthProvider : AuthProvider {
         username: String,
         password: String,
         serverId: String,
-        uid: String,
+        continuation: String,
         code: String,
     ): SessionData = throw UnsupportedOperationException("offline auth has no second factor")
 

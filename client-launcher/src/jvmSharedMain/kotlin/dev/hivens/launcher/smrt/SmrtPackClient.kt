@@ -1,6 +1,6 @@
 package dev.hivens.launcher.smrt
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtBuildDiff
 import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
 import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
@@ -9,9 +9,9 @@ import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IMirrorPackClient
-import dev.hivens.core.cache.read
+import dev.hivens.cache.read
 import dev.hivens.launcher.cache.SmrtPackCaches
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -69,7 +69,7 @@ class SmrtPackClient(
     /**
      * Fetch a specific historical manifest version. Pinned-version
      * instances (the install-time `pack_version` is recorded on
-     * [dev.hivens.core.data.PackInstance.pinnedPackVersion]) must call
+     * [dev.hivens.packs.api.PackInstance.pinnedPackVersion]) must call
      * this rather than the latest endpoint, since the mirror may
      * have bumped the pack since install and a divergent latest
      * manifest's MC version / loader / Java major would not match

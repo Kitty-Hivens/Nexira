@@ -8,27 +8,27 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.config.Storage
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.host.LauncherHostAccess
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.flowSource
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.missingNeeds
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.missingNeeds
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -283,8 +283,8 @@ class BringInTest {
                 val scene = ImageComposeScene(8, 8, Density(1f)) {
                     CompositionLocalProvider(
                         LocalScope provides windowLevel,
-                        LocalWidgetDataRegistry provides shell.registry,
-                        LocalWidgetCommandRegistry provides shell.commands,
+                        LocalSourceRegistry provides shell.registry,
+                        LocalCommandRegistry provides shell.commands,
                     ) {
                         Reads(level) { read["app source"] = it }
                         Reads(window) { read["window source"] = it }

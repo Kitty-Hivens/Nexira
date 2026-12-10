@@ -1,18 +1,18 @@
 package dev.hivens.system.info
 
-import dev.hivens.core.jvm.HostSystem
-import dev.hivens.core.jvm.SystemHardware
-import dev.hivens.core.jvm.SystemMemory
+import dev.hivens.machine.HostSystem
+import dev.hivens.machine.SystemHardware
+import dev.hivens.machine.SystemMemory
 import dev.hivens.system.api.HostSystemKeys
 import dev.hivens.system.api.MachineFacts
 import dev.hivens.system.api.ProcessorFacts
 import dev.hivens.system.api.SystemApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

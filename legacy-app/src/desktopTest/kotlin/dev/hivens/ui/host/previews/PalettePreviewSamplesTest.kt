@@ -31,22 +31,20 @@ import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +57,7 @@ import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import dev.hivens.update.api.UpdateKeys
-import dev.hivens.widget.api.command
+import dev.hivens.scope.command
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
 import kotlin.test.assertIs
@@ -112,18 +110,18 @@ class PalettePreviewSamplesTest {
     )
 
     /** The theme picker's keys as declared before they had samples: the app's answered, the page's choice with nothing to stand in for it. */
-    private val bare = WidgetDataRegistry().apply {
+    private val bare = SourceRegistry().apply {
         register(ThemesKeys.Offered, flowSource(MutableStateFlow(Themes.all)))
         register(ThemesKeys.Dark, flowSource(MutableStateFlow(true)))
         declare(SourceKey<Any>("theme.picker.selection", ScopeLevel.Page))
     }
 
     /** What the gallery makes of [kind], drawn the way the palette draws it, under a composition like the editor's. */
-    private fun previewOf(kind: String, data: WidgetDataRegistry, commands: WidgetCommandRegistry): WidgetPreview {
-        val app: WidgetScope = testGraph { graph ->
+    private fun previewOf(kind: String, data: SourceRegistry, commands: CommandRegistry): WidgetPreview {
+        val app: LevelScope = testGraph { graph ->
             // The themes module's manager, which its keys read, standing in where the module would make it.
             single(offer = Offer.Everyone) { themes }
-            single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+            single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
         }.get()
         val widget = WidgetKind(kind)
         return onEventThread {
@@ -132,12 +130,11 @@ class PalettePreviewSamplesTest {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
-                            LocalWidgetCommandRegistry provides commands,
+                            LocalSourceRegistry provides data,
+                            LocalCommandRegistry provides commands,
                             LocalScope provides app,
                             LocalWidgetRegistry provides launcherAndControls,
                             LocalDocument provides StandardDocument.load(),
-                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
                         ) {
                             ChildLevel(ScopeLevel.Composition) {
                                 host = OffscreenPreviewHost(currentCompositionLocalContext, LocalDensity.current)
@@ -174,6 +171,6 @@ class PalettePreviewSamplesTest {
 
     @Test
     fun `the same widget with no samples to draw on keeps its letter`() {
-        assertIs<WidgetPreview.Refused>(previewOf("theme.picker.grid", bare, WidgetCommandRegistry()))
+        assertIs<WidgetPreview.Refused>(previewOf("theme.picker.grid", bare, CommandRegistry()))
     }
 }

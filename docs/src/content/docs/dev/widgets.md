@@ -8,7 +8,7 @@ A widget module is an ordinary Kotlin/Compose JVM project that builds to a jar. 
 A complete worked example lives in [`examples/widget-pixelplayer`](https://github.com/Kitty-Hivens/Nexira/tree/dev/examples/widget-pixelplayer). It draws everything itself and depends on nothing in the launcher beyond the widget kernel, which is the shape yours should have too.
 
 :::caution[The kernel is not published yet]
-`widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
+`module-api`, `scope`, `widget-api`, `widget-model`, `services` and `widget-processor` are not in a public Maven repository, so today the only way to build against them is to check out the launcher repository and put your module in it. Publishing them is planned; until then, treat everything below as the shape rather than a recipe you can run from an empty directory.
 :::
 
 ## A widget
@@ -31,8 +31,6 @@ Optional arguments to `@Widget`:
 - `removable` -- set false to hide the remove control. For widgets whose absence would break a surface.
 - `slots` -- ids of drop targets this widget exposes for nested widgets. Container widgets only.
 - `propsClass` -- a `@Serializable` data class of tunable settings. Every field needs a default. The editor builds a form from it; the widget reads values with `instance.rememberProps<T>()`.
-- `surface` -- the plane the widget sits on, as a `SurfaceSpec` in the same JSON the layout file carries. Blank (the default) means no plane: the widget draws its content and nothing behind it. The processor decodes the string at build time and fails the build on a malformed one. Declare the plane here rather than drawing it yourself, and the user can then reshape it from the editor.
-- `drawsOwnSurface` -- set true for a widget that paints its own plane in its body. Blank `surface` means "no plane, and one may be added"; this says "a plane exists and the kernel did not draw it", so the editor stops offering a second one on top. Reach for it only where a record cannot describe the plane: a shape that animates, or one that changes with the widget's own state.
 
 Wrong signatures fail the build with a diagnostic rather than at runtime.
 
@@ -55,7 +53,7 @@ ksp {
 tasks.jar {
     manifest {
         attributes(
-            "Nexira-Widget-Api" to 4,
+            "Nexira-Widget-Api" to 9,
             "Nexira-Module-Id" to "mymodule",
             "Nexira-Module-Name" to "My Module",
         )
@@ -67,7 +65,15 @@ tasks.jar {
 
 `Nexira-Module-Id` is how you appear in logs and, later, in the launcher's own module list. Keep it stable across releases.
 
-The service entry the launcher discovers you by is generated for you into `META-INF/services`; you do not write it.
+The service entry the launcher discovers you by is generated for you into `META-INF/services`, under `dev.hivens.widget.api.WidgetContribution`. You do not write it.
+
+:::note[Moving from earlier launchers]
+What a module **is** left the widget kernel for `module-api`, which knows nothing of widgets: `CompiledModule`, `ModuleContribution`, `ModuleStrings`, `ModuleSetting`, `ModuleValues`, `ModuleList`, `TakenContribution`, `TakenContributions`, `BringIn`, `HostFiles`, `BootContext` and `BootFiles` are now in `dev.hivens.module.api`, with the same members.
+
+What a **key** is left it too, for `scope` (`dev.hivens.scope`), and the misnamed types were renamed on the way, since none of them was ever about widgets: `WidgetScope` is `LevelScope`, `WidgetDataRegistry` is `SourceRegistry`, `WidgetCommandRegistry` is `CommandRegistry`, `WidgetDataSource` is `DataSource`, `WidgetCommand` is `Command`, and the two locals are `LocalSourceRegistry` and `LocalCommandRegistry`. `SourceKey`, `CommandKey`, `KeyContribution`, `ModuleKeys`, `LevelContext`, `PageLevels`, `BootAnswers`, `BootValues`, `ScopedSource` and every `rememberSource` / `rememberScopedSource` / `ProvideScoped` / `PublishSource` read moved with them, unchanged apart from the package. The scope tree itself, `ScopeLevel`, went to `dev.hivens.services`, which answers in the same levels.
+
+A widget is one of the things a module contributes, so it is no longer a member of the module itself. A jar's generated service entry is named `dev.hivens.widget.api.WidgetContribution` where it was `WidgetRegistry`, and the processor writes it for you, so a rebuild is the whole change. A module compiled into the launcher puts `widgetsOf(registry)` among its contributions instead of overriding `widgets`, and `bootAnswers { }` instead of overriding `boot`.
+:::
 
 ## Dependencies
 
@@ -75,7 +81,7 @@ The service entry the launcher discovers you by is generated for you into `META-
 `Nexira-Module-Requires` used to say only that the launcher carries an API. What it names is now brought in with your module, and a missing one makes the module wait where it used to be refused. Name an API your module does without in `Nexira-Module-Uses`.
 :::
 
-Each module is loaded through a class loader of its own, and that loader does not see the whole launcher. It sees a fixed set of shared classes, and looks everything else up in your jar.
+Each module is loaded through a class loader of its own. The launcher stands above it, so every class the launcher has is found there first: a copy of Compose or of the design system inside your jar is ignored and the launcher's own runs, which is what keeps your composables talking to the same Compose runtime as everything else. Beside it stand the other jars, each asked only for the API packages it says it publishes. Everything else is looked up in your jar.
 
 ```kotlin
 dependencies {
@@ -91,8 +97,12 @@ dependencies {
 
 ### What every module sees
 
-These always come from the launcher, and a copy in your jar is ignored. That is what keeps your composables talking to the same Compose runtime as everything else, so declare them as dependencies and do not bundle them:
+What you will want declared as a dependency and not bundled. The launcher's copy of each of these is what runs:
 
+- the module contract, `module-api` (`dev.hivens.module.api`), and the module system's own vocabulary (`dev.hivens.module`): what a module is, without a word about widgets;
+- the scope tree and the keys answered on it, `scope` (`dev.hivens.scope`): a level, the registries, the
+  keys a module declares and the reads a composition does. A module that answers keys and draws nothing
+  needs this and not the widget kernel;
 - the widget kernel, `widget-api`, `widget-model` and `services` (`dev.hivens.widget.api`, `dev.hivens.widget.model`, `dev.hivens.services`);
 - the launcher's design system, `nx-ui`: the `Nx` components and the names it asks the look's axes by;
 - `com.materialkolor`, a colour library;
@@ -100,14 +110,16 @@ These always come from the launcher, and a copy in your jar is ignored. That is 
 - the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization and SLF4J;
 - the media engine, skinema (`dev.hivens.skinema`), whose native libraries a process can load only once.
 
-`nx-ui` is part of what your module builds against, the same way the widget kernel is. A launcher release that changes its public API can break modules built on the old one.
+`nx-ui` is declared like any other module's API: it publishes `nexira.nx.ui` at a version, and a module that draws with it names that version in its manifest. The loader refuses a jar built against a minor this launcher does not carry, so a release that adds a component no longer leaves a module built on it to fail at the call. A component removed or changed is a major step and refuses the jar outright.
+
+It is a library and not a contract: there is nothing in it to implement, only components to call. The id is what gives it a number worth comparing.
 
 ### Other modules' APIs
 
 To use another module's API, for example the packs, the accounts, the catalogue or the language module, name it in the manifest beside the other attributes:
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.i18n=1.0, nexira.themes=2.0, nexira.packs=2.0, nexira.accounts=1.0, nexira.catalogue=2.0",
+"Nexira-Module-Requires" to "nexira.nx.ui=1.3, nexira.i18n=2.0, nexira.themes=3.0, nexira.packs=6.1, nexira.accounts=3.0, nexira.catalogue=5.1",
 ```
 
 | API id                 | Artifact              | Package                    | What it is for                                                                            |
@@ -147,8 +159,8 @@ Each entry is an API id and the version you compiled against. An API you name is
 `Nexira-Module-Uses` names what your module makes use of where it is there and runs without. Nothing is brought in for it and nothing waits. The classes of an API you only use are visible while it is there in a version that serves yours, so ask before you touch them, by a key that answers or a source that is not null.
 
 ```kotlin
-"Nexira-Module-Requires" to "nexira.catalogue=2.0",
-"Nexira-Module-Uses" to "nexira.packs=2.0",
+"Nexira-Module-Requires" to "nexira.catalogue=5.1",
+"Nexira-Module-Uses" to "nexira.packs=6.1",
 ```
 
 A module can also be required by its id. It offers itself by it where its manifest states a version of its own, `"Nexira-Module-Version" to "1.0"`, and there need be no API behind it.
@@ -294,12 +306,15 @@ The themes module and the language module make what answers those keys themselve
 
 What a module sees of another module's services follows what it declared it depends on: its own, and those of the modules whose API or id its manifest names. A widget sees none. Some of what the host offers it hands only to a module that names the API it comes under, the way a module names another's: `kernel.document`, the document the launcher draws and the widgets' state, for a module that arranges the interface, and `kernel.modules`, the module list and its switches, for one that manages modules. The launcher's own editor is such a module, `nexira.editor`, and a document that does not name it has no editor.
 
-The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs through `CompiledModule.boot`, from the same files its keys open on:
+The window the launcher boots in is drawn before any key is up, so a module compiled into the launcher answers the app sources that window needs with a contribution of its own, from the same files its keys open on:
 
 ```kotlin
-override val boot = BootAnswers { context ->
-    BootValues.of { put(ClockKeys.Settings, context.settings(ClockDomain)) }
-}
+override val contributions = listOf(
+    MyKeys(),
+    bootAnswers { context ->
+        BootValues.of { put(ClockKeys.Settings, context.settings(ClockDomain)) }
+    },
+)
 ```
 
 `context.settings` reads a settings domain the way the host opens it and writes nothing. The answer has to be what the key answers once it is up, or the window changes under the person as the boot ends. The modules asked are the compiled modules the document names, read before the boot the way the shell reads it, so a document that leaves a module out has the boot window drawn with the same fallbacks as the shell. A module answers only the app sources its keys declare and reads only the settings domains it declares, and an answer that strays from them is refused whole. Of two modules that declare one key, the first the build lists keeps it. A module whose words, keys or answer throw costs only its own values. A jar is not loaded yet when the boot window is drawn, so it is never asked.

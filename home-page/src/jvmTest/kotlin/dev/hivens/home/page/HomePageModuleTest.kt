@@ -1,5 +1,6 @@
 package dev.hivens.home.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.home.page.api.HomePage
 import dev.hivens.home.page.api.HomePageApi
 import dev.hivens.pages.api.ScreenContribution
@@ -16,6 +17,7 @@ class HomePageModuleTest {
     private val homeWidgets = listOf(
         "home.new.welcome", "home.new.recent", "home.new.quicklaunch", "home.new.hero", "home.new.whatsnew",
         "home.new.continue", "home.new.packlist", "home.new.spines", "home.new.time", "home.new.launchbutton",
+        "home.new.empty",
     )
 
     @Test
@@ -32,7 +34,6 @@ class HomePageModuleTest {
     fun `the module answers the home page's API under the API's own id`() {
         assertEquals(HomePageApi.ID, HomePageModule.id)
         assertEquals(mapOf(HomePageApi.ID to HomePageApi.VERSION), HomePageModule.provides)
-        assertEquals(setOf("dev.hivens.home.page.api"), HomePageModule.apiPackages.getValue(HomePageApi.ID))
     }
 
     @Test

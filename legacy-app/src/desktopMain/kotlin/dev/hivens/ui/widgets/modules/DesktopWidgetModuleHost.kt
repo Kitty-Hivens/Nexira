@@ -1,7 +1,8 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.loader.LoadedWidgetModule
 import dev.hivens.widget.loader.WidgetModuleLoader
@@ -10,19 +11,17 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Widget modules as jars in a folder, each opened in a class loader of its own that
- * shows the jar the widget kernel and the libraries it shares with the launcher, and
- * nothing of the launcher itself (see [WidgetModuleLoader]). [offered] is what a jar
- * can require of this build, the module APIs it carries and its modules by id, each in
- * a version that has to serve the one the jar names, and [apiPackages] where each API
- * lives, which a jar that names it is shown. [contributionKinds] is what is read out of each jar besides its widgets.
+ * Widget modules as jars in a folder, each opened in a class loader of its own whose parent is the
+ * application, so a jar sees every class the launcher has (see [WidgetModuleLoader]). [offered] is
+ * what a jar can require of this build, the module APIs it carries and its modules by id, each in a
+ * version that has to serve the one the jar names. [contributionKinds] is what is read out of each
+ * jar besides its widgets.
  */
 class DesktopWidgetModuleHost(
     private val directory: Path,
     private val shadowDir: Path,
     private val offered: Map<String, ApiVersion> = emptyMap(),
-    private val apiPackages: Map<String, Set<String>> = emptyMap(),
-    private val contributionKinds: List<Class<out ModuleContribution>> = ModuleContribution.kinds,
+    private val contributionKinds: List<Class<out ModuleContribution>> = KernelContributions.kinds,
 ) : WidgetModuleHost {
 
     override fun scan(disabled: Set<String>): ModuleScan {
@@ -32,7 +31,6 @@ class DesktopWidgetModuleHost(
             disabled          = disabled,
             contributionKinds = contributionKinds,
             offered           = offered,
-            apiPackages       = apiPackages,
         ).scan()
         return ModuleScan(
             loaded   = scan.loaded.map(::JarModule),

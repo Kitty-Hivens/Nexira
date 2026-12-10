@@ -1,8 +1,8 @@
 package dev.hivens.pack.page
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

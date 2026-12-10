@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.browse.page.api.BrowsePage
-import dev.hivens.core.launch.LaunchControlMode
+import dev.hivens.launch.LaunchControlMode
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
@@ -56,14 +56,17 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget
@@ -97,13 +100,17 @@ data class PackListProps(
     enter = "rise",
     displayName = "widget.home.new.packlist",
     propsClass = PackListProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 280, minHeight = 120,
     maxWidth = 2400, maxHeight = 1600,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewPackList(instance: WidgetInstance) {
+fun HomeNewPackList(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewPackListBody(instance)
+}
+
+@Composable
+private fun HomeNewPackListBody(instance: WidgetInstance) {
     val p = instance.rememberProps<PackListProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
@@ -111,11 +118,10 @@ fun HomeNewPackList(instance: WidgetInstance) {
     val all = rememberScopedSource(PackKeys.Library).valueOrNull() ?: return
     val continued = rememberQuickLaunchTarget()?.target
 
-    // An empty library is where somebody starts, and this is the widget that says how.
-    if (all.isEmpty()) {
-        EmptyPacksCta(onBrowse = { show(Show(BrowsePage.Screen)) })
-        return
-    }
+    // An empty library is where somebody starts, and what the home says then is its own
+    // widget ([HomeNewEmpty]): it is placed first and carries the room around it, which a
+    // list that is never first cannot.
+    if (all.isEmpty()) return
 
     val rows = remember(all, continued, p.skipContinued, p.maxRows) {
         all.sortedWith(RecentFirst)
@@ -171,10 +177,13 @@ internal fun ScrollingRows(
     Box(Modifier.fillMaxWidth().hoverable(interaction)) {
         Column(Modifier.fillMaxWidth().verticalScroll(state), content = content)
         Box(Modifier.matchParentSize()) {
+            // The bar answers the pointer itself as well as the rows, since it stands in
+            // the padding beside them: on the way to grab it the pointer leaves the rows,
+            // and a bar that read only their hover faded out from under the hand.
             NxVerticalScrollbar(
                 state    = state,
                 revealed = hovered || state.isScrollInProgress,
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight(),
+                modifier = Modifier.align(Alignment.CenterEnd).offset(x = BAR_OFFSET).fillMaxHeight().hoverable(interaction),
             )
         }
     }
@@ -283,8 +292,7 @@ private fun RowPlay(quickLaunch: QuickLaunchTarget, visible: Boolean) {
 private fun PackMark(pack: PackView, modifier: Modifier) {
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
-    val shape = RoundedCornerShape(8.dp)
-    Picture(art.iconUrl, modifier.clip(shape)) {
+    Picture(art.iconUrl, modifier.clip(NxShapes.mark)) {
         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
     }
 }

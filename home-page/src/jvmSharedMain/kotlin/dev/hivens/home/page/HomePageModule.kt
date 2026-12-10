@@ -1,5 +1,7 @@
 package dev.hivens.home.page
 
+import dev.hivens.app.information.api.AppInformationApi
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.home.page.api.HomePage
@@ -17,10 +19,10 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.update.api.UpdateApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -36,13 +38,13 @@ object HomePageModule : CompiledModule {
     override val name: String = "home.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(HomePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(HomePageApi.ID to HomePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(HomePageApi.ID to setOf(HomePageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, and the kit draws its packs and their launch control.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
+        AppInformationApi.ID to AppInformationApi.VERSION,
     )
 
     // Each read where it is brought in: the packs it lists and launches with their builds waiting, the session a launch
@@ -65,6 +67,6 @@ object HomePageModule : CompiledModule {
 
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(HomePage.Screen.value, "screen.${HomePage.Screen.value}", WidgetKind("screen.${HomePage.Screen.value}")),
+        widgetsOf(homePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = homePageWidgets
 }

@@ -7,9 +7,9 @@ import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.type.api.Type
 import dev.hivens.look.type.api.TypeAnswers
 import dev.hivens.look.type.api.TypeApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**

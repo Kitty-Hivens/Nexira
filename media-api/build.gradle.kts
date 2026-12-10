@@ -46,7 +46,9 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":widget-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
             }
         }
 

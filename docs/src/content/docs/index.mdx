@@ -3,35 +3,56 @@ title: Nexira
 description: An unofficial SMARTYcraft launcher that runs almost any Minecraft. Windows, Linux and macOS, Android in beta.
 template: splash
 hero:
-  tagline: An unofficial SMARTYcraft launcher that runs almost any Minecraft — the project's servers, Modrinth packs and your own. Windows, Linux and macOS, Android in beta, no manual Java setup.
+  image:
+    light: ../../assets/nexira-mark-light.svg
+    dark: ../../assets/nexira-mark-dark.svg
+  tagline: "An unofficial SMARTYcraft launcher that runs almost any Minecraft: the project's servers, Modrinth packs and your own. Windows, Linux and macOS, Android in beta, and no Java to set up by hand."
   actions:
-    - text: Installation
+    - text: Install it
       link: /Nexira/installation/
       icon: right-arrow
       variant: primary
-    - text: GitHub
+    - text: Latest release
       link: https://github.com/Kitty-Hivens/Nexira/releases/latest
       icon: external
+      variant: minimal
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## Features
+## What it does
 
-<CardGrid stagger>
-  <Card title="All platforms" icon="laptop">
-    Windows, Linux and macOS, and Android in beta, which runs fewer versions for now. Every game gets the Java it needs, downloaded and set up by the launcher.
+<CardGrid>
+  <Card title="Every desktop, and a phone" icon="laptop">
+    Windows, Linux and macOS, with Android in beta on fewer versions for now. Every game is handed the Java it needs, fetched and set up without being asked for.
   </Card>
   <Card title="Almost any pack" icon="puzzle">
-    Minecraft from 1.7.10 to the newest, on Forge, NeoForge, Fabric, Quilt or Cleanroom. SMARTYcraft servers sync before every session, packs and mods install from Modrinth, and instances come over from other launchers.
+    Minecraft from 1.7.3 to the newest, on Forge, NeoForge, Fabric, Quilt, Cleanroom or LiteLoader. The project's servers sync before a session, packs and mods install from Modrinth, and instances come over from other launchers.
   </Card>
-  <Card title="Yours to arrange" icon="setting">
-    The home screen is widgets you place and size, with themes, wallpapers, and modules that bring widgets of their own.
+  <Card title="Arranged by you" icon="setting">
+    The home screen is widgets you place and size yourself, with themes, wallpapers, and modules that bring widgets of their own.
   </Card>
-  <Card title="Auto-updates" icon="rocket">
-    The launcher updates itself: only what changed is downloaded, every file is checked against a signed list, a broken download picks up where it stopped, and the new version starts next time.
+  <Card title="Extended by anyone" icon="rocket">
+    A module is one jar that declares what it needs. It can bring a widget, a page, a catalogue source, a mod loader or a whole look, and it compiles against published APIs rather than against the launcher.
   </Card>
-  <Card title="Open source" icon="open-book">
-    GPL-3.0. Fork it, extend it, do whatever.
+  <Card title="Updates itself" icon="seti:shell">
+    Only what changed is fetched, every file is checked against a signed list, a broken download picks up where it stopped, and the version before it is kept in case the new one will not start.
+  </Card>
+  <Card title="Nothing phones home" icon="approve-check">
+    No telemetry, no analytics, no probing of the machine. These pages serve their own fonts for the same reason, so reading them tells nobody anything.
+  </Card>
+</CardGrid>
+
+## Where to go
+
+<CardGrid>
+  <Card title="I want to play" icon="rocket">
+    [Install it](/Nexira/installation/), and if something goes wrong there is [what to try](/Nexira/troubleshooting/).
+  </Card>
+  <Card title="I want to extend it" icon="puzzle">
+    Start at [what a module is](/Nexira/modules/), then write [your first one](/Nexira/dev/widgets/).
+  </Card>
+  <Card title="I want to read the code" icon="open-book">
+    [How it is built](/Nexira/dev/architecture/), and [how to build it](/Nexira/dev/building/).
   </Card>
 </CardGrid>

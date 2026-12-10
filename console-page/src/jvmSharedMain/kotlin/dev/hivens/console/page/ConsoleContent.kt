@@ -1,6 +1,6 @@
 package dev.hivens.console.page
 
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxPaint
@@ -64,6 +64,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -680,7 +681,10 @@ fun ConsoleContent(
             ) { showing ->
                 if (showing != null) {
                     val toastFill = NxColor.status(Status.Success)
-                    NxPaint(color = toastFill) {
+                    // The corner a small floating label takes, which is what this is: it says
+                    // one word over the log and goes. Drawn square it was the one floating
+                    // thing in the launcher that asked the shape axis for nothing.
+                    NxPaint(color = toastFill, shape = NxShapes.tooltip) {
                         NxText(
                             text     = showing,
                             // The ink is chosen against the success fill, so it
@@ -746,7 +750,7 @@ fun ConsoleContent(
                         gameConsole.print("> $txt", LogType.INFO)
                         val handled = gameConsole.submit(txt)
                         if (!handled && !gameTakesInput) {
-                            gameConsole.print("no game running -- command ignored", LogType.WARN)
+                            gameConsole.print(s.text("consoleNoGame"), LogType.WARN)
                         }
                         cmdHistory.add(0, txt)
                         if (cmdHistory.size > 200) cmdHistory.removeAt(cmdHistory.size - 1)
@@ -1034,11 +1038,7 @@ private fun SearchPrompt(
             singleLine    = true,
             keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = { onNext() },
-            textStyle     = TextStyle(
-                color      = NxInk.main,
-                fontSize   = 12.sp,
-                fontFamily = NxType.mono,
-            ),
+            textStyle     = consoleInputStyle(),
             cursorBrush   = SolidColor(NxInk.main),
             modifier      = Modifier
                 .weight(1f)
@@ -1046,11 +1046,11 @@ private fun SearchPrompt(
                 .onFocusChanged { onFocusChanged(it.isFocused) },
             decorationBox = { inner ->
                 if (query.isEmpty()) {
+                    // The same line the field types on, see the command row.
                     NxText(
-                        text       = strings.text("consoleSearchPlaceholder"),
-                        color      = NxColor.wash(NxInk.quiet, 0.5f),
-                        fontSize   = 12.sp,
-                        fontFamily = NxType.mono,
+                        text  = strings.text("consoleSearchPlaceholder"),
+                        style = consoleInputStyle(),
+                        color = NxColor.wash(NxInk.quiet, 0.5f),
                     )
                 }
                 inner()
@@ -1138,6 +1138,30 @@ private fun PromptButton(
 
 // ── Command input row (live while game process is running) ─────────────────
 
+/**
+ * The line the console is typed on: the mono face at the log's own size, with the line box
+ * stated and the glyphs centred in it.
+ *
+ * The caret is drawn as tall as the line box and sits where that box sits. Left to the face's
+ * own metrics it stood a third of its height above the letters, because this face's ascent is
+ * generous and its descent is not, so the mark and the line it marks read as two heights. The
+ * box is stated as a share of the size rather than as a second number to keep in step with it.
+ */
+@Composable
+private fun consoleInputStyle(): TextStyle = TextStyle(
+    color = NxInk.main,
+    fontSize = CONSOLE_INPUT_SIZE,
+    fontFamily = NxType.mono,
+    lineHeight = CONSOLE_INPUT_SIZE * CONSOLE_INPUT_LINE,
+    lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.None),
+)
+
+/** The size the console types at, which is the size it prints at. */
+private val CONSOLE_INPUT_SIZE = 12.sp
+
+/** The line box as a share of the size: enough air for a caret to stand in without towering over the letters. */
+private const val CONSOLE_INPUT_LINE = 1.3f
+
 @Composable
 private fun CommandInputRow(
     value: String,
@@ -1175,11 +1199,7 @@ private fun CommandInputRow(
             // The key on a soft keyboard is an action and not an Enter, so the key handler below never sees it
             keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Send),
             onKeyboardAction = { onSubmit() },
-            textStyle     = TextStyle(
-                color      = NxInk.main,
-                fontSize   = 12.sp,
-                fontFamily = NxType.mono,
-            ),
+            textStyle     = consoleInputStyle(),
             cursorBrush   = SolidColor(NxInk.main),
             modifier      = Modifier
                 .weight(1f)
@@ -1199,11 +1219,13 @@ private fun CommandInputRow(
                 },
             decorationBox = { inner ->
                 if (value.isEmpty()) {
+                    // The standing text takes the line the field types on, not a line of its own: two lines of
+                    // different heights in one box put their tops in different places, and what shows is the
+                    // caret standing above the words beside it.
                     NxText(
-                        text       = strings.text("consoleCommandPlaceholder"),
-                        color      = NxColor.wash(NxInk.quiet, 0.45f),
-                        fontSize   = 12.sp,
-                        fontFamily = NxType.mono,
+                        text  = strings.text("consoleCommandPlaceholder"),
+                        style = consoleInputStyle(),
+                        color = NxColor.wash(NxInk.quiet, 0.45f),
                     )
                 }
                 inner()
@@ -1282,19 +1304,23 @@ internal fun StatusFooter(
         }
         Spacer(Modifier.width(12.dp))
 
-        // Follow / paused chip: clickable when paused to resume tailing.
-        // success doubles as "everything is on track"; pause uses warm
-        // orange so the chip reads as a deliberate halt rather than an
-        // error, which the error status would conflate with ERROR severity.
-        // Its own size, like the severity chips: a Material text button forced
-        // into the slim row kept its padding inside and left the label a few
-        // pixels of height.
-        val followText  = if (following) strings.text("consoleStatusFollow") else strings.text("consoleStatusPaused")
+        // Following, this is a state and there is nothing to press: the log is already at its
+        // end. Stopped, it is the one thing in the row worth pressing, so it says what the
+        // press does rather than what is the case. Labelled with the state either way, as it
+        // was, it offered a press that did nothing most of the time and a word that answered
+        // no question the rest of it.
+        //
+        // Success doubles as "everything is on track"; the halt uses warm orange so it reads
+        // as a deliberate stop rather than an error, which the error status would conflate
+        // with ERROR severity. Its own size, like the severity chips: a Material text button
+        // forced into the slim row kept its padding inside and left the label a few pixels
+        // of height.
+        val followText  = if (following) strings.text("consoleStatusFollow") else strings.text("consoleFollowResume")
         val followColor = if (following) NxColor.status(Status.Success) else CONSOLE_PAUSE_ACCENT
         Box(
             modifier = Modifier
                 .clip(NxShapes.control)
-                .clickable(onClick = onResumeFollow)
+                .then(if (following) Modifier else Modifier.clickable(onClick = onResumeFollow))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {

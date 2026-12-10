@@ -27,9 +27,9 @@ import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance

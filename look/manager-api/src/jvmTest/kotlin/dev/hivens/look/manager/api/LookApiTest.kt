@@ -1,11 +1,11 @@
 package dev.hivens.look.manager.api
 
 import androidx.compose.runtime.ProvidedValue
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.serialization.json.Json
 import java.lang.reflect.Modifier
 import kotlin.test.Test

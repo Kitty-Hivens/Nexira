@@ -28,6 +28,11 @@ object AccountsApi {
      * [AccountKeys.AnswerSignOut].
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 3.0: an upload that was not taken says why in a word rather than in a sentence
+     * ([SkinUploadStatus.Failed.code], with the provider's own reason beside it in
+     * [SkinUploadStatus.Failed.detail]). Whoever shows one says it in the reader's language, which the
+     * sentence it replaced could not be: it arrived in English from the launcher's own innards.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

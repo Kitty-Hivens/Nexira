@@ -1,10 +1,10 @@
 package dev.hivens.launcher.record
 
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.ContentToggle
-import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.ContentToggle
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.sources.EngineSources
 import kotlin.test.Test
 import kotlin.test.assertEquals

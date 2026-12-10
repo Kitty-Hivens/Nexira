@@ -1,9 +1,9 @@
 package dev.hivens.packs.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,7 +21,6 @@ class PacksApiTest {
         val pairs = listOf<Pair<String, Any>>(
             PackKeys.LIBRARY_ID to PackKeys.Library,
             PackKeys.LAUNCHES_ID to PackKeys.Launches,
-            PackKeys.LAUNCH_ID to PackKeys.Launch,
             PackKeys.INSTALLS_ID to PackKeys.Installs,
             PackKeys.UPDATES_ID to PackKeys.Updates,
             PackKeys.OPERATIONS_ID to PackKeys.Operations,
@@ -55,12 +54,14 @@ class PacksApiTest {
         // keys written by hand in a module refer to them by id, so a rename would leave
         // those widgets misplaced with nothing failing at build time.
         val shipped = setOf(
-            "packs.library", "packs.launches", "launch.state", "packs.installs", "packs.reattach.previews",
+            // `launch.state` was one of these through version 5 and is the launch module's own key now. A saved
+            // document that names it still gets it: the packs require the launch, so naming the packs brings it.
+            "packs.library", "packs.launches", "packs.installs", "packs.reattach.previews",
             "pack.launch", "pack.stop", "pack.install", "pack.install.dismiss", "pack.install.cancel",
             "pack.update", "pack.delete", "pack.reattach.preview", "pack.reattach",
         )
         val now = setOf(
-            PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.LAUNCH_ID, PackKeys.INSTALLS_ID, PackKeys.REATTACH_PREVIEWS_ID,
+            PackKeys.LIBRARY_ID, PackKeys.LAUNCHES_ID, PackKeys.INSTALLS_ID, PackKeys.REATTACH_PREVIEWS_ID,
             PackKeys.LAUNCH_PACK_ID, PackKeys.STOP_PACK_ID, PackKeys.INSTALL_PACK_ID, PackKeys.DISMISS_INSTALL_ID,
             PackKeys.CANCEL_INSTALL_ID, PackKeys.UPDATE_PACK_ID, PackKeys.DELETE_PACK_ID, PackKeys.PREVIEW_REATTACH_ID,
             PackKeys.REATTACH_PACK_ID,

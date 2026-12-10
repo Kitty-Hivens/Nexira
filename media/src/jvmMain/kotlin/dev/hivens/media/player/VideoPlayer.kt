@@ -5,6 +5,9 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import dev.hivens.ui.diag.SkinemaGate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -32,6 +35,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +55,10 @@ import dev.hivens.skinema.compose.VideoScale
 import dev.hivens.skinema.compose.VideoSurface
 import dev.hivens.skinema.compose.rememberPlayerState
 import dev.hivens.skinema.libav.HwAccel
+import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
+import dev.hivens.audio.api.AudioStream
+import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer as SkinemaPlayer
 import dev.hivens.i18n.api.strings
@@ -59,16 +67,19 @@ import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.Layer
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.press.clickable
+import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private val log = LoggerFactory.getLogger("VideoPlayer")
@@ -109,7 +120,7 @@ internal fun VideoPlayer(
         VideoUnavailable(modifier)
         return
     }
-    val video = rememberInlineVideo(path, loop, audio) ?: run {
+    val video = rememberInlineVideo(path, loop, audio, handoff?.let { if (it.muted) 0f else it.volume } ?: 1f) ?: run {
         VideoUnavailable(modifier)
         return
     }
@@ -121,6 +132,7 @@ internal fun VideoPlayer(
         return
     }
 
+    val scope = rememberCoroutineScope()
     val state = rememberPlayerState(player)
     val isPlaying = state == SkinemaPlayer.State.Playing
     val ended = state == SkinemaPlayer.State.Ended
@@ -134,8 +146,12 @@ internal fun VideoPlayer(
 
     // Land where the previous player stood before anything is heard: skinema
     // opens playing, and the seek is queued behind the open on its own thread.
+    //
+    // Exact, so the swap into and out of the full screen resumes on the frame it
+    // left. Inexact it landed on the keyframe before, which on an ordinary encode
+    // rewound a second or two every time the view changed.
     LaunchedEffect(player) {
-        handoff?.positionNanos?.takeIf { it > 0L }?.let { player.seek(it, exact = false) }
+        handoff?.positionNanos?.takeIf { it > 0L }?.let { player.seek(it, exact = true) }
         if (!(handoff?.playing ?: autoPlay)) player.pause()
     }
 
@@ -215,7 +231,16 @@ internal fun VideoPlayer(
             else -> {}
         }
 
-        if (controlsShown && state !is SkinemaPlayer.State.Failed) {
+        // Faded rather than switched. The whole transport appearing and vanishing in
+        // one frame over a moving picture reads as a glitch in the video rather than
+        // as chrome arriving, and the timing is the look's to answer, not a literal
+        // here: Motion.fade is what everything else in the launcher appears on.
+        AnimatedVisibility(
+            visible  = controlsShown && state !is SkinemaPlayer.State.Failed,
+            enter    = fadeIn(Motion.fade),
+            exit     = fadeOut(Motion.fade),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
             VideoControls(
                 isPlaying     = isPlaying,
                 ended         = ended,
@@ -230,25 +255,71 @@ internal fun VideoPlayer(
                     else                        -> FullscreenControl.None
                 },
                 onPlayPause   = togglePlayback,
-                onSkipBack    = { player.seekBy(-SKIP_NANOS, exact = false) },
-                onSkipForward = { player.seekBy(SKIP_NANOS, exact = false) },
-                onScrubStart  = { scrubbing = true },
+                // A ten second step that lands on the keyframe before is not a ten
+                // second step, so these are exact.
+                onSkipBack    = { player.seekBy(-SKIP_NANOS, exact = true) },
+                onSkipForward = { player.seekBy(SKIP_NANOS, exact = true) },
+                // Takes the hold where it landed and moves the thumb there, and seeks
+                // nothing. A press used to seek inexactly here and then exactly on
+                // release, and the release read the first of those two landings back
+                // into the readout, so a tap on the track jumped to where it was
+                // pressed and then sideways by a keyframe. A press is one seek.
+                onScrubStart  = { frac ->
+                    scrubbing = true
+                    positionNanos = (frac * durationNanos).toLong()
+                },
+                // Exact, which is what the library's own guide says a timeline scrubber
+                // asks for: an exact seek shows the target keyframe at once as a preview
+                // and then lands on the frame as it decodes forward. So the picture
+                // follows the hand immediately AND ends up where it was asked, and the
+                // preview this issue wanted is the library's, not something to build.
+                //
+                // Inexact was the opposite choice and cost two rounds of work: it lands
+                // only on the keyframe, so following the hand meant one seek per pointer
+                // move, and a throttle had to be invented to survive the storm. The guide
+                // names inexact for skip buttons, not for this.
                 onScrub       = { frac ->
                     positionNanos = (frac * durationNanos).toLong()
-                    if (durationNanos > 0) player.seek((frac * durationNanos).toLong(), exact = false)
+                    if (durationNanos > 0) player.seek(positionNanos, exact = true)
                 },
-                // Inexact on release too. The player decodes on the GPU where it can,
-                // and an exact landing there ends it now and then, for the reason
-                // WallpaperSession.seek measures: a few dozen scrubs and the video
-                // was "video error" until the widget was mounted again.
+                // Exact since skinema 0.10.0. It used to be inexact because an exact
+                // landing on a GPU decode ended the player: a refused frame download
+                // was fatal, so a hundred exact seeks died around the forty eighth
+                // while the same run asked inexactly was clean. 0.10.0 makes a
+                // refused download cost that one picture, drops the session to the
+                // CPU after three in a row, and the release notes name this very
+                // workaround as no longer needed. WallpaperSession.seek carries the
+                // old measurement.
+                //
+                // The thumb is still held where the hand left it until the player
+                // says where it landed, and then moves once. Letting go of it at once
+                // showed the asked for position and the poller below replaced it a
+                // fifth of a second later, which is two movements for one press. That
+                // is worth keeping even now the two agree: the seek is still
+                // asynchronous, so the readout would otherwise run ahead of the
+                // picture.
                 onScrubEnd    = { frac ->
-                    if (durationNanos > 0) player.seek((frac * durationNanos).toLong(), exact = false)
-                    scrubbing = false
+                    if (durationNanos <= 0) {
+                        scrubbing = false
+                    } else {
+                        scope.launch {
+                            val asked = (frac * durationNanos).toLong()
+                            try {
+                                player.seek(asked, exact = true)
+                                withTimeoutOrNull(LANDING_MS) { awaitLanding(player, asked) }
+                                positionNanos = player.positionNanos()
+                            } finally {
+                                // Whatever happened, the readout has to start
+                                // following the player again, or it is frozen for
+                                // the rest of the session.
+                                scrubbing = false
+                            }
+                        }
+                    }
                 },
                 onToggleMute  = { muted = !muted },
                 onVolume      = { v -> volume = v; if (v > 0f) muted = false },
                 onFullscreen  = { (onExitFullscreen ?: onRequestFullscreen)?.invoke() },
-                modifier      = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -272,6 +343,8 @@ private class InlineVideo(
     path: Path,
     loop: Boolean,
     audio: Boolean,
+    sink: PcmSink?,
+    volume: Float,
     private val closeScope: CoroutineScope,
 ) : RememberObserver {
 
@@ -279,15 +352,30 @@ private class InlineVideo(
      * Hardware decode where a device is available (AUTO falls back to software
      * per file), so a 4K clip is not decoded on the CPU.
      *
+     * [sink] is where the sound goes: the launcher's own stream where a provider
+     * answers the audio contract, and null to let the player open a line for
+     * itself. Handed in at construction because that is the only moment it can be:
+     * the player closes the sink it was given, and it can only do that once it has
+     * one, so a constructor that throws leaves the stream ours to close.
+     *
+     * [volume] is passed here rather than set after. The audio thread opens the
+     * device and writes its first chunk on its own schedule, so there is no moment
+     * after the constructor that reliably beats it: a player resumed muted used to
+     * let a chunk through at full before the effect that sets the level ran.
+     *
      * Null when the media natives will not load. That failure is a
      * [LinkageError] rather than an exception, and it lands during composition,
      * so it used to leave the caller with nothing to catch it.
      */
     val player: SkinemaPlayer? = try {
-        SkinemaPlayer(input = MediaInput.File(path), loop = loop, audio = audio, hardware = HwAccel.AUTO)
+        SkinemaPlayer(input = MediaInput.File(path), loop = loop, audio = audio, sink = sink, volume = volume, hardware = HwAccel.AUTO)
     } catch (e: LinkageError) {
         log.error("Video natives unavailable for {}", path, e)
+        val _ = runCatching { sink?.close() }
         null
+    } catch (e: Exception) {
+        val _ = runCatching { sink?.close() }
+        throw e
     }
 
     @Volatile
@@ -319,10 +407,31 @@ private fun VideoUnavailable(modifier: Modifier) {
     }
 }
 
+/**
+ * One player over one file, with the launcher's own audio stream where something answers the audio
+ * contract.
+ *
+ * Without that stream skinema opens a line for itself, which the mixer shows as an anonymous row
+ * named after the virtual machine: no icon, no role, a volume belonging to the whole JVM, and a
+ * buffer that keeps playing at the old level for a fifth of a second after the level is changed.
+ *
+ * The stream is opened once per player rather than per composition, which is what `remember` on the
+ * same keys gives: it is the player that closes it.
+ */
 @Composable
-private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean): InlineVideo? {
+private fun rememberInlineVideo(path: Path, loop: Boolean, audio: Boolean, volume: Float): InlineVideo? {
     val closeScope = rememberScopedSource(VideoSourcesKey).valueOrNull()?.closeScope ?: return null
-    return remember(path, loop, audio) { InlineVideo(path, loop, audio, closeScope) }
+    val output = AudioOutput.found
+    val named = strings(MediaApi.ID).text("videoStream")
+    return remember(path, loop, audio) {
+        // The role is what the desktop acts on: a video is paused by the picture and ducked like a
+        // picture, not like the music player. The depth is the picture's, which it is by default,
+        // and it is also how long the picture waits after a seek, since the stream carries its
+        // clock. Silent players ask for nothing, since a player with no sound never opens the sink
+        // it is handed.
+        val sink = if (audio) output.open(AudioStream(AudioRole.Video, name = named)) else null
+        InlineVideo(path, loop, audio, sink, volume, closeScope)
+    }
 }
 
 /**
@@ -384,7 +493,7 @@ private fun VideoControls(
     onPlayPause: () -> Unit,
     onSkipBack: () -> Unit,
     onSkipForward: () -> Unit,
-    onScrubStart: () -> Unit,
+    onScrubStart: (Float) -> Unit,
     onScrub: (Float) -> Unit,
     onScrubEnd: (Float) -> Unit,
     onToggleMute: () -> Unit,
@@ -442,8 +551,14 @@ private fun VideoControls(
 
 /**
  * Thin track + draggable handle reporting a 0..1 fraction. Drives both the
- * scrubber (with start/end so the drag and its release are told apart) and the
- * volume bar (change only).
+ * scrubber (with start/end so the press, the drag and the release are told apart)
+ * and the volume bar.
+ *
+ * [onStart] is the press, [onChange] every move under it, [onEnd] the release.
+ * The three are separate because a scrubber wants them to mean different things:
+ * the press only moves the thumb, the moves seek roughly to follow the hand, and
+ * the release seeks exactly. A control that wants a press to act at once, the
+ * volume bar, leaves [onStart] alone and gets [onChange].
  *
  * The callbacks are read through [rememberUpdatedState], as the shared playback
  * scrubber does. The gesture never restarts, and the scrubber's close over the
@@ -454,8 +569,8 @@ private fun VideoControls(
 private fun MediaSlider(
     fraction: Float,
     modifier: Modifier = Modifier,
-    onStart: () -> Unit = {},
     onChange: (Float) -> Unit,
+    onStart: (Float) -> Unit = onChange,
     onEnd: (Float) -> Unit = {},
 ) {
     var widthPx by remember { mutableStateOf(1) }
@@ -472,9 +587,18 @@ private fun MediaSlider(
                     // Consumed so the picture's play/pause click does not also
                     // fire: a tap on the scrubber is a seek, not a pause.
                     down.consume()
-                    start()
                     var frac = (down.position.x / widthPx).coerceIn(0f, 1f)
-                    change(frac)
+                    start(frac)
+                    // Every move follows the hand, with no travel threshold in front of
+                    // it. One was tried and is the wrong tool: the touch slop is a
+                    // finger's, around twenty pixels, so under a pointer a real drag of
+                    // ten never registered at all and the release committed the position
+                    // of the PRESS instead of where the hand had gone. What that
+                    // threshold was guarding against is already answered where it
+                    // belongs, in the landing window below: a press seeks nothing now,
+                    // so there is no rough landing of its own for the release to mistake
+                    // for its own.
+                    //
                     // finally: a cancelled drag must still release (commit the seek).
                     try {
                         drag(down.id) { moved ->
@@ -527,6 +651,46 @@ private enum class FullscreenControl { None, Enter, Exit }
 
 // Skip step for the +/-10s controls.
 private const val SKIP_NANOS = 10_000_000_000L
+
+/** How long a release waits for the player to land before it believes the position anyway. */
+private val LANDING_MS = 1_500L
+
+/** How often it asks, which is about a frame. */
+private const val LANDING_STEP_MS = 16L
+
+/**
+ * Waits until the player reports a position only THIS seek could have produced.
+ *
+ * Waiting for it to leave [SkinemaPlayer.State.Seeking] is not enough and reads worse than not
+ * waiting at all: the state does not turn over the instant the call returns, so the loop saw a
+ * player that was not seeking yet, believed it had landed, and took the position from BEFORE the
+ * seek. Measured once at a hundred and five seconds wrong, where the fault it was meant to remove
+ * is one or two.
+ *
+ * The window is [LANDING_WINDOW_NANOS] on BOTH sides of what was asked, and both halves are
+ * load-bearing. An exact landing is on the frame containing the asked position, which is as often
+ * a few milliseconds past it as before it: measured at 1 to 33 ms either way on a thirty frame
+ * stream, so a one-sided "at or before" window waits out its own timeout every time. And the
+ * window has to be tight, because a drag's last inexact seek can still be in flight when the
+ * release lands: a wide one accepted that landing, a keyframe early, and reported it as this
+ * seek's. That is the sideways jump a press used to make.
+ */
+private suspend fun awaitLanding(player: SkinemaPlayer, asked: Long) {
+    while (true) {
+        if (abs(player.positionNanos() - asked) <= LANDING_WINDOW_NANOS) return
+        delay(LANDING_STEP_MS.milliseconds)
+    }
+}
+
+/**
+ * How far from what was asked a landing may be and still be this seek's.
+ *
+ * A frame and a half at twenty four a second, so it covers one frame at every rate a video
+ * arrives at while staying far below the keyframe interval an inexact landing would be out by.
+ */
+private const val LANDING_WINDOW_NANOS = 60_000_000L
+
+/** How far back the readout may step before it is worth saying so: a frame at any rate is not. */
 
 // How long a still pointer keeps the transport up over a running picture.
 private const val CONTROLS_IDLE_MS = 2_500L

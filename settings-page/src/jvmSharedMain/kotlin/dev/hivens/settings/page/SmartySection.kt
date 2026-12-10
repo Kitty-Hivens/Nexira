@@ -8,12 +8,10 @@ import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.puppet.PuppetToggle
 
 /**
- * How an SC-bound pack reaches SmartyCraft: the authlib-redirect agent, and the
- * older swap of SC's own patched authlib jar. Both are no-ops for a pack that
- * declares no SC binding.
+ * How an SC-bound pack reaches SmartyCraft: the authlib-redirect agent, which is a no-op for a pack that declares
+ * no SC binding, and whether a launch trusts the session already in hand.
  *
- * The mechanism lives in the launcher (`LauncherService`); this screen only
- * flips the persisted flags.
+ * The mechanism lives in the launcher; this screen only flips the persisted flags.
  */
 @Composable
 internal fun SmartySection(
@@ -27,11 +25,6 @@ internal fun SmartySection(
             form.useNetworkAgent = it; save()
         }
         PuppetToggle("settings.useNetworkAgent", form.useNetworkAgent) { form.useNetworkAgent = it; save() }
-
-        NxToggle(s.text("settingsSmartyAuthLibTitle"), form.useSmartycraftAuthLib, description = s.text("settingsSmartyAuthLibDesc"), icon = NxIcon.VpnKey) {
-            form.useSmartycraftAuthLib = it; save()
-        }
-        PuppetToggle("settings.useSmartycraftAuthLib", form.useSmartycraftAuthLib) { form.useSmartycraftAuthLib = it; save() }
 
         NxToggle(s.text("settingsReuseSessionTitle"), form.experimentalReuseSession, description = s.text("settingsReuseSessionDesc"), icon = NxIcon.Sync) {
             form.experimentalReuseSession = it; save()

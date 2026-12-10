@@ -3,6 +3,7 @@
 
 package dev.hivens.ui.screens.settings
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.settings.page.AppearanceSection
 import dev.hivens.settings.page.SettingsFormState
 import dev.hivens.ui.testGraph
@@ -41,20 +42,20 @@ import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.widget.api.CompositeWidgetRegistry
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.WidgetInstance
@@ -108,8 +109,8 @@ class ControllerSlotsAbsenceTest {
 
     // The controls modules' keys and nothing that says what draws the look: no look manager answers,
     // so nx draws neither colour nor motion and the controls are left out.
-    private val data = WidgetDataRegistry()
-    private val commands = WidgetCommandRegistry()
+    private val data = SourceRegistry()
+    private val commands = CommandRegistry()
 
     init {
         ColourNxControls.contributions.filterIsInstance<KeyContribution>().forEach {
@@ -120,7 +121,7 @@ class ControllerSlotsAbsenceTest {
         }
     }
 
-    private val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, commands)
+    private val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, commands)
 
     /** The screen [kind] with the given slots each holding one [Probe]. */
     private fun probed(kind: String, vararg slots: String) =
@@ -140,8 +141,8 @@ class ControllerSlotsAbsenceTest {
                 ShippedLanguageProvider("en") {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
-                            LocalWidgetCommandRegistry provides commands,
+                            LocalSourceRegistry provides data,
+                            LocalCommandRegistry provides commands,
                             LocalScope provides app,
                             LocalWidgetRegistry provides registry,
                         ) { Standing(screen, content) }

@@ -1,7 +1,9 @@
 package dev.hivens.console
 
+import dev.hivens.console.api.ConsoleApi
 import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.LogType
+import dev.hivens.i18n.api.Translator
 import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -22,7 +24,9 @@ class BuiltInCommandsTest {
     private val console = GameConsoleService(
         PlatformPaths(osName = "linux", home = dir, bootstrapDataDir = { null }, env = { if (it == "NEXIRA_DATA_DIR") dir.toString() else null }),
     )
-    private val commands = BuiltInCommands.of(console).also { all -> all.forEach { val _ = console.addCommand(it) } }
+    // Every word a command shows is read from the table, so the test sees the keys and the
+    // words check (scripts/check-words.py) is what proves each of them is translated.
+    private val commands = BuiltInCommands.of(console, Translator.KEYS.strings(ConsoleApi.ID)).also { all -> all.forEach { val _ = console.addCommand(it) } }
 
     @AfterTest
     fun tearDown() {
@@ -49,7 +53,7 @@ class BuiltInCommandsTest {
         val _ = console.addCommand(ConsoleCommand("later", "added by someone else") {})
         val text = capture(commands.single { it.name == "help" }).joinToString("\n")
         (commands.filter { it.listed }.map { it.name } + "later").forEach { assertTrue(it in text, "help omits $it") }
-        assertTrue("not everything" in text, "the unlisted commands deserve a hint")
+        assertTrue("console.cmd.more" in text, "the unlisted commands deserve a hint")
     }
 
     @Test
@@ -59,8 +63,8 @@ class BuiltInCommandsTest {
         assertTrue(hidden.isNotEmpty())
         hidden.forEach { assertFalse(it.name in help, "${it.name} should not be advertised") }
         val out = capture(hidden.single { "stop the reality!" in it.keys })
-        assertTrue(out.any { "reality stopped" in it }, out.toString())
-        assertTrue(out.any { "concurrent again" in it }, out.toString())
+        assertTrue(out.any { "console.reality.stopped" in it }, out.toString())
+        assertTrue(out.any { "console.reality.resumed" in it }, out.toString())
     }
 
     @Test
@@ -78,7 +82,7 @@ class BuiltInCommandsTest {
     @Test
     fun `mem gc names the live set it just measured`() {
         val out = capture(commands.single { it.name == "mem gc" })
-        assertTrue(out.any { "actually holds" in it }, out.toString())
+        assertTrue(out.any { "console.mem.holds" in it }, out.toString())
     }
 
     @Test

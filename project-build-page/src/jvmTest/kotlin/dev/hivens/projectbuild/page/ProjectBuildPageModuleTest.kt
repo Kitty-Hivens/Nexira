@@ -1,5 +1,6 @@
 package dev.hivens.projectbuild.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPage
@@ -26,7 +27,6 @@ class ProjectBuildPageModuleTest {
     fun `the module answers the build page's API under the API's own id, and requires the project page it belongs to`() {
         assertEquals(ProjectBuildPageApi.ID, ProjectBuildPageModule.id)
         assertEquals(mapOf(ProjectBuildPageApi.ID to ProjectBuildPageApi.VERSION), ProjectBuildPageModule.provides)
-        assertEquals(setOf("dev.hivens.projectbuild.page.api"), ProjectBuildPageModule.apiPackages.getValue(ProjectBuildPageApi.ID))
         assertTrue(ProjectPageApi.ID in ProjectBuildPageModule.requires)
     }
 

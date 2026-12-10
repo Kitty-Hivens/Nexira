@@ -16,31 +16,31 @@ import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleKeysResult
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain
 import dev.hivens.services.SettingsStore
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
 import dev.hivens.services.get
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.api.service
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.scope.service
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -76,7 +76,7 @@ import kotlin.time.Duration.Companion.seconds
 class SourceContributionsTest {
 
     private val dir: Path = Files.createTempDirectory("catalogue-sources-test")
-    private val apps = ArrayList<WidgetScope>()
+    private val apps = ArrayList<LevelScope>()
 
     @AfterTest
     fun tearDown() {
@@ -208,16 +208,16 @@ class SourceContributionsTest {
     private fun fromShelf(item: ModuleContribution): TakenContribution<ModuleContribution> = TakenContribution(SHELF_MODULE, item, shelfView)
 
     /** The catalogue module and the shelf module, with the same rights, the engine offered to both. */
-    private fun app(): WidgetScope {
-        val sources = WidgetDataRegistry()
-        val commands = WidgetCommandRegistry()
+    private fun app(): LevelScope {
+        val sources = SourceRegistry()
+        val commands = CommandRegistry()
         val services = ContributedServices().apply { listOf(TakenContributions::class, IPackRepository::class, PlatformPaths::class).forEach(::expose) }
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueKeysContribution, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(CatalogueModule.id, CatalogueSideKeys, sources, commands, services))
         assertIs<ModuleKeysResult.Registered>(registerModuleKeys(SHELF_MODULE, ShelfKeys, sources, commands, services))
         val host = services.host(Engine(), Dispatchers.Unconfined)
         made = services to host
-        return WidgetScope.app(sources, host, Dispatchers.Unconfined, commands).also { apps += it }
+        return LevelScope.app(sources, host, Dispatchers.Unconfined, commands).also { apps += it }
     }
 
     private fun <T> await(what: String, flow: StateFlow<T>, until: (T) -> Boolean): T = runBlocking {

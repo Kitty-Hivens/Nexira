@@ -1,16 +1,16 @@
 package dev.hivens.source.mirror
 
 import dev.hivens.catalogue.api.CatalogueCard
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.CacheValue
-import dev.hivens.core.cache.Freshness
-import dev.hivens.core.cache.PassthroughCache
-import dev.hivens.core.data.PackAuthRequirement
+import dev.hivens.cache.Cache
+import dev.hivens.cache.CacheValue
+import dev.hivens.cache.Freshness
+import dev.hivens.cache.PassthroughCache
+import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.launcher.smrt.SmrtPackClient
 import io.ktor.client.HttpClient

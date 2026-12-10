@@ -10,7 +10,7 @@ import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /**
  * A composition of the document other than the launcher's, drawn whole: its level and the config the document starts

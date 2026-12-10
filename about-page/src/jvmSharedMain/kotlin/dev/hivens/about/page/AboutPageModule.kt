@@ -1,5 +1,6 @@
 package dev.hivens.about.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.history.api.HistoryApi
@@ -13,10 +14,10 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.system.api.SystemApi
 import dev.hivens.update.api.UpdateApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -32,9 +33,9 @@ object AboutPageModule : CompiledModule {
     override val name: String = "about.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(AboutPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(AboutPageApi.ID to AboutPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(AboutPageApi.ID to setOf(AboutPageApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
+
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,PagesApi.ID to PagesApi.VERSION)
 
     // The way back, the machine's facts and the launcher's update are read where they are answered, and the words and
     // the look of the kit where they are brought in. The page draws without any of them.
@@ -49,8 +50,7 @@ object AboutPageModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(screenOf(AboutPage.Screen.value))
-    override val widgets: WidgetRegistry get() = aboutPageWidgets
+    override val contributions: List<ModuleContribution> = listOf(screenOf(AboutPage.Screen.value), widgetsOf(aboutPageWidgets))
 
     /** The screen [id] as the pages show it, named by `screen.<id>` in this module's words and drawn by `screen.<id>`. */
     private fun screenOf(id: String) = ScreenContribution(id, "screen.$id", WidgetKind("screen.$id"))

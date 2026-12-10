@@ -1,5 +1,7 @@
 package dev.hivens.browse.page
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePage
 import dev.hivens.browse.page.api.BrowsePageApi
 import dev.hivens.catalogue.api.CatalogueApi
@@ -17,12 +19,12 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.pageValue
 import dev.hivens.project.page.api.ProjectPageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -39,11 +41,11 @@ object BrowsePageModule : CompiledModule {
     override val name: String = "browse.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(BrowsePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BrowsePageApi.ID to BrowsePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(BrowsePageApi.ID to setOf(BrowsePageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, and the kits draw what it lists.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,
@@ -67,8 +69,8 @@ object BrowsePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(BrowsePage.Screen.value, "screen.${BrowsePage.Screen.value}", WidgetKind("screen.${BrowsePage.Screen.value}")),
         BrowsePageKeys,
+        widgetsOf(browsePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = browsePageWidgets
 }
 
 /** The browse's own key: the pack it was opened from, a value of the page, read on the page. */

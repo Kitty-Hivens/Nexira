@@ -1,5 +1,7 @@
 package dev.hivens.editor
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.ui.layers.UiLayersApi
 import androidx.compose.runtime.Composable
 import dev.hivens.editor.presets.PresetRepository
 import dev.hivens.i18n.api.I18nApi
@@ -12,22 +14,22 @@ import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.shape.api.ShapeApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.pages.api.PagesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.HostFiles
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleList
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.WidgetStates
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -44,6 +46,8 @@ object EditorModule : CompiledModule {
     override val name: String = "editor.name"
     override val strings: ModuleStrings = ModuleStrings.resources(EditorModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
         InterfaceDocument.API to InterfaceDocument.VERSION,
         ModuleList.API to ModuleList.VERSION,
     )
@@ -60,8 +64,7 @@ object EditorModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(EditorKeysContribution)
-    override val widgets: WidgetRegistry get() = editorWidgets
+    override val contributions: List<ModuleContribution> = listOf(EditorKeysContribution, widgetsOf(editorWidgets))
 }
 
 /** The editor's own words in the person's language. */

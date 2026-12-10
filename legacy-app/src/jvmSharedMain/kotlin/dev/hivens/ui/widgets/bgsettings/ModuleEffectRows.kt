@@ -23,11 +23,11 @@ import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.widgets.modules.WidgetModules
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
 import dev.hivens.widget.api.ScreenEffect
-import dev.hivens.widget.api.ModuleSetting
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.module.api.ModuleSetting
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.ui.widgets.Sources
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * The screen effects the modules brought, each with a switch and, once it is on, the controls its

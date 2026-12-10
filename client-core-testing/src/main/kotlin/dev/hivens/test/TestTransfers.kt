@@ -1,9 +1,9 @@
 package dev.hivens.test
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.AdaptiveGate
-import dev.hivens.core.net.KeptDownloads
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.AdaptiveGate
+import dev.hivens.transfer.KeptDownloads
+import dev.hivens.transfer.TransferEngine
 
 /**
  * A [TransferEngine] over [provider] with the waiting taken out: zero backoff, so

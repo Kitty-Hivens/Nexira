@@ -1,17 +1,18 @@
 package dev.hivens.launcher.cache
 
-import dev.hivens.core.io.readUtf8
-import dev.hivens.core.cache.DiskStore
-import dev.hivens.core.cache.StoredEntry
-import dev.hivens.core.io.AtomicFiles
+import dev.hivens.files.readUtf8
+import dev.hivens.cache.DiskStore
+import dev.hivens.cache.StoredEntry
+import dev.hivens.files.AtomicFiles
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * Disk backend for one cache namespace: one JSON file per key under [dir],
@@ -74,9 +75,7 @@ class JsonDiskStore<V>(
 
     private fun fileFor(key: String): Path = dir.resolve(sha256Hex(key) + ".json")
 
-    private fun sha256Hex(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+    private fun sha256Hex(s: String): String = DigestAlgorithm.SHA256.of(s.toByteArray())
 
     @Serializable
     private data class Envelope<V>(

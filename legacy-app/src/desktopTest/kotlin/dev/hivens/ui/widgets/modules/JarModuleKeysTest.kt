@@ -6,7 +6,7 @@ import dev.hivens.accounts.AccountsModule
 import dev.hivens.accounts.SessionStore
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.host.LauncherHostAccess
-import dev.hivens.widget.api.hostServices
+import dev.hivens.scope.hostServices
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.accounts.api.SessionState
@@ -21,15 +21,15 @@ import dev.hivens.ui.moduleKeys
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry
 import dev.hivens.services.ContributedServices
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.service
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -88,7 +88,7 @@ class JarModuleKeysTest {
         json      = json,
         builtIn   = GeneratedWidgetRegistry,
         scope     = scope,
-        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis(), apiPackages = offeredApiPackages())),
+        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis())),
     )
 
     /** The host's keys with the modules [modules] has on, as the launcher builds them at a start. */
@@ -105,8 +105,8 @@ class JarModuleKeysTest {
         }
     }
 
-    private fun app(keys: HostKeys): WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands) }
+    private fun app(keys: HostKeys): LevelScope = testGraph { graph ->
+        single { LevelScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands) }
 
     }.get()
 
@@ -197,14 +197,14 @@ class JarModuleKeysTest {
         "dev.hivens.accounts.SkinUploads",
         "dev.hivens.accounts.TwoFactorLaunchGate",
         "dev.hivens.auth.AccountStore",
-        "dev.hivens.core.api.interfaces.ICredentialStore",
+        "dev.hivens.auth.ICredentialStore",
     ).map { Class.forName(it).kotlin }
 
     /** The service a prying jar declares, so its maker runs. */
     private class Pry
 
     /** This level and every one above it. */
-    private fun WidgetScope.parentsAndSelf(): List<WidgetScope> = generateSequence(this) { it.parent }.toList()
+    private fun LevelScope.parentsAndSelf(): List<LevelScope> = generateSequence(this) { it.parent }.toList()
 
     @Test
     fun `a jar module reaches neither the session with its tokens nor anything that holds one, and reads only the session view`() {
@@ -245,10 +245,10 @@ class JarModuleKeysTest {
             compiled = listOf(AccountsModule),
             jars     = listOf(JarKeys("prying", "Prying", "prying.keys") { prying }),
         )
-        val app: WidgetScope = testGraph { graph ->
+        val app: LevelScope = testGraph { graph ->
             accountsEngineStandIns()
             single {
-                WidgetScope.app(
+                LevelScope.app(
                     keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined,
                     keys.commands, access = LauncherHostAccess,
                 )

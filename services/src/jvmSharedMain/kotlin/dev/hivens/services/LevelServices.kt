@@ -1,6 +1,5 @@
 package dev.hivens.services
 
-import dev.hivens.widget.model.ScopeLevel
 import kotlin.reflect.KClass
 
 /**
@@ -49,13 +48,13 @@ interface LevelServices {
  * The host's side of a level's services: makes them for the levels below and
  * disposes them with the level.
  *
- * Handed to `WidgetScope.app` for the root of a tree. The level keeps it to itself
+ * Handed to `LevelScope.app` for the root of a tree. The level keeps it to itself
  * and shows the factories and owners below it only the read only [services], so
  * nothing outside the host can close a level's services while the level lives or
  * make a child it would never close.
  *
- * `WidgetScope.child` asks the parent's handle for the child's with [child] and
- * closes it with the child level. The handle given to `WidgetScope.app` belongs to
+ * `LevelScope.child` asks the parent's handle for the child's with [child] and
+ * closes it with the child level. The handle given to `LevelScope.app` belongs to
  * whoever gave it, and the app level never closes it.
  */
 interface LevelServicesHost : AutoCloseable {

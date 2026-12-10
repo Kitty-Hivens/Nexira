@@ -1,29 +1,33 @@
 package dev.hivens.launcher.launch
 
+import dev.hivens.launch.ILauncherService
+import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchHandle
+import dev.hivens.launch.LaunchLogEvent
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.PrepareStage
+import dev.hivens.launch.SpawnResult
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
+
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
-import dev.hivens.core.api.interfaces.IJavaManager
-import dev.hivens.core.api.interfaces.ILauncherService
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.IPackSyncService
 import dev.hivens.core.api.interfaces.RosterVerdict
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthStatus
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
-import dev.hivens.core.launch.AuthRefreshFailure
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchHandle
-import dev.hivens.core.launch.LaunchLogEvent
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.launch.SpawnResult
+import dev.hivens.launch.AuthRefreshFailure
 import dev.hivens.libvault.Vault
 import dev.hivens.libvault.VaultConfig
 import dev.hivens.libvault.VaultTier
@@ -228,9 +232,9 @@ class LauncherControllerTest {
         // covered separately further down; this test asserts the
         // launch flow for vanilla / future offline-only packs lands
         // in Idle without ever calling authService.
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-1",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Mirror,
                 id      = "modern-explorer",
                 version = "2026.05.26.1",
@@ -240,7 +244,7 @@ class LauncherControllerTest {
             createdAtEpoch        = 0L,
             lastPlayedEpochOrZero = 0L,
             pinnedPackVersion     = "2026.05.26.1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -257,7 +261,7 @@ class LauncherControllerTest {
         // returns the latest put, so the exit write builds on the lastPlayed bump
         // instead of clobbering it. No cached-manifest write happens because the
         // instance arrived pre-populated.
-        val puts = mutableListOf<dev.hivens.core.data.PackInstance>()
+        val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coJustRun { packRepository.put(capture(puts)) }
         coEvery { packRepository.get(any()) } answers { puts.lastOrNull() ?: instance }
 
@@ -306,9 +310,9 @@ class LauncherControllerTest {
             )
         } returns SpawnResult.Started(handle)
 
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-running",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Mirror,
                 id      = "modern-explorer",
                 version = "2026.05.26.1",
@@ -317,7 +321,7 @@ class LauncherControllerTest {
             instanceDirName       = "modern-explorer-i-running",
             createdAtEpoch        = 0L,
             pinnedPackVersion     = "2026.05.26.1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -340,9 +344,9 @@ class LauncherControllerTest {
         assertNull(controller.runningPackInstanceId.value, "and nothing is playing once the process is gone")
     }
 
-    private fun packInstance(id: String) = dev.hivens.core.data.PackInstance(
+    private fun packInstance(id: String) = dev.hivens.packs.api.PackInstance(
         id                    = id,
-        packRef               = dev.hivens.core.data.PackReference(
+        packRef               = dev.hivens.packs.api.PackReference(
             origin  = EngineSources.Mirror,
             id      = "modern-explorer",
             version = "2026.05.26.1",
@@ -351,7 +355,7 @@ class LauncherControllerTest {
         instanceDirName       = "dir-$id",
         createdAtEpoch        = 0L,
         pinnedPackVersion     = "2026.05.26.1",
-        cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+        cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
             minecraftVersion = "1.12.2",
             loaderName       = "forge",
             loaderVersion    = "14.23.5.2922",
@@ -369,7 +373,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle, resolvedLoaderVersion = resolved)
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), pack)
         advanceUntilIdle()
@@ -415,7 +419,7 @@ class LauncherControllerTest {
             packRef = stale.packRef.copy(version = "2026.06.01.1"),
             pinnedPackVersion = "2026.06.01.1",
         )
-        val puts = mutableListOf<dev.hivens.core.data.PackInstance>()
+        val puts = mutableListOf<dev.hivens.packs.api.PackInstance>()
         coEvery { packRepository.get("i-toggle") } returns applied
         coJustRun { packRepository.put(capture(puts)) }
 
@@ -431,7 +435,7 @@ class LauncherControllerTest {
                 loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
                 java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
             ),
-            toggles = listOf(dev.hivens.core.data.ContentToggle("modrinth:abc", enabled = false)),
+            toggles = listOf(dev.hivens.packs.api.ContentToggle("modrinth:abc", enabled = false)),
         )
         advanceUntilIdle()
 
@@ -439,7 +443,7 @@ class LauncherControllerTest {
         assertEquals("2026.06.01.1", written.pinnedPackVersion, "the flip must not roll the pin back")
         assertEquals("2026.06.01.1", written.packRef.version, "nor the reference it was applied to")
         assertEquals(
-            listOf(dev.hivens.core.data.ContentToggle("modrinth:abc", enabled = false)),
+            listOf(dev.hivens.packs.api.ContentToggle("modrinth:abc", enabled = false)),
             written.optionalContent,
             "and the field the toggle does own is the one that changed",
         )
@@ -465,7 +469,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), clicked)
@@ -550,7 +554,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -583,7 +587,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -612,10 +616,10 @@ class LauncherControllerTest {
         serverId: String = "Industrial",
         authRequirement: PackAuthRequirement? = PackAuthRequirement.SmartyCraft(serverId),
         origin: PackOrigin = EngineSources.Mirror,
-    ): dev.hivens.core.data.PackInstance {
-        val instance = dev.hivens.core.data.PackInstance(
+    ): dev.hivens.packs.api.PackInstance {
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = id,
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = origin,
                 id      = packId,
                 version = "v1",
@@ -625,7 +629,7 @@ class LauncherControllerTest {
             createdAtEpoch        = 0L,
             lastPlayedEpochOrZero = 0L,
             pinnedPackVersion     = "v1",
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.12.2",
                 loaderName       = "forge",
                 loaderVersion    = "14.23.5.2922",
@@ -669,7 +673,7 @@ class LauncherControllerTest {
             loader        = dev.hivens.core.api.dto.smrt.SmrtLoader("forge", "14.23.5.2922"),
             java          = dev.hivens.core.api.dto.smrt.SmrtJava(8),
         )
-        coEvery { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) } returns dev.hivens.core.net.RepairReport(
+        coEvery { packSyncService.verifyAndRepair(any(), any(), any(), any(), any()) } returns dev.hivens.transfer.RepairReport(
             checked = 1, intact = 0, repaired = listOf("Botania.jar"), bytesFetched = 100L, failed = emptyMap(),
         )
 
@@ -837,13 +841,13 @@ class LauncherControllerTest {
         coEvery { authService.login("tester", "pw", "Industrial") } returns
             SessionData(playerName = "tester", uuid = "u", accessToken = "fresh")
 
-        // The SC-binding step inside the service could not source the patched
-        // authlib; it returns SpawnResult.Failed carrying the semantic reason.
+        // The service refused the spawn and returned SpawnResult.Failed carrying the semantic reason. Which
+        // reason does not matter here: what is under test is that the controller surfaces what it was handed.
         coEvery {
             launcherService.launchPackClient(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
-        } returns SpawnResult.Failed(LaunchError.AuthlibUnavailable("1.12.2"))
+        } returns SpawnResult.Failed(LaunchError.TwoFactorExpired)
 
         val instance = scBoundPackInstance()
         val controller = newController(this)
@@ -856,7 +860,7 @@ class LauncherControllerTest {
         val state = controller.state.value
         assertIs<LaunchState.Error>(state)
         assertEquals(
-            LaunchError.AuthlibUnavailable("1.12.2"), state.reason,
+            LaunchError.TwoFactorExpired, state.reason,
             "controller must surface the Failed result's error, not wrap it in Internal",
         )
     }
@@ -884,7 +888,7 @@ class LauncherControllerTest {
             state.reason,
         )
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
     }
@@ -906,7 +910,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val sessionPassed = slot<SessionData>()
-        val manifestPassed = slot<dev.hivens.core.data.CachedManifestSnapshot>()
+        val manifestPassed = slot<dev.hivens.packs.api.CachedManifestSnapshot>()
         val redirect = slot<Boolean>()
         val bound = slot<Boolean>()
         coEvery {
@@ -972,12 +976,10 @@ class LauncherControllerTest {
     }
 
     @Test
-    fun `auth-mechanism settings are forwarded to launchPackClient`() = runTest {
-        // The two Smarty auth knobs (network agent / SC authlib swap) must reach
-        // the service verbatim -- the service decides what to attach, the
+    fun `the auth-mechanism setting is forwarded to launchPackClient`() = runTest {
+        // The network agent knob must reach the service verbatim: the service decides what to attach, the
         // controller only threads the user's choice.
-        every { settingsService.getSettings() } returns
-            SettingsData(useNetworkAgent = false, useSmartycraftAuthLib = true)
+        every { settingsService.getSettings() } returns SettingsData(useNetworkAgent = false)
         coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
         credentialsManager.saveAccount(
             SessionData(playerName = "tester", uuid = "u", accessToken = "stale", cachedPassword = "pw"),
@@ -989,13 +991,12 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val agentFlag = slot<Boolean>()
-        val swapFlag = slot<Boolean>()
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = capture(agentFlag),
-                useSmartycraftAuthLib = capture(swapFlag), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1008,7 +1009,6 @@ class LauncherControllerTest {
         advanceUntilIdle()
 
         assertEquals(false, agentFlag.captured, "useNetworkAgent must be forwarded as set")
-        assertEquals(true, swapFlag.captured, "useSmartycraftAuthLib must be forwarded as set")
     }
 
     @Test
@@ -1029,7 +1029,7 @@ class LauncherControllerTest {
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1063,7 +1063,7 @@ class LauncherControllerTest {
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1118,7 +1118,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1153,7 +1153,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1227,7 +1227,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1261,7 +1261,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1297,7 +1297,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1373,7 +1373,7 @@ class LauncherControllerTest {
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         }
     }
@@ -1472,7 +1472,7 @@ class LauncherControllerTest {
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1521,7 +1521,7 @@ class LauncherControllerTest {
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         }
         assertEquals(LaunchState.Idle, controller.state.value)
@@ -1542,7 +1542,7 @@ class LauncherControllerTest {
         lateinit var controller: LauncherController
         coEvery { authService.login(any(), any(), any()) } answers {
             controller.abort()
-            throw TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
         }
         controller = newController(this)
 
@@ -1572,7 +1572,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
         val next = scBoundPackInstance(id = "i-next", authRequirement = null)
@@ -1582,7 +1582,7 @@ class LauncherControllerTest {
         coEvery { authService.login(any(), any(), any()) } answers {
             controller.abort()
             nextAccepted = controller.launchPackInstance(session, next)
-            throw TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+            throw TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
         }
         controller = newController(this)
         val states = mutableListOf<LaunchState>()
@@ -1596,7 +1596,7 @@ class LauncherControllerTest {
         assertTrue(states.none { it is LaunchState.Error }, "got $states")
         assertEquals(LaunchState.Idle, controller.state.value, "and the launch that followed ran to its end")
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1615,7 +1615,7 @@ class LauncherControllerTest {
         )
         coEvery {
             authService.login("tester", "pw", "Industrial")
-        } throws TwoFactorRequiredException(uid = "uid-stub", login = "tester")
+        } throws TwoFactorRequiredException(continuation = "uid-stub", login = "tester")
 
         val instance = scBoundPackInstance()
         val controller = newController(this)
@@ -1629,7 +1629,7 @@ class LauncherControllerTest {
         assertIs<LaunchState.Error>(state)
         assertEquals(LaunchError.TwoFactorExpired, state.reason)
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1646,7 +1646,7 @@ class LauncherControllerTest {
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
                 javaPathOverride = any(), adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
-                useSmartycraftAuthLib = any(), boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
+                boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
@@ -1687,7 +1687,7 @@ class LauncherControllerTest {
         assertEquals(LaunchError.InstanceBusy(InstanceWork.Update), state.reason)
         assertNull(controller.runningPackInstanceId.value, "a refused launch holds nothing")
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         release.complete(Unit)
     }
@@ -1707,7 +1707,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } coAnswers {
             namedBeforeSpawn = controller.runningPackInstanceId.value
             spawnMay.await()
@@ -1740,13 +1740,13 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
-        val instance = dev.hivens.core.data.PackInstance(
+        val instance = dev.hivens.packs.api.PackInstance(
             id                    = "i-mr",
-            packRef               = dev.hivens.core.data.PackReference(
+            packRef               = dev.hivens.packs.api.PackReference(
                 origin  = EngineSources.Modrinth,
                 id      = "sodium",
                 version = "1",
@@ -1754,7 +1754,7 @@ class LauncherControllerTest {
             displayName           = "Sodium Pack",
             instanceDirName       = "sodium-i-mr",
             createdAtEpoch        = 0L,
-            cachedManifest        = dev.hivens.core.data.CachedManifestSnapshot(
+            cachedManifest        = dev.hivens.packs.api.CachedManifestSnapshot(
                 minecraftVersion = "1.20.1",
                 loaderName       = "fabric",
                 loaderVersion    = "0.15",
@@ -1773,7 +1773,7 @@ class LauncherControllerTest {
         assertEquals(LaunchState.Idle, controller.state.value)
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 

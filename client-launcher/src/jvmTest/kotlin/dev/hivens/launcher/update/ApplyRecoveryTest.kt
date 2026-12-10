@@ -1,10 +1,10 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.DirectoryLock
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -160,7 +160,7 @@ class ApplyRecoveryTest {
         // is queued behind it.
         val release = CompletableDeferred<Unit>()
         launch {
-            InstanceMutationLock.withLock(clientDir) {
+            DirectoryLock.withLock(clientDir) {
                 release.await()
                 Files.delete(modsDir.resolve("a.jar"))
                 Files.writeString(modsDir.resolve("a.jar"), "committed-a")

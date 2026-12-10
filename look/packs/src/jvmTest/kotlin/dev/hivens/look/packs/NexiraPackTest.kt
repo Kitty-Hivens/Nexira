@@ -2,6 +2,7 @@
 
 package dev.hivens.look.packs
 
+import dev.hivens.scope.boot
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
@@ -38,16 +39,16 @@ import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.manager.api.LookKeys
 import dev.hivens.look.manager.api.LookProvider
 import dev.hivens.look.manager.api.LookSource
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
-import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
+import dev.hivens.scope.BootValues
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.services.SettingsDomain
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -143,7 +144,8 @@ class NexiraPackTest {
                 override fun <T : Any> get(type: KClass<T>): T = find(type) ?: throw NoSuchElementException(type.qualifiedName)
             }
         }
-        return LookManagerModule.boot.answer(context)
+        val answers = requireNotNull(LookManagerModule.boot) { "the look manager carries no boot answers" }
+        return answers.answer(context)
     }
 }
 

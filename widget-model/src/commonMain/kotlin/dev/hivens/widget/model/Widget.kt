@@ -47,38 +47,12 @@ annotation class Widget(
     // values via instance.rememberProps<T>(), the editor builds its
     // form from the serializer's descriptor.
     val propsClass: KClass<*> = Unit::class,
-    // The plane this widget sits on when nothing has said otherwise, as a
-    // [SurfaceSpec] in the same JSON the layout file carries. Blank (the default)
-    // means no plane: the widget draws its content and nothing behind it.
-    //
-    // A string rather than an object because an annotation cannot hold one, and the
-    // layout's own grammar rather than a second set of arguments because there is
-    // then one thing to learn and one parser to trust. The processor decodes it at
-    // build time and fails the build on a malformed value, which is the whole reason
-    // it lives here instead of in a table of kinds somewhere central: a widget
-    // declares its own plane, beside itself, and a mistake is caught before it ships.
-    val surface: String = "",
-    // True for a widget that paints its own plane in its body.
-    //
-    // Blank [surface] means "no plane, and one may be added"; this says "a plane
-    // exists and the kernel did not draw it", which is a different thing and used
-    // to be indistinguishable. The editor stops offering a second one, because a
-    // second one is what the user then sees: the activity pill's own shape is a
-    // capsule that animates to a panel corner as it opens, and the plane painted
-    // behind it from a static record is a rectangle over the same footprint.
-    //
-    // Reach for it only where a record cannot describe the plane: a shape that
-    // animates, or one that changes with the widget's own state. A widget whose
-    // plane is constant should declare it in [surface] and let the kernel draw it,
-    // which is what puts it under the editor's control.
-    val drawsOwnSurface: Boolean = false,
     // What this widget needs, wants and can use, per axis, in dp. Zero on any of
     // the six means undeclared, which is what every widget said before there was
     // anywhere to say it, and every reader falls back to the behaviour it had.
     //
-    // Six ints rather than one string, unlike [surface]: a plane is an object with
-    // a grammar of its own and worth one parser, a size is six numbers and a parser
-    // for them would be six ways to get a build error instead of a typed field.
+    // Six numbers rather than one string: a size is six numbers, and a parser for
+    // them would be six ways to get a build error instead of a typed field.
     //
     // See [WidgetSizing] for what each one answers and who asks. The processor
     // checks they are non-negative and in order, because min above max is a widget

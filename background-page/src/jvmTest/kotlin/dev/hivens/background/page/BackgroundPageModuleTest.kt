@@ -1,9 +1,10 @@
 package dev.hivens.background.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.background.page.api.BackgroundPage
 import dev.hivens.background.page.api.BackgroundPageApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,7 +37,6 @@ class BackgroundPageModuleTest {
     fun `the module answers the background page's API under the API's own id and contributes its screen`() {
         assertEquals(BackgroundPageApi.ID, BackgroundPageModule.id)
         assertEquals(mapOf(BackgroundPageApi.ID to BackgroundPageApi.VERSION), BackgroundPageModule.provides)
-        assertEquals(setOf("dev.hivens.background.page.api"), BackgroundPageModule.apiPackages.getValue(BackgroundPageApi.ID))
         val screen = BackgroundPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(BackgroundPage.Screen.value, screen.id)
         assertEquals("screen.background", screen.kind.value)

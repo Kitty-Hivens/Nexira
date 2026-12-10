@@ -1,7 +1,7 @@
 package dev.hivens.window
 
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.platform.api.ScreenRect
 import dev.hivens.window.api.Window
 import kotlinx.coroutines.Dispatchers

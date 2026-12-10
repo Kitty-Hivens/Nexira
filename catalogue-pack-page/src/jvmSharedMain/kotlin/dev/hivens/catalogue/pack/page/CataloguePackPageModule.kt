@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
@@ -18,12 +19,12 @@ import dev.hivens.packs.api.PacksApi
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.pageValue
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -40,11 +41,10 @@ object CataloguePackPageModule : CompiledModule {
     override val name: String = "catalogue.pack.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(CataloguePackPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(CataloguePackPageApi.ID to CataloguePackPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(CataloguePackPageApi.ID to setOf(CataloguePackPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages hold its value, and the kits draw it.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         PackUiKitModule.ID to PackUiKitModule.version,
         ContentKitModule.ID to ContentKitModule.version,
@@ -70,8 +70,8 @@ object CataloguePackPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(CataloguePackPage.Screen.value, "screen.${CataloguePackPage.Screen.value}", WidgetKind("screen.${CataloguePackPage.Screen.value}")),
         CataloguePackPageKeys,
+        widgetsOf(cataloguePackPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = cataloguePackPageWidgets
 }
 
 /** The page's keys: the pack it is opened on, read on the page, and the page it hands its own widgets, on that page and nowhere else. */

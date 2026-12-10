@@ -29,8 +29,9 @@ data class Modifiers(
  * No type here comes from SDL or from any other provider's library, deliberately. A provider may use whatever library
  * it likes inside itself, and the moment one of those types appears in this file every other provider has to compile
  * against that library to read an event, and the split into providers is a split in name only. That is the mistake
- * `HostApis.ENGINE` made in the launcher's own module system, where depending on one id handed a module thirty-eight
- * concrete classes of the engine.
+ * the launcher's own module system made with its engine id, where depending on one name handed a module thirty-eight
+ * concrete classes of the engine. That id is gone, and the services behind it are offered outright until the domains
+ * they belong to have APIs of their own.
  */
 sealed interface PlatformEvent {
 

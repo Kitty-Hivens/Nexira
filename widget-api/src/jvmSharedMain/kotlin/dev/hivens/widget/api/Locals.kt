@@ -20,7 +20,6 @@ import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SurfaceSpec
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetSizing
 
@@ -77,26 +76,6 @@ val LocalWidgetDecorator: ProvidableCompositionLocal<WidgetDecorator> =
         // mounted (release builds, headless smoke, future TUI surface)
         { _, _, _, _, content -> content() }
     }
-
-/**
- * Paints the optional per-instance plane around a widget, whenever its record has one, not only while somebody
- * arranges. The kernel's own draws none, so it stays free of any look, and the host provides the one that follows its
- * look rather than anything the kernel knows about.
- */
-fun interface WidgetSurfaceRenderer {
-    @Composable
-    operator fun invoke(surface: SurfaceSpec, content: @Composable () -> Unit)
-
-    /**
-     * The opacity [surface]'s plane is drawn at where it names none, which an editor shows a plane's opacity at before
-     * anybody sets it. A renderer that draws no plane draws its content whole.
-     */
-    @Composable
-    fun defaultOpacity(surface: SurfaceSpec): Float = 1f
-}
-
-val LocalWidgetSurfaceRenderer: ProvidableCompositionLocal<WidgetSurfaceRenderer> =
-    staticCompositionLocalOf { WidgetSurfaceRenderer { _, content -> content() } }
 
 /**
  * Plays a widget's arrival. [entrance] is the character it arrives by, [onNode] whether
@@ -202,34 +181,6 @@ val LocalSlotPath: ProvidableCompositionLocal<NodePath> =
 val LocalWidgetServiceRegistry: ProvidableCompositionLocal<WidgetServiceRegistry> =
     staticCompositionLocalOf {
         error("LocalWidgetServiceRegistry not provided: the host provides its WidgetServiceRegistry at the composition root")
-    }
-
-// App-provided reactive data sources widgets bind to via rememberSource(key).
-// Provided once by the host at its composition root, like the service registry
-// above. Static: the registry is one object for the app. The reactivity is inside
-// each source's StateFlow, and a key registered later, a module brought in, reaches
-// the readers that found it missing through their level (WidgetScope.forgetMade).
-val LocalWidgetDataRegistry: ProvidableCompositionLocal<WidgetDataRegistry> =
-    staticCompositionLocalOf {
-        error("LocalWidgetDataRegistry not provided: the host provides its WidgetDataRegistry at the composition root")
-    }
-
-/**
- * The nearest live level of the scope tree above the caller, or null outside any.
- *
- * Each owner provides the level it made around what it draws, so a widget climbs
- * from here to the level a key declares (see [rememberScopedSource]). Static: a
- * level changes only when its owner replaces it, and that is a whole-subtree event.
- */
-val LocalScope: ProvidableCompositionLocal<WidgetScope?> = staticCompositionLocalOf { null }
-
-// App-provided commands widgets fire via rememberCommand(key) / rememberAction(key),
-// the write counterpart of LocalWidgetDataRegistry. Provided once by the host at
-// its composition root. Static for the same reason: the registry is one object for
-// the app, and a command registered later reaches its readers through their level.
-val LocalWidgetCommandRegistry: ProvidableCompositionLocal<WidgetCommandRegistry> =
-    staticCompositionLocalOf {
-        error("LocalWidgetCommandRegistry not provided: the host provides its WidgetCommandRegistry at the composition root")
     }
 
 // Backs per-instance widget state (rememberWidgetState). Provided once by the host

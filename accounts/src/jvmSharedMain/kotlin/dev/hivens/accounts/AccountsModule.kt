@@ -2,6 +2,7 @@ package dev.hivens.accounts
 
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.module.api.HostGates
 import dev.hivens.accounts.api.FaceChoice
 import dev.hivens.accounts.api.ProviderView
 import dev.hivens.accounts.api.SessionState
@@ -11,23 +12,22 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.core.api.HostApis
-import dev.hivens.core.api.SkinRepository
+import dev.hivens.auth.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.command
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.command
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -40,12 +40,9 @@ object AccountsModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(AccountsModule::class.java, AccountsApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(AccountsApi.ID to AccountsApi.VERSION)
 
-    // The sign-in machinery and the credentials it keeps, and the launcher's settings, which the host hands only to a
-    // module that asks for them.
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.AUTH to ApiVersion(1, 0), HostApis.ENGINE to ApiVersion(1, 0))
+    // The sign-in machinery and the credentials it keeps, which the host hands only to a module that asks for them.
+    override val requires: Map<String, ApiVersion> = mapOf(HostGates.SECRETS to ApiVersion(1, 0))
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(AccountsApi.ID to setOf(AccountsApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(AccountKeysContribution)
 
     private const val NAME = "accounts.name"
@@ -125,7 +122,7 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
-                send     = { file, cape, session -> services.get<SkinRepository>().uploadSkin(file, cape, session) },
+                send     = { path, cape, signedWith -> services.get<SkinUploader>().upload(path, cape, signedWith) },
                 accounts = services.get<AccountStore>(),
                 signedIn = { services.get<SessionStore>().session },
                 scope    = context.coroutineScope,

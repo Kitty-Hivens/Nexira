@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
+import dev.hivens.i18n.api.Strings
 import dev.hivens.accounts.api.outcomeOf
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -28,11 +29,11 @@ import dev.hivens.ui.press.IconButton
 import dev.hivens.ui.press.OutlinedButton
 import java.util.UUID
 import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.PickedCopies
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import kotlinx.coroutines.launch
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
@@ -109,7 +110,7 @@ fun rememberSkinUploader(
                                 onSkinChanged()
                                 UploadStatus.Success(s.text("profileUploadSuccess"))
                             }
-                            is SkinUploadStatus.Failed -> UploadStatus.Error(s.text("profileUploadError", outcome.message ?: s.text("loginErrorGeneric")))
+                            is SkinUploadStatus.Failed -> UploadStatus.Error(s.text("profileUploadError", uploadFailureText(s, outcome)))
                             SkinUploadStatus.Uploading -> UploadStatus.Loading
                         }
                     } finally {
@@ -177,4 +178,21 @@ sealed class UploadStatus {
     object Loading : UploadStatus()
     data class Success(val message: String) : UploadStatus()
     data class Error(val message: String) : UploadStatus()
+}
+
+/**
+ * Why an upload was not taken, in this page's own words. A code this build does not know reads as a refusal,
+ * and a reason the provider gave is shown as the provider's own words beside the line rather than as the line.
+ */
+internal fun uploadFailureText(s: Strings, failed: SkinUploadStatus.Failed): String {
+    val line = when (failed.code) {
+        SkinUploadStatus.Failed.NO_SESSION -> s.text("uploadFailedNoSession")
+        SkinUploadStatus.Failed.UNREADABLE -> s.text("uploadFailedUnreadable")
+        SkinUploadStatus.Failed.WRONG_SIZE -> s.text("uploadFailedWrongSize")
+        SkinUploadStatus.Failed.WRONG_FORMAT -> s.text("uploadFailedWrongFormat")
+        SkinUploadStatus.Failed.HD_NOT_ALLOWED -> s.text("uploadFailedHd")
+        else -> s.text("uploadFailedRefused")
+    }
+    val said = failed.detail?.takeIf { it.isNotBlank() } ?: return line
+    return "$line ($said)"
 }

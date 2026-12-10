@@ -3,12 +3,12 @@ package dev.hivens.ui.screens.detail.versions
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.ui.host.HostGraph
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.versions.page.PackVersionsScreen
 import androidx.compose.foundation.background
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
@@ -28,8 +28,8 @@ import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.dto.smrt.SmrtSource
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackSnapshot
@@ -42,7 +42,7 @@ import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.core.update.UpdatePlan
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
 import dev.hivens.ui.theme.NxThemed
@@ -205,7 +205,7 @@ class PackVersionsScreenRenderTest {
             HostGraph(app) {
                 NxThemed(Themes.default, dark = true) {
                     Box(Modifier.fillMaxSize().background(Color(BACKDROP))) {
-                        CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
+                        CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app)) { PackVersionsScreen(instanceId = "1", onBack = {}) }
                     }
                 }
             }

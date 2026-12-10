@@ -2,11 +2,11 @@ package dev.hivens.accounts
 
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.OfflineIdentity
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import dev.hivens.accounts.AutoLoginCoordinator.Resolution
 import io.mockk.coEvery
@@ -224,7 +224,7 @@ class AutoLoginCoordinatorTest {
         // demand is the only evidence there is. Unmarked, the next start spends
         // another login and kills another session.
         coEvery { authService.login(any(), any(), any()) } throws
-            TwoFactorRequiredException(uid = "a921e0baf5d4c445", login = "ScUser")
+            TwoFactorRequiredException(continuation = "a921e0baf5d4c445", login = "ScUser")
 
         val session = session(resolve(SettingsData(), saved = scSaved))
 

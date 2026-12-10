@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.nx.NxSectionHeader
 import dev.hivens.ui.nx.NxSlider
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * The library's section header, so a heading on this surface is set like a heading

@@ -25,22 +25,20 @@ import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
-import dev.hivens.ui.widgets.WidgetSurfaces
 import dev.hivens.ui.widgets.themepicker.bringInControls
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.model.Placement
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
@@ -185,15 +183,15 @@ class UnboundedSlotTest {
     // own values, and the picker page's choice, the colour provider's controls' own, with
     // nx drawing the colour, so the grid below draws itself rather than the placeholder for
     // a widget missing them.
-    private val data = WidgetDataRegistry().apply {
+    private val data = SourceRegistry().apply {
         register(ThemesKeys.Offered, flowSource(MutableStateFlow(Themes.all)))
         register(ThemesKeys.Active, flowSource(MutableStateFlow(Themes.default)))
         register(ThemesKeys.Dark, flowSource(MutableStateFlow(true)))
-        bringInControls(this, WidgetCommandRegistry())
+        bringInControls(this, CommandRegistry())
     }
 
-    private val app: WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined) }
+    private val app: LevelScope = testGraph { graph ->
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined) }
     }.get()
 
     private fun renderReal(kind: WidgetKind): Result<Unit> {
@@ -210,8 +208,7 @@ class UnboundedSlotTest {
                         CompositionLocalProvider(
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides launcherAndControls,
-                            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
-                            LocalWidgetDataRegistry provides data,
+                            LocalSourceRegistry provides data,
                             LocalScope provides app,
                         ) {
                             ChildLevel(ScopeLevel.Composition) {

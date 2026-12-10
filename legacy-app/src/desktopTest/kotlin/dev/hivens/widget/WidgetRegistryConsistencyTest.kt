@@ -1,5 +1,6 @@
 package dev.hivens.widget
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.widgets
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.ui.widgets.modules.CompiledModules
@@ -133,10 +134,8 @@ class WidgetRegistryConsistencyTest {
      * This is where that proof lives now.
      */
     @Test
-    fun `every descriptor can build its plane, serializer and default props`() {
+    fun `every descriptor can build its serializer and default props`() {
         everyWidget.forEach { d ->
-            runCatching { d.defaultSurface }
-                .onFailure { fail("${'$'}{d.kind.value}: its declared plane does not decode -- ${'$'}{it.message}") }
             runCatching { d.propsSerializer }
                 .onFailure { fail("${'$'}{d.kind.value}: its props serializer does not build -- ${'$'}{it.message}") }
             runCatching { d.defaultPropsJson }

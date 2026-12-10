@@ -10,12 +10,12 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.reflect.KClass
@@ -33,17 +33,17 @@ class ThemeSelectionTest {
 
     private val active = MutableStateFlow(Themes.default)
 
-    private val data = WidgetDataRegistry().apply {
+    private val data = SourceRegistry().apply {
         register(ThemesKeys.Active, flowSource(active))
     }
 
     init {
-        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, WidgetCommandRegistry(), ContributedServices())
+        registerModuleKeys(ColourNxControls.ID, ControlsKeys, data, CommandRegistry(), ContributedServices())
     }
 
-    private val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined)
+    private val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined)
 
-    private fun pageUnder(app: WidgetScope): WidgetScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
+    private fun pageUnder(app: LevelScope): LevelScope = app.child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
 
     @Test
     fun `the palette's sample stands for the theme in use, so it holds none of its own`() {

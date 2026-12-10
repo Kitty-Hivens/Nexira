@@ -13,7 +13,6 @@ class TypeModuleTest {
         assertEquals(TypeApi.ID, TypeModule.id)
         assertEquals(listOf<Any>(Type), TypeModule.contributions)
         assertEquals(mapOf(TypeApi.ID to TypeApi.VERSION), TypeModule.provides)
-        assertEquals(mapOf(TypeApi.ID to setOf("dev.hivens.look.type.api")), TypeModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), TypeModule.strings.tables.keys)
         assertTrue(TypeModule.strings.tables.values.all { Type.label in it }, "the axis is named in every language the module ships")
     }

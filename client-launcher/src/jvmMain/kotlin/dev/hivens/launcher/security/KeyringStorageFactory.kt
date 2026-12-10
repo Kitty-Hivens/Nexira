@@ -1,6 +1,6 @@
 package dev.hivens.launcher.security
 
-import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.auth.IKeyringStorage
 import org.slf4j.LoggerFactory
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException

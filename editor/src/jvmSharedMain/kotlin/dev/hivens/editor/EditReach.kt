@@ -6,8 +6,8 @@ import dev.hivens.i18n.api.Translator
 import dev.hivens.pages.api.PagesHost
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenView
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.WidgetInstance

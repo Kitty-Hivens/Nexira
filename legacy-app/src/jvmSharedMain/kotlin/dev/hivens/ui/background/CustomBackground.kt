@@ -186,9 +186,11 @@ private fun AnimatedParallaxImage(
             scaleX       = extraScale
             scaleY       = extraScale
             // Read here and nowhere else: graphicsLayer runs in the draw phase, so
-            // the pointer moving invalidates a draw rather than a composition.
-            translationX = parallax.x.value
-            translationY = parallax.y.value
+            // the pointer moving invalidates a draw rather than a composition. The size is
+            // the draw phase's too, which is why the spring carries a share of the room and
+            // the pixels are worked out here.
+            translationX = parallaxTranslationFor(parallax.x.value, settings.parallaxIntensity, size.width)
+            translationY = parallaxTranslationFor(parallax.y.value, settings.parallaxIntensity, size.height)
         },
     )
 }
@@ -211,7 +213,7 @@ internal fun rememberParallaxOffset(mouse: () -> Offset, intensity: Float): Para
     val latestMouse by rememberUpdatedState(mouse)
     val offset = remember { ParallaxOffset(Animatable(0f), Animatable(0f)) }
     LaunchedEffect(intensity) {
-        snapshotFlow { parallaxTranslationFor(latestMouse(), intensity) }
+        snapshotFlow { parallaxShareFor(latestMouse()) }
             // Each target is launched, not awaited. Animatable retargets through its
             // own mutex: the running animation is cancelled by the next animateTo and
             // the next one continues from the current value AND velocity.
@@ -231,5 +233,12 @@ internal fun rememberParallaxOffset(mouse: () -> Offset, intensity: Float): Para
     return offset
 }
 
-private val PARALLAX_SPRING = spring<Float>(stiffness = 50f, dampingRatio = 0.8f)
+/**
+ * How the wallpaper follows the pointer: about a quarter of a second to arrive, so it moves
+ * while the hand is still moving. At a fifth of this stiffness it took a second, and a
+ * second's ease chasing a target that moves every frame never resolved into a stroke the eye
+ * could follow: the only movement anybody saw was the return after the pointer left the
+ * window, which is the one case where the target moves the whole way in one step.
+ */
+private val PARALLAX_SPRING = spring<Float>(stiffness = 250f, dampingRatio = 0.8f)
 

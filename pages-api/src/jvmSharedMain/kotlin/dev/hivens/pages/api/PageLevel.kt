@@ -1,11 +1,11 @@
 package dev.hivens.pages.api
 
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.PageLevels
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.scope.LevelContext
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.PageLevels
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +20,7 @@ import kotlinx.coroutines.plus
 fun <T : Any> ModuleKeys.pageValue(value: PageValue<T>, sample: (() -> T)? = null) = source(value.key, sample) { page -> page.read(value) }
 
 /** [value] as this level's page was opened with it, for a factory of the page or of the host. See [pageValue]. */
-fun <T : Any> LevelContext.read(value: PageValue<T>): WidgetDataSource<T?> {
+fun <T : Any> LevelContext.read(value: PageValue<T>): DataSource<T?> {
     val entry = find(PageKeys.Entry)?.state ?: return flowSource(MutableStateFlow(null))
     // Unconfined, so whoever moves the entry leaves the value moved: a page composed with its new entry reads the new
     // value on that pass and not a frame later.
@@ -33,4 +33,4 @@ fun <T : Any> LevelContext.read(value: PageValue<T>): WidgetDataSource<T?> {
  * entry the page was last asked for with. A page whose entry was rewritten is asked for with the new one, and its
  * widgets read it at once.
  */
-fun PageLevels.levelFor(entry: HistoryEntry): WidgetScope = levelFor(entry.page, PageKeys.Entry, entry)
+fun PageLevels.levelFor(entry: HistoryEntry): LevelScope = levelFor(entry.page, PageKeys.Entry, entry)

@@ -1,10 +1,12 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.io.deleteTree
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.DirectoryLock
+import dev.hivens.files.deleteTree
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.PackBuild
 import dev.hivens.core.update.PackSnapshot
@@ -18,7 +20,6 @@ import dev.hivens.launcher.mrpack.MrpackSource
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
 import dev.hivens.launcher.smrt.ModStraySweep
-import dev.hivens.launcher.util.sha1Of
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -187,7 +188,7 @@ class ArchivePackUpdater(
         val clientDir = clientDirOf(instance)
         val compat = compatOf(instance, target)
 
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 requireSameProvenance(instance, current)
@@ -333,7 +334,7 @@ class ArchivePackUpdater(
         val dir = home.resolve("$APPLY_PREFIX${UUID.randomUUID()}")
         try {
             val archive = takeOver(home, dir, target) ?: fetchArchive(dir, target)
-            return InstanceMutationLock.withLock(clientDir) {
+            return DirectoryLock.withLock(clientDir) {
                 withContext(Dispatchers.IO) {
                     val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                     // Measured again under the lock, so what is written is what the
@@ -421,7 +422,7 @@ class ArchivePackUpdater(
         Files.createDirectories(dir)
         for (folder in previewFolders(home).filter { it !in previewing }) {
             val kept = folder.resolve(name)
-            if (!Files.isRegularFile(kept) || !sha1.equals(runCatching { sha1Of(kept) }.getOrNull(), ignoreCase = true)) continue
+            if (!Files.isRegularFile(kept) || !sha1.equals(runCatching { DigestAlgorithm.SHA1.of(kept) }.getOrNull(), ignoreCase = true)) continue
             val mine = dir.resolve(name)
             val moved = runCatching { Files.move(kept, mine, StandardCopyOption.ATOMIC_MOVE) }.isSuccess
             if (moved) {
@@ -467,7 +468,7 @@ class ArchivePackUpdater(
 
     override suspend fun rollback(instance: PackInstance, snapshotId: String): PackInstance {
         val clientDir = clientDirOf(instance)
-        return InstanceMutationLock.withLock(clientDir) {
+        return DirectoryLock.withLock(clientDir) {
             withContext(Dispatchers.IO) {
                 val current = repository.get(instance.id) ?: throw InstanceRemovedException(instance)
                 // The record goes with the files. A snapshot that holds it puts back

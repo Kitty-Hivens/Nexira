@@ -1,7 +1,9 @@
 package dev.hivens.look.motion.nx.controls
 
+import dev.hivens.widget.api.WidgetContribution
+import dev.hivens.widget.api.widgets
 import dev.hivens.look.motion.nx.MotionNxKeys
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.scope.KeyContribution
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
@@ -28,8 +30,10 @@ class MotionControlsTest {
 
     @Test
     fun `it brings the source its widget is shown under and steers the provider through the provider's own keys`() {
-        assertEquals(listOf<Any>(MotionControlsKeys), MotionNxControls.contributions)
-        assertTrue(MotionNxControls.contributions.all { it is KeyContribution })
+        // Two contributions: the keys it answers, and the widget it brings. Everything else it leaves alone.
+        assertEquals(listOf(MotionControlsKeys), MotionNxControls.contributions.filterIsInstance<KeyContribution>())
+        assertEquals(1, MotionNxControls.contributions.filterIsInstance<WidgetContribution>().size)
+        assertEquals(2, MotionNxControls.contributions.size)
         assertEquals("motion.nx.drawing", NxMotionDrawing.id)
         assertEquals("motion.nx.reduce", MotionNxKeys.ReduceMotion.id)
         assertEquals("motion.nx.reduce.set", MotionNxKeys.SetReduceMotion.id)

@@ -3,10 +3,10 @@ package dev.hivens.ui.components
 import androidx.compose.runtime.Composable
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.profile.page.ConfirmCodeDialog
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * Asks for the code a launch waits on, as the accounts module puts the question.

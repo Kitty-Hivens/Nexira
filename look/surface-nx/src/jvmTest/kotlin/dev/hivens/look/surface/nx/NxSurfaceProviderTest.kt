@@ -8,8 +8,8 @@ import dev.hivens.look.surface.api.PlateAnswer
 import dev.hivens.look.surface.api.Surface
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.look.surface.api.SurfaceKind
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

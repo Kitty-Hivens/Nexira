@@ -1,7 +1,7 @@
 package dev.hivens.ui.bootstrap
 
 import dev.hivens.config.Storage
-import dev.hivens.core.io.writeUtf8
+import dev.hivens.files.writeUtf8
 import java.nio.file.Files
 import java.nio.file.Path
 

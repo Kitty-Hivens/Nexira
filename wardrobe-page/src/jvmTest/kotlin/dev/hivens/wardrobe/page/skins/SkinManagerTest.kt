@@ -1,7 +1,7 @@
 package dev.hivens.wardrobe.page.skins
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.time.Clock
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.clock.Clock
 import dev.hivens.launcher.platform.PlatformPaths
 import java.io.File
 import java.nio.file.Files
@@ -56,7 +56,7 @@ class SkinManagerTest {
         // The http client is never touched by isExpired, so a lazily-erroring
         // provider is enough and keeps this off the network.
         val provider = HttpClientProvider { error("SkinManager http client not needed here") }
-        val manager = SkinManager(provider, paths, Clock { now })
+        val manager = SkinManager(provider, paths, textureOf = { null }, clock = Clock { now })
 
         val cached = File(home.toFile(), "front_test.png").apply {
             writeBytes(ByteArray(4))
@@ -72,7 +72,7 @@ class SkinManagerTest {
     fun `getRawSkin serves a fresh raw cache from disk without the network`() = runBlocking {
         val paths = paths()
         // Erroring provider proves the disk-cache path never touches the network.
-        val manager = SkinManager(HttpClientProvider { error("network must not be hit") }, paths)
+        val manager = SkinManager(HttpClientProvider { error("network must not be hit") }, paths, textureOf = { null })
         val cacheDir = paths.skinCacheDir.toFile().apply { mkdirs() }
         File(cacheDir, "raw_steve.png").writeBytes(tinyPng())
 
@@ -86,7 +86,12 @@ class SkinManagerTest {
     fun `getRawSkin returns null when the texture cannot be fetched`() = runBlocking {
         // No cache + a provider whose client access throws -> downloadTexture
         // swallows it and getRawSkin yields null rather than crashing the UI.
-        val manager = SkinManager(HttpClientProvider { error("download fails") }, paths())
+        // The address answers, and the fetch of it is what fails, which is the path under test.
+        val manager = SkinManager(
+            HttpClientProvider { error("download fails") },
+            paths(),
+            textureOf = { "https://bridge.example/skins/nobody.png" },
+        )
         assertNull(manager.getRawSkin("nobody"))
     }
 }

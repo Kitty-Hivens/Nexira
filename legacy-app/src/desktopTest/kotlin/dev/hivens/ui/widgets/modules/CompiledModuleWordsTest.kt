@@ -1,6 +1,6 @@
 package dev.hivens.ui.widgets.modules
 
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

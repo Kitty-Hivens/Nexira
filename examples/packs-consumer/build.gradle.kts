@@ -10,7 +10,7 @@ plugins {
 // fires the pack keys typed, and answers a key of its own made from them, so the build
 // itself proves a module needs nothing more to use the packs.
 dependencies {
-    api(project(":widget-api"))
+    api(project(":scope"))
     implementation(project(":packs-api"))
     implementation(libs.compose.runtime)
 

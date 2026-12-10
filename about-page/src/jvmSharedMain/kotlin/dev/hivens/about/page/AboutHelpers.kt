@@ -29,7 +29,7 @@ import dev.hivens.ui.press.OutlinedButton
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 
 // Shared composables reused across the about widgets. SectionLabel
 // titles a group, InfoRow renders one label/value pair (5 system

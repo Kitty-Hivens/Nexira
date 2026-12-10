@@ -1,0 +1,354 @@
+public abstract interface class dev/hivens/scope/BootAnswers : dev/hivens/module/api/ModuleContribution {
+	public static final field Companion Ldev/hivens/scope/BootAnswers$Companion;
+	public static final field ID Ljava/lang/String;
+	public abstract fun answer (Ldev/hivens/module/api/BootContext;)Ldev/hivens/scope/BootValues;
+	public fun getId ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/BootAnswers$Companion {
+	public static final field ID Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/BootAnswers$DefaultImpls {
+	public static fun getId (Ldev/hivens/scope/BootAnswers;)Ljava/lang/String;
+	public static fun getLabel (Ldev/hivens/scope/BootAnswers;)Ljava/lang/String;
+	public static fun getSettings (Ldev/hivens/scope/BootAnswers;)Ljava/util/List;
+}
+
+public final class dev/hivens/scope/BootAnswersKt {
+	public static final fun bootAnswers (Lkotlin/jvm/functions/Function1;)Ldev/hivens/scope/BootAnswers;
+	public static final fun getBoot (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/scope/BootAnswers;
+}
+
+public final class dev/hivens/scope/BootValues {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/scope/BootValues$Companion;
+	public final fun contains (Ldev/hivens/scope/SourceKey;)Z
+	public final fun get (Ldev/hivens/scope/SourceKey;)Ljava/lang/Object;
+	public final fun getIds ()Ljava/util/Set;
+	public final fun over (Ldev/hivens/scope/BootValues;)Ldev/hivens/scope/BootValues;
+}
+
+public final class dev/hivens/scope/BootValues$Builder {
+	public static final field $stable I
+	public final fun put (Ldev/hivens/scope/SourceKey;Ljava/lang/Object;)V
+}
+
+public final class dev/hivens/scope/BootValues$Companion {
+	public final fun getNONE ()Ldev/hivens/scope/BootValues;
+	public final fun of (Lkotlin/jvm/functions/Function1;)Ldev/hivens/scope/BootValues;
+}
+
+public abstract interface class dev/hivens/scope/Command {
+	public abstract fun run (Ljava/lang/Object;)V
+}
+
+public final class dev/hivens/scope/CommandHelpersKt {
+	public static final fun command (Lkotlin/jvm/functions/Function1;)Ldev/hivens/scope/Command;
+	public static final fun rememberAction (Ldev/hivens/scope/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+	public static final fun rememberCommand (Ldev/hivens/scope/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
+	public static final fun suspendCommand (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function2;)Ldev/hivens/scope/Command;
+}
+
+public final class dev/hivens/scope/CommandKey {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/CommandRegistry {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/scope/KeyDeclaration;
+	public final fun declare (Ldev/hivens/scope/CommandKey;)V
+	public final fun dispatch (Ldev/hivens/scope/CommandKey;)V
+	public final fun dispatch (Ldev/hivens/scope/CommandKey;Ljava/lang/Object;)V
+	public final fun find (Ldev/hivens/scope/CommandKey;)Ldev/hivens/scope/Command;
+	public final fun keys ()Ljava/util/Set;
+	public final fun register (Ldev/hivens/scope/CommandKey;Ldev/hivens/scope/Command;)V
+	public final fun registerFactory (Ldev/hivens/scope/CommandKey;Lkotlin/jvm/functions/Function1;)V
+	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class dev/hivens/scope/DataSource {
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public abstract interface class dev/hivens/scope/FactoryFailures {
+	public static final field Companion Ldev/hivens/scope/FactoryFailures$Companion;
+	public abstract fun failed (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ljava/lang/Exception;)V
+}
+
+public final class dev/hivens/scope/FactoryFailures$Companion {
+	public final fun getNone ()Ldev/hivens/scope/FactoryFailures;
+}
+
+public final class dev/hivens/scope/HostAccess {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun ownServicesOf (Ldev/hivens/scope/LevelScope;)Ldev/hivens/services/LevelServices;
+	public final fun servicesOf (Ldev/hivens/scope/LevelScope;)Ldev/hivens/services/LevelServices;
+}
+
+public abstract interface class dev/hivens/scope/HostLevelContext : dev/hivens/scope/LevelContext {
+	public abstract fun getHostServices ()Ldev/hivens/services/LevelServices;
+}
+
+public abstract interface class dev/hivens/scope/KeyContribution : dev/hivens/module/api/ModuleContribution {
+	public abstract fun declare (Ldev/hivens/scope/ModuleKeys;)V
+}
+
+public final class dev/hivens/scope/KeyContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/scope/KeyContribution;)Ljava/util/List;
+}
+
+public final class dev/hivens/scope/KeyDeclaration {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/scope/KeyKind;Ldev/hivens/scope/KeyOrigin;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/services/ScopeLevel;
+	public final fun component3 ()Ldev/hivens/scope/KeyKind;
+	public final fun component4 ()Ldev/hivens/scope/KeyOrigin;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/scope/KeyKind;Ldev/hivens/scope/KeyOrigin;)Ldev/hivens/scope/KeyDeclaration;
+	public static synthetic fun copy$default (Ldev/hivens/scope/KeyDeclaration;Ljava/lang/String;Ldev/hivens/services/ScopeLevel;Ldev/hivens/scope/KeyKind;Ldev/hivens/scope/KeyOrigin;ILjava/lang/Object;)Ldev/hivens/scope/KeyDeclaration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/scope/KeyKind;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public final fun getOrigin ()Ldev/hivens/scope/KeyOrigin;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/KeyKind : java/lang/Enum {
+	public static final field Command Ldev/hivens/scope/KeyKind;
+	public static final field Source Ldev/hivens/scope/KeyKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/scope/KeyKind;
+	public static fun values ()[Ldev/hivens/scope/KeyKind;
+}
+
+public final class dev/hivens/scope/KeyOrigin : java/lang/Enum {
+	public static final field Factory Ldev/hivens/scope/KeyOrigin;
+	public static final field Owner Ldev/hivens/scope/KeyOrigin;
+	public static final field Registered Ldev/hivens/scope/KeyOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/scope/KeyOrigin;
+	public static fun values ()[Ldev/hivens/scope/KeyOrigin;
+}
+
+public abstract interface class dev/hivens/scope/LevelContext {
+	public abstract fun find (Ldev/hivens/scope/SourceKey;)Ldev/hivens/scope/DataSource;
+	public abstract fun findCommand (Ldev/hivens/scope/CommandKey;)Ldev/hivens/scope/Command;
+	public abstract fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
+	public abstract fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
+}
+
+public final class dev/hivens/scope/LevelHelpersKt {
+	public static final fun ProvideSamples (Ljava/util/List;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideScoped (Ldev/hivens/scope/SourceKey;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ProvideScopedCommand (Ldev/hivens/scope/CommandKey;Ldev/hivens/scope/Command;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun conditionHolds (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Z
+	public static final fun hasSamples (Ldev/hivens/scope/LevelScope;Ljava/util/List;)Z
+	public static final fun missingNeeds (Ljava/util/List;Landroidx/compose/runtime/Composer;I)Ljava/util/List;
+	public static final fun rememberChildScope (Ldev/hivens/scope/LevelScope;Ldev/hivens/services/ScopeLevel;Landroidx/compose/runtime/Composer;I)Ldev/hivens/scope/LevelScope;
+	public static final fun rememberLatestCommand (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/hivens/scope/Command;
+	public static final fun rememberScopedAction (Ldev/hivens/scope/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
+	public static final fun rememberScopedCommand (Ldev/hivens/scope/CommandKey;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function1;
+	public static final fun rememberScopedSource (Ldev/hivens/scope/SourceKey;Landroidx/compose/runtime/Composer;I)Ldev/hivens/scope/ScopedSource;
+	public static final fun valueOrNull (Ldev/hivens/scope/ScopedSource;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/scope/LevelHostKt {
+	public static final fun getLocalLevelHost ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/hivens/scope/LevelScope : dev/hivens/scope/LevelContext {
+	public static final field $stable I
+	public static final field Companion Ldev/hivens/scope/LevelScope$Companion;
+	public final fun child (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/scope/LevelScope;
+	public final fun close ()V
+	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/scope/KeyDeclaration;
+	public fun find (Ldev/hivens/scope/SourceKey;)Ldev/hivens/scope/DataSource;
+	public fun findCommand (Ldev/hivens/scope/CommandKey;)Ldev/hivens/scope/Command;
+	public final fun forgetMade (Ljava/util/Set;)V
+	public final fun getClosed ()Z
+	public fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
+	public fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public final fun getPages ()Ldev/hivens/scope/PageLevels;
+	public final fun getParent ()Ldev/hivens/scope/LevelScope;
+	public fun getServices ()Ldev/hivens/services/LevelServices;
+	public final fun nearest (Ldev/hivens/services/ScopeLevel;)Ldev/hivens/scope/LevelScope;
+	public final fun provide (Ldev/hivens/scope/SourceKey;Ljava/lang/Object;)Ljava/lang/AutoCloseable;
+	public final fun provideCommand (Ldev/hivens/scope/CommandKey;Ldev/hivens/scope/Command;)Ljava/lang/AutoCloseable;
+	public final fun provideSource (Ldev/hivens/scope/SourceKey;Ldev/hivens/scope/DataSource;)Ljava/lang/AutoCloseable;
+	public final fun retryFailed ()V
+	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
+}
+
+public final class dev/hivens/scope/LevelScope$Companion {
+	public final fun app (Ldev/hivens/scope/SourceRegistry;Ldev/hivens/services/LevelServicesHost;Lkotlin/coroutines/CoroutineContext;Ldev/hivens/scope/CommandRegistry;Ldev/hivens/scope/HostAccess;Ldev/hivens/scope/FactoryFailures;)Ldev/hivens/scope/LevelScope;
+	public static synthetic fun app$default (Ldev/hivens/scope/LevelScope$Companion;Ldev/hivens/scope/SourceRegistry;Ldev/hivens/services/LevelServicesHost;Lkotlin/coroutines/CoroutineContext;Ldev/hivens/scope/CommandRegistry;Ldev/hivens/scope/HostAccess;Ldev/hivens/scope/FactoryFailures;ILjava/lang/Object;)Ldev/hivens/scope/LevelScope;
+}
+
+public final class dev/hivens/scope/LevelScopeKt {
+	public static final fun getHostServices (Ldev/hivens/scope/LevelContext;)Ldev/hivens/services/LevelServices;
+}
+
+public final class dev/hivens/scope/LocalsKt {
+	public static final fun getLocalCommandRegistry ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalScope ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalSourceRegistry ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public abstract interface class dev/hivens/scope/ModuleKeys {
+	public abstract fun command (Ldev/hivens/scope/CommandKey;Lkotlin/jvm/functions/Function1;)V
+	public fun files ([Ljava/lang/String;)V
+	public abstract fun owned (Ldev/hivens/scope/CommandKey;)V
+	public abstract fun owned (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun owned$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public abstract fun service (Ldev/hivens/services/ScopeLevel;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun settings (Ldev/hivens/services/SettingsDomain;Ldev/hivens/scope/SourceKey;Ldev/hivens/scope/CommandKey;)V
+	public abstract fun source (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun source$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/hivens/scope/ModuleKeys$DefaultImpls {
+	public static fun files (Ldev/hivens/scope/ModuleKeys;[Ljava/lang/String;)V
+	public static synthetic fun owned$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static synthetic fun source$default (Ldev/hivens/scope/ModuleKeys;Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/hivens/scope/ModuleKeysHostKt {
+	public static final fun registerModuleKeys (Ljava/lang/String;Ldev/hivens/scope/KeyContribution;Ldev/hivens/scope/SourceRegistry;Ldev/hivens/scope/CommandRegistry;Ldev/hivens/services/ContributedServices;)Ldev/hivens/scope/ModuleKeysResult;
+	public static final fun registerModuleKeys (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/hivens/scope/SourceRegistry;Ldev/hivens/scope/CommandRegistry;Ldev/hivens/services/ContributedServices;)Ldev/hivens/scope/ModuleKeysResult;
+}
+
+public abstract interface class dev/hivens/scope/ModuleKeysResult {
+}
+
+public final class dev/hivens/scope/ModuleKeysResult$Refused : dev/hivens/scope/ModuleKeysResult {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/hivens/scope/ModuleKeysResult$Refused;
+	public static synthetic fun copy$default (Ldev/hivens/scope/ModuleKeysResult$Refused;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/hivens/scope/ModuleKeysResult$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/ModuleKeysResult$Registered : dev/hivens/scope/ModuleKeysResult {
+	public static final field $stable I
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Set;Ljava/util/Set;)Ldev/hivens/scope/ModuleKeysResult$Registered;
+	public static synthetic fun copy$default (Ldev/hivens/scope/ModuleKeysResult$Registered;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Ldev/hivens/scope/ModuleKeysResult$Registered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommands ()Ljava/util/Set;
+	public final fun getIds ()Ljava/util/Set;
+	public final fun getSources ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/PageLevels {
+	public static final field $stable I
+	public final fun getAlive ()Ljava/util/Set;
+	public final fun hold (Ljava/lang/String;)Ldev/hivens/scope/PageLevels$Hold;
+	public final fun keep (Ljava/util/Set;)V
+	public final fun levelFor (Ljava/lang/String;Ldev/hivens/scope/SourceKey;Ljava/lang/Object;)Ldev/hivens/scope/LevelScope;
+	public final fun levelFor (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/hivens/scope/LevelScope;
+	public static synthetic fun levelFor$default (Ldev/hivens/scope/PageLevels;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/hivens/scope/LevelScope;
+}
+
+public final class dev/hivens/scope/PageLevels$Hold : androidx/compose/runtime/RememberObserver, java/lang/AutoCloseable {
+	public fun close ()V
+	public fun onAbandoned ()V
+	public fun onForgotten ()V
+	public fun onRemembered ()V
+}
+
+public final class dev/hivens/scope/PublishCommandKt {
+	public static final fun PublishCommand (Ldev/hivens/scope/CommandKey;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/hivens/scope/PublishSourceKt {
+	public static final fun PublishSource (Ldev/hivens/scope/SourceKey;Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class dev/hivens/scope/ScopedSource {
+}
+
+public final class dev/hivens/scope/ScopedSource$Missing : dev/hivens/scope/ScopedSource {
+	public static final field $stable I
+	public fun <init> (Ldev/hivens/services/ScopeLevel;Z)V
+	public final fun component1 ()Ldev/hivens/services/ScopeLevel;
+	public final fun component2 ()Z
+	public final fun copy (Ldev/hivens/services/ScopeLevel;Z)Ldev/hivens/scope/ScopedSource$Missing;
+	public static synthetic fun copy$default (Ldev/hivens/scope/ScopedSource$Missing;Ldev/hivens/services/ScopeLevel;ZILjava/lang/Object;)Ldev/hivens/scope/ScopedSource$Missing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public final fun getLevelFound ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/ScopedSource$Present : dev/hivens/scope/ScopedSource {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Ldev/hivens/scope/ScopedSource$Present;
+	public static synthetic fun copy$default (Ldev/hivens/scope/ScopedSource$Present;Ljava/lang/Object;ILjava/lang/Object;)Ldev/hivens/scope/ScopedSource$Present;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/SourceHelpersKt {
+	public static final fun current (Ldev/hivens/scope/LevelScope;Ldev/hivens/scope/SourceKey;)Ljava/lang/Object;
+	public static final fun current (Ldev/hivens/scope/SourceRegistry;Ldev/hivens/scope/SourceKey;)Ljava/lang/Object;
+	public static final fun flow (Ldev/hivens/scope/SourceRegistry;Ldev/hivens/scope/SourceKey;)Lkotlinx/coroutines/flow/StateFlow;
+	public static final fun flowSource (Lkotlinx/coroutines/flow/StateFlow;)Ldev/hivens/scope/DataSource;
+	public static final fun rememberSource (Ldev/hivens/scope/SourceKey;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+}
+
+public final class dev/hivens/scope/SourceKey {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/services/ScopeLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/hivens/services/ScopeLevel;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/scope/SourceRegistry {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun declarationOf (Ljava/lang/String;)Ldev/hivens/scope/KeyDeclaration;
+	public final fun declare (Ldev/hivens/scope/SourceKey;)V
+	public final fun declare (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;)V
+	public final fun find (Ldev/hivens/scope/SourceKey;)Ldev/hivens/scope/DataSource;
+	public final fun get (Ldev/hivens/scope/SourceKey;)Ldev/hivens/scope/DataSource;
+	public final fun keys ()Ljava/util/Set;
+	public final fun register (Ldev/hivens/scope/SourceKey;Ldev/hivens/scope/DataSource;)V
+	public final fun registerFactory (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public final fun registerFactory (Ldev/hivens/scope/SourceKey;Lkotlin/jvm/functions/Function1;)V
+	public final fun sampleOf (Ljava/lang/String;)Lkotlin/jvm/functions/Function0;
+}
+

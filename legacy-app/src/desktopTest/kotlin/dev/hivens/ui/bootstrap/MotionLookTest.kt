@@ -9,7 +9,7 @@ import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.prepareLook
 import dev.hivens.look.motion.nx.nxMotionAnswers
 import dev.hivens.ui.widgets.modules.CompiledModules
-import dev.hivens.widget.api.current
+import dev.hivens.scope.current
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

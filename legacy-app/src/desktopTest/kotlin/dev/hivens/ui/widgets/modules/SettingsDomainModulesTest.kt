@@ -24,12 +24,12 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsStores
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,13 +86,13 @@ class SettingsDomainModulesTest {
         json      = json,
         builtIn   = GeneratedWidgetRegistry,
         scope     = scope,
-        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis(), apiPackages = offeredApiPackages())),
+        host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis())),
     )
 
     private val domains by lazy { SettingsDomainFiles(tmp.resolve(Storage.SETTINGS_DIR), tmp.resolve(Storage.SETTINGS_FILE)) }
 
     /** The host's keys and app level, the language module named and the jars [modules] has on brought in. */
-    private fun app(modules: WidgetModules): Pair<HostKeys, WidgetScope> {
+    private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
         val keys = HostKeys(
             uiDataRegistry(
                 activity      = MutableStateFlow(emptyList()),
@@ -109,10 +109,10 @@ class SettingsDomainModulesTest {
         val app = testGraph { graph ->
             single<SettingsStores> { domains }
             single {
-                WidgetScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands)
+                LevelScope.app(keys.sources, keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)), Dispatchers.Unconfined, keys.commands)
             }
 
-        }.get<WidgetScope>()
+        }.get<LevelScope>()
         return keys to app
     }
 

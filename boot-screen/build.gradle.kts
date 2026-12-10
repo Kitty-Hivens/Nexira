@@ -38,7 +38,9 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":boot-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
                 implementation(project(":look:manager-api"))

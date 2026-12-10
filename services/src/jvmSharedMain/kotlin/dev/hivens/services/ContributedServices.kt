@@ -1,6 +1,5 @@
 package dev.hivens.services
 
-import dev.hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

@@ -1,8 +1,8 @@
 package dev.hivens.pack.versions.page
 
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.update.PackBuild
 import dev.hivens.launcher.sources.EngineSources
 import kotlin.test.Test

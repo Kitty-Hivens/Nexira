@@ -25,7 +25,10 @@ import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
 import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
-import dev.hivens.ui.audio.AudioOutput
+import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
+import dev.hivens.audio.api.AudioStream
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.audio.RepeatMode
 import dev.hivens.ui.mediaParts
 import kotlinx.coroutines.CoroutineScope
@@ -131,7 +134,7 @@ private class BackgroundVideo(
     file: File,
     loop: Boolean,
     audio: Boolean,
-    output: AudioOutput?,
+    output: AudioOutput,
     hardware: HwAccel,
     unwatched: WhenUnwatched,
     private val closeScope: CoroutineScope,
@@ -205,11 +208,11 @@ private fun openBackgroundPlayer(
     file: File,
     loop: Boolean,
     audio: Boolean,
-    output: AudioOutput?,
+    output: AudioOutput,
     hardware: HwAccel,
     unwatched: WhenUnwatched,
 ): VideoPlayer? {
-    val sink: PcmSink? = if (audio) output?.sink() else null
+    val sink: PcmSink? = if (audio) output.open(AudioStream(AudioRole.Video)) else null
     return try {
         VideoPlayer(input = MediaInput.File(file.toPath()), loop = loop, audio = audio, sink = sink, hardware = hardware, unwatched = unwatched)
     } catch (e: LinkageError) {
@@ -246,13 +249,13 @@ internal fun rememberSkinemaFrame(
     // Skinema disabled by boot recovery -> no animated background (same draw-
     // nothing contract as the decode-failure gate below).
     if (!SkinemaGate.enabled) return null
-    // Optional, and read as optional, the same way the music player reads it: what
-    // the named output buys is a mixer row that says Nexira rather than an
-    // anonymous JVM, and losing that must never cost the sound itself. Resolved in
-    // the media root as optional, so the absence is an answer here instead of a throw
-    // out of composition.
+    // Asked of the contract, which finds its provider itself, so nothing here knows
+    // which module answers or whether one does. No provider is the contract's empty
+    // output, and a stream it does not open is the decoder's own line: what the
+    // provider buys is a mixer row that says Nexira, and losing that must never cost
+    // the sound itself.
     val media = mediaParts()
-    val output = media.output
+    val output = AudioOutput.found
     // Outlives the player on purpose: it exists to survive the re-open that a
     // constructor argument forces, so it is keyed on the file and on nothing else.
     val resume = remember(file) { BackgroundResume() }
@@ -352,10 +355,10 @@ internal fun rememberSkinemaFrame(
             // a decoder to ask. Zero is a first open on this file, which starts
             // where the file does and needs no seek.
             //
-            // Inexact for the reason the transport's own seek carries in full: an
-            // exact landing on a GPU-decoded file intermittently fails to download
-            // its frame, and skinema ends the player on that. A wallpaper put back
-            // roughly where it was is the whole requirement here anyway.
+            // Inexact, and the only seek left that is. A wallpaper put back roughly
+            // where it was is the whole requirement, so there is nothing to spend a
+            // decode forward to the exact frame on. The transport's own seek is
+            // exact, and WallpaperSession.seek carries why that took until 0.10.0.
             if (!resumed && player.state != VideoPlayer.State.Opening) {
                 resumed = true
                 resume.positionNanos.takeIf { it > 0L }?.let { player.seek(it, exact = false) }

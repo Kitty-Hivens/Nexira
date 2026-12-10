@@ -1,5 +1,7 @@
 package dev.hivens.news.feed
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.widget.api.widgets
 import dev.hivens.net.api.NetApi
 import dev.hivens.news.api.NewsApi
 import dev.hivens.widget.model.WidgetKind
@@ -18,7 +20,7 @@ class NewsFeedModuleTest {
         assertEquals(setOf(feed), NewsFeedModule.widgets.all().keys)
         val widget = assertNotNull(NewsFeedModule.widgets[feed])
         assertEquals(listOf("ssl.bypass", "news.channels"), widget.needs)
-        assertEquals(setOf(NewsApi.ID, NetApi.ID), NewsFeedModule.requires.keys)
+        assertEquals(setOf(NewsApi.ID, NetApi.ID, NxUi.ID), NewsFeedModule.requires.keys)
     }
 
     @Test

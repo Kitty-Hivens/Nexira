@@ -2,7 +2,7 @@ package dev.hivens.ui.logging
 
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter
 import ch.qos.logback.classic.spi.ILoggingEvent
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 
 /**
  * Companion to [RedactingMessageConverter] for the THROWABLE half of a log event.

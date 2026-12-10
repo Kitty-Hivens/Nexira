@@ -1,5 +1,6 @@
 package dev.hivens.catalogue.pack.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.catalogue.api.PackPageStatus
 import dev.hivens.catalogue.pack.page.api.CataloguePackPage
 import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
@@ -19,7 +20,6 @@ class CataloguePackPageModuleTest {
     fun `the module answers the page's API under the API's own id, and contributes its screen`() {
         assertEquals(CataloguePackPageApi.ID, CataloguePackPageModule.id)
         assertEquals(mapOf(CataloguePackPageApi.ID to CataloguePackPageApi.VERSION), CataloguePackPageModule.provides)
-        assertEquals(setOf("dev.hivens.catalogue.pack.page.api"), CataloguePackPageModule.apiPackages.getValue(CataloguePackPageApi.ID))
         val screen = CataloguePackPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(CataloguePackPage.Screen.value, screen.id)
         assertEquals(WidgetKind("screen.catalogue.pack"), screen.kind)

@@ -1,13 +1,13 @@
 package dev.hivens.launcher.instance
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.DirectoryLock
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.sources.PackArt
 import dev.hivens.launcher.sources.SourceCannotException
 import dev.hivens.launcher.sources.SourceMissingException
@@ -94,7 +94,7 @@ class PackInstanceService(
         try {
             if (running.runningPackInstanceId.value == instance.id) return@withContext DeleteOutcome.GameRunning
             val dir = instanceDirOf(instance)
-            InstanceMutationLock.withLock(dir) {
+            DirectoryLock.withLock(dir) {
                 if (deleteTree(dir)) {
                     repository.delete(instance.id)
                     // What was kept about the instance outside its directory goes with
@@ -143,7 +143,7 @@ class PackInstanceService(
         try {
             // Not waited for: a sync that holds the files without a claim would keep
             // this mark up, and Play refused as "updating", for as long as it ran.
-            return InstanceMutationLock.tryWithLock(instanceDirOf(instance)) { detachRecord(instance) }
+            return DirectoryLock.tryWithLock(instanceDirOf(instance)) { detachRecord(instance) }
                 ?: throw InstanceBusyException(instance.id, InstanceWork.Update)
         } finally {
             mark.release()

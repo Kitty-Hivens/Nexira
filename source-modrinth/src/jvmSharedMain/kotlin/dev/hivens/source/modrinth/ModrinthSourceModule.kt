@@ -1,7 +1,7 @@
 package dev.hivens.source.modrinth
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.CatalogueApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.PackListing
 import dev.hivens.catalogue.api.PackSourceContribution
@@ -10,7 +10,7 @@ import dev.hivens.catalogue.api.ProjectSearcher
 import dev.hivens.catalogue.api.ProjectTypes
 import dev.hivens.catalogue.api.SourceIcon
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.cache.CacheConfig
+import dev.hivens.cache.CacheConfig
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
@@ -21,16 +21,16 @@ import dev.hivens.launcher.sources.SourcePackWork
 import dev.hivens.launcher.update.ApplyJournal
 import dev.hivens.launcher.update.ArchivePackUpdater
 import dev.hivens.launcher.update.PackSnapshotService
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 
 /**
  * Modrinth as a source of the catalogue, as the application carries it: compiled in,
@@ -43,7 +43,10 @@ object ModrinthSourceModule : CompiledModule {
     override val id: String = ID
     override val name: String = NAME
     override val strings: ModuleStrings = ModuleStrings.resources(ModrinthSourceModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, HostApis.ENGINE to ApiVersion(1, 0))
+    override val requires: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
+
+    // The record every operation on one of its packs takes, which the packs API publishes.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ModrinthSourceKeys, ModrinthPackSource, ModrinthProjectSource)
 
     private const val NAME = "modrinth.name"

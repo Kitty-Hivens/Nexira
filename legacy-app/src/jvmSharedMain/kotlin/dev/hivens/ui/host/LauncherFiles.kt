@@ -1,11 +1,11 @@
 package dev.hivens.ui.host
 
 import dev.hivens.config.Storage
-import dev.hivens.core.data.ModuleStore
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.widget.api.BootFiles
-import dev.hivens.widget.api.HostFiles
+import dev.hivens.stores.ModuleStore
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.files.AtomicFiles
+import dev.hivens.module.api.BootFiles
+import dev.hivens.module.api.HostFiles
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -13,7 +13,7 @@ import java.nio.file.Path
 
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
- * that claims each ([dev.hivens.widget.api.ModuleKeys.files]): what a build from before the module still reads, the theme
+ * that claims each ([dev.hivens.scope.ModuleKeys.files]): what a build from before the module still reads, the theme
  * file, a person's own translations and the presets. Data history, so it names files and no module.
  */
 internal val HandedOver: Set<String> = setOf("themes.json", Storage.TRANSLATIONS_DIR, Storage.PRESETS_DIR)

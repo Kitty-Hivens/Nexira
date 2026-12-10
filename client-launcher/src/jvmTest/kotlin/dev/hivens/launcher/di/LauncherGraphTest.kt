@@ -2,16 +2,16 @@ package dev.hivens.launcher.di
 
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.interfaces.ICredentialStore
-import dev.hivens.core.api.interfaces.IJavaManager
-import dev.hivens.core.api.interfaces.ILauncherService
+import dev.hivens.auth.ICredentialStore
+import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.ILauncherService
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.HostApi
 import java.nio.file.Files
@@ -89,7 +89,7 @@ class LauncherGraphTest {
     @Test
     fun `every service declared can be made`() {
         // A maker that asks for a type nothing declares fails here rather than when the launcher first reads it.
-        graph.services.declaredLevels().filterValues { it == dev.hivens.widget.model.ScopeLevel.App }.keys.forEach { type ->
+        graph.services.declaredLevels().filterValues { it == dev.hivens.services.ScopeLevel.App }.keys.forEach { type ->
             assertNotNull(graph.app.hostServices.find(type), "${type.qualifiedName} could not be made")
         }
     }

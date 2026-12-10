@@ -84,8 +84,13 @@ class WindowLayers {
     private fun giveFocusBack(resident: LayerResident) {
         if (resident.returnFocus?.requestFocus(FocusDirection.Enter) == true) return
         if (refocus(resident.trigger)) return
+        // The group the focus was taken from, asked only while it is still in the tree: the layer it
+        // was may have closed meanwhile, and the window's content goes too as the window closes. Asking a
+        // requester whose node has gone answers false with a warning, and the step after this one is
+        // the documented answer for exactly that case.
         val back = resident.focusReturn
-        if (back != null) {
+        val backThere = resident.takenFrom?.rootAttached ?: contentAttached
+        if (back != null && backThere) {
             if (resident.focusReturnToChild && back.restoreFocusedChild()) return
             if (back.requestFocus(FocusDirection.Enter)) return
         }
@@ -125,6 +130,9 @@ class WindowLayers {
 
     /** The focus group around the window's own content, which a layer that takes the focus returns it to. */
     internal val contentFocus = FocusRequester()
+
+    /** Whether the content [contentFocus] requests through is still in the tree. See [noteAttached]. */
+    internal var contentAttached = false
 
     /**
      * Where the keyboard focus is now, as the group a focusable layer that takes it has

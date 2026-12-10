@@ -1,9 +1,9 @@
 package dev.hivens.update.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

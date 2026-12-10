@@ -6,9 +6,9 @@ import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.ProjectPageView
 import dev.hivens.catalogue.api.ProjectTarget
 import dev.hivens.catalogue.api.ProjectVisit
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * This showing of the project page for [target], shown to the catalogue module as the

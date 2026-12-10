@@ -1,8 +1,8 @@
 package dev.hivens.ui.activity
 
 import dev.hivens.activity.api.Selection
-import dev.hivens.widget.api.rememberSource
-import dev.hivens.widget.api.rememberCommand
+import dev.hivens.scope.rememberSource
+import dev.hivens.scope.rememberCommand
 import dev.hivens.activity.api.ActivityKeys
 import dev.hivens.activity.api.ActivityRequest
 import dev.hivens.ui.nx.NxVerticalDivider
@@ -13,6 +13,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -80,6 +81,7 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.milliseconds
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.layers.Layer
 
 /** How the measure is drawn. See the design review for what each costs. */
 @Serializable
@@ -123,7 +125,6 @@ data class PillProps(
     id = "appshell.activity.pill",
     displayName = "widget.activity.pill",
     propsClass = PillProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun ActivityPillWidget(instance: WidgetInstance) {
@@ -146,59 +147,80 @@ fun ActivityPillWidget(instance: WidgetInstance) {
     val subjectKey = picked?.takeIf { key -> activities.any { it.key == key } }
     val shown = subjectKey?.let { key -> activities.first { it.key == key } } ?: subject
 
-    // The object must not outgrow the column it floats in: a long pack name on a
-    // narrow window would otherwise push it past the edge, since the pill sizes to
-    // its content. The cap turns that into an ellipsis instead.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cap = maxWidth * MAX_WIDTH_SHARE
-        Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalArrangement =
-                if (props.anchor == PillAnchor.Center) Arrangement.Center else Arrangement.Start,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            AnimatedVisibility(
-                visible = subject != null || selection != null,
-                // Stage one: the object arrives as a ball, rising into place with
-                // an overshoot. It is not yet a panel and does not pretend to be
-                // one -- there is nothing to read until it has drawn itself out.
-                enter = slideInVertically(
-                    animationSpec = Motion.emphasis.of(),
-                    initialOffsetY = { it * 2 },
-                ) + scaleIn(
-                    animationSpec = Motion.emphasis.of(),
-                    initialScale = 0.5f,
-                ) + fadeIn(Motion.fade.of()),
-                exit = scaleOut(
-                    animationSpec = Motion.fade.of(),
-                    targetScale = 0.96f,
-                ) + fadeOut(Motion.fade.of()),
+    // Drawn over the window rather than in the slot it is placed in. The slot sits in
+    // the content column, so the object centred on that column and rested on its
+    // bottom edge with no air under it. Placed by the window, it centres on the
+    // application and stands clear of the bottom. Not modal and never focusable, so it
+    // takes the pointer only where it is drawn and everything under it goes on working.
+    //
+    // The layer outlives the object's own exit: dropped the moment nothing is
+    // happening, it would cut the leaving animation off at its first frame.
+    //
+    // While something is selected the layer is closable, so Escape and back reach the
+    // selection before the screen under it: the first press drops the selection and
+    // only the next one leaves. Without a selection there is nothing here to close,
+    // and Escape goes on to whatever is open beneath.
+    val presence = remember { MutableTransitionState(false) }
+    presence.targetState = subject != null || selection != null
+    Layer(
+        visible = presence.currentState || presence.targetState,
+        staysUsable = true,
+        onDismissRequest = selection?.clear,
+    ) {
+        // The object must not outgrow the window it floats in: a long pack name on a
+        // narrow window would otherwise push it past the edge, since the pill sizes to
+        // its content. The cap turns that into an ellipsis instead.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val cap = maxWidth * MAX_WIDTH_SHARE
+            Box(
+                Modifier
+                    .align(if (props.anchor == PillAnchor.Center) Alignment.BottomCenter else Alignment.BottomStart)
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = LIFT),
             ) {
-                val hasBody = selection != null || subject != null
-                if (hasBody) {
-                    // Stage two: having landed, it opens. Width comes from the
-                    // content and the corner travels from a circle to the panel's
-                    // own radius, so one object becomes the other rather than a
-                    // ball being swapped for a bar.
-                    val birthKey = selection?.let { "selection" } ?: subject?.key
-                    var open by remember(birthKey) { mutableStateOf(false) }
-                    // Opens once the arrival has finished, so the two stages read
-                    // as one object rather than overlapping. Read out here: a role
-                    // needs composition, the effect body does not have it.
-                    val arrivalMs = Motion.emphasis.durationMs.toLong()
-                    LaunchedEffect(birthKey) {
-                        delay(arrivalMs.milliseconds)
-                        open = true
-                    }
-                    // Selection takes the body. What the launcher is doing on its
-                    // own carries on underneath -- its lead face stays at the left
-                    // as a token so nothing is lost, and clicking it drops the
-                    // selection and hands the body back.
-                    val sel = selection
-                    if (sel != null) {
-                        SelectionPill(sel, shown, props, s, cap, open)
-                    } else if (subject != null) {
-                        Pill(shown ?: subject, activities, { picked = it.key }, props, perform, s, cap, open)
+                AnimatedVisibility(
+                    visibleState = presence,
+                    // Stage one: the object arrives as a ball, rising into place with
+                    // an overshoot. It is not yet a panel and does not pretend to be
+                    // one -- there is nothing to read until it has drawn itself out.
+                    enter = slideInVertically(
+                        animationSpec = Motion.emphasis.of(),
+                        initialOffsetY = { it * 2 },
+                    ) + scaleIn(
+                        animationSpec = Motion.emphasis.of(),
+                        initialScale = 0.5f,
+                    ) + fadeIn(Motion.fade.of()),
+                    exit = scaleOut(
+                        animationSpec = Motion.fade.of(),
+                        targetScale = 0.96f,
+                    ) + fadeOut(Motion.fade.of()),
+                ) {
+                    val hasBody = selection != null || subject != null
+                    if (hasBody) {
+                        // Stage two: having landed, it opens. Width comes from the
+                        // content and the corner travels from a circle to the panel's
+                        // own radius, so one object becomes the other rather than a
+                        // ball being swapped for a bar.
+                        val birthKey = selection?.let { "selection" } ?: subject?.key
+                        var open by remember(birthKey) { mutableStateOf(false) }
+                        // Opens once the arrival has finished, so the two stages read
+                        // as one object rather than overlapping. Read out here: a role
+                        // needs composition, the effect body does not have it.
+                        val arrivalMs = Motion.emphasis.durationMs.toLong()
+                        LaunchedEffect(birthKey) {
+                            delay(arrivalMs.milliseconds)
+                            open = true
+                        }
+                        // Selection takes the body. What the launcher is doing on its
+                        // own carries on underneath -- its lead face stays at the left
+                        // as a token so nothing is lost, and clicking it drops the
+                        // selection and hands the body back.
+                        val sel = selection
+                        if (sel != null) {
+                            SelectionPill(sel, shown, props, s, cap, open)
+                        } else if (subject != null) {
+                            Pill(shown ?: subject, activities, { picked = it.key }, props, perform, s, cap, open)
+                        }
                     }
                 }
             }
@@ -498,6 +520,9 @@ private val MEASURE_STROKE = 2.dp
 
 /** Share of the content column the pill may occupy before the title elides. */
 private const val MAX_WIDTH_SHARE = 0.72f
+
+/** How far the object stands off the window's bottom edge, so it reads as floating rather than docked. */
+private val LIFT = 28.dp
 
 /** Share of the perimeter the indeterminate arc covers. */
 private const val INDETERMINATE_SPAN = 0.22f

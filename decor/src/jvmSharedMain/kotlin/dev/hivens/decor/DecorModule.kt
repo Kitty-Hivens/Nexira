@@ -1,10 +1,10 @@
 package dev.hivens.decor
 
 import dev.hivens.look.manager.api.LookApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -21,6 +21,5 @@ object DecorModule : CompiledModule {
 
     // The kit the field is drawn with reads the look's axes, and it is drawn without one.
     override val uses: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = decorWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(decorWidgets))
 }

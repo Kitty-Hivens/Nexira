@@ -6,16 +6,16 @@ import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityKind
 import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
-import dev.hivens.core.api.interfaces.ICredentialStore
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.launch.AuthRefreshFailure
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchLogEvent
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.launch.AuthRefreshFailure
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchLogEvent
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.Strings
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.ui.notifications.IndicationCenter
 import dev.hivens.ui.notifications.IndicationCenter.LaunchIndication
 import dev.hivens.notices.api.Kind
@@ -318,7 +318,6 @@ class LaunchDriver(
     /** Auth/credential failures where an offline singleplayer launch is a useful fallback. */
     private fun LaunchError.isAuthFailure(): Boolean = when (this) {
         is LaunchError.MissingAuthProvider -> true
-        is LaunchError.AuthlibUnavailable -> true
         LaunchError.TwoFactorExpired -> true
         else -> false
     }
@@ -379,7 +378,6 @@ class LaunchDriver(
                                                 ?: s.text("notifReasonInternal")
         is LaunchError.MissingAuthProvider -> s.text("notifReasonMissingAuthProvider", reason.providerKey)
         is LaunchError.InstanceBusy        -> s.text("notifReasonInstanceBusy")
-        is LaunchError.AuthlibUnavailable  -> s.text("stateAuthlibUnavailable", reason.mcVersion)
         LaunchError.ContentChangedDuringLaunch -> s.text("stateContentChanged")
         LaunchError.OfflineNoClient        -> s.text("notifReasonOfflineNoClient")
         LaunchError.TwoFactorExpired       -> s.text("notifReasonTwoFactorExpired")

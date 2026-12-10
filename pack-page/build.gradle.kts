@@ -42,6 +42,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":pack-page-api"))
                 api(project(":activity-api"))
                 api(project(":widget-api"))
@@ -56,6 +57,9 @@ kotlin {
                 // The console view a pack's logs are read in.
                 implementation(project(":console-page"))
                 implementation(project(":i18n-api"))
+                implementation(project(":machine"))
+                implementation(project(":jvm-args"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":nx-ui"))

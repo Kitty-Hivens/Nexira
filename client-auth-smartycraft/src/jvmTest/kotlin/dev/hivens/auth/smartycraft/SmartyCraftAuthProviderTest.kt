@@ -1,605 +1,250 @@
 package dev.hivens.auth.smartycraft
 
-import dev.hivens.config.Protocol
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
-import dev.hivens.core.api.protocol.LoginResponse
-import dev.hivens.core.api.protocol.StatusOnlyResponse
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.util.HashUtils
-import dev.hivens.test.FakeServerProtocol
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.SessionData
+import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.http.HttpClientProvider
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
 import java.net.SocketTimeoutException
-import java.nio.charset.StandardCharsets
-import java.util.Base64
-import javax.crypto.Cipher
-import javax.crypto.spec.SecretKeySpec
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Post-Conduit-Phase-1 SmartyCraftAuthProvider tests use [FakeServerProtocol] instead of
- * MockEngine -- same coverage of the response->[dev.hivens.core.data.SessionData]
- * mapping, status enum routing, and edge cases like AES token decryption,
- * but no Ktor wire-format ceremony.
+ * Signing in through the bridge: what each answer of the surface means to the launcher, and what a
+ * failure of the service itself does.
  *
- * Network-level failures (HTTP 500, malformed JSON, etc.) now belong in
- * `dev.hivens.launcher.protocol.SmartycraftV1ProtocolTest` -- that's where the
- * actual HTTP client lives. Here we test what SmartyCraftAuthProvider DOES with a
- * protocol response, not how the protocol assembles HTTP requests.
+ * The protocol SmartyCraft speaks is not tested here because it is not here. There is no form to
+ * build, no hash to compare, no signature and no session to decrypt, so what is left to hold is the
+ * reading of four answers and the second-factor flow between two of them.
  */
 class SmartyCraftAuthProviderTest {
 
-    private fun ok(
-        playername: String = "TestPlayer",
-        uuid: String = "550e8400e29b41d4a716446655440000",
-        uid: String = "12345",
-        session: String? = null,
-        money: Int = 100,
-    ) = LoginResponse(
-        status = "OK",
-        playername = playername,
-        uid = uid,
-        uuid = uuid,
-        session = session,
-        money = money,
-    )
+    private val calls = AtomicInteger(0)
 
-    /**
-     * A session as the server sends it: AES under the key derived from [uid], so the
-     * provider can derive a game token from it. A value that does not decrypt now
-     * fails the sign-in, which is what it should have done all along.
-     */
-    private fun sealedSession(uid: String, plain: String = "fake-session-bytes"): String {
-        val key = HashUtils.md5(uid + Protocol.AUTH_SALT).take(16)
-        val cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.toByteArray(StandardCharsets.UTF_8), "AES"))
-        return Base64.getEncoder().encodeToString(cipher.doFinal(plain.toByteArray(StandardCharsets.UTF_8)))
+    /** A provider over a bridge that answers [body] with [status] to everything. */
+    private fun provider(status: HttpStatusCode = HttpStatusCode.OK, body: String): SmartyCraftAuthProvider =
+        provider { _ -> status to body }
+
+    /** A provider over a bridge whose answer is decided per request path. */
+    private fun provider(answer: (String) -> Pair<HttpStatusCode, String>): SmartyCraftAuthProvider {
+        val engine = MockEngine { request ->
+            calls.incrementAndGet()
+            val (status, body) = answer(request.url.encodedPath)
+            respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val client = HttpClient(engine)
+        return SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { client }, BridgeConfig()))
     }
 
-    private fun protocol(response: LoginResponse) = FakeServerProtocol().apply {
-        loginResult = { response }
+    /** A provider over a bridge that throws [failure] every time it is asked. */
+    private fun failing(failure: () -> Throwable): SmartyCraftAuthProvider {
+        val engine = MockEngine {
+            calls.incrementAndGet()
+            throw failure()
+        }
+        return SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { HttpClient(engine) }, BridgeConfig()))
     }
+
+    private fun signedIn(
+        playerName: String = "Steve",
+        uuid: String = "1e86dc3a-d14d-c24f-4706-915bb7d8593a",
+        clan: String? = null,
+        money: Int = 0,
+    ) = """
+        {"state":"signed-in","session":{"playerName":"$playerName","uuid":"$uuid","token":"game-token",
+         "ticket":"ticket-1","hd":true,"money":$money,"clan":${clan?.let { "\"$it\"" } ?: "null"},
+         "skinChangedAt":1641472084,"files":{"directories":{},"files":{}}}}
+    """.trimIndent()
+
+    private suspend fun SmartyCraftAuthProvider.signIn(
+        name: String = "Steve",
+        password: String = "secret",
+        world: String = "Industrial",
+    ): SessionData = login(name, password, world)
 
     @Test
-    fun `login returns SessionData on OK response`() = runTest {
-        val session = SmartyCraftAuthProvider(protocol(ok())).login("user", "pass", "Industrial")
-        assertEquals("TestPlayer", session.playerName)
-        assertEquals("550e8400e29b41d4a716446655440000", session.uuid)
+    fun `a signed-in answer becomes the session the launcher runs on`() = runTest {
+        val session = provider(body = signedIn(money = 42, clan = "Wolves")).signIn()
+
         assertEquals(AuthStatus.OK, session.status)
-        assertEquals(100, session.balance)
+        assertEquals("Steve", session.playerName)
+        assertEquals("game-token", session.accessToken)
+        assertEquals("ticket-1", session.uid, "the ticket is what a later call on this account carries")
+        assertEquals("1e86dc3ad14dc24f4706915bb7d8593a", session.uuid, "the uuid is carried without its dashes")
+        assertEquals("Industrial", session.serverId)
+        assertEquals(42, session.balance)
+        assertEquals("Wolves", session.clan)
+        assertTrue(session.clanResolved)
     }
 
     @Test
-    fun `login throws AuthException on PASSWORD status`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "PASSWORD")))
-                .login("user", "wrongpass", "Industrial")
-        }
-        assertEquals(AuthStatus.PASSWORD, ex.status)
+    fun `an account in no clan is resolved too, so the cape gate does not fail open`() = runTest {
+        val session = provider(body = signedIn(clan = null)).signIn()
+        assertNull(session.clan)
+        assertTrue(session.clanResolved)
     }
 
     @Test
-    fun `login throws AuthException with BAD_LOGIN status when server returns LOGIN`() = runTest {
-        // Wire status "LOGIN" maps to UX status BAD_LOGIN ("user not found")
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "LOGIN")))
-                .login("unknown", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.BAD_LOGIN, ex.status)
+    fun `each refusal means what the launcher already meant by it`() = runTest {
+        suspend fun refusedWith(reason: String): AuthStatus = assertFailsWith<AuthException> {
+            provider(body = """{"state":"refused","reason":"$reason"}""").signIn()
+        }.status
+
+        assertEquals(AuthStatus.BAD_LOGIN, refusedWith("login"))
+        assertEquals(AuthStatus.PASSWORD, refusedWith("password"))
+        assertEquals(AuthStatus.ACTIVE, refusedWith("not-activated"))
+        assertEquals(AuthStatus.INTERNAL_ERROR, refusedWith("virtual"))
+        assertEquals(AuthStatus.INTERNAL_ERROR, refusedWith("server"))
     }
 
     @Test
-    fun `login throws TwoFactorRequiredException on TWOAUTH (carries uid)`() = runTest {
-        // Server returns TWOAUTH with uid populated (the protocol spec
-        // shows minimal status-only example but real responses carry uid
-        // so the client can sign the twoauth follow-up).
-        val ex = assertFailsWith<TwoFactorRequiredException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "TWOAUTH", uid = "abc-uid-128")))
-                .login("2fa_user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.NEED_2FA, ex.status)
-        assertEquals("abc-uid-128", ex.uid)
-        assertEquals("2fa_user", ex.login)
+    fun `a refusal with no reason still says something a person can read`() = runTest {
+        val failure = assertFailsWith<AuthException> { provider(body = """{"state":"refused"}""").signIn() }
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+        assertTrue(failure.message!!.contains("no reason given"), failure.message!!)
     }
 
     @Test
-    fun `login throws TwoFactorRequiredException with null uid when server omits it`() = runTest {
-        // Per protocol-spec note: the TWOAUTH response is sometimes status-only.
-        // Pass through whatever uid we got; completeTwoFactor handles the
-        // missing case explicitly. Important to surface the absence so the
-        // UI can decide to retry the full login rather than show a 2FA prompt
-        // that can never succeed.
-        val ex = assertFailsWith<TwoFactorRequiredException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "TWOAUTH")))
-                .login("2fa_user", "pass", "Industrial")
-        }
-        assertEquals(null, ex.uid)
-    }
-
-    // ── completeTwoFactor ───────────────────────────────────────────────────
-
-    @Test
-    fun `completeTwoFactor uses cached TWOAUTH response when complete (no re-login)`() = runTest {
-        // Server returned a TWOAUTH login response that ALREADY carried full
-        // session fields (uuid + playername + uid). After twoauth=OK the
-        // launcher must promote that response directly into a SessionData
-        // without bouncing through a second login() -- re-login is the
-        // fallback path, not the preferred one (#159 followup).
-        val proto = FakeServerProtocol().apply {
-            loginResult = {
-                LoginResponse(
-                    status = "TWOAUTH",
-                    uid = "abc-uid-128",
-                    uuid = "550e8400e29b41d4a716446655440000",
-                    playername = "TestPlayer",
-                    session = sealedSession("abc-uid-128"),
-                    money = 50,
-                )
-            }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-        val ex = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
-        val session = service.completeTwoFactor(
-            username = "user", password = "pass", serverId = "Industrial",
-            uid = ex.uid!!, code = "123456",
-        )
-        assertEquals("TestPlayer", session.playerName)
-        assertEquals(AuthStatus.OK, session.status)
-        assertEquals(50, session.balance)
-        assertEquals(1, proto.twoauthCalls.size)
-        assertEquals(1, proto.loginCalls.size,
-            "no second login when the cached TWOAUTH response is complete")
+    fun `a state this launcher does not know is a failure rather than a guess`() = runTest {
+        val failure = assertFailsWith<AuthException> { provider(body = """{"state":"deliberating"}""").signIn() }
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+        assertTrue(failure.message!!.contains("deliberating"), failure.message!!)
     }
 
     @Test
-    fun `completeTwoFactor refuses when the TWOAUTH response carried no session`() = runTest {
-        // Measured against the live API: `twoauth` answers with a bare status, and a
-        // second `login` mints a new uid that INVALIDATES the one just unlocked --
-        // so re-logging in to "obtain" a session destroys the session. When the
-        // TWOAUTH response brought none, there is nothing to unlock and the only
-        // honest answer is to send the user back through a full login.
-        val proto = FakeServerProtocol().apply {
-            loginResult = {
-                LoginResponse(
-                    status = "TWOAUTH", uid = "abc-uid-128",
-                    uuid = "550e8400e29b41d4a716446655440000",
-                    playername = "TestPlayer",
-                    session = null,
-                )
-            }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
+    fun `a second factor is asked for with the continuation the code call carries back`() = runTest {
+        val demand = assertFailsWith<TwoFactorRequiredException> {
+            provider(body = """{"state":"needs-code","continuation":"carry-me"}""").signIn()
         }
-        val service = SmartyCraftAuthProvider(proto)
-        val ex = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
+        assertEquals("carry-me", demand.continuation)
+        assertEquals("Steve", demand.login)
+    }
+
+    @Test
+    fun `a second factor asked for with no continuation says to start again`() = runTest {
         val failure = assertFailsWith<AuthException> {
-            service.completeTwoFactor(
-                username = "user", password = "pass", serverId = "Industrial",
-                uid = ex.uid!!, code = "123456",
-            )
-        }
-        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
-        assertEquals(1, proto.loginCalls.size, "no second login: it would kill the session it means to fetch")
-    }
-
-    @Test
-    fun `a completed second factor marks the session so nothing refreshes it later`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            loginResult = {
-                LoginResponse(
-                    status = "TWOAUTH", uid = "abc-uid-128",
-                    uuid = "550e8400e29b41d4a716446655440000",
-                    playername = "TestPlayer",
-                    session = sealedSession("abc-uid-128"),
-                )
-            }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-        val ex = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
-        val session = service.completeTwoFactor(
-            username = "user", password = "pass", serverId = "Industrial",
-            uid = ex.uid!!, code = "123456",
-        )
-        assertEquals("TestPlayer", session.playerName)
-        assertTrue(session.twoFactor, "the flag is what stops auto-sync and pre-spawn refresh from logging in again")
-        assertEquals(1, proto.loginCalls.size, "the unlocked session is used as-is")
-    }
-
-    /**
-     * The launch gate signs in again to see whether the account still answers to a
-     * second factor, and a session coming back reads as "it does not". Inside the
-     * cache window that session is the one the code unlocked, so it has to say so.
-     */
-    @Test
-    fun `a login answered from the cache after a code still carries the second factor`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            loginResult = {
-                LoginResponse(
-                    status = "TWOAUTH", uid = "abc-uid-128",
-                    uuid = "550e8400e29b41d4a716446655440000",
-                    playername = "TestPlayer",
-                    session = sealedSession("abc-uid-128"),
-                )
-            }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-        val ex = assertFailsWith<TwoFactorRequiredException> { service.login("user", "pass", "Industrial") }
-        service.completeTwoFactor(username = "user", password = "pass", serverId = "Industrial", uid = ex.uid!!, code = "123456")
-
-        val again = service.login("user", "pass", "Industrial")
-
-        assertTrue(again.twoFactor, "the cached session is the unlocked one, not evidence the account dropped its factor")
-        assertEquals(1, proto.loginCalls.size)
-    }
-
-    @Test
-    fun `a later TWOAUTH for the same credentials is the one a code unlocks`() = runTest {
-        // A TWOAUTH-yielding login, an attempt with another password, then a
-        // TWOAUTH-yielding login again: the code unlocks the session of the last
-        // demand, not the abandoned first one.
-        val responses = mutableListOf(
-            // Named apart from the second, so promoting the stale entry and promoting
-            // the fresh one cannot come out the same.
-            LoginResponse(
-                status = "TWOAUTH", uid = "first-uid",
-                uuid = "550e8400e29b41d4a716446655440000",
-                playername = "StaleName",
-                session = sealedSession("first-uid"),
-            ),
-            LoginResponse(status = "PASSWORD"),
-            LoginResponse(
-                status = "TWOAUTH", uid = "second-uid",
-                uuid = "550e8400e29b41d4a716446655440000",
-                playername = "FreshName",
-                session = sealedSession("second-uid"),
-            ),
-        )
-        val proto = FakeServerProtocol().apply {
-            loginResult = { responses.removeAt(0) }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-
-        // 1) First TWOAUTH -- uid is "first-uid". User abandons the dialog.
-        val first = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
-        assertEquals("first-uid", first.uid)
-
-        // 2) User retries with wrong password. PASSWORD branch fires; the
-        //    fresh-login invalidation must clear the "first-uid" entry from
-        //    pendingTwoFactor BEFORE the network call (otherwise the second
-        //    TWOAUTH attempt below would see the stale entry).
-        assertFailsWith<AuthException> {
-            service.login("user", "wrong-pass", "Industrial")
-        }
-
-        // 3) Third TWOAUTH for the original triple -- uid is "second-uid".
-        //    Promote-from-cache should pull the SECOND response, not the first.
-        val second = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
-        assertEquals("second-uid", second.uid)
-        val session = service.completeTwoFactor(
-            username = "user", password = "pass", serverId = "Industrial",
-            uid = second.uid!!, code = "111111",
-        )
-        // Promote-from-cache used the most recent response, not a stale one.
-        assertEquals("FreshName", session.playerName)
-        assertEquals("second-uid", session.uid)
-    }
-
-    @Test
-    fun `a fresh login with the same credentials drops the pending second factor`() = runTest {
-        // The dialog was abandoned and the same account signed in again, and this
-        // time the server answered with an error rather than a new demand. The
-        // held response belongs to a demand nobody is answering any more, so a code
-        // arriving now must not unlock it.
-        val responses = mutableListOf(
-            LoginResponse(
-                status = "TWOAUTH", uid = "first-uid",
-                uuid = "550e8400e29b41d4a716446655440000",
-                playername = "StaleName",
-                session = sealedSession("first-uid"),
-            ),
-            LoginResponse(status = "ERROR"),
-        )
-        val proto = FakeServerProtocol().apply {
-            loginResult = { responses.removeAt(0) }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-
-        val first = assertFailsWith<TwoFactorRequiredException> { service.login("user", "pass", "Industrial") }
-        assertFailsWith<AuthException> { service.login("user", "pass", "Industrial") }
-
-        val failure = assertFailsWith<AuthException> {
-            service.completeTwoFactor(
-                username = "user", password = "pass", serverId = "Industrial",
-                uid = first.uid!!, code = "111111",
-            )
+            provider(body = """{"state":"needs-code"}""").signIn()
         }
         assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
     }
 
     @Test
-    fun `completeTwoFactor breaks the TWOAUTH-on-re-login loop`() = runTest {
-        // Server quirk surfaced empirically (2026-05-15): re-login after a
-        // verified twoauth=OK still returns TWOAUTH (account doesn't actually
-        // have 2FA configured but the server routes through the gate anyway,
-        // OR to verify silently failed). Without loop detection the launcher
-        // would re-prompt for a code that can never satisfy the server.
-        // completeTwoFactor must surface TWO_FACTOR_EXPIRED instead.
-        val proto = FakeServerProtocol().apply {
-            // Always TWOAUTH with sparse fields.
-            loginResult = { LoginResponse(status = "TWOAUTH", uid = "abc-uid-128") }
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "OK") }
-        }
-        val service = SmartyCraftAuthProvider(proto)
-        val firstEx = assertFailsWith<TwoFactorRequiredException> {
-            service.login("user", "pass", "Industrial")
-        }
-        val ex = assertFailsWith<AuthException> {
-            service.completeTwoFactor(
-                username = "user", password = "pass", serverId = "Industrial",
-                uid = firstEx.uid!!, code = "123456",
-            )
-        }
-        // NOT a TwoFactorRequiredException -- the inner re-login loop got
-        // converted to a clean restart-the-flow signal.
-        assertFalse(ex is TwoFactorRequiredException)
-        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, ex.status)
+    fun `a code that is taken answers the session and marks it so nothing refreshes it`() = runTest {
+        val session = provider(body = signedIn())
+            .completeTwoFactor("Steve", "secret", "Industrial", continuation = "carry-me", code = "123456")
+
+        assertEquals("game-token", session.accessToken)
+        assertTrue(session.twoFactor, "the account has answered a second factor")
+        assertTrue(session.mintedNow, "and this session was minted for the launch that asked")
     }
 
     @Test
-    fun `completeTwoFactor throws WRONG_CODE when twoauth=CODE`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "CODE") }
+    fun `a wrong code is a wrong code and not an expired flow`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(body = """{"state":"refused","reason":"code"}""")
+                .completeTwoFactor("Steve", "secret", "Industrial", "carry-me", "000000")
         }
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).completeTwoFactor("user", "pass", "Industrial",
-                uid = "abc-uid-128", code = "000000")
+        assertEquals(AuthStatus.WRONG_CODE, failure.status)
+    }
+
+    @Test
+    fun `any other refusal of a code sends the person back to signing in`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(body = """{"state":"refused","reason":"login"}""")
+                .completeTwoFactor("Steve", "secret", "Industrial", "carry-me", "000000")
         }
-        assertEquals(AuthStatus.WRONG_CODE, ex.status)
-        assertEquals(0, proto.loginCalls.size, "no second login attempt on wrong code")
+        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
     }
 
     @Test
-    fun `completeTwoFactor throws TWO_FACTOR_EXPIRED when twoauth=LOGIN`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "LOGIN") }
+    fun `a code call with no continuation is refused without asking the bridge`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(body = signedIn()).completeTwoFactor("Steve", "secret", "Industrial", "", "123456")
         }
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).completeTwoFactor("user", "pass", "Industrial",
-                uid = "abc-uid-128", code = "123456")
+        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, failure.status)
+        assertEquals(0, calls.get(), "nothing was asked")
+    }
+
+    @Test
+    fun `a signed-in answer with no session in it is a failure and not an empty account`() = runTest {
+        val failure = assertFailsWith<AuthException> { provider(body = """{"state":"signed-in"}""").signIn() }
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+    }
+
+    @Test
+    fun `a session missing the name or the uuid is incomplete rather than usable`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(body = signedIn(playerName = "", uuid = "")).signIn()
         }
-        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, ex.status)
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+        assertTrue(failure.message!!.contains("Incomplete"), failure.message!!)
     }
 
     @Test
-    fun `completeTwoFactor maps generic server ERROR to TWO_FACTOR_EXPIRED (close-dialog UX)`() = runTest {
-        // Empirically: the server returns ERROR when twoauth is sent for
-        // an account that doesn't actually have 2FA configured (the inverse
-        // of the spec's "server sometimes returns OK for accounts WITH 2FA").
-        // No code retry can recover; route to the close-dialog UX so the
-        // user retries from the credentials form, not from a verify button
-        // that will keep returning the same answer.
-        val proto = FakeServerProtocol().apply {
-            twoauthResult = { _, _, _ -> StatusOnlyResponse(status = "ERROR") }
+    fun `an answer the bridge cannot read out of SmartyCraft says so and is not a refusal`() = runTest {
+        val failure = assertFailsWith<AuthException> {
+            provider(HttpStatusCode.ServiceUnavailable, """{"state":"upstream-unreadable","detail":"the sign-in"}""")
+                .signIn()
         }
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).completeTwoFactor("user", "pass", "Industrial",
-                uid = "abc-uid-128", code = "123456")
-        }
-        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, ex.status)
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
+        assertTrue(failure.message!!.contains("the sign-in"), "the call is named: ${failure.message}")
     }
 
     @Test
-    fun `completeTwoFactor with blank uid fails fast without hitting the network`() = runTest {
-        // The TWOAUTH login response sometimes omits uid (server quirk per
-        // the protocol spec). The flow can't continue without it -- fail
-        // immediately with a clear message so the UI can prompt for a full
-        // re-login instead of showing a 2FA dialog that can never succeed.
-        val proto = FakeServerProtocol()
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).completeTwoFactor("user", "pass", "Industrial",
-                uid = "", code = "123456")
-        }
-        assertEquals(AuthStatus.TWO_FACTOR_EXPIRED, ex.status)
-        assertTrue(proto.twoauthCalls.isEmpty(), "fail-fast -- no twoauth network call")
+    fun `an answer in a shape this launcher cannot read is a failure of its own`() = runTest {
+        val failure = assertFailsWith<AuthException> { provider(body = "not json at all").signIn() }
+        assertEquals(AuthStatus.INTERNAL_ERROR, failure.status)
     }
 
     @Test
-    fun `login throws AuthException on ACTIVE status`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "ACTIVE")))
-                .login("inactive_user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.ACTIVE, ex.status)
+    fun `a sign-in that never connected is sent again`() = runTest {
+        assertFailsWith<AuthException> { failing { ConnectException("refused") }.signIn() }
+        assertTrue(calls.get() > 1, "a connection that was never made is worth asking again: ${calls.get()}")
     }
 
     @Test
-    fun `login throws INTERNAL_ERROR for unknown status`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(LoginResponse(status = "BANNED")))
-                .login("banned_user", "pass", "Industrial")
-        }
-        // Unknown status -> ProtocolStatus.ERROR -> AuthStatus.INTERNAL_ERROR
-        assertEquals(AuthStatus.INTERNAL_ERROR, ex.status)
+    fun `a sign-in whose answer timed out is NOT sent again`() = runTest {
+        assertFailsWith<AuthException> { failing { SocketTimeoutException("Read timed out") }.signIn() }
+        assertEquals(1, calls.get(), "a request that may have been processed must not be repeated")
     }
 
     @Test
-    fun `login throws INTERNAL_ERROR when OK but uuid is missing`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(ok(uuid = "12345").copy(uuid = null)))
-                .login("user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.INTERNAL_ERROR, ex.status)
+    fun `a second sign-in with the same credentials is answered without asking again`() = runTest {
+        val provider = provider(body = signedIn())
+        provider.signIn()
+        val asked = calls.get()
+        provider.signIn()
+        assertEquals(asked, calls.get(), "the cache answered")
     }
 
     @Test
-    fun `login throws INTERNAL_ERROR when OK but playername is missing`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(ok().copy(playername = null)))
-                .login("user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.INTERNAL_ERROR, ex.status)
+    fun `a sign-in with a different password is not answered from the cache`() = runTest {
+        val provider = provider(body = signedIn())
+        provider.signIn(password = "right")
+        val asked = calls.get()
+        provider.signIn(password = "wrong")
+        assertTrue(calls.get() > asked, "a wrong password must reach the bridge")
     }
 
     @Test
-    fun `login translates protocol IOException to INTERNAL_ERROR AuthException`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            loginResult = { throw java.io.IOException("connection reset") }
-        }
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).login("user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.INTERNAL_ERROR, ex.status)
-        // Network-shaped: the auto-login coordinator retries on this flag;
-        // a server-side rejection must never carry it.
-        assertTrue(ex.isNetworkError)
-    }
-
-    /**
-     * A login that timed out reading its answer may have been processed, and for a
-     * two-factor account that means a code was sent. Running it again sends a second
-     * code and the first one stops working.
-     */
-    @Test
-    fun `a login whose answer timed out is not sent again`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            loginResult = { throw SocketTimeoutException("Read timed out") }
-        }
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).login("user", "pass", "Industrial")
-        }
-        assertTrue(ex.isNetworkError, "the caller still learns it was the network")
-        assertEquals(1, proto.loginCalls.size)
-    }
-
-    @Test
-    fun `a login that never connected is tried again`() = runTest {
-        var calls = 0
-        val proto = FakeServerProtocol().apply {
-            loginResult = { if (calls++ == 0) throw ConnectException("Connection refused") else ok() }
-        }
-        val session = SmartyCraftAuthProvider(proto).login("user", "pass", "Industrial")
-
-        assertEquals("TestPlayer", session.playerName)
-        assertEquals(2, proto.loginCalls.size)
-    }
-
-    @Test
-    fun `a code check whose answer timed out is not sent again`() = runTest {
-        val proto = FakeServerProtocol().apply {
-            twoauthResult = { _, _, _ -> throw SocketTimeoutException("Read timed out") }
-        }
-        assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(proto).completeTwoFactor("user", "pass", "Industrial", uid = "abc-uid-128", code = "123456")
-        }
-        assertEquals(1, proto.twoauthCalls.size, "a spent code checked again reads as a wrong one")
-    }
-
-    /**
-     * The encrypted value used to stand in for the token, silently, and the game
-     * then died at the auth host with nothing pointing back at the sign-in.
-     */
-    @Test
-    fun `a session that does not decrypt fails the sign-in instead of becoming the token`() = runTest {
-        val ex = assertFailsWith<AuthException> {
-            SmartyCraftAuthProvider(protocol(ok(session = "THIS_IS_NOT_VALID_BASE64!!!###")))
-                .login("user", "pass", "Industrial")
-        }
-        assertEquals(AuthStatus.INTERNAL_ERROR, ex.status)
-        assertFalse(ex.isNetworkError, "a broken token scheme is not something to retry")
-    }
-
-    @Test
-    fun `login maps the clan tag and marks it resolved`() = runTest {
-        val session = SmartyCraftAuthProvider(protocol(ok().copy(clan = "ANIME")))
-            .login("user", "pass", "Industrial")
-        assertEquals("ANIME", session.clan)
-        assertTrue(session.clanResolved)
-    }
-
-    @Test
-    fun `login marks a clan-less account resolved too`() = runTest {
-        // clan == null + clanResolved == true is the reliable "definitely no
-        // clan" signal the cape gate hides on; only PRE-FIELD persisted
-        // sessions carry clanResolved == false (the fail-open case).
-        val session = SmartyCraftAuthProvider(protocol(ok())).login("user", "pass", "Industrial")
-        assertEquals(null, session.clan)
-        assertTrue(session.clanResolved)
-    }
-
-    @Test
-    fun `login preserves serverId in returned SessionData`() = runTest {
-        val session = SmartyCraftAuthProvider(protocol(ok())).login("user", "pass", "Nevermine")
-        assertEquals("Nevermine", session.serverId)
-    }
-
-    @Test
-    fun `login strips dashes from uuid`() = runTest {
-        val session = SmartyCraftAuthProvider(protocol(ok(uuid = "550e8400-e29b-41d4-a716-446655440000")))
-            .login("user", "pass", "Industrial")
-        assertFalse(session.uuid.contains("-"))
-        assertEquals(32, session.uuid.length)
-    }
-
-    @Test
-    fun `cache hit on second login with same credentials skips network`() = runTest {
-        val proto = protocol(ok())
-        val service = SmartyCraftAuthProvider(proto)
-        service.login("user", "pass", "Industrial")
-        service.login("user", "pass", "Industrial")
-        // Second call hit the cache; protocol invoked exactly once.
-        assertEquals(1, proto.loginCalls.size)
-    }
-
-    @Test
-    fun `cache miss when different password -- different cache key`() = runTest {
-        val proto = protocol(ok())
-        val service = SmartyCraftAuthProvider(proto)
-        service.login("user", "pass1", "Industrial")
-        service.login("user", "pass2", "Industrial")
-        assertEquals(2, proto.loginCalls.size)
-    }
-
-    @Test
-    fun `a login for a second world reuses the first world's session`() = runTest {
-        // The token is not scoped to the server (live-probed 2026-09-19), so a
-        // sign-in for one world and a launch of a pack bound to another must not
-        // force a fresh login -- which on a 2FA account would demand another code
-        // and kill the session just confirmed. The cache key is the account, not
-        // the account-and-world.
-        val proto = protocol(ok())
-        val service = SmartyCraftAuthProvider(proto)
-        service.login("user", "pass", "Industrial")
-        service.login("user", "pass", "RPG")
-        assertEquals(1, proto.loginCalls.size, "the second world hits the cache, no second login")
-    }
-
-    @Test
-    fun `a cache hit for a second world carries that world on the session`() = runTest {
-        // The token is shared, but the returned session names the world asked for
-        // now, because the launch selects the SC authlib by it.
-        val proto = protocol(ok())
-        val service = SmartyCraftAuthProvider(proto)
-        service.login("user", "pass", "Industrial")
-        val second = service.login("user", "pass", "RPG")
-        assertEquals("RPG", second.serverId)
+    fun `a sign-in for a second world reuses the session and carries that world`() = runTest {
+        val provider = provider(body = signedIn())
+        provider.signIn(world = "Industrial")
+        val asked = calls.get()
+        val second = provider.signIn(world = "RPG")
+        assertEquals(asked, calls.get(), "the token is not scoped to a world, so nothing is asked")
+        assertEquals("RPG", second.serverId, "and the session carries the world that was asked for")
     }
 }

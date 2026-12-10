@@ -7,9 +7,9 @@ import dev.hivens.i18n.api.Translator
 import dev.hivens.look.manager.api.LookKeys
 import dev.hivens.look.manager.api.LookProvision
 import dev.hivens.look.manager.api.LookState
-import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.BootValues
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,23 +61,23 @@ object ShellLookValues {
  * host calls this off the event thread before the shell's first composition reads them there, and the
  * shell's first frame is drawn in the look rather than in the base answers.
  */
-fun WidgetScope.prepareLook(bound: Duration = LOOK_BOUND) {
+fun LevelScope.prepareLook(bound: Duration = LOOK_BOUND) {
     ShellLookValues.all.forEach { find(it.key) }
     runBlocking { awaitLook(bound) }
 }
 
 /** [prepareLook] on the app level of the launcher's graph, [graph], for a host that holds only the graph. */
-fun prepareLook(graph: LauncherGraph) = graph.get<WidgetScope>().prepareLook()
+fun prepareLook(graph: LauncherGraph) = graph.get<LevelScope>().prepareLook()
 
 /**
  * Whether the look this app level answers has its first answers: true once the look manager published
  * its first pass, and where no manager is brought in, whose look is the base answers for good. For a
  * host whose first frame may come before [prepareLook] is done, and which holds that frame instead.
  */
-fun WidgetScope.lookPublished(): Boolean = find(LookKeys.State)?.state?.value?.let(::published) ?: true
+fun LevelScope.lookPublished(): Boolean = find(LookKeys.State)?.state?.value?.let(::published) ?: true
 
 /** Returns once [lookPublished] is true, or after [bound] all the same. */
-suspend fun WidgetScope.awaitLook(bound: Duration = LOOK_BOUND) {
+suspend fun LevelScope.awaitLook(bound: Duration = LOOK_BOUND) {
     val state = find(LookKeys.State) ?: return
     withTimeoutOrNull(bound) { state.state.first(::published) }
 }
@@ -94,7 +94,7 @@ val LOOK_BOUND: Duration = 2.seconds
 
 /** [value] as [app] answers it now and every time it changes, its fallback where nothing does. */
 @Composable
-fun <T> WidgetScope.read(value: LookValue<T>): T = readOrNull(value.key) ?: value.fallback
+fun <T> LevelScope.read(value: LookValue<T>): T = readOrNull(value.key) ?: value.fallback
 
 /**
  * The value of the app source [key] as this level answers it now and every time it changes, or null
@@ -102,7 +102,7 @@ fun <T> WidgetScope.read(value: LookValue<T>): T = readOrNull(value.key) ?: valu
  * key the level made afresh, is read anew.
  */
 @Composable
-fun <T> WidgetScope.readOrNull(key: SourceKey<T>): T? {
+fun <T> LevelScope.readOrNull(key: SourceKey<T>): T? {
     val source = find(key) ?: return null
     return source.state.collectAsState().value
 }

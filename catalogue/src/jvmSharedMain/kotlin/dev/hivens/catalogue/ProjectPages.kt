@@ -19,7 +19,7 @@ import dev.hivens.catalogue.api.gameVersionChips
 import dev.hivens.core.api.dto.modrinth.ModrinthDependency
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.instance.ContentInstaller

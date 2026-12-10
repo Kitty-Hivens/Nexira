@@ -1,8 +1,8 @@
 package dev.hivens.ui.layout
 
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.ReadOnlyReason
-import dev.hivens.core.data.ReadOnlyStore
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.stores.ReadOnlyReason
+import dev.hivens.stores.ReadOnlyStore
 import dev.hivens.config.Storage
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.widget.model.CompositionName

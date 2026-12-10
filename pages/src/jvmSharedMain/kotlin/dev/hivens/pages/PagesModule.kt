@@ -1,5 +1,6 @@
 package dev.hivens.pages
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.pages.api.PageKeys
 import dev.hivens.pages.api.PagesApi
@@ -9,19 +10,18 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.ScreenId
 import dev.hivens.pages.api.ScreenView
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.widget.api.CompositionKeys
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.TakenContribution
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.ofKind
+import dev.hivens.scope.flowSource
+import dev.hivens.module.api.ofKind
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.WidgetInstance
@@ -34,10 +34,11 @@ import kotlinx.coroutines.flow.stateIn
 import dev.hivens.pages.api.HistoryEntry
 import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.Show
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.service
+import dev.hivens.scope.command
+import dev.hivens.scope.service
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.services.get
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,13 +56,13 @@ object PagesModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
     // The host swaps pages with the kit's swap, which reads its timing from the look's motion.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(MotionApi.ID to MotionApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(PagesApi.ID to setOf(PagesApi::class.java.name.substringBeforeLast('.')))
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(ScreenContribution::class.java)
-    override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution)
-    override val widgets: WidgetRegistry get() = pagesWidgets
+    override val contributions: List<ModuleContribution> = listOf(PagesKeysContribution, widgetsOf(pagesWidgets))
 
     private const val NAME = "pages.name"
 }

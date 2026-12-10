@@ -1,5 +1,7 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.Serializable
 
 /**
@@ -44,11 +46,10 @@ enum class LauncherUpdateMode {
  * Applied once on load and cleared, so the fold cannot re-fire against knobs the
  * user re-enables afterwards.
  *
- * The JVM-args builder and the mimic-version override are deliberately not
- * folded: the gate only ever greyed out their rows, while the builder's own
- * gate and `SettingsRestoreHook` read the stored values directly. They were
- * live with the master off, so switching the master off never expressed an
- * intent to disable them.
+ * The JVM-args builder is deliberately not folded: the gate only ever greyed out
+ * its row while its own gate read the stored value directly, so it was live with
+ * the master off and switching the master off never expressed an intent to
+ * disable it.
  */
 fun foldLegacyExperimentalGate(s: SettingsData): SettingsData =
     if (s.experimentalFeaturesEnabled) s else s.copy(
@@ -164,12 +165,12 @@ data class SettingsData(
     val amberUpdatePolicy: AmberUpdatePolicy = AmberUpdatePolicy.Ask,
 
     /**
-     * Reveals the visual JVM-args builder in the per-server constructor.
-     * `InstanceProfile.jvmArgs` is free-text, which requires knowing
+     * Reveals the visual JVM-args builder in a pack's settings.
+     * [InstanceRuntime.jvmArgs] is free-text, which requires knowing
      * what `-XX:+UseG1GC -XX:MaxGCPauseMillis=200` means;
      * `JvmArgsBuilderDialog` presents a curated preset picker + GC tabs +
      * per-knob explanations, output still writes back to
-     * `InstanceProfile.jvmArgs` unchanged. Off by default -- power-user
+     * [InstanceRuntime.jvmArgs] unchanged. Off by default -- power-user
      * surface; the free-text field is enough for users who know what
      * they want.
      */
@@ -180,21 +181,11 @@ data class SettingsData(
      * observed live-set + peak instead of the static per-instance heap. On by
      * default, and the switch that governs EVERY instance -- this is the normal
      * path a heap is decided by, not an alternative one. An instance opts out
-     * only by pinning a specific RAM value (`fixedMemory` on `InstanceProfile` /
-     * `InstanceRuntime`); turning this off forces every instance back to the
+     * only by pinning a specific RAM value ([InstanceRuntime.fixedMemory]);
+     * turning this off forces every instance back to the
      * machine-derived baseline.
      */
     val adaptiveMemoryEnabled: Boolean = true,
-
-    /**
-     * Override for the version string sent in the dashboard handshake,
-     * the User-Agent header, and `-Dminecraft.launcher.version`. Null /
-     * blank uses `Protocol.DEFAULT_MIMIC_LAUNCHER_VERSION`. Persisted
-     * (rather than relying on the `-Dsmrt.mimic.version` CLI flag) so
-     * the override survives launcher restart; aimed at reacting to an
-     * upstream version pin faster than the Nexira release cycle.
-     */
-    val mimicVersionOverride: String? = null,
 
     /**
      * "Do not disturb": mute the live top-right notification popups. Events are
@@ -256,21 +247,11 @@ data class SettingsData(
      * class-load -- the in-game join and the skin/texture whitelist -- so the
      * join authenticates against SC and skins still load, WITHOUT shipping or
      * swapping SC's patched authlib jar. On by default: this is how an SC-bound
-     * pack reaches the server. No effect on non-SC packs. Turning it off while
-     * [useSmartycraftAuthLib] is also off leaves an SC join with the vanilla
-     * authlib, which the server rejects.
+     * pack reaches the server. No effect on non-SC packs. Turning it off leaves an
+     * SC join with the vanilla authlib, which the server rejects.
      */
     val useNetworkAgent: Boolean = true,
 
-    /**
-     * Source SmartyCraft's own patched `authlib` from the SC client distribution
-     * and swap it onto the pack's classpath instead of the vanilla one. The older
-     * mechanism, superseded by [useNetworkAgent] and kept as an opt-in fallback;
-     * off by default. No effect on non-SC packs. When on, the patched jar is
-     * mandatory -- the launch is blocked if it cannot be sourced, since vanilla
-     * authlib is a guaranteed rejection.
-     */
-    val useSmartycraftAuthLib: Boolean = false,
 
     /**
      * Experimental: trust the session already in hand at pack launch instead of

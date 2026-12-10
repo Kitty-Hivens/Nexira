@@ -1,5 +1,7 @@
 package dev.hivens.catalogue.kit
 
+import dev.hivens.widget.api.WidgetContribution
+import dev.hivens.widget.api.widgets
 import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.i18n.api.Strings
 import dev.hivens.widget.model.WidgetKind
@@ -27,7 +29,10 @@ class CatalogueKitModuleTest {
     fun `the kit brings the rail's blocks and no screen`() {
         assertEquals(blocks.map(::WidgetKind).toSet(), CatalogueKitModule.widgets.all().keys)
         blocks.forEach { assertTrue(assertNotNull(CatalogueKitModule.widgets[WidgetKind(it)]).removable, it) }
-        assertTrue(CatalogueKitModule.contributions.isEmpty())
+        // Its widgets are a contribution of their own, and they are the whole of what the kit contributes:
+        // no screen, no key, no place.
+        assertEquals(1, CatalogueKitModule.contributions.size)
+        assertEquals(1, CatalogueKitModule.contributions.filterIsInstance<WidgetContribution>().size)
     }
 
     @Test

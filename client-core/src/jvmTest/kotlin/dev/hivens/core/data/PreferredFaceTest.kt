@@ -1,5 +1,6 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackAuthRequirement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

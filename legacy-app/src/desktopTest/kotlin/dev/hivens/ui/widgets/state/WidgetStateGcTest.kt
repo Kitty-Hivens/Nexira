@@ -1,6 +1,6 @@
 package dev.hivens.ui.widgets.state
 
-import dev.hivens.core.data.NewerBuildData
+import dev.hivens.stores.NewerBuildData
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.ui.layout.DocumentStore

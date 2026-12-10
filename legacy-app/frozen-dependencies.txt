@@ -6,6 +6,10 @@
 :accounts
 :accounts-api
 :activity-api
+:app-information
+:app-information-api
+:audio-api
+:audio-libsound
 :authlib-agent
 :background-api
 :background-page
@@ -31,9 +35,13 @@
 :client-tray
 :client-update
 :client-window
+:clipboard-api
+:clipboard-sdl
+:clock
 # The window host. Added with the move onto it: the slowed legacy app still takes the window host and the visual
 # repairs, at a lower priority than the new app, and the list grows deliberately with the change that needs it.
 :app-windows
+:files
 :platform-api
 :platform-sdl
 :window-api
@@ -62,6 +70,8 @@
 :i18n
 :i18n-api
 :input-bindings
+:launch
+:launch-api
 :layout-containers
 :library-page
 :library-page-api
@@ -105,6 +115,7 @@
 :look:type
 :look:type-api
 :look:type-nx
+:machine
 :media
 :net-api
 :news-api
@@ -123,6 +134,7 @@
 :packs-place
 :pages
 :pages-api
+:pictures
 :places
 :players
 :profile-page
@@ -132,7 +144,9 @@
 :project-build-page-api
 :project-page
 :project-page-api
-:rich-text
+:read-only-stores
+:redaction
+:markup-compose
 :sessions
 :sessions-api
 :sessions-strip
@@ -141,6 +155,12 @@
 :sky
 :source-mirror
 :source-modrinth
+# The mod loaders, compiled in beside the catalogue's sources: the launch takes their contributions.
+:loaders:cleanroom
+:loaders:fabric
+:loaders:forge
+:loaders:liteloader
+:loaders:lwjgl3ify
 :system-api
 :system-info
 :theme-picker-page
@@ -155,3 +175,5 @@
 :widget-api
 :widget-loader
 :widget-processor
+:http
+:transfers

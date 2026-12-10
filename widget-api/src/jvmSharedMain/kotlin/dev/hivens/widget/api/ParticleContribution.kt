@@ -1,5 +1,6 @@
 package dev.hivens.widget.api
 
+import dev.hivens.module.api.ModuleContribution
 import androidx.compose.ui.graphics.Color
 
 /**

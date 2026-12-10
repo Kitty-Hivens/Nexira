@@ -6,6 +6,16 @@ export default defineConfig({
     starlight({
       title: 'Nexira',
       description: 'An unofficial launcher for SMARTYcraft',
+      // The launcher's own mark, in the ink of whichever scheme is on. Two files rather than one,
+      // because a logo is rendered as an img, where the drawing is a document of its own and has no
+      // colour to inherit.
+      logo: {
+        light: './src/assets/nexira-mark-light.svg',
+        dark: './src/assets/nexira-mark-dark.svg',
+      },
+      head: [
+        { tag: 'link', attrs: { rel: 'icon', href: '/Nexira/favicon.png', type: 'image/png' } },
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/Kitty-Hivens/Nexira' },
       ],
@@ -18,26 +28,38 @@ export default defineConfig({
         root: { label: 'English', lang: 'en' },
         ru: { label: 'Русский', lang: 'ru' },
       },
+      // Three readers, not two. Somebody who wants to play, somebody who wants to extend the
+      // launcher, and somebody who wants to read its code are after different things, and the old
+      // split had the widget pages answering two of them in one group.
       sidebar: [
         {
-          label: 'Getting Started',
-          translations: { ru: 'Начало работы' },
+          label: 'Playing',
+          translations: { ru: 'Играть' },
           items: [
             { label: 'Installation', slug: 'installation', translations: { ru: 'Установка' } },
-            { label: 'Widget modules', slug: 'widgets', translations: { ru: 'Модули виджетов' } },
-            { label: 'Translations', slug: 'translations', translations: { ru: 'Переводы' } },
+            { label: 'Modules you add', slug: 'widgets', translations: { ru: 'Модули, которые вы ставите' } },
+            { label: 'Words of your own', slug: 'translations', translations: { ru: 'Свои слова' } },
             { label: 'Troubleshooting', slug: 'troubleshooting', translations: { ru: 'Устранение неполадок' } },
             { label: 'Code signing policy', slug: 'code-signing', translations: { ru: 'Политика подписи кода' } },
           ],
         },
         {
-          label: 'For Developers',
-          translations: { ru: 'Для разработчиков' },
+          label: 'Extending it',
+          translations: { ru: 'Расширять' },
           items: [
-            { label: 'Building from Source', slug: 'dev/building', translations: { ru: 'Сборка из исходников' } },
-            { label: 'Native image', slug: 'dev/native-image', translations: { ru: 'Нативная сборка' } },
-            { label: 'Architecture', slug: 'dev/architecture', translations: { ru: 'Архитектура' } },
+            { label: 'What a module is', slug: 'modules', translations: { ru: 'Что такое модуль' } },
             { label: 'Writing a widget module', slug: 'dev/widgets', translations: { ru: 'Как написать модуль виджета' } },
+            { label: 'The look, axis by axis', slug: 'look', translations: { ru: 'Внешний вид, ось за осью' } },
+          ],
+        },
+        {
+          label: 'Under the hood',
+          translations: { ru: 'Внутри' },
+          items: [
+            { label: 'Architecture', slug: 'dev/architecture', translations: { ru: 'Архитектура' } },
+            { label: 'Building from source', slug: 'dev/building', translations: { ru: 'Сборка из исходников' } },
+            { label: 'Native image', slug: 'dev/native-image', translations: { ru: 'Нативная сборка' } },
+            { label: 'Signing in, and the service behind it', slug: 'dev/bridge', translations: { ru: 'Вход и сервис за ним' } },
           ],
         },
       ],

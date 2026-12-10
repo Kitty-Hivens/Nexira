@@ -1,6 +1,7 @@
 package dev.hivens.ui.theme
 
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -21,7 +22,22 @@ object NxShapes {
     val card: CornerBasedShape @Composable @ReadOnlyComposable get() = ShapeAxis.local.current.card.corners(ShapeAnswers.BASE.card)
     val sheet: CornerBasedShape @Composable @ReadOnlyComposable get() = ShapeAxis.local.current.sheet.corners(ShapeAnswers.BASE.sheet)
     val dialog: CornerBasedShape @Composable @ReadOnlyComposable get() = ShapeAxis.local.current.dialog.corners(ShapeAnswers.BASE.dialog)
+
+    /**
+     * The corner of a mark: a thing's own picture, or what stands in for it.
+     *
+     * The family the look answers for a card, with the corner taken as a share of the mark's own side
+     * rather than a step in points. The shape axis answers by category and never by component, and a
+     * mark is a component that keeps a corner of its own for a reason: it is drawn anywhere from
+     * twenty-eight points to a hundred, and one radius across that range is a soft square at the small
+     * end and a barely touched corner at the large one. Eleven places drew one, each with a number of
+     * its own, and nine of them had landed between a fifth and a quarter of the side.
+     */
+    val mark: CornerBasedShape @Composable @ReadOnlyComposable get() = card.copy(CornerSize(MARK_SHARE))
 }
+
+/** The share of a mark's side its corner takes, as a percentage. */
+private const val MARK_SHARE = 20
 
 private fun androidx.compose.ui.graphics.Shape.corners(base: androidx.compose.ui.graphics.Shape): CornerBasedShape =
     this as? CornerBasedShape ?: base as? CornerBasedShape ?: RoundedCornerShape(0.dp)

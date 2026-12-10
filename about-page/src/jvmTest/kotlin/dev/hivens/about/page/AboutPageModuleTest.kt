@@ -1,9 +1,10 @@
 package dev.hivens.about.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.about.page.api.AboutPage
 import dev.hivens.about.page.api.AboutPageApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,7 +26,6 @@ class AboutPageModuleTest {
     fun `the module answers the about page's API under the API's own id and contributes its screen`() {
         assertEquals(AboutPageApi.ID, AboutPageModule.id)
         assertEquals(mapOf(AboutPageApi.ID to AboutPageApi.VERSION), AboutPageModule.provides)
-        assertEquals(setOf("dev.hivens.about.page.api"), AboutPageModule.apiPackages.getValue(AboutPageApi.ID))
         val screen = AboutPageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(AboutPage.Screen.value, screen.id)
         assertEquals("screen.about", screen.kind.value)

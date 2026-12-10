@@ -34,16 +34,16 @@ import dev.hivens.ui.uiDataRegistry
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.ui.widgets.Commands
 import dev.hivens.ui.widgets.Sources
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.WindowState
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -107,7 +107,7 @@ class HostedWindowTest {
                 services = ContributedServices(),
             )
             moduleKeys(keys, named = setOf(CatalogueApi.ID), compiled = listOf(CatalogueModule), jars = emptyList())
-            WidgetScope.app(
+            LevelScope.app(
                 registry = keys.sources,
                 services = keys.appServices(keys.services.host(graph.app, Dispatchers.Unconfined)),
                 context  = Dispatchers.Unconfined,
@@ -120,7 +120,7 @@ class HostedWindowTest {
 
     private fun draw(launcherGraph: LauncherGraph, frames: Int = 4, content: @Composable () -> Unit): ImageComposeScene {
         val scene = ImageComposeScene(400, 300, density = Density(1f)) {
-            HostGraph(launcherGraph) { CompositionLocalProvider(LocalScope provides launcherGraph.get<WidgetScope>(), content = content) }
+            HostGraph(launcherGraph) { CompositionLocalProvider(LocalScope provides launcherGraph.get<LevelScope>(), content = content) }
         }
         scene.settle(frames)
         return scene
@@ -133,7 +133,7 @@ class HostedWindowTest {
         var openProject: OpenProjects? = null
         var project: OpenProject? = null
         var nav: NavRequests? = null
-        var level: WidgetScope? = null
+        var level: LevelScope? = null
     }
 
     @Composable
@@ -314,7 +314,7 @@ class HostedWindowTest {
         val inMain = Seen()
         val inPicker = Seen()
         val inConsole = Seen()
-        var opener: WidgetScope? = null
+        var opener: LevelScope? = null
         onEventThread {
             val scene = draw(launcherGraph) {
                 HostedWindow(WindowId.Main, WindowOwner.Launcher, FakeWindow(1000), registry) {
@@ -334,7 +334,7 @@ class HostedWindowTest {
                 val console = assertNotNull(inConsole.level)
                 assertSame(opener, picker.parent, "the picker stands under the composition that opened it")
                 assertNull(picker.nearest(ScopeLevel.Page), "and not under the page it was opened from")
-                assertSame(launcherGraph.get<WidgetScope>(), console.parent, "the console stands under the app")
+                assertSame(launcherGraph.get<LevelScope>(), console.parent, "the console stands under the app")
 
                 assertEquals(3, registry.windows.value.size, "none of them was refused")
                 assertEquals(1000, inMain.state?.width)

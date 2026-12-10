@@ -1,7 +1,7 @@
 package dev.hivens.players
 
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.api.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.rememberScopedSource
 import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxType
@@ -114,7 +114,6 @@ data class TokenPlayerProps(
     maxWidth = 320, maxHeight = 320,
     displayName = "widget.home.new.player.token",
     propsClass = TokenPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun TokenPlayerWidget(instance: WidgetInstance) {

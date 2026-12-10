@@ -1,16 +1,16 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.toBaselineManifest
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
+import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackAuthRequirement
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.data.flatten
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.PackAuthRequirement
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.manifest.flatten
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateCheck
 import dev.hivens.core.update.UpdateDirection
@@ -18,7 +18,7 @@ import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService

@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.data.ModuleId
 import dev.hivens.i18n.api.Strings
 import dev.hivens.ui.icons.IconKey
@@ -79,7 +79,7 @@ internal const val HEAD_TOP = 0.38f
 internal fun BootHead() {
     Image(painterResource(Res.drawable.icon), contentDescription = null, colorFilter = ColorFilter.tint(NxInk.main), modifier = Modifier.size(56.dp))
     Spacer(Modifier.height(18.dp))
-    NxText(Branding.TITLE, style = NxType.titleLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
+    NxText(AppInformation.found.name, style = NxType.titleLarge, color = NxInk.main, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(32.dp))
 }
 

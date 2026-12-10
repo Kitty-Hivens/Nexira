@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
@@ -24,6 +24,7 @@ import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.LoaderPicker
 import dev.hivens.pack.ui.kit.loaderNeedsVersion
+import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.ui.theme.NxInk
 
 /**
@@ -49,7 +50,10 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
     var loaderId by remember(pack.id, storedId) { mutableStateOf(storedId) }
     var version by remember(pack.id, storedId, storedVersion) { mutableStateOf(storedVersion) }
     val changed = loaderId != storedId || version.trim() != storedVersion
-    val canApply = changed && (!loaderNeedsVersion(loaderId) || version.isNotBlank())
+    // The loaders the modules brought for this pack's Minecraft version, which also say which of them needs a
+    // build named rather than resolving its own latest.
+    val choices = rememberLoaderChoices(manifest.minecraftVersion)
+    val canApply = changed && (!loaderNeedsVersion(loaderId, choices) || version.isNotBlank())
 
     fun apply() {
         if (canApply) save { p -> withLoader(p, loaderId, version) }
@@ -66,6 +70,7 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
                 loaderVersion   = version,
                 onLoaderVersion = { version = it },
                 puppetKey       = "packSettings.loaderVersion",
+                choices         = choices,
                 label           = { FieldLabel(it) },
             )
         }

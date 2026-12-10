@@ -1,11 +1,12 @@
 package dev.hivens.launcher.update
 
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
-import dev.hivens.core.data.FileData
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.fileManifestOf
-import dev.hivens.core.data.flatten
-import dev.hivens.launcher.util.sha1Of
+import dev.hivens.manifest.FileData
+import dev.hivens.manifest.FileManifest
+import dev.hivens.manifest.fileManifestOf
+import dev.hivens.manifest.flatten
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -28,7 +29,7 @@ fun scanInstanceState(clientDir: Path, canonicalPaths: Set<String>): FileManifes
     val entries = LinkedHashMap<String, FileData>()
     for (path in canonicalPaths) {
         val onDisk = locateOnDisk(root, path) ?: continue
-        entries[path] = FileData(sha1 = sha1Of(onDisk), size = Files.size(onDisk))
+        entries[path] = FileData(sha1 = DigestAlgorithm.SHA1.of(onDisk), size = Files.size(onDisk))
     }
     return fileManifestOf(entries)
 }

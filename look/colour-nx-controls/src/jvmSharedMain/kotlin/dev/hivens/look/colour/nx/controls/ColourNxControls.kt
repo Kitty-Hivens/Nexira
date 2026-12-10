@@ -1,5 +1,6 @@
 package dev.hivens.look.colour.nx.controls
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.colour.api.Colour
 import dev.hivens.look.colour.api.ColourApi
@@ -14,18 +15,18 @@ import dev.hivens.look.shape.api.ShapeApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.flowSource
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -46,10 +47,10 @@ object ColourNxControls : CompiledModule {
     override val id: String = ID
     override val name: String = "controls.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ColourNxControls::class.java, ID)
-    override val requires: Map<String, ApiVersion> = mapOf(ThemesApi.ID to ThemesApi.VERSION, LookApi.ID to LookApi.VERSION)
+    override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,ThemesApi.ID to ThemesApi.VERSION, LookApi.ID to LookApi.VERSION)
     override val uses: Map<String, ApiVersion> = mapOf(ColourApi.ID to ColourApi.VERSION, MotionApi.ID to MotionApi.VERSION, ShapeApi.ID to ShapeApi.VERSION, SurfaceApi.ID to SurfaceApi.VERSION, IconApi.ID to IconApi.VERSION, I18nApi.ID to I18nApi.VERSION, PagesApi.ID to PagesApi.VERSION, HistoryApi.ID to HistoryApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(ControlsKeys)
-    override val widgets: WidgetRegistry get() = controlsWidgets
+    override val contributions: List<ModuleContribution> = listOf(ControlsKeys, widgetsOf(controlsWidgets))
 }
 
 /** The id of [NxDrawing], which every control names as the source it is shown under. */
@@ -77,7 +78,7 @@ internal object ControlsKeys : KeyContribution {
 }
 
 /** [NxDrawing] as [app] answers it: the look's state as it changes, or false for good where nothing answers that. */
-private fun nxDrawing(app: LevelContext): WidgetDataSource<Boolean> {
+private fun nxDrawing(app: LevelContext): DataSource<Boolean> {
     val look = app.find(LookKeys.State)?.state ?: return flowSource(MutableStateFlow(false))
     val drawsNx = { state: LookState -> state.draws(Colour.id, ThemesApi.COLOUR_FAMILY) }
     return flowSource(look.map(drawsNx).stateIn(app.coroutineScope, SharingStarted.Eagerly, drawsNx(look.value)))

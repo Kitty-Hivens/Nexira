@@ -1,8 +1,8 @@
 package dev.hivens.ui.widgets.modules
 
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -7,7 +7,8 @@ plugins {
 // application, and brought in by the look manager when the person's choice names nx for cursor.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         implementation(project(":look:cursor-api"))
         implementation(libs.compose.runtime)
         implementation(libs.compose.ui)

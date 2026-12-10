@@ -3,6 +3,7 @@
 
 package dev.hivens.look.colour.nx.controls
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.model.NodeRoot
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.LayoutId
@@ -38,19 +39,19 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
@@ -84,10 +85,10 @@ class ControlsHideTest {
     )
 
     /** The registries a host fills, with the look's state [state] answered as given, none where null. */
-    private fun registries(state: MutableStateFlow<LookState>?): Pair<WidgetDataRegistry, WidgetCommandRegistry> {
+    private fun registries(state: MutableStateFlow<LookState>?): Pair<SourceRegistry, CommandRegistry> {
         // A theme with no light scheme in light mode, so the dark only note has something to say.
         val darkOnly = Themes.all.first { !it.hasLight }
-        val data = WidgetDataRegistry().apply {
+        val data = SourceRegistry().apply {
             register(ThemesKeys.Offered, flowSource(MutableStateFlow(Themes.all)))
             register(ThemesKeys.Active, flowSource(MutableStateFlow(darkOnly)))
             register(ThemesKeys.Dark, flowSource(MutableStateFlow(false)))
@@ -95,7 +96,7 @@ class ControlsHideTest {
             register(ThemesKeys.SystemSchemeAvailable, flowSource(MutableStateFlow(true)))
             if (state != null) register(LookKeys.State, flowSource(state))
         }
-        val commands = WidgetCommandRegistry().apply {
+        val commands = CommandRegistry().apply {
             register(ThemesKeys.Choose, command { _: String -> })
             register(ThemesKeys.SetDark, command { _: Boolean -> })
             register(ThemesKeys.SetMode, command { _: ThemeMode -> })
@@ -107,7 +108,7 @@ class ControlsHideTest {
     /** Places the control of [kind] in a slot under the look's state [state], and says the size the slot took and whether [handle] was offered. */
     private fun draw(state: LookState?, kind: String, handle: String?): Pair<IntSize, Boolean> {
         val (data, commands) = registries(state?.let { MutableStateFlow(it) })
-        val page = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, commands)
+        val page = LevelScope.app(data, NoServices, Dispatchers.Unconfined, commands)
             .child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
         val document = Document(
             start = COMPOSITION,
@@ -123,8 +124,8 @@ class ControlsHideTest {
         val scene = ImageComposeScene(900, 900, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 CompositionLocalProvider(
-                    LocalWidgetDataRegistry provides data,
-                    LocalWidgetCommandRegistry provides commands,
+                    LocalSourceRegistry provides data,
+                    LocalCommandRegistry provides commands,
                     LocalScope provides page,
                     LocalDocument provides document,
                     LocalWidgetRegistry provides ColourNxControls.widgets,
@@ -162,7 +163,7 @@ class ControlsHideTest {
     fun `the source follows the look's state, and is false where no look manager answers`() {
         val state = MutableStateFlow(colourBy(ThemesApi.COLOUR_FAMILY))
         val (data, commands) = registries(state)
-        val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, commands)
+        val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, commands)
         assertEquals(true, app.current(NxDrawing), "nx draws the colour")
         state.value = colourBy("material")
         assertEquals(false, app.current(NxDrawing), "another family draws it")
@@ -172,7 +173,7 @@ class ControlsHideTest {
         assertEquals(true, app.current(NxDrawing), "nx draws it again")
 
         val (bare, bareCommands) = registries(null)
-        assertEquals(false, WidgetScope.app(bare, NoServices, Dispatchers.Unconfined, bareCommands).current(NxDrawing))
+        assertEquals(false, LevelScope.app(bare, NoServices, Dispatchers.Unconfined, bareCommands).current(NxDrawing))
     }
 
     @Test

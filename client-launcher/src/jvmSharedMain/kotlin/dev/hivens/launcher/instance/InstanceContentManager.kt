@@ -1,8 +1,8 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.io.resolveWithinRoot
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.io.fileOpRetry
+import dev.hivens.files.resolveWithinRoot
+import dev.hivens.files.DirectoryLock
+import dev.hivens.files.fileOpRetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -34,7 +34,7 @@ class InstanceContentManager {
      */
     suspend fun setEnabled(instanceDir: Path, kind: ContentKind, fileName: String, enabled: Boolean) =
         withContext(Dispatchers.IO) {
-            InstanceMutationLock.withLock(instanceDir) {
+            DirectoryLock.withLock(instanceDir) {
                 val dir = instanceDir.resolve(kind.folderName())
                 val on = dir.resolve(fileName)
                 val off = dir.resolve(fileName + DISABLED_SUFFIX)
@@ -53,7 +53,7 @@ class InstanceContentManager {
     /** Remove the item, whether currently enabled or `.disabled`. */
     suspend fun delete(instanceDir: Path, kind: ContentKind, fileName: String) =
         withContext(Dispatchers.IO) {
-            InstanceMutationLock.withLock(instanceDir) {
+            DirectoryLock.withLock(instanceDir) {
                 val dir = instanceDir.resolve(kind.folderName())
                 runCatching {
                     fileOpRetry("delete $fileName") {
@@ -86,7 +86,7 @@ class InstanceContentManager {
         newFileName: String,
         enabled: Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
-        InstanceMutationLock.withLock(instanceDir) {
+        DirectoryLock.withLock(instanceDir) {
             val dir = instanceDir.resolve(kind.folderName())
             // The new name comes from a catalogue's answer, so it is held to what
             // [place] holds a name to: a bare file name, which a loader reads from
@@ -138,7 +138,7 @@ class InstanceContentManager {
         fileName: String,
         enabled: Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
-        InstanceMutationLock.withLock(instanceDir) {
+        DirectoryLock.withLock(instanceDir) {
             val dir = instanceDir.resolve(kind.folderName())
             val target = runCatching {
                 require(isBareFileName(fileName)) { "not a bare file name" }
@@ -179,7 +179,7 @@ class InstanceContentManager {
      */
     suspend fun addFiles(instanceDir: Path, kind: ContentKind, sources: List<Path>): Int =
         withContext(Dispatchers.IO) {
-            InstanceMutationLock.withLock(instanceDir) {
+            DirectoryLock.withLock(instanceDir) {
                 val dir = instanceDir.resolve(kind.folderName())
                 Files.createDirectories(dir)
                 sources.count { src ->

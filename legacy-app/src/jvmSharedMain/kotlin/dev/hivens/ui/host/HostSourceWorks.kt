@@ -1,9 +1,9 @@
 package dev.hivens.ui.host
 
 import dev.hivens.catalogue.SourceShelf
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.sources.SourcePackWork
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.services.find
 
 /**
@@ -14,6 +14,6 @@ import dev.hivens.services.find
  * taken away or loaded again is what the next one reads, and a document that brings in no
  * catalogue has no source loaded.
  */
-internal fun sourceWorksOf(app: WidgetScope): (PackOrigin) -> SourcePackWork? = { origin ->
+internal fun sourceWorksOf(app: LevelScope): (PackOrigin) -> SourcePackWork? = { origin ->
     app.launcherServices.find<SourceShelf>()?.work(origin.id)
 }

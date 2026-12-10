@@ -49,9 +49,9 @@ public final class dev/hivens/history/api/HistoryApi {
 
 public final class dev/hivens/history/api/HistoryKeys {
 	public static final field INSTANCE Ldev/hivens/history/api/HistoryKeys;
-	public final fun getBack ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getBackTo ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getForward ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getHistory ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getBack ()Ldev/hivens/scope/CommandKey;
+	public final fun getBackTo ()Ldev/hivens/scope/CommandKey;
+	public final fun getForward ()Ldev/hivens/scope/CommandKey;
+	public final fun getHistory ()Ldev/hivens/scope/SourceKey;
 }
 

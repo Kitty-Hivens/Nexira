@@ -1,6 +1,6 @@
 package dev.hivens.core.api.dto.smrt
 
-import dev.hivens.core.data.PackAuthRequirement
+import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.core.update.VersionChannel
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -161,7 +161,7 @@ data class SmrtModEntry(
     @SerialName("default_enabled") val defaultEnabled: Boolean = true,
     /**
      * Curator-assigned stable identity for an optional entry. Used as the
-     * [dev.hivens.core.data.ContentToggle] key (via [stableKey]) so a user's
+     * [dev.hivens.packs.api.ContentToggle] key (via [stableKey]) so a user's
      * on/off choice survives a pack-version bump -- the [filename] carries the
      * mod version and changes on every update. Optional and additive: absent
      * means [stableKey] falls back to the source's own project id, then the

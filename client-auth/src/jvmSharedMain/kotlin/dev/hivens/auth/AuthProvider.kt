@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 
 /**
  * A pluggable authentication backend. The launcher binds exactly one as the
@@ -35,11 +35,11 @@ interface AuthProvider {
     /**
      * Authenticates against the backend.
      *
-     * @throws dev.hivens.core.api.TwoFactorRequiredException when the account has
+     * @throws dev.hivens.auth.TwoFactorRequiredException when the account has
      *         TOTP 2FA -- caller prompts for the code and calls
      *         [completeTwoFactor]. Only providers with
      *         [AuthCapabilities.supports2FA] raise this.
-     * @throws dev.hivens.core.api.AuthException for other auth errors.
+     * @throws dev.hivens.auth.AuthException for other auth errors.
      * @throws java.io.IOException on network errors.
      */
     suspend fun login(username: String, password: String, serverId: String): SessionData
@@ -48,12 +48,14 @@ interface AuthProvider {
      * Completes the 2FA flow opened by [login]. Never called on a provider
      * whose [AuthCapabilities.supports2FA] is false; such a provider may throw
      * [UnsupportedOperationException].
+     *
+     * [continuation] is what [TwoFactorRequiredException] answered with, carried back untouched.
      */
     suspend fun completeTwoFactor(
         username: String,
         password: String,
         serverId: String,
-        uid: String,
+        continuation: String,
         code: String,
     ): SessionData
 }

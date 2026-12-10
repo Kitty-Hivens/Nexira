@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.jvm.*
+import dev.hivens.jvm.*
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.press.IconButton
@@ -39,7 +39,7 @@ import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.OnFill
 
 /**
- * Visual builder for the [dev.hivens.core.data.InstanceProfile.jvmArgs] string.
+ * Visual builder for an instance's own jvmArgs string.
  *
  * Opens as a modal dialog. User picks a preset (Aikar's flags / Heavy
  * modded / ZGC / etc.), then optionally fine-tunes individual knobs in

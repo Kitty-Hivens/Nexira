@@ -1,6 +1,6 @@
 package dev.hivens.launcher.platform
 
-import dev.hivens.core.io.deleteTree
+import dev.hivens.files.deleteTree
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.LinkOption

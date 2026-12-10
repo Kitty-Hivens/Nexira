@@ -1,0 +1,318 @@
+public abstract interface class dev/hivens/module/api/BootContext {
+	public abstract fun getFiles ()Ldev/hivens/module/api/BootFiles;
+	public abstract fun getServices ()Ldev/hivens/services/LevelServices;
+	public abstract fun settings (Ldev/hivens/services/SettingsDomain;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/hivens/module/api/BootFiles {
+	public abstract fun carried (Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun claimed (Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun getOwn ()Ljava/nio/file/Path;
+}
+
+public abstract interface class dev/hivens/module/api/BringIn {
+	public abstract fun bringIn (Ljava/lang/String;)Z
+}
+
+public abstract interface class dev/hivens/module/api/CompiledModule {
+	public fun getContributionKinds ()Ljava/util/List;
+	public abstract fun getContributions ()Ljava/util/List;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+	public fun getProvides ()Ljava/util/Map;
+	public fun getRequires ()Ljava/util/Map;
+	public fun getStrings ()Ldev/hivens/module/api/ModuleStrings;
+	public fun getUses ()Ljava/util/Map;
+	public fun getVersion ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/module/api/CompiledModule$DefaultImpls {
+	public static fun getContributionKinds (Ldev/hivens/module/api/CompiledModule;)Ljava/util/List;
+	public static fun getProvides (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;
+	public static fun getRequires (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;
+	public static fun getStrings (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/module/api/ModuleStrings;
+	public static fun getUses (Ldev/hivens/module/api/CompiledModule;)Ljava/util/Map;
+	public static fun getVersion (Ldev/hivens/module/api/CompiledModule;)Ldev/hivens/module/ApiVersion;
+}
+
+public abstract interface class dev/hivens/module/api/HostFiles {
+	public abstract fun carried (Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun claimed (Ljava/lang/String;)Ljava/nio/file/Path;
+	public abstract fun getOwn ()Ljava/nio/file/Path;
+	public abstract fun newerBuild (Ljava/nio/file/Path;Ljava/lang/String;)V
+	public abstract fun publish (Ljava/nio/file/Path;Ljava/lang/String;)V
+	public abstract fun write (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/hivens/module/api/HostGates {
+	public static final field INSTANCE Ldev/hivens/module/api/HostGates;
+	public static final field SECRETS Ljava/lang/String;
+	public static final field UPDATE Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/module/api/ModuleContribution {
+	public static final field Companion Ldev/hivens/module/api/ModuleContribution$Companion;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getLabel ()Ljava/lang/String;
+	public fun getSettings ()Ljava/util/List;
+}
+
+public final class dev/hivens/module/api/ModuleContribution$Companion {
+	public final fun faultIn (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleContribution$DefaultImpls {
+	public static fun getSettings (Ldev/hivens/module/api/ModuleContribution;)Ljava/util/List;
+}
+
+public abstract interface class dev/hivens/module/api/ModuleEntry {
+}
+
+public final class dev/hivens/module/api/ModuleEntry$Gone : dev/hivens/module/api/ModuleEntry {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/hivens/module/api/ModuleEntry$Gone;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleEntry$Gone;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleEntry$Gone;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleEntry$Loaded : dev/hivens/module/api/ModuleEntry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/nio/file/Path;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;)Ldev/hivens/module/api/ModuleEntry$Loaded;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleEntry$Loaded;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;IILjava/util/List;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleEntry$Loaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContributions ()I
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKinds ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getStops ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleEntry$Off : dev/hivens/module/api/ModuleEntry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/nio/file/Path;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;)Ldev/hivens/module/api/ModuleEntry$Off;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleEntry$Off;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleEntry$Off;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCrash ()Ljava/lang/String;
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleEntry$Refused : dev/hivens/module/api/ModuleEntry {
+	public fun <init> (Ljava/nio/file/Path;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/nio/file/Path;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/nio/file/Path;Ljava/lang/String;)Ldev/hivens/module/api/ModuleEntry$Refused;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleEntry$Refused;Ljava/nio/file/Path;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleEntry$Refused;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleEntry$Waiting : dev/hivens/module/api/ModuleEntry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/nio/file/Path;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;)Ldev/hivens/module/api/ModuleEntry$Waiting;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleEntry$Waiting;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Ljava/util/List;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleEntry$Waiting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/nio/file/Path;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getReasons ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/module/api/ModuleList {
+	public static final field API Ljava/lang/String;
+	public static final field Companion Ldev/hivens/module/api/ModuleList$Companion;
+	public abstract fun forget (Ljava/lang/String;)V
+	public abstract fun getEntries ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getFolder ()Ljava/nio/file/Path;
+	public abstract fun reload ()V
+	public abstract fun setEnabled (Ljava/lang/String;Z)V
+}
+
+public final class dev/hivens/module/api/ModuleList$Companion {
+	public static final field API Ljava/lang/String;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+
+public final class dev/hivens/module/api/ModuleListKt {
+	public static final fun nameOf (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/module/api/ModuleSetting {
+	public static final field Companion Ldev/hivens/module/api/ModuleSetting$Companion;
+	public static final field RESERVED_ENABLED Ljava/lang/String;
+	public abstract fun getHint ()Ljava/lang/String;
+	public abstract fun getKey ()Ljava/lang/String;
+	public abstract fun getLabel ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleSetting$Amount : dev/hivens/module/api/ModuleSetting {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()F
+	public final fun component4 ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;)Ldev/hivens/module/api/ModuleSetting$Amount;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleSetting$Amount;Ljava/lang/String;Ljava/lang/String;FLkotlin/ranges/ClosedFloatingPointRange;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleSetting$Amount;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefault ()F
+	public fun getHint ()Ljava/lang/String;
+	public fun getKey ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getPercent ()Z
+	public final fun getRange ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleSetting$Choice : dev/hivens/module/api/ModuleSetting {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/module/api/ModuleSetting$Choice;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleSetting$Choice;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleSetting$Choice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefault ()Ljava/lang/String;
+	public fun getHint ()Ljava/lang/String;
+	public fun getKey ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getOptions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleSetting$Choice$Option {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/module/api/ModuleSetting$Choice$Option;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleSetting$Choice$Option;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleSetting$Choice$Option;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleSetting$Companion {
+	public static final field RESERVED_ENABLED Ljava/lang/String;
+	public final fun faultIn (Ljava/util/List;)Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleSetting$Toggle : dev/hivens/module/api/ModuleSetting {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ldev/hivens/module/api/ModuleSetting$Toggle;
+	public static synthetic fun copy$default (Ldev/hivens/module/api/ModuleSetting$Toggle;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleSetting$Toggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefault ()Z
+	public fun getHint ()Ljava/lang/String;
+	public fun getKey ()Ljava/lang/String;
+	public fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/module/api/ModuleStrings {
+	public static final field Companion Ldev/hivens/module/api/ModuleStrings$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;)V
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLanguageDeclarations ()Ljava/util/Map;
+	public final fun getLanguages ()Ljava/util/Set;
+	public final fun getNamespaces ()Ljava/util/Map;
+	public final fun getTables ()Ljava/util/Map;
+	public final fun isEmpty ()Z
+}
+
+public final class dev/hivens/module/api/ModuleStrings$Companion {
+	public final fun getEMPTY ()Ldev/hivens/module/api/ModuleStrings;
+	public final fun getSHIPPED_LANGUAGES ()Ljava/util/List;
+	public final fun read (Ljava/io/InputStream;)Ljava/util/Map;
+	public final fun resources (Ljava/lang/Class;Ljava/lang/String;Ljava/util/Collection;)Ldev/hivens/module/api/ModuleStrings;
+	public static synthetic fun resources$default (Ldev/hivens/module/api/ModuleStrings$Companion;Ljava/lang/Class;Ljava/lang/String;Ljava/util/Collection;ILjava/lang/Object;)Ldev/hivens/module/api/ModuleStrings;
+}
+
+public final class dev/hivens/module/api/ModuleValues {
+	public static final field Companion Ldev/hivens/module/api/ModuleValues$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun amount (Ljava/lang/String;)F
+	public final fun choice (Ljava/lang/String;)Ljava/lang/String;
+	public final fun toggle (Ljava/lang/String;)Z
+}
+
+public final class dev/hivens/module/api/ModuleValues$Companion {
+	public final fun encode (F)Ljava/lang/String;
+	public final fun encode (Z)Ljava/lang/String;
+	public final fun getNONE ()Ldev/hivens/module/api/ModuleValues;
+}
+
+public final class dev/hivens/module/api/NoServices : dev/hivens/services/LevelServices {
+	public static final field INSTANCE Ldev/hivens/module/api/NoServices;
+	public fun find (Lkotlin/reflect/KClass;)Ljava/lang/Object;
+	public fun get (Lkotlin/reflect/KClass;)Ljava/lang/Object;
+}
+
+public final class dev/hivens/module/api/TakenContribution {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/hivens/module/api/ModuleContribution;Ldev/hivens/services/LevelServices;Ldev/hivens/module/api/BootContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/module/api/ModuleContribution;
+	public final fun getBoot ()Ldev/hivens/module/api/BootContext;
+	public final fun getItem ()Ldev/hivens/module/api/ModuleContribution;
+	public final fun getModuleId ()Ljava/lang/String;
+	public final fun getServices ()Ldev/hivens/services/LevelServices;
+}
+
+public abstract interface class dev/hivens/module/api/TakenContributions {
+	public abstract fun getAll ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getCompiledIn ()Ljava/util/List;
+}
+
+public final class dev/hivens/module/api/TakenContributions$DefaultImpls {
+	public static fun getCompiledIn (Ldev/hivens/module/api/TakenContributions;)Ljava/util/List;
+}
+

@@ -45,11 +45,13 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":http"))
+                implementation(project(":files"))
+                implementation(project(":clock"))
                 api(project(":wardrobe-page-api"))
                 api(project(":widget-api"))
-                // The skins are read over the engine's SmartyCraft channel, and what the profile page is handed of
-                // them names the engine's types.
-                api(project(":client-core"))
+                // How an account looks and what puts a skin on it, answered by whoever holds it.
+                implementation(project(":client-auth"))
                 implementation(project(":client-launcher"))
                 implementation(project(":accounts-api"))
                 implementation(project(":pages-api"))
@@ -64,7 +66,6 @@ kotlin {
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)
                 implementation(libs.ktor.client.core)
-                implementation(libs.jsoup)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
             }

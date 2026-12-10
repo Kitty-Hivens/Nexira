@@ -1,5 +1,7 @@
 package dev.hivens.about.page
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,7 @@ import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.rememberScopedAction
+import dev.hivens.scope.rememberScopedAction
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
@@ -37,9 +39,11 @@ fun AboutScreenWidget(instance: WidgetInstance) = AboutSurface(instance, onBack 
 // The update panel reads the launcher's own update through its keys, and its
 // dialog is the update resident's, so the page keeps no update state of its own.
 //
-// No verticalScroll on the slot containers; the credits widget
-// self-scrolls its long body text. Lazy widgets the user may drop
-// via the editor render with bounded constraints.
+// The RIGHT slot scrolls and the left does not, which is the one asymmetry here and is deliberate. Half a phone's
+// height does not hold the update panel, the machine's facts and the links at once, and what fell off the bottom
+// was simply unreachable: reported from a phone, where the memory row was cut in half and nothing would move. The
+// left slot keeps no scroll of its own because the credits widget in it self-scrolls its long body text, and a
+// scroll inside a scroll takes the gesture from whichever of them the finger did not mean.
 @Composable
 fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
     val check = rememberScopedAction(UpdateKeys.Check)
@@ -69,14 +73,13 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
                     SlotRenderer(
                         instance,
                         SlotId("right"),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         spacing  = 16.dp,
                     )
                 }
             } else {
                 // Too narrow for side-by-side: stack the slots, each weight-bounded
-                // so a self-scrolling widget has a height to scroll within. No
-                // verticalScroll on a slot -- it would collide with that inner scroll.
+                // so a self-scrolling widget has a height to scroll within.
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SlotRenderer(
                         instance,
@@ -87,7 +90,7 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
                     SlotRenderer(
                         instance,
                         SlotId("right"),
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                         spacing  = 16.dp,
                     )
                 }

@@ -10,9 +10,9 @@ public final class dev/hivens/net/api/NetKeys {
 	public static final field INSTANCE Ldev/hivens/net/api/NetKeys;
 	public static final field SSL_BYPASS_ID Ljava/lang/String;
 	public static final field TRUST_CERTIFICATE_ID Ljava/lang/String;
-	public final fun getCertificateQuestion ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getDeclineCertificate ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSslBypass ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getTrustCertificate ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getCertificateQuestion ()Ldev/hivens/scope/SourceKey;
+	public final fun getDeclineCertificate ()Ldev/hivens/scope/CommandKey;
+	public final fun getSslBypass ()Ldev/hivens/scope/SourceKey;
+	public final fun getTrustCertificate ()Ldev/hivens/scope/CommandKey;
 }
 

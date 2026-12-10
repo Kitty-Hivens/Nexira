@@ -57,6 +57,10 @@ kotlin {
                 // api (not implementation): CompiledModule and the module graph answer in ApiVersion, which the
                 // module system owns and this kernel only uses, so every consumer of this needs it in hand.
                 api(project(":module-model"))
+                // api (not implementation): a source and a command key say which level they live at, and the
+                // scope tree belongs to the services system, which answers in the same levels. Only the tree
+                // itself is read from here, so this stays Compose-free.
+                api(project(":services"))
             }
         }
 

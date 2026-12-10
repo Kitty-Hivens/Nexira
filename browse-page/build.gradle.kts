@@ -55,6 +55,7 @@ kotlin {
                 implementation(project(":project-page-api"))
                 implementation(project(":i18n-api"))
                 implementation(project(":nx-ui"))
+                implementation(project(":pictures"))
                 implementation(project(":ui-layers"))
                 implementation(project(":ui-puppet"))
                 implementation(libs.compose.foundation)

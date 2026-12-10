@@ -1,6 +1,8 @@
 package dev.hivens.ui.widgets.sample
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +26,7 @@ import dev.hivens.activity.api.ActivityPhase
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.rememberSource
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -46,10 +48,14 @@ data class ProgressProps(
     id = "home.new.progress",
     displayName = "widget.home.new.progress",
     propsClass = ProgressProps::class,
-    surface = """{"fill":"panel","padding":{"top":12.0}}""",
 )
 @Composable
-fun ProgressWidget(instance: WidgetInstance) {
+fun ProgressWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    ProgressWidgetBody(instance)
+}
+
+@Composable
+private fun ProgressWidgetBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ProgressProps>()
     val s = nexiraStrings()
     // Bound declaratively to the activity source -- the widget no longer knows

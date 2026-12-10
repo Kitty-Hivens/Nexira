@@ -34,19 +34,19 @@ import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.widget.api.LocalHiddenWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.SourceKey
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -95,14 +95,14 @@ class HiddenWidgetTest {
             override fun all() = mapOf(block.kind to block)
             override fun get(kind: WidgetKind) = block.takeIf { it.kind == kind }
         }
-        val data = WidgetDataRegistry().apply { register(condition, flowSource(MutableStateFlow(shown))) }
-        val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, WidgetCommandRegistry())
+        val data = SourceRegistry().apply { register(condition, flowSource(MutableStateFlow(shown))) }
+        val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, CommandRegistry())
         return onEventThread {
             val scene = ImageComposeScene(300, 200, density = Density(1f)) {
                 CompositionLocalProvider(LocalTranslator provides withEditorWords) {
                     NxThemed(Themes.default, dark = true) {
                         CompositionLocalProvider(
-                            LocalWidgetDataRegistry provides data,
+                            LocalSourceRegistry provides data,
                             LocalScope provides app,
                             LocalDocument provides graph,
                             LocalWidgetRegistry provides registry,

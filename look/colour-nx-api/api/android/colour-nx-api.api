@@ -57,7 +57,7 @@ public final class dev/hivens/themes/api/Theme {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class dev/hivens/themes/api/ThemeContribution : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/themes/api/ThemeContribution : dev/hivens/module/api/ModuleContribution {
 	public abstract fun getDark ()Ldev/hivens/themes/api/ThemeScheme;
 	public fun getLight ()Ldev/hivens/themes/api/ThemeScheme;
 }
@@ -166,17 +166,17 @@ public final class dev/hivens/themes/api/ThemesKeys {
 	public static final field SYSTEM_SCHEME_AVAILABLE_ID Ljava/lang/String;
 	public static final field TELL_WALLPAPER_ID Ljava/lang/String;
 	public static final field UPDATE_SETTINGS_ID Ljava/lang/String;
-	public final fun getActive ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getChoose ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getDark ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getMode ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getOffered ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSetDark ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSetMode ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSystemSchemeAvailable ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getTellWallpaper ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getUpdateSettings ()Ldev/hivens/widget/model/CommandKey;
+	public final fun getActive ()Ldev/hivens/scope/SourceKey;
+	public final fun getChoose ()Ldev/hivens/scope/CommandKey;
+	public final fun getDark ()Ldev/hivens/scope/SourceKey;
+	public final fun getMode ()Ldev/hivens/scope/SourceKey;
+	public final fun getOffered ()Ldev/hivens/scope/SourceKey;
+	public final fun getSetDark ()Ldev/hivens/scope/CommandKey;
+	public final fun getSetMode ()Ldev/hivens/scope/CommandKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getSystemSchemeAvailable ()Ldev/hivens/scope/SourceKey;
+	public final fun getTellWallpaper ()Ldev/hivens/scope/CommandKey;
+	public final fun getUpdateSettings ()Ldev/hivens/scope/CommandKey;
 }
 
 public final class dev/hivens/themes/api/WallpaperColoursKt {

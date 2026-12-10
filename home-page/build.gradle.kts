@@ -44,6 +44,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":home-page-api"))
+                // Who this application is, as its contract: the name and version this shows.
+                implementation(project(":app-information-api"))
                 api(project(":widget-api"))
                 implementation(project(":pack-ui-kit"))
                 implementation(project(":pages-api"))
@@ -56,6 +58,7 @@ kotlin {
                 implementation(project(":i18n-api"))
                 // The launcher's name, which the line about its own update says.
                 implementation(project(":client-config"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 // The art the kit resolves for a pack.
                 implementation(project(":client-launcher"))
@@ -73,6 +76,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // Who this application is: what the code under test reads, answered the way an assembly answers it.
+                runtimeOnly(project(":app-information"))
                 // The fit of the lists, measured in one theme.
                 implementation(project(":nx-ui-testing"))
                 implementation(project(":look:colour-nx"))

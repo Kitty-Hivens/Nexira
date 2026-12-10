@@ -1,31 +1,31 @@
 package dev.hivens.update.module
 
-import dev.hivens.core.api.HostApis
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.ReadingLanguage
 import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.data.ReleaseChannel
-import dev.hivens.core.net.TransferEngine
+import dev.hivens.transfer.TransferEngine
 import dev.hivens.core.update.release.ReleaseKeys
 import dev.hivens.core.update.release.SetStore
 import dev.hivens.services.get
+import dev.hivens.module.api.HostGates
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.service
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +42,7 @@ import kotlin.time.Duration.Companion.minutes
 private val log = LoggerFactory.getLogger("dev.hivens.update.module.UpdateModule")
 
 /**
- * What the host hands the launcher's own update, offered under [HostApis.UPDATE]: the version that runs and the
+ * What the host hands the launcher's own update: the version that runs and the
  * platform it was built for, where the sets are kept, how files come and whether there is a network, and how the
  * launcher starts again. Where [withoutUpdates] says why not, the update asks and fetches nothing.
  */
@@ -76,9 +76,9 @@ object UpdateModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(UpdateModule::class.java, UpdateApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(UpdateApi.ID to UpdateApi.VERSION)
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(UpdateApi.ID to setOf(UpdateApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0), HostApis.UPDATE to ApiVersion(1, 0))
+    // What the launcher's own update needs of the host, which can restart the application and write into its install.
+    override val requires: Map<String, ApiVersion> = mapOf(HostGates.UPDATE to ApiVersion(1, 0))
+
     override val contributions: List<ModuleContribution> = listOf(UpdateKeysContribution)
 
     private const val NAME = "update.name"

@@ -13,7 +13,6 @@ class TimingModuleTest {
         assertEquals(TimingApi.ID, TimingModule.id)
         assertEquals(listOf<Any>(Timing), TimingModule.contributions)
         assertEquals(mapOf(TimingApi.ID to TimingApi.VERSION), TimingModule.provides)
-        assertEquals(mapOf(TimingApi.ID to setOf("dev.hivens.look.timing.api")), TimingModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), TimingModule.strings.tables.keys)
         assertTrue(TimingModule.strings.tables.values.all { Timing.label in it }, "the axis is named in every language the module ships")
     }

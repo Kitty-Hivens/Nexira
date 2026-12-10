@@ -15,7 +15,7 @@ import dev.hivens.catalogue.api.SourceOptionSet
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.catalogue.api.TagSearch
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.instance.ContentDestination
 import dev.hivens.launcher.instance.PackPlacedContent
 import dev.hivens.launcher.instance.takesFromPlayer

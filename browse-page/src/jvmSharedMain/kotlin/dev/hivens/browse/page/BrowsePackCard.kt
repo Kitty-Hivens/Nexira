@@ -1,6 +1,7 @@
 package dev.hivens.browse.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,14 +29,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.pack.ui.kit.SourceBadge
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.press.clickable
@@ -94,7 +92,7 @@ fun BrowsePackCard(
             verticalAlignment     = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 14.dp),
         ) {
-            BrowseAvatar(pack = pack, hue = hueA, size = if (narrow) NARROW_AVATAR else Dimens.packAvatar)
+            BrowseAvatar(pack = pack, size = if (narrow) NARROW_AVATAR else Dimens.packAvatar)
 
             Column(
                 modifier            = Modifier.weight(1f),
@@ -200,16 +198,9 @@ private val NARROW_AVATAR = 48.dp
 private const val CARD_TAGS = 2
 
 @Composable
-private fun BrowseAvatar(pack: CatalogueCard, hue: Color, size: Dp) {
-    SubcomposeAsyncImage(
-        model              = pack.iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        modifier           = Modifier.size(size).clip(RoundedCornerShape(Dimens.packAvatarCorner)),
-        // While the icon resolves, a flat hue avoids a letters-then-icon flash;
-        // a missing or broken icon (incl. a null url) lands in error -> initials.
-        loading            = { Box(Modifier.fillMaxSize().background(hue)) },
-        error              = { InitialsAvatar(pack.title, hue) },
-    )
+private fun BrowseAvatar(pack: CatalogueCard, size: Dp) {
+    // The kit's plane while the icon is on its way and where it did not come, the monogram
+    // only where the pack has no icon at all.
+    Picture(pack.iconUrl, pack.title, Modifier.size(size).clip(NxShapes.mark))
 }
 

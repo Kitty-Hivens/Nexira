@@ -34,8 +34,14 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
+                implementation(project(":http"))
+                implementation(project(":files"))
                 api(project(":update-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
                 implementation(project(":client-core"))
                 implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.serialization.json)

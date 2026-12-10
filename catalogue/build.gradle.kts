@@ -42,8 +42,14 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
+                implementation(project(":http"))
                 api(project(":catalogue-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(libs.slf4j.api)
@@ -60,6 +66,10 @@ kotlin {
                 implementation(libs.ktor.client.core)
                 // A source of the test's own installs and updates over a mock engine.
                 implementation(libs.ktor.client.mock)
+                // The size service the install test builds leaves its clock at the default, which names the type.
+                implementation(project(":clock"))
+                // A runtime the tests ask for leaves its libc at the default, which names the type.
+                implementation(project(":machine"))
                 implementation(project(":client-core-testing"))
             }
         }

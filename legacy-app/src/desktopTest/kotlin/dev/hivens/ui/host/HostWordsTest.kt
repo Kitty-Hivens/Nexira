@@ -8,7 +8,7 @@ import dev.hivens.themes.ThemesModule
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.TakenWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

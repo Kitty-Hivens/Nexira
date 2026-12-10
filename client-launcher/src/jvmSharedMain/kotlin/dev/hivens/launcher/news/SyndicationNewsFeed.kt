@@ -1,14 +1,14 @@
 package dev.hivens.launcher.news
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.interfaces.INewsFeed
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.PassthroughCache
-import dev.hivens.core.cache.read
+import dev.hivens.cache.Cache
+import dev.hivens.cache.PassthroughCache
+import dev.hivens.cache.read
 import dev.hivens.core.data.NewsChannelPolicy
 import dev.hivens.core.data.NewsOrder
 import dev.hivens.core.data.NewsPage
-import dev.hivens.core.net.metadataTimeout
+import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess

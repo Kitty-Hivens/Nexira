@@ -1,23 +1,22 @@
 package dev.hivens.launcher.mrpack
 
 import dev.hivens.launcher.util.instanceDirName
-import dev.hivens.launcher.util.sha1Of
-import dev.hivens.launcher.util.sha512Of
-import dev.hivens.core.net.Digest
-import dev.hivens.core.net.DigestAlgorithm
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.io.UnpackBudget
-import dev.hivens.core.io.UnpackLimits
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.transfer.Digest
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
+import dev.hivens.files.UnpackBudget
+import dev.hivens.files.UnpackLimits
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import dev.hivens.launcher.record.PackFileEntry
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.record.withBuildOf
@@ -44,7 +43,7 @@ import java.util.zip.ZipFile
  * A `.mrpack` is a zip with `modrinth.index.json` (mc + loader dependencies and
  * a list of files to fetch by URL + hash) plus `overrides/` and
  * `client-overrides/` trees copied verbatim into the instance. The loader
- * dependency key is mapped to this project's [dev.hivens.launcher.runtime.loader.LoaderRegistry]
+ * dependency key is mapped to this project's [dev.hivens.launch.runtime.loader.LoaderRegistry]
  * id and fed to [RuntimeProvisioner.ensureRuntime].
  *
  * Security: every `files[].path` and override entry is resolved under the
@@ -490,8 +489,8 @@ class MrpackInstaller(
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
         val same = when {
-            sha1 != null -> sha1Of(off).equals(sha1, ignoreCase = true)
-            sha512 != null -> sha512Of(off).equals(sha512, ignoreCase = true)
+            sha1 != null -> DigestAlgorithm.SHA1.of(off).equals(sha1, ignoreCase = true)
+            sha512 != null -> DigestAlgorithm.SHA512.of(off).equals(sha512, ignoreCase = true)
             else -> false
         }
         return off.takeIf { same }
@@ -508,8 +507,8 @@ class MrpackInstaller(
         val sha1 = file.hashes[HASH_SHA1]
         val sha512 = file.hashes[HASH_SHA512]
         val same = when {
-            sha1 != null -> sha1Of(dest).equals(sha1, ignoreCase = true)
-            sha512 != null -> sha512Of(dest).equals(sha512, ignoreCase = true)
+            sha1 != null -> DigestAlgorithm.SHA1.of(dest).equals(sha1, ignoreCase = true)
+            sha512 != null -> DigestAlgorithm.SHA512.of(dest).equals(sha512, ignoreCase = true)
             else -> false
         }
         return if (same) OnDisk.Same else OnDisk.Changed

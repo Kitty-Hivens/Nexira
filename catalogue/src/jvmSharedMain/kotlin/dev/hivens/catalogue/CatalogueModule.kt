@@ -1,5 +1,6 @@
 package dev.hivens.catalogue
 
+import dev.hivens.packs.api.PacksApi
 import dev.hivens.catalogue.api.BrowseSort
 import dev.hivens.catalogue.api.BrowseView
 import dev.hivens.catalogue.api.CatalogueApi
@@ -20,9 +21,8 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.imports.LocalPackCreator
@@ -34,21 +34,21 @@ import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.sources.EngineSources
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.TakenContributions
-import dev.hivens.widget.api.command
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.module.api.TakenContributions
+import dev.hivens.scope.command
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,10 +65,9 @@ object CatalogueModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(CatalogueModule::class.java, CatalogueApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(CatalogueApi.ID to setOf(CatalogueApi::class.java.name.substringBeforeLast('.')))
-
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
+    // The record an install answers with, which the packs API publishes. Used and not required: a document
+    // that brings in no packs lists packs all the same and installs nothing.
+    override val uses: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
     // The sources: every module, compiled in or a jar, brings its own as one of these.
     override val contributionKinds: List<Class<out ModuleContribution>> = listOf(PackSourceContribution::class.java, ProjectSearchContribution::class.java)
@@ -122,6 +121,16 @@ object CatalogueKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { _ -> PackSnapshots() }
         keys.service(ScopeLevel.App) { _ -> ProjectSnapshots() }
         keys.service(ScopeLevel.App) { _ -> PageNames() }
+        keys.service(ScopeLevel.App) { context ->
+            val shelf = context.services.get<SourceShelf>()
+            val modrinth = context.services.find<ModrinthClient>()
+            PageWarming(
+                packSource = shelf::pack,
+                packs = context.services.get<PackSnapshots>(),
+                readProject = { id -> modrinth?.resolveProject(id) },
+                scope = context.services.get<CatalogueWork>().scope,
+            )
+        }
 
         // ── Window ──────────────────────────────────────────────────────
         keys.service(ScopeLevel.Window) { context ->
@@ -203,6 +212,8 @@ object CatalogueKeysContribution : KeyContribution {
             val tags = app.services.get<CatalogueTagsService>()
             command { tags.ensure() }
         }
+        keys.command(CatalogueKeys.WarmPack) { app -> command(app.services.get<PageWarming>()::pack) }
+        keys.command(CatalogueKeys.WarmProject) { app -> command(app.services.get<PageWarming>()::project) }
         keys.command(CatalogueKeys.SetKind) { window -> command(window.browse()::setKind) }
         keys.command(CatalogueKeys.SetOrigin) { window -> command(window.browse()::setOrigin) }
         keys.command(CatalogueKeys.SetQuery) { window -> command(window.browse()::setQuery) }

@@ -22,8 +22,8 @@ public final class dev/hivens/system/api/HostSystemKeys {
 	public static final field ACTIONS_ID Ljava/lang/String;
 	public static final field FACTS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/system/api/HostSystemKeys;
-	public final fun getActions ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getFacts ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getActions ()Ldev/hivens/scope/SourceKey;
+	public final fun getFacts ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/system/api/MachineFacts {

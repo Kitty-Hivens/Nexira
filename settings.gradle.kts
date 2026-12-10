@@ -77,6 +77,49 @@ rootProject.name = "nexira"
 // running -- parked code that falls out of the build rots instead of waiting.
 include(":experimental:client-boot")
 include(":client-config")
+// Files on disk, done so a power loss or a hostile document cannot hurt what is on them: a write that
+// lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
+// It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
+include(":files")
+// Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
+// and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
+include(":read-only-stores")
+// A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
+// baseline an install laid down, a login response. Data only, so a published contract may name it.
+include(":file-manifest")
+// Which HTTP client a request goes out on, which everything that speaks HTTP needs and which lived in
+// the engine, so everything reached into the engine to get one.
+include(":http")
+// Fetching a file over HTTP and proving it: resume, block repair, mirrors, digests, a stall noticed.
+// Owned by no subject, since the packs, the update, the sources and the runtime all fetch files.
+include(":transfers")
+// What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
+// waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
+include(":clock")
+// An answer kept for a while: one upstream read per key however many callers ask, an entry served while it
+// refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
+// listings all keep answers.
+include(":cache")
+// Where a picture off the network lives between the places that draw it: the copies on disk, the decoded ones
+// in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
+// the packs, the catalogue, the news and the skins all draw pictures.
+include(":pictures")
+// What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
+// secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
+// diagnostic bundle all pass text through it.
+include(":redaction")
+// What machine this is: the OS family and the architecture folded once, the C library the process loaded,
+// the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
+// download, the diagnostics and the pages that show a RAM slider all ask.
+include(":machine")
+// What the game's JVM is started with: the flag set as a model rather than a string, the presets, and the
+// heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
+// the arguments and a pack's settings page edits them.
+include(":jvm-args")
+// Starting a game and following it. The vocabulary of a launch so far, with the machinery to follow: it becomes a
+// module with an API of its own once the controller, the game host and the runtime provisioning are in it.
+include(":launch-api")
+include(":launch")
 include(":client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
 include(":client-core-testing")
@@ -139,6 +182,14 @@ include(":client-i18n")
 include(":client-render3d")
 include(":module-model")
 include(":module-loader")
+// The runtime module contract: what a module is, what it brings, the words and settings it carries,
+// and what the host offers every module alike. It names no widget, no window and nothing else a
+// module might be for, so a launcher assembled without the widget kernel still has modules.
+include(":module-api")
+// The scope tree and the keys answered on it: a level, the registries, what a module declares into them,
+// and the reads a composition does. It knows nothing of widgets, so a module that only answers keys
+// compiles against this without the widget kernel.
+include(":scope")
 include(":widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.
@@ -201,7 +252,7 @@ include(":home-page")
 include(":library-page")
 include(":pack-versions-page")
 include(":pack-page")
-include(":rich-text")
+include(":markup-compose")
 include(":content-kit")
 include(":catalogue-kit")
 include(":browse-page")
@@ -231,8 +282,17 @@ include(":news-api")
 include(":background-api")
 include(":backgrounds")
 include(":village")
+// Who this application is: its name, how the desktop knows it, its version. The contract, and Nexira's own answer
+// to it, which is the one place the launcher's identity is written.
+include(":app-information-api")
+include(":app-information")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
 include(":sound-api")
+// Where a decoder's sound leaves the launcher: the contract, and the provider that answers it over
+// the sound server the machine runs. Separate from the clip mixer below, which is a different kind
+// of sound: see audio-api's own notes.
+include(":audio-api")
+include(":audio-libsound")
 include(":sound")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":pixel-art")
@@ -300,6 +360,16 @@ include(":editor")
 // source contract, which a third party implements the same way.
 include(":source-mirror")
 include(":source-modrinth")
+// The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
+// game starts with it, brought as a contribution of the launch API's loader contract. A document that names none
+// of them starts vanilla and nothing else, and a third party adds a loader the same way.
+// What more than one of them needs and none owns is an artifact beside them, not a module.
+include(":loaders:kit")
+include(":loaders:forge")
+include(":loaders:fabric")
+include(":loaders:cleanroom")
+include(":loaders:lwjgl3ify")
+include(":loaders:liteloader")
 // The language module: the words of the launcher and of every module, by namespace and
 // key, in the languages that ship and in any a person adds as files. Its API is what a
 // module looks its words up through. The window the launcher boots in already speaks, so

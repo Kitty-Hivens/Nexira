@@ -1,6 +1,6 @@
 package dev.hivens.pack.versions.page
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.core.update.PackBuild
 
 /**

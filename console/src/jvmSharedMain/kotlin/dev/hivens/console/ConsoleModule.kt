@@ -4,25 +4,26 @@ import dev.hivens.console.api.ConsoleApi
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.console.api.GameConsole
-import dev.hivens.core.api.HostApis
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
+import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translator
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.services.get
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.service
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
@@ -37,9 +38,6 @@ object ConsoleModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(ConsoleModule::class.java, ConsoleApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(ConsoleApi.ID to ConsoleApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(ConsoleApi.ID to setOf(ConsoleApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(ConsoleKeysContribution)
 
@@ -72,14 +70,32 @@ object ConsoleKeysContribution : KeyContribution {
 private fun GameConsoleService.startWith(app: LevelContext) {
     if (!started.compareAndSet(false, true)) return
     LogRetention(app.services.get<PlatformPaths>().logsDir).start(app.coroutineScope)
-    BuiltInCommands.of(this).forEach { val _ = addCommand(it) }
     val controller = app.services.get<LauncherController>()
     val words = { (app.find(I18nKeys.Words)?.state?.value ?: Translator.KEYS).strings(ConsoleApi.ID) }
+    installBuiltIns(words, app)
     LaunchLogCollector(controller.events, this, words).start(app.coroutineScope)
     followLaunches(controller, app)
     app.find(ConsoleKeys.Settings)?.let { settings ->
         app.coroutineScope.launch {
             settings.state.collect { maxLines = it.maxInMemoryLines.coerceIn(ConsoleSettings.MIN_IN_MEMORY_LINES, ConsoleSettings.MAX_IN_MEMORY_LINES) }
+        }
+    }
+}
+
+/**
+ * The console's own commands, added again whenever the words change.
+ *
+ * A summary is a string the command carries, so a console that registered them once kept answering `help` in the
+ * language the launcher started in after the reader had changed it. Each registration closes the one before it, so
+ * nothing is listed twice. Where no language module is brought in there is one registration and nothing to follow.
+ */
+private fun GameConsoleService.installBuiltIns(words: () -> Strings, app: LevelContext) {
+    var handles = BuiltInCommands.of(this, words()).map { addCommand(it) }
+    val spoken = app.find(I18nKeys.Words) ?: return
+    app.coroutineScope.launch {
+        spoken.state.drop(1).collect {
+            handles.forEach { it.close() }
+            handles = BuiltInCommands.of(this@installBuiltIns, words()).map { command -> addCommand(command) }
         }
     }
 }

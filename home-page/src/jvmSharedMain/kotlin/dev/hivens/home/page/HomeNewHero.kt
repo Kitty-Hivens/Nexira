@@ -24,13 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
@@ -44,7 +43,7 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget
@@ -139,13 +138,10 @@ fun HomeNewHero(instance: WidgetInstance) {
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SubcomposeAsyncImage(
-                    model              = art.iconUrl,
-                    contentDescription = null,
-                    contentScale       = ContentScale.Crop,
-                    modifier           = Modifier.size(if (tall) 64.dp else 44.dp).clip(RoundedCornerShape(if (tall) 14.dp else 10.dp)),
-                    loading            = { Box(Modifier.fillMaxSize().background(hueA)) },
-                    error              = { InitialsAvatar(target.name, hueA) },
+                Picture(
+                    art.iconUrl,
+                    target.name,
+                    Modifier.size(if (tall) 64.dp else 44.dp).clip(NxShapes.mark),
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     NxText(

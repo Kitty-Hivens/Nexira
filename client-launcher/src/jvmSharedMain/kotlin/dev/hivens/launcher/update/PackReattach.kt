@@ -1,12 +1,13 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.update.CompatChange
 import java.nio.file.Files
+import dev.hivens.transfer.DigestAlgorithm
+import dev.hivens.transfer.of
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * What putting a detached pack back on its source will do to its files, measured
@@ -80,8 +81,7 @@ data class ReattachPreview(
                 add("basis=$basis")
                 unreadable.sorted().forEach { add("unreadable:$it") }
             }
-            val digest = MessageDigest.getInstance("SHA-256").digest(lines.joinToString("\n").toByteArray())
-            return digest.joinToString("") { "%02x".format(it) }
+            return DigestAlgorithm.SHA256.of(lines.joinToString("\n").toByteArray())
         }
 
     /** What a player agrees to by confirming this preview, to hand to the reattach. */

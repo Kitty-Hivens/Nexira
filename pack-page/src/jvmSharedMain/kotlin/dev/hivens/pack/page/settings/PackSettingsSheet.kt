@@ -3,6 +3,8 @@ package dev.hivens.pack.page.settings
 import dev.hivens.pack.page.packPageEngine
 import dev.hivens.pack.page.PackPageModule
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,16 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.VersionChannel
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.PackOperation
@@ -73,7 +71,6 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.pack.ui.kit.shortNameList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -373,26 +370,7 @@ internal fun runtimeLine(m: CachedManifestSnapshot, s: Strings): String {
 
 @Composable
 private fun HeaderAvatar(pack: PackInstance) {
-    val initials = pack.displayName
-        .split(' ', '-', '_')
-        .filter { it.isNotBlank() }
-        .take(2)
-        .joinToString("") { it.first().uppercaseChar().toString() }
-        .ifEmpty { "?" }
-    val fallbackTint = decorativeColor(pack.id)
-    val box = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
-    SubcomposeAsyncImage(
-        model              = pack.iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        modifier           = box,
-        loading            = { Box(Modifier.fillMaxSize().background(fallbackTint)) },
-        error              = {
-            Box(Modifier.fillMaxSize().background(fallbackTint), contentAlignment = Alignment.Center) {
-                NxText(initials, color = Color.White, style = NxType.labelLarge, fontWeight = FontWeight.Bold)
-            }
-        },
-    )
+    Picture(pack.iconUrl, pack.displayName, Modifier.size(40.dp).clip(NxShapes.mark))
 }
 
 /**

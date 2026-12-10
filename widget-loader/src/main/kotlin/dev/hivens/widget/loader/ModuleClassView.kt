@@ -1,61 +1,49 @@
 package dev.hivens.widget.loader
 
 import java.net.URL
-import java.util.Collections
 import java.util.Enumeration
 
 /**
  * What a widget module's jar sees of the application it is loaded into: the parent of
  * its class loader.
  *
- * The JDK comes from the platform class loader. Of the application's own classes only
- * those in [packages] (and the packages below them) and those named in [classes] are
- * answered, from [host], so a jar shares one copy of each with the launcher. [classes]
- * is for an artifact that shares its packages with code that is not shared, the design
- * system beside the launcher's own interface: it is shared class by class, from the
- * list its build writes (see [SharedClassList]). Every other name is not found here,
- * and the jar's loader then looks in the jar itself: a class the launcher carries and
- * does not share is either the jar's own copy or missing. Resources follow the same
- * rule by the package their path names, so a service file or a class file of the
- * launcher is not read through the jar either.
+ * It sees all of it. A module compiled into the launcher sits on the launcher's own class path and
+ * reads every class there, declared or not, so a jar shown a curated subset was a second class of
+ * citizen in a scheme whose own rule is that every module has the same rights, compiled in or a jar.
+ * The gate also bought less than it looked: what breaks a jar is a change to the API it was built
+ * against, which happens whether or not a package was hidden, and reflection reaches past any of it.
  *
- * What another module publishes comes last, from that module's own loader ([others]): the
- * packages of an API the jar names. A name the launcher shares is always the launcher's.
+ * [host] is answered first, which is load-bearing rather than tidy: a widget is a composable, and a
+ * composable compiled against a second copy of compose-runtime would hand the wrong Composer type
+ * across every call. Parent-first means a jar that bundles its own copy of anything the launcher
+ * carries gets the launcher's, every time, the way a mod runs on its loader's libraries.
+ *
+ * What another module publishes comes after, from that module's own loader ([others]): the packages
+ * of an API the jar names. That is a different axis from this one, since those classes are another
+ * jar's and not the launcher's, and a name the launcher has is still the launcher's.
+ *
+ * This is not a sandbox and never was: a jar runs with whatever access the JVM has.
  */
 internal class ModuleClassView(
     name: String,
-    private val host: ClassLoader,
-    private val packages: Set<String>,
-    private val classes: Set<String> = emptySet(),
+    host: ClassLoader,
     private val others: List<Published> = emptyList(),
-) : ClassLoader(name, getPlatformClassLoader()) {
+) : ClassLoader(name, host) {
 
-    override fun findClass(name: String): Class<*> {
-        if (sharesClass(name)) return host.loadClass(name)
-        val pkg = name.substringBeforeLast('.', missingDelimiterValue = "")
-        return others.firstOrNull { it.holds(pkg) }?.loader?.loadClass(name) ?: throw ClassNotFoundException(name)
-    }
+    override fun findClass(name: String): Class<*> =
+        publisherOfClass(name)?.loader?.loadClass(name) ?: throw ClassNotFoundException(name)
 
-    override fun findResource(name: String): URL? =
-        if (sharesResource(name)) host.getResource(name) else publisherOf(name)?.loader?.getResource(name)
+    override fun findResource(name: String): URL? = publisherOfResource(name)?.loader?.getResource(name)
 
     override fun findResources(name: String): Enumeration<URL> =
-        if (sharesResource(name)) host.getResources(name) else publisherOf(name)?.loader?.getResources(name) ?: Collections.emptyEnumeration()
+        publisherOfResource(name)?.loader?.getResources(name) ?: java.util.Collections.emptyEnumeration()
 
-    private fun publisherOf(path: String): Published? =
-        path.trimStart('/').substringBeforeLast('/', missingDelimiterValue = "").replace('/', '.').let { pkg -> others.firstOrNull { it.holds(pkg) } }
+    private fun publisherOfClass(name: String): Published? =
+        name.substringBeforeLast('.', missingDelimiterValue = "").let { pkg -> others.firstOrNull { it.holds(pkg) } }
 
-    private fun sharesClass(name: String): Boolean =
-        name in classes || shares(name.substringBeforeLast('.', missingDelimiterValue = ""))
-
-    private fun sharesResource(path: String): Boolean {
-        val clean = path.trimStart('/')
-        if (clean.endsWith(".class") && clean.removeSuffix(".class").replace('/', '.') in classes) return true
-        return shares(clean.substringBeforeLast('/', missingDelimiterValue = "").replace('/', '.'))
-    }
-
-    /** Whether [pkg] is one of [packages] or lies below one. */
-    fun shares(pkg: String): Boolean = packages.any { it.covers(pkg) }
+    private fun publisherOfResource(path: String): Published? =
+        path.trimStart('/').substringBeforeLast('/', missingDelimiterValue = "").replace('/', '.')
+            .let { pkg -> others.firstOrNull { it.holds(pkg) } }
 }
 
 /** What another module publishes: its [packages] and everything below them, read through its own [loader]. */

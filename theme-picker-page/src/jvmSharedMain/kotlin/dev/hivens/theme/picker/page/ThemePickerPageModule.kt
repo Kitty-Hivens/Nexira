@@ -5,10 +5,10 @@ import dev.hivens.theme.picker.page.api.ThemePickerPage
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.theme.picker.page.api.ThemePickerPageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -23,15 +23,15 @@ object ThemePickerPageModule : CompiledModule {
     override val name: String = "theme.picker.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(ThemePickerPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(ThemePickerPageApi.ID to ThemePickerPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(ThemePickerPageApi.ID to setOf(ThemePickerPageApi::class.java.name.substringBeforeLast('.')))
+
     override val requires: Map<String, ApiVersion> = emptyMap()
     // The screen is the pages module's to show, and the picker is there only where a document brings pages in.
     override val uses: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
-    override val contributions: List<ModuleContribution> =
-        listOf(ScreenContribution(ThemePickerPage.Screen.value, SCREEN_LABEL, WidgetKind("screen.${ThemePickerPage.Screen.value}")))
+    override val contributions: List<ModuleContribution> = listOf(
+        ScreenContribution(ThemePickerPage.Screen.value, SCREEN_LABEL, WidgetKind("screen.${ThemePickerPage.Screen.value}")),
+        widgetsOf(themePickerPageWidgets),
+    )
 
     /** The key into this module's words that names the screen. */
     private const val SCREEN_LABEL = "screen.theme.picker"
-    override val widgets: WidgetRegistry get() = themePickerPageWidgets
 }

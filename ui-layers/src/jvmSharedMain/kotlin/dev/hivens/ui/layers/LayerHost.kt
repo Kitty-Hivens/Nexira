@@ -138,6 +138,7 @@ fun LayerHost(
                 Box(
                     Modifier
                         .focusRequester(layers.contentFocus)
+                        .noteAttached { layers.contentAttached = it }
                         // Tab does not walk into what a modal blocks: it lands in the modal.
                         .focusProperties { onEnter = { if (layers.plan.gate >= 0) intoModal(layers, redirect) } }
                         .focusGroup()
@@ -287,6 +288,7 @@ private fun TakeFocus(resident: LayerResident, layers: WindowLayers) {
 private fun Modifier.layerFocus(resident: LayerResident, layers: WindowLayers, redirect: CoroutineScope): Modifier = this
     .onFocusChanged { resident.holdsFocus = it.hasFocus }
     .focusRequester(resident.focus)
+    .noteAttached { resident.rootAttached = it }
     .focusProperties {
         canFocus = false
         onEnter = {

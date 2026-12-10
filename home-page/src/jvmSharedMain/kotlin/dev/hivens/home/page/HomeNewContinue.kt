@@ -1,5 +1,9 @@
 package dev.hivens.home.page
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,12 +41,17 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
+import dev.hivens.ui.theme.Motion
+import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
@@ -67,13 +78,17 @@ data class ContinueProps(
     enter = "rise",
     displayName = "widget.home.new.continue",
     propsClass = ContinueProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 280, minHeight = 160,
     maxWidth = 2400, maxHeight = 640,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewContinue(instance: WidgetInstance) {
+fun HomeNewContinue(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewContinueBody(instance)
+}
+
+@Composable
+private fun HomeNewContinueBody(instance: WidgetInstance) {
     val p = instance.rememberProps<ContinueProps>()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
     val s = strings(HomePageModule.ID)
@@ -82,6 +97,13 @@ fun HomeNewContinue(instance: WidgetInstance) {
     val art = rememberPackArt(pack)
     val (hueA, hueB) = decorativePair(pack.id)
     val openDetail = { show(PackPage.show(pack.id)) }
+    val nameHover = remember { MutableInteractionSource() }
+    val hovered by nameHover.collectIsHoveredAsState()
+    val nameInk by animateColorAsState(
+        targetValue   = if (hovered) NxColor.lead() else NxInk.main,
+        animationSpec = Motion.colorShift.of(),
+        label         = "continueName",
+    )
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The name is the picture here, so it takes its size from the room it has:
@@ -119,7 +141,7 @@ fun HomeNewContinue(instance: WidgetInstance) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (art.iconUrl != null) {
-                    Picture(art.iconUrl, Modifier.size(markHeight).clip(RoundedCornerShape(markHeight / 5))) {
+                    Picture(art.iconUrl, Modifier.size(markHeight).clip(NxShapes.mark)) {
                         Box(Modifier.matchParentSize().pixelArtBackground(pack.id, hueA, hueB))
                     }
                 } else {
@@ -129,16 +151,22 @@ fun HomeNewContinue(instance: WidgetInstance) {
                             .pixelArtBackground(pack.id, hueA, hueB),
                     )
                 }
+                // The name answers the pointer in its own ink and takes no plate. A
+                // control's plate drawn on the glyph bounds of a name set at seventy
+                // points is a rectangle the size of the word, which reads as a
+                // selection over a heading rather than as something that opens.
                 NxText(
                     text       = pack.name,
                     fontFamily = familyForText(pack.name),
                     fontSize   = nameSize.sp,
                     lineHeight = (nameSize * 1.06f).sp,
                     fontWeight = FontWeight.Bold,
-                    color      = NxInk.main,
+                    color      = nameInk,
                     maxLines   = if (narrow) 2 else 1,
                     overflow   = TextOverflow.Ellipsis,
-                    modifier   = Modifier.weight(1f, fill = false).clickable(onClick = openDetail),
+                    modifier   = Modifier.weight(1f, fill = false)
+                        .hoverable(nameHover)
+                        .clickable(interactionSource = nameHover, indication = null, onClick = openDetail),
                 )
             }
             Spacer(Modifier.height(22.dp))

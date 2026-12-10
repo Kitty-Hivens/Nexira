@@ -10,8 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.config.ExperimentalProtocolOverride
-import dev.hivens.config.Protocol
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
 import dev.hivens.ui.puppet.PuppetScreen
@@ -25,9 +23,9 @@ import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.Show
 import dev.hivens.services.SettingsChange
 import dev.hivens.widget.api.WindowKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 
@@ -58,10 +56,6 @@ private const val COMPACT_BELOW = 600
  * Settings orchestrator: form state, persistence, the "saved" banner,
  * and the [SettingsCategory] routing of the right pane. Sections live
  * in their per-domain files in this package.
- *
- * save() mirrors [Protocol.setMimicLauncherVersion] inline -- that read is
- * per-protocol-call, so without the mirror the user would need a restart
- * for the knob to take effect.
  */
 @Composable
 fun SettingsScreen(
@@ -96,17 +90,11 @@ fun SettingsScreen(
         // thread, by which time the form may have moved on.
         val asClicked = Snapshot.takeSnapshot()
         preferences.write("the settings") {
-            val toPersist = try {
+            try {
                 asClicked.enter { settingsService.updateSettings { form.mergeInto(it) } }
             } finally {
                 asClicked.dispose()
             }
-            // Apply the mimic-version override immediately so the next protocol
-            // handshake picks it up. Without this the user would have to restart
-            // for the change to take effect, even though the system property
-            // mechanism Protocol.MIMIC_LAUNCHER_VERSION reads is live.
-            @OptIn(ExperimentalProtocolOverride::class)
-            Protocol.setMimicLauncherVersion(toPersist.mimicVersionOverride)
         }
     }
 

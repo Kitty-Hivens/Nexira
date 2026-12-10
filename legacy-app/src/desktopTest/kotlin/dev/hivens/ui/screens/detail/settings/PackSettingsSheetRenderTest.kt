@@ -7,7 +7,7 @@ import dev.hivens.ui.screens.packScreensFrom
 import dev.hivens.pack.page.settings.PackSettingsSheet
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.launch.InstanceWorkRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
@@ -19,8 +19,8 @@ import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.InstanceSizeService
@@ -28,7 +28,7 @@ import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.themes.Themes
 import dev.hivens.ui.components.loadedSources
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -124,7 +124,7 @@ class PackSettingsSheetRenderTest {
         val scene = ImageComposeScene(width, height, density = Density(1f)) {
             HostGraph(app) {
                 // The sheet names the pack's source among the ones brought in, as a host lists them.
-                CompositionLocalProvider(LocalWidgetDataRegistry provides packScreensFrom(app, loadedSources())) {
+                CompositionLocalProvider(LocalSourceRegistry provides packScreensFrom(app, loadedSources())) {
                     NxThemed(Themes.default, dark = true) {
                         // A vivid backdrop so any bleed-through of the sheet shows up as a
                         // pink tint, which proves the sheet is opaque and the page beside it is not.

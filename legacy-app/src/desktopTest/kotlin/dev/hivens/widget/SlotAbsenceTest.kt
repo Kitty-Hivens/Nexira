@@ -26,23 +26,23 @@ import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
 import dev.hivens.widget.api.LocalHiddenWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.model.FlowSpec
 import dev.hivens.widget.model.Placement
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
-import dev.hivens.widget.model.SourceKey
-import dev.hivens.widget.model.SurfaceInsets
+import dev.hivens.scope.SourceKey
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +106,7 @@ class SlotAbsenceTest {
 
     @Test
     fun `the room around a widget that draws nothing collapses with it`() {
-        val padded = Placement(padding = SurfaceInsets(all = 8f))
+        val padded = Placement(padding = Insets(all = 8f))
         for (flow in listOf(FlowSpec.Column, FlowSpec.Row, FlowSpec(FlowSpec.HORIZONTAL, wrap = 3))) {
             assertFrame(
                 frame(slot(flow, "a", "empty", "b", placements = mapOf(1 to padded))),
@@ -125,7 +125,7 @@ class SlotAbsenceTest {
 
     @Test
     fun `the room around a widget that draws is kept`() {
-        val padded = Placement(padding = SurfaceInsets(top = 8f))
+        val padded = Placement(padding = Insets(top = 8f))
         assertFalse(frame(slot(FlowSpec.Column, "a", "b", placements = mapOf(1 to padded))).contentEquals(frame(slot(FlowSpec.Column, "a", "b"))))
     }
 
@@ -223,14 +223,14 @@ class SlotAbsenceTest {
 
     /** One scene over [content], with the condition answered by [shown], none where null, kept so the source can change under it. */
     private inner class Live(content: SlotContent, shown: MutableStateFlow<Boolean>?, hidden: HiddenWidgetDecorator? = null) : AutoCloseable {
-        private val data = WidgetDataRegistry().apply { if (shown != null) register(CONDITION, flowSource(shown)) }
-        private val app = WidgetScope.app(data, NoServices, Dispatchers.Unconfined, WidgetCommandRegistry())
+        private val data = SourceRegistry().apply { if (shown != null) register(CONDITION, flowSource(shown)) }
+        private val app = LevelScope.app(data, NoServices, Dispatchers.Unconfined, CommandRegistry())
         private val graph = documentOf(content)
         private val scene = ImageComposeScene(width = SIDE, height = SIDE, density = Density(1f)) {
             CompositionLocalProvider(
                 LocalDocument provides graph,
                 LocalWidgetRegistry provides registry,
-                LocalWidgetDataRegistry provides data,
+                LocalSourceRegistry provides data,
                 LocalScope provides app,
                 LocalHiddenWidget provides hidden,
             ) {

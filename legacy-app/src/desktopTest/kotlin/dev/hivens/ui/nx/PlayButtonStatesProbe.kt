@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.launch.LaunchControlMode
+import dev.hivens.launch.LaunchControlMode
 import dev.hivens.pack.ui.kit.LaunchControl
 import dev.hivens.home.page.LaunchTile
 import dev.hivens.ui.effects.pixelArtBackground

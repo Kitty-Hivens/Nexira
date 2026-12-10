@@ -1,6 +1,6 @@
 package dev.hivens.core.update.release
 
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.resolveWithinRoot
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream

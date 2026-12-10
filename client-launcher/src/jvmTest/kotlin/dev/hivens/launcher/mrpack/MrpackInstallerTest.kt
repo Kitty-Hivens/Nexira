@@ -1,13 +1,13 @@
 package dev.hivens.launcher.mrpack
 
 import dev.hivens.test.testTransferEngine
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.record.PackFileRecord
 import dev.hivens.launcher.sources.EngineSources
 import io.ktor.client.HttpClient
@@ -147,7 +147,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = libs, assetsDir = assets, clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val repo = FakeRepository()
@@ -176,7 +176,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), tempDir("data"))
@@ -200,7 +200,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), dataDir)
@@ -293,7 +293,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         return MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, FakeRepository(), dataDir)
@@ -497,7 +497,7 @@ class MrpackInstallerTest {
         val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = testTransferEngine(provider), json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         return MrpackInstaller(testTransferEngine(provider), json, fakeJava, provisioner, repo, dataDir)

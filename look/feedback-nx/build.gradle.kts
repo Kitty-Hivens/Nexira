@@ -8,7 +8,8 @@ plugins {
 // choice names nx for feedback.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         implementation(project(":look:feedback-api"))
         // The ink of the plane a press is drawn on, which the state layer takes where it is given no colour.
         implementation(project(":look:colour-api"))

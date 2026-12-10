@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackLaunch
@@ -41,12 +39,12 @@ import dev.hivens.pack.ui.kit.rememberPackDeleteBlock
 import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
-import dev.hivens.ui.nx.InitialsAvatar
 import dev.hivens.ui.nx.NxKebabButton
 import dev.hivens.ui.nx.NxMenuItem
 import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.Dimens
@@ -57,9 +55,9 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.theme.Status
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
@@ -119,7 +117,7 @@ fun PackCard(
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                PackAvatar(iconUrl = art.iconUrl, displayName = instance.name, hue = hueA)
+                PackAvatar(iconUrl = art.iconUrl, displayName = instance.name)
 
                 Column(
                     modifier              = Modifier.weight(1f),
@@ -238,15 +236,8 @@ private fun LaunchStatusPill(indication: PackLaunch, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun PackAvatar(iconUrl: String?, displayName: String, hue: Color) {
-    SubcomposeAsyncImage(
-        model              = iconUrl,
-        contentDescription = null,
-        contentScale       = ContentScale.Crop,
-        modifier           = Modifier.size(Dimens.packAvatar).clip(RoundedCornerShape(Dimens.packAvatarCorner)),
-        loading            = { Box(Modifier.fillMaxSize().background(hue)) },
-        error              = { InitialsAvatar(displayName, hue) },
-    )
+private fun PackAvatar(iconUrl: String?, displayName: String) {
+    Picture(iconUrl, displayName, Modifier.size(Dimens.packAvatar).clip(NxShapes.mark))
 }
 
 @Composable

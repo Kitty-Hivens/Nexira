@@ -40,9 +40,9 @@ import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.catalogue.api.SourceView
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
 import dev.hivens.launcher.modrinth.acceptedLoaders
 import dev.hivens.launcher.sources.PackArtResolver
 import dev.hivens.launcher.sources.SourceWorks
@@ -57,18 +57,16 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.ui.widgets.WidgetSurfaces
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -96,9 +94,9 @@ import dev.hivens.content.kit.ContentKitModule
  *
  * The card is where an action reports on itself in line, so the four states are
  * drawn side by side: three of them otherwise read as the absence of the fourth.
- * The rail is drawn through the bundled layout and the KSP registry, because each
- * block's card comes from its `@Widget(surface = ...)` and nothing paints it unless
- * the kernel is in the loop. What it reads is the window's browse, put up the way the
+ * The rail is drawn through the bundled layout and the KSP registry, so the blocks are
+ * the descriptors the running app places rather than hand-built calls. What it reads is
+ * the window's browse, put up the way the
  * catalogue module answers it, with each sheet's state set directly.
  */
 class BrowseRenderTest {
@@ -246,19 +244,19 @@ class BrowseRenderTest {
     /** What the search box was asked to search for. */
     private val asked = ArrayList<String>()
 
-    private val sources = WidgetDataRegistry().apply {
+    private val sources = SourceRegistry().apply {
         register(CatalogueKeys.Tags, flowSource(MutableStateFlow<CatalogueTags?>(tags)))
         register(CatalogueKeys.Sources, flowSource(MutableStateFlow(listOf(mirror, modrinth))))
         registerFactory(CatalogueKeys.Browse) { flowSource(browse) }
     }
 
-    private val commands = WidgetCommandRegistry().apply {
+    private val commands = CommandRegistry().apply {
         registerFactory(CatalogueKeys.SetQuery) { command { asked += it } }
         register(CatalogueKeys.LoadTags, command { })
     }
 
     /** The window the widgets are drawn in, under an app level over [services]. */
-    private var window: WidgetScope? = null
+    private var window: LevelScope? = null
 
     private fun graph() {
         val data: Path = Files.createTempDirectory("nexira-browse-render")
@@ -267,10 +265,10 @@ class BrowseRenderTest {
             single<IPackRepository> { FakeRepo(listOf(local)) }
             single { data }
             single { PackArtResolver(SourceWorks()) }
-            single { WidgetScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }
+            single { LevelScope.app(sources, graph.app, Dispatchers.Unconfined, commands) }
 
         }
-        window = services.get<WidgetScope>().child(ScopeLevel.Window)
+        window = services.get<LevelScope>().child(ScopeLevel.Window)
     }
 
     /** What the pack decides for a kind it takes: its game version, and for mods the loaders it runs. */
@@ -283,9 +281,8 @@ class BrowseRenderTest {
     private fun Kernel(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalWidgetRegistry provides launcherAndControls,
-            LocalWidgetSurfaceRenderer provides WidgetSurfaces,
-            LocalWidgetDataRegistry provides sources,
-            LocalWidgetCommandRegistry provides commands,
+            LocalSourceRegistry provides sources,
+            LocalCommandRegistry provides commands,
             LocalScope provides window,
         ) { content() }
     }
@@ -368,7 +365,7 @@ class BrowseRenderTest {
         val scene = ImageComposeScene((width * d).toInt(), (height * d).toInt(), density = Density(d)) {
             HostGraph(services) {
                 // A pack card's badge names its source among the ones brought in.
-                CompositionLocalProvider(LocalWidgetDataRegistry provides sources) {
+                CompositionLocalProvider(LocalSourceRegistry provides sources) {
                     ModuleLanguageProvider("ru", listOf(MirrorSourceModule, ModrinthSourceModule, BrowsePageModule, CatalogueKitModule, ContentKitModule)) {
                         NxThemed(Themes.default, dark = true) {
                             Box(Modifier.fillMaxSize().background(NxColor.page).padding(20.dp)) {

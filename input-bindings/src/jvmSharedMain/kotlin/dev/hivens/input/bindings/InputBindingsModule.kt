@@ -1,9 +1,9 @@
 package dev.hivens.input.bindings
 
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -18,6 +18,5 @@ object InputBindingsModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(InputBindingsModule::class.java, ID)
     override val requires: Map<String, ApiVersion> = emptyMap()
     override val uses: Map<String, ApiVersion> = emptyMap()
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = inputBindingsWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(inputBindingsWidgets))
 }

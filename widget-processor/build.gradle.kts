@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":widget-api"))
+    implementation(project(":widget-model"))
     implementation(libs.ksp.api)
 
     testImplementation(kotlin("test"))

@@ -3,9 +3,9 @@ package dev.hivens.look.icon
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.icon.api.Icon
 import dev.hivens.look.icon.api.IconApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.module.ApiVersion
 
 /**
@@ -19,8 +19,6 @@ object IconModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(IconModule::class.java, IconApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(IconApi.ID to IconApi.VERSION)
 
-    // The API's own object lives in the API's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(IconApi.ID to setOf(IconApi::class.java.name.substringBeforeLast('.')))
     override val requires: Map<String, ApiVersion> = mapOf(LookApi.ID to LookApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(Icon)
 }

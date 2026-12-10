@@ -2,7 +2,8 @@ package dev.hivens.module.looks
 
 import dev.hivens.themes.api.ThemeContribution
 import dev.hivens.themes.api.ThemesApi
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.widget.api.KernelContributions
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ParticleContribution
 import dev.hivens.widget.api.ParticlePalette
 import dev.hivens.widget.loader.WidgetModuleLoader
@@ -26,14 +27,13 @@ class LooksTest {
         val jar = Path.of(requireNotNull(System.getProperty("nexira.test.moduleJar")))
         val dir = Files.createTempDirectory("looks-")
         Files.copy(jar, dir.resolve("looks.jar"))
-        // As a launcher that carries the themes module loads it: the themes API offered and
-        // shown by its package, and its kind of contribution read beside the kernel's.
+        // As a launcher that carries the themes module loads it: the themes API offered, and its
+        // kind of contribution read beside the kernel's.
         val scan = WidgetModuleLoader(
             dir,
             parent = WithoutThisModule(javaClass.classLoader),
-            contributionKinds = ModuleContribution.kinds + ThemeContribution::class.java,
+            contributionKinds = KernelContributions.kinds + ThemeContribution::class.java,
             offered = mapOf(ThemesApi.ID to ThemesApi.VERSION),
-            apiPackages = mapOf(ThemesApi.ID to setOf(ThemesApi::class.java.name.substringBeforeLast('.'))),
         ).scan()
         try {
             assertEquals(emptyList(), scan.rejected)

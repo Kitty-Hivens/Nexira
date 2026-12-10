@@ -26,16 +26,16 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.Dispatchers
@@ -78,11 +78,11 @@ class BrowseCommandsTest {
     private val shown = ArrayList<String>()
     private val hidden = ArrayList<String>()
 
-    private val sources = WidgetDataRegistry().apply {
+    private val sources = SourceRegistry().apply {
         registerFactory(CatalogueKeys.Browse) { flowSource(browse) }
     }
 
-    private val commands = WidgetCommandRegistry().apply {
+    private val commands = CommandRegistry().apply {
         registerFactory(CatalogueKeys.ToggleHideInstalled) { command { browse.update { it.copy(hideInstalled = !it.hideInstalled) } } }
         registerFactory(CatalogueKeys.ToggleSourceOption) { command { o -> browse.update { it.copy(hidden = if (o in it.hidden) it.hidden - o else it.hidden + o) } } }
         registerFactory(CatalogueKeys.SetHideInstalled) { command { hide -> browse.update { it.copy(hideInstalled = hide) } } }
@@ -92,13 +92,13 @@ class BrowseCommandsTest {
         registerFactory(CatalogueKeys.HideResults) { command { viewer -> hidden += viewer } }
     }
 
-    private val window: WidgetScope =
-        WidgetScope.app(sources, ContributedServices().host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands).child(ScopeLevel.Window)
+    private val window: LevelScope =
+        LevelScope.app(sources, ContributedServices().host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands).child(ScopeLevel.Window)
 
     private fun scene(content: @Composable () -> Unit) = ImageComposeScene(400, 600, density = Density(1f)) {
         CompositionLocalProvider(
-            LocalWidgetDataRegistry provides sources,
-            LocalWidgetCommandRegistry provides commands,
+            LocalSourceRegistry provides sources,
+            LocalCommandRegistry provides commands,
             LocalWidgetRegistry provides launcherAndControls,
             LocalScope provides window,
         ) {

@@ -44,8 +44,15 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
+                implementation(project(":http"))
+                implementation(project(":cache"))
                 implementation(project(":catalogue-api"))
-                implementation(project(":widget-api"))
+                implementation(project(":module-api"))
+                implementation(project(":module-model"))
+                implementation(project(":scope"))
+                implementation(project(":services"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(libs.slf4j.api)
@@ -55,6 +62,10 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // The size service these tests build leaves its clock at the default, which names the type.
+                implementation(project(":clock"))
+                // A runtime the tests ask for leaves its libc at the default, which names the type.
+                implementation(project(":machine"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.kotlinx.serialization.json)
                 // The mirror's answers are served by a mock engine under the engine's HTTP client.

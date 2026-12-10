@@ -1,8 +1,10 @@
 package dev.hivens.library.page
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.browse.page.api.BrowsePageApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.icon.api.IconApi
 import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
@@ -14,10 +16,10 @@ import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.pack.ui.kit.PackUiKitModule
 import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -33,13 +35,12 @@ object LibraryPageModule : CompiledModule {
     override val name: String = "library.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(LibraryPageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(LibraryPageApi.ID to LibraryPageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(LibraryPageApi.ID to setOf(LibraryPageApi::class.java.name.substringBeforeLast('.')))
 
     // The pages show it, the engine makes and imports packs, and the kit draws them.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.ENGINE to ApiVersion(1, 0),
         PackUiKitModule.ID to PackUiKitModule.version,
     )
 
@@ -47,6 +48,8 @@ object LibraryPageModule : CompiledModule {
     // module and the look the kit reads.
     override val uses: Map<String, ApiVersion> = mapOf(
         PacksApi.ID to PacksApi.VERSION,
+        // The loaders a pack can be made with, which the modules brought and the launch answers for.
+        LaunchApi.ID to LaunchApi.VERSION,
         PackPageApi.ID to PackPageApi.VERSION,
         BrowsePageApi.ID to BrowsePageApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
@@ -59,6 +62,6 @@ object LibraryPageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         ScreenContribution(LibraryPage.Screen.value, "screen.${LibraryPage.Screen.value}", WidgetKind("screen.${LibraryPage.Screen.value}")),
         LibraryKeys,
+        widgetsOf(libraryPageWidgets),
     )
-    override val widgets: WidgetRegistry get() = libraryPageWidgets
 }

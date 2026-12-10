@@ -1,5 +1,6 @@
 package dev.hivens.pack.versions.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pack.versions.page.api.PackVersionsPage
 import dev.hivens.pack.versions.page.api.PackVersionsPageApi
 import dev.hivens.pages.api.ScreenContribution
@@ -25,7 +26,6 @@ class PackVersionsPageModuleTest {
     fun `the module answers the builds' page API under the API's own id`() {
         assertEquals(PackVersionsPageApi.ID, PackVersionsPageModule.id)
         assertEquals(mapOf(PackVersionsPageApi.ID to PackVersionsPageApi.VERSION), PackVersionsPageModule.provides)
-        assertEquals(setOf("dev.hivens.pack.versions.page.api"), PackVersionsPageModule.apiPackages.getValue(PackVersionsPageApi.ID))
     }
 
     @Test

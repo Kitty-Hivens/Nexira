@@ -9,6 +9,11 @@ import dev.hivens.input.bindings.InputBindingsModule
 import dev.hivens.decor.DecorModule
 import dev.hivens.sessions.strip.SessionsStripModule
 import dev.hivens.media.api.MediaApi
+import dev.hivens.loader.cleanroom.CleanroomModule
+import dev.hivens.loader.fabric.FabricModule
+import dev.hivens.loader.forge.ForgeModule
+import dev.hivens.loader.liteloader.LiteLoaderModule
+import dev.hivens.loader.lwjgl3ify.Lwjgl3ifyModule
 import dev.hivens.library.page.api.LibraryPageApi
 import dev.hivens.home.page.api.HomePageApi
 import dev.hivens.browse.page.api.BrowsePageApi
@@ -16,8 +21,8 @@ import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
 import dev.hivens.theme.picker.page.api.ThemePickerPageApi
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.editor.EditorModule
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.boot.screen.BootScreenModule
@@ -104,6 +109,11 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "decor" to DecorModule.ID,
     "sessions-strip" to SessionsStripModule.ID,
     "media" to MediaApi.ID,
+    "loader-forge" to ForgeModule.ID,
+    "loader-fabric" to FabricModule.ID,
+    "loader-cleanroom" to CleanroomModule.ID,
+    "loader-lwjgl3ify" to Lwjgl3ifyModule.ID,
+    "loader-liteloader" to LiteLoaderModule.ID,
 )
 
 /**

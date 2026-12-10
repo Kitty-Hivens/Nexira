@@ -3,35 +3,56 @@ title: Nexira
 description: Неофициальный лаунчер SMARTYcraft, который запускает почти любой Minecraft. Windows, Linux и macOS, Android в бете.
 template: splash
 hero:
-  tagline: Неофициальный лаунчер SMARTYcraft, который запускает почти любой Minecraft — серверы проекта, сборки с Modrinth и твои собственные. Windows, Linux и macOS, Android в бете, без ручной настройки Java.
+  image:
+    light: ../../../assets/nexira-mark-light.svg
+    dark: ../../../assets/nexira-mark-dark.svg
+  tagline: "Неофициальный лаунчер SMARTYcraft, который запускает почти любой Minecraft: серверы проекта, сборки с Modrinth и твои собственные. Windows, Linux и macOS, Android в бете, и никакой Java руками."
   actions:
-    - text: Установка
+    - text: Установить
       link: /Nexira/ru/installation/
       icon: right-arrow
       variant: primary
-    - text: GitHub
+    - text: Последний релиз
       link: https://github.com/Kitty-Hivens/Nexira/releases/latest
       icon: external
+      variant: minimal
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## Возможности
+## Что он умеет
 
-<CardGrid stagger>
-  <Card title="Все платформы" icon="laptop">
-    Windows, Linux и macOS, а ещё Android в бете, где пока запускается меньше версий. Каждая игра получает нужную ей Java, лаунчер сам её скачивает и настраивает.
+<CardGrid>
+  <Card title="Любой десктоп и телефон" icon="laptop">
+    Windows, Linux и macOS, плюс Android в бете, где пока запускается меньше версий. Каждая игра получает нужную ей Java, и просить об этом не надо.
   </Card>
   <Card title="Почти любая сборка" icon="puzzle">
-    Minecraft от 1.7.10 до самого нового, на Forge, NeoForge, Fabric, Quilt или Cleanroom. Серверы SMARTYcraft синхронизируются перед каждой сессией, сборки и моды ставятся с Modrinth, а инстансы переезжают из других лаунчеров.
+    Minecraft от 1.7.3 до самого нового, на Forge, NeoForge, Fabric, Quilt, Cleanroom или LiteLoader. Серверы проекта синхронизируются перед сессией, сборки и моды ставятся с Modrinth, а инстансы переезжают из других лаунчеров.
   </Card>
-  <Card title="Под себя" icon="setting">
+  <Card title="Собран тобой" icon="setting">
     Главный экран собран из виджетов, которые ты расставляешь и меняешь в размере, плюс темы, обои и модули со своими виджетами.
   </Card>
-  <Card title="Автообновление" icon="rocket">
-    Лаунчер обновляется сам: качается только изменившееся, каждый файл сверяется с подписанным списком, оборванная загрузка продолжается с того же места, а новая версия запускается в следующий раз.
+  <Card title="Расширяется кем угодно" icon="rocket">
+    Модуль это один jar, который сам говорит, что ему нужно. Он может принести виджет, страницу, источник сборок, загрузчик модов или целый внешний вид, и компилируется против опубликованных API, а не против лаунчера.
   </Card>
-  <Card title="Открытый код" icon="open-book">
-    GPL-3.0. Форкай, расширяй, делай что хочешь.
+  <Card title="Обновляется сам" icon="seti:shell">
+    Качается только изменившееся, каждый файл сверяется с подписанным списком, оборванная загрузка продолжается с того же места, а прошлая версия остаётся на случай, если новая не запустится.
+  </Card>
+  <Card title="Ничего не отправляет" icon="approve-check">
+    Никакой телеметрии, аналитики и опроса машины. Эти страницы по той же причине отдают свои шрифты сами, так что чтение вики тоже никому ничего не сообщает.
+  </Card>
+</CardGrid>
+
+## Куда дальше
+
+<CardGrid>
+  <Card title="Хочу играть" icon="rocket">
+    [Поставить](/Nexira/ru/installation/), а если что-то пошло не так, есть [что попробовать](/Nexira/ru/troubleshooting/).
+  </Card>
+  <Card title="Хочу расширить" icon="puzzle">
+    Начни с [того, что такое модуль](/Nexira/ru/modules/), потом напиши [свой первый](/Nexira/ru/dev/widgets/).
+  </Card>
+  <Card title="Хочу почитать код" icon="open-book">
+    [Как он устроен](/Nexira/ru/dev/architecture/) и [как его собрать](/Nexira/ru/dev/building/).
   </Card>
 </CardGrid>

@@ -4,7 +4,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.catalogue.api.SourceAbility
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launcher.platform.PlatformPaths
@@ -15,7 +15,7 @@ import dev.hivens.launcher.sources.SourceWorks
 import dev.hivens.launcher.sources.operations
 import dev.hivens.ui.uiCore
 import dev.hivens.ui.widgets.modules.NoWidgetModuleHost
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import java.nio.file.Files
 import java.nio.file.Path
@@ -67,7 +67,7 @@ class SourceWorksGraphTest {
 
     @Test
     fun `once the app level is made the engine finds the compiled sources loaded with their work`() {
-        val app = graph.get<WidgetScope>()
+        val app = graph.get<LevelScope>()
         val works = graph.get<SourceWorks>()
 
         val mirror = assertIs<SourceStatus.Loaded>(works.status(EngineSources.Mirror)).work

@@ -1,6 +1,6 @@
 package dev.hivens.core.update
 
-import dev.hivens.core.data.CachedManifestSnapshot
+import dev.hivens.packs.api.CachedManifestSnapshot
 
 /**
  * How a candidate pack version differs from what is installed, in compatibility terms.

@@ -4,8 +4,8 @@ import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.sessions.api.SessionKeys
 import dev.hivens.sessions.api.SessionView
-import dev.hivens.widget.api.rememberCommand
-import dev.hivens.widget.api.rememberSource
+import dev.hivens.scope.rememberCommand
+import dev.hivens.scope.rememberSource
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType

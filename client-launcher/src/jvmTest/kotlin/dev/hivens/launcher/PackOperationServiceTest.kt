@@ -1,9 +1,9 @@
 package dev.hivens.launcher
 
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.launch.InstanceWork
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.InstanceWork
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.sources.EngineSources
 import kotlinx.coroutines.CompletableDeferred

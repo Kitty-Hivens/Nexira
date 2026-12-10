@@ -1,11 +1,12 @@
 package dev.hivens.layout.containers
 
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.manager.api.LookApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -18,14 +19,15 @@ object LayoutContainersModule : CompiledModule {
     override val id: String = ID
     override val name: String = "layout.containers.name"
     override val strings: ModuleStrings = ModuleStrings.resources(LayoutContainersModule::class.java, ID)
-    override val requires: Map<String, ApiVersion> = emptyMap()
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
     // The words by the language module, and the kit the tabs are drawn with reads the look's axes, and the containers
     // lay out without either.
+
     override val uses: Map<String, ApiVersion> = mapOf(
         I18nApi.ID to I18nApi.VERSION,
         LookApi.ID to LookApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = emptyList()
-    override val widgets: WidgetRegistry get() = layoutContainersWidgets
+    override val contributions: List<ModuleContribution> = listOf(widgetsOf(layoutContainersWidgets))
 }

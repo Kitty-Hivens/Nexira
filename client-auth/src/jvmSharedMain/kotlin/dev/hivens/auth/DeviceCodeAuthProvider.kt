@@ -1,6 +1,6 @@
 package dev.hivens.auth
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 
 /**
  * A multi-step interactive auth backend using the OAuth 2.0 device authorization
@@ -20,7 +20,7 @@ interface DeviceCodeAuthProvider {
     /**
      * Poll until sign-in completes, returning the resulting [SessionData].
      * Cancellable (cancel the calling coroutine to abort). Throws
-     * [dev.hivens.core.api.AuthException] on expiry, decline, or backend failure.
+     * [dev.hivens.auth.AuthException] on expiry, decline, or backend failure.
      */
     suspend fun awaitToken(challenge: DeviceCodeChallenge): SessionData
 }

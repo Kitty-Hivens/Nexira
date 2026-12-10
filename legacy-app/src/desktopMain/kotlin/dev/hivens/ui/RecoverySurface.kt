@@ -21,7 +21,7 @@ import dev.hivens.ui.threshold.BootHead
 import dev.hivens.ui.threshold.HEAD_TOP
 import dev.hivens.ui.threshold.RecoveryDesktop
 import dev.hivens.ui.threshold.RecoveryWords
-import dev.hivens.widget.api.BootValues
+import dev.hivens.scope.BootValues
 import java.nio.file.Path
 import java.util.Locale
 

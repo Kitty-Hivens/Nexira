@@ -1,6 +1,6 @@
 package dev.hivens.places.api
 
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.model.WidgetKind
 
 /**

@@ -1,7 +1,7 @@
 package dev.hivens.launcher.update
 
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -20,7 +20,7 @@ import dev.hivens.launcher.record.withBuildOf
  * rollback, so an installer that threw left a half-converted instance and an
  * unclaimed snapshot, and a crash left one that nothing would ever look at.
  *
- * The caller holds [dev.hivens.core.io.InstanceMutationLock] for the instance.
+ * The caller holds [dev.hivens.files.DirectoryLock] for the instance.
  */
 internal class ApplyGuard(
     private val snapshots: PackSnapshotService,

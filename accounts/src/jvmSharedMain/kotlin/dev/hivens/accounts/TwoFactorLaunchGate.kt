@@ -1,6 +1,6 @@
 package dev.hivens.accounts
 
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.SessionData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

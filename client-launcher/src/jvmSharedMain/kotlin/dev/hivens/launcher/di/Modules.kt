@@ -1,53 +1,58 @@
 package dev.hivens.launcher.di
 
-import dev.hivens.config.Protocol
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Storage
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.LegacyCredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.security.IKeyringStorage
+import dev.hivens.auth.IKeyringStorage
 import dev.hivens.libvault.SecretVault
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
+import dev.hivens.launch.ILauncherService
+import dev.hivens.launch.LauncherService
+import kotlinx.coroutines.flow.StateFlow
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.LaunchStates
 import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.CertificateTrustInterceptor
 import dev.hivens.launcher.network.JsonSslBypassStore
 import dev.hivens.launcher.network.MsaConfig
 import dev.hivens.launcher.network.MsaConfigLoader
-import dev.hivens.launcher.network.ServerProtocolConfig
-import dev.hivens.launcher.network.ServerProtocolConfigLoader
-import dev.hivens.launcher.protocol.LauncherHashCache
-import dev.hivens.launcher.protocol.SmartycraftV1Protocol
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.net.KeptDownloads
-import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.api.SkinRepository
+import dev.hivens.launcher.network.UpstreamSite
+import dev.hivens.auth.smartycraft.BridgeConfig
+import dev.hivens.auth.smartycraft.BridgeConfigLoader
+import dev.hivens.auth.smartycraft.SmartyCraftNews
+import dev.hivens.auth.smartycraft.SmartyCraftAppearances
+import dev.hivens.auth.smartycraft.SmartyCraftSite
+import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.transfer.KeptDownloads
+import dev.hivens.transfer.TransferEngine
+import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.SkinUploader
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
+import dev.hivens.auth.ICredentialStore
 import dev.hivens.launcher.*
-import dev.hivens.launcher.component.EarlyLoadingScreen
-import dev.hivens.launcher.component.EnvironmentPreparer
-import dev.hivens.launcher.component.GameCommandBuilder
-import dev.hivens.core.launch.InstanceWorkRegistry
-import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.EarlyLoadingScreen
+import dev.hivens.launch.EnvironmentPreparer
+import dev.hivens.launch.AuthlibRedirect
+import dev.hivens.launch.GameCommandBuilder
+import dev.hivens.launch.InstanceWorkRegistry
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.mrpack.MrpackInstaller
-import dev.hivens.launcher.AgentExtractor
-import dev.hivens.launcher.ProfilerProfileStore
+import dev.hivens.launch.AgentExtractor
+import dev.hivens.launch.ProfilerProfileStore
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.CleanroomResolver
-import dev.hivens.launcher.runtime.loader.FabricLikeResolver
-import dev.hivens.launcher.runtime.loader.LiteLoaderResolver
-import dev.hivens.launcher.runtime.loader.ForgeLegacyResolver
-import dev.hivens.launcher.runtime.loader.Lwjgl3ifyResolver
-import dev.hivens.launcher.runtime.loader.ForgeResolver
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
-import dev.hivens.launcher.runtime.loader.InstallerRunner
-import dev.hivens.launcher.runtime.loader.ModernInstallerResolver
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LauncherLoaderSetups
+import dev.hivens.launch.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.loader.LoaderSetups
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.core.api.dto.modrinth.ModrinthProject
 import dev.hivens.core.api.dto.modrinth.ModrinthSearchResponse
@@ -56,14 +61,13 @@ import dev.hivens.core.api.dto.smrt.SmrtCommunityPack
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.cache.CacheConfig
-import dev.hivens.core.cache.read
-import dev.hivens.core.cache.StaleMode
-import dev.hivens.core.data.NewsItem
+import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.read
+import dev.hivens.cache.StaleMode
 import dev.hivens.core.data.NewsPage
 import dev.hivens.core.data.ModuleId
-import dev.hivens.core.time.Clock
-import dev.hivens.core.time.SystemClock
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.PackImportService
 import dev.hivens.launcher.PackInstallCoordinator
@@ -90,14 +94,12 @@ import dev.hivens.launcher.instance.InstanceContentManager
 import dev.hivens.launcher.instance.InstanceContentScanner
 import dev.hivens.launcher.instance.InstanceContentUpdater
 import dev.hivens.launcher.instance.ModInstaller
+import dev.hivens.launcher.instance.ModAdvisory
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.news.CuratedNewsFeed
-import dev.hivens.launcher.news.SmartyCraftNewsFeed
-import dev.hivens.launcher.news.toNewsItem
 import dev.hivens.launcher.news.SyndicationNewsFeed
 import dev.hivens.launcher.modrinth.ModrinthClient
-import dev.hivens.launcher.smrt.SmrtAuthlibSwapper
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.smrt.ModStraySweep
@@ -211,7 +213,7 @@ fun Declarations.network() {
      * validates every other host exactly as the direct one does.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
+        val cfg: BridgeConfig = get()
         val bypasses: SslBypassStore = get()
         val (socketFactory, trustManager) = buildBypassScopedSsl(bypasses)
 
@@ -239,7 +241,7 @@ fun Declarations.network() {
      * would be a needless trust expansion.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
+        val cfg: BridgeConfig = get()
         val trustGate: CertificateTrustGate = get()
         DirectHttp(OkHttpClient.Builder()
             .connectTimeout(cfg.connectTimeoutMs, TimeUnit.MILLISECONDS)
@@ -248,7 +250,9 @@ fun Declarations.network() {
             // shell can ask, from whichever read hit it. Before this, only the login
             // form could ask -- so the roster and the news, neither of which needs a
             // session, were unreadable until the user had signed in.
-            .addInterceptor(CertificateTrustInterceptor(trustGate) { cfg.sslBypassHost })
+            // The site's host and not the bridge's: the bridge carries a certificate that validates,
+            // and what the launcher still reads off the site directly is where a refused one turns up.
+            .addInterceptor(CertificateTrustInterceptor(trustGate) { SmartyCraftSite.HOST })
             // HTTP/1.1 only. This channel carries the pack downloads, which are
             // fetched one file at a time, so multiplexing buys nothing while h2's
             // framing adds a failure mode we have seen in the wild: a middlebox on
@@ -276,12 +280,11 @@ fun Declarations.network() {
      * other host still validates that host normally.
      */
     single {
-        val cfg: ServerProtocolConfig = get()
         val bypasses: SslBypassStore = get()
         val direct   = buildHttpClient(get<DirectHttp>().client,   get())
         val insecure = buildHttpClient(get<BypassHttp>().client, get())
         HttpClientProvider {
-            if (bypasses.isBypassed(cfg.sslBypassHost)) insecure else direct
+            if (bypasses.isBypassed(SmartyCraftSite.HOST)) insecure else direct
         }
     }
 
@@ -357,21 +360,17 @@ fun Declarations.network() {
         }
     }
 
-    // ── Conduit (network refactor) ──────────────────────────────────────────
-    // IServerProtocol abstracts all `*.smartycraft.ru` traffic so repositories
-    // don't know URL paths or `action=` strings. It follows the bypass-aware
-    // provider, so the "connect anyway" login retry needs no protocol of its
-    // own: the grant is recorded before the retry runs.
+    // ── The bridge ──────────────────────────────────────────────────────────
+    // Everything about a SmartyCraft account is asked of the bridge, which speaks their protocol so
+    // the launcher does not: no hash of their jar, no signature, no status string, and nothing about
+    // the machine this runs on. It follows the bypass-aware provider, so the "connect anyway" retry
+    // needs no channel of its own, the grant being recorded before the retry runs.
     //
-    // Wire spec lives in docs/dev/smartycraft-v1-protocol.md.
-
-    // ServerProtocolConfig -- Conduit Phase 3. Loads from
-    // <dataDir>/server-config.json with smartycraft.ru defaults if absent.
-    // Optional system-property override nexira.conduit.baseurl gates a runtime
-    // base URL change for Mirror development / test environments (gated by
-    // ExperimentalConduitOverride opt-in inside the loader).
-    single<ServerProtocolConfig> {
-        ServerProtocolConfigLoader(get()).load(get<Path>())
+    // Where it answers is read from <dataDir>/server-config.json where there is one, defaults where
+    // there is not, and the nexira.conduit.baseurl property overrides the base for a second machine
+    // or a staging one.
+    single<BridgeConfig> {
+        BridgeConfigLoader(get()).load(get<Path>())
     }
 
     // MsaConfig -- Microsoft OAuth client id, blank by default (sign-in disabled).
@@ -381,18 +380,17 @@ fun Declarations.network() {
         MsaConfigLoader(get()).load(get<Path>())
     }
 
-    single { LauncherHashCache(
-        dataDir        = get<Path>().toFile(),
-        clientProvider = get<HttpClientProvider>(),
-        config         = get<ServerProtocolConfig>(),
-    ) }
+    // Two strings of the upstream for the shell: where a person reads, which is the site, and the
+    // host a certificate they let through is keyed by. Neither is where the launcher asks.
+    single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
 
-    single<IServerProtocol> {
-        SmartycraftV1Protocol(get<HttpClientProvider>(), get(), get<LauncherHashCache>(), get<ServerProtocolConfig>())
-    }
+    // What puts a skin on an account, bound by the contract the accounts read rather than by the
+    // provider's class.
+    single<SkinUploader> { SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()) }
 
-    // Repositories -- thin adapters over IServerProtocol.
-    single { SkinRepository(get<IServerProtocol>()) }
+    // What SmartyCraft says about a player by name, which the wardrobe reads for the clan cape and
+    // for where a skin texture is.
+    single<AccountAppearances> { SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -423,7 +421,7 @@ fun Declarations.auth() {
     // unknown to the other, which the launch asked next. The channel is the
     // protocol's choice per request, so the bypass never needed a provider.
     single<AuthProvider> {
-        SmartyCraftAuthProvider(get<IServerProtocol>(), registerUrl = "${get<ServerProtocolConfig>().baseUrl}/register")
+        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER)
     }
 
     // Offline-play provider + the Microsoft provider + the registry the content
@@ -539,7 +537,6 @@ fun Declarations.mirror() {
     // SC-bound pack authlib swap. Default (smartycraft) channel: the patched jar
     // is pulled from the SC client distribution, the same source the pack's own
     // sync reads.
-    single { SmrtAuthlibSwapper(get<SmartyCraftTransfers>().engine, get<ServerProtocolConfig>(), get()) }
     single { PackInstaller(syncService = get(), runtimeProvisioner = get(), repository = get(), dataDir = get()) }
     // Instance-level mutations that reach past the registry (full delete, detach,
     // reattach). A detach keeps the cover the resolver already knows, and a reattach
@@ -651,13 +648,33 @@ fun Declarations.mirror() {
 fun Declarations.runtime() {
     // Direct channel -- Maven Central LWJGL/JInput natives keep strict TLS.
     single { EnvironmentPreparer() }
-    single { GameCommandBuilder(get()) }
+    single {
+        // Where the game sends what it asks at every join. The bridge carries those three pages, which
+        // is what makes joining work for somebody whose provider does not route to the server at all.
+        val bridge = get<BridgeConfig>()
+        GameCommandBuilder(AuthlibRedirect(launcherUrl = "${bridge.baseUrl}/launcher/", sessionHost = bridge.sslBypassHost))
+    }
 
     // Canonical runtime provisioner -- vanilla + loader libraries from the
     // official Mojang/Forge CDNs into the shared roots. Direct channel: these
     // CDNs keep strict TLS (same rationale as JavaManagerService).
-    single { ForgeLegacyResolver(get<DirectChannel>().provider, get(), get(), cacheDir = get<Path>().resolve("loader-cache")) }
-    single { loaderRegistry() }
+    //
+    // Which loader installs a pack's runtime is answered by the modules: the launch takes every loader they
+    // bring and the host attaches the shelf of them here once they are up. The registry starts empty, so a
+    // launcher assembled without the launch says plainly that it cannot install a loader.
+    single { LoaderRegistry() }
+    // What each loader is opened with. The direct channel, since a loader reads its own upstream and not the
+    // server the launcher signs in to, and a runner only where this host can start a process: without one,
+    // Forge from 1.13 and NeoForge say so instead of installing.
+    single<LoaderSetups> {
+        LauncherLoaderSetups(
+            clientProvider = get<DirectChannel>().provider,
+            transfers = get(),
+            json = get(),
+            root = get<Path>().resolve("loader-cache"),
+            installer = find(),
+        )
+    }
     single {
         RuntimeProvisioner(
             librariesDir = get<PlatformPaths>().librariesDir,
@@ -710,6 +727,14 @@ fun Declarations.launchPipeline() {
      * Basic launch service. All collaborators are constructor-injected so the
      * facade is fully replaceable / mockable in tests.
      */
+    // Where the launch stands, as the launch module's key reads it: one member over the controller.
+    single<LaunchStates> {
+        val controller = get<LauncherController>()
+        object : LaunchStates {
+            override val states: StateFlow<LaunchState> get() = controller.state
+        }
+    }
+
     single<ILauncherService> {
         LauncherService(
             host               = get(),
@@ -718,10 +743,10 @@ fun Declarations.launchPipeline() {
             runtimeProvisioner = get(),
             profilerStore      = get(),
             agentExtractor     = get(),
-            authlibSwapper     = get(),
+            // Whoever reads the mods writes the line about what they are missing. The launch does not.
             sharedAssetsDir    = get<PlatformPaths>().assetsDir,
             sharedLibrariesDir = get<PlatformPaths>().librariesDir,
-            contentScanner     = get(),
+            advisory           = ModAdvisory(get()),
         )
     }
 }
@@ -745,10 +770,6 @@ fun Declarations.app(scope: CoroutineScope) {
         val dataDir: Path = get()
         SettingsService(get(), dataDir.resolve(Storage.SETTINGS_FILE))
     }
-
-    // Replays the persisted mimicVersionOverride into its global state
-    // holder at start, so the values are live before the first protocol call.
-    single(eager = true) { SettingsRestoreHook(get()) }
 
     /**
      * [scope], made by [appScope]: the process-lifetime coroutine scope for fire-and-forget background
@@ -785,21 +806,14 @@ fun Declarations.app(scope: CoroutineScope) {
     // dashboard payload -- which carries three entries and is why a widget asked
     // for twenty showed three. Same channel as the rest of the smartycraft
     // traffic; the dashboard stays the floor when the site cannot be read.
-    single<INewsFeed> {
-        val protocol: IServerProtocol = get()
-        val config: ServerProtocolConfig = get()
-        val floor = dashboardNewsCache()
-        SmartyCraftNewsFeed(
-            clientProvider = get<HttpClientProvider>(),
-            config = config,
-            dashboardNews = {
-                floor.read("dashboard", forceRefresh = false) {
-                    protocol.loader().news.map { it.toNewsItem(config.baseUrl) }
-                }
-            },
-            cache = newsCache(),
-        )
-    }
+    // The news, a page at a time, read by the bridge off whichever of their two sources answers.
+    // The launcher used to fetch a page of their site and scan its markup for this, which a player
+    // whose provider does not route to them could never do at all.
+    // Declared here rather than beside the channels, because a page is kept between reads and the
+    // cache factory lives at this level: the channel graph on its own has none, and the test that
+    // resolves every binding in it is what said so.
+    single { SmartyCraftNews(get<HttpClientProvider>(), get<BridgeConfig>(), newsCache()) }
+    single<INewsFeed> { get<SmartyCraftNews>() }
 
     // The second channel: any RSS or Atom address the user names, or nothing at
     // all while the field is empty -- no default feed ships and no request is made
@@ -1002,50 +1016,6 @@ private fun Maker.altNewsCache() =
         ),
     )
 
-/**
- * The dashboard payload's news, cached (single-flight + 10-min SWR) so the
- * archive's floor is not a fresh upstream call every time a page fails to
- * parse. Empty results are not stored -- an outage must not become the answer
- * for the next ten minutes.
- */
-private fun Maker.dashboardNewsCache() =
-    get<CacheFactory>().createInMemory<List<NewsItem>>(
-        "dashboard-news",
-        CacheConfig(
-            ttlMs = 10 * 60_000L,
-            staleTtlMs = Long.MAX_VALUE,
-            maxEntries = 4,
-            shouldStore = { it.isNotEmpty() },
-        ),
-    )
-
-/**
- * Loader resolution registry. "forge" routes to legacy (<=1.12.2) or the modern
- * installer by MC version; modern loaders run the official installer headless,
- * caching output under loader-cache/ so re-launches skip the multi-minute install.
- */
-private fun Maker.loaderRegistry(): LoaderRegistry {
-    val loaderCacheDir: Path = get<Path>().resolve("loader-cache")
-    // The official installers run as a process, so only a host that can start one
-    // supplies a runner. Without it Forge from 1.13 and NeoForge are not offered.
-    val installers = find<InstallerRunner>()
-    return LoaderRegistry(
-        listOfNotNull(
-            ForgeResolver(
-                legacy = get<ForgeLegacyResolver>(),
-                modern = installers?.let { ModernInstallerResolver.forge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
-            ),
-            installers?.let { ModernInstallerResolver.neoforge(get<DirectChannel>().provider, get(), get(), it, loaderCacheDir) },
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "fabric", FabricLikeResolver.FABRIC_META, loaderCacheDir),
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "quilt", FabricLikeResolver.QUILT_META, loaderCacheDir),
-            FabricLikeResolver(get<DirectChannel>().provider, get(), "legacy-fabric", FabricLikeResolver.LEGACY_FABRIC_META, loaderCacheDir),
-            CleanroomResolver(get<DirectChannel>().provider, get(), get(), cacheDir = loaderCacheDir),
-            Lwjgl3ifyResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
-            LiteLoaderResolver(get<DirectChannel>().provider, get(), cacheDir = loaderCacheDir),
-        ),
-    )
-}
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /** Wraps the given [OkHttpClient] in a Ktor [HttpClient] with our shared timeouts, headers, and JSON content-negotiation. */
@@ -1069,7 +1039,9 @@ private fun buildHttpClient(okHttpInstance: OkHttpClient, json: Json): HttpClien
         }
 
         defaultRequest {
-            header("User-Agent", "SMARTYlauncher/${Protocol.MIMIC_LAUNCHER_VERSION}")
+            // This launcher, under its own name. Presenting itself as somebody else's launcher was
+            // part of their sign-in ritual, and that ritual is the bridge's now.
+            header("User-Agent", "Nexira/${AppInformation.found.version}")
             contentType(ContentType.Application.Json)
         }
     }

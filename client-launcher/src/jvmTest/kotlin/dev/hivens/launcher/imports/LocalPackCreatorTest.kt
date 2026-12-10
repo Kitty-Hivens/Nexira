@@ -1,10 +1,10 @@
 package dev.hivens.launcher.imports
 
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.launcher.runtime.RuntimeProvisioner
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.launch.runtime.RuntimeProvisioner
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk

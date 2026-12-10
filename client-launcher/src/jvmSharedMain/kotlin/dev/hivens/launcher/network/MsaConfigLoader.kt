@@ -1,6 +1,6 @@
 package dev.hivens.launcher.network
 
-import dev.hivens.core.io.readUtf8
+import dev.hivens.files.readUtf8
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory

@@ -3,7 +3,7 @@ package dev.hivens.places
 import dev.hivens.places.api.PlaceContribution
 import dev.hivens.places.api.PlaceView
 import dev.hivens.places.api.PlacesApi
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.TakenContribution
 import dev.hivens.widget.model.WidgetKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test

@@ -7,6 +7,11 @@
         "nexira.look.colour.nx.controls",
         "nexira.look.motion.nx.controls",
         "nexira.packs",
+        "nexira.loader.forge",
+        "nexira.loader.fabric",
+        "nexira.loader.cleanroom",
+        "nexira.loader.lwjgl3ify",
+        "nexira.loader.liteloader",
         "nexira.accounts",
         "nexira.catalogue",
         "nexira.source.mirror",
@@ -119,6 +124,17 @@
                                                                                                                         "children": {
                                                                                                                             "main": {
                                                                                                                                 "widgets": [
+                                                                                                                                    {
+                                                                                                                                        "kind": "home.new.empty",
+                                                                                                                                        "instance_id": "home-new-empty-default",
+                                                                                                                                        "placement": {
+                                                                                                                                            "padding": {
+                                                                                                                                                "top": 20.0,
+                                                                                                                                                "end": 24.0,
+                                                                                                                                                "start": 24.0
+                                                                                                                                            }
+                                                                                                                                        }
+                                                                                                                                    },
                                                                                                                                     {
                                                                                                                                         "kind": "home.new.continue",
                                                                                                                                         "instance_id": "home-new-continue-default",

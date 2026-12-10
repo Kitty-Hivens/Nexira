@@ -1,5 +1,7 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.ContentToggle
 import dev.hivens.core.api.dto.smrt.SmrtAssetEntry
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest

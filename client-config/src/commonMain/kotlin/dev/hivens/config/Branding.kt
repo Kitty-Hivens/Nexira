@@ -1,20 +1,11 @@
 package dev.hivens.config
 
-/** Launcher cosmetics + identity constants (window title, version, upstream affiliation). Pure UX surface; nothing here is sent on the wire. */
+/**
+ * What is left of the launcher's constants after its identity went to the application information
+ * module, each waiting for the module that owns it: the upstream's name for the SmartyCraft sign-in,
+ * the repository for the update. Nothing here is sent on the wire.
+ */
 object Branding {
-    const val TITLE = "Nexira"
-
-    /**
-     * X11 WM_CLASS / Wayland app_id. Must match `StartupWMClass=` in
-     * `resources/nexira.desktop` and the AppStream metainfo `<id>`
-     * slug, otherwise compositors cannot link the live window to the
-     * .desktop entry (icon falls back to generic in workspace overviews).
-     */
-    const val WM_CLASS = "Nexira"
-
-    /** Launcher's own semantic version. Baked at build time from `git describe --tags --dirty`. */
-    const val VERSION: String = BuildConfig.FORK_VERSION
-
     /**
      * Upstream service name. Flows to the Minecraft client as
      * `-Dminecraft.launcher.brand`, and substitutes into localized

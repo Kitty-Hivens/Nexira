@@ -10,22 +10,22 @@ import dev.hivens.pages.api.Opening
 import dev.hivens.pages.api.presentKey
 import dev.hivens.pages.api.PagesKeys
 import dev.hivens.pages.api.ScreenId
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.service
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.service
 import dev.hivens.widget.api.CompositionKeys
 import dev.hivens.widget.api.InterfaceKeys
 import kotlinx.coroutines.flow.StateFlow
 import dev.hivens.widget.api.InterfaceRestarts
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.LevelContext
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.LevelContext
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -51,8 +51,6 @@ object HistoryModule : CompiledModule {
     override val provides: Map<String, ApiVersion> = mapOf(HistoryApi.ID to HistoryApi.VERSION)
     override val requires: Map<String, ApiVersion> = mapOf(PagesApi.ID to PagesApi.VERSION)
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(HistoryApi.ID to setOf(HistoryApi::class.java.name.substringBeforeLast('.')))
     override val contributions: List<ModuleContribution> = listOf(HistoryKeysContribution)
 
     private const val NAME = "history.name"

@@ -4,7 +4,7 @@ import dev.hivens.accounts.api.SecondFactorQuestion
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.TwoFactorRequiredException
+import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.core.diag.ActionRing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
  * one, and hands the session that comes of it back to the launch through [gate].
  *
  * The flow is one round trip. A login against the target's server provokes the
- * demand and yields the `uid` the code must be signed against, the code unlocks the
+ * demand and yields the continuation the code is carried back with, the code unlocks the
  * session that came with that demand, and the session is saved and returned to the
  * waiting relaunch. An account that has since dropped its second factor logs in
  * cleanly and goes straight through, with the stored flag cleared so background sync
@@ -53,7 +53,7 @@ class LaunchSecondFactor(
     /** The code the person is asked for, or null while nothing is asked. */
     val question: StateFlow<SecondFactorQuestion?> = _question.asStateFlow()
 
-    // The uid the asked code is signed against, for the request that asked it.
+    // The continuation the asked code is carried back with, for the request that asked it.
     @Volatile private var asked: Pair<TwoFactorLaunchGate.Request, String>? = null
 
     // A second launch asking the gate starts this over, and a cancellation is not a
@@ -101,7 +101,7 @@ class LaunchSecondFactor(
             throw e
         } catch (failure: Exception) {
             if (failure is TwoFactorRequiredException) {
-                asked = request to failure.uid.orEmpty()
+                asked = request to failure.continuation.orEmpty()
                 _question.value = SecondFactorQuestion(request.label, request.provider)
             } else {
                 ActionRing.record("2FA launch of ${request.label} could not start: ${failure.message?.take(60)}")
@@ -116,7 +116,7 @@ class LaunchSecondFactor(
     /** Answers the asked question with [code]. Nothing happens while nothing is asked or a code is with the provider. */
     fun answer(code: String) {
         val gate = gate ?: return
-        val (request, uid) = asked ?: return
+        val (request, continuation) = asked ?: return
         if (_question.value?.checking != false) return
         _question.update { it?.copy(checking = true, error = null) }
         val provider = request.provider
@@ -131,7 +131,7 @@ class LaunchSecondFactor(
                             username = stored?.playerName.orEmpty(),
                             password = stored?.cachedPassword.orEmpty(),
                             serverId = request.serverId,
-                            uid = uid,
+                            continuation = continuation,
                             code = code,
                         ).also { accounts.saveAccount(it, provider, makeActive = false) }
                     },

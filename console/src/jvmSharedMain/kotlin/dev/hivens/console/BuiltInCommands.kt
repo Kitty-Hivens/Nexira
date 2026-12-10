@@ -4,6 +4,7 @@ import dev.hivens.console.api.ConsoleCommand
 import dev.hivens.console.api.GameConsole
 import dev.hivens.console.api.LogType
 import dev.hivens.core.diag.MemoryReport
+import dev.hivens.i18n.api.Strings
 import org.slf4j.LoggerFactory
 
 /**
@@ -13,34 +14,43 @@ import org.slf4j.LoggerFactory
  * The console matches the whole typed line against the keys, so a multi-word name is a name and needs no argument
  * parser: "mem full" is simply a second entry.
  *
+ * A name is typed and stays as it is written. Everything a reader is shown, the summaries and what a command prints,
+ * is read from the console's own words, so a console inside a translated interface answers in the same language.
+ *
  * The memory commands exist because the numbers that matter are host-dependent. Heap ceiling, collector thread count
  * and region size are all derived from the machine's RAM and cores, so a measurement taken on one computer says little
  * about anyone else's, and the person who can answer "is this build heavy on your hardware" is the person running it.
  */
 internal object BuiltInCommands {
 
-    /** The commands, `help` listing whatever [console] answers when it is typed. */
-    fun of(console: GameConsole): List<ConsoleCommand> = listOf(
-        ConsoleCommand(name = "help", summary = "list what the console understands") { print ->
+    /** The commands in [words], `help` listing whatever [console] answers when it is typed. */
+    fun of(console: GameConsole, words: Strings): List<ConsoleCommand> = listOf(
+        ConsoleCommand(name = "help", summary = words.text("console.cmd.help")) { print ->
             val listed = console.commands.value.filter { it.listed }
             val width = listed.maxOfOrNull { it.name.length } ?: 0
-            print("console commands", LogType.INFO)
+            print(words.text("console.cmd.list"), LogType.INFO)
             listed.forEach { print("  ${it.name.padEnd(width)}  ${it.summary}", LogType.INFO) }
-            print("  not everything the console answers to is on this list", LogType.INFO)
+            print("  ${words.text("console.cmd.more")}", LogType.INFO)
         },
-        ConsoleCommand(name = "mem", summary = "what this process costs on this machine") { print ->
-            MemoryReport.summaryLines(MemoryReport.collect()).forEach { print(it, LogType.INFO) }
+        ConsoleCommand(name = "mem", summary = words.text("console.cmd.mem")) { print ->
+            MemoryLines.summary(MemoryReport.collect(), words).forEach { print(it, LogType.INFO) }
         },
-        ConsoleCommand(name = "mem full", summary = "the same, broken down by mapping and by jvm category") { print ->
-            MemoryReport.fullLines(MemoryReport.collect(withNativeCategories = true)).forEach { print(it, LogType.INFO) }
+        ConsoleCommand(name = "mem full", summary = words.text("console.cmd.mem.full")) { print ->
+            MemoryLines.full(MemoryReport.collect(withNativeCategories = true), words).forEach { print(it, LogType.INFO) }
         },
-        ConsoleCommand(name = "mem gc", summary = "collect, then report what survived") { print ->
+        ConsoleCommand(name = "mem gc", summary = words.text("console.cmd.mem.gc")) { print ->
             val (before, after, pauseMs) = MemoryReport.collectAfterGc()
-            print("collected in $pauseMs ms of stopped time", LogType.INFO)
-            print("  heap used      ${before.heap.usedMb} MB -> ${after.heap.usedMb} MB", LogType.INFO)
-            print("  heap committed ${before.heap.committedMb} MB -> ${after.heap.committedMb} MB", LogType.INFO)
-            after.rssMb?.let { rss -> print("  resident       ${before.rssMb ?: rss} MB -> $rss MB", LogType.INFO) }
-            print("  ${after.heap.usedMb} MB is what the launcher actually holds", LogType.INFO)
+            print(words.text("console.mem.pause", pauseMs), LogType.INFO)
+            // Each label padded to the longest of the three, so the numbers stand in one
+            // column whatever the words naming them are.
+            val used = words.text("console.mem.heap.used")
+            val committed = words.text("console.mem.heap.committed")
+            val resident = words.text("console.mem.resident")
+            val width = maxOf(used.length, committed.length, resident.length)
+            print("  ${used.padEnd(width)}  ${before.heap.usedMb} MB -> ${after.heap.usedMb} MB", LogType.INFO)
+            print("  ${committed.padEnd(width)}  ${before.heap.committedMb} MB -> ${after.heap.committedMb} MB", LogType.INFO)
+            after.rssMb?.let { rss -> print("  ${resident.padEnd(width)}  ${before.rssMb ?: rss} MB -> $rss MB", LogType.INFO) }
+            print("  ${words.text("console.mem.holds", after.heap.usedMb)}", LogType.INFO)
         },
         ConsoleCommand(
             name = "stop the reality!",
@@ -50,9 +60,9 @@ internal object BuiltInCommands {
         ) { print ->
             val (before, after, pauseMs) = MemoryReport.collectAfterGc()
             val reclaimed = (before.heap.usedMb - after.heap.usedMb).coerceAtLeast(0)
-            print("reality stopped for $pauseMs ms", LogType.WARN)
-            print("  ${after.heap.usedMb} MB survived, $reclaimed MB did not", LogType.INFO)
-            print("reality resumed. the world is concurrent again", LogType.INFO)
+            print(words.text("console.reality.stopped", pauseMs), LogType.WARN)
+            print("  ${words.text("console.reality.survived", after.heap.usedMb, reclaimed)}", LogType.INFO)
+            print(words.text("console.reality.resumed"), LogType.INFO)
         },
     )
 }

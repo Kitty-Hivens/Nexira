@@ -4,15 +4,12 @@ import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.press.clickable
-import dev.hivens.pack.ui.kit.decorativeColor
-import dev.hivens.ui.nx.InitialsAvatar
-import coil3.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.shape.RoundedCornerShape
+import dev.hivens.ui.nx.Picture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,10 +62,10 @@ import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.pack.ui.kit.humanSize
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
@@ -381,12 +378,9 @@ private fun DependencyMark(dep: VersionDependency, kind: DependencyKind) {
         Symbol(NxIcon.Warning, contentDescription = null, tint = NxColor.status(Status.Error), size = 16.dp)
         return
     }
-    val box = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
-    if (dep.iconUrl != null) {
-        AsyncImage(model = dep.iconUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = box)
-    } else {
-        Box(box) { InitialsAvatar(dep.title, decorativeColor(dep.title)) }
-    }
+    // The kit's mark, which knows the difference between a project with no picture and one
+    // whose picture did not arrive: the first gets the letters, the second the bare plane.
+    Picture(dep.iconUrl, dep.title, Modifier.size(20.dp).clip(NxShapes.mark))
 }
 
 @Composable

@@ -7,7 +7,7 @@ import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.notices.api.NotifAction
 import dev.hivens.notices.api.NotificationEvent
 import dev.hivens.notices.api.NotificationGroup
-import dev.hivens.core.logging.Redactor
+import dev.hivens.redaction.Redactor
 import dev.hivens.notices.api.Notices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

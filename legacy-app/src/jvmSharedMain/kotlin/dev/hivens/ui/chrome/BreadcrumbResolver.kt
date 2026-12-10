@@ -26,8 +26,8 @@ import dev.hivens.settings.page.api.SettingsPage
 import dev.hivens.theme.picker.page.api.ThemePickerPage
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.wardrobe.page.api.WardrobePage
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * The label of a crumb nothing has to be looked up for, or null where it has: a pack and a project are called

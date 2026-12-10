@@ -12,10 +12,10 @@ import dev.hivens.accounts.api.SignInError
 import dev.hivens.accounts.api.SignInFlow
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
-import dev.hivens.core.api.AuthException
-import dev.hivens.core.api.TwoFactorRequiredException
-import dev.hivens.core.data.AuthStatus
-import dev.hivens.core.data.SessionData
+import dev.hivens.auth.AuthException
+import dev.hivens.auth.TwoFactorRequiredException
+import dev.hivens.auth.AuthStatus
+import dev.hivens.auth.SessionData
 import dev.hivens.core.data.SettingsData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

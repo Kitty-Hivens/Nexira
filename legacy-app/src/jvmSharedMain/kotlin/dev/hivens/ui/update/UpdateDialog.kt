@@ -59,8 +59,8 @@ import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
 import dev.hivens.update.api.UpdateView
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 

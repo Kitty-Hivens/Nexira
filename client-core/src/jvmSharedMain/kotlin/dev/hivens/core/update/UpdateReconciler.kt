@@ -1,7 +1,7 @@
 package dev.hivens.core.update
 
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.flatten
+import dev.hivens.manifest.FileManifest
+import dev.hivens.manifest.flatten
 
 /**
  * The pure plan for moving an instance from its installed BASELINE to a TARGET pack

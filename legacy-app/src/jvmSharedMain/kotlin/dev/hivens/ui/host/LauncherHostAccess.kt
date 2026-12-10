@@ -1,8 +1,8 @@
 package dev.hivens.ui.host
 
-import dev.hivens.widget.api.HostAccess
+import dev.hivens.scope.HostAccess
 import dev.hivens.services.LevelServices
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 
 /**
  * The launcher's key to the host view of the levels it makes. Every app level the
@@ -17,5 +17,5 @@ internal val LauncherHostAccess: HostAccess = HostAccess()
  * declared. A tree the launcher did not make with its access, which only a test
  * builds, answers what every module sees.
  */
-internal val WidgetScope.launcherServices: LevelServices
+internal val LevelScope.launcherServices: LevelServices
     get() = LauncherHostAccess.servicesOf(this) ?: services

@@ -1,15 +1,15 @@
 package dev.hivens.launcher.imports
 
 import dev.hivens.launcher.util.instanceDirName
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.CachedManifestSnapshot
-import dev.hivens.core.data.InstanceRuntime
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.RuntimeSeed
+import dev.hivens.packs.api.CachedManifestSnapshot
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.RuntimeSeed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

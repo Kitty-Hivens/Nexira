@@ -10,10 +10,9 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.PackOrigin
+import dev.hivens.packs.api.PackOrigin
 import dev.hivens.core.update.PackUpdateStatusHub
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.core.update.VersionChannel
@@ -21,25 +20,25 @@ import dev.hivens.launcher.PackInstallService
 import dev.hivens.launcher.PackOperationService
 import dev.hivens.launcher.instance.PackInstanceService
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.packs.api.InstallRequest
-import dev.hivens.packs.api.LaunchView
 import dev.hivens.packs.api.PackKeys
+import dev.hivens.launch.api.LaunchApi
 import dev.hivens.packs.api.PacksApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.command
+import dev.hivens.scope.command
 import dev.hivens.services.find
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.flowSource
 import dev.hivens.services.get
-import dev.hivens.widget.api.service
+import dev.hivens.scope.service
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.WidgetDataSource
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.DataSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,11 +60,10 @@ object PacksModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PacksModule::class.java, PacksApi.ID)
     override val provides: Map<String, ApiVersion> = mapOf(PacksApi.ID to PacksApi.VERSION)
 
-    // The API's own object lives in the API artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(PacksApi.ID to setOf(PacksApi::class.java.name.substringBeforeLast('.')))
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
-
     // The session a launch runs as is the accounts module's, read where it is brought in.
+    // Starting a game is the launch module's, and a pack that cannot be launched is not what this module is for.
+    override val requires: Map<String, ApiVersion> = mapOf(LaunchApi.ID to LaunchApi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(CatalogueApi.ID to CatalogueApi.VERSION, AccountsApi.ID to AccountsApi.VERSION)
     override val contributions: List<ModuleContribution> = listOf(PackKeysContribution)
 
@@ -120,9 +118,6 @@ object PackKeysContribution : KeyContribution {
         }
         keys.source(PackKeys.Launches, sample = { emptyMap() }) { app ->
             flowSource(app.services.get<PacksHost>().launches)
-        }
-        keys.source(PackKeys.Launch, sample = { LaunchView.Idle }) { app ->
-            mapped(app.services.get<PackActions>().launchState, app.coroutineScope) { it.toView() }
         }
         keys.source(PackKeys.Installs, sample = { emptyMap() }) { app ->
             mapped(app.services.get<PackActions>().installs, app.coroutineScope) { all -> all.mapValues { (_, it) -> it.toView() } }
@@ -197,7 +192,7 @@ object PackKeysContribution : KeyContribution {
  * [flow] read through [transform], as a source that holds its first value at once
  * and follows on [scope] for as long as the level lives.
  */
-private fun <A, B> mapped(flow: StateFlow<A>, scope: CoroutineScope, transform: (A) -> B): WidgetDataSource<B> =
+private fun <A, B> mapped(flow: StateFlow<A>, scope: CoroutineScope, transform: (A) -> B): DataSource<B> =
     flowSource(flow.map(transform).stateIn(scope, SharingStarted.Eagerly, transform(flow.value)))
 
 /**

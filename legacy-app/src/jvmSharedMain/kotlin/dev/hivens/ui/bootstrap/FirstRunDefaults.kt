@@ -3,7 +3,7 @@ package dev.hivens.ui.bootstrap
 import dev.hivens.config.Storage
 import dev.hivens.ui.settings.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.CompiledModules
-import dev.hivens.widget.api.CompiledModule
+import dev.hivens.module.api.CompiledModule
 import dev.hivens.services.SettingsDomain
 import org.slf4j.LoggerFactory
 import java.nio.file.Files

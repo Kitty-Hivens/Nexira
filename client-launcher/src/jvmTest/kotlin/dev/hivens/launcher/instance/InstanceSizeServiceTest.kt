@@ -1,8 +1,8 @@
 package dev.hivens.launcher.instance
 
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.net.BlockMapStore
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackReference
+import dev.hivens.transfer.BlockMapStore
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.test.TestClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -1,11 +1,12 @@
 package dev.hivens.profile.page
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.services.ScopeLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,7 +36,6 @@ class ProfilePageModuleTest {
     fun `the module answers the profile page's API under the API's own id, contributes its screen and requires the wardrobe for the skins`() {
         assertEquals(ProfilePageApi.ID, ProfilePageModule.id)
         assertEquals(mapOf(ProfilePageApi.ID to ProfilePageApi.VERSION), ProfilePageModule.provides)
-        assertEquals(setOf("dev.hivens.profile.page.api"), ProfilePageModule.apiPackages.getValue(ProfilePageApi.ID))
         val screen = ProfilePageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(ProfilePage.Screen.value, screen.id)
         assertTrue(WardrobePageApi.ID in ProfilePageModule.requires)

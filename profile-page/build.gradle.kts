@@ -52,11 +52,9 @@ kotlin {
                 // The skins the profile shows are the wardrobe's, and so is the 3D view they are drawn in.
                 implementation(project(":wardrobe-page-api"))
                 implementation(project(":wardrobe-page"))
-                implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":client-render3d"))
                 implementation(project(":nx-ui"))
-                implementation(project(":ui-layers"))
                 implementation(project(":ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

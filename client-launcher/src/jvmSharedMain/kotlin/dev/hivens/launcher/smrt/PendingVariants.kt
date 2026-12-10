@@ -1,8 +1,8 @@
 package dev.hivens.launcher.smrt
 
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.fileOpRetry
-import dev.hivens.core.io.resolveWithinRoot
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.fileOpRetry
+import dev.hivens.files.resolveWithinRoot
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,7 +24,7 @@ import java.nio.file.Path
  * mod replaces what an earlier attempt left, and a later success clears it, so an
  * entry never outlives the choice it stands for.
  *
- * Callers hold [dev.hivens.core.io.InstanceMutationLock] for the instance.
+ * Callers hold [dev.hivens.files.DirectoryLock] for the instance.
  */
 internal object PendingVariants {
     private val log = LoggerFactory.getLogger(PendingVariants::class.java)

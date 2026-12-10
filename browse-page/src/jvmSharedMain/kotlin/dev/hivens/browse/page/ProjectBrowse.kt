@@ -1,5 +1,6 @@
 package dev.hivens.browse.page
 
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -54,6 +55,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import dev.hivens.catalogue.api.CatalogueCard
 import dev.hivens.catalogue.api.CatalogueKeys
+import dev.hivens.catalogue.api.CataloguePackRef
 import dev.hivens.catalogue.api.InstallProblem
 import dev.hivens.catalogue.api.InstallRefusal
 import dev.hivens.catalogue.api.InstallSubject
@@ -79,7 +81,7 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTooltip
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.ui.nx.Picture
-import dev.hivens.content.kit.warm
+import dev.hivens.pictures.warm
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.loaderLabel
@@ -89,9 +91,8 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.pack.ui.kit.decorativeColor
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.catalogue.kit.compactCount
 import dev.hivens.catalogue.kit.InstallDialog
 import dev.hivens.catalogue.kit.CardPhase
@@ -115,12 +116,19 @@ internal fun ProjectResults(
     onOpenProject: (ProjectTarget) -> Unit,
     onOpenPack: (CatalogueCard) -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether a newer answer to this question is on its way behind the list that is up. */
+    coming: Boolean = false,
 ) {
     val s = strings(BrowsePageModule.ID)
     val retry = rememberScopedAction(CatalogueKeys.RetryResults)
     val more = rememberScopedAction(CatalogueKeys.MoreResults)
     val scroll = rememberScopedCommand(CatalogueKeys.ScrollResults)
     val installResult = rememberScopedCommand(CatalogueKeys.InstallResult)
+    // Read ahead of the click, while the pointer rests: see the same in the pack list. A
+    // modpack's card opens a pack's page and a mod's card a project's, so each warms the
+    // page its own click leads to.
+    val warmProject = rememberScopedCommand(CatalogueKeys.WarmProject)
+    val warmPack = rememberScopedCommand(CatalogueKeys.WarmPack)
     var choosing by remember { mutableStateOf<InstallSubject?>(null) }
     // The pack installs go into, where the search has one that takes the kind.
     val packId = results.question?.packId?.takeIf { kind != null }
@@ -173,55 +181,60 @@ internal fun ProjectResults(
                     snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
                         .collect { last -> if (last >= total - 3) more?.invoke() }
                 }
-                LazyColumn(
-                    state               = listState,
-                    modifier            = Modifier.fillMaxSize(),
-                    contentPadding      = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(CARD_GAP),
-                ) {
-                    items(items = results.projects, key = { it.projectId }) { hit ->
-                        val id = hit.projectId
-                        val open = if (kind == null) {
-                            { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
-                        } else {
-                            { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
-                        }
-                        val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
-                        val install = if (packId != null) {
-                            { installResult?.invoke(id); Unit }
-                        } else {
-                            { choosing = subject }
-                        }
-                        val problem = results.problems[id]
-                        PuppetClick("browse.project.$id") { open() }
-                        if (kind != null) PuppetClick("browse.install.$id") { install() }
-                        ProjectCard(
-                            hit      = hit,
-                            iconSize = icon,
-                            stacked  = stacked,
-                            note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
-                            onOpen   = open,
-                            modifier = Modifier.animateItem(
-                                fadeInSpec    = Motion.fade,
-                                placementSpec = Motion.reveal.of<IntOffset>(),
-                                fadeOutSpec   = Motion.fade,
-                            ),
-                            action   = if (kind == null) {
-                                null
+                ResultsArea(listState, coming) {
+                    LazyColumn(
+                        state               = listState,
+                        modifier            = Modifier.fillMaxSize(),
+                        contentPadding      = PaddingValues(start = ContentInset, end = ContentInset, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+                    ) {
+                        items(items = results.projects, key = { it.projectId }) { hit ->
+                            val id = hit.projectId
+                            val open = if (kind == null) {
+                                { onOpenPack(modpackOf(hit, question?.origin.orEmpty())) }
                             } else {
-                                {
-                                    CardInstall(
-                                        phase = when {
-                                            id in results.present -> CardPhase.Installed
-                                            id in results.working -> CardPhase.Working
-                                            problem != null -> CardPhase.Failed
-                                            else -> CardPhase.Offered
-                                        },
-                                        onInstall = install,
-                                    )
-                                }
-                            },
-                        )
+                                { onOpenProject(ProjectTarget.Catalogue(id, packId)) }
+                            }
+                            val subject = InstallSubject(id, hit.title, hit.iconUrl, hit.author, source = results.projectSource)
+                            val install = if (packId != null) {
+                                { installResult?.invoke(id); Unit }
+                            } else {
+                                { choosing = subject }
+                            }
+                            val problem = results.problems[id]
+                            PuppetClick("browse.project.$id") { open() }
+                            if (kind != null) PuppetClick("browse.install.$id") { install() }
+                            ProjectCard(
+                                hit      = hit,
+                                iconSize = icon,
+                                stacked  = stacked,
+                                note     = problem?.label(kitWords()) ?: results.missing[id]?.let { s.text("modPageInstallMissing", it) },
+                                onOpen   = open,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec    = Motion.fade,
+                                    placementSpec = Motion.reveal.of<IntOffset>(),
+                                    fadeOutSpec   = Motion.fade,
+                                ).onPointerRest {
+                                    if (kind == null) warmPack?.invoke(CataloguePackRef(question?.origin.orEmpty(), id))
+                                    else warmProject?.invoke(id)
+                                },
+                                action   = if (kind == null) {
+                                    null
+                                } else {
+                                    {
+                                        CardInstall(
+                                            phase = when {
+                                                id in results.present -> CardPhase.Installed
+                                                id in results.working -> CardPhase.Working
+                                                problem != null -> CardPhase.Failed
+                                                else -> CardPhase.Offered
+                                            },
+                                            onInstall = install,
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -409,17 +422,7 @@ private fun ProjectTags(tags: List<String>, max: Int) {
 
 @Composable
 private fun ProjectIcon(hit: ProjectHit, size: Dp) {
-    val shape = NxShapes.card
-    Picture(hit.iconUrl, Modifier.size(size).clip(shape)) {
-        Box(Modifier.matchParentSize().background(decorativeColor(hit.title)), contentAlignment = Alignment.Center) {
-            NxText(
-                hit.title.firstOrNull()?.uppercase() ?: "?",
-                style      = if (size >= ICON_WIDE) NxType.headlineMedium else NxType.titleLarge,
-                color      = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
+    Picture(hit.iconUrl, hit.title, Modifier.size(size).clip(NxShapes.mark))
 }
 
 /**

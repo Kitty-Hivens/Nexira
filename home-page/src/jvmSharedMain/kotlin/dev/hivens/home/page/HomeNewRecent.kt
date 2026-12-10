@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +43,7 @@ import coil3.compose.AsyncImage
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.SessionState
 import dev.hivens.browse.page.api.BrowsePage
-import dev.hivens.core.launch.LaunchControlMode
+import dev.hivens.launch.LaunchControlMode
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.PackView
@@ -53,6 +54,7 @@ import dev.hivens.ui.effects.pixelArtBackground
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
+import dev.hivens.ui.nx.NxStateBlock
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
@@ -62,6 +64,8 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxMedia
@@ -70,9 +74,9 @@ import dev.hivens.ui.theme.NxType
 import dev.hivens.pack.ui.kit.decorativePair
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget
@@ -108,13 +112,17 @@ data class RecentProps(
     enter = "rise",
     displayName = "widget.home.new.recent",
     propsClass = RecentProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 240, minHeight = 120,
     maxWidth = 2400, maxHeight = 1600,
     needs = ["nav.show", "packs.library", "pack.launch"],
 )
 @Composable
-fun HomeNewRecent(instance: WidgetInstance) {
+fun HomeNewRecent(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewRecentBody(instance)
+}
+
+@Composable
+private fun HomeNewRecentBody(instance: WidgetInstance) {
     val p = instance.rememberProps<RecentProps>()
     val appState = rememberScopedSource(AccountKeys.Session).valueOrNull()
     val show = rememberScopedCommand(PagesKeys.Show) ?: return
@@ -286,27 +294,24 @@ private val LIFT_SHADOW = 14.dp
 /** From this width a tile sets its name a size up, so a large tile is not a large picture with small print. */
 private val ROOMY_TILE = 300.dp
 
+/**
+ * What stands where the pack you were last playing would be, before there is one.
+ *
+ * It takes the width of the panel it is in, since that panel is the widget's, and
+ * centres in it with a height of its own. Laid out as a column from the top left it
+ * read as four small things in the corner of an empty plane the width of the window.
+ */
 @Composable
 internal fun EmptyPacksCta(onBrowse: () -> Unit) {
     val s = strings(HomePageModule.ID)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    NxStateBlock(
+        title      = s.text("homeNoPacksTitle"),
+        message    = s.text("homeNoPacksBody"),
+        modifier   = Modifier.fillMaxWidth().defaultMinSize(minHeight = EMPTY_HEIGHT).padding(24.dp),
+        icon       = NxIcon.Inventory2,
+        titleStyle = NxType.titleMedium,
+        spacing    = 10.dp,
     ) {
-        NxText(
-            text       = s.text("homeNoPacksTitle"),
-            style      = NxType.titleSmall,
-            color      = NxInk.main,
-            fontWeight = FontWeight.SemiBold,
-        )
-        NxText(
-            text  = s.text("homeNoPacksBody"),
-            style = NxType.bodySmall,
-            color = NxInk.quiet,
-        )
-        Spacer(Modifier.height(2.dp))
         OutlinedButton(
             onClick = onBrowse,
             shape   = NxShapes.control,
@@ -320,3 +325,6 @@ internal fun EmptyPacksCta(onBrowse: () -> Unit) {
         }
     }
 }
+
+/** The height the empty state asks for, so a centred block is centred in something. */
+private val EMPTY_HEIGHT = 200.dp

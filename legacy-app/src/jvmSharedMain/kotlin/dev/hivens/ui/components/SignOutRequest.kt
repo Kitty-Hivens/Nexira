@@ -5,10 +5,10 @@ import androidx.compose.runtime.Composable
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 
 /**
  * Sign-out the way a widget offers it: the returned call asks the person first, in the window it is drawn in, and the

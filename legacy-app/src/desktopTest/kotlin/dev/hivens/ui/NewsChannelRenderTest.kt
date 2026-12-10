@@ -19,7 +19,7 @@ import dev.hivens.news.api.NewsPolicy
 import dev.hivens.news.api.NewsItem
 import dev.hivens.news.api.NewsOrder
 import dev.hivens.news.api.NewsPage
-import dev.hivens.launcher.network.ServerProtocolConfig
+import dev.hivens.launcher.network.UpstreamSite
 import dev.hivens.launcher.news.CuratedNewsFeed
 import dev.hivens.ui.news.EngineNewsFeed
 import dev.hivens.themes.Themes
@@ -29,10 +29,10 @@ import dev.hivens.i18n.take
 import dev.hivens.news.feed.CompactNewsFeed
 import dev.hivens.news.feed.NewsFeedModule
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
+import dev.hivens.scope.LocalCommandRegistry
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.command
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.command
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -52,13 +52,16 @@ import dev.hivens.ui.theme.NxColor
 class NewsChannelRenderTest {
 
     private val services = testGraph { graph ->
-        single { ServerProtocolConfig() }
+        single { upstream }
     }
+
+    /** Any upstream will do here: what is under test is how a row is drawn, not where it came from. */
+    private val upstream = UpstreamSite(baseUrl = "https://example.invalid", certificateHost = "example.invalid")
 
     @AfterTest fun tearDown() = services.close()
 
     // A host that opens links, so a row that opens at its source draws as one.
-    private val commands = WidgetCommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
+    private val commands = CommandRegistry().apply { register(SystemKeys.OpenUrl, command { _: String -> }) }
 
     private val entries = listOf(
         NewsItem(id = 1, title = "Обновление сервера до 1.21.1", dateEpochSeconds = 1787227200L),
@@ -87,7 +90,7 @@ class NewsChannelRenderTest {
         val d = 2f
         val scene = ImageComposeScene((320 * d).toInt(), (300 * d).toInt(), density = Density(d)) {
             HostGraph(services) {
-              CompositionLocalProvider(LocalWidgetCommandRegistry provides commands) {
+              CompositionLocalProvider(LocalCommandRegistry provides commands) {
                 CompositionLocalProvider(LocalTranslator provides russian) {
                     NxThemed(Themes.default, dark = dark) {
                         Box(
@@ -117,14 +120,14 @@ class NewsChannelRenderTest {
             val suffix = if (dark) "dark" else "light"
             // The launcher's own feed: dated rows that open at the site.
             sheet("upstream-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+                CompactNewsFeed(baseUrl = upstream.baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(entries, NewsPolicy()),
                 )
             }
             // The alternate: the same entries as inert text, no arrow to click.
             sheet("alternate-$suffix", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+                CompactNewsFeed(baseUrl = upstream.baseUrl,
                     maxItems = 4,
                     feed = FakeFeed(
                         entries,
@@ -140,13 +143,13 @@ class NewsChannelRenderTest {
         val emptyDir = createTempDirectory("curated-render")
         for (dark in listOf(true, false)) {
             sheet("curated-${if (dark) "dark" else "light"}", dark) {
-                CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl, maxItems = 5, feed = EngineNewsFeed(CuratedNewsFeed(emptyDir)))
+                CompactNewsFeed(baseUrl = upstream.baseUrl, maxItems = 5, feed = EngineNewsFeed(CuratedNewsFeed(emptyDir)))
             }
         }
 
         // The alternate with no address: a sentence, and deliberately no retry.
         sheet("alternate-unconfigured", true) {
-            CompactNewsFeed(baseUrl = ServerProtocolConfig().baseUrl,
+            CompactNewsFeed(baseUrl = upstream.baseUrl,
                 maxItems = 4,
                 feed = FakeFeed(emptyList(), NewsPolicy(opensSource = false)),
                 unavailable = "Адрес ленты не задан",

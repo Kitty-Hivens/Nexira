@@ -1,7 +1,7 @@
 package dev.hivens.launcher.cache
 
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.cache.CacheConfig
+import dev.hivens.cache.CacheConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -13,7 +13,6 @@ class ColourModuleTest {
         assertEquals(ColourApi.ID, ColourModule.id)
         assertEquals(listOf<Any>(Colour), ColourModule.contributions)
         assertEquals(mapOf(ColourApi.ID to ColourApi.VERSION), ColourModule.provides)
-        assertEquals(mapOf(ColourApi.ID to setOf("dev.hivens.look.colour.api")), ColourModule.apiPackages)
         assertEquals(setOf("en", "ru", "de", "ja"), ColourModule.strings.tables.keys)
         assertTrue(ColourModule.strings.tables.values.all { Colour.label in it }, "the axis is named in every language the module ships")
     }

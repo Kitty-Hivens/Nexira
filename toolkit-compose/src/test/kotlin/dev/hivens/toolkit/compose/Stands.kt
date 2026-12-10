@@ -14,8 +14,8 @@ import dev.hivens.window.api.WindowAllows
 import dev.hivens.window.api.WindowHitTest
 import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowState
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.Bitmap
@@ -116,7 +116,19 @@ internal class FakePlatform : Platform {
     var invalidations: Int = 0
         private set
 
-    override val main: CoroutineDispatcher = Dispatchers.Unconfined
+    /**
+     * One thread, which is the test's own, because that is the only honest stand-in for a platform's.
+     *
+     * This was `Dispatchers.Unconfined`, and it is worth saying why that was wrong rather than just replacing it. A
+     * real platform runs everything on the thread that pumps and draws, and what Compose is handed here it requires
+     * to be confined to one thread. Unconfined is confined to none: a continuation on it resumes wherever the thing it
+     * waited for finished. So the stand-in modelled the opposite of the contract it stood in for, and the host could
+     * be given an unconfined dispatcher with every test here still green.
+     */
+    override val main: CoroutineDispatcher = object : CoroutineDispatcher() {
+        // Inline, since there is no loop here to hand work to and the test's thread is the platform's thread.
+        override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+    }
 
     override fun onMain(): Boolean = true
 

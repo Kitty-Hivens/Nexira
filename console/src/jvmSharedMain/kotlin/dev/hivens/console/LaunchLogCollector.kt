@@ -1,8 +1,8 @@
 package dev.hivens.console
 
-import dev.hivens.core.data.LauncherLogType
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchLogEvent
+import dev.hivens.launch.LauncherLogType
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchLogEvent
 import dev.hivens.console.api.LogType
 import dev.hivens.i18n.api.Strings
 import kotlinx.coroutines.CoroutineScope
@@ -98,7 +98,6 @@ private fun localizeError(error: LaunchError, s: Strings): String = when (error)
     is LaunchError.ContentChangedDuringLaunch -> s.text("console.content.changed")
     is LaunchError.OfflineNoClient      -> s.text("console.offline.no.client")
     is LaunchError.TwoFactorExpired     -> s.text("console.two.factor.expired")
-    is LaunchError.AuthlibUnavailable   -> s.text("console.authlib.unavailable", error.mcVersion)
     is LaunchError.MissingAuthProvider  -> s.text("console.missing.auth.provider", error.providerKey)
     is LaunchError.InstanceBusy         -> s.text("console.instance.busy")
 }

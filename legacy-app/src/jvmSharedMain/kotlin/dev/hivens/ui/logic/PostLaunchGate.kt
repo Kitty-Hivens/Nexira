@@ -1,7 +1,7 @@
 package dev.hivens.ui.logic
 
-import dev.hivens.core.launch.LaunchHandle
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchHandle
+import dev.hivens.launch.LaunchState
 
 /** What the shell does with its own window around a game session. */
 enum class PostLaunchMove {

@@ -75,16 +75,16 @@ import dev.hivens.widget.api.reportsContentPane
 import dev.hivens.widget.api.LocalArranging
 import dev.hivens.widget.api.LocalDocument
 import dev.hivens.widget.api.LocalSlotPath
-import dev.hivens.widget.api.PublishCommand
-import dev.hivens.widget.api.PublishSource
+import dev.hivens.scope.PublishCommand
+import dev.hivens.scope.PublishSource
 import dev.hivens.widget.api.WindowCapabilities
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.rememberWidgetState
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.PropColor
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
@@ -223,7 +223,6 @@ private fun CollapsedRegionStrip() {
     removable = false,
     slots = ["top", "bottom"],
     propsClass = ShellLeftRegionProps::class,
-    drawsOwnSurface = true,
     needs = ["nav.show"],
 )
 @Composable
@@ -291,7 +290,6 @@ val NAV_RAIL_DEFAULT_WIDTH = 65.dp
     displayName = "widget.appshell.region.center",
     removable = false,
     propsClass = ShellCenterRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["layers", "body", "bottom"],
 )
 @Composable
@@ -405,7 +403,6 @@ private val RAIL_INSET = 4.dp
     displayName = "widget.appshell.region.right",
     removable = false,
     propsClass = ShellRightRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["main", "bottom"],
 )
 @Composable
@@ -592,7 +589,6 @@ data class ShellTopRegionProps(
     displayName = "widget.appshell.region.top",
     removable = false,
     propsClass = ShellTopRegionProps::class,
-    drawsOwnSurface = true,
     slots = ["left", "center", "right"],
 )
 @Composable

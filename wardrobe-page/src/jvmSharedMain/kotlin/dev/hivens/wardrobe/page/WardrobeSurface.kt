@@ -62,7 +62,7 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.layers.layerTrigger
-import dev.hivens.wardrobe.page.skins.ClanRole
+import dev.hivens.auth.Permitted
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.wardrobe.page.skins.SkinLibrary
 import dev.hivens.wardrobe.page.skins.skinContentHash
@@ -77,13 +77,13 @@ import dev.hivens.ui.skin3d.asSource
 import dev.hivens.ui.skin3d.layered
 import dev.hivens.ui.skin3d.rememberSkinViewState
 import dev.hivens.widget.api.FileRequest
-import dev.hivens.widget.api.LocalScope
+import dev.hivens.scope.LocalScope
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.rememberScopedAction
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.rememberScopedAction
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -152,15 +152,17 @@ private data class WardrobeData(
 )
 
 /**
- * Whether the cape block (import tile, cards, apply) renders at all. Only a
- * POSITIVE finding of ineligibility hides it: no SmartyCraft account to apply
- * to, a profile that shows no clan, or a clan role below leader. Unknown
- * fails open with the clan hint -- a false-show costs one failed upload, a
- * false-hide silently locks a legitimate leader out.
+ * Whether the cape block (import tile, cards, apply) renders at all. Only a POSITIVE finding hides
+ * it: no account to apply it to, or an account whose own service says the cape is not permitted.
+ * Unknown fails open with the hint, since a cape offered wrongly costs one refused upload while one
+ * hidden wrongly leaves somebody entitled to it with nothing to read.
+ *
+ * Why it is permitted is not asked here. The service that holds the account decides that, and in
+ * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
  */
-internal fun capeSectionVisible(hasScAccount: Boolean, role: ClanRole): Boolean = when {
+internal fun capeSectionVisible(hasScAccount: Boolean, cape: Permitted): Boolean = when {
     !hasScAccount -> false
-    role == ClanRole.NoClan || role == ClanRole.NotLeader -> false
+    cape == Permitted.No -> false
     else -> true
 }
 
@@ -190,7 +192,7 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
     val library = skins.library
     val skinManager = skins.skins
     val defaultSkinProvider = skins.defaults
-    val clanRoles = skins.clanRoles
+    val appearances = skins.appearances
     val scope = rememberCoroutineScope()
     // The apply does not stop because the reader left the screen, the same as the
     // profile's own upload, and neither does the wait for how it ended.
@@ -286,15 +288,17 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
     // network needed. Otherwise the public player page decides -- it works
     // regardless of how stale the persisted session is (pre-field sessions
     // never resolve their clan flag).
-    var capeRole by remember { mutableStateOf(ClanRole.Unknown) }
+    var capePermitted by remember { mutableStateOf(Permitted.Unknown) }
     LaunchedEffect(scSession?.name, scSession?.clan, scSession?.clanResolved) {
-        capeRole = when {
-            scSession == null -> ClanRole.Unknown
-            scSession.clanResolved && scSession.clan == null -> ClanRole.NoClan
-            else -> clanRoles.eligibility(scSession.name)
+        capePermitted = when {
+            scSession == null -> Permitted.Unknown
+            // What the session already carries, which costs no call: an account known to be in no
+            // clan cannot wear the clan's cape, and the session says so once it has resolved that.
+            scSession.clanResolved && scSession.clan == null -> Permitted.No
+            else -> appearances.of(scSession.name).capePermitted
         }
     }
-    val showCapes = capeSectionVisible(scSession != null, capeRole)
+    val showCapes = capeSectionVisible(scSession != null, capePermitted)
 
     // The current server skin is the player's real look but lives on the server, not the
     // local library -- auto-import it (deduped by pixel content) so it shows among the
@@ -359,7 +363,7 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                 skinManager.invalidate(sc.name)
                 refreshKey++
             } else {
-                error = s.text("profileUploadError", (outcome as? SkinUploadStatus.Failed)?.message ?: "error")
+                error = s.text("profileUploadError", (outcome as? SkinUploadStatus.Failed)?.let { uploadFailureText(s, it) } ?: s.text("uploadFailedRefused"))
             }
         }
     }
@@ -714,3 +718,20 @@ private fun CapeThumbnail(cape: ImageBitmap, modifier: Modifier) {
 
 private fun decodeSkin(bytes: ByteArray): ImageBitmap? =
     runCatching { decodeRaster(bytes)?.use { it.toImageBitmap() } }.getOrNull()
+
+/**
+ * Why an upload was not taken, in this page's own words. A code this build does not know reads as a refusal,
+ * and a reason the provider gave is shown as the provider's own words beside the line rather than as the line.
+ */
+internal fun uploadFailureText(s: Strings, failed: SkinUploadStatus.Failed): String {
+    val line = when (failed.code) {
+        SkinUploadStatus.Failed.NO_SESSION -> s.text("uploadFailedNoSession")
+        SkinUploadStatus.Failed.UNREADABLE -> s.text("uploadFailedUnreadable")
+        SkinUploadStatus.Failed.WRONG_SIZE -> s.text("uploadFailedWrongSize")
+        SkinUploadStatus.Failed.WRONG_FORMAT -> s.text("uploadFailedWrongFormat")
+        SkinUploadStatus.Failed.HD_NOT_ALLOWED -> s.text("uploadFailedHd")
+        else -> s.text("uploadFailedRefused")
+    }
+    val said = failed.detail?.takeIf { it.isNotBlank() } ?: return line
+    return "$line ($said)"
+}

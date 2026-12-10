@@ -1,6 +1,8 @@
 package dev.hivens.home.page
 
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -45,11 +47,15 @@ data class TimeProps(
     enter = "fade",
     displayName = "widget.home.new.time",
     propsClass = TimeProps::class,
-    surface = """{"fill":"panel"}""",
     minWidth = 200, minHeight = 100,
 )
 @Composable
-fun HomeNewTime(instance: WidgetInstance) {
+fun HomeNewTime(instance: WidgetInstance) = NxSurface(SurfaceKind.Panel, borderWidthDp = 0f) {
+    HomeNewTimeBody(instance)
+}
+
+@Composable
+private fun HomeNewTimeBody(instance: WidgetInstance) {
     val p = instance.rememberProps<TimeProps>()
     val s = strings(HomePageModule.ID)
     var now by remember { mutableStateOf(LocalDateTime.now()) }

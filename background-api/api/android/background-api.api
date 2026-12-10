@@ -24,11 +24,11 @@ public final class dev/hivens/background/api/BackgroundKeys {
 	public static final field SOURCES_ID Ljava/lang/String;
 	public static final field UPDATE_ID Ljava/lang/String;
 	public static final field WALLPAPER_ID Ljava/lang/String;
-	public final fun getLedges ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSettings ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getSources ()Ldev/hivens/widget/model/SourceKey;
-	public final fun getUpdate ()Ldev/hivens/widget/model/CommandKey;
-	public final fun getWallpaper ()Ldev/hivens/widget/model/SourceKey;
+	public final fun getLedges ()Ldev/hivens/scope/SourceKey;
+	public final fun getSettings ()Ldev/hivens/scope/SourceKey;
+	public final fun getSources ()Ldev/hivens/scope/SourceKey;
+	public final fun getUpdate ()Ldev/hivens/scope/CommandKey;
+	public final fun getWallpaper ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/background/api/BackgroundLoopMode : java/lang/Enum {
@@ -123,7 +123,7 @@ public final class dev/hivens/background/api/BackgroundSettingsKt {
 	public static final fun parseScaleMode (Ljava/lang/String;)Ldev/hivens/background/api/ScaleMode;
 }
 
-public abstract interface class dev/hivens/background/api/BackgroundSource : dev/hivens/widget/api/ModuleContribution {
+public abstract interface class dev/hivens/background/api/BackgroundSource : dev/hivens/module/api/ModuleContribution {
 	public abstract fun Draw (Ldev/hivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public fun DrawOver (Ldev/hivens/background/api/BackgroundFrame;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 }

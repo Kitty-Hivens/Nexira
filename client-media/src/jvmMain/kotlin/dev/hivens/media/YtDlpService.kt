@@ -1,11 +1,11 @@
 package dev.hivens.media
 
-import dev.hivens.core.net.SkipIfPresent
-import dev.hivens.core.net.Transfer
-import dev.hivens.core.net.TransferEngine
-import dev.hivens.core.platform.Arch
-import dev.hivens.core.platform.OS
-import dev.hivens.core.platform.Platform
+import dev.hivens.transfer.SkipIfPresent
+import dev.hivens.transfer.Transfer
+import dev.hivens.transfer.TransferEngine
+import dev.hivens.machine.Arch
+import dev.hivens.machine.OS
+import dev.hivens.machine.Platform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

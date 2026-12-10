@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.launcher.diag.DiagnosticBundle
 import dev.hivens.launcher.diag.IssueReporter
 import dev.hivens.i18n.api.strings
@@ -18,9 +18,9 @@ import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -193,8 +193,8 @@ internal fun DiagnosticsSection(
     PuppetClick("settings.openAbout") { onOpenAbout() }
     NxNavRow(
         icon     = NxIcon.Info,
-        title    = Branding.TITLE,
-        subtitle = "v${Branding.VERSION.removePrefix("v")} — GPLv3",
+        title    = AppInformation.found.name,
+        subtitle = "v${AppInformation.found.version.removePrefix("v")} — GPLv3",
         onClick  = onOpenAbout,
     )
 }

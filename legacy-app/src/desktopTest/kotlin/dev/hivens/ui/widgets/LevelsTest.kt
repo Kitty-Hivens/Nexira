@@ -10,19 +10,19 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.ProvideSamples
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.ScopedSource
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.rememberSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.ProvideSamples
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.ScopedSource
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.rememberSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
@@ -46,20 +46,20 @@ class LevelsTest {
 
     private val sampledWindowKey = SourceKey<String>("test.window.sampled", ScopeLevel.Window)
 
-    private val registry = WidgetDataRegistry().apply {
+    private val registry = SourceRegistry().apply {
         declare(sampledWindowKey) { "sample" }
         register(appKey, flowSource(MutableStateFlow("app")))
         registerFactory(brokenKey) { error("this factory always fails") }
     }
 
-    private val app: WidgetScope = testGraph { graph ->
-        single { WidgetScope.app(registry, graph.app, Dispatchers.Unconfined) }
+    private val app: LevelScope = testGraph { graph ->
+        single { LevelScope.app(registry, graph.app, Dispatchers.Unconfined) }
     }.get()
 
     /** Composes [content] under the app level and draws a few frames, all on the event thread. */
     private fun draw(content: @Composable () -> Unit, between: (ImageComposeScene) -> Unit = {}) = onEventThread {
         val scene = ImageComposeScene(200, 200, density = Density(1f)) {
-            CompositionLocalProvider(LocalWidgetDataRegistry provides registry, LocalScope provides app) { content() }
+            CompositionLocalProvider(LocalSourceRegistry provides registry, LocalScope provides app) { content() }
         }
         try {
             scene.settle(4)
@@ -104,9 +104,9 @@ class LevelsTest {
 
     @Test
     fun `a sample stands in for a level of any kind that is not above the caller`() {
-        var page: WidgetScope? = null
+        var page: LevelScope? = null
         var read: ScopedSource<String>? = null
-        var nearestPage: WidgetScope? = null
+        var nearestPage: LevelScope? = null
         draw({
             ChildLevel(ScopeLevel.Page) {
                 page = LocalScope.current
@@ -145,7 +145,7 @@ class LevelsTest {
 
     @Test
     fun `a reader follows what an owner outside the composition provides and withdraws`() {
-        var page: WidgetScope? = null
+        var page: LevelScope? = null
         var read: ScopedSource<String>? = null
         draw(
             {
@@ -169,7 +169,7 @@ class LevelsTest {
     @Test
     fun `leaving the composition disposes the level made there`() {
         val shown = mutableStateOf(true)
-        var page: WidgetScope? = null
+        var page: LevelScope? = null
         draw(
             {
                 if (shown.value) ChildLevel(ScopeLevel.Page) { page = LocalScope.current }

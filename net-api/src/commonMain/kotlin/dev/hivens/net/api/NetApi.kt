@@ -1,9 +1,9 @@
 package dev.hivens.net.api
 
 import dev.hivens.module.ApiVersion
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
-import dev.hivens.widget.model.SourceKey
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
+import dev.hivens.scope.SourceKey
 
 /**
  * The network API: what another module compiles against to read whether the launcher's own server is reached past a

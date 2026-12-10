@@ -2,10 +2,10 @@ package dev.hivens.ui.widgets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.rememberChildScope
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.rememberChildScope
+import dev.hivens.services.ScopeLevel
 
 /**
  * Draws [content] inside [scope]: the widgets below read their sources from it, and the
@@ -13,7 +13,7 @@ import dev.hivens.widget.model.ScopeLevel
  * outside any level, which is where a screen rendered on its own in a test stands.
  */
 @Composable
-fun LevelHost(scope: WidgetScope?, content: @Composable () -> Unit) {
+fun LevelHost(scope: LevelScope?, content: @Composable () -> Unit) {
     if (scope == null) {
         content()
         return

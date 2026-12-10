@@ -1,7 +1,7 @@
 package dev.hivens.players
 
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.api.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.rememberScopedSource
 import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -93,7 +93,6 @@ data class WavePlayerProps(
     id = "home.new.player.wave",
     displayName = "widget.home.new.player.wave",
     propsClass = WavePlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun WavePlayerWidget(instance: WidgetInstance) {

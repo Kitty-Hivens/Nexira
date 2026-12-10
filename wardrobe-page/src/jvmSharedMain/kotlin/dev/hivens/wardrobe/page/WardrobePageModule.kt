@@ -1,8 +1,10 @@
 package dev.hivens.wardrobe.page
 
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.ui.layers.UiLayersApi
 import dev.hivens.accounts.api.AccountsApi
-import dev.hivens.core.api.HostApis
 import dev.hivens.history.api.HistoryApi
+import dev.hivens.module.api.HostGates
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -13,10 +15,10 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 import dev.hivens.widget.model.WidgetKind
 
@@ -32,15 +34,14 @@ object WardrobePageModule : CompiledModule {
     override val name: String = "wardrobe.page.name"
     override val strings: ModuleStrings = ModuleStrings.resources(WardrobePageModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(WardrobePageApi.ID to WardrobePageApi.VERSION)
-    override val apiPackages: Map<String, Set<String>> =
-        mapOf(WardrobePageApi.ID to setOf(WardrobePageApi::class.java.name.substringBeforeLast('.')))
 
-    // The SmartyCraft channel the skins are read over, offered with the sign-in machinery, and where the launcher
-    // keeps its files, offered with the engine.
+    // The layers it draws over, the pages it is one of, and the SmartyCraft channel the skins are read over, which
+    // is behind the gate over what acts with a person's credentials.
     override val requires: Map<String, ApiVersion> = mapOf(
+        NxUi.ID to NxUi.VERSION,
+        UiLayersApi.ID to UiLayersApi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
-        HostApis.AUTH to ApiVersion(1, 0),
-        HostApis.ENGINE to ApiVersion(1, 0),
+        HostGates.SECRETS to ApiVersion(1, 0),
     )
 
     // The accounts, whose session the wardrobe dresses and whose upload applies a skin, the way back, the words and
@@ -58,6 +59,6 @@ object WardrobePageModule : CompiledModule {
     override val contributions: List<ModuleContribution> = listOf(
         WardrobeKeys,
         WardrobePage.Screen.value.let { id -> ScreenContribution(id, "screen.$id", WidgetKind("screen.$id")) },
+        widgetsOf(wardrobePageWidgets),
     )
-    override val widgets: WidgetRegistry get() = wardrobePageWidgets
 }

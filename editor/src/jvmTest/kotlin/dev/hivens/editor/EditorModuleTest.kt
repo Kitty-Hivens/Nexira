@@ -1,7 +1,10 @@
 package dev.hivens.editor
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.widget.api.InterfaceDocument
-import dev.hivens.widget.api.ModuleList
+import dev.hivens.module.api.ModuleList
+import dev.hivens.ui.layers.UiLayersApi
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.widget.model.WidgetKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,8 +23,8 @@ class EditorModuleTest {
     }
 
     @Test
-    fun `it requires the document and the module list, and nothing of the launcher`() {
-        assertEquals(setOf(InterfaceDocument.API, ModuleList.API), EditorModule.requires.keys)
+    fun `it requires the document, the module list, the components it draws with and the layers it draws over, and nothing of the launcher`() {
+        assertEquals(setOf(NxUi.ID, UiLayersApi.ID, InterfaceDocument.API, ModuleList.API), EditorModule.requires.keys)
     }
 
     @Test

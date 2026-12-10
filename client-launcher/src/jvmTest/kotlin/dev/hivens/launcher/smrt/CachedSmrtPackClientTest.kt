@@ -1,13 +1,13 @@
 package dev.hivens.launcher.smrt
 
-import dev.hivens.core.api.HttpClientProvider
+import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.dto.smrt.SmrtManifestVersions
 import dev.hivens.core.api.dto.smrt.SmrtPackListing
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.SmrtPackSummary
-import dev.hivens.core.cache.Cache
-import dev.hivens.core.cache.CacheConfig
-import dev.hivens.core.cache.PassthroughCache
+import dev.hivens.cache.Cache
+import dev.hivens.cache.CacheConfig
+import dev.hivens.cache.PassthroughCache
 import dev.hivens.launcher.cache.CacheFactory
 import dev.hivens.launcher.cache.SmrtPackCaches
 import dev.hivens.test.TestClock

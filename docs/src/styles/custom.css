@@ -1,14 +1,546 @@
-:root {
-  --sl-color-accent-low: #2d1b4e;
-  --sl-color-accent: #bb86fc;
-  --sl-color-accent-high: #e0b3ff;
+/*
+ * The wiki wears the launcher's own look rather than a palette invented for it.
+ *
+ * Every colour below is Celestia, the theme the launcher opens in, copied from look/colour-nx: a
+ * ladder of steps from the page outward, two inks, and six colours in order of emphasis. The lead
+ * colour is used for one thing at a time, because a page where everything is accented has no accent.
+ *
+ * The faces are the launcher's too, served from this site so that reading a page sends nothing to
+ * anybody else. No request leaves for a font, an icon set or an analytics script.
+ */
+
+/* ── The faces ────────────────────────────────────────────────────────────── */
+
+@font-face {
+    font-family: 'Roboto Flex Web';
+    src: url('../fonts/roboto_flex_regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
 }
 
+@font-face {
+    font-family: 'Roboto Flex Web';
+    src: url('../fonts/roboto_flex_semibold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Roboto Flex Web';
+    src: url('../fonts/roboto_flex_bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono Web';
+    src: url('../fonts/jetbrains_mono_regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono Web';
+    src: url('../fonts/jetbrains_mono_bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ── Celestia ─────────────────────────────────────────────────────────────── */
+
+:root {
+    --nx-font: 'Roboto Flex Web', ui-sans-serif, system-ui, sans-serif;
+    --nx-mono: 'JetBrains Mono Web', ui-monospace, 'Cascadia Code', monospace;
+
+    /* The six colours in order of emphasis. The first leads, the rest mean something. */
+    --nx-lead: #bb86fc;
+    --nx-teal: #03dac6;
+    --nx-blue: #6a84ff;
+    --nx-green: #4caf50;
+    --nx-amber: #e0b341;
+    --nx-red: #cf6679;
+
+    /* The grid everything sits on. Four, like the launcher's. */
+    --nx-step: 0.25rem;
+    --nx-radius: 4px;
+    --nx-radius-panel: 12px;
+
+    --sl-font: var(--nx-font);
+    --sl-font-mono: var(--nx-mono);
+    --sl-content-width: 50rem;
+    --sl-nav-height: 3.75rem;
+}
+
+/* Dark is Celestia's own, which is the mode the launcher opens in. */
+:root,
 :root[data-theme='dark'] {
-  --sl-color-accent-low: #2d1b4e;
-  --sl-color-accent: #bb86fc;
-  --sl-color-accent-high: #e0b3ff;
-  --sl-color-bg: #121212;
-  --sl-color-bg-nav: #1e1e1e;
-  --sl-color-bg-sidebar: #1a1a1a;
+    --nx-ground: #121212;
+    --nx-step-1: #181818;
+    --nx-step-2: #1e1e1e;
+    --nx-step-3: #222222;
+    --nx-step-4: #2a2a2a;
+    --nx-ink: #eeeeee;
+    --nx-ink-quiet: #b0b0b0;
+    --nx-line: #2a2a2a;
+    --nx-line-quiet: #202020;
+
+    --sl-color-accent-low: #2d1b4e;
+    --sl-color-accent: var(--nx-lead);
+    --sl-color-accent-high: #e0b3ff;
+
+    --sl-color-white: var(--nx-ink);
+    --sl-color-gray-1: #e0e0e0;
+    --sl-color-gray-2: #cfcfcf;
+    --sl-color-gray-3: var(--nx-ink-quiet);
+    --sl-color-gray-4: #7a7a7a;
+    --sl-color-gray-5: #3a3a3a;
+    --sl-color-gray-6: var(--nx-step-3);
+    --sl-color-gray-7: var(--nx-step-4);
+    --sl-color-black: var(--nx-ground);
+
+    --sl-color-bg: var(--nx-ground);
+    --sl-color-bg-nav: var(--nx-ground);
+    --sl-color-bg-sidebar: var(--nx-ground);
+    --sl-color-bg-inline-code: var(--nx-step-3);
+    --sl-color-bg-accent: var(--nx-lead);
+
+    --sl-color-text: var(--nx-ink-quiet);
+    --sl-color-text-accent: var(--nx-lead);
+    --sl-color-text-invert: var(--nx-ground);
+
+    --sl-color-hairline: var(--nx-line);
+    --sl-color-hairline-light: var(--nx-line);
+    --sl-color-hairline-shade: var(--nx-line-quiet);
+
+    --sl-color-backdrop-overlay: rgba(18, 18, 18, 0.72);
+    --sl-color-red: var(--nx-red);
+    --sl-color-orange: var(--nx-amber);
+    --sl-color-green: var(--nx-green);
+    --sl-color-blue: var(--nx-blue);
+    --sl-color-purple: var(--nx-lead);
+
+    --sl-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+    --sl-shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+/* Light is Celestia's light scheme, which it has because its author drew one. */
+:root[data-theme='light'] {
+    --nx-lead: #5e68c0;
+    --nx-teal: #26a69a;
+    --nx-blue: #3c5bd9;
+    --nx-green: #256b2b;
+    --nx-amber: #8a5e08;
+    --nx-red: #d32f2f;
+
+    --nx-ground: #ffffff;
+    --nx-step-1: #f6f6fa;
+    --nx-step-2: #eceef2;
+    --nx-step-3: #e4e6ec;
+    --nx-step-4: #dadce4;
+    --nx-ink: #263238;
+    --nx-ink-quiet: #4f626b;
+    --nx-line: #dadce4;
+    --nx-line-quiet: #eceef2;
+
+    --sl-color-accent-low: #dcdef4;
+    --sl-color-accent: var(--nx-lead);
+    --sl-color-accent-high: #39407f;
+
+    --sl-color-white: var(--nx-ink);
+    --sl-color-gray-1: #37474f;
+    --sl-color-gray-2: #455a64;
+    --sl-color-gray-3: var(--nx-ink-quiet);
+    --sl-color-gray-4: #78909c;
+    --sl-color-gray-5: #b0bec5;
+    --sl-color-gray-6: var(--nx-step-2);
+    --sl-color-gray-7: var(--nx-step-1);
+    --sl-color-black: var(--nx-ground);
+
+    --sl-color-bg-inline-code: var(--nx-step-2);
+    --sl-color-text: var(--nx-ink-quiet);
+    --sl-color-text-invert: #ffffff;
+    --sl-color-backdrop-overlay: rgba(255, 255, 255, 0.72);
+
+    --sl-shadow-md: 0 1px 2px rgba(38, 50, 56, 0.1), 0 8px 24px rgba(38, 50, 56, 0.08);
+    --sl-shadow-lg: 0 1px 2px rgba(38, 50, 56, 0.1), 0 16px 48px rgba(38, 50, 56, 0.1);
+}
+
+/* ── Reading ──────────────────────────────────────────────────────────────── */
+
+body {
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    -webkit-font-smoothing: antialiased;
+}
+
+.sl-markdown-content {
+    line-height: 1.7;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+    color: var(--nx-ink);
+    letter-spacing: -0.01em;
+}
+
+/*
+ * A heading is told apart by weight and air, not by a rule above it. The one exception is the second
+ * level, which is where a page actually changes subject, and there a hairline earns its place.
+ */
+.sl-markdown-content h2 {
+    padding-top: calc(var(--nx-step) * 2);
+    border-top: 1px solid var(--sl-color-hairline-shade);
+}
+
+.sl-markdown-content h2:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* The link to a heading appears when the heading is reached for, not beside every one of them. */
+.sl-markdown-content .sl-anchor-link {
+    opacity: 0;
+    transition: opacity 0.1s ease-out;
+    color: var(--sl-color-gray-4);
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6):hover .sl-anchor-link,
+.sl-markdown-content .sl-anchor-link:focus-visible {
+    opacity: 1;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+    color: var(--nx-lead);
+    text-decoration-color: color-mix(in srgb, var(--nx-lead) 40%, transparent);
+    text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+    text-decoration-color: var(--nx-lead);
+}
+
+.sl-markdown-content strong {
+    color: var(--nx-ink);
+    font-weight: 600;
+}
+
+/* ── Code ─────────────────────────────────────────────────────────────────── */
+
+.sl-markdown-content code:not(:where(.not-content *)) {
+    font-size: 0.875em;
+    border-radius: var(--nx-radius);
+    border: 1px solid var(--sl-color-hairline-shade);
+    padding: 0.1em 0.35em;
+}
+
+.expressive-code .frame pre,
+.sl-markdown-content pre:not(:where(.not-content *)) {
+    border-radius: var(--nx-radius-panel);
+}
+
+.expressive-code .frame {
+    --ec-brdRad: var(--nx-radius-panel);
+    --ec-brdCol: var(--sl-color-hairline);
+    --ec-frm-edBg: var(--nx-step-1);
+    --ec-frm-trmBg: var(--nx-step-1);
+    --ec-frm-edTabBarBg: var(--nx-ground);
+    --ec-frm-trmTtbBg: var(--nx-ground);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────── */
+
+.sl-markdown-content table:not(:where(.not-content *)) {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+}
+
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+    border: 0;
+    border-bottom: 1px solid var(--sl-color-hairline-shade);
+    padding: calc(var(--nx-step) * 2) calc(var(--nx-step) * 3);
+    vertical-align: top;
+}
+
+.sl-markdown-content th:not(:where(.not-content *)) {
+    color: var(--nx-ink);
+    font-weight: 600;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    white-space: nowrap;
+}
+
+.sl-markdown-content tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+}
+
+/* ── The rails ────────────────────────────────────────────────────────────── */
+
+.sidebar-pane {
+    border-inline-end: 1px solid var(--sl-color-hairline-shade);
+}
+
+.sidebar-content .large {
+    color: var(--nx-ink);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* What the reader is on now is marked by the lead colour at the edge rather than by a filled plate. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+    background-color: transparent;
+    color: var(--nx-ink);
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--nx-lead);
+}
+
+.sidebar-content a {
+    border-radius: 0;
+    padding-inline-start: calc(var(--nx-step) * 3);
+}
+
+.right-sidebar {
+    border-inline-start: 1px solid var(--sl-color-hairline-shade);
+}
+
+header.header {
+    border-bottom: 1px solid var(--sl-color-hairline-shade);
+    background-color: color-mix(in srgb, var(--nx-ground) 86%, transparent);
+    backdrop-filter: blur(12px);
+}
+
+.site-title {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--nx-ink);
+}
+
+/* The mark takes the page's ink, the way it does on the launcher's own boot screen. */
+.site-title img {
+    color: var(--nx-ink);
+}
+
+/* ── The front page ───────────────────────────────────────────────────────── */
+
+/*
+ * Laid out like the launcher's boot screen, which is where a person meets this project first: the
+ * mark in the page's ink, the name under it, one thin line in the lead colour, and nothing else
+ * competing. The geometry does not move between the two schemes.
+ */
+/*
+ * The class is doubled on purpose. Starlight's own hero rules are scoped to its component with a
+ * generated class, so a plain `.hero` here loses to them at every width above the phone layout.
+ */
+.hero.hero {
+    padding-block: clamp(2rem, 10vh, 6rem);
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 0;
+}
+
+/* The mark goes above the name, which the two-column layout would otherwise put beside it. */
+.hero.hero > img,
+.hero.hero > .hero-html {
+    order: 1;
+    margin-inline: auto;
+    width: clamp(4.5rem, 9vw, 6rem);
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+    filter: none;
+}
+
+.hero.hero > .stack {
+    order: 2;
+    align-items: center;
+    text-align: center;
+    gap: 0;
+}
+
+.hero.hero .copy {
+    align-items: center;
+    text-align: center;
+}
+
+.hero.hero .actions {
+    justify-content: center;
+}
+
+.hero h1 {
+    margin-top: calc(var(--nx-step) * 5);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    color: var(--nx-ink);
+}
+
+/* The one thin line, which is the only place the lead colour appears up here. */
+.hero h1::after {
+    content: '';
+    display: block;
+    width: 4rem;
+    height: 2px;
+    margin: calc(var(--nx-step) * 5) auto 0;
+    background-color: var(--nx-lead);
+}
+
+.hero .tagline {
+    margin-top: calc(var(--nx-step) * 6);
+    max-width: 42rem;
+    margin-inline: auto;
+    color: var(--nx-ink-quiet);
+    font-size: var(--sl-text-lg);
+    line-height: 1.6;
+}
+
+.hero .actions {
+    margin-top: calc(var(--nx-step) * 9);
+    justify-content: center;
+}
+
+/* Rigid geometry where there is structure. A pill says nothing about what it does. */
+.sl-link-button {
+    border-radius: var(--nx-radius);
+    font-weight: 600;
+    padding: calc(var(--nx-step) * 3) calc(var(--nx-step) * 6);
+    border: 1px solid transparent;
+}
+
+.sl-link-button.primary {
+    background-color: var(--nx-lead);
+    border-color: var(--nx-lead);
+    color: var(--nx-ground);
+}
+
+.sl-link-button.primary:hover {
+    background-color: var(--sl-color-accent-high);
+    border-color: var(--sl-color-accent-high);
+    color: var(--nx-ground);
+}
+
+.sl-link-button.secondary,
+.sl-link-button.minimal {
+    background-color: transparent;
+    border-color: var(--sl-color-hairline);
+    color: var(--nx-ink);
+    padding: calc(var(--nx-step) * 3) calc(var(--nx-step) * 6);
+}
+
+.sl-link-button.secondary:hover,
+.sl-link-button.minimal:hover {
+    border-color: var(--nx-lead);
+    color: var(--nx-lead);
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+
+/*
+ * Flat panels on the first step, in a plain grid. The stagger Starlight ships with reads as motion
+ * where there is none, and it makes two cards of equal weight look ordered.
+ */
+.card-grid {
+    gap: 1rem;
+}
+
+.card-grid.stagger .card:nth-child(2n) {
+    margin-top: 0;
+}
+
+.card {
+    background-color: var(--nx-step-1);
+    border: 1px solid var(--sl-color-hairline-shade);
+    border-radius: var(--nx-radius-panel);
+    padding: calc(var(--nx-step) * 6);
+    gap: calc(var(--nx-step) * 3);
+}
+
+.card .icon {
+    border: 0;
+    background-color: transparent;
+    padding: 0;
+    color: var(--nx-lead);
+    font-size: 1.5rem;
+}
+
+.card .title {
+    color: var(--nx-ink);
+    font-weight: 600;
+    font-size: var(--sl-text-lg);
+    gap: calc(var(--nx-step) * 2);
+}
+
+/* ── Asides ───────────────────────────────────────────────────────────────── */
+
+.starlight-aside {
+    border-inline-start-width: 2px;
+    border-radius: 0 var(--nx-radius) var(--nx-radius) 0;
+    background-color: var(--nx-step-1);
+    padding: calc(var(--nx-step) * 4) calc(var(--nx-step) * 5);
+}
+
+.starlight-aside__title {
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.starlight-aside--note {
+    --sl-color-asides-text-accent: var(--nx-blue);
+    --sl-color-asides-border: var(--nx-blue);
+}
+
+.starlight-aside--tip {
+    --sl-color-asides-text-accent: var(--nx-teal);
+    --sl-color-asides-border: var(--nx-teal);
+}
+
+.starlight-aside--caution {
+    --sl-color-asides-text-accent: var(--nx-amber);
+    --sl-color-asides-border: var(--nx-amber);
+}
+
+.starlight-aside--danger {
+    --sl-color-asides-text-accent: var(--nx-red);
+    --sl-color-asides-border: var(--nx-red);
+}
+
+/* ── Search, pagination and the rest of the furniture ─────────────────────── */
+
+site-search button[data-open-modal] {
+    border-radius: var(--nx-radius);
+    border-color: var(--sl-color-hairline);
+    background-color: var(--nx-step-1);
+}
+
+.pagination-links a {
+    border-radius: var(--nx-radius-panel);
+    border-color: var(--sl-color-hairline-shade);
+    background-color: var(--nx-step-1);
+    box-shadow: none;
+}
+
+.pagination-links a:hover {
+    border-color: var(--nx-lead);
+}
+
+.pagination-links span {
+    color: var(--nx-ink);
+}
+
+/* A person who asked for less movement gets less of it, the way the launcher's motion axis works. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -33,7 +33,9 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":sessions-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
                 implementation(project(":packs-api"))
             }
         }

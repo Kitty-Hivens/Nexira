@@ -8,7 +8,8 @@ plugins {
 // names nx for stroke.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         implementation(project(":look:stroke-api"))
         implementation(libs.compose.runtime)
     }

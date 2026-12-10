@@ -1,10 +1,10 @@
 package dev.hivens.ui.layout
 
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.ReadOnlyReason
-import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.io.AtomicFiles
-import dev.hivens.core.io.readUtf8
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.stores.ReadOnlyReason
+import dev.hivens.stores.ReadOnlyStore
+import dev.hivens.files.AtomicFiles
+import dev.hivens.files.readUtf8
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.widget.api.InterfaceDocument
 import dev.hivens.widget.model.Document

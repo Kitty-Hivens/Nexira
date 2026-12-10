@@ -17,8 +17,7 @@ import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.Placement
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
-import dev.hivens.widget.model.SurfaceInsets
-import dev.hivens.widget.model.SurfaceSpec
+import dev.hivens.widget.model.Insets
 import dev.hivens.widget.model.ViewportSpec
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
@@ -267,21 +266,6 @@ class DocumentEditor(
     fun props(path: NodePath, instanceId: String, key: String, transform: (JsonObject) -> JsonObject) =
         edit("props:$instanceId:$key") { it.edit(path) { c -> c.withWidgetUpdated(instanceId) { w -> w.copy(props = transform(w.props)) } } }
 
-    /**
-     * Changes a widget's own plane from what it is when the edit lands, or from [declared], the plane its widget
-     * declares, where it has none of its own yet. A plane equal to [declared] is none of its own: the widget follows
-     * its declaration again.
-     */
-    fun surface(path: NodePath, instanceId: String, key: String, declared: SurfaceSpec?, transform: (SurfaceSpec) -> SurfaceSpec?) =
-        edit("surface:$instanceId:$key") {
-            it.edit(path) { c ->
-                c.withWidgetUpdated(instanceId) { w ->
-                    val next = transform(w.surface ?: declared ?: SurfaceSpec())
-                    w.copy(surface = next?.takeUnless { s -> s == declared || (declared == null && s == SurfaceSpec()) })
-                }
-            }
-        }
-
     /** Changes a widget's own arrival from what it is when the edit lands. One that says nothing is none. */
     fun motion(path: NodePath, instanceId: String, key: String, transform: (WidgetMotion) -> WidgetMotion) =
         edit("motion:$instanceId:$key") {
@@ -291,14 +275,14 @@ class DocumentEditor(
         }
 
     /** Changes the room kept around a widget from what it is when the edit lands. */
-    fun padding(path: NodePath, instanceId: String, key: String, transform: (SurfaceInsets) -> SurfaceInsets) =
+    fun padding(path: NodePath, instanceId: String, key: String, transform: (Insets) -> Insets) =
         placement(path, instanceId, "padding:$key") { it.copy(padding = transform(it.padding)) }
 
-    /** Puts a widget back to what its declaration says, props, plane, arrival and room around it, in one step. */
+    /** Puts a widget back to what its declaration says, props, arrival and room around it, in one step. */
     fun reset(path: NodePath, instanceId: String) = edit {
         it.edit(path) { c ->
             c.withWidgetUpdated(instanceId) { w ->
-                w.copy(props = JsonObject(emptyMap()), surface = null, motion = null, placement = w.placement?.copy(padding = SurfaceInsets()))
+                w.copy(props = JsonObject(emptyMap()), motion = null, placement = w.placement?.copy(padding = Insets()))
             }
         }
     }

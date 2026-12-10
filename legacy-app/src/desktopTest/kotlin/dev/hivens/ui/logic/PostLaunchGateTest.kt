@@ -1,9 +1,9 @@
 package dev.hivens.ui.logic
 
-import dev.hivens.core.launch.LaunchError
-import dev.hivens.core.launch.LaunchHandle
-import dev.hivens.core.launch.LaunchState
-import dev.hivens.core.launch.PrepareStage
+import dev.hivens.launch.LaunchError
+import dev.hivens.launch.LaunchHandle
+import dev.hivens.launch.LaunchState
+import dev.hivens.launch.PrepareStage
 import java.io.OutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -16,16 +16,16 @@ import dev.hivens.ui.onEventThread
 import dev.hivens.ui.settle
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.api.CompositionKeys
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.Document
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.StandardDocument
 import kotlinx.coroutines.Dispatchers
 import java.nio.file.Path
@@ -46,7 +46,7 @@ class OwnedWindowsTest {
         single<Document> { StandardDocument.load() }
         // Nobody here edits, so the person's own file is never written and never there.
         single { DocumentStore(Path.of(System.getProperty("java.io.tmpdir"), "owned-windows-${UUID.randomUUID()}", "interface.json"), { get<Document>() }) }
-        single { WidgetScope.app(WidgetDataRegistry(), graph.app, Dispatchers.Unconfined) }
+        single { LevelScope.app(SourceRegistry(), graph.app, Dispatchers.Unconfined) }
 
     }
 
@@ -69,7 +69,7 @@ class OwnedWindowsTest {
         onEventThread {
             val scene = ImageComposeScene(100, 100, density = Density(1f)) {
                 HostGraph(graph) {
-                    CompositionLocalProvider(LocalScope provides graph.get<WidgetScope>()) {
+                    CompositionLocalProvider(LocalScope provides graph.get<LevelScope>()) {
                         listOf(first, second).forEach { seen ->
                             if (seen === second || drawn) {
                                 ChildLevel(ScopeLevel.Composition) {

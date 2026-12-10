@@ -2,6 +2,8 @@ package dev.hivens.catalogue.kit
 
 import dev.hivens.ui.nx.NxDivider
 import dev.hivens.ui.nx.NxText
+import dev.hivens.ui.nx.Picture
+import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,23 +19,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
 import dev.hivens.ui.icons.IconKey
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
-import dev.hivens.pack.ui.kit.decorativeColor
 import dev.hivens.ui.theme.familyForText
 
 /**
@@ -167,39 +165,15 @@ fun HeaderStat(icon: IconKey, value: String, label: String) {
 }
 
 /**
- * The project's mark at 96, its initial over its hue where it has none, and where
- * the picture it named does not come: a jar the mirror reads an icon out of may
- * carry none, and the address answers with nothing to show.
+ * The project's mark at 96: its picture, its monogram where it has none, and the plane of a
+ * picture that is not there where the one it named does not come. A jar the mirror reads an
+ * icon out of may carry none, and an address may answer with nothing to show.
  */
 @Composable
 private fun ProjectIcon(url: String?, title: String, size: Dp) {
-    val shape = RoundedCornerShape(18.dp)
     // 96, as the reference sets it. 84 was mine and left the header looking like a
     // list row that had been enlarged rather than like the top of a page.
-    if (url != null) {
-        SubcomposeAsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size).clip(shape),
-            error = { Initial(title) },
-        )
-    } else {
-        Box(Modifier.size(size).clip(shape)) { Initial(title) }
-    }
-}
-
-@Composable
-private fun Initial(title: String) {
-    val tile = decorativeColor(title)
-    Box(Modifier.fillMaxSize().background(tile), contentAlignment = Alignment.Center) {
-        NxText(
-            title.firstOrNull()?.uppercase() ?: "?",
-            style = NxType.headlineMedium,
-            color = NxColor.on(tile),
-            fontWeight = FontWeight.Bold,
-        )
-    }
+    Picture(url, title, Modifier.size(size).clip(NxShapes.mark))
 }
 
 /** Measured off the reference: a 24 title set tight, a 704 reading measure, a 96 mark. */

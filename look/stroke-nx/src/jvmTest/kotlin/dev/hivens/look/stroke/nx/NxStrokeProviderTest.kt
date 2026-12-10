@@ -6,8 +6,8 @@ import dev.hivens.look.stroke.api.Dash
 import dev.hivens.look.stroke.api.Stroke
 import dev.hivens.look.stroke.api.StrokeApi
 import dev.hivens.look.stroke.api.StrokeRole
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

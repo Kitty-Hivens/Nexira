@@ -1,7 +1,7 @@
 package dev.hivens.players
 
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.api.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.rememberScopedSource
 import dev.hivens.ui.widgets.services.PlaybackKeys
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.theme.NxShapes
@@ -94,7 +94,6 @@ data class GroundPlayerProps(
     id = "home.new.player.ground",
     displayName = "widget.home.new.player.ground",
     propsClass = GroundPlayerProps::class,
-    drawsOwnSurface = true,
 )
 @Composable
 fun GroundPlayerWidget(instance: WidgetInstance) {

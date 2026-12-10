@@ -35,28 +35,28 @@ import dev.hivens.ui.testGraph
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.widget.api.CompositeWidgetRegistry
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.ProvideScopedCommand
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.ProvideScopedCommand
 import dev.hivens.widget.api.SlotRenderer
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.rememberLatestCommand
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.rememberLatestCommand
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.Config
 import dev.hivens.widget.model.ConfigId
 import dev.hivens.widget.model.ConfigLayout
 import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.LayoutId
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.StandardDocument
@@ -88,21 +88,21 @@ class ThemePickerApplyTest {
         val fired = ArrayList<String>()
         // The themes on offer, the one in use and the choice are the themes module's app
         // keys, answered here as the app's own values and command.
-        val data = WidgetDataRegistry().apply {
+        val data = SourceRegistry().apply {
             register(ThemesKeys.Offered, flowSource(MutableStateFlow(Themes.all)))
             register(ThemesKeys.Active, flowSource(MutableStateFlow(Themes.default)))
             register(ThemesKeys.Dark, flowSource(MutableStateFlow(true)))
         }
-        val commands = WidgetCommandRegistry().apply {
+        val commands = CommandRegistry().apply {
             if (answerApply) register(ThemesKeys.Choose, command { id: String -> fired += "apply $id" })
             declare(HistoryKeys.Back)
         }
-        val app: WidgetScope
+        val app: LevelScope
 
         init {
             bringInControls(data, commands)
             app = testGraph { graph ->
-                single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+                single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
             }.get()
         }
 
@@ -111,8 +111,8 @@ class ThemePickerApplyTest {
             ShippedLanguageProvider("en") {
                 NxThemed(Themes.default, dark = true) {
                     CompositionLocalProvider(
-                        LocalWidgetDataRegistry provides data,
-                        LocalWidgetCommandRegistry provides commands,
+                        LocalSourceRegistry provides data,
+                        LocalCommandRegistry provides commands,
                         LocalScope provides app,
                         LocalWidgetRegistry provides CompositeWidgetRegistry(listOf(launcherAndControls, FrameRegistry)),
                     ) {

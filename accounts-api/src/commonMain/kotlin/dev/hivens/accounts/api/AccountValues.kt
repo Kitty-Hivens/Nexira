@@ -190,6 +190,33 @@ sealed interface SkinUploadStatus {
 
     data object Done : SkinUploadStatus
 
-    /** Not taken. [message] is the provider's answer or the failure's own words, null where there were none. */
-    data class Failed(val message: String? = null) : SkinUploadStatus
+    /**
+     * Not taken, and why in a word, so whoever shows it chooses its own text in the reader's own language.
+     * [detail] is what the provider said where it said anything of its own, which is shown beside a line
+     * rather than instead of it: a server's reason is the server's words, in the server's language.
+     *
+     * A code this build does not know is a provider or a launcher newer than the surface reading it, and
+     * whoever shows one falls back to what it says for a refusal.
+     */
+    data class Failed(val code: String = REFUSED, val detail: String? = null) : SkinUploadStatus {
+        companion object {
+            /** Nobody is signed in with that account, so there is no session to sign the upload with. */
+            const val NO_SESSION: String = "no-session"
+
+            /** The file could not be read. [detail] carries what went wrong where the system said. */
+            const val UNREADABLE: String = "unreadable"
+
+            /** The image is not a size the provider takes. */
+            const val WRONG_SIZE: String = "wrong-size"
+
+            /** The file is not an image the provider takes. */
+            const val WRONG_FORMAT: String = "wrong-format"
+
+            /** The account may not use a skin of that resolution. */
+            const val HD_NOT_ALLOWED: String = "hd-not-allowed"
+
+            /** The provider refused it, and [detail] is its own reason where it gave one. */
+            const val REFUSED: String = "refused"
+        }
+    }
 }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextDecoration
@@ -33,12 +34,13 @@ import dev.hivens.media.MediaResolver
 import dev.hivens.i18n.api.strings
 import dev.hivens.media.api.MediaApi
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxMedia
+import dev.hivens.ui.theme.NxShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -216,13 +218,23 @@ internal fun FetchStatus(fetch: MediaFetch, onCancel: () -> Unit) {
     }
 }
 
+/**
+ * Words that act on a click, over a video.
+ *
+ * Clipped and inset, so what answers the pointer is a rounded plate behind the words.
+ * A control's own answer taken straight on the glyph bounds drew a rectangle the size
+ * of the words, which reads as a selection and not as a link.
+ */
 @Composable
 private fun LinkText(label: String, onClick: () -> Unit) {
     NxText(
         text     = label,
         color    = NxMedia.ink,
         style    = NxType.labelMedium.copy(textDecoration = TextDecoration.Underline),
-        modifier = Modifier.clickable(onClick = onClick).padding(4.dp),
+        modifier = Modifier
+            .clip(NxShapes.control)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 

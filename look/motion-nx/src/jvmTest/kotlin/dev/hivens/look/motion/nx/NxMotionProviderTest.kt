@@ -3,8 +3,8 @@ package dev.hivens.look.motion.nx
 import dev.hivens.look.manager.api.LookContext
 import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.api.MotionApi
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsChange
 import dev.hivens.services.SettingsDomain

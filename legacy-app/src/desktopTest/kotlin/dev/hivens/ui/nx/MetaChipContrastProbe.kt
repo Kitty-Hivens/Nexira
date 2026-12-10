@@ -26,7 +26,7 @@ import dev.hivens.pack.ui.kit.SourceBadge
 import dev.hivens.ui.components.loadedSources
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.theme.NxThemed
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
 import java.nio.file.Path
@@ -67,7 +67,7 @@ class MetaChipContrastProbe {
         val scene = ImageComposeScene(980, 60 + banners.size * 2 * 96, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 // The badge names its source among the ones brought in, as a host lists them.
-                CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator("ru"), LocalWidgetDataRegistry provides loadedSources()) {
+                CompositionLocalProvider(LocalTranslator provides NexiraStrings.translator("ru"), LocalSourceRegistry provides loadedSources()) {
                     Box(Modifier.fillMaxSize().background(NxColor.page).padding(16.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             banners.forEach { (name, fill) ->

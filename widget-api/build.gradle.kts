@@ -54,6 +54,12 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":widget-model"))
+                // api (not implementation): the module contract itself, which every module here
+                // implements and which this kernel only adds its own kinds of contribution to.
+                api(project(":module-api"))
+                // api (not implementation): the scope tree and the keys answered on it. A widget is one
+                // reader of a key, and the slot renderer hands every widget the level it stands in.
+                api(project(":scope"))
                 // The services a level carries, which every module reads and declares through.
                 api(project(":services"))
                 implementation(libs.compose.runtime)

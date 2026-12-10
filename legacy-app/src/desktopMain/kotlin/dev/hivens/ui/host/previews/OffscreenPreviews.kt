@@ -30,21 +30,20 @@ import dev.hivens.ui.widgets.ChildLevel
 import dev.hivens.catalogue.api.CatalogueKeys
 import dev.hivens.widget.api.LocalHiddenWidget
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.ProvideSamples
-import dev.hivens.widget.api.ProvideScoped
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.ProvideSamples
+import dev.hivens.scope.ProvideScoped
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.LocalUnknownWidgetDecorator
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalSlotBoundsReporter
 import dev.hivens.widget.api.LocalEmptySlotDecorator
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetFootprintDp
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.LocalWidgetServiceRegistry
 import dev.hivens.widget.api.LocalWidgetSizing
 import dev.hivens.widget.api.LocalWidgetStateHost
-import dev.hivens.widget.api.LocalWidgetSurfaceRenderer
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetPreview
 import dev.hivens.widget.api.WidgetPreviewHost
@@ -52,8 +51,7 @@ import dev.hivens.widget.api.WidgetPreviewer
 import dev.hivens.widget.api.previewFrameOf
 import dev.hivens.widget.api.WidgetServiceRegistry
 import dev.hivens.widget.api.WidgetStateHost
-import dev.hivens.widget.api.resolveSurface
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.NodeRoot
@@ -276,8 +274,8 @@ internal class ScenePool(private val density: Density) {
  * here" is. It used to compare against the corner pixel, on the belief that the
  * frame carried the theme's page colour: that reading breaks on a widget that
  * paints its own full-bleed plane, where the corner IS the widget and everything
- * matching it reads as empty. Eleven players and the theme grid declare
- * drawsOwnSurface, and only their rounded corners kept it working.
+ * matching it reads as empty. The players and the theme grid paint one, and only
+ * their rounded corners kept it working.
  *
  * Every pixel, from one read of the buffer. Sampling every fourth was a way to
  * keep the cost of a call-per-pixel down, and it cost correctness for it: a
@@ -385,10 +383,10 @@ private const val MIN_INK = 0.004f
  * than whatever page the person has open.
  */
 @Composable
-internal fun PreviewEnvironment(data: WidgetDataRegistry, content: @Composable () -> Unit) {
+internal fun PreviewEnvironment(data: SourceRegistry, content: @Composable () -> Unit) {
     val ownServices = remember { WidgetServiceRegistry() }
     CompositionLocalProvider(
-        LocalWidgetDataRegistry provides data,
+        LocalSourceRegistry provides data,
         LocalWidgetServiceRegistry provides ownServices,
         LocalWidgetStateHost provides DiscardedState,
         LocalEmptySlotDecorator provides {},
@@ -439,12 +437,7 @@ private fun PreviewSubject(descriptor: WidgetDescriptor, kind: WidgetKind, box: 
             // which is what a page hands its own widgets. What the composition does
             // have it keeps, so a rail entry shows the screen that is open.
             ProvideSamples(descriptor.needs) {
-                val surface = descriptor.resolveSurface(instance)
-                if (surface == null) {
-                    descriptor.Render(instance)
-                } else {
-                    LocalWidgetSurfaceRenderer.current(surface) { descriptor.Render(instance) }
-                }
+                descriptor.Render(instance)
             }
         }
     }

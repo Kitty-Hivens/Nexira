@@ -40,6 +40,18 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                // The launcher's own name and version, for crash reports, diagnostics and the log.
+                implementation(project(":app-information-api"))
+                implementation(project(":transfers"))
+                implementation(project(":file-manifest"))
+                implementation(project(":http"))
+                implementation(project(":files"))
+                implementation(project(":read-only-stores"))
+                implementation(project(":clock"))
+                implementation(project(":cache"))
+                implementation(project(":redaction"))
+                implementation(project(":machine"))
+                implementation(project(":launch"))
                 implementation(project(":client-core"))
                 implementation(project(":client-config"))
                 implementation(project(":client-auth"))
@@ -55,6 +67,8 @@ kotlin {
                 implementation(libs.xodus.environment)
                 // The kernel's services, which the engine declares its own through as the host.
                 api(project(":services"))
+                // The ids the host offers its services under, which the module contract carries.
+                implementation(project(":module-api"))
                 implementation(libs.slf4j.api)
                 // The secret store's contract (SecretVault, VaultConfig). The keyrings behind
                 // it are the host's: libvault on the desktop, libvault-android on a phone.
@@ -93,6 +107,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // Who this application is: what the code under test reads, answered the way an assembly answers it.
+                runtimeOnly(project(":app-information"))
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)

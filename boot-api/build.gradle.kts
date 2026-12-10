@@ -41,7 +41,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":widget-model"))
+                api(project(":scope"))
                 // The update a start waits for, which the boot screen draws.
                 api(project(":update-api"))
                 api(libs.compose.runtime)

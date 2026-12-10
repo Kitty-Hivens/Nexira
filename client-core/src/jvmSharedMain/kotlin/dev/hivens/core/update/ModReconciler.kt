@@ -1,8 +1,8 @@
 package dev.hivens.core.update
 
 import dev.hivens.core.api.dto.smrt.SmrtModEntry
-import dev.hivens.core.data.FileManifest
-import dev.hivens.core.data.flatten
+import dev.hivens.manifest.FileManifest
+import dev.hivens.manifest.flatten
 
 /**
  * Identity-aware mod half of [UpdateReconciler]. Where UpdateReconciler keys
@@ -29,7 +29,7 @@ import dev.hivens.core.data.flatten
  * is. The name a jar carries is no evidence of what is inside it, which is why
  * the launch-time check compares digests rather than trusting this pass.
  *
- * Baseline identity is not in [dev.hivens.core.data.PackInstance.installedManifest]
+ * Baseline identity is not in [dev.hivens.packs.api.PackInstance.installedManifest]
  * (it stores paths + hashes only), so the caller supplies the installed
  * version's manifest mods, fetched from the mirror. When that is unavailable the
  * caller falls back to the path-keyed [UpdateReconciler] -- today's behaviour.

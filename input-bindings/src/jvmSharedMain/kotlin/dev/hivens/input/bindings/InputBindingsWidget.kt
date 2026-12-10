@@ -6,14 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import dev.hivens.widget.api.InputEvent
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.rememberProps
-import dev.hivens.widget.api.rememberScopedSource
-import dev.hivens.widget.api.valueOrNull
-import dev.hivens.widget.model.CommandKey
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.scope.CommandKey
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.SerialName
@@ -68,7 +68,7 @@ fun InputBindingsWidget(instance: WidgetInstance) {
 }
 
 /** Fires the command of the first of [bindings] that [event] matches and [scope] answers, and says whether one did. */
-internal fun fire(event: InputEvent, bindings: List<Bound>, scope: WidgetScope): Boolean {
+internal fun fire(event: InputEvent, bindings: List<Bound>, scope: LevelScope): Boolean {
     val bound = bindings.firstOrNull { it.matches(event) } ?: return false
     if (event.modal && !bound.overModal) return false
     val command = scope.commandOf(bound.command) ?: return false
@@ -78,7 +78,7 @@ internal fun fire(event: InputEvent, bindings: List<Bound>, scope: WidgetScope):
 }
 
 /** The command [id] that carries nothing, at the level its declaration names, or where none does at the nearest one that answers it. */
-private fun WidgetScope.commandOf(id: String) =
+private fun LevelScope.commandOf(id: String) =
     (declarationOf(id)?.level?.let(::listOf) ?: SEARCHED).firstNotNullOfOrNull { level -> findCommand(CommandKey<Unit>(id, level)) }
 
 private val SEARCHED = listOf(ScopeLevel.Page, ScopeLevel.Composition, ScopeLevel.Window, ScopeLevel.App)

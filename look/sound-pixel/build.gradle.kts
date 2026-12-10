@@ -7,7 +7,8 @@ plugins {
 // settings and no keys. Brought in by the look manager when the person's choice names pixel for sound.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":widget-api"))
+        api(project(":module-api"))
+        api(project(":module-model"))
         api(project(":look:sound-api"))
         implementation(libs.compose.runtime)
     }

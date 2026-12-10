@@ -16,7 +16,7 @@ import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.host.launcherServices
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import dev.hivens.widget.api.ParticleContribution
 import dev.hivens.widget.api.ParticleMote
 import dev.hivens.widget.api.ParticlePalette

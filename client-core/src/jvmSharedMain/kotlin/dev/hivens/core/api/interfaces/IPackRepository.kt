@@ -1,6 +1,6 @@
 package dev.hivens.core.api.interfaces
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -44,7 +44,7 @@ interface IPackRepository {
      * known. The id is the source of truth for identity, NOT the
      * displayName (the user can rename instances freely).
      *
-     * Implementations hold the instance to [dev.hivens.core.data.PackIdentity]
+     * Implementations hold the instance to [dev.hivens.packs.api.PackIdentity]
      * before storing it: a reference that names no pack is a bug in whatever
      * built it, and the store is where it stops rather than where it is kept
      * until some later screen cannot resolve it.

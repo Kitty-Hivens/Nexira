@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hivens.background.api.BackgroundFrame
 import dev.hivens.background.api.BackgroundSource
-import dev.hivens.widget.api.ModuleContribution
+import dev.hivens.module.api.ModuleContribution
 import dev.hivens.widget.api.ScreenEffect
 import dev.hivens.widget.api.ScreenEffectState
-import dev.hivens.widget.api.TakenContribution
+import dev.hivens.module.api.TakenContribution
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

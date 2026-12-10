@@ -12,3 +12,14 @@ import androidx.compose.ui.unit.dp
  * nothing changes at or below FHD and only a genuinely wide screen sees the cap.
  */
 val ContentMaxWidth: Dp = 1600.dp
+
+/**
+ * The air a screen keeps between its content and its own edge.
+ *
+ * It is the measure the things on a screen line up against: a header and the list under it take
+ * the same inset and therefore the same edges, and a screen that writes its own number instead
+ * lines up with nothing. Wide enough for a scrollbar to stand in it with air on both sides, which
+ * is how a list keeps its bar beside its content rather than over it, without the bar reaching
+ * outside the thing that draws it.
+ */
+val ContentInset: Dp = 24.dp

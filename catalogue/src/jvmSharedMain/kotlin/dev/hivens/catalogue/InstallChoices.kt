@@ -9,7 +9,7 @@ import dev.hivens.catalogue.api.InstallSubject
 import dev.hivens.catalogue.api.NewPackRequest
 import dev.hivens.catalogue.api.NewPackState
 import dev.hivens.core.api.dto.modrinth.ModrinthVersion
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import dev.hivens.launcher.InstallPhase
 import dev.hivens.launcher.InstallSnapshot
 import dev.hivens.launcher.instance.ContentDestination

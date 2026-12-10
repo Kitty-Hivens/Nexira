@@ -1,5 +1,6 @@
 package dev.hivens.boot.screen
 
+import dev.hivens.ui.nx.NxUi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,14 +42,14 @@ import dev.hivens.update.api.LinkQuality
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
-import dev.hivens.widget.api.BootAnswers
-import dev.hivens.widget.api.BootValues
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleKeys
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.bootAnswers
+import dev.hivens.scope.BootValues
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.scope.flowSource
 import dev.hivens.module.ApiVersion
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -64,12 +65,15 @@ object BootScreenModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(BootScreenModule::class.java, ID)
     override val provides: Map<String, ApiVersion> = mapOf(BootApi.ID to BootApi.VERSION)
 
-    // The API's own object lives in its artifact's package, so the package is read off it.
-    override val apiPackages: Map<String, Set<String>> = mapOf(BootApi.ID to setOf(BootApi::class.java.name.substringBeforeLast('.')))
     // Its words, and the update a start waits for, which the boot hands it: drawn where they are there.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION, UpdateApi.ID to UpdateApi.VERSION)
-    override val contributions: List<ModuleContribution> = listOf(BootScreenKeys)
-    override val boot: BootAnswers = BootAnswers { BootValues.of { put(BootKeys.Screen, LauncherBootScreen) } }
+    override val contributions: List<ModuleContribution> = listOf(
+        BootScreenKeys,
+        bootAnswers { BootValues.of { put(BootKeys.Screen, LauncherBootScreen) } },
+    )
 
     private const val NAME = "boot.screen.name"
 }

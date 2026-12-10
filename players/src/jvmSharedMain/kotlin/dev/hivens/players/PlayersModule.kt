@@ -1,6 +1,6 @@
 package dev.hivens.players
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.ui.nx.NxUi
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.icon.api.IconApi
@@ -8,10 +8,10 @@ import dev.hivens.look.manager.api.LookApi
 import dev.hivens.look.motion.api.MotionApi
 import dev.hivens.look.surface.api.SurfaceApi
 import dev.hivens.themes.api.ThemesApi
-import dev.hivens.widget.api.CompiledModule
-import dev.hivens.widget.api.ModuleContribution
-import dev.hivens.widget.api.ModuleStrings
-import dev.hivens.widget.api.WidgetRegistry
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleStrings
+import dev.hivens.widget.api.widgetsOf
 import dev.hivens.module.ApiVersion
 
 /**
@@ -28,10 +28,12 @@ object PlayersModule : CompiledModule {
     override val strings: ModuleStrings = ModuleStrings.resources(PlayersModule::class.java, ID)
 
     // The host offers where the launcher keeps its files, which the picked tracks are copied under, with the engine.
-    override val requires: Map<String, ApiVersion> = mapOf(HostApis.ENGINE to ApiVersion(1, 0))
 
     // The words by the language module, the look the kit reads and the colour a cover seeds a card with, each read where
     // it is brought in.
+    /** What it draws with, so a change to the components is a version it can be refused on. */
+    override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
+
     override val uses: Map<String, ApiVersion> = mapOf(
         ThemesApi.ID to ThemesApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
@@ -41,6 +43,5 @@ object PlayersModule : CompiledModule {
         IconApi.ID to IconApi.VERSION,
         CursorApi.ID to CursorApi.VERSION,
     )
-    override val contributions: List<ModuleContribution> = listOf(PlayersKeys)
-    override val widgets: WidgetRegistry get() = playersWidgets
+    override val contributions: List<ModuleContribution> = listOf(PlayersKeys, widgetsOf(playersWidgets))
 }

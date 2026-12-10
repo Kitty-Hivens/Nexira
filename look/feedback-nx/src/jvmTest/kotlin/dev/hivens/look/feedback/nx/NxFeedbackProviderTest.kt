@@ -5,8 +5,8 @@ import dev.hivens.look.feedback.api.Feedback
 import dev.hivens.look.feedback.api.FeedbackApi
 import dev.hivens.look.feedback.api.FeedbackAnswers
 import dev.hivens.look.feedback.api.FeedbackTarget
-import dev.hivens.widget.api.BootContext
-import dev.hivens.widget.api.BootFiles
+import dev.hivens.module.api.BootContext
+import dev.hivens.module.api.BootFiles
 import dev.hivens.services.LevelServices
 import dev.hivens.services.SettingsDomain
 import kotlinx.coroutines.CoroutineScope

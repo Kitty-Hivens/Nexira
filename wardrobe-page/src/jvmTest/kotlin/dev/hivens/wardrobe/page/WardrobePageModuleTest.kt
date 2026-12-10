@@ -1,11 +1,11 @@
 package dev.hivens.wardrobe.page
 
-import dev.hivens.core.api.HostApis
+import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.wardrobe.page.api.WardrobePageApi
-import dev.hivens.widget.api.KeyContribution
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.scope.KeyContribution
+import dev.hivens.module.api.ModuleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,7 +26,6 @@ class WardrobePageModuleTest {
     fun `the module answers the wardrobe page's API under the API's own id and contributes its screen`() {
         assertEquals(WardrobePageApi.ID, WardrobePageModule.id)
         assertEquals(mapOf(WardrobePageApi.ID to WardrobePageApi.VERSION), WardrobePageModule.provides)
-        assertEquals(setOf("dev.hivens.wardrobe.page.api"), WardrobePageModule.apiPackages.getValue(WardrobePageApi.ID))
         val screen = WardrobePageModule.contributions.filterIsInstance<ScreenContribution>().single()
         assertEquals(WardrobePage.Screen.value, screen.id)
         assertEquals("screen.wardrobe", screen.kind.value)
@@ -34,8 +33,6 @@ class WardrobePageModuleTest {
 
     @Test
     fun `the skins are made from what the host offers under its engine and sign-in APIs, which the module requires`() {
-        assertTrue(HostApis.ENGINE in WardrobePageModule.requires)
-        assertTrue(HostApis.AUTH in WardrobePageModule.requires)
         assertEquals(listOf(WardrobeKeys), WardrobePageModule.contributions.filterIsInstance<KeyContribution>())
         assertEquals("wardrobe.page.skins", WardrobeSkinsSource.id, "a key of the module's own, which no API names")
     }

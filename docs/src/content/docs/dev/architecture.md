@@ -3,93 +3,225 @@ title: Architecture
 description: Modules, boot pipeline, dependency graph and the seams Nexira is built on.
 ---
 
-## Module map
+## What a module is
 
-The launcher is made of Gradle modules. The dependency direction is one-way and load-bearing: the engine never sees the UI, and the design system never sees the domain.
+A module is an extension of the launcher: one artifact, loaded at run time, that declares what it provides and what it requires by API id and version, reaches another module only through that module's API, and compiles against the kernel and its declared APIs alone. The launcher is empty by default, and an assembly is what gathers modules into an application.
 
-| Module                     | Role                                                                                                                                                                                                                           |
-|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `client-config`            | Branding, storage filenames, protocol constants and their runtime overrides.                                                                                                                                                   |
-| `client-core`              | Domain models, wire DTOs, the `I*` service interfaces, the cache engine, launch state types.                                                                                                                                   |
-| `client-auth`              | Auth SPI: `AuthProvider`, `AuthCapabilities`, the account store, the credential manager.                                                                                                                                       |
-| `client-auth-smartycraft`  | SmartyCraft provider.                                                                                                                                                                                                          |
-| `client-auth-microsoft`    | Microsoft (MSA) provider.                                                                                                                                                                                                      |
-| `client-launcher`          | The engine: DI wiring, mirror client and sync, runtime provisioning, loader resolution, the launch flow, pack update apply and rollback.                                                                                       |
-| `client-update`            | What the launcher as installed does around its update: hands a start to the newest set an update made, and keeps the AppImage menu entry.                                                                                      |
-| `update-api`               | The launcher update's API: its keys and every state it passes through, for whatever draws it.                                                                                                                                  |
-| `update`                   | The launcher's own update: finds the release for the channel, makes its set from the layers that changed, never gives up on a bad line.                                                                                        |
-| `boot-api`                 | The boot screen's API: what a boot screen is handed, how far the boot has come and the launcher's mark, and the key a module answers it under before the boot.                                                                 |
-| `boot-screen`              | The launcher's own boot screen, as a module the document names.                                                                                                                                                                |
-| `system-api`               | The system's API: what the host can do for the launcher, a menu entry, moving the data, a restart, and the machine's facts.                                                                                                    |
-| `system-info`              | The machine's facts as a module: the system, the runtime, the processor and the memory, read once a run.                                                                                                                       |
-| `console-api`              | The console's API: the console itself, its lines, what is typed into it and its commands, whether it is on screen, and how it draws what the game prints.                                                                      |
-| `console`                  | The game's console as a module: the lines the games and the launcher print, the session files, the game's input and the console's own commands.                                                                                |
-| `sessions-api`             | The running games' API: each game with its pack and when it started.                                                                                                                                                           |
-| `sessions`                 | The running games as a module over the packs module's launches and library.                                                                                                                                                    |
-| `net-api`                  | The network's API: whether the launcher's own server is reached past its certificate, and the question about a refused one.                                                                                                    |
-| `news-api`                 | The news' API: the channels, each a feed read a page at a time, with what a surface may do with its entries.                                                                                                                   |
-| `background-api`           | The wallpaper's API: its settings, the command that changes them, where a picked wallpaper is taken in, and the background sources modules bring.                                                                              |
-| `backgrounds`              | The backgrounds as a module: takes the background sources the modules bring and lists them, the default first.                                                                                                                 |
-| `village`                  | A pixel-art village as a background source and the default one: a sun and a moon on the local clock, winter dress in its season, snow, smoke and fireflies.                                                                    |
-| `notices-api`              | The notices' API: the board notices are posted on, what a notice is made of, their history and the popups' mute.                                                                                                               |
-| `activity-api`             | The activity's API: what the launcher is doing, what each entry offers, and what the view shown has selected.                                                                                                                  |
-| `client-media`             | Video cache and yt-dlp resolution for the media surfaces.                                                                                                                                                                      |
-| `client-playback`          | How sound plays: the queue, the repeat modes and the state machine over an engine. Shared by the desktop and Android builds, the engines are handed in.                                                                        |
-| `client-tray`              | System tray behind one interface, backed by libtray (Panama bindings).                                                                                                                                                         |
-| `client-window`            | The launcher window on each desktop system: the one owner of its maximised and minimised state, the system's own frame on Windows, the window manager's word on X11, and the record of how the window was left. No Compose.    |
-| `legacy-app`               | The old launcher, frozen while the app is written anew: its shell, screens and widgets, and the modules it lists. Gains no dependency.                                                                                         |
-| `editor`                   | The editor module: the resident that arranges a composition, on the kernel's document and module list.                                                                                                                         |
-| `client-i18n`              | The launcher's own words: the `nexira` tables for every shipped language, the composable that reads them, and the build check that warns about missing translations.                                                           |
-| `i18n-api`                 | The language module's API: looking words up by namespace and key, the composition local the host provides them through, and the language keys and settings.                                                                    |
-| `i18n`                     | The language module: the engine that answers every namespace in every language, a person's own translation files among them, with the message syntax and the plural rules.                                                     |
-| `look/manager-api`         | The look manager's API: an axis of the look, a provider answering one, a pack naming a provider per axis, the choice, and the one key the host reads the look through.                                                         |
-| `look/manager`             | The look manager: picks one provider per axis from the choice, opens only those, answers the look before the boot and after, and knows no axis.                                                                                |
-| `look/colour-api`          | The colour axis: what a widget asks of colour by role, the answers a provider fills in, and the colourless defaults used when no provider is chosen for the axis.                                                              |
-| `look/motion-api`          | The motion axis: what a widget asks of movement by role, the answers a provider fills in, and the plain defaults used when no provider is chosen for the axis.                                                                 |
-| `look/shape-api`           | The shape axis: the corners and outlines a widget asks by role, the answers a provider fills in, and the square defaults used when no provider is chosen for the axis.                                                         |
-| `look/stroke-api`          | The stroke axis: the edges, marks, dividers and placeholder outlines a widget asks by role, answers that draw themselves, and the hairline defaults used when no provider is chosen for the axis.                              |
-| `look/surface-api`         | The surface axis: the planes a widget asks by kind, what each is made of, the plate a widget's own plane takes, and the flat defaults used when no provider is chosen for the axis.                                            |
-| `look/timing-api`          | The timing axis: the delay before a tooltip appears, by what the tooltip is for, and Compose's default delay when no provider is chosen for the axis.                                                                          |
-| `look/feedback-api`        | The feedback axis: how a widget answers hover, focus, press and drag, as a Compose indication by what the widget is, and Compose's default indication when no provider is chosen for the axis.                                 |
-| `look/type-api`            | The type axis: the face text is drawn in by what the text is, the code face and the face for a script the others lack, never a size, and Compose's own families when no provider is chosen for the axis.                       |
-| `look/icon-api`            | The icon axis: an icon by its Material Symbols name or carried by the widget itself, drawn by a library in the widget's own size and colour, and a few plain icons when no provider is chosen for the axis.                    |
-| `look/cursor-api`          | The cursor axis: the pointer over what a widget draws, by what it does there, which a provider may leave alone, and Compose's own pointers when no provider is chosen for the axis.                                            |
-| `look/packs`               | The packs that ship: the default pack, `nexira`, naming a provider family per axis.                                                                                                                                            |
-| `look/colour-nx-api`       | The themes module's API: the keys for the theme in use, the themes on offer, the choice and what decides dark and light, and the theme a module brings.                                                                        |
-| `look/colour-nx`           | The themes module, the nx provider of colour: the themes that ship, the one made from the wallpaper, the user's own, which is in use and where that choice is kept.                                                            |
-| `look/motion-nx`           | The nx provider of motion: nx's durations and curves, and the person's reduce motion, kept in its own settings.                                                                                                                |
-| `look/motion-nx-controls`  | The controls of the nx motion provider: the reduce motion switch, shown while nx draws the motion.                                                                                                                             |
-| `look/shape-nx`            | The nx provider of shape: nx's corners, and the outline a widget's own plate takes where its node leaves it unsaid.                                                                                                            |
-| `look/stroke-nx`           | The nx provider of stroke: nx's edges, marks, dividers and placeholder outlines.                                                                                                                                               |
-| `look/surface-nx`          | The nx provider of surface: nx's planes on its depth ladder.                                                                                                                                                                   |
-| `look/timing-nx`           | The nx provider of timing: the delays before nx's tooltips appear.                                                                                                                                                             |
-| `look/feedback-nx`         | The nx provider of feedback: nx's state layers, and the opacity of disabled content.                                                                                                                                           |
-| `look/type-nx`             | The nx provider of type: the bundled Roboto Flex, JetBrains Mono and Noto Sans CJK.                                                                                                                                            |
-| `look/icon-google-rounded` | The Google provider of icons: Material Symbols Rounded, every icon of it. Compiles against the icon axis and no design system.                                                                                                 |
-| `look/cursor-system`       | The system provider of the cursor: what the system has for a role, on Linux the cursor theme's, and nothing where it has none.                                                                                                 |
-| `look/cursor-nx`           | The nx provider of the cursor: the system's pointers, which it stands on.                                                                                                                                                      |
-| `look/preview-api`         | What a component library asks for what draws its previews and tests, since it answers no axis itself. Found on the class path.                                                                                                 |
-| `look/preview`             | nx's answers and the icon library for previews and tests, which `nx-ui` does not know. On their class path only and in no application.                                                                                         |
-| `catalogue-api`            | The catalogue module's API: the keys Browse and the project and pack pages read, and the contract a source implements.                                                                                                         |
-| `catalogue`                | The catalogue module over the sources the modules bring. Browse and pack pages name no source, project pages and installs still read Modrinth.                                                                                 |
-| `source-mirror`            | The Hivens mirror as a catalogue source: its own packs and its community's, a pack's page and its builds, and its installs, updates, reattach and repair.                                                                      |
-| `source-modrinth`          | Modrinth as a catalogue source: its modpacks, its installs, updates and reattach, and its project search with the lists the filters are built from.                                                                            |
-| `client-render3d`          | Software 3D: the rasteriser and scene graph, and the Minecraft skin rig built on them.                                                                                                                                         |
-| `nx-ui`                    | The design system: tokens, surfaces, primitives, and the drawing of whatever theme it is handed.                                                                                                                               |
-| `widget-model`             | The interface document, slot and widget identity, service and command keys. Compose-free.                                                                                                                                      |
-| `widget-api`               | Widget runtime: the slot renderer, the registries, the composition locals.                                                                                                                                                     |
-| `widget-processor`         | KSP processor that generates the widget registry from `@Widget`.                                                                                                                                                               |
-| `widget-loader`            | Finds widget modules in the widgets folder at startup, checks the interface version they declare and hands back their registries. Separate from `widget-api`, so a module author builds against the kernel without the loader. |
-| `authlib-agent`            | Java agent that redirects authlib endpoints for a SmartyCraft-bound join.                                                                                                                                                      |
-| `profiler-agent`           | Java agent that observes heap and GC inside the game JVM.                                                                                                                                                                      |
-| `android-app`              | The Android application: hosts the shared modules on a phone. Left out of a build on a machine without an Android SDK.                                                                                                         |
+A Gradle subproject is not a module. It is a place to put files. Most of this tree is cut into subprojects, and that cut is necessary but it decides nothing: a subproject on the class path announces nothing about itself, and two subprojects that reach into each other's implementation are one thing in two folders. The distinction is what makes progress measurable, so it is used literally throughout these pages. The word **part** below means a subproject, whatever state it is in.
 
-Besides these, `client-core-testing` holds test doubles shared by the modules' tests, `nx-ui-testing` a render of a component in one theme for the tests that draw, `examples/` holds three widget modules built the way an outside author would build one, and `experimental/client-boot` is parked groundwork that is kept compiling.
+### The four states
 
-Two boundaries are worth stating outright, because nothing enforces them mechanically:
+| State     | What it means                                                                |
+|-----------|------------------------------------------------------------------------------|
+| built in  | still inside an application, not separable from it                           |
+| split out | a subproject of its own, still reaching into another part's implementation   |
+| a module  | declares itself, and compiles against the kernel and its declared APIs alone |
+| waiting   | would be a module, but cannot move until another part has moved              |
 
-- `client-launcher` and everything below it carry no `java.awt`, `javax.swing` or `javax.imageio` import. That keeps the toolkit in the UI layer, and the part of the engine the Android app shares could not use AWT anyway. The only AWT-looking strings in the engine are JVM flags handed to the game process.
-- `nx-ui` depends on Compose, coroutines and serialization, on the contracts of the look's axes, and on `ui-layers`, and on no other module of this project. A component belongs there only if it names no domain type and resolves no string of its own. That is why a source badge maps `PackOrigin` to a colour in `app` and then calls a colour-taking primitive in `nx-ui`.
+Two ways of declaring exist today, and both count. The host layer writes a manifest into its artifact (`META-INF/nexira-module.properties`, written by the `nexira.module` build plugin, read by `module-loader`), which is what lets it be loaded as a jar. Everything else declares a `CompiledModule` in code with its `requires` and `uses`, and is compiled in. A test holds each compiled module's declaration against the API packages its classes actually name, so a declaration cannot drift from the code.
+
+### What modules are for
+
+So that an assembly can leave a part out, replace it with another implementation, or reuse it from a different interface without inheriting the first interface's presentation. Compiling a module into the application exists so that nobody is handed a bare launcher. It is not a way to make a part compulsory.
+
+That is the only measure of whether this is working, and it is not a count of anything. The question of a part is what it forces on whoever takes it: the transitive closure of its main dependencies, and for each edge in that closure, the symbols the depending code actually imports. An edge nothing imports is an accident. An edge justified by one symbol means that symbol is in the wrong place.
+
+Read that way the tree says uncomfortable things. A second interface that merely mentions a wallpaper inherits the whole widget kernel, because `background-api` names one class out of it, `PickedFile`, whose subject is a file the person chose and for which `file-dialog-api` already carries a contract of its own. Six more APIs name the kernel while importing nothing from it, having declared it only to receive `scope`, `module-api`, `services` or `widget-model` through its re-export. None of that is visible in a dependency list that merely looks tidy.
+
+### Deciding: extend, a new part, a split, or remove the reach
+
+Count the parts that name the thing, and let the count answer.
+
+| What the measurement says                                           | What it means              | Example                                                                      |
+|---------------------------------------------------------------------|----------------------------|------------------------------------------------------------------------------|
+| many parts name it and no module owns it                            | the subject has no home    | `PlatformPaths`, named by twelve modules: where the launcher's files live    |
+| one part names it                                                   | it moves into that part    | eighteen such names for the pack page, seventeen for the Modrinth source     |
+| it is a provider's own vocabulary and somebody else names it         | remove the reach, move nothing | Modrinth's project and version types, read by the catalogue and a page   |
+| one part covers several subjects that others name separately         | split that part            | `client-core`                                                                |
+
+Extend a module rather than write a new one when the thing is plainly that module's subject already. The test for "plainly" is whether you can say whose subject it is in one phrase without naming a reader: who reads it today says nothing about where it belongs, since today's readers are the shape being taken apart.
+
+The third row is the one worth reading twice, because it is the only case where the right answer is to move nothing at all. A provider's wire vocabulary in shared ground makes a second provider impossible by construction, whatever the dependency graph looks like afterwards.
+
+### What has no owner yet
+
+Measured from the imports, by how many modules reach into the engine for it:
+
+| Asked for                                                                             | By  | Subject                            |
+|---------------------------------------------------------------------------------------|-----|------------------------------------|
+| `PlatformPaths`                                                                       | 12  | where the launcher's files live    |
+| `ISettingsService` and `SettingsData`                                                 | 7+2 | the settings, field by field       |
+| `VersionChannel` and `ReleaseChannel`                                                 | 7+3 | one subject under two spellings    |
+| `IPackRepository`, `PackUpdater`, `PackOperation*`, `PackInstallService`, `InstallPhase` | 3-6 | the pack machinery              |
+| `EngineSources`, `SourcePackWork`, `SourceInstaller`, `PackReattacher`, `PackRepairer`   | 2-6 | what a catalogue source answers |
+| `SetStore`, `SignedIndex`, `TrustedKey`, `LauncherVersions`                           | 2   | the launcher's own update          |
+
+A hundred and forty three engine names are imported by modules in all. The ones above are the subjects; the rest are named by one module each and travel with it.
+
+### What cannot be done today
+
+Worth knowing before planning anything, and none of it is a detail:
+
+- A compiled module cannot be switched off. The disabled set reaches the jar loader only, so a module in the build is a module in the distribution, and the document decides only whether anything places its widgets.
+- The list of compiled modules is a literal inside the assembly. Everything that consumes it already takes it as a parameter, so a different assembly is possible in shape, but the list lives in one file of `legacy-app` beside its own dependency declarations.
+- Nothing is published, so an outside author can neither compile against the kernel nor assemble their own launcher from these modules.
+- A domain's presentation cannot be reused. The packs contract is 873 lines and what draws it in the nx interface is 13716; the catalogue contract is 1616 against 10449. The pixel interface shows packs in 186 lines because it reuses the contract and reimplements everything else. There is no layer between a contract and a drawn widget, so the knowledge of what a page shows and in what order exists only fused to one design system.
+
+### Where the parts stand
+
+What a part may depend on is decided by the boundary rule in the root `build.gradle.kts`, and it fails the build rather than reporting. A part is finished when its allowed set is written there and the build passes. That is the whole measure.
+
+There used to be a table of counts here, taken by a script that had to be told by hand which projects were shared artifacts and which were declared libraries. Two lists maintained by a person are not a measure of modularity: an entry left out invented offences, an entry added hid them, and the number they produced was an opinion wearing a figure. They are gone, and nothing replaces them. The declarations are the mechanism: a module names what it does not run without (`Nexira-Module-Requires`) and what it makes use of where it is there (`Nexira-Module-Uses`), the loader resolves those, and the compile graph is Gradle's business.
+
+What is left to read off the tree is the shape below, which is stable, rather than a per-part verdict, which is not. The engine is what most parts still reach into: `client-core`, `client-launcher` and `client-config`, with `launch` on the first two, and `pack-ui-kit` among the interface kits.
+
+`nx-ui` and `ui-layers` used to be reached without being named and are not any more: each declares itself and publishes its API at a version, and what draws with them names that version. Nothing inside those parts changed to make it so.
+
+### Under everything
+
+The bottom of the tree is the module system and the question of where a value lives, not the widgets.
+
+| Part               | Role                                                                                                                                                        |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `module-model`     | `ApiVersion`, `ModuleGraph`, `ModuleManifest` and its format. Depends on nothing.                                                                           |
+| `services`         | `ScopeLevel`, `LevelServices`, `SettingsDomain`. Depends on nothing, and knows no widget.                                                                   |
+| `module-api`       | What a module is at run time: the contract, its contributions, its words, settings and files, and what the host offers every module alike. Names no widget. |
+| `scope`            | `LevelScope`, `SourceKey`, `CommandKey`, the registries, the reads. Where a value lives and for how long.                                                   |
+| `widget-model`     | The interface document, slot and widget identity. Compose-free.                                                                                             |
+| `widget-api`       | The widget runtime: the slot renderer, the registries, the composition locals, and the kinds of contribution the kernel takes.                              |
+| `widget-processor` | KSP processor that generates the widget registry from `@Widget`.                                                                                            |
+| `widget-loader`    | Finds widget modules in the widgets folder at startup and hands their registries to the runtime, each after what it requires.                               |
+
+The line that decides where a file goes: does it name a widget type (`WidgetDescriptor`, `WidgetInstance`, `WidgetRegistry`, `WidgetKind`, `SlotContent`, `NodePath`, `Document`)? If it does, it belongs to the widget kernel. If it does not, it belongs below it. That is why an artifact carrying nothing but keys no longer depends on the slot renderer.
+
+### The host layer
+
+The windowing system, split into contracts and providers. Every one of these writes a manifest, and the root build fails when one provider depends on another: contracts and third-party libraries are all a provider may name.
+
+| Contract          | Provider                                 | What it answers                                                         |
+|-------------------|------------------------------------------|-------------------------------------------------------------------------|
+| `platform-api`    | `platform-sdl`                           | the main thread, one event pump, frames, and the event vocabulary       |
+| `window-api`      | `window-sdl`                             | a window held and commanded, its hit test, its chrome, its surface kind |
+| `draw-target-api` | `draw-target-gl`, `draw-target-software` | somewhere to draw a frame, as a Skia canvas                             |
+| `toolkit-api`     | `toolkit-compose`                        | which graphics stack draws at all, as a swappable stack                 |
+| `input-api`       | `input-sdl`                              | what is held down now, and commanding the pointer                       |
+| `text-input-api`  | `text-input-sdl`                         | turning the system's typing on, and where the caret is                  |
+| `clipboard-api`   | `clipboard-sdl`                          | text in and out of the clipboard                                        |
+| `cursor-api`      | `cursor-sdl`                             | the pointer's shape, named by meaning rather than by picture            |
+| `file-dialog-api` | `file-dialog-sdl`                        | open, folder and save, answered through the pump                        |
+
+Beside them, `app-windows` is an application made of windows over those contracts, and `sdl-keys` is deliberately not a provider: two providers need the one scancode table in opposite directions and a provider may not depend on another, so it is a third artifact both depend on.
+
+Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
+
+No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
+
+### Sound
+
+Three names in the tree carry the word, and no one of them stands in for another.
+
+| Contract         | Who answers it                          | What it answers                                                           |
+|------------------|-----------------------------------------|---------------------------------------------------------------------------|
+| `audio-api`      | `audio-libsound`                        | where a decoder's sound leaves the launcher, as one stream of the process |
+| `sound-api`      | the mixer in `sound`, on the bench only | a clip a module plays, mixed with every other module's into one line      |
+| `look/sound-api` | `look/sound-pixel`                      | which sound the interface makes in answer to a press                      |
+
+`audio-api` is what plays music and video. It answers with the seam a decoder already has, skinema's `PcmSink`, so nothing is wrapped on the way, and a stream says what it is for: music, a picture's soundtrack, the interface, or a notice. The desktop reads the role as policy rather than as a label, since it routes by it, decides what a media key pauses and decides what ducks under what. A video announcing itself as music is paused by a key meant for the music player and ducked by nothing.
+
+What a provider buys over the line a decoder would open for itself is that the stream is the launcher's: one row in the system mixer under the launcher's own name and icon, one connection to the sound server however many things play at once, a level that is the stream's on the server's graph rather than a gain mixed into samples on their way into a buffer, a depth the caller asked for, and a role the desktop can act on. On Linux libsound speaks PipeWire natively rather than through its PulseAudio server.
+
+Null is an ordinary answer at every step. A machine with no device, a backend whose system library will not load, a stream the server refuses: each of them means the decoder opens its own line as it did before, so losing the row in the mixer never costs the sound. A build with no provider finds `AudioOutput.None`, which answers null to everything, so the branch stays at the one place that knows what to do without a stream.
+
+The contract finds its implementation itself: `AudioOutput.found` looks for a service of the contract's own interface on the class path, which is where a provider registers. So a caller names the API and nothing else, with no key to read, no service to resolve and nothing in an application to hand it over, and an assembly chooses the provider by putting it on the class path. The connection count is the provider's own business: a module is loaded once, and `audio-libsound` holds one backend however many players open a stream on it, which is what keeps the launcher one row in a volume panel. `legacy-app` neither declares nor implements any of it.
+
+The clip mixer writes to the same output. It used to open a connection of its own, which made a launcher playing a video and making a sound hold two of them and show two rows in a volume panel. It asks the contract for a stream now, the interface's own at the shortest depth the server will grant, because a press has to be heard with the press. That also took the platform out of it: the mixer was silent on Android because it knew one backend and that backend had no Android, and it now plays wherever a provider answers, with nothing in it to change. What is left is the wiring. It runs on the bench and not yet in the launcher.
+
+The shape of a stream is negotiated rather than declared. A caller asks for what it has and walks down until the stream takes one, ending at the floor every sink owes, and a provider refuses rather than substitutes. That rule is the whole of it: a sink that takes six channels and lays them out as `5.1` where the file said `5.1(side)` plays a film's rear channels through its sides, and from above it is indistinguishable from a sink that worked.
+
+### The shared artifacts
+
+Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit` and `ui-puppet`.
+
+The test that tells a shared artifact from a module: **can a change in this thing break somebody who named nothing?** A table of scancodes cannot, so no version of it is worth negotiating. A component library of twenty thousand lines can, and does it silently, so it is a module and wants an id and a version. Owning a subject is the wrong question: a module may be nothing but a library.
+
+`markup-compose` converts the markup a catalogue description is written in, Markdown with HTML in it, into Compose. It was called `rich-text`, which named a kind of text rather than the job, and the name said nothing about what the module is for. It depends on `nx-ui` and `ui-layers`, which it names, and on two functions of `pack-ui-kit` for opening a link, which is not the pack kit's subject and is the one thing left to move.
+
+### The engine and its subjects
+
+| Part                                     | Role                                                                                                                                                                                                  |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `client-config`                          | The storage filenames and the upstream's name, each waiting for its owner. Its protocol half and the launcher's identity are gone.                                                                    |
+| `app-information-api`, `app-information` | Who this application is: its name, how the desktop and the systems under it know it, and its version. The contract finds its provider on the class path, and nothing else writes the launcher's name. |
+| `client-core`                            | What is left of the engine's core after the plumbing came out: the domain models, the service interfaces, the subjects not yet moved.                                                                 |
+| `client-launcher`                        | The engine: the service declarations, the mirror client and sync, pack update apply and rollback.                                                                                                     |
+| `launch-api`, `launch`                   | The launch: its state key, the controller, the game host, the command, the natives, runtime provisioning, and the contract a mod loader is brought in through.                                        |
+| `loaders/*`                              | Six modules, one per family of mod loader (Forge, Fabric, Cleanroom, LiteLoader, LWJGL3ify, and the kit they share). The launch knows no loader's name, so a third party adds one as a jar.           |
+| `packs-api`                              | The pack record and the keys over it.                                                                                                                                                                 |
+| `catalogue-api`, `catalogue`             | The catalogue engine over the sources modules bring, naming none of them.                                                                                                                             |
+| `source-mirror`                          | The Hivens mirror as a catalogue source: its packs and its community's, a pack's page and builds, installs, updates, reattach and repair.                                                             |
+| `source-modrinth`                        | Modrinth as a catalogue source: its modpacks, installs, updates, reattach, and its project search.                                                                                                    |
+| `client-auth`                            | The sign-in SPI: `AuthProvider`, the capabilities, the account store, the credential manager, and the two seams a provider answers for how an account looks and for putting a picture on it.          |
+| `client-auth-smartycraft`                | The SmartyCraft provider, which speaks to our own service and not to their site.                                                                                                                      |
+| `client-auth-microsoft`                  | The Microsoft provider.                                                                                                                                                                               |
+| `accounts-api`, `accounts`               | The account, the session, and signing in as a subject.                                                                                                                                                |
+| `client-update`                          | What the launcher as installed does around its update: hands a start to the newest set, keeps the menu entry.                                                                                         |
+| `update-api`, `update`                   | The launcher's own update: finds the release for the channel, makes its set from the layers that changed, never gives up on a bad line.                                                               |
+| `client-media`                           | Video cache and yt-dlp resolution for the media surfaces.                                                                                                                                             |
+| `client-playback`                        | How sound plays: the queue, the repeat modes, the state machine over an engine handed in. Shared with Android.                                                                                        |
+| `client-tray`                            | The system tray behind one interface, on libtray.                                                                                                                                                     |
+| `client-window`                          | What is left of the launcher's own window handling after the move onto the host: the geometry, the minimum size, where the frame can be grabbed, and how the window was left.                         |
+| `system-api`, `system-info`              | What the host can do for the launcher, and the machine's facts read once a run.                                                                                                                       |
+| `console-api`, `console`                 | The game's console: the lines printed, the session files, the game's input and the console's own commands.                                                                                            |
+| `sessions-api`, `sessions`               | The running games, each with its pack and when it started.                                                                                                                                            |
+| `news-api`                               | The news: the channels, each a feed read a page at a time.                                                                                                                                            |
+| `history-api`, `history`                 | Where a composition has been, where it is, and where forward leads.                                                                                                                                   |
+| `i18n-api`, `i18n`                       | Looking words up by namespace and key, every language, a person's own files among them, with the message syntax and the plural rules.                                                                 |
+| `client-i18n`                            | The launcher's own words, the `nexira` tables for every shipped language.                                                                                                                             |
+| `net-api`                                | Whether a server is reached past its certificate, and the question about a refused one.                                                                                                               |
+| `boot-api`, `boot-screen`                | What a boot screen is handed, how far the boot has come, and the launcher's own boot screen as a module.                                                                                              |
+
+A module that shows any text registers its own localisation through the i18n API: it ships `src/jvmSharedMain/resources/i18n/<module id>/{en,ru,de,ja}.properties` and reads keys out of that namespace. There is no shared table to add a string to, and formatting a size or a date is done by the module with its own strings. `check-words.py` fails the build on a key a module reads without shipping, on host strings declared outside the host, and on a table of strings inside an API.
+
+### The look
+
+The look is split into axes, each a module of its own under `look/`, and a module may add one. An axis is a contract (`look/<axis>-api`) plus any number of providers that answer it. The axes that ship: colour, motion, shape, stroke, surface, timing, feedback, type, icon, cursor and sound. The nx family answers most of them, `look/icon-google-rounded` answers icons alone, `look/cursor-system` answers from the person's own cursor theme, and `look/sound-pixel` answers sound.
+
+`look/manager` picks one provider per axis from the person's choice and knows no axis. `look/packs` holds the packs that ship, the default one being `nexira`, each naming a provider family per axis. `look/preview` and `look/preview-api` exist so a component library can draw its previews and tests without knowing any of them, and are on no application's class path.
+
+### The interface
+
+| Part                                                                                                   | Role                                                                                                                                                                                                                                              |
+|--------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `nx-ui`                                                                                                | The design system: tokens, surfaces, primitives, and the drawing of whatever the axes answer.                                                                                                                                                     |
+| `ui-layers`                                                                                            | What a window draws above its own content, bottom to top, and where input stops.                                                                                                                                                                  |
+| `pixel-ui`, `pixel-art`                                                                                | The pixel interface's own drawing, by hand on a canvas.                                                                                                                                                                                           |
+| `pages-api`, `pages`                                                                                   | What a page is, and the router over the pages modules contribute.                                                                                                                                                                                 |
+| the `*-page` modules                                                                                   | One module per destination, each answering its own page API and drawing `screen.<id>`: home, library, browse, project, project build, pack, pack versions, catalogue pack, settings, profile, wardrobe, about, background, console, theme picker. |
+| `pack-ui-kit`, `content-kit`, `catalogue-kit`                                                          | What the pack and catalogue pages share.                                                                                                                                                                                                          |
+| `editor`                                                                                               | The resident that arranges a composition, on the kernel's document and module list.                                                                                                                                                               |
+| `backgrounds`, `village`                                                                               | The wallpaper sources modules bring, and the pixel-art village that is the default one.                                                                                                                                                           |
+| `places-api`, `places`, `sky`, `packs-place`                                                           | The village direction: a single host widget that draws a world and takes contributions, with no document and no editor.                                                                                                                           |
+| `decor`, `layout-containers`, `news-feed`, `notices-nx`, `sessions-strip`, `players`, `input-bindings` | Widgets of their own subjects.                                                                                                                                                                                                                    |
+| `client-render3d`                                                                                      | Software 3D: the rasteriser, the scene graph, and the skin rig built on them.                                                                                                                                                                     |
+| `notices-api`, `activity-api`, `background-api`, `media-api`, `sound-api`                              | The contracts the above read.                                                                                                                                                                                                                     |
+
+`nx-ui` depends on Compose, coroutines and serialization, on the contracts of the look's axes and on `ui-layers`, and on no other part of this project. A component belongs there only if it names no domain type and resolves no string of its own.
+
+Two visual directions exist and they do not ride the same mechanism. **nx** is panels and rails on a flat page, and its standard document is 124 widgets with 24 placements, so free placement inside a slot is load-bearing. **place** is the village, and its document is five widgets and no placement at all, because one host widget draws the world and the rest arrives as contributions.
+
+### The applications
+
+`legacy-app` is the old launcher, slowed rather than frozen: it takes no new feature, and it does take tech debt, the window host and repairs to how it looks. Its allowed dependencies are listed by hand in `legacy-app/frozen-dependencies.txt`, and the root build fails on anything else, so a line is added deliberately with the change that needs it. It now runs on the host layer: one window, one pump, from start to exit.
+
+`android-app` is the Android application, left out of a build on a machine without an Android SDK. It is the only part in the tree that names `legacy-app`.
+
+There is no Gradle project called `:app`, and that is not the same as the host being unwritten. The host of the scheme is the layer above: the platform, the window, the drawing target, the toolkit and the rest, each a module answering a contract, with `app-windows` over them as the application made of windows. `legacy-app` already runs on all of it. What is still to be written is the boot and loader application around that layer, which is what `experimental/client-boot` holds the beginning of: the boot config and its reader. The core is meant to be small, a few hundred lines that draw nothing and hand control to whatever claims the frontend, so what is missing is the loading and the handover rather than a layer. The new interface runs today in `dev-tools/interface-bench`, which drives the modules over `app-windows`.
+
+Beside them: `authlib-agent` redirects the game's authlib endpoints for a bound join, `profiler-agent` watches heap and GC inside the game JVM, `client-core-testing` and `nx-ui-testing` hold test doubles and a render of a component in one theme, `examples/` holds three widget modules built the way an outside author would build one, and `experimental/client-boot` is parked groundwork kept compiling.
+
+### One boundary nothing enforces mechanically
+
+`client-launcher` and everything below it carry no `java.awt`, `javax.swing` or `javax.imageio` import. That keeps the toolkit above the engine, and the part of the engine Android shares could not use AWT anyway. The only AWT-looking strings down there are JVM flags handed to the game process.
 
 ## Boot
 
@@ -106,11 +238,17 @@ The toolkit-touching edge lives in `dev.hivens.ui.bootstrap.GuiBootstrap`: the X
 
 ## Shell recovery
 
-The Compose entry point runs inside a restart loop. `application` is invoked with `exitProcessOnExit = false`, so a composition crash unwinds and returns instead of killing the process; a crash on the render thread is caught by a window exception handler and routed to the same place. The loop escalates: retry with a fresh composition, latch safe mode on a crash loop, fall back to a terminal Swing dialog if safe mode itself fails.
+One window, one event loop, from start to process exit. The window is opened before the services exist, so the boot is drawn behind it, and it is never made again: a crash takes the interface tree down and a fresh one goes into the window that stayed. That is what keeps a recovery from flashing the window and from having the window manager place it somewhere new.
 
-The services and the data directories are created outside the loop, so a restart keeps data, session and audio playback. Only composition state is lost.
+It used to re-enter Compose Desktop's `application {}` for each restart, because that call owned the thread and returned when the window closed. The windowing system allows one owner of its thread and one pump, so there is nothing to re-enter: the loop runs once and the recovery happens inside it, through `AppWindow.reopen`.
 
-A separate recovery entry (environment variable, command-line flag, or a one-shot marker file) renders a recovery surface before the services exist at all, so a broken module cannot take the recovery path down with it.
+The escalation is unchanged: retry with a fresh composition, latch safe mode on a crash loop, and give up on the interface where safe mode itself crashes, after which a terminal dialog is shown off the loop's thread. A crash that ran through a widget module's code switches that module off before the restart, because retrying the same crash would only count down to safe mode.
+
+The services and the data directories are created outside all of it, so a restart keeps data, session, audio playback and history. Only what the composition held is lost.
+
+Whether the interface was given up on is answered explicitly rather than inferred, because the loop ending cannot say it: the person closing the last window and nothing being able to compose in it look identical from there, and the installed launcher reads a clean exit from a set that never reported up as somebody quitting at the threshold.
+
+A separate recovery entry (an environment variable, a command-line flag, or a one-shot marker file) renders the recovery surface before the services exist at all, so a broken module cannot take the recovery path down with it.
 
 ## Dependency graph
 
@@ -128,12 +266,14 @@ Some services alias one instance rather than construct a second. The credential 
 
 Outbound traffic is split in two, and every service picks one explicitly.
 
-- The SmartyCraft channel carries everything on the upstream host. It connects directly, and it is the only channel that honours an SSL bypass: while the user holds a live bypass for that host, its requests go through a trust-all client. There is no in-launcher proxy, so a user who cannot reach the host needs a VPN or a system proxy.
 - The direct channel has strict TLS and no bypass of any kind, and serves every third-party CDN: Mojang, BellSoft, Maven Central, Modrinth, the Hivens mirror, GitHub releases.
+- The other channel is the one that honours a certificate the person chose to go on with: while a live grant for a host is held, its requests go through a client whose verification is relaxed for that host alone.
 
-The update path is pinned to the direct channel on purpose: the auto-updater has to keep working while the upstream host is unreachable, or it cannot deliver the fix that restores connectivity. Microsoft sign-in is pinned there for a second reason -- its tokens must never travel over a client the user has told to trust any certificate.
+The update path is pinned to the direct channel on purpose: the auto-updater has to keep working while anything else is unreachable, or it cannot deliver the fix that restores connectivity. Microsoft sign-in is pinned there for a second reason, that its tokens must never travel over a client the person has told to trust any certificate.
 
-`HttpClientProvider` is a provider rather than an injected client, so the per-request decision (bypass or strict) is re-read on every call and a granted bypass takes effect without rebuilding the container.
+`HttpClientProvider` is a provider rather than an injected client, so the per-request decision is re-read on every call and a granted exception takes effect without rebuilding anything.
+
+**The second channel has nothing left to carry.** It exists for exactly one host, SmartyCraft's, whose certificate the JVM does not accept, and nothing in the launcher fetches that host any more: signing in, the second factor, the news, how an account looks, an upload, the client files and the official jar all go to our own service, which carries a certificate that validates. What is left of the site's address in the launcher is the links a person opens in their own browser, and the host the grant set is keyed by, which is the machinery talking to itself. Removing it is an open question rather than a done thing, so it is described here as it stands.
 
 ## Data directory
 
@@ -192,14 +332,15 @@ Structural mutations of an instance serialise on a per-directory lock, so a sync
 
 The shell is itself a widget surface. `AppLayout` ends in a single slot render of `appshell.root`; the left rail, the centre and the right panel are widgets of the interface document. Navigation is not a surface yet, so the screen router is passed down through the shell context.
 
-Four modules, four roles:
+Five parts, five roles:
 
+- `module-api` holds what a module is at run time: the contract, the contributions it carries, its words, its settings, the files it keeps and what the host offers every module alike. It says nothing about what a module is for, so a widget is not named anywhere in it, and it stands on the module system's own vocabulary (`module-model`) and the services a level carries (`services`).
 - `widget-model` holds the interface document (`Document`, its compositions and their configs, `SlotContent`, `WidgetInstance`, recursive through `children`), the edits made to it, and the identity types. It carries no Compose dependency, so a headless consumer can read an interface.
-- `widget-api` holds the runtime: the slot renderer, the widget registry, and the service, data and command registries.
-- `widget-processor` generates the registry from `@Widget` annotations.
-- `widget-loader` finds widget modules in the widgets folder at startup and hands their registries to the runtime. It loads each after what it requires, over one graph of the jars and what the launcher offers (`ModuleGraph` in `widget-model`), and leaves one whose requirements are not met waiting with the reason. The modules compiled in declare the same (`requires` and `uses`), a test holds them to what their classes name, and the host brings in what a named module requires.
+- `widget-api` holds the runtime: the slot renderer, the widget registry, and the service, data and command registries. It is a reader of the module contract like anything else: the widgets a module brings are a kind of contribution it declares and takes, not a member of the module.
+- `widget-processor` generates the registry from `@Widget` annotations, and the service entry that carries it.
+- `widget-loader` finds widget modules in the widgets folder at startup and hands their registries to the runtime. It loads each after what it requires, over one graph of the jars and what the launcher offers (`ModuleGraph` in `module-model`), and leaves one whose requirements are not met waiting with the reason. The modules compiled in declare the same (`requires` and `uses`), a test holds them to what their classes name, and the host brings in what a named module requires.
 
-Extension happens through composition locals with identity defaults. The decorator that wraps every widget, the empty-slot placeholder, the unknown-widget placeholder, the slot chrome modifier and the per-instance backing renderer all default to doing nothing, and whoever arranges a composition publishes real ones while somebody arranges. Production pays nothing for an editor nobody opens.
+Extension happens through composition locals whose defaults draw nothing: the decorator that wraps every widget, the empty-slot placeholder, the unknown-widget placeholder, the slot chrome modifier, and the reporter that says where a slot sits. Whoever arranges a composition publishes one `Arrangement` on its level and every slot reads its hooks from there, so they go when the arranging stops. A hook that `Arrangement` leaves unset keeps whatever stands above the composition's root, which is how a dev build's diagnostics overlay decorates widgets while nobody arranges and how the editor's chrome replaces it inside the subtree it arranges. Production pays nothing for an editor nobody opens.
 
 Every module has the same rights, compiled in or a jar. What a module sees of another's services follows what it declared it depends on, and a widget sees none. The host offers some of its own to every module, and some only under an API a module has to name: the engine's and the sign-in machinery's, the interface document with its widgets' state (`kernel.document`), and the module list (`kernel.modules`). The editor is a module on those APIs, `nexira.editor`, which the standard document names.
 
@@ -237,9 +378,11 @@ What is still the engine's: the mirror's manifest updater and installer classes 
 
 Roughly 3800 test methods. The engine and the widget model are covered densely. The UI is covered thinly, and its visual output has only a few assertions: most render tests assert that a non-empty image was produced, not what is in it.
 
-Continuous integration on a pull request runs every module that has tests -- twenty seven suites, and the build logic in `buildSrc` as a build of its own -- across Linux, macOS and Windows. It used to run eight, and each module left out of that list was one whose regressions reached a release: the widget loader is the runtime half of the validator the KSP processor enforces at build time, and the worked example is the only thing in the tree compiled against the widget ABI from outside, so it is what notices an ABI change the launcher's own modules cannot see.
+Continuous integration on a pull request runs every part that has tests, across Linux, macOS and Windows, plus the build logic in `buildSrc` as a build of its own. **No workflow holds a list of them.** `moduleTests` is registered by the root build over every subproject, so a part that lands needs no line in any workflow, and `check-ci-suites.py` fails the build when a part's suite is one nothing reaches. The list used to be written out by hand in two copies, one for pull requests and one for releases, and the copies drifted in both directions: a suite added to one and forgotten in the other was unguarded on the very run that gates a tag.
 
-Five custom scanners run strictly on every pull request: one fails on a user-facing string hardcoded outside the localisation layer, one on process metadata in comments, one on an animation that bypasses the user's motion setting, one on a press or a pointer the cursor axis does not answer, and one on a test suite missing from the matrix. None of them keeps a module list, because a list is how `nx-ui` went unscanned when it was split out: each takes every top-level directory carrying sources, and the string scanner also asks each build file whether Compose is applied. A new module is covered the day it lands. The look modules run through one aggregate, `:look:allTests`, which their parent project registers over all of them, and the matrix scanner accepts it for every module under `look/` whose tests it runs, and fails one whose tests sit where it does not.
+Seven scanners run strictly on every pull request. They fail on a user-facing string hardcoded outside the localisation layer, on a word a module reads and does not carry, on process metadata in a comment, on an animation that bypasses the person's motion setting, on a press or a pointer the cursor axis does not answer, on a packaging path that does not exist, and on a test suite missing from the matrix. Three more exist and are run by hand rather than by CI: the Android API check, the shared-artifact dependency check and the KDoc link check.
+
+None of the scanners keeps a module list, because a list is how `nx-ui` went unscanned when it was split out: each takes every top-level directory carrying sources, and the string scanner also asks each build file whether Compose is applied. A new part is covered the day it lands. The look modules run through one aggregate, `:look:allTests`, which their parent project registers over all of them, and the matrix scanner accepts it for every module under `look/` whose tests it runs and fails one whose tests sit where it does not.
 
 ## Packaging
 
@@ -251,8 +394,16 @@ The launcher updates itself by sets rather than by replacing what was installed.
 
 jlink takes the runtime's native files from the JDK's jmods, where they are unsigned, while the JDK vendor signs only the finished JDK. On Windows each of the runtime's binaries is therefore replaced by the vendor's signed copy from the same JDK, after checking that the two are the same image apart from the signature. Windows' Smart App Control blocks an unsigned binary it has no reputation for, whoever loads it.
 
-## Protocol constants
+## The SmartyCraft provider and the service behind it
 
-`dev.hivens.config.Protocol` holds the values the SmartyCraft wire format requires: the mimicked launcher version, the default launcher hash, and the signature scheme's inputs. They were derived from the upstream launcher (see [`Kitty-Hivens/smrt-deco`](https://github.com/Kitty-Hivens/smrt-deco)). They are interop constants, not secrets, and are documented as such -- hiding them would only make the protocol harder to reason about.
+That server's site, its sign-in and its game servers all answer on one address, and that address is unreachable for part of the audience. So the launcher no longer speaks that server's protocol at all. It asks a service of ours, under our own domain, which does it on a player's behalf and answers a surface of its own: signing in, the second factor, a page of the news archive, a player's standing, and putting a skin or a cape on an account. Its source is [`Kitty-Hivens/smartycraft-api-bridge`](https://github.com/Kitty-Hivens/smartycraft-api-bridge).
 
-Both the mimicked version and the base URL have runtime overrides behind explicit opt-ins, so an upstream version pin can be answered faster than a release cycle.
+What that deleted from the launcher, rather than moved: the MD5 of its own jar and the cache that refreshed it, the signature over a ten-second time bucket, the AES session and the digest chain to the game's token, the status enum and the wire models, and both of the markup parsers. **It also deleted a sign-in form that carried the person's operating system, their Java version and the path their Java sits at**, which on a Linux install carries their own account name in it. None of that leaves a player's machine now.
+
+What is said plainly rather than implied: signing in means the service receives the login and the password. The password is hashed the way that server demands, sent on in the same request, and dropped. It is not written anywhere, not logged, not cached and not kept past the call, and there is no table of who is signed in, so a restart of the service costs nobody a sign-in and there is no list anywhere to read. What the game asks at every join, the client files and the official jar pass through as forwarded bytes and are not parsed by anything of ours.
+
+The service's own address is configuration, read from the same `server-config.json` the rest of the server configuration lives in, so a staging one is named rather than compiled in. Every release of it is built by CI from a tagged commit and carries a signed provenance statement tying the binary to that commit, the machine serves what it is running at `/.well-known/bridge`, and the install script refuses a binary whose hash does not match the one published beside it.
+
+What is left of the site's own address in the launcher is the links a person opens in their own browser.
+
+There is more on this, including what the service can and cannot be checked on, in [Signing in, and the service behind it](/Nexira/dev/bridge/).

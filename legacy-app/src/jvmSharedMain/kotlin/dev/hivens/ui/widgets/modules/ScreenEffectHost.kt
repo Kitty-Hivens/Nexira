@@ -6,7 +6,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import dev.hivens.widget.api.ModuleValues
+import dev.hivens.module.api.ModuleValues
 import dev.hivens.widget.api.ScreenEffectState
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.widgets.modules.WidgetModules.Contributed

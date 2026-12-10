@@ -1,6 +1,5 @@
 package dev.hivens.services
 
-import dev.hivens.widget.model.ScopeLevel
 import kotlinx.coroutines.CoroutineScope
 
 /** What a level hands a module's service while making it. */

@@ -45,6 +45,8 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":settings-page-api"))
+                // Who this application is, as its contract: the name and version this shows.
+                implementation(project(":app-information-api"))
                 api(project(":widget-api"))
                 implementation(project(":pages-api"))
                 implementation(project(":about-page-api"))
@@ -69,6 +71,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // Who this application is: what the code under test reads, answered the way an assembly answers it.
+                runtimeOnly(project(":app-information"))
             }
         }
     }

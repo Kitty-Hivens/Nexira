@@ -31,11 +31,11 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
-import dev.hivens.widget.api.ModuleEntry
-import dev.hivens.widget.api.ModuleList
-import dev.hivens.widget.api.nameOf
+import dev.hivens.module.api.ModuleEntry
+import dev.hivens.module.api.ModuleList
+import dev.hivens.module.api.nameOf
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.module.ModuleWait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

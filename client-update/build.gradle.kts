@@ -7,6 +7,8 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":files"))
+    implementation(project(":machine"))
     implementation(project(":client-core"))
     implementation(project(":client-config"))
 

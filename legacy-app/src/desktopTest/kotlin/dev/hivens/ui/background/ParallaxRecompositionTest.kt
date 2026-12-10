@@ -64,7 +64,8 @@ class ParallaxRecompositionTest {
 
             assertEquals(settled, compositions, "pointer movement recomposed the wallpaper")
             val moved = abs(offset!!.x.value) + abs(offset!!.y.value)
-            assertTrue(moved > 1f, "the spring never ran: translation is $moved")
+            // The share of the room each axis has, half of it per axis at a corner.
+            assertTrue(moved > 0.2f, "the spring never ran: the share is $moved")
         } finally {
             scene.close()
         }
@@ -109,7 +110,7 @@ class ParallaxRecompositionTest {
 
             assertEquals(settled, compositions, "pointer movement recomposed the wallpaper")
             val moved = abs(offset!!.x.value) + abs(offset!!.y.value)
-            assertTrue(moved > 10f, "the spring did not follow a moving pointer: translation is $moved")
+            assertTrue(moved > 0.2f, "the spring did not follow a moving pointer: the share is $moved")
         } finally {
             scene.close()
         }

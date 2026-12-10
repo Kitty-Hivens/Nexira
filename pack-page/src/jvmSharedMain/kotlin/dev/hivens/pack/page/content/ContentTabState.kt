@@ -19,9 +19,9 @@ import dev.hivens.core.api.dto.smrt.SmrtModEntry
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.interfaces.IMirrorPackClient
 import dev.hivens.core.data.OptionalContentRules
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.flatten
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.manifest.flatten
 import dev.hivens.core.smrt.ModIconResolver
 import dev.hivens.launcher.content.ContentKind
 import dev.hivens.launcher.instance.ContentRef
@@ -37,7 +37,7 @@ import dev.hivens.launcher.instance.PackPlacedContent
 import dev.hivens.launcher.content.folderName
 import dev.hivens.launcher.instance.pathIn
 import dev.hivens.launcher.instance.swapFor
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.sources.EngineSources
 import dev.hivens.widget.api.PickedCopies

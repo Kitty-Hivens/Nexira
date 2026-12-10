@@ -4,9 +4,14 @@ import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformSubscription
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Storage
 import dev.hivens.cursor.sdl.SdlCursors
+import dev.hivens.clipboard.sdl.SdlClipboard
+import dev.hivens.clipboard.api.Clipboard
+import kotlin.coroutines.EmptyCoroutineContext
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.CompletableFuture
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.gl.GlDrawTargets
 import dev.hivens.draw.software.SdlSurfaceDrawTargets
@@ -40,12 +45,10 @@ import dev.hivens.tray.TrayController
 import dev.hivens.ui.activity.ActivityCommands
 import dev.hivens.ui.activity.ActivityDriver
 import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.ui.audio.AudioOutput
 import dev.hivens.ui.audio.AudioPlayer
 import dev.hivens.ui.audio.MediaSessionBridge
 import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.SkinemaEngines
-import dev.hivens.ui.audio.SystemAudioOutput
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.audio.decodeArtwork
 import dev.hivens.ui.background.BackgroundManager
@@ -82,7 +85,6 @@ import dev.hivens.ui.utils.PreferenceWriter
 import dev.hivens.ui.widgets.Sources
 import dev.hivens.ui.widgets.modules.DesktopWidgetModuleHost
 import dev.hivens.ui.widgets.modules.WidgetModules
-import dev.hivens.ui.widgets.modules.offeredApiPackages
 import dev.hivens.ui.widgets.modules.offeredApis
 import dev.hivens.ui.widgets.modules.offeredContributionKinds
 import dev.hivens.ui.widgets.services.MusicPlayerService
@@ -94,18 +96,18 @@ import dev.hivens.update.SetHandOff
 import dev.hivens.update.module.UpdateHost
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
 import dev.hivens.ui.update.LauncherUpdateHost
 import dev.hivens.core.update.release.ReleasePlatform
 import dev.hivens.launcher.di.DirectChannel
 import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
 import dev.hivens.widget.api.WidgetRegistry
 import dev.hivens.widget.api.WidgetServiceRegistry
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.command
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -128,7 +130,13 @@ import kotlin.time.Duration.Companion.seconds
  * [GuiBootstrap.completeBoot], without inverting the module dependency direction
  * (client-launcher must not know about app types).
  */
-fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<ComposeUi>, surface: WindowSurface) {
+fun Declarations.ui(
+    graph: LauncherGraph,
+    platform: Platform,
+    app: AppWindows<ComposeUi>,
+    surface: WindowSurface,
+    clipboard: Clipboard,
+) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
     // one thread the system insists on, and everything that opens one needs the application that owns the loop.
@@ -140,6 +148,8 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
     // finally be asked at all: the answer comes back through the pump, and the old shell had none.
     single<FileDialogs> { SdlFileDialogs(platform) }
+    // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
+    single { clipboard }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -148,7 +158,6 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
                     directory         = directory,
                     shadowDir         = dataDir.resolve("cache").resolve("widget-modules"),
                     offered           = offeredApis(),
-                    apiPackages       = offeredApiPackages(),
                     contributionKinds = offeredContributionKinds(),
                 )
             },
@@ -228,7 +237,7 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
             // the named output must never cost the sound itself, and a get() that
             // throws is exactly that cost, paid by everything else in the process
             // as well.
-            engines       = SkinemaEngines(find()),
+            engines       = SkinemaEngines(),
             artworkDecoder = { decodeArtwork(it) },
             persistQueue  = { files, index ->
                 settings.updateSettings { it.copy(
@@ -259,16 +268,6 @@ fun Declarations.ui(graph: LauncherGraph, platform: Platform, app: AppWindows<Co
     // asks for the contract. Two instances would mean the switch and the readers
     // disagreeing about who is playing.
     single<MusicPlayerService> { get<PlaybackRouter>() }
-
-    // Where the sound leaves. One connection to the sound server for the process,
-    // opened on the first track rather than at startup, and a stream per track on
-    // top of it. A machine it cannot reach falls back to the line skinema opens
-    // for itself, so this is an improvement to how the sound is labelled and never
-    // a condition on it playing.
-    // Bound by the interface the player asks for, not by the class that implements
-    // it. Registered under the concrete type, the lookup for AudioOutput found
-    // nothing and took the whole launcher down before its first frame.
-    single<AudioOutput> { SystemAudioOutput() }
 
     // What the desktop sees of the player: MPRIS on Linux, the platform's own
     // elsewhere. createdAtStart because nothing composes it -- a media session is
@@ -326,6 +325,7 @@ fun runLauncher(args: Array<String>) {
     val platform = host.platform
     val app = host.app
     val surface = host.surface
+    val clipboard = host.clipboard
 
     // Boot straight into recovery when asked (env NEXIRA_RECOVERY / --recovery /
     // a one-shot marker), for a launcher that starts wrong but does not crash.
@@ -366,7 +366,7 @@ fun runLauncher(args: Array<String>) {
     val slowMs = System.getProperty("nexira.boot.slowMs")?.toLongOrNull() ?: 0L
     if (!recovery) thread(name = "nexira-boot", isDaemon = true) {
         runCatching {
-            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface) }) { phase ->
+            GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
                 bootStage.value = phase.toStage()
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
@@ -444,6 +444,8 @@ private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
     val surface: WindowSurface,
+    /** The one the interface copies to, carried from here because the toolkit needs it before the services exist. */
+    val clipboard: Clipboard,
 )
 
 /**
@@ -453,7 +455,7 @@ private class WindowSystem(
  * because the services are declared with the application among them and the boot is what builds those.
  */
 private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
-    val platform = SdlPlatform.start(appId = Branding.WM_CLASS, appName = Branding.TITLE)
+    val platform = SdlPlatform.start(appId = AppInformation.found.windowClass, appName = AppInformation.found.name)
     // How this machine can be drawn on, asked BEFORE any window is opened.
     //
     // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
@@ -463,8 +465,13 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
     val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
     val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
-    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
+    // What it talks to and what it draws with, together, because this is the only place that knows both.
+    RenderBackend.publish("${platform.windowingSystem} · ${if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE}")
     val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
+    // Named once, here, which is the one place a concrete provider may be named. What is handed on from here is the
+    // contract, so the toolkit and every consumer hold the same object and a different provider replaces it for all
+    // of them at once. Built twice, they would not: the toolkit would keep this one whatever the services held.
+    val clipboard: Clipboard = OnTheSystemThread(SdlClipboard(platform), platform)
     return WindowSystem(
         platform = platform,
         app = AppWindows(
@@ -473,10 +480,11 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
             targets = drawing,
             // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather
             // than declared, like the windowing system itself: it exists before the services do, as the window does.
-            toolkit = ComposeToolkit(platform, SdlCursors(platform)),
+            toolkit = ComposeToolkit(platform, SdlCursors(platform), clipboard),
             typing = SdlTextInput(platform),
         ),
         surface = surface,
+        clipboard = clipboard,
     )
 }
 
@@ -512,8 +520,8 @@ private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Thro
 private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGraph) {
     runCatching {
         val mode = graph.get<ISettingsService>().getSettings().launcherUpdates
-        val outcome = runBlocking { startupUpdate.await(graph.get<WidgetScope>(), mode) }
-        if (outcome == StartupUpdate.Outcome.Restart) graph.get<WidgetScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
+        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>(), mode) }
+        if (outcome == StartupUpdate.Outcome.Restart) graph.get<LevelScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
     }.onFailure { LoggerFactory.getLogger("Main").warn("The update at start could not be waited for, the launcher starts as it is", it) }
 }
 
@@ -714,3 +722,41 @@ private fun runShellWithRecovery(
 
 /** How wide the band along each edge of a window that draws its own frame is, in pixels. */
 private const val GRIP_PIXELS = 6
+
+/**
+ * A clipboard that may be asked from any thread, over one that may not.
+ *
+ * The contract says every call belongs on the windowing system's thread, and holding every caller to that would put
+ * the system's threading rule in front of code that shares a file with Android, where there is no such system. So the
+ * rule is answered here, in the one place that already knows both: a copy is handed to that thread and not waited
+ * for, since a command is fire and forget, and a read runs there and is waited for, since there is an answer to carry
+ * back. Already on it, both run as they are, which is the common case: almost everything that asks is drawing.
+ */
+private class OnTheSystemThread(
+    private val held: Clipboard,
+    private val platform: Platform,
+) : Clipboard {
+
+    override fun put(text: String) {
+        if (platform.onMain()) held.put(text) else platform.main.dispatch(EmptyCoroutineContext) { held.put(text) }
+    }
+
+    override fun text(): String? = answered { held.text() }
+
+    override fun hasText(): Boolean = answered { held.hasText() } ?: false
+
+    private fun <T> answered(body: () -> T): T? {
+        if (platform.onMain()) return body()
+        val answer = CompletableFuture<T>()
+        platform.main.dispatch(EmptyCoroutineContext) {
+            try {
+                answer.complete(body())
+            } catch (e: Throwable) {
+                answer.completeExceptionally(e)
+            }
+        }
+        // Bounded, because what is being waited for is the thread that draws: if it is not free in this long,
+        // something is holding it that a clipboard should not wait behind.
+        return runCatching { answer.get(2, TimeUnit.SECONDS) }.getOrNull()
+    }
+}

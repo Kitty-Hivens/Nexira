@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.hivens.i18n.api.Translator
 import dev.hivens.ui.customization.CustomizationSettings
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 
 /**
  * What the main window decided about how the launcher reads, for the windows beside it.
@@ -50,7 +50,7 @@ class ShellLook(words: Translator) {
 @Composable
 internal fun PublishShellLook(
     look: ShellLook,
-    app: WidgetScope,
+    app: LevelScope,
     interfaceText: String,
     customization: CustomizationSettings,
 ) {

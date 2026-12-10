@@ -1,6 +1,6 @@
 package dev.hivens.launcher.update
 
-import dev.hivens.core.data.PackInstance
+import dev.hivens.packs.api.PackInstance
 import java.io.IOException
 
 /**

@@ -39,12 +39,12 @@ import dev.hivens.look.sound.pixel.PixelSounds
 import dev.hivens.sound.SoundMixer
 import dev.hivens.sound.api.LocalSoundOut
 import dev.hivens.sound.api.SoundOut
-import dev.hivens.sound.systemLines
+import dev.hivens.sound.audioLines
 import dev.hivens.sky.SkyNavigation
 import dev.hivens.sky.SkyPlace
 import dev.hivens.sky.SkyWords
 import dev.hivens.village.VillageSource
-import dev.hivens.widget.api.ModuleStrings
+import dev.hivens.module.api.ModuleStrings
 import java.time.Duration
 import java.time.LocalDateTime
 import dev.hivens.pixel.ui.BookSection
@@ -66,7 +66,7 @@ fun main(args: Array<String>) {
     val began = LocalDateTime.now()
     val clock: () -> LocalDateTime = if (start == null) LocalDateTime::now else { { start.plus(Duration.between(began, LocalDateTime.now())) } }
     VillageSource.clock = clock
-    val mixer = if ("--mute" in args) null else SoundMixer(systemLines())
+    val mixer = if ("--mute" in args) null else SoundMixer(audioLines())
     application {
         Window(
             onCloseRequest = {

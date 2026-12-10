@@ -1,6 +1,6 @@
 package dev.hivens.ui.chrome
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.Strings
 import dev.hivens.widget.model.Frame
 import dev.hivens.window.RESTORE_WINDOW_SIZE
@@ -19,7 +19,7 @@ val Frame.minimum: WindowSize?
     get() = WindowSize(minWidth.coerceAtLeast(0), minHeight.coerceAtLeast(0)).takeIf { it.width > 0 || it.height > 0 }
 
 /** The window's title: the launcher's own words for it where they have some, the title as written otherwise, the launcher's name where there is none. */
-fun Frame.titleIn(strings: Strings): String = if (title.isBlank()) Branding.TITLE else strings.text(title)
+fun Frame.titleIn(strings: Strings): String = if (title.isBlank()) AppInformation.found.name else strings.text(title)
 
 /** What the window lets the person do, as the window's frame and its window manager are told it. */
 val Frame.allows: WindowAllows

@@ -1,6 +1,6 @@
 package dev.hivens.media
 
-import dev.hivens.core.net.TransferStaging
+import dev.hivens.transfer.TransferStaging
 
 /**
  * What in the shared `video-cache` directory is a download still in progress.

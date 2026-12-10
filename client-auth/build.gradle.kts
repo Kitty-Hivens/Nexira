@@ -30,10 +30,16 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                // SessionData, AuthStatus, AuthException/TwoFactorRequiredException,
-                // IServerProtocol + protocol models, HashUtils, retryWithBackoff -- all stay
-                // in core; this module sits above core and stays SmartyCraft-agnostic.
-                implementation(project(":client-core"))
+                // SessionData, AuthStatus, AuthException/TwoFactorRequiredException and
+                // IServerProtocol with its protocol models stay in core. This module sits above
+                // core and stays SmartyCraft-agnostic: the retry it carries classifies network
+                // shapes rather than any one provider's answers, and the keyring contract says
+                // what a secret store does rather than whose secret it keeps.
+                // Where an upload stands, which is data the accounts API already carries.
+                api(project(":accounts-api"))
+                implementation(project(":files"))
+                // The store says once that it will not write itself back, which the shell reads.
+                implementation(project(":read-only-stores"))
 
                 implementation(libs.slf4j.api)
                 implementation(libs.kotlinx.coroutines.core)

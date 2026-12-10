@@ -1,9 +1,9 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.missingNeeds
 import androidx.compose.runtime.Composable
 import dev.hivens.widget.model.Entrance
 import dev.hivens.widget.model.SlotId
-import dev.hivens.widget.model.SurfaceSpec
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.WidgetSizing
@@ -17,11 +17,6 @@ interface WidgetDescriptor {
     // false hides the remove affordance in the editor. Drives the
     // safety check on nav rail / auth panel widgets.
     val removable: Boolean
-
-    // True when the widget paints its own plane, so nothing should paint one for
-    // it and the editor should not offer to. See [dev.hivens.widget.model.Widget].
-    val drawsOwnSurface: Boolean
-        get() = false
 
     // Slot ids this widget exposes for nested sub-widgets. Empty for
     // leaves. Populated by the KSP processor from @Widget(slots = ...).
@@ -38,12 +33,6 @@ interface WidgetDescriptor {
     /** Whether this widget holds widgets of its own: it declares slots, or names them by what it holds. */
     val container: Boolean
         get() = slots.isNotEmpty() || openSlots
-
-    // The plane this widget sits on when nothing has said otherwise. Populated by
-    // the KSP processor from @Widget(surface = ...); null means the widget draws
-    // no plane of its own. See [resolveSurface] for how it meets an instance's.
-    val defaultSurface: SurfaceSpec?
-        get() = null
 
     // Typed-props support, populated by the KSP processor from
     // @Widget(propsClass = ...). A null serializer means the widget is
@@ -115,28 +104,11 @@ interface WidgetRegistry {
 }
 
 /**
- * The plane an instance draws: its own if it has one, otherwise its widget's
- * declaration.
- *
- * The same order the props take -- declared defaults under the instance's
- * overrides -- and for the same reason. Without it a widget's plane depended on
- * how it reached the layout: seeded from the declaration when dropped from the
- * palette, absent when shipped in the bundled layout, so every bundled entry had
- * to repeat JSON its widget already carried and the two drifted apart the first
- * time one of them changed.
- *
- * A widget that wants no plane at all names an opacity of zero. That is a value
- * like any other, which "no surface record" is not: absence has to mean "nothing
- * said" for the declaration to be reachable through it.
- */
-fun WidgetDescriptor.resolveSurface(instance: WidgetInstance): SurfaceSpec? =
-    instance.surface ?: defaultSurface
-
-/**
  * How an instance arrives: its own character if it names one this build knows,
- * otherwise its widget's declaration, otherwise [Entrance.DEFAULT]. Same order as
- * [resolveSurface]. An id from a newer build that this one does not know falls
- * through to the declaration rather than to nothing.
+ * otherwise its widget's declaration, otherwise [Entrance.DEFAULT]. The order the
+ * props take, declared defaults under the instance's overrides. An id from a newer
+ * build that this one does not know falls through to the declaration rather than to
+ * nothing.
  */
 fun WidgetDescriptor.resolveEntrance(instance: WidgetInstance): Entrance =
     Entrance.parse(instance.motion?.enter) ?: defaultEntrance ?: Entrance.DEFAULT

@@ -49,7 +49,7 @@ import dev.hivens.ui.press.clickable
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.widget.api.SystemKeys
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Collectors
@@ -120,12 +120,14 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
         value = withContext(Dispatchers.IO) { flattenTree(rootDir, expandedPaths) }
     }
 
-    Row(modifier = modifier.fillMaxSize()) {
+    Row(modifier = modifier.fillMaxSize().padding(8.dp)) {
         // Left: tree.
         val hover = remember { MutableInteractionSource() }
         val hovered by hover.collectIsHoveredAsState()
+        // Cards, on the plane the tab host draws: two panels on a panel left the split
+        // between the tree and what it shows reading as one flat plane.
         NxSurface(
-            kind     = SurfaceKind.Panel,
+            kind     = SurfaceKind.Card,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -168,7 +170,7 @@ fun FileBrowserPane(rootDir: Path, modifier: Modifier = Modifier) {
 
         // Right: preview.
         NxSurface(
-            kind     = SurfaceKind.Panel,
+            kind     = SurfaceKind.Card,
             modifier = Modifier
                 .weight(2f)
                 .fillMaxHeight(),

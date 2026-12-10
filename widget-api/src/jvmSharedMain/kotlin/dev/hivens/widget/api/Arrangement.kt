@@ -1,5 +1,7 @@
 package dev.hivens.widget.api
 
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable

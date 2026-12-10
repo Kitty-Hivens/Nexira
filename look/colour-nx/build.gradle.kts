@@ -53,7 +53,10 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":look:colour-nx-api"))
-                api(project(":widget-api"))
+                api(project(":module-api"))
+                api(project(":module-model"))
+                api(project(":scope"))
+                api(project(":services"))
                 implementation(project(":look:colour-api"))
                 implementation(project(":i18n-api"))
                 implementation(libs.compose.runtime)

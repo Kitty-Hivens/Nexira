@@ -12,18 +12,18 @@ import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
 import dev.hivens.services.LevelServices
 import dev.hivens.services.LevelServicesHost
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
-import dev.hivens.widget.api.ModuleKeysResult
-import dev.hivens.widget.api.WidgetCommandRegistry
-import dev.hivens.widget.api.WidgetDataRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.command
-import dev.hivens.widget.api.current
-import dev.hivens.widget.api.flowSource
-import dev.hivens.widget.api.registerModuleKeys
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
+import dev.hivens.scope.ModuleKeysResult
+import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.SourceRegistry
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.command
+import dev.hivens.scope.current
+import dev.hivens.scope.flowSource
+import dev.hivens.scope.registerModuleKeys
+import dev.hivens.services.ScopeLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.reflect.KClass
@@ -60,9 +60,9 @@ class FoundTest {
     private val asked = mutableListOf<String>()
 
     /** The window's search as the catalogue module answers it, or none of it when [withCatalogue] is false. */
-    private fun tree(withCatalogue: Boolean): Triple<WidgetScope, WidgetDataRegistry, WidgetCommandRegistry> {
-        val sources = WidgetDataRegistry()
-        val commands = WidgetCommandRegistry()
+    private fun tree(withCatalogue: Boolean): Triple<LevelScope, SourceRegistry, CommandRegistry> {
+        val sources = SourceRegistry()
+        val commands = CommandRegistry()
         if (withCatalogue) {
             sources.registerFactory(CatalogueKeys.Results) { flowSource(results) }
             commands.registerFactory(CatalogueKeys.SetQuery) {
@@ -79,7 +79,7 @@ class FoundTest {
         }
         val services = ContributedServices()
         assertTrue(registerModuleKeys("catalogue-consumer", FoundKeys(), sources, commands, services) is ModuleKeysResult.Registered)
-        val app = WidgetScope.app(sources, services.host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
+        val app = LevelScope.app(sources, services.host(NoServices, Dispatchers.Unconfined), Dispatchers.Unconfined, commands)
         return Triple(app.child(ScopeLevel.Window), sources, commands)
     }
 
@@ -108,8 +108,8 @@ class FoundTest {
         fun draw() {
             val scene = ImageComposeScene(50, 50, density = Density(1f)) {
                 CompositionLocalProvider(
-                    LocalWidgetDataRegistry provides sources,
-                    LocalWidgetCommandRegistry provides commands,
+                    LocalSourceRegistry provides sources,
+                    LocalCommandRegistry provides commands,
                     LocalScope provides window,
                 ) {
                     SearchBox { r, s ->
@@ -139,8 +139,8 @@ class FoundTest {
         var found = true
         val scene = ImageComposeScene(50, 50, density = Density(1f)) {
             CompositionLocalProvider(
-                LocalWidgetDataRegistry provides sources,
-                LocalWidgetCommandRegistry provides commands,
+                LocalSourceRegistry provides sources,
+                LocalCommandRegistry provides commands,
                 LocalScope provides window,
             ) {
                 SearchBox { r, s -> found = r != null || s != null }

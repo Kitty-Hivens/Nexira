@@ -1,23 +1,23 @@
 package dev.hivens.source.modrinth
 
-import dev.hivens.core.api.HttpClientProvider
-import dev.hivens.core.api.interfaces.IJavaManager
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.IJavaManager
 import dev.hivens.core.api.interfaces.IPackRepository
-import dev.hivens.core.data.PackInstance
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.PackReference
-import dev.hivens.core.io.InstanceMutationLock
-import dev.hivens.core.launch.InstanceWorkRegistry
+import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.packs.api.PackReference
+import dev.hivens.files.DirectoryLock
+import dev.hivens.launch.InstanceWorkRegistry
 import dev.hivens.core.update.CompatChange
 import dev.hivens.core.update.UpdateOutcome
 import dev.hivens.launcher.instance.InstanceSizeService
 import dev.hivens.launcher.instance.PackInstanceService
-import dev.hivens.launcher.launch.RunningPackSource
+import dev.hivens.launch.RunningPackSource
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.mrpack.MrpackInstaller
 import dev.hivens.launcher.mrpack.MrpackSource
-import dev.hivens.launcher.runtime.RuntimeProvisioner
-import dev.hivens.launcher.runtime.loader.LoaderRegistry
+import dev.hivens.launch.runtime.RuntimeProvisioner
+import dev.hivens.launch.runtime.loader.LoaderRegistry
 import dev.hivens.launcher.smrt.SmrtSyncService
 import dev.hivens.launcher.smrt.SyncStraySweep
 import dev.hivens.launcher.sources.EngineSources
@@ -206,7 +206,7 @@ class ModrinthPackUpdaterTest {
         private val provisioner = RuntimeProvisioner(
             librariesDir = tempDir("libs"), assetsDir = tempDir("assets"), clientProvider = provider,
             transfers = transfers, json = json,
-            loaderRegistry = LoaderRegistry(emptyList()), osName = "Linux",
+            loaderRegistry = LoaderRegistry(), osName = "Linux",
             versionManifestUrl = MC_MANIFEST_URL, resourcesBaseUrl = RES_BASE,
         )
         val installer = MrpackInstaller(transfers, json, fakeJava, provisioner, repo, dataDir)
@@ -474,7 +474,7 @@ class ModrinthPackUpdaterTest {
         // The reattach takes the preview's archive over, then waits on the lock the
         // test holds, while a second preview starts and dies and cleans up after itself.
         val clientDir = h.clientDirOf(detached)
-        val reattach = InstanceMutationLock.withLock(clientDir) {
+        val reattach = DirectoryLock.withLock(clientDir) {
             val running = launch(Dispatchers.IO) { h.instances.reattach(detached, shown.confirmation) }
             // Bounded, so a reattach that never takes the archive over fails here and says so.
             withTimeout(30.seconds) {

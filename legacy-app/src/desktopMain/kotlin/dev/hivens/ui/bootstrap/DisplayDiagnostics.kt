@@ -1,6 +1,6 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.core.platform.OS
+import dev.hivens.machine.OS
 import org.slf4j.LoggerFactory
 import java.awt.Toolkit
 

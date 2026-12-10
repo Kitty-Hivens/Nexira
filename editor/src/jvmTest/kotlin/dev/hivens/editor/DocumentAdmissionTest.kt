@@ -2,9 +2,9 @@ package dev.hivens.editor
 
 import androidx.compose.runtime.Composable
 import dev.hivens.test.stopThenDelete
-import dev.hivens.widget.api.KeyDeclaration
-import dev.hivens.widget.api.KeyKind
-import dev.hivens.widget.api.KeyOrigin
+import dev.hivens.scope.KeyDeclaration
+import dev.hivens.scope.KeyKind
+import dev.hivens.scope.KeyOrigin
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.model.Composition
 import dev.hivens.widget.model.CompositionName
@@ -15,7 +15,7 @@ import dev.hivens.widget.model.Document
 import dev.hivens.widget.model.LayoutId
 import dev.hivens.widget.model.NodePath
 import dev.hivens.widget.model.NodeRoot
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance

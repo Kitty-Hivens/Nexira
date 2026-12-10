@@ -1,5 +1,6 @@
 package dev.hivens.ui.widgets
 
+import dev.hivens.widget.api.widgets
 import dev.hivens.services.Declarations
 import dev.hivens.ui.testGraph
 import dev.hivens.launcher.di.LauncherGraph
@@ -31,17 +32,17 @@ import dev.hivens.about.page.AboutSurface
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.theme.picker.page.ThemePickerSurface
 import dev.hivens.widget.api.LocalMisplacedWidget
-import dev.hivens.widget.api.LocalScope
-import dev.hivens.widget.api.LocalWidgetCommandRegistry
-import dev.hivens.widget.api.LocalWidgetDataRegistry
+import dev.hivens.scope.LocalScope
+import dev.hivens.scope.LocalCommandRegistry
+import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.widget.api.LocalWidgetRegistry
 import dev.hivens.widget.api.WidgetDescriptor
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
-import dev.hivens.widget.api.flowSource
+import dev.hivens.scope.LevelScope
+import dev.hivens.scope.flowSource
 import dev.hivens.widget.generated.GeneratedWidgetRegistry
 import dev.hivens.widget.model.FlowSpec
-import dev.hivens.widget.model.ScopeLevel
+import dev.hivens.services.ScopeLevel
 import dev.hivens.widget.model.SlotContent
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
@@ -83,7 +84,7 @@ class ScreenProvidesTest {
 
     /** The services of an app level that also holds [services], which is where a screen drawn below it reads from. */
     private fun graph(services: Declarations.() -> Unit): LauncherGraph = testGraph { graph ->
-        single { WidgetScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
+        single { LevelScope.app(data, graph.app, Dispatchers.Unconfined, commands) }
         services()
     }
 
@@ -113,7 +114,7 @@ class ScreenProvidesTest {
         screen: @Composable (WidgetInstance) -> Unit,
     ): Pair<List<String>, Set<String>> {
         val graph = graph(services)
-        val app: WidgetScope = graph.get()
+        val app: LevelScope = graph.get()
         val provides = screenOf(kind)?.hands.orEmpty()
         val drew = ArrayList<String>()
         val missed = HashSet<String>()
@@ -136,8 +137,8 @@ class ScreenProvidesTest {
                     ShippedLanguageProvider("en") {
                         NxThemed(Themes.default, dark = true) {
                             CompositionLocalProvider(
-                                LocalWidgetDataRegistry provides data,
-                                LocalWidgetCommandRegistry provides commands,
+                                LocalSourceRegistry provides data,
+                                LocalCommandRegistry provides commands,
                                 LocalScope provides app,
                                 LocalWidgetRegistry provides registry,
                                 LocalMisplacedWidget provides { _, _, missing -> missed += missing },

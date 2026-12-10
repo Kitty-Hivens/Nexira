@@ -3,7 +3,7 @@ package dev.hivens.ui.host
 import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.Translations
 import dev.hivens.i18n.api.Translator
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.services.find
 import org.slf4j.LoggerFactory
 
@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory
  * brings no language module, or it could not make its words, every key shows as itself, as a
  * composition without one reads it, and nothing said through here is lost to it.
  */
-internal class HostWords(private val app: () -> WidgetScope) {
+internal class HostWords(private val app: () -> LevelScope) {
 
     private fun translations(): Translations? = try {
         app().launcherServices.find<Translations>()

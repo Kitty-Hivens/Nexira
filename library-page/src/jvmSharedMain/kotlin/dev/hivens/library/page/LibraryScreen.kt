@@ -1,6 +1,7 @@
 package dev.hivens.library.page
 
-import dev.hivens.pack.ui.kit.LOADER_CHOICES
+import dev.hivens.pack.ui.kit.noLoaderLabel
+import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.pack.ui.kit.LoaderPicker
 import dev.hivens.pack.ui.kit.loaderNeedsVersion
 import dev.hivens.ui.nx.NxFab
@@ -8,6 +9,7 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.theme.NxShapes
 import dev.hivens.ui.theme.NxType
+import dev.hivens.ui.nx.ContentInset
 import dev.hivens.ui.nx.ContentMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,7 +64,7 @@ import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
-import dev.hivens.widget.api.rememberScopedCommand
+import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.coroutines.Dispatchers
@@ -202,7 +205,7 @@ fun LibraryScreen(
                 Modifier.fillMaxHeight()
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = ContentInset, vertical = 20.dp),
             ) {
                 SlotRenderer(instance, SlotId("header"), modifier = Modifier.fillMaxWidth(), spacing = 8.dp)
                 SlotRenderer(instance, SlotId("body"), modifier = Modifier.weight(1f).fillMaxWidth(), spacing = 8.dp)
@@ -214,8 +217,11 @@ fun LibraryScreen(
                 text = err,
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
+                // Clipped and inset, so what answers the pointer is a rounded plate
+                // behind the words and not a control's rectangle on their glyph bounds.
                 modifier = Modifier.align(Alignment.BottomStart)
-                    .padding(start = 24.dp, end = 96.dp, bottom = 34.dp)
+                    .padding(start = 16.dp, end = 88.dp, bottom = 30.dp)
+                    .clip(NxShapes.control)
                     .clickable {
                         if (importError != null) {
                             importKey?.let(installService::dismiss)
@@ -224,7 +230,8 @@ fun LibraryScreen(
                             createKey?.let(installService::dismiss)
                             createKey = null
                         }
-                    },
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
 
@@ -272,15 +279,17 @@ private fun NewLocalPackDialog(
     var loaderVersion by remember { mutableStateOf("") }
     var versions by remember { mutableStateOf<List<String>>(emptyList()) }
     var loaderId by remember { mutableStateOf<String?>(null) }
-    // Cleanroom and lwjgl3ify publish their builds as release pages with no index to
-    // ask for the latest, so they need a version named.
-    val versionRequired = loaderNeedsVersion(loaderId)
+    // The loaders the modules brought for this Minecraft version, which the picker draws and which say which
+    // of them needs a build named: one published as a release page has no index to ask for a latest.
+    val loaderChoices = rememberLoaderChoices(mc.trim())
+    val versionRequired = loaderNeedsVersion(loaderId, loaderChoices)
 
-    // Smart default name from the loader + version ("Fabric 1.20.1"); the name
-    // field is optional and falls back to it.
-    val defaultName = remember(loaderId, mc) {
-        val loaderLabel = LOADER_CHOICES.first { it.second == loaderId }.first
-        listOf(loaderLabel, mc.trim()).filter { it.isNotBlank() }.joinToString(" ")
+    // Smart default name from the loader and the version ("Fabric 1.20.1"); the name field is optional and
+    // falls back to it. The loader's own label, in the words of the module that brought it.
+    val chosen = loaderChoices.firstOrNull { it.loader == loaderId }
+    val chosenLabel = chosen?.let { strings(it.brought).text(it.label) } ?: noLoaderLabel()
+    val defaultName = remember(chosenLabel, mc) {
+        listOf(chosenLabel, mc.trim()).filter { it.isNotBlank() }.joinToString(" ")
     }
     val effectiveName = name.ifBlank { defaultName }
     val canCreate = mc.isNotBlank() && (!versionRequired || loaderVersion.isNotBlank())
@@ -368,6 +377,7 @@ private fun NewLocalPackDialog(
                     loaderVersion   = loaderVersion,
                     onLoaderVersion = { loaderVersion = it },
                     puppetKey       = "createPack.loaderVersion",
+                    choices         = loaderChoices,
                     label           = { FieldLabel(it) },
                 )
 

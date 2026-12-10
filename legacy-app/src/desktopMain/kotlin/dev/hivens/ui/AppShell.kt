@@ -17,25 +17,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import coil3.disk.directory
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.data.ModuleId
 import java.nio.file.Path
 import dev.hivens.update.WholeFileUpdateLeftovers
-import dev.hivens.core.data.NewerBuildData
-import dev.hivens.core.data.PackOrigin
-import dev.hivens.core.data.ReadOnlyReason
-import dev.hivens.core.data.ReadOnlyStore
-import dev.hivens.core.data.SessionData
+import dev.hivens.stores.NewerBuildData
+import dev.hivens.packs.api.PackOrigin
+import dev.hivens.stores.ReadOnlyReason
+import dev.hivens.stores.ReadOnlyStore
+import dev.hivens.auth.SessionData
 import dev.hivens.core.diag.ActionRing
-import dev.hivens.core.launch.LaunchState
+import dev.hivens.launch.LaunchState
 import dev.hivens.i18n.api.LocalTranslator
 import dev.hivens.i18n.api.Strings
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
-import dev.hivens.launcher.launch.LauncherController
+import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
-import dev.hivens.launcher.network.ServerProtocolConfig
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.tray.TrayController
 import dev.hivens.tray.TrayStrings
@@ -95,7 +94,7 @@ import dev.hivens.services.HostApi
 import dev.hivens.widget.api.LocalSlotChromeModifier
 import dev.hivens.widget.api.LocalWidgetDecorator
 import dev.hivens.widget.api.WidgetRegistry
-import dev.hivens.widget.api.WidgetScope
+import dev.hivens.scope.LevelScope
 import dev.hivens.widget.api.WindowInputs
 import dev.hivens.widget.model.Frame
 import dev.hivens.platform.api.Platform
@@ -194,7 +193,7 @@ private fun ShellContent(
     val debugOverlay: DebugOverlayState        = hostService()
     val widgetRegistry: WidgetRegistry         = hostService()
     val widgetModules: WidgetModules           = hostService()
-    val appLevel: WidgetScope = hostService()
+    val appLevel: LevelScope = hostService()
     // The app level outlives this shell, and with it the record of which of its parts
     // could not be made. A shell made again after a crash reload gives them another
     // try before anything in it reads them.
@@ -416,7 +415,7 @@ private fun ShellContent(
             if (UiRecoverySignal.consumeRecovered()) {
                 notificationCenter.push(
                     sourceKey = "ui-recovery",
-                    sender    = Branding.TITLE,
+                    sender    = AppInformation.found.name,
                     iconUrl   = null,
                     severity  = Severity.Warn,
                     kind      = Kind.OneShot,
@@ -451,7 +450,7 @@ private fun ShellContent(
                 val named = names.joinToString(", ")
                 notificationCenter.push(
                     sourceKey = "storage-read-only-${reason.name.lowercase()}",
-                    sender    = Branding.TITLE,
+                    sender    = AppInformation.found.name,
                     iconUrl   = null,
                     severity  = Severity.Warn,
                     kind      = Kind.Sticky,
@@ -473,7 +472,7 @@ private fun ShellContent(
             val notice = crashNotice ?: return@LaunchedEffect
             notificationCenter.push(
                 sourceKey = "widget-module-crash",
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Warn,
                 kind      = Kind.Sticky,
@@ -497,7 +496,7 @@ private fun ShellContent(
             if (count == 0) return@LaunchedEffect
             notificationCenter.push(
                 sourceKey = "retired-clients",
-                sender    = Branding.TITLE,
+                sender    = AppInformation.found.name,
                 iconUrl   = null,
                 severity  = Severity.Info,
                 kind      = Kind.Sticky,
@@ -541,12 +540,12 @@ private fun ShellContent(
                 ),
                 bringUpTray     = { icon ->
                     withContext(Dispatchers.IO) {
-                        tray.init(iconStream = icon.inputStream(), strings = trayLabels, appName = Branding.TITLE)
+                        tray.init(iconStream = icon.inputStream(), strings = trayLabels, appName = AppInformation.found.name)
                     }
                 },
                 bringUpNotifier = { icon ->
                     withContext(Dispatchers.IO) {
-                        SystemNotifier.init(appName = Branding.TITLE, appId = NEXIRA_APP_ID, iconBytes = icon)
+                        SystemNotifier.init(appName = AppInformation.found.name, appId = NEXIRA_APP_ID, iconBytes = icon)
                     }
                 },
                 // Off the composition dispatcher: Res.readBytes is suspend but never

@@ -41,11 +41,16 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
+                implementation(project(":transfers"))
                 api(project(":packs-api"))
+                // The package a pack's record carries, which this module publishes to a jar that reads one.
+                implementation(project(":file-manifest"))
                 api(project(":widget-api"))
                 implementation(project(":accounts"))
                 // What a pack is installed from: the sources the catalogue lists from.
                 implementation(project(":catalogue-api"))
+                implementation(project(":launch"))
+                api(project(":launch-api"))
                 implementation(project(":client-core"))
                 implementation(project(":client-launcher"))
                 implementation(project(":client-auth"))
@@ -56,6 +61,8 @@ kotlin {
         getByName("jvmTest") {
             dependencies {
                 implementation(kotlin("test"))
+                // The size service these tests build leaves its clock at the default, which names the type.
+                implementation(project(":clock"))
                 implementation(libs.kotlinx.coroutines.test)
                 // The launch controller stands behind the pack actions and is not what a reattach test is about.
                 implementation(libs.mockk)

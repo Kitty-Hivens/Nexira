@@ -4,14 +4,14 @@ import android.content.Context
 import android.util.Log
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.core.api.interfaces.IJavaManager
-import dev.hivens.core.api.interfaces.ILauncherService
+import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.ILauncherService
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.update.PackUpdater
 import dev.hivens.launcher.PackInstallService
-import dev.hivens.launcher.launch.LauncherController
-import dev.hivens.launcher.launch.GameHost
+import dev.hivens.launch.LauncherController
+import dev.hivens.launch.GameHost
 import dev.hivens.launcher.platform.PlatformPaths
 import kotlinx.coroutines.runBlocking
 

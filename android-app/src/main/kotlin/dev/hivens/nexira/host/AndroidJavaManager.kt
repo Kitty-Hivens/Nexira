@@ -1,8 +1,8 @@
 package dev.hivens.nexira.host
 
-import dev.hivens.core.api.interfaces.IJavaManager
-import dev.hivens.launcher.runtime.AndroidJdkCatalog
-import dev.hivens.launcher.runtime.AndroidJdkInstaller
+import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.runtime.AndroidJdkCatalog
+import dev.hivens.launch.runtime.AndroidJdkInstaller
 import java.io.IOException
 import java.nio.file.Path
 
