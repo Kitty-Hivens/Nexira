@@ -149,10 +149,14 @@ class DescriptionCostProbe {
             // nothing, and the one the parsed body lands in is the slowest of them, which
             // is the number this probe is about.
             //
-            // A floor on the frames, because a parse that has not landed yet leaves a
-            // scene with nothing to ask for, which is indistinguishable from a settled
-            // one. The floor is far longer than any parse here takes.
-            while (frames < FRAME_FLOOR || (quiet < QUIET_FRAMES && System.nanoTime() < deadline)) {
+            // A parse that has not landed yet leaves a scene with nothing to ask for, which
+            // looks exactly like a settled one. A floor of frames was not enough to tell
+            // them apart: on a shared runner the largest description had not landed after
+            // forty of them, the loop stopped, and the measurement read a blank page. So
+            // before the scene counts as settled the page is asked whether the body is on
+            // it, and the loop goes on until it is or the deadline passes. The ink is read
+            // only at that moment, since reading it copies the whole image.
+            while (true) {
                 val started = System.nanoTime()
                 val frame = scene.render(frameNanos)
                 val ms = (System.nanoTime() - started) / 1_000_000
@@ -162,6 +166,13 @@ class DescriptionCostProbe {
                 frame.close()
                 frameNanos += FRAME_NANOS
                 Thread.sleep(5)
+                if (frames >= FRAME_FLOOR && quiet >= QUIET_FRAMES) {
+                    val check = scene.render(frameNanos)
+                    val landed = inkFraction(check) > MIN_INK
+                    check.close()
+                    if (landed || System.nanoTime() >= deadline) break
+                    quiet = 0
+                }
             }
             // Read once, at the end: reading the ink copies the whole image, which costs
             // more than the renders this probe is measuring.
