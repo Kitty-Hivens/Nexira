@@ -196,7 +196,7 @@ class SetHandOffTest {
             extra = mapOf(
                 "lib/b.jar" to "b",
                 "classpath" to "lib/nexira.jar\nlib/b.jar\n",
-                "launch.args" to "# the heap\n-Xmx64m\n-XX:ErrorFile=\$SETDIR/../hs_err.log\n",
+                "launch.args" to "# the heap\n-Xmx64m\n-XX:SharedArchiveFile=\$SETDIR/../app.jsa\n",
             ),
         )
         val set = (handOff().decide() as SetHandOff.Decision.Run).set
@@ -205,34 +205,9 @@ class SetHandOffTest {
         val argv = Files.readAllLines(seen)
         val files = set.files.toString()
         assertEquals("-Xmx64m", argv[0])
-        assertEquals("-XX:ErrorFile=$files/../hs_err.log", argv[1])
+        assertEquals("-XX:SharedArchiveFile=$files/../app.jsa", argv[1])
         assertEquals("-Dnexira.wrapper=/opt/Nexira.AppImage", argv[3])
         assertEquals(listOf("-cp", "$files/lib/nexira.jar:$files/lib/b.jar", "dev.hivens.ui.MainKt", "--flag"), argv.drop(4))
-    }
-
-    /**
-     * The one decision about the AOT cache the JVM cannot make for itself. A line naming both the cache and the file to
-     * write it to is refused before the VM starts, and nothing re-creates a cache that is simply absent, so the run that
-     * finds none has to ask for it to be written instead of asking to run on it.
-     */
-    @Test
-    fun `the run that finds no AOT cache asks for one to be written, and the next runs on it`() {
-        if (windows) return
-        val seen = dir.resolve("argv")
-        installSet(
-            "2.5.0",
-            java = RECORD.replace("@OUT@", seen.toString()),
-            extra = mapOf("launch.args" to "-XX:AOTCache=\$SETDIR/../app.aot\n"),
-        )
-        val set = (handOff().decide() as SetHandOff.Decision.Run).set
-        val cache = set.files.resolve("..").resolve("app.aot").normalize()
-
-        assertTrue(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
-        assertEquals("-XX:AOTCacheOutput=${set.files}/../app.aot", Files.readAllLines(seen).first(), "nothing to run on yet")
-
-        Files.writeString(cache, "a cache the run before it wrote")
-        assertTrue(handOff().start(set, emptyArray(), wrapper = null, wait = 10))
-        assertEquals("-XX:AOTCache=${set.files}/../app.aot", Files.readAllLines(seen).first(), "there is one now")
     }
 
     private companion object {

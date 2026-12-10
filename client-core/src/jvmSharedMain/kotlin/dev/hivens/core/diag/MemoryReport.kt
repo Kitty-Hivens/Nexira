@@ -195,9 +195,9 @@ object MemoryReport {
     }
 
     private fun bucketFor(name: String): String = when {
-        // Both kinds the launcher maps: the AOT cache it starts on, and the class-data
-        // archive that preceded it, which an install the person has not updated still
-        // carries. One bucket, because they cost the process the same way.
+        // Both kinds a launcher maps: the class-data archive it starts on, and the AOT
+        // cache a set installed from the nightlies still starts on with its own launch
+        // line. One bucket, because they cost the process the same way.
         name.endsWith(".jsa") || name.endsWith(".aot") -> "class-archive"
         name.endsWith(".jar")                        -> "jar"
         // On the file name only. The path carries the AppImage mount point and the

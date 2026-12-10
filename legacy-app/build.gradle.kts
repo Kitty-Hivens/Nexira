@@ -885,13 +885,6 @@ packaging {
         // per-user data dir. Elevating a Windows install to Program Files lands in
         // the same spot -- the JVM then just warns and runs without sharing.
         //
-        // This is the one launch line that stays on the class-data archive, and the
-        // reason is that it is BAKED. An AOT cache takes either the cache or the file
-        // to write it to and refuses a line naming both, so whoever launches has to
-        // look at the filesystem first, which a jpackage launcher cannot do. The
-        // first update moves this install onto a set, and that line is composed by
-        // SetHandOff, which can.
-        //
         // Host-OS conditional is sound because CI builds each platform on its own
         // native runner (no cross-building).
         if (System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
@@ -907,18 +900,14 @@ packaging {
     appImageJvmArgs.set(launcherJvmBase + appImageHeap)
 
     // A set an update installed in the data dir: the profile the platform's own
-    // package starts with, and the AOT cache beside the set's files, which the user
-    // can write on every platform. The cache is the set's own, so a new set starts a
-    // new one and an old one goes with its set.
-    //
-    // It names the cache to RUN on, and SetHandOff turns that into the flag that
-    // writes it on the one run that finds none: a line naming both is refused before
-    // the VM starts, and an AOT cache has no auto-create the way the class-data
-    // archive it replaces had one.
+    // package starts with, and the class-data archive beside the set's files,
+    // which the user can write on every platform. The archive is the set's own,
+    // so a new set starts a new one and an old one goes with its set.
     setJvmArgs.set(buildList {
         addAll(launcherJvmBase)
         addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
-        add($$"-XX:AOTCache=$SETDIR/../app.aot")
+        add("-XX:+AutoCreateSharedArchive")
+        add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")
     })
 
     windowsIcon.set(rootProject.file("resources/icons/icon.ico"))

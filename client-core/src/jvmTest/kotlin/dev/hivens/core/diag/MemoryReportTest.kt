@@ -55,7 +55,7 @@ class MemoryReportTest {
     @Test
     fun `the class archive is its own bucket and not just another file`() {
         val groups = MemoryReport.groupSmaps(smaps).associate { it.name to it.usedMb }
-        assertEquals(123, groups["class-archive"], "the AOT cache and the class-data archive that preceded it, both")
+        assertEquals(123, groups["class-archive"], "the class-data archive and an AOT cache a set from the nightlies still starts on, both")
         assertEquals(133, groups[MemoryReport.MALLOC_ARENA])
         assertEquals(19, groups["gpu"])
         assertEquals(13, groups["jvm"])

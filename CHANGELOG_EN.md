@@ -57,7 +57,6 @@ Copying text did not work anywhere in the launcher. It works again.
 - The console speaks the language the interface is in, and its caret stands on the line you type on.
 - Catalogue lists keep what they show until the next page is ready, and have a scrollbar.
 - A project's tab opens where you left it, and a screenshot opens at once on the copy already loaded.
-- The launcher starts a little faster.
 
 ## [2.4.9] - 2026-12-05
 

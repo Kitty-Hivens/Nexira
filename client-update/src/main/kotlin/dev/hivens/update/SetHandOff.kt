@@ -139,7 +139,7 @@ class SetHandOff(
         val jvmArgs = files.resolve(LAUNCH_ARGS).takeIf { it.exists() }?.readLines()?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("#") }.orEmpty()
         val command = buildList {
             add(java.toString())
-            addAll(aotDecided(jvmArgs.map { it.replace(SET_DIR_TOKEN, files.toString()) }))
+            addAll(jvmArgs.map { it.replace(SET_DIR_TOKEN, files.toString()) })
             add("-D$HEALTH_PROPERTY=$healthy")
             wrapper?.let { add("-D$WRAPPER_PROPERTY=$it") }
             add("-cp")
@@ -156,21 +156,6 @@ class SetHandOff(
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.to(output.toFile()))
             .apply { environment()[IN_SET_ENV] = set.name }
-    }
-
-    /**
-     * The set's AOT cache, asked for the way the run can have it: used where it is there, written where it is not.
-     *
-     * The decision belongs out here because the JVM cannot make it. Naming the cache and the file to write it to in one
-     * launch line is refused before the VM starts, and there is no auto-create for an AOT cache the way
-     * `-XX:+AutoCreateSharedArchive` is one for the class-data archive it replaced. So the set's `launch.args` names the
-     * cache it wants to run on, and the one run that finds none asks for it to be written at its exit instead. A cache
-     * that no longer fits the jars is a different matter and needs nothing from us: `AOTMode` is left at its default,
-     * which reports the mismatch and runs without the cache, where `AOTMode=on` would refuse to start at all.
-     */
-    private fun aotDecided(args: List<String>): List<String> = args.map { arg ->
-        val path = arg.removePrefix(AOT_CACHE).takeIf { it != arg } ?: return@map arg
-        if (Path.of(path).exists()) arg else AOT_CACHE_OUTPUT + path
     }
 
     /**
@@ -208,12 +193,6 @@ class SetHandOff(
 
         /** In a line of `launch.args`, stands for the directory of the set's files. */
         const val SET_DIR_TOKEN = "\$SETDIR"
-
-        /** How `launch.args` names the AOT cache the set runs on, turned into the flag that writes it where there is none yet. */
-        private const val AOT_CACHE = "-XX:AOTCache="
-
-        /** What that becomes on the run that has to write the cache first. */
-        private const val AOT_CACHE_OUTPUT = "-XX:AOTCacheOutput="
 
         private const val RUNTIME_JAVA = "runtime/bin/java"
         private const val LAUNCH_ARGS = "launch.args"

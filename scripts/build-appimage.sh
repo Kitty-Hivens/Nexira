@@ -26,7 +26,7 @@
 #
 # Requires on PATH: jlink (from JDK), appimagetool (continuous build),
 # zip + unzip (Info-ZIP -- the foreign-JNA strip below), sha256sum (coreutils --
-# the AOT cache name).
+# the class-data archive name).
 #
 # Why this lives in a script: the inline yaml in build_release.yml grew to
 # ~50 lines with a heredoc, three mkdir trees, four cp blocks and an
@@ -161,8 +161,8 @@ cp "$ROOT/resources/dev.hivens.nexira.metainfo.xml" \
    "$APPDIR/usr/share/metainfo/dev.hivens.nexira.appdata.xml"
 
 # ── 4. AppRun entry-point ───────────────────────────────────────────────────
-# Written after the jar is final: the AOT cache name below is keyed to the jar's
-# digest, which the JNA strip above changes.
+# Written after the jar is final: the class-data archive name below is keyed to
+# the jar's digest, which the JNA strip above changes.
 #
 # The JVM flags are not typed here. They come from the packaging profile as
 # NEXIRA_APPIMAGE_JVM_OPTIONS, built in legacy-app/build.gradle.kts from the
@@ -171,9 +171,8 @@ cp "$ROOT/resources/dev.hivens.nexira.metainfo.xml" \
 # had drifted from the other two. Its module-system subset is what the base
 # archive in step 1b was dumped under.
 #
-# What stays here is what only a shell can do: the glibc allocator environment,
-# the per-build name of the AOT cache in the user data dir, and the one look at
-# the filesystem that decides whether this run uses the cache or writes it.
+# What stays here is what only a shell can do: the glibc allocator environment
+# and the per-build name of the class-data archive in the user data dir.
 NX_JVM_OPTS="${NEXIRA_APPIMAGE_JVM_OPTIONS[*]}"
 NX_JAR_ID="$(sha256sum "$APPDIR/usr/lib/nexira.jar" | cut -c1-12)"
 cat > "$APPDIR/AppRun" << EOF
@@ -188,39 +187,22 @@ export MALLOC_ARENA_MAX=2
 # dynamically once any of these is set from the environment), so the companion
 # MALLOC_MMAP_THRESHOLD_ that would say the same thing is left out.
 export MALLOC_TRIM_THRESHOLD_=131072
-# The AOT cache: classes already loaded and linked, and the method profiles the
-# compiler learned, taken from a previous run instead of learned again. It replaces
-# the class-data archive this launcher used to start on, which saved the loading
-# alone, and it is not something that can sit beside one: a JVM handed an AOT cache
-# and a -XX:SharedArchiveFile refuses to start.
+# Application class-data archive. The JVM writes it on the first clean exit, so
+# nothing ships in the download and CI needs no training step. It has to live in
+# the user data dir because the AppImage is mounted read-only.
 #
-# The JVM writes it at the exit of the first run that finds none, by forking a child
-# that assembles what the run recorded, so nothing ships in the download and CI needs
-# no training step. It has to live in the user data dir because the AppImage is
-# mounted read-only.
-#
-# The name carries the jar's digest because a cache is bound to the exact jar it was
-# recorded from, which the JVM checks by that jar's size and timestamp. The mount
-# point it is read from does not come into it, which is what makes this work for an
-# image mounted somewhere new on every start. A new build starts on a new name, and
-# the files belonging to builds that are gone are cleaned up here, together with the
-# class-data archives this launcher used to write.
-#
-# Which of the two flags the line carries cannot be left to the JVM, because naming
-# the cache and the file to write it to together is refused before the VM starts.
-# A cache that no longer fits the jar needs nothing from us: AOTMode is left at its
-# default, which says so and runs without it, where AOTMode=on would refuse to start.
+# The name carries the jar's digest because an archive is bound to the exact jar
+# it was dumped from, and a stale one is not re-created: -XX:+AutoCreateSharedArchive
+# only covers a missing or version-incompatible archive, so a plain app.jsa left
+# over from the previous build would report "shared class paths mismatch" on every
+# launch and never recover. A new build therefore starts on a new name, and the
+# ones belonging to builds that are gone are cleaned up here.
 NX_DATA="\${NEXIRA_DATA_DIR:-\${XDG_DATA_HOME:-\$HOME/.local/share}/nexira}"
 mkdir -p "\$NX_DATA" 2>/dev/null || true
-NX_CACHE="\$NX_DATA/app-${APP_VERSION}-${NX_JAR_ID}.aot"
-for old in "\$NX_DATA"/app-*.aot "\$NX_DATA"/app-*.aot.config "\$NX_DATA"/app-*.jsa "\$NX_DATA"/app.jsa; do
-    [ "\$old" = "\$NX_CACHE" ] || rm -f "\$old"
+NX_ARCHIVE="\$NX_DATA/app-${APP_VERSION}-${NX_JAR_ID}.jsa"
+for old in "\$NX_DATA"/app-*.jsa; do
+    [ "\$old" = "\$NX_ARCHIVE" ] || rm -f "\$old"
 done
-if [ -f "\$NX_CACHE" ]; then
-    NX_AOT_FLAG=AOTCache
-else
-    NX_AOT_FLAG=AOTCacheOutput
-fi
 # Baked from the packaging profile at build time. Its module-system flags must
 # stay the set the base archive in usr/lib/server was dumped under, which they
 # are by construction. Word splitting is the point -- each flag is one argv
@@ -229,7 +211,8 @@ NX_JVM_OPTS="$NX_JVM_OPTS"
 # shellcheck disable=SC2086
 exec "\$HERE/usr/bin/java" \\
      \$NX_JVM_OPTS \\
-     -XX:\$NX_AOT_FLAG="\$NX_CACHE" \\
+     -XX:+AutoCreateSharedArchive \\
+     -XX:SharedArchiveFile="\$NX_ARCHIVE" \\
      -jar "\$HERE/usr/lib/nexira.jar" \\
      "\$@"
 EOF

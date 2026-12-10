@@ -49,7 +49,6 @@ Kopieren von Text funktionierte nirgends im Launcher. Jetzt funktioniert es wied
 - Die Konsole spricht die Sprache der Oberfläche, und ihr Cursor steht in der Zeile, in der du tippst.
 - Die Listen im Katalog behalten ihren Inhalt, bis die nächste Seite bereit ist, und haben eine Bildlaufleiste.
 - Der Tab eines Projekts öffnet sich dort, wo du ihn verlassen hast, und ein Screenshot öffnet sich sofort mit der schon geladenen Kopie.
-- Der Launcher startet etwas schneller.
 
 ## [2.4.9] - 2026-12-05
 
