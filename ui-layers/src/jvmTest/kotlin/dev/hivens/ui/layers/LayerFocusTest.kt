@@ -360,6 +360,50 @@ class LayerFocusTest {
         }
     }
 
+    // The launcher closing while a modal layer is up took the window's content away
+    // under the layer, and the layer leaving then asked that content's requester for the
+    // focus: Compose answered false and printed its warning, twice, once per branch.
+    @Test
+    fun `a layer leaving after the window's content has gone asks nothing of it`() {
+        val layers = WindowLayers()
+        val trigger = FocusRequester()
+        var open by mutableStateOf(false)
+        var windowUp by mutableStateOf(true)
+        LayerScene(layers) {
+            if (windowUp) {
+                LayerHost(layers, Modifier.fillMaxSize()) {
+                    Box(Modifier.focusGroup()) { Target("trigger", Modifier.focusRequester(trigger)) {} }
+                    Layer(visible = open, modal = true, onDismissRequest = { open = false }) { Target("inside") {} }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            trigger.requestFocus()
+            scene.settle()
+            open = true
+            scene.settle()
+            val printed = printedWhile { windowUp = false; scene.settle() }
+            assertFalse("not initialized" in printed, "a requester whose node has gone was asked for focus:\n$printed")
+        }
+    }
+
+    /** What reaches standard out and standard error while [block] runs, which is where Compose prints its focus warnings. */
+    private fun printedWhile(block: () -> Unit): String {
+        val caught = java.io.ByteArrayOutputStream()
+        val sink = java.io.PrintStream(caught, true)
+        val out = System.out
+        val err = System.err
+        System.setOut(sink)
+        System.setErr(sink)
+        try {
+            block()
+        } finally {
+            System.setOut(out)
+            System.setErr(err)
+        }
+        return caught.toString()
+    }
+
     // A keyboard user reaches a control deep in the page, opens a dialog from it and
     // closes it: the keyboard has to be back on that control, not on the first one of
     // the outermost group.

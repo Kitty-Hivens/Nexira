@@ -71,6 +71,9 @@ class LayerResident internal constructor(
      */
     internal var shown = false
 
+    /** Whether this layer's root, which [focus] requests through, is still in the tree. See [noteAttached]. */
+    internal var rootAttached = false
+
     /** Whether the layer took the focus away from where it was as it appeared, holding it or not. */
     internal var tookFocus = false
 
