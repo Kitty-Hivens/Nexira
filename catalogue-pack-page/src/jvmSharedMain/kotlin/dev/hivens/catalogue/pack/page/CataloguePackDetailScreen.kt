@@ -300,7 +300,9 @@ internal fun CataloguePackPageBody(page: CataloguePackPage, modifier: Modifier =
             PackPageStatus.Loading -> CenteredProgress(Modifier.fillMaxSize())
             is PackPageStatus.Failed -> RetryStateBlock(
                 title      = s.text("browseDetailErrorTitle"),
-                message    = st.message ?: s.text("browseDetailErrorMessage"),
+                // The page's own words and never the exception's: what one says is the machine's
+                // English with an address in it, and the cause is in the log.
+                message    = s.text("browseDetailErrorMessage"),
                 retryLabel = s.text("browseRetry"),
                 onRetry    = page.onRetry,
                 modifier   = Modifier.fillMaxWidth().padding(32.dp),

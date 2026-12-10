@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.slf4j.LoggerFactory
 
 /**
  * A pack's page in the catalogue, whichever source lists it, as [PackPageView], and
@@ -46,6 +47,8 @@ class PackPageModel(
     private val sourceGeneration: StateFlow<Int> = MutableStateFlow(0),
 ) {
     private val scope = CoroutineScope(scope.coroutineContext + Dispatchers.Default.limitedParallelism(1))
+
+    private val log = LoggerFactory.getLogger(PackPageModel::class.java)
 
     private val _view = MutableStateFlow<PackPageView?>(null)
     val view: StateFlow<PackPageView?> = _view.asStateFlow()
@@ -114,6 +117,9 @@ class PackPageModel(
             }
         } catch (e: Throwable) {
             if (!e.isSourceFault) throw e
+            // The cause goes to the log, where it is read, and not to the page: what an exception
+            // says is the machine's English, an address among it, and a player reads the page.
+            log.warn("The page of pack {} from {} could not be read", page.packId, page.origin, e)
             // A source that failed while a page of its own is shown keeps showing it.
             edit(visit) { if (it.status is PackPageStatus.Loaded) it else it.copy(status = PackPageStatus.Failed(e.message)) }
         }
