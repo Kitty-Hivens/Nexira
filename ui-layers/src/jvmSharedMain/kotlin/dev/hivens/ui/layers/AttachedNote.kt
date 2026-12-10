@@ -2,6 +2,7 @@ package dev.hivens.ui.layers
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 
 /**
  * Tells [note] whether this place in the tree is attached, as it attaches and as it leaves.
@@ -19,6 +20,10 @@ private class AttachedNoteElement(private val note: (Boolean) -> Unit) : Modifie
 
     override fun update(node: AttachedNoteNode) {
         node.note = note
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "noteAttached"
     }
 
     override fun equals(other: Any?): Boolean = other is AttachedNoteElement && other.note === note
