@@ -53,15 +53,9 @@ sudo apt install libfontconfig1 libfreetype6 libgl1
 
 ## Login issues
 
-**"SSL certificate error" warning**
+**How signing in reaches SMARTYcraft**
 
-The SMARTYcraft API certificate sometimes expires before the operator renews it. Nexira shows an SSL bypass prompt with three grant durations:
-
-- **1 hour** -- short outage, expect the cert to be fixed today
-- **30 days** -- typical renewal cadence
-- **Always (100 years)** -- if you've given up on upstream's TLS hygiene
-
-Granted bypasses appear in **Settings → Network → Active SSL bypasses** and can be revoked at any time. Credentials are still only sent to the SMARTYcraft API, just over a connection where the certificate isn't validated.
+Signing in goes through a service of ours, which carries a certificate that validates, so a sign-in no longer asks you to accept SMARTYcraft's own expired one. The service receives your login and password, passes the hashed password on in the same request and keeps neither.
 
 **"Bad login" or "User not found"**
 
@@ -79,7 +73,7 @@ What to know about it: SMARTYcraft ends the previous session every time an accou
 
 **Files keep re-downloading every time**
 
-Normal on first launch or after a server update. The launcher verifies file integrity (MD5) before each session.
+Normal on first launch or after a server update.
 
 **Game crashes immediately**
 
@@ -105,13 +99,3 @@ If the host answers but its certificate has expired, the launcher asks about it 
 **Stale data dir warnings**
 
 If you moved the data directory through **Settings → Advanced → Data directory**, the relocation applies on the next launcher start. The bootstrap config at `~/.nexira.conf` records the target; check that file if migration appears stuck.
-
----
-
-## Offline mode
-
-Enable **Offline mode** in Settings → Appearance → Behavior to skip authentication and file sync.
-
-:::caution
-Offline mode requires at least one prior online launch on the same server (the launcher uses the cached file manifest from that session).
-:::
