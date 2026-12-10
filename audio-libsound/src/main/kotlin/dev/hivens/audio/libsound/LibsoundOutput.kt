@@ -5,8 +5,10 @@ import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
 import dev.hivens.libsound.AudioBackend
+import dev.hivens.libsound.AudioException
 import dev.hivens.libsound.AudioFormat
 import dev.hivens.libsound.AudioSink
+import dev.hivens.libsound.ChannelLayout
 import dev.hivens.libsound.LatencyProfile
 import dev.hivens.libsound.MediaRole
 import dev.hivens.libsound.PcmEncoding
@@ -167,15 +169,41 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
  * question, how many frames the device has actually played, because that number is the clock a
  * player's whole timeline rides on. So this carries no state and corrects nothing.
  *
- * The shape is not assumed. skinema used to hand over a sample rate and nothing else, so this built
- * S16LE interleaved stereo from documentation and hoped; it passes the whole format now, and the
- * two encodings name the same five members, so the mapping is total and the guess is gone.
+ * The shape is not assumed and not narrowed. skinema used to hand over a sample rate and nothing
+ * else, so this built S16LE interleaved stereo from documentation and hoped. The whole format
+ * crosses now, the encoding, the channel layout and the significant bits alike, and a shape
+ * libsound will not take is refused rather than quietly replaced, because a refusal is how the
+ * caller learns to ask for less.
  */
 internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
 
     override fun open(format: PcmFormat) {
-        sink.open(AudioFormat(format.sampleRate, format.channels, encodingOf(format.encoding)))
+        sink.open(
+            AudioFormat(
+                sampleRate = format.sampleRate,
+                channels = format.channels,
+                encoding = encodingOf(format.encoding),
+                layout = layoutOf(format.layout),
+                significantBits = format.significantBits,
+            ),
+        )
     }
+
+    /**
+     * The layout the decoder named, by the name both libraries take one under.
+     *
+     * Both sides speak FFmpeg's names, so this is a lookup rather than a mapping, and refusing a name libsound
+     * cannot place is the whole point of it. The caller answers a refusal by asking again with a narrower shape
+     * and stereo is the last rung, so an unplaceable layout costs the surround and never the sound.
+     *
+     * Passing the channel count alone, which is what this did, is the one thing the seam forbids. Six channels
+     * is `5.1` or `5.1(side)` and they differ in whether the last pair is the rear or the sides: a sink told the
+     * count picks the default for it, plays a film's rears through its sides, and looks from above exactly like a
+     * sink that worked. The significant bits travel for the same reason. They are what lets a backend narrow a
+     * sample safely, since nothing inside a 32-bit sample says whether the low eight bits are padding or signal.
+     */
+    private fun layoutOf(name: String): ChannelLayout =
+        ChannelLayout.of(name) ?: throw AudioException("no channel layout is named $name")
 
     override fun write(data: ByteArray, offset: Int, length: Int) = sink.write(data, offset, length)
 

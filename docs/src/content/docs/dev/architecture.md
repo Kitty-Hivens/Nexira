@@ -134,7 +134,9 @@ Null is an ordinary answer at every step. A machine with no device, a backend wh
 
 The output sits at the application's level, because the connection behind it is the process's: the music engines, the wallpaper and the video players read one key, `audio.output`, so a second player is a second stream on one connection. `legacy-app` neither declares nor implements any of it, and what is left there is a read of that key.
 
-The clip mixer is not folded in yet. It opens a libsound backend of its own, which is a second connection to the server in a process that has one already, and it is wired to the bench rather than to the launcher, so nothing runs both today.
+The clip mixer writes to the same output. It used to open a connection of its own, which made a launcher playing a video and making a sound hold two of them and show two rows in a volume panel. It asks the contract for a stream now, the interface's own at the shortest depth the server will grant, because a press has to be heard with the press. That also took the platform out of it: the mixer was silent on Android because it knew one backend and that backend had no Android, and it now plays wherever a provider answers, with nothing in it to change. What is left is the wiring. It runs on the bench and not yet in the launcher.
+
+The shape of a stream is negotiated rather than declared. A caller asks for what it has and walks down until the stream takes one, ending at the floor every sink owes, and a provider refuses rather than substitutes. That rule is the whole of it: a sink that takes six channels and lays them out as `5.1` where the file said `5.1(side)` plays a film's rear channels through its sides, and from above it is indistinguishable from a sink that worked.
 
 ### The shared artifacts
 

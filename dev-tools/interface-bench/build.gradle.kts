@@ -12,8 +12,10 @@ dependencies {
     implementation(project(":pixel-ui"))
     implementation(project(":places-api"))
     implementation(project(":background-api"))
-    // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through.
+    // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through,
+    // and out through the one provider of the audio contract, which an assembly names and the mixer does not.
     implementation(project(":sound"))
+    implementation(project(":audio-libsound"))
     implementation(project(":look:sound-api"))
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)
