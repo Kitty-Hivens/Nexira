@@ -116,6 +116,26 @@ Every call to one of these belongs on the thread the windowing system insists on
 
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 
+### Sound
+
+Three names in the tree carry the word, and no one of them stands in for another.
+
+| Contract         | Who answers it                          | What it answers                                                           |
+|------------------|-----------------------------------------|---------------------------------------------------------------------------|
+| `audio-api`      | `audio-libsound`                        | where a decoder's sound leaves the launcher, as one stream of the process |
+| `sound-api`      | the mixer in `sound`, on the bench only | a clip a module plays, mixed with every other module's into one line      |
+| `look/sound-api` | `look/sound-pixel`                      | which sound the interface makes in answer to a press                      |
+
+`audio-api` is what plays music and video. It answers with the seam a decoder already has, skinema's `PcmSink`, so nothing is wrapped on the way, and a stream says what it is for: music, a picture's soundtrack, the interface, or a notice. The desktop reads the role as policy rather than as a label, since it routes by it, decides what a media key pauses and decides what ducks under what. A video announcing itself as music is paused by a key meant for the music player and ducked by nothing.
+
+What a provider buys over the line a decoder would open for itself is that the stream is the launcher's: one row in the system mixer under the launcher's own name and icon, one connection to the sound server however many things play at once, a level that is the stream's on the server's graph rather than a gain mixed into samples on their way into a buffer, a depth the caller asked for, and a role the desktop can act on. On Linux libsound speaks PipeWire natively rather than through its PulseAudio server.
+
+Null is an ordinary answer at every step. A machine with no device, a backend whose system library will not load, a stream the server refuses: each of them means the decoder opens its own line as it did before, so losing the row in the mixer never costs the sound. A build with no provider reads `AudioOutput.None`, which answers null to everything, so the branch stays at the one place that knows what to do without a stream.
+
+The output sits at the application's level, because the connection behind it is the process's: the music engines, the wallpaper and the video players read one key, `audio.output`, so a second player is a second stream on one connection. `legacy-app` neither declares nor implements any of it, and what is left there is a read of that key.
+
+The clip mixer is not folded in yet. It opens a libsound backend of its own, which is a second connection to the server in a process that has one already, and it is wired to the bench rather than to the launcher, so nothing runs both today.
+
 ### The shared artifacts
 
 Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit` and `ui-puppet`.
