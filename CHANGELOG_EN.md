@@ -20,17 +20,21 @@ verbatim and a hand-wrapped line becomes a staircase of breaks.
 
 ## [2.4.10] - 2026-12-10
 
-2.4.10 changes how signing in to SmartyCraft works, makes copying work again, and makes video and selection behave the way they should.
+2.4.10 changes how signing in to SmartyCraft works, makes copying work again, and fixes a long list of things that were broken or slow.
 
 ### Signing in to SmartyCraft
 
-Signing in now goes through a service of ours instead of the launcher speaking SmartyCraft's protocol itself. Their site is out of reach for some of you, and our service is not.
+Signing in now goes through a service of ours instead of the launcher speaking SmartyCraft's protocol itself. Their site is out of reach for some of you, and our service is not. The news archive and how your account looks come through it too, so they are back for those who saw an empty rail.
 
 What that means, said plainly: the service receives your login and your password when you sign in. The password is hashed the way SmartyCraft requires, passed on in the same request and dropped. It is not written anywhere, not logged and not kept, and there is no list of who is signed in.
 
 What the launcher no longer sends: the old sign-in form carried your operating system, your Java version and the path Java is installed at, which on Linux usually contains your account name. None of that leaves your machine now.
 
-Two-factor sign-in works, and the launcher no longer says it does not.
+Two-factor sign-in works, and the launcher no longer says it does not. A skin upload that is refused says why in your language.
+
+### If your launcher stopped updating
+
+A launcher installed before early December could not start any update made after that and kept running itself. It can install this one.
 
 ### Copying
 
@@ -38,25 +42,39 @@ Copying text did not work anywhere in the launcher. It works again.
 
 ### Video
 
-- Dragging the timeline shows the picture as you drag and lands on the exact frame you let go at. It used to land on the keyframe before it, up to two seconds early.
-- The thumb no longer slides back after you let go.
-- The controls fade in and out instead of appearing and vanishing at once.
-- A video's sound plays as the launcher's own stream, so your system's volume panel lists it under Nexira, with the launcher's icon, as a video.
+- Dragging the timeline shows the picture as you drag and lands on the exact frame you let go at. It used to land up to two seconds early, and the thumb no longer slides back after you let go.
+- The controls fade in and out.
+- A video's sound plays as the launcher's own stream, so your system's volume panel lists it under Nexira, as a video.
 - A video in a mod's description plays in the window, as one in a pack's already did.
 
 ### Selecting what is in a pack
 
-- Holding a row and dragging selects a range from where you started, and a row changes as the pointer passes its middle.
-- Dragging inside a selection you already have extends it. It used to clear what you dragged over.
-- Escape drops the selection first. It used to leave the page.
-- A tap picks the row it landed on.
+- Holding a row and dragging selects a range from where you started, and moving back gives rows up again.
+- Dragging inside a selection you already have extends it. Removing a row is a tap.
+- A tap picks the row it landed on. A tap on the upper half of a row used to pick the one above.
+- Escape drops the selection first, and only the next press leaves the page.
+
+### The catalogue and pages
+
+- Asked where a project should go, the install dialog listed nothing and spun forever. It answers now.
+- A page with a long description opens quickly. One that took most of a second now takes a tenth of one.
+- A pack's page starts loading while your pointer rests on its card, so it is ready sooner after the click.
+- Search results stay on screen until the next ones are ready, and the lists have a scrollbar.
+- A project's tab opens where you left it, and a screenshot opens at once.
+- A picture that failed to load is shown differently from one that does not exist.
+
+### The console
+
+The console speaks the language of the interface, its cursor stands on the line you type on, and the follow button says what pressing it does.
 
 ### Elsewhere
 
-- The panel that shows what the launcher is doing sits in the middle of the window, a little above the bottom, instead of at the edge of the content.
-- The console speaks the language the interface is in, and its caret stands on the line you type on.
-- Catalogue lists keep what they show until the next page is ready, and have a scrollbar.
-- A project's tab opens where you left it, and a screenshot opens at once on the copy already loaded.
+- The panel that shows what the launcher is doing sits in the middle of the window, a little above the bottom.
+- The wallpaper keeps moving while the window is visible but not focused, and its parallax travels further and settles faster.
+- The about page scrolls on a short window and shows the right versions.
+- The start screen fades in without its logo sliding.
+- An empty home screen is centred instead of crowded into a corner.
+- The setting that swapped in a server's own authlib is gone. Nothing used it.
 
 ## [2.4.9] - 2026-12-05
 
