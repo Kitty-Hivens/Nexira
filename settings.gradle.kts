@@ -284,6 +284,11 @@ include(":backgrounds")
 include(":village")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
 include(":sound-api")
+// Where a decoder's sound leaves the launcher: the contract, and the provider that answers it over
+// the sound server the machine runs. Separate from the clip mixer below, which is a different kind
+// of sound: see audio-api's own notes.
+include(":audio-api")
+include(":audio-libsound")
 include(":sound")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
 include(":pixel-art")

@@ -6,6 +6,8 @@
 :accounts
 :accounts-api
 :activity-api
+:audio-api
+:audio-libsound
 :authlib-agent
 :background-api
 :background-page

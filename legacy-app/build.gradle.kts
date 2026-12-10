@@ -409,11 +409,12 @@ kotlin {
                 // there is none.
                 implementation(libs.libsound.core)
                 implementation(libs.libsound.session)
-                // The output channel. What it buys over the JavaSound line skinema
-                // opens for itself is a stream the system mixer shows under our own
-                // name with its own volume, and PipeWire spoken natively rather than
-                // through its PulseAudio server.
-                implementation(libs.libsound.audio)
+                // Where decoded sound leaves, as a contract the host reads like any
+                // other module's and a provider the assembly names. The host owns
+                // neither: it used to declare both, which is why a module could not
+                // reach the output and video fell back to a JavaSound line.
+                implementation(project(":audio-api"))
+                implementation(project(":audio-libsound"))
                 // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.

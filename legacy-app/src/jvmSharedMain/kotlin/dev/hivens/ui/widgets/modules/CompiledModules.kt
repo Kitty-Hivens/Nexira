@@ -12,6 +12,7 @@ import dev.hivens.look.colour.nx.controls.ColourNxControls
 import dev.hivens.look.cursor.CursorModule
 import dev.hivens.look.cursor.nx.CursorNxModule
 import dev.hivens.look.cursor.system.CursorSystemModule
+import dev.hivens.audio.libsound.AudioLibsoundModule
 import dev.hivens.look.sound.SoundModule
 import dev.hivens.look.sound.pixel.SoundPixelModule
 import dev.hivens.look.icon.IconModule
@@ -117,7 +118,7 @@ val CompiledModules: List<CompiledModule> =
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
         UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule, VillageModule,
-        SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
+        AudioLibsoundModule, SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,
     )

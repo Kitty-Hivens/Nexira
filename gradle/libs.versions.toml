@@ -275,6 +275,7 @@ libvault-android                = { group = "dev.hivens", name = "libvault-andro
 # bridge, VideoFrameImage) is also a compile dep -- the background renders
 # frames through its own Painter rather than VideoSurface. Natives are
 # per-platform runtimeOnly classifiers, declared directly in app.
+skinema-core                    = { group = "dev.hivens", name = "skinema-core",    version.ref = "skinema" }
 skinema-compose                 = { group = "dev.hivens", name = "skinema-compose", version.ref = "skinema" }
 skinema-skiko                   = { group = "dev.hivens", name = "skinema-skiko",   version.ref = "skinema" }
 

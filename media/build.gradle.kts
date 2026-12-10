@@ -46,6 +46,9 @@ kotlin {
                 implementation(project(":transfers"))
                 api(project(":widget-api"))
                 api(project(":media-api"))
+                // Where a video's sound leaves: the contract alone, so this module names no backend
+                // and a build with no provider has its players open their own lines.
+                implementation(project(":audio-api"))
                 // Its own library: what fetches a video file or a service's page into the cache it plays from.
                 implementation(project(":client-media"))
                 // Whether skinema may decode, which boot recovery switches off.

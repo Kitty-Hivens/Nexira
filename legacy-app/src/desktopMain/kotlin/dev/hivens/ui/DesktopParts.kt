@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import dev.hivens.launcher.legacy.RetiredClientAdopter
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.legacy.RetiredDataSweeper
-import dev.hivens.ui.audio.AudioOutput
 import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.legacy.RetiredClientsGate
@@ -28,12 +27,6 @@ import kotlin.reflect.KClass
 internal class MediaParts(resolve: (KClass<*>) -> Any) : ScreenRoot(resolve) {
     val wallpaper: WallpaperSession by lazy { get<WallpaperSession>() }
     val router: PlaybackRouter by lazy { get<PlaybackRouter>() }
-
-    /**
-     * Where the sound leaves, null where it cannot be had. Optional, and read as optional: what the named output buys
-     * is a mixer row that says Nexira rather than an anonymous JVM, and losing that must never cost the sound itself.
-     */
-    val output: AudioOutput? by lazy { runCatching { get<AudioOutput>() }.getOrNull() }
 
     /** The app's scope: a native player is closed off the thread that draws, after the screen that held it went. */
     val appScope: CoroutineScope by lazy { get<CoroutineScope>() }

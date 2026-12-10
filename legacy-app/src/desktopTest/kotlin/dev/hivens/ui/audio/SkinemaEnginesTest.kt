@@ -1,5 +1,6 @@
 package dev.hivens.ui.audio
 
+import dev.hivens.audio.api.AudioOutput
 import dev.hivens.skinema.audio.PcmFormat
 import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.ui.diag.SkinemaGate
@@ -57,7 +58,7 @@ class SkinemaEnginesTest {
         // better on the next press: every press would open another stream on the
         // sound server and drop it.
         val sink = FakeSink()
-        val engines = SkinemaEngines(output = { sink }, construct = { _, _ -> throw UnsatisfiedLinkError("no libavcodec") })
+        val engines = SkinemaEngines(output = { AudioOutput { _, _ -> sink } }, construct = { _, _ -> throw UnsatisfiedLinkError("no libavcodec") })
 
         assertFailsWith<UnsatisfiedLinkError> { engines.open(file) }
 
@@ -67,7 +68,7 @@ class SkinemaEnginesTest {
     @Test
     fun `an ordinary failure gives the stream back too`() {
         val sink = FakeSink()
-        val engines = SkinemaEngines(output = { sink }, construct = { _, _ -> throw IllegalStateException("no decoder") })
+        val engines = SkinemaEngines(output = { AudioOutput { _, _ -> sink } }, construct = { _, _ -> throw IllegalStateException("no decoder") })
 
         assertFailsWith<IllegalStateException> { engines.open(file) }
 
@@ -82,7 +83,7 @@ class SkinemaEnginesTest {
         val sink = FakeSink()
         val handed = mutableListOf<PcmSink?>()
         val built = InertEngine()
-        val engines = SkinemaEngines(output = { sink }, construct = { _, taken -> handed += taken; built })
+        val engines = SkinemaEngines(output = { AudioOutput { _, _ -> sink } }, construct = { _, taken -> handed += taken; built })
 
         val opened = engines.open(file)
 
@@ -94,7 +95,7 @@ class SkinemaEnginesTest {
     @Test
     fun `without an output the engine is built with no stream`() {
         val handed = mutableListOf<PcmSink?>()
-        val engines = SkinemaEngines(output = null, construct = { _, taken -> handed += taken; InertEngine() })
+        val engines = SkinemaEngines(output = { null }, construct = { _, taken -> handed += taken; InertEngine() })
 
         engines.open(file)
 
@@ -107,7 +108,7 @@ class SkinemaEnginesTest {
         val asked = mutableListOf<Unit>()
         val built = mutableListOf<Unit>()
         val engines = SkinemaEngines(
-            output = { asked += Unit; FakeSink() },
+            output = { AudioOutput { _, _ -> asked += Unit; FakeSink() } },
             construct = { _, _ -> built += Unit; InertEngine() },
         )
         val was = SkinemaGate.enabled

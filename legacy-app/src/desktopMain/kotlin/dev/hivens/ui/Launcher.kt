@@ -45,12 +45,11 @@ import dev.hivens.tray.TrayController
 import dev.hivens.ui.activity.ActivityCommands
 import dev.hivens.ui.activity.ActivityDriver
 import dev.hivens.ui.activity.SelectionRegistry
-import dev.hivens.ui.audio.AudioOutput
+import dev.hivens.audio.api.AudioOutput
 import dev.hivens.ui.audio.AudioPlayer
 import dev.hivens.ui.audio.MediaSessionBridge
 import dev.hivens.ui.audio.PlaybackRouter
 import dev.hivens.ui.audio.SkinemaEngines
-import dev.hivens.ui.audio.SystemAudioOutput
 import dev.hivens.ui.audio.WallpaperSession
 import dev.hivens.ui.audio.decodeArtwork
 import dev.hivens.ui.background.BackgroundManager
@@ -239,7 +238,7 @@ fun Declarations.ui(
             // the named output must never cost the sound itself, and a get() that
             // throws is exactly that cost, paid by everything else in the process
             // as well.
-            engines       = SkinemaEngines(find()),
+            engines       = SkinemaEngines(output = { find<AudioOutput>() }),
             artworkDecoder = { decodeArtwork(it) },
             persistQueue  = { files, index ->
                 settings.updateSettings { it.copy(
@@ -270,16 +269,6 @@ fun Declarations.ui(
     // asks for the contract. Two instances would mean the switch and the readers
     // disagreeing about who is playing.
     single<MusicPlayerService> { get<PlaybackRouter>() }
-
-    // Where the sound leaves. One connection to the sound server for the process,
-    // opened on the first track rather than at startup, and a stream per track on
-    // top of it. A machine it cannot reach falls back to the line skinema opens
-    // for itself, so this is an improvement to how the sound is labelled and never
-    // a condition on it playing.
-    // Bound by the interface the player asks for, not by the class that implements
-    // it. Registered under the concrete type, the lookup for AudioOutput found
-    // nothing and took the whole launcher down before its first frame.
-    single<AudioOutput> { SystemAudioOutput() }
 
     // What the desktop sees of the player: MPRIS on Linux, the platform's own
     // elsewhere. createdAtStart because nothing composes it -- a media session is

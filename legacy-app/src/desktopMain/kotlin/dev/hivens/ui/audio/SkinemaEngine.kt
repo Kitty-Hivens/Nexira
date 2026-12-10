@@ -1,6 +1,7 @@
 package dev.hivens.ui.audio
 
-import dev.hivens.libsound.LatencyProfile
+import dev.hivens.audio.api.AudioLatency
+import dev.hivens.audio.api.AudioOutput
 import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
@@ -24,7 +25,7 @@ import java.nio.file.Path
  * the handling of that stream can be driven without FFmpeg on the path.
  */
 public class SkinemaEngines(
-    private val output: AudioOutput? = null,
+    private val output: () -> AudioOutput? = { null },
     private val construct: (Path, PcmSink?) -> PlaybackEngine = ::openSkinema,
 ) : PlaybackEngines {
 
@@ -39,12 +40,15 @@ public class SkinemaEngines(
         // graph, since a sink connects on its first open, but it is an arena and
         // a registration and it is ours until the engine takes it.
         //
-        // RELAXED (a 200 ms buffer) because this is a music track nobody is syncing
-        // to a picture: the depth rides out an occasional GC pause a shorter buffer
-        // would underrun on, and the added latency is imperceptible for playback.
-        // The video wallpaper keeps the default, where audio must stay in step with
-        // the frame.
-        val sink = output?.sink(LatencyProfile.RELAXED)
+        // Relaxed because this is a music track nobody is syncing to a picture: the
+        // depth rides out an occasional GC pause a shorter buffer would underrun on,
+        // and the added latency is imperceptible for playback. The video wallpaper
+        // keeps the default, where audio must stay in step with the frame.
+        //
+        // Asked for here rather than held from construction: the output is a module's,
+        // and a module is up by the time somebody presses play, not necessarily when
+        // the launcher builds its services.
+        val sink = output()?.sink(AudioLatency.Relaxed)
         return try {
             construct(file, sink)
         } catch (e: Exception) {
