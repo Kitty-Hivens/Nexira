@@ -18,6 +18,47 @@ verbatim and a hand-wrapped line becomes a staircase of breaks.
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-10
+
+2.4.10 changes how signing in to SmartyCraft works, makes copying work again, and makes video and selection behave the way they should.
+
+### Signing in to SmartyCraft
+
+Signing in now goes through a service of ours instead of the launcher speaking SmartyCraft's protocol itself. Their site is out of reach for some of you, and our service is not.
+
+What that means, said plainly: the service receives your login and your password when you sign in. The password is hashed the way SmartyCraft requires, passed on in the same request and dropped. It is not written anywhere, not logged and not kept, and there is no list of who is signed in.
+
+What the launcher no longer sends: the old sign-in form carried your operating system, your Java version and the path Java is installed at, which on Linux usually contains your account name. None of that leaves your machine now.
+
+Two-factor sign-in works, and the launcher no longer says it does not.
+
+### Copying
+
+Copying text did not work anywhere in the launcher. It works again.
+
+### Video
+
+- Dragging the timeline shows the picture as you drag and lands on the exact frame you let go at. It used to land on the keyframe before it, up to two seconds early.
+- The thumb no longer slides back after you let go.
+- The controls fade in and out instead of appearing and vanishing at once.
+- A video's sound plays as the launcher's own stream, so your system's volume panel lists it under Nexira, with the launcher's icon, as a video.
+- A video in a mod's description plays in the window, as one in a pack's already did.
+
+### Selecting what is in a pack
+
+- Holding a row and dragging selects a range from where you started, and a row changes as the pointer passes its middle.
+- Dragging inside a selection you already have extends it. It used to clear what you dragged over.
+- Escape drops the selection first. It used to leave the page.
+- A tap picks the row it landed on.
+
+### Elsewhere
+
+- The panel that shows what the launcher is doing sits in the middle of the window, a little above the bottom, instead of at the edge of the content.
+- The console speaks the language the interface is in, and its caret stands on the line you type on.
+- Catalogue lists keep what they show until the next page is ready, and have a scrollbar.
+- A project's tab opens where you left it, and a screenshot opens at once on the copy already loaded.
+- The launcher starts a little faster.
+
 ## [2.4.9] - 2026-12-05
 
 2.4.9 repairs two pages that 2.4.8 broke, and replaces the window the launcher lives in.

@@ -10,6 +10,47 @@ nicht gelesen werden, um eine Version zu verstehen.
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-10
+
+2.4.10 ändert, wie die Anmeldung bei SmartyCraft funktioniert, bringt das Kopieren zurück und sorgt dafür, dass Videos und Auswahl sich so verhalten, wie sie sollen.
+
+### Anmeldung bei SmartyCraft
+
+Die Anmeldung läuft jetzt über einen eigenen Dienst von uns, statt dass der Launcher selbst das Protokoll von SmartyCraft spricht. Deren Seite ist für einige von euch nicht erreichbar, unser Dienst schon.
+
+Was das bedeutet, offen gesagt: Bei der Anmeldung erhält der Dienst deinen Benutzernamen und dein Passwort. Das Passwort wird so gehasht, wie SmartyCraft es verlangt, in derselben Anfrage weitergereicht und verworfen. Es wird nirgends gespeichert, nicht protokolliert und nicht aufbewahrt, und eine Liste der Angemeldeten gibt es nicht.
+
+Was der Launcher nicht mehr sendet: Das alte Anmeldeformular enthielt dein Betriebssystem, deine Java-Version und den Pfad, unter dem Java installiert ist, und unter Linux steht darin meist dein Benutzername. Nichts davon verlässt deinen Rechner mehr.
+
+Die Anmeldung mit Zwei-Faktor-Schutz funktioniert, und der Launcher behauptet nicht mehr das Gegenteil.
+
+### Kopieren
+
+Kopieren von Text funktionierte nirgends im Launcher. Jetzt funktioniert es wieder.
+
+### Video
+
+- Beim Ziehen der Zeitleiste siehst du das Bild unterwegs, und losgelassen landet sie genau auf dem gewünschten Bild. Früher landete sie auf dem Schlüsselbild davor, bis zu zwei Sekunden zu früh.
+- Der Regler rutscht nach dem Loslassen nicht mehr zurück.
+- Die Bedienelemente blenden sanft ein und aus, statt schlagartig aufzutauchen und zu verschwinden.
+- Der Ton eines Videos läuft als eigener Stream des Launchers, deshalb zeigt die Lautstärkeanzeige deines Systems ihn unter Nexira, mit dem Symbol des Launchers und als Video.
+- Ein Video in der Beschreibung einer Mod spielt im Fenster, wie es eines in der Beschreibung eines Modpacks schon tat.
+
+### Inhalte eines Modpacks auswählen
+
+- Eine Zeile gedrückt halten und ziehen wählt einen Bereich ab der Startzeile, und eine Zeile wechselt, sobald der Zeiger ihre Mitte passiert.
+- Ziehen innerhalb einer laufenden Auswahl erweitert sie. Früher wurde aufgehoben, worüber du gezogen hast.
+- Escape hebt zuerst die Auswahl auf. Früher verließ es die Seite.
+- Ein Tippen wählt die Zeile, auf der es landet.
+
+### Sonstiges
+
+- Die Leiste, die zeigt, was der Launcher gerade tut, sitzt in der Mitte des Fensters, etwas über dem unteren Rand, statt am Rand des Inhalts.
+- Die Konsole spricht die Sprache der Oberfläche, und ihr Cursor steht in der Zeile, in der du tippst.
+- Die Listen im Katalog behalten ihren Inhalt, bis die nächste Seite bereit ist, und haben eine Bildlaufleiste.
+- Der Tab eines Projekts öffnet sich dort, wo du ihn verlassen hast, und ein Screenshot öffnet sich sofort mit der schon geladenen Kopie.
+- Der Launcher startet etwas schneller.
+
 ## [2.4.9] - 2026-12-05
 
 2.4.9 repariert zwei Seiten, die 2.4.8 kaputt gemacht hat, und ersetzt das Fenster, in dem der Launcher lebt.

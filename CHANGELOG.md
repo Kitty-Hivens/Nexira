@@ -25,6 +25,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-10
+
 ### Signing in to SmartyCraft
 
 - The launcher asks a bridge of our own to sign in, and performs none of SmartyCraft's ritual itself. What it sent before was built out of the person's machine: their operating system, their Java version and the path Java is installed at, which on a Linux install carries their own name in it. What it sends now is a login, a password and a world. Nothing else about the machine leaves it.
@@ -51,6 +53,22 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The jpackage launch line on Windows keeps the class-data archive, because that line is baked at package time and nothing looks at the filesystem before it runs. The first update moves such an install onto a set, whose line is composed at launch.
 - `releaseSet` refuses a set whose options name both an AOT cache and a class-data archive. A JVM handed one of each refuses to start, so the mistake would otherwise be found by whoever installed the update rather than by the build that made it.
 - The AppRun clears what the move leaves behind as well as the builds that are gone: the previous build's `.jsa`, and the flat `app.jsa` a launcher before 2.4.0 wrote, which nothing has read since and which nothing deleted either.
+
+### Sound and video
+
+- Where decoded sound leaves is the audio contract, `nexira.audio`, answered by `audio-libsound`. The contract finds its provider itself through `ServiceLoader` (`AudioOutput.found`), so the players, the music engines, the wallpaper and the clip mixer name the API and no backend. A stream states its role (`AudioRole`) and its depth (`AudioLatency`), which the desktop acts on. `SystemAudioOutput` in the host is deleted, and the clip mixer no longer opens a libsound connection of its own, so the launcher holds one connection to the sound server and shows one row in a volume panel. The mixer has no platform code left: it negotiates its stream shape down from float to the floor every sink owes.
+- The skinema adapter passes the whole stream shape, channel layout and significant bits included, and refuses a layout libsound cannot place rather than substituting the default for the channel count, which played `5.1(side)` as `5.1`.
+- skinema 0.10.0 with the FFmpeg 9.1 natives it is strictly paired with, and Compose aligned to 1.13.0. Seeks are exact again: a refused frame download on a GPU decode costs that one picture rather than the player, measured over 300 seeks on VAAPI with no deaths. The scrubber seeks exact on drag and on release, with a symmetric landing window.
+
+### Who the launcher is
+
+- The application information contract, `nexira.app.information`, answered by `app-information`, states the name, the reverse-DNS id, the window class, the icon, the desktop entry and the stamped version once. Twenty-three readers moved off `Branding`, and the copies in the audio provider, the media session and the old shell's generated config are gone. The provider's test holds the window class, the icon and the entry name to `resources/nexira.desktop`.
+
+### Interface
+
+- The activity pill opens in the window's layer, centred on the application and lifted off the bottom, instead of in the content column's bottom slot. It is closable while a selection runs, so Escape drops the selection before it leaves the screen.
+- A drag in the pack content list always adds, and removing is a tap, where the direction used to be read off the anchor row.
+- A layer leaving asks the group it took the focus from only while that group is attached, which a node of the host's own beside each requester reports, so closing the window under a modal layer no longer prints Compose's focus warning.
 
 ## [2.4.9] - 2026-12-05
 
