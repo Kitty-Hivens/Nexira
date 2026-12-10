@@ -9,7 +9,7 @@
 # A beta on purpose: 2.5.0-Beta1 is the first Kotlin line with JvmTarget.JVM_27,
 # and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
 # 2.5.0 when it ships stable.
-kotlin            = "2.5.0-RC2"
+kotlin            = "2.5.0"
 # The plugin version and the runtime artifacts have to be the same string, and the
 # plugin says so at every build when they are not. skinema 0.10.0 depends on the
 # 1.13.0 final, so the runtime resolved to it while the plugin stayed on the rc,
@@ -21,7 +21,7 @@ versionsPlugin    = "0.67.0"
 # on the Analysis API it bundles, so it does not need to match the Kotlin minor
 # (:widget-processor / :legacy-app kspKotlinDesktop are the check). Bump when a
 # newer KSP ships.
-ksp               = "2.3.14"
+ksp               = "2.3.15"
 # Android Gradle Plugin, KMP library flavour. Only the Android target of shared
 # modules uses it; the desktop launcher does not depend on it.
 agp               = "9.5.0"
