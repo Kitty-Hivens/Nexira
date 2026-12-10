@@ -15,7 +15,7 @@ public object AudioKeys {
      * Where decoded sound leaves, or [AudioOutput.None] where no provider answers.
      *
      * Never null, so a reader has nothing to branch on: an output that opens nothing answers null
-     * to [AudioOutput.sink], and a decoder handed that opens its own line exactly as it would have
+     * to [AudioOutput.open], and a decoder handed that opens its own line exactly as it would have
      * with no output at all. The branch belongs at the one place that knows what to do without a
      * stream, which is the decoder, not at every call site.
      */

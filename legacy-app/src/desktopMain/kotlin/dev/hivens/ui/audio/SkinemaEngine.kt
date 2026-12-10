@@ -2,6 +2,8 @@ package dev.hivens.ui.audio
 
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
+import dev.hivens.audio.api.AudioStream
 import dev.hivens.skinema.audio.PcmSink
 import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
@@ -48,7 +50,7 @@ public class SkinemaEngines(
         // Asked for here rather than held from construction: the output is a module's,
         // and a module is up by the time somebody presses play, not necessarily when
         // the launcher builds its services.
-        val sink = output()?.sink(AudioLatency.Relaxed)
+        val sink = output()?.open(AudioStream(AudioRole.Music, AudioLatency.Relaxed))
         return try {
             construct(file, sink)
         } catch (e: Exception) {

@@ -35,37 +35,41 @@ class AudioApiTest {
      * contract's own "open your own line" rather than making every call site branch.
      */
     @Test
-    fun `the empty output opens nothing at every depth`() {
-        assertNull(AudioOutput.None.sink())
-        for (latency in AudioLatency.entries) {
-            assertNull(AudioOutput.None.sink(latency))
-            assertNull(AudioOutput.None.sink(latency, "a track"))
+    fun `the empty output opens nothing, whatever is asked of it`() {
+        for (role in AudioRole.entries) {
+            for (latency in AudioLatency.entries) {
+                assertNull(AudioOutput.None.open(AudioStream(role, latency)))
+                assertNull(AudioOutput.None.open(AudioStream(role, latency, "a track")))
+            }
         }
     }
 
-    /** The convenience overloads are what a caller that chooses neither gets, and they are the picture's. */
+    /** A caller that chooses neither depth nor name gets the picture's depth and says nothing. */
     @Test
-    fun `the default depth is the one a picture wants and the default stream says nothing`() {
-        var asked: AudioLatency? = null
-        var named: String? = "unset"
-        val output = AudioOutput { latency, name -> asked = latency; named = name; null }
-
-        assertNull(output.sink())
-        assertEquals(AudioLatency.Balanced, asked)
-        assertNull(named)
-
-        named = "unset"
-        assertNull(output.sink(AudioLatency.Relaxed))
-        assertEquals(AudioLatency.Relaxed, asked)
-        assertNull(named)
+    fun `what a stream does not say is the picture's depth and no name`() {
+        val want = AudioStream(AudioRole.Video)
+        assertEquals(AudioLatency.Balanced, want.latency)
+        assertNull(want.name)
     }
 
-    /** What a stream says it is playing reaches the provider as it was given, since a person reads it. */
+    /** What a caller asks for reaches the provider as it was given, since a person reads the name. */
     @Test
-    fun `the name a caller gives reaches the provider`() {
-        var named: String? = null
-        val output = AudioOutput { _, name -> named = name; null }
-        assertNull(output.sink(AudioLatency.Low, "Обновление"))
-        assertEquals("Обновление", named)
+    fun `the whole request reaches the provider`() {
+        var asked: AudioStream? = null
+        val output = AudioOutput { want -> asked = want; null }
+        assertNull(output.open(AudioStream(AudioRole.Interface, AudioLatency.Low, "Обновление")))
+        assertEquals(AudioStream(AudioRole.Interface, AudioLatency.Low, "Обновление"), asked)
+    }
+
+    /**
+     * The desktop reads the role as policy, so every kind of sound the launcher makes has to be
+     * expressible. A video announcing itself as music is paused by a key meant for the music player.
+     */
+    @Test
+    fun `every kind of sound the launcher makes has a role`() {
+        assertEquals(
+            setOf(AudioRole.Music, AudioRole.Video, AudioRole.Interface, AudioRole.Notification),
+            AudioRole.entries.toSet(),
+        )
     }
 }

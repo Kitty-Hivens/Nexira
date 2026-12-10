@@ -27,6 +27,8 @@ import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
 import dev.hivens.audio.api.AudioKeys
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
+import dev.hivens.audio.api.AudioStream
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.ui.audio.RepeatMode
@@ -212,7 +214,7 @@ private fun openBackgroundPlayer(
     hardware: HwAccel,
     unwatched: WhenUnwatched,
 ): VideoPlayer? {
-    val sink: PcmSink? = if (audio) output?.sink() else null
+    val sink: PcmSink? = if (audio) output?.open(AudioStream(AudioRole.Video)) else null
     return try {
         VideoPlayer(input = MediaInput.File(file.toPath()), loop = loop, audio = audio, sink = sink, hardware = hardware, unwatched = unwatched)
     } catch (e: LinkageError) {

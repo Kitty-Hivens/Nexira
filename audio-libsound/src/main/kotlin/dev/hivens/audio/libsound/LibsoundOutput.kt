@@ -2,6 +2,8 @@ package dev.hivens.audio.libsound
 
 import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
+import dev.hivens.audio.api.AudioRole
+import dev.hivens.audio.api.AudioStream
 import dev.hivens.libsound.AudioBackend
 import dev.hivens.libsound.AudioFormat
 import dev.hivens.libsound.AudioSink
@@ -48,7 +50,7 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
      * The backend is opened on the first call rather than at construction: it is a connection to
      * the sound server, and a launcher that never plays anything has no business holding one.
      */
-    override fun sink(latency: AudioLatency, mediaName: String?): PcmSink? {
+    override fun open(want: AudioStream): PcmSink? {
         val open = backendOrNull() ?: return null
         return try {
             SkinemaAdapter(
@@ -57,9 +59,9 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
                         applicationName = APPLICATION,
                         applicationId = APPLICATION_ID,
                         iconName = ICON,
-                        mediaName = mediaName,
-                        mediaRole = MediaRole.MUSIC,
-                        latency = profileOf(latency),
+                        mediaName = want.name,
+                        mediaRole = roleOf(want.role),
+                        latency = profileOf(want.latency),
                     ),
                 ),
             )
@@ -67,6 +69,20 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
             log.warn("Could not create a system audio stream; falling back to the decoder's own line", e)
             null
         }
+    }
+
+    /**
+     * The launcher's roles in libsound's terms.
+     *
+     * The desktop acts on this rather than displaying it: it routes by the role, decides what a
+     * media key pauses and decides what ducks under what. libsound carries GAME as well, which is
+     * not ours to claim: the game is a process of its own and makes its own sound.
+     */
+    internal fun roleOf(role: AudioRole): MediaRole = when (role) {
+        AudioRole.Music -> MediaRole.MUSIC
+        AudioRole.Video -> MediaRole.VIDEO
+        AudioRole.Interface -> MediaRole.EVENT
+        AudioRole.Notification -> MediaRole.NOTIFICATION
     }
 
     /**
