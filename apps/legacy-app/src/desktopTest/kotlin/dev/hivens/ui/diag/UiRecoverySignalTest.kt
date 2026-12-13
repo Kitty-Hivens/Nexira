@@ -79,12 +79,12 @@ class UiRecoverySignalTest {
 
     @Test
     fun `a NoClassDefFoundError is structural`() {
-        assertTrue(UiRecoverySignal.isStructural(NoClassDefFoundError("dev/hivens/ui/diag/CrashDialog")))
+        assertTrue(UiRecoverySignal.isStructural(NoClassDefFoundError("dev/hivens/ui/diag/CrashNotice")))
     }
 
     @Test
     fun `a ClassNotFoundException wrapped in an ordinary exception is structural`() {
-        val boom = RuntimeException("shell boot", ClassNotFoundException("dev.hivens.ui.diag.CrashDialog"))
+        val boom = RuntimeException("shell boot", ClassNotFoundException("dev.hivens.ui.diag.CrashNotice"))
         assertTrue(UiRecoverySignal.isStructural(boom))
     }
 

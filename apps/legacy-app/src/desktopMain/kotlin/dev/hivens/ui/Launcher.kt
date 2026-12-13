@@ -54,7 +54,7 @@ import dev.hivens.background.api.WallpaperIntake
 import dev.hivens.ui.bootstrap.GuiBootstrap
 import dev.hivens.ui.bootstrap.RecoveryEntry
 import dev.hivens.ui.debug.DebugOverlayState
-import dev.hivens.ui.diag.CrashDialog
+import dev.hivens.ui.diag.CrashNotice
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.ShellRecovery
 import dev.hivens.ui.diag.StallProbe
@@ -518,8 +518,8 @@ private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Thro
     }.onFailure { LoggerFactory.getLogger("Main").error("The crash report could not be saved either", it) }.getOrNull()
     if (System.getProperty(SetHandOff.HEALTH_PROPERTY).isNullOrBlank()) {
         saved?.let { (report, file) ->
-            runCatching { CrashDialog.show(report, file) }
-                .onFailure { LoggerFactory.getLogger("Main").error("The crash dialog could not be shown either", it) }
+            runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+                .onFailure { LoggerFactory.getLogger("Main").error("The crash could not be told to the desktop either", it) }
         }
     }
 }
@@ -729,8 +729,8 @@ private fun runShellWithRecovery(
 
     // Off the loop: a dialog opened inside it would be drawn by a toolkit the thread no longer belongs to.
     fatal?.let { (report, file) ->
-        runCatching { CrashDialog.show(report, file) }
-            .onFailure { log.error("The crash dialog could not be shown either", it) }
+        runCatching { CrashNotice.show(report, file, pre.core.initialPaths.dataDir) }
+            .onFailure { log.error("The crash could not be told to the desktop either", it) }
     }
     return gaveUp
 }

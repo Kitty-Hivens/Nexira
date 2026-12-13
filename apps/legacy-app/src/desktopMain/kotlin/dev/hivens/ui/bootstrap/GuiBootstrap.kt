@@ -2,7 +2,7 @@ package dev.hivens.ui.bootstrap
 
 import dev.hivens.launcher.CrashReporter
 import dev.hivens.launcher.bootstrap.LauncherBootstrap
-import dev.hivens.ui.diag.CrashDialog
+import dev.hivens.ui.diag.CrashNotice
 import dev.hivens.ui.diag.ShellRecovery
 import dev.hivens.scope.BootValues
 import dev.hivens.widget.model.Document
@@ -10,8 +10,8 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.Declarations
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
-import javax.swing.SwingUtilities
 
 /**
  * The GUI's pre-Compose pipeline, composed from [LauncherBootstrap]'s
@@ -90,7 +90,7 @@ object GuiBootstrap {
         // Pre-move reporter: good enough for a crash during boot. Swapped
         // for the post-move instance by completeBoot.
         val reporter = AtomicReference(CrashReporter(core.initialPaths))
-        installGuiCrashHandler(reporter)
+        installGuiCrashHandler(reporter, core.initialPaths.dataDir)
 
         // A launcher that has never run has no settings file, and the two things
         // the very first window shows, its language and whether it is dark, would
@@ -123,13 +123,13 @@ object GuiBootstrap {
      * headless engine module. Reads the reporter through the ref so a crash
      * after a data-dir move reports against the live paths.
      */
-    private fun installGuiCrashHandler(crashReporter: AtomicReference<CrashReporter>) {
+    private fun installGuiCrashHandler(crashReporter: AtomicReference<CrashReporter>, dataDir: Path) {
         // Touched while the process is healthy. The dialog is loaded lazily
         // otherwise, and the one moment it is wanted is the one where loading a
         // class may no longer work -- a replaced image, a rebuild over a live
         // process. The log this was found in shows exactly that: the crash was
         // reported to disk and then the dialog meant to surface it failed too.
-        val _ = runCatching { CrashDialog::class.java.name }
+        val _ = runCatching { CrashNotice::class.java.name }
         // Same reasoning, one layer earlier. ShellRecovery is the enum
         // recordShellCrash returns, and its first executed reference is inside
         // crash handling itself, so a process whose classes have gone out from
@@ -152,10 +152,8 @@ object GuiBootstrap {
                 // error -- would land back in THIS handler and loop forever,
                 // flooding the log. Guard it so a failed dialog degrades to the
                 // saved report plus one log line.
-                SwingUtilities.invokeLater {
-                    runCatching { CrashDialog.show(report, reportFile) }
-                        .onFailure { handlerLog.error("Could not surface the crash dialog; report saved to {}", reportFile, it) }
-                }
+                runCatching { CrashNotice.show(report, reportFile, dataDir) }
+                    .onFailure { handlerLog.error("Could not tell the desktop about the crash; the report is at {}", reportFile, it) }
             }.onFailure { handlerLog.error("Crash reporting itself failed", it) }
         }
     }
