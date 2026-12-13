@@ -41,6 +41,7 @@ import org.lwjgl.sdl.SDLEvents.SDL_PollEvent
 import org.lwjgl.sdl.SDLEvents.SDL_PushEvent
 import org.lwjgl.sdl.SDLEvents.SDL_RegisterEvents
 import org.lwjgl.sdl.SDLEvents.SDL_WaitEventTimeout
+import org.lwjgl.sdl.SDLHints.SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
 import org.lwjgl.sdl.SDLMouse.SDL_MOUSEWHEEL_FLIPPED
 import org.lwjgl.sdl.SDLInit.SDL_PROP_APP_METADATA_IDENTIFIER_STRING
@@ -445,6 +446,14 @@ class SdlPlatform private constructor() : Platform {
             if (System.getenv("SDL_VIDEO_DRIVER") == null && System.getenv("WAYLAND_DISPLAY") != null) {
                 SDL_SetHint("SDL_VIDEO_DRIVER", "wayland,x11")
             }
+            // Whether the application is over is the application's answer, never SDL's.
+            //
+            // SDL asks to quit as soon as no window is on the desktop any more, and it counts a window taken off the
+            // desktop as one that is gone: hiding the only window reports the same thing as closing it. An
+            // application put away to its tray icon has done neither, and the contract says so in as many words
+            // ([dev.hivens.window.api.Window.visible]), so the quit arrived while the launcher was alive and well and
+            // took it down. Measured: the launcher's close button hides the window, and the process ended 25 ms later.
+            SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0")
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
             if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
