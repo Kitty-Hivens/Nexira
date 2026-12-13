@@ -25,6 +25,46 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The host layer resolves its own providers
+
+- Each host contract resolves its implementation through `ServiceLoader` over the contract interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`, `FileDialogs.found`. Each provider ships `META-INF/services/<contract>`. `Platform.found` and `Windows.found` throw when nothing answers, the rest return null, which their callers already handled. The mechanism is the one `AppInformation.found` and `AudioOutput.found` already used.
+- `Launcher.openWindowSystem` names no provider class. It built `SdlPlatform`, `SdlWindows`, `SdlTextInput`, `SdlCursors`, `SdlClipboard` and `SdlFileDialogs` itself, which welded one set of providers into the host: an assembly could not replace a provider without editing the launcher.
+- `Platform.found` constructs the provider on first access and the provider calls `SDL_Init` there, so the first access belongs on the process's main thread, which is where `openWindowSystem` runs. `SdlPlatform` takes `appId` and `appName` from `AppInformation` when the caller passes none, and `SDL_RegisterEvents` moved to the instance.
+- The window, typing, cursor, clipboard and file dialog providers default their `platform` argument to `Platform.found` instead of being handed a pump. The existing constructor stays for tests that run their own.
+- `RenderBackend.publish` no longer carries the windowing system's name. `SdlPlatform.windowingSystem` is one library's word for its own backends, the provider logs it, and the host read it off the concrete class.
+- `Platform` and `Window` move from `commonMain` to a shared JVM source set, since `ServiceLoader` is not in common code and the Android target has the same lookup. `nexira.platform.api` is 1.3, `nexira.window.api` 1.2, and the text input, input, cursor, clipboard and file dialog contracts 1.1.
+- `HostProvidersTest` holds every contract to the provider this assembly brings, read off the class path rather than by constructing one. A missing service file or a renamed provider class is otherwise a runtime failure that no compiler sees.
+
+### The windowing system stops deciding when the application is over
+
+- `SDL_QUIT_ON_LAST_WINDOW_CLOSE` is off. SDL asks the application to quit as soon as no window is on the desktop and counts a hidden window as a window that is gone, so `window.visible(false)` reported the same thing as a close: the launcher's close button hid the window to the tray and `AppWindows` received `QuitRequested` and closed everything 25 ms later. Measured on the close path with the tray up.
+
+### The parts live in folders by subject
+
+- 151 subprojects move into `host/`, `kernel/`, `artifacts/`, `engine/`, `ui/`, `pages/`, `modules/` and `apps/`, beside the `look/`, `loaders/`, `examples/`, `dev-tools/` and `experimental/` groups that were already there. Gradle paths carry the folder as their first segment, as the look's and the loaders' already did.
+- 1149 project references in 184 build files, the task paths in the workflows and the shell scripts, `apps/legacy-app/frozen-dependencies.txt`, the packaging paths in `setup.iss` and `build_release.yml`, and `buildSrc`'s `srcDir` into `module-model` follow the move.
+- `check-packaging-paths.py` reads a project path of more than one segment, `check-words.py` knows the host's new path, and the architecture page no longer claims the scanners walk the top of the tree: `scripts/_modules.py` reads the included projects out of `settings.gradle.kts`.
+- The applications sit under `apps/` rather than `app/`, which would have created a container project `:app` and taken the path the new application is to have.
+
+### client-config is gone
+
+- Each leaf file name now sits with the part that reads and writes that file: `settings.json` on `SettingsService`, the `settings/` folder on `SettingsDomainFiles`, `packs.json` on `XodusPackRepository`, `runtime/` on `AgentExtractor`, `profiler-metrics.json` and `profiler.json` on `ProfilerProfileStore`, `interface.json` and `layout-graph.json` on `DocumentStore`, `widgets/` on `WidgetModules`, `recovery.request` on `RecoveryEntry`.
+- `TRANSLATIONS_DIR` and `PRESETS_DIR` were duplicates of `I18nModule.TRANSLATIONS_DIR` and `EditorSession.PRESETS`, which the owning modules already declared. `HASH_CACHE_FILE` was read by nothing.
+- `Branding` moves into the application's identity: `AppInformation` gains `upstream`, which goes out as `minecraft.launcher.brand` and as `${launcher_name}` in a version's arguments, and `repository`, the `owner/repo` slug `IssueReporter` opens an issue against. Both sit beside the version the launch path already read from the same contract. `nexira.app.information` is 2.0, since the contract gained members.
+- Seven parts depended on the module and four of them imported nothing from it: `client-update`, `client-auth-smartycraft`, `home-page` and `settings-page`. Those edges go with the module, its `include` line and its entry in the frozen list.
+
+### The widget gallery no longer parks the interface
+
+- A preview tile composes as a task on the platform's loop rather than inside the coroutine that asked for it. A widget that reads a compose resource parked the thread in `ResourceAwaiter.await`: the `Deferred` the resource cache loads through sat in state `CREATED`, its body never run, while the thread that would have run it was the parked one. The window's own composition is driven from a frame and has never shown the fault.
+- The tile's resources are awaited outside that task through `awaitPendingResourceStateLoads`, and `ScenePool.empty` unmounts the scene afterwards, where the scene used to be emptied in a `finally` with nothing to wait with.
+- `StallProbe` prints every live coroutine and the line it suspended on when nothing has been drawn for five seconds. It reaches `DebugProbes` by reflection and the library is on the class path only with `-PcoroutineProbe`, so an ordinary build carries neither it nor the instrumentation it installs. `PreviewDiagnostics` records what the gallery was drawing, and a crash in the interface says it.
+
+### The village is not compiled in
+
+- `VillageModule` leaves `CompiledModules`, `ModuleSteps` and both standard documents. It belongs to the interface that draws a world, and the flat interface named it only because the wallpaper sources wanted a default. It stays a module of its own, brought in by a document that names it.
+- The two visual directions are named on the architecture page in both languages, since they do not ride the same mechanism and the pages had no word for either.
+
+
 ## [2.4.10] - 2026-12-10
 
 ### Signing in to SmartyCraft

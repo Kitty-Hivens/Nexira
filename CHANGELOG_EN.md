@@ -18,6 +18,18 @@ verbatim and a hand-wrapped line becomes a staircase of breaks.
 
 ## [Unreleased]
 
+### Closing the window
+
+Closing the launcher window while the tray icon is up puts it back in the tray, the way it was meant to. It had started quitting the launcher outright, and closing the console window while the launcher sat in the tray ended it too.
+
+### The widget gallery
+
+Opening the gallery of widgets could freeze the launcher until you killed it, on a widget that loads a picture of its own. It does not any more.
+
+### The pixel village
+
+The village is no longer part of the launcher. It was there as a background, and it belongs to the pixel interface that is being built around it, so it ships as a module instead. If your background was the village, pick another one in the background settings.
+
 ## [2.4.10] - 2026-12-10
 
 2.4.10 changes how signing in to SmartyCraft works, makes copying work again, and fixes a long list of things that were broken or slow.

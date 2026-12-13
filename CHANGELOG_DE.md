@@ -10,6 +10,18 @@ nicht gelesen werden, um eine Version zu verstehen.
 
 ## [Unreleased]
 
+### Fenster schließen
+
+Wird das Launcher-Fenster geschlossen, während das Symbol im Infobereich liegt, wandert es wieder dorthin, so wie es gedacht war. Zuletzt hat es den Launcher stattdessen beendet, und das Schließen des Konsolenfensters hat ihn ebenfalls beendet, solange er im Infobereich lag.
+
+### Die Widget-Galerie
+
+Die Galerie der Widgets konnte den Launcher einfrieren lassen, bis er abgeschossen wurde, nämlich bei einem Widget, das ein eigenes Bild nachlädt. Das passiert nicht mehr.
+
+### Das Pixeldorf
+
+Das Dorf gehört nicht mehr zum Launcher. Es lag dort als Hintergrund, gehört aber zur Pixeloberfläche, die darum herum entsteht, und wird deshalb als Modul ausgeliefert. Wer das Dorf als Hintergrund hatte, wählt in den Hintergrund-Einstellungen einen anderen.
+
 ## [2.4.10] - 2026-12-10
 
 2.4.10 ändert, wie die Anmeldung bei SmartyCraft funktioniert, bringt das Kopieren zurück und behebt eine lange Liste von Dingen, die kaputt oder langsam waren.
