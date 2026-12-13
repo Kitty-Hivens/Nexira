@@ -58,9 +58,12 @@ import dev.hivens.widget.model.NodeRoot
 import dev.hivens.widget.model.WidgetInstance
 import dev.hivens.widget.model.WidgetKind
 import dev.hivens.widget.model.WidgetSizing
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.awaitPendingResourceStateLoads
 import org.jetbrains.skia.Bitmap
 import org.slf4j.LoggerFactory
 import kotlin.math.roundToInt
@@ -110,9 +113,14 @@ class OffscreenPreviewHost internal constructor(
     /** The scenes previews are drawn into, kept warm for as long as the gallery is open. */
     private val pool = ScenePool(density)
 
+    init {
+        PreviewDiagnostics.hostsBuilt++
+    }
+
     /** Releases the scenes. Called when the gallery leaves the composition. */
     override fun close() {
         pool.close()
+        PreviewDiagnostics.scenesHeld = 0
     }
 
     /** What is known about [kind] right now, without asking for it to be drawn. */
@@ -145,23 +153,43 @@ class OffscreenPreviewHost internal constructor(
         cache[kind] = outcome
     }
 
-    @OptIn(ExperimentalComposeUiApi::class)
-    private fun render(kind: WidgetKind, descriptor: WidgetDescriptor): WidgetPreview {
-        // The frame is capped, and the widget is drawn into the capped frame rather
-        // than into a larger one that gets cut. Clamping only the raster left a
-        // widget declaring a 900-point preferred size composing at 900 inside a
-        // scene 1024 pixels across, which on a 2x display is a preview of its left
-        // half with nothing saying so.
+    @OptIn(ExperimentalResourceApi::class)
+    private suspend fun render(kind: WidgetKind, descriptor: WidgetDescriptor): WidgetPreview {
         val box = fitToRaster(previewFrameOf(descriptor.sizing), density.density)
         val w = (box.width * density.density).roundToInt().coerceAtLeast(1)
         val h = (box.height * density.density).roundToInt().coerceAtLeast(1)
+        val raster = IntSize(w, h)
+        val done = CompletableDeferred<WidgetPreview>()
+        PreviewLoop.post { done.complete(compose(kind, descriptor, box, raster)) }
+        val outcome = done.await()
+        try {
+            awaitPendingResourceStateLoads()
+        } finally {
+            pool.empty(raster)
+        }
+        return outcome
+    }
+
+    /**
+     * Composes the widget into a scene and reads the picture out, on the platform's thread and outside any coroutine.
+     * See [PreviewLoop] for why the second half of that matters.
+     */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun compose(
+        kind: WidgetKind,
+        descriptor: WidgetDescriptor,
+        box: Size,
+        raster: IntSize,
+    ): WidgetPreview {
+        PreviewDiagnostics.drawing = kind.value
+        PreviewDiagnostics.lastKind = kind.value
         return runCatching {
             // Handed to a scene that already exists, which is also what makes a
             // failing widget catchable at all: an ImageComposeScene composes
             // whatever its constructor was given, so content passed there has
             // thrown before the reference comes back and there is nothing left
             // to release. See OffscreenPreviewProbeTest.
-            pool.draw(IntSize(w, h)) { scene ->
+            pool.draw(raster) { scene ->
                 scene.setContent {
                     CompositionLocalProvider(locals) {
                         PreviewEnvironment(data) { PreviewSubject(descriptor, kind, box) }
@@ -183,6 +211,9 @@ class OffscreenPreviewHost internal constructor(
                     frame.close()
                 }
             }
+        }.also {
+            PreviewDiagnostics.drawing = null
+            PreviewDiagnostics.drawn++
         }.onFailure { cause ->
             // Debug: a widget declining to compose outside its surface is normal,
             // and a palette that logs a warning per tile would drown the console
@@ -226,8 +257,9 @@ internal class ScenePool(private val density: Density) {
     /**
      * Runs [block] against a scene of [raster], building one if none is held.
      *
-     * The scene comes empty and is emptied again afterwards, which is the part
-     * a pool has to do and a scene closed after every use got for free. A
+     * The scene comes empty and is emptied again by [empty], which the caller runs once
+     * the tile's resources have settled rather than here, where there is nothing to wait
+     * with. A
      * widget's composition is live for as long as it is mounted, so a preview
      * left in a kept scene goes on running its effects: an animation, a flow
      * collection, a service registration renewed on every composition. Held
@@ -247,16 +279,25 @@ internal class ScenePool(private val density: Density) {
             built++
             ImageComposeScene(width = raster.width, height = raster.height, density = density)
         }
+        PreviewDiagnostics.scenesHeld = scenes.size
+        PreviewDiagnostics.scenesBuilt = built
         return try {
             block(scene)
         } catch (cause: Throwable) {
             scenes.remove(raster)?.let { spoiled -> val _ = runCatching { spoiled.close() } }
             throw cause
-        } finally {
-            // Reads the map rather than the local, so a scene the catch above
-            // already closed is not composed into.
-            scenes[raster]?.let { kept -> val _ = runCatching { kept.setContent {} } }
         }
+    }
+
+    /**
+     * Unmounts whatever the scene of [raster] still holds, so a preview left in a kept
+     * scene stops running its effects.
+     *
+     * Reads the map rather than taking a scene, so a scene [draw] already closed after a
+     * throw is not composed into.
+     */
+    fun empty(raster: IntSize) {
+        scenes[raster]?.let { kept -> val _ = runCatching { kept.setContent {} } }
     }
 
     fun close() {

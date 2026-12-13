@@ -260,6 +260,11 @@ kotlin {
                 implementation(project(":modules:news-api"))
                 // The wallpaper's API, which the host answers.
                 implementation(project(":modules:background-api"))
+                // Reached by reflection, never named in code, and on the class path only when the build asks for
+                // it: kotlinx-coroutines-debug instruments every coroutine in the process. See StallProbe.
+                if (providers.gradleProperty("coroutineProbe").isPresent) {
+                    implementation(libs.kotlinx.coroutines.debug)
+                }
                 // The backgrounds that take the modules' background sources, and the village, the default one.
                 implementation(project(":modules:backgrounds"))
                 implementation(project(":modules:village"))

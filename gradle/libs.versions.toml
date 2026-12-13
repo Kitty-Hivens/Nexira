@@ -233,6 +233,9 @@ kotlinx-coroutines-test         = { group = "org.jetbrains.kotlinx", name = "kot
 kotlinx-coroutines-swing        = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing",   version.ref = "coroutines" }
 kotlinx-coroutines-android      = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-slf4j        = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-slf4j",   version.ref = "coroutines" }
+# Reached by reflection from StallProbe and put on the class path only by -PcoroutineProbe: it instruments every
+# coroutine in the process, which no shipped build should carry.
+kotlinx-coroutines-debug        = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-debug",   version.ref = "coroutines" }
 
 # DI
 

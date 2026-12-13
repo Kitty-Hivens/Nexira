@@ -61,6 +61,9 @@ import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.CrashDialog
 import dev.hivens.ui.diag.RenderBackend
 import dev.hivens.ui.diag.ShellRecovery
+import dev.hivens.ui.diag.StallProbe
+import dev.hivens.ui.host.previews.PreviewLoop
+import dev.hivens.ui.host.previews.PreviewDiagnostics
 import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.InterfaceRestartLog
@@ -323,6 +326,8 @@ fun runLauncher(args: Array<String>) {
         exitProcess(1)
     }
     val platform = host.platform
+    StallProbe.install(platform)
+    PreviewLoop.install(platform)
     val app = host.app
     val surface = host.surface
     val clipboard = host.clipboard
@@ -638,6 +643,10 @@ private fun runShellWithRecovery(
         lastCrash = crash
         restarts++
         log.error(if (safe) "Safe-mode window crashed, giving up" else "Shell composition crashed, attempting recovery", crash)
+        // The gallery composes another module's widget in a second composition beside the one being measured, which
+        // is the only place the launcher does that, so what it was doing is the first thing to know about a crash
+        // nothing could reproduce on a bench.
+        log.warn("At the crash, {}", PreviewDiagnostics.line())
 
         // A crash that ran through a widget module's code is the module's. Switching it off before the restart is
         // what makes the restart work, where retrying the same crash would only count down to safe mode. The crash
