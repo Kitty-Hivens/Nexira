@@ -10,13 +10,13 @@ plugins {
 // fires the pack keys typed, and answers a key of its own made from them, so the build
 // itself proves a module needs nothing more to use the packs.
 dependencies {
-    api(project(":scope"))
-    implementation(project(":packs-api"))
+    api(project(":kernel:scope"))
+    implementation(project(":modules:packs-api"))
     implementation(libs.compose.runtime)
 
     testImplementation(kotlin("test"))
     // The packaging test opens this module's own jar the way the launcher does.
-    testImplementation(project(":widget-loader"))
+    testImplementation(project(":kernel:widget-loader"))
     // Skiko natives for the current OS so an off-screen ImageComposeScene can draw the
     // widget. Test-only: the module carries no compose.desktop dependency.
     testImplementation(compose.desktop.currentOs)

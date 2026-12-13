@@ -5,7 +5,7 @@
 # :client-i18n) are the words of the code that still lives in app. A module carries
 # its own words (CompiledModule.strings, read through i18n-api), so a part cut out of the
 # host takes its keys with it. This scan fails the build where a module other than the host
-# depends on :client-i18n or names the host's table, which is how a cut would carry the old
+# depends on :engine:client-i18n or names the host's table, which is how a cut would carry the old
 # words along instead.
 #
 # It also fails where a module with its own words looks a key up by a literal that its own
@@ -32,9 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE_PATH_FRAGMENTS = ("/build/", "/.gradle/", "/.idea/")
 
 # The table itself, and the host that still reads it.
-OWNERS = ("client-i18n/", "legacy-app/")
+OWNERS = ("engine/client-i18n/", "apps/legacy-app/")
 
-DEPENDENCY = re.compile(r'project\(":client-i18n"\)')
+DEPENDENCY = re.compile(r'project\(":engine:client-i18n"\)')
 NAMES = re.compile(r"\b(?:nexiraStrings|NexiraStrings|modrinthCategory)\b")
 LOOKUP = re.compile(r'\.text\(\s*"([^"\\$]+)"')
 

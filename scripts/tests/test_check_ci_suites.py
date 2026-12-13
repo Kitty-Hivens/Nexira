@@ -79,7 +79,7 @@ class AndroidApplicationTest(unittest.TestCase):
     """An Android application is left out of the aggregate, and told by its plugin rather than by its name."""
 
     def test_the_android_app_is_recognised_as_an_application(self):
-        self.assertTrue(check.is_android_application(check.ROOT / "android-app"))
+        self.assertTrue(check.is_android_application(check.ROOT / "apps/android-app"))
 
     def test_an_ordinary_module_is_not(self):
         self.assertFalse(check.is_android_application(check.ROOT / "widget-model"))
@@ -96,14 +96,14 @@ class SuiteTest(unittest.TestCase):
 
     def test_the_android_app_is_seen_at_all(self):
         """Its include() sits behind a condition, and an anchored pattern hid it: three tests ran nowhere."""
-        self.assertIn(":android-app", self.suites, "the scanner cannot see the Android app again")
-        self.assertTrue(self.suites[":android-app"][2], "it is an application and must be marked as one")
+        self.assertIn(":apps:android-app", self.suites, "the scanner cannot see the Android app again")
+        self.assertTrue(self.suites[":apps:android-app"][2], "it is an application and must be marked as one")
 
     def test_a_multiplatform_module_runs_under_desktopTest(self):
-        self.assertEqual("desktopTest", self.suites[":nx-ui"][0])
+        self.assertEqual("desktopTest", self.suites[":ui:nx-ui"][0])
 
     def test_a_plain_module_runs_under_test(self):
-        self.assertEqual("test", self.suites[":widget-model"][0])
+        self.assertEqual("test", self.suites[":kernel:widget-model"][0])
 
     def test_both_workflows_and_what_they_call_are_read(self):
         names = {f.name for f in check.workflow_files()}

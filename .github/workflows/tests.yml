@@ -28,7 +28,7 @@ on:
       - '**.kts'
       - 'gradle/**'
       - 'gradle.properties'
-      - 'android-app/**'
+      - 'apps/android-app/**'
       - '.github/workflows/tests.yml'
   push:
     branches: [dev, stable]
@@ -39,7 +39,7 @@ on:
       - '**.kts'
       - 'gradle/**'
       - 'gradle.properties'
-      - 'android-app/**'
+      - 'apps/android-app/**'
       - '.github/workflows/tests.yml'
 
 concurrency:
@@ -118,9 +118,9 @@ jobs:
       - uses: ./.github/actions/android-sdk
 
       - name: Run the Android app's unit tests
-        run: ./gradlew :android-app:test
+        run: ./gradlew :apps:android-app:test
 
       # No key reaches a pull request, so the APK comes out unsigned, which is all
       # this needs: the build is the check.
       - name: Build the release APK
-        run: ./gradlew :android-app:assembleRelease
+        run: ./gradlew :apps:android-app:assembleRelease

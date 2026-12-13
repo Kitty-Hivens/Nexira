@@ -76,126 +76,126 @@ rootProject.name = "nexira"
 // notes it came from. Kept in the build so it keeps compiling and its tests keep
 // running -- parked code that falls out of the build rots instead of waiting.
 include(":experimental:client-boot")
-include(":client-config")
+include(":artifacts:client-config")
 // Files on disk, done so a power loss or a hostile document cannot hurt what is on them: a write that
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.
-include(":files")
+include(":artifacts:files")
 // Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
 // and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
-include(":read-only-stores")
+include(":artifacts:read-only-stores")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
-include(":file-manifest")
+include(":artifacts:file-manifest")
 // Which HTTP client a request goes out on, which everything that speaks HTTP needs and which lived in
 // the engine, so everything reached into the engine to get one.
-include(":http")
+include(":artifacts:http")
 // Fetching a file over HTTP and proving it: resume, block repair, mirrors, digests, a stall noticed.
 // Owned by no subject, since the packs, the update, the sources and the runtime all fetch files.
-include(":transfers")
+include(":artifacts:transfers")
 // What time it is, asked through a seam, so a test of anything that expires winds time itself instead of
 // waiting for it. Owned by no subject: a cache entry, a remembered folder size and a clan role all expire.
-include(":clock")
+include(":artifacts:clock")
 // An answer kept for a while: one upstream read per key however many callers ask, an entry served while it
 // refreshes behind them, a store handed in. Owned by no subject, since the news, the sources and the pack
 // listings all keep answers.
-include(":cache")
+include(":artifacts:cache")
 // Where a picture off the network lives between the places that draw it: the copies on disk, the decoded ones
 // in memory, and the question a kept picture's server is asked behind the drawing. Owned by no subject, since
 // the packs, the catalogue, the news and the skins all draw pictures.
-include(":pictures")
+include(":artifacts:pictures")
 // What a log line may not carry out of the machine: the shapes a leak takes, and the exact values of the
 // secrets in hand. Owned by no subject, since the log pipeline, the console, the crash report and the
 // diagnostic bundle all pass text through it.
-include(":redaction")
+include(":artifacts:redaction")
 // What machine this is: the OS family and the architecture folded once, the C library the process loaded,
 // the RAM a game may count on, the cores and the swap. Owned by no subject, since the launch, the runtime
 // download, the diagnostics and the pages that show a RAM slider all ask.
-include(":machine")
+include(":artifacts:machine")
 // What the game's JVM is started with: the flag set as a model rather than a string, the presets, and the
 // heap derived for the next launch from what the last ones did. Owned by no subject, since the launch builds
 // the arguments and a pack's settings page edits them.
-include(":jvm-args")
+include(":artifacts:jvm-args")
 // Starting a game and following it. The vocabulary of a launch so far, with the machinery to follow: it becomes a
 // module with an API of its own once the controller, the game host and the runtime provisioning are in it.
-include(":launch-api")
-include(":launch")
-include(":client-core")
+include(":engine:launch-api")
+include(":engine:launch")
+include(":engine:client-core")
 // Shared test doubles for :client-core and its consumers (stands in for java-test-fixtures).
-include(":client-core-testing")
+include(":engine:client-core-testing")
 // A render of a component in one theme, for the tests that draw with :nx-ui.
-include(":nx-ui-testing")
+include(":ui:nx-ui-testing")
 // Auth seam carved out of the launcher god-module: :client-auth holds the
 // provider-agnostic AuthProvider SPI, :client-auth-smartycraft the SmartyCraft impl,
 // :client-auth-microsoft the Microsoft (MSA device-code) impl.
-include(":client-auth")
-include(":client-auth-smartycraft")
-include(":client-auth-microsoft")
-include(":client-launcher")
+include(":engine:client-auth")
+include(":engine:client-auth-smartycraft")
+include(":engine:client-auth-microsoft")
+include(":engine:client-launcher")
 // The launcher's self-update: release check, delta bundle, binary patch and the
 // per-platform applicators. Split from pack update, which shared the package name
 // and nothing else and stays in :client-launcher next to the mirror client.
-include(":client-update")
+include(":engine:client-update")
 // What decides how sound plays: the queue, the repeat modes and the state machine over an
 // engine. Shared by the desktop and Android builds; the engines are handed in.
-include(":client-playback")
+include(":engine:client-playback")
 // The Android application: hosts the shared modules on a phone. It cannot even be configured
 // without an SDK, so a machine that has none (the analysis container, a contributor who only
 // builds the desktop launcher) leaves it out instead of failing the whole build.
 val androidSdkKnown = System.getenv("ANDROID_HOME") != null ||
     System.getenv("ANDROID_SDK_ROOT") != null ||
     file("local.properties").takeIf { it.isFile }?.readLines().orEmpty().any { it.startsWith("sdk.dir=") }
-if (androidSdkKnown) include(":android-app")
+if (androidSdkKnown) include(":apps:android-app")
 // Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
 // Its own seam: consumed by the UI only, unknown to the launch engine.
-include(":client-media")
+include(":engine:client-media")
 // Tray seam carved out of app: :client-tray holds the TrayController SPI
 // and its libtray-backed impl. It depends only on libtray -- the launch engine
 // and auth are off-limits by construction, so a tray action can never block on
 // them.
-include(":client-tray")
+include(":engine:client-tray")
 // The launcher window's state and its frame on each desktop system: one owner for
 // maximised and minimised, the native frame on Windows, the window manager's word
 // on X11, and the record of how the window was left. No Compose: the UI reads it
 // and asks it, and never keeps a view of the window of its own.
-include(":client-window")
-include(":legacy-app")
+include(":host:client-window")
+include(":apps:legacy-app")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
 // app depends on it one-way; it depends on nothing in-tree.
-include(":nx-ui")
+include(":ui:nx-ui")
 // Layer ordering and the dismiss stack of a window, with no visuals. Below both
 // nx-ui and the widget kernel, and depends on neither.
-include(":ui-layers")
+include(":ui:ui-layers")
 // The puppet hooks a control registers itself with for the puppet's HTTP control surface, and their
 // registry. A development seam with no visuals, used by app and the modules compiled into it.
-include(":ui-puppet")
+include(":ui:ui-puppet")
 // The launcher's own words: the tables of the `nexira` namespace the language module
 // answers, and the composable that reads them. Carved out of
 // app, where it was the single largest package and imported by 150
 // files while importing nothing back. A string edit no longer recompiles
 // the UI.
-include(":client-i18n")
+include(":engine:client-i18n")
 // Software 3D: the scene graph and rasteriser (scene3d, render3d) plus the
 // Minecraft skin rig on top of them (skin3d). Consumed by the wardrobe and
 // the profile; kept out of app so the renderer can be exercised on
 // its own.
-include(":client-render3d")
-include(":module-model")
-include(":module-loader")
+include(":engine:client-render3d")
+include(":kernel:module-model")
+include(":kernel:module-loader")
 // The runtime module contract: what a module is, what it brings, the words and settings it carries,
 // and what the host offers every module alike. It names no widget, no window and nothing else a
 // module might be for, so a launcher assembled without the widget kernel still has modules.
-include(":module-api")
+include(":kernel:module-api")
 // The scope tree and the keys answered on it: a level, the registries, what a module declares into them,
 // and the reads a composition does. It knows nothing of widgets, so a module that only answers keys
 // compiles against this without the widget kernel.
-include(":scope")
-include(":widget-model")
+include(":kernel:scope")
+include(":kernel:widget-model")
 // The kernel's services: what a level carries, who declared it and who sees it. No
 // Compose, so the engine declares its services through it as every module does.
-include(":services")
-include(":widget-api")
-include(":widget-processor")
+include(":kernel:services")
+include(":kernel:widget-api")
+include(":kernel:widget-processor")
 // Not part of the launcher. A worked example of a widget module: it builds to an
 // ordinary jar, is discovered from the widgets directory at runtime, and depends
 // on the kernel and nothing else in-tree -- no app, no nx-ui, no NxTheme.
@@ -216,150 +216,150 @@ include(":examples:catalogue-consumer")
 // Runtime discovery of widget modules: scans a directory for jars, checks the
 // ABI they declare, and hands back registries. Separate from :widget-api so a
 // module author compiles against the kernel without pulling in its loader.
-include(":widget-loader")
+include(":kernel:widget-loader")
 // The packs and launch module: the keys a widget reads and fires to list, launch, stop,
 // install, update, delete and reattach packs. The API artifact is what another module
 // compiles against, the module answers the keys and is brought in only by a document
 // that names it.
-include(":packs-api")
-include(":packs")
+include(":modules:packs-api")
+include(":modules:packs")
 // The launcher's own update: every state it passes through, as keys any visual reads.
-include(":update-api")
-include(":update")
+include(":modules:update-api")
+include(":modules:update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
-include(":boot-api")
-include(":boot-screen")
+include(":modules:boot-api")
+include(":modules:boot-screen")
 // The system the launcher runs on: what its host can do, and the machine's facts as a module.
-include(":system-api")
-include(":system-info")
-include(":console-api")
-include(":console-page")
-include(":console")
-include(":sessions-api")
-include(":home-page-api")
-include(":library-page-api")
-include(":browse-page-api")
-include(":profile-page-api")
-include(":profile-page")
-include(":wardrobe-page-api")
-include(":wardrobe-page")
-include(":settings-page-api")
-include(":settings-page")
-include(":theme-picker-page-api")
-include(":theme-picker-page")
-include(":pack-ui-kit")
-include(":home-page")
-include(":library-page")
-include(":pack-versions-page")
-include(":pack-page")
-include(":markup-compose")
-include(":content-kit")
-include(":catalogue-kit")
-include(":browse-page")
-include(":catalogue-pack-page")
-include(":project-page")
-include(":project-build-page")
-include(":about-page-api")
-include(":about-page")
-include(":background-page-api")
-include(":background-page")
-include(":pack-page-api")
-include(":pack-versions-page-api")
-include(":catalogue-pack-page-api")
-include(":project-page-api")
-include(":project-build-page-api")
-include(":sessions")
+include(":modules:system-api")
+include(":modules:system-info")
+include(":modules:console-api")
+include(":pages:console-page")
+include(":modules:console")
+include(":modules:sessions-api")
+include(":pages:home-page-api")
+include(":pages:library-page-api")
+include(":pages:browse-page-api")
+include(":pages:profile-page-api")
+include(":pages:profile-page")
+include(":pages:wardrobe-page-api")
+include(":pages:wardrobe-page")
+include(":pages:settings-page-api")
+include(":pages:settings-page")
+include(":pages:theme-picker-page-api")
+include(":pages:theme-picker-page")
+include(":pages:pack-ui-kit")
+include(":pages:home-page")
+include(":pages:library-page")
+include(":pages:pack-versions-page")
+include(":pages:pack-page")
+include(":ui:markup-compose")
+include(":pages:content-kit")
+include(":pages:catalogue-kit")
+include(":pages:browse-page")
+include(":pages:catalogue-pack-page")
+include(":pages:project-page")
+include(":pages:project-build-page")
+include(":pages:about-page-api")
+include(":pages:about-page")
+include(":pages:background-page-api")
+include(":pages:background-page")
+include(":pages:pack-page-api")
+include(":pages:pack-versions-page-api")
+include(":pages:catalogue-pack-page-api")
+include(":pages:project-page-api")
+include(":pages:project-build-page-api")
+include(":modules:sessions")
 // Plain containers a document lays its widgets out with.
-include(":layout-containers")
+include(":modules:layout-containers")
 // Decor a person places where they want it: a field of particles.
-include(":decor")
+include(":modules:decor")
 // What the person's keys, buttons and the system's back fire, as the document binds them.
-include(":input-bindings")
+include(":modules:input-bindings")
 // The games running now as a strip for a title bar.
-include(":sessions-strip")
-include(":net-api")
-include(":news-api")
-include(":background-api")
-include(":backgrounds")
-include(":village")
+include(":modules:sessions-strip")
+include(":modules:net-api")
+include(":modules:news-api")
+include(":modules:background-api")
+include(":modules:backgrounds")
+include(":modules:village")
 // Who this application is: its name, how the desktop knows it, its version. The contract, and Nexira's own answer
 // to it, which is the one place the launcher's identity is written.
-include(":app-information-api")
-include(":app-information")
+include(":modules:app-information-api")
+include(":modules:app-information")
 // Sound: what a module plays through, and the mixer that plays every module's sounds as one stream of the launcher's.
-include(":sound-api")
+include(":modules:sound-api")
 // Where a decoder's sound leaves the launcher: the contract, and the provider that answers it over
 // the sound server the machine runs. Separate from the clip mixer below, which is a different kind
 // of sound: see audio-api's own notes.
-include(":audio-api")
-include(":audio-libsound")
-include(":sound")
+include(":host:audio-api")
+include(":host:audio-libsound")
+include(":modules:sound")
 // The pixel-art kit the village and the interface over it share: the art grid, trees, the step to an image.
-include(":pixel-art")
+include(":ui:pixel-art")
 // The pixel interface's components: the book, the dialogue, the plate, the faces, shared by the sky and the sections.
-include(":pixel-ui")
+include(":ui:pixel-ui")
 // The sky as the navigation of the new interface: constellations by night, floating islands by day.
-include(":sky")
+include(":modules:sky")
 // The sections of the new interface, each a place a navigation leads to: the player's packs as a book.
-include(":packs-place")
+include(":modules:packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
-include(":notices-api")
-include(":notices-nx")
-include(":players")
-include(":news-feed")
-include(":activity-api")
+include(":modules:notices-api")
+include(":modules:notices-nx")
+include(":modules:players")
+include(":modules:news-feed")
+include(":modules:activity-api")
 // The accounts and sign-in module: the keys a widget reads and fires for who the
 // launcher is signed in as, the stored accounts and every way to sign in and out.
 // Its API carries no secret, and the module itself never depends on the interface.
-include(":accounts-api")
-include(":accounts")
+include(":modules:accounts-api")
+include(":modules:accounts")
 // The catalogue module: the keys a widget reads and fires to search the pack sources and
 // the catalogue, open a project, a build or a pack page, and put a project into a pack.
 // Like the others, brought in only by a document that names it.
-include(":catalogue-api")
-include(":catalogue")
+include(":modules:catalogue-api")
+include(":modules:catalogue")
 // Pages and their history, which the kernel does not have: what is shown and with what
 // values, and the keys that open a page, then the stack that back and forward walk. An
 // interface with no pages brings in neither.
 // Places: the sections a navigation over a scene leads to, opened one at a time over it, with no pages and no history.
-include(":platform-api")
-include(":platform-sdl")
-include(":window-api")
-include(":window-sdl")
-include(":draw-target-api")
-include(":draw-target-gl")
-include(":draw-target-software")
-include(":toolkit-api")
-include(":toolkit-compose")
-include(":text-input-api")
-include(":text-input-sdl")
-include(":sdl-keys")
-include(":input-api")
-include(":input-sdl")
-include(":file-dialog-api")
-include(":file-dialog-sdl")
-include(":clipboard-api")
-include(":clipboard-sdl")
-include(":cursor-api")
-include(":cursor-sdl")
+include(":host:platform-api")
+include(":host:platform-sdl")
+include(":host:window-api")
+include(":host:window-sdl")
+include(":host:draw-target-api")
+include(":host:draw-target-gl")
+include(":host:draw-target-software")
+include(":host:toolkit-api")
+include(":host:toolkit-compose")
+include(":host:text-input-api")
+include(":host:text-input-sdl")
+include(":host:sdl-keys")
+include(":host:input-api")
+include(":host:input-sdl")
+include(":host:file-dialog-api")
+include(":host:file-dialog-sdl")
+include(":host:clipboard-api")
+include(":host:clipboard-sdl")
+include(":host:cursor-api")
+include(":host:cursor-sdl")
 // Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
 // up to and what none of them answers on its own.
-include(":app-windows")
-include(":places-api")
-include(":media-api")
-include(":media")
-include(":places")
-include(":pages-api")
-include(":history-api")
-include(":history")
-include(":pages")
-include(":editor")
+include(":host:app-windows")
+include(":modules:places-api")
+include(":modules:media-api")
+include(":modules:media")
+include(":modules:places")
+include(":pages:pages-api")
+include(":pages:history-api")
+include(":pages:history")
+include(":pages:pages")
+include(":modules:editor")
 // The catalogue's sources, one module each: the Hivens mirror and Modrinth. Each brings
 // what it lists, a pack's page and its builds as a contribution of the catalogue API's
 // source contract, which a third party implements the same way.
-include(":source-mirror")
-include(":source-modrinth")
+include(":modules:source-mirror")
+include(":modules:source-modrinth")
 // The mod loaders, one module per family: what each knows of its own upstream, what it needs on disk and how the
 // game starts with it, brought as a contribution of the launch API's loader contract. A document that names none
 // of them starts vanilla and nothing else, and a third party adds a loader the same way.
@@ -374,8 +374,8 @@ include(":loaders:liteloader")
 // key, in the languages that ship and in any a person adds as files. Its API is what a
 // module looks its words up through. The window the launcher boots in already speaks, so
 // the module answers its words before the host is up as well.
-include(":i18n-api")
-include(":i18n")
+include(":modules:i18n-api")
+include(":modules:i18n")
 // The look: a manager that picks one provider per axis of the look from the person's choice
 // and hands their answers to the composition, knowing no axis itself. The axes, their providers
 // and the packs naming them are modules of their own under look/, built by the nexira.look
@@ -443,5 +443,5 @@ include(":look:sound-pixel")
 // implementation, which is in no application.
 include(":look:preview-api")
 include(":look:preview")
-include(":profiler-agent")
-include(":authlib-agent")
+include(":apps:profiler-agent")
+include(":apps:authlib-agent")

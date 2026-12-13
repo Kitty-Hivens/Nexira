@@ -2,7 +2,7 @@
 """Which projects declare a dependency their own compiled classes never name.
 
 Taking something out of an artifact everybody already depends on leaves a trail of declarations nothing
-needs. `:transfers` came out of `client-core`, so everything that depended on the engine could already see
+needs. `:artifacts:transfers` came out of `client-core`, so everything that depended on the engine could already see
 `TransferEngine` without declaring anything, and twenty projects were given the dependency at once to get the
 tree green. Finding the real consumers by searching the sources does not work: the type arrives through the
 signature of an interface a project implements, through the default value of a parameter in somebody else's
@@ -43,18 +43,18 @@ PROJECT_DEP = re.compile(r'project\("(:[\w:.\-]+)"\)')
 # project that could already see it, so each one is where a declaration nothing needs comes from. A new
 # artifact belongs in this list with the change that creates it.
 EXTRACTED = (
-    ":cache",
-    ":clock",
-    ":file-manifest",
-    ":files",
-    ":http",
-    ":jvm-args",
+    ":artifacts:cache",
+    ":artifacts:clock",
+    ":artifacts:file-manifest",
+    ":artifacts:files",
+    ":artifacts:http",
+    ":artifacts:jvm-args",
     ":loaders:kit",
-    ":machine",
-    ":pictures",
-    ":read-only-stores",
-    ":redaction",
-    ":transfers",
+    ":artifacts:machine",
+    ":artifacts:pictures",
+    ":artifacts:read-only-stores",
+    ":artifacts:redaction",
+    ":artifacts:transfers",
 )
 
 

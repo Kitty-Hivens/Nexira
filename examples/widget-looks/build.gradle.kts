@@ -7,15 +7,15 @@ plugins {
 // launcher. It depends on the widget kernel, on Compose, and on the themes module's API, which a theme is brought
 // through. The jar this produces is discovered from the widgets directory at boot, like any other module.
 dependencies {
-    api(project(":widget-model"))
-    api(project(":widget-api"))
+    api(project(":kernel:widget-model"))
+    api(project(":kernel:widget-api"))
     implementation(project(":look:colour-nx-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
 
     testImplementation(kotlin("test"))
     // The packaging test opens this module's own jar the way the launcher does.
-    testImplementation(project(":widget-loader"))
+    testImplementation(project(":kernel:widget-loader"))
 }
 
 tasks.test {

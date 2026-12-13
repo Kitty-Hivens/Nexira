@@ -66,19 +66,19 @@ class MergeTest(unittest.TestCase):
 
     def test_a_file_named_against_a_module_root_is_named_against_the_repository(self):
         merged = merge_sarif.merge(
-            [report("file:///work/repo/legacy-app/", [rule("NewApi")], [finding("NewApi", "src/A.kt", 3)])],
+            [report("file:///work/repo/apps/legacy-app/", [rule("NewApi")], [finding("NewApi", "src/A.kt", 3)])],
             ROOT,
         )
         found = location(merged["runs"][0]["results"][0])
-        self.assertEqual({"uri": "legacy-app/src/A.kt", "uriBaseId": "%SRCROOT%"}, found)
+        self.assertEqual({"uri": "apps/legacy-app/src/A.kt", "uriBaseId": "%SRCROOT%"}, found)
         self.assertEqual("file:///work/repo/", merged["runs"][0]["originalUriBaseIds"]["%SRCROOT%"]["uri"])
 
     def test_a_base_without_a_trailing_slash_still_keeps_its_last_folder(self):
         merged = merge_sarif.merge(
-            [report("file:///work/repo/packs", [rule("NewApi")], [finding("NewApi", "src/B.kt", 1)])],
+            [report("file:///work/repo/modules/packs", [rule("NewApi")], [finding("NewApi", "src/B.kt", 1)])],
             ROOT,
         )
-        self.assertEqual("packs/src/B.kt", location(merged["runs"][0]["results"][0])["uri"])
+        self.assertEqual("modules/packs/src/B.kt", location(merged["runs"][0]["results"][0])["uri"])
 
     def test_a_file_outside_the_repository_keeps_its_absolute_name(self):
         merged = merge_sarif.merge(
@@ -105,8 +105,8 @@ class MergeTest(unittest.TestCase):
         shared = finding("NewApi", "src/commonMain/A.kt", 7)
         merged = merge_sarif.merge(
             [
-                report("file:///work/repo/i18n/", [rule("NewApi")], [json.loads(json.dumps(shared))]),
-                report("file:///work/repo/i18n/", [rule("NewApi")], [json.loads(json.dumps(shared))]),
+                report("file:///work/repo/modules/i18n/", [rule("NewApi")], [json.loads(json.dumps(shared))]),
+                report("file:///work/repo/modules/i18n/", [rule("NewApi")], [json.loads(json.dumps(shared))]),
             ],
             ROOT,
         )

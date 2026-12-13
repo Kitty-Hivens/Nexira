@@ -40,7 +40,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 // api, not implementation: a release listing is answered in the contract's own version option.
-                api(project(":launch-api"))
+                api(project(":engine:launch-api"))
             }
         }
     }

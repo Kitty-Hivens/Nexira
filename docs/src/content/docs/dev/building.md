@@ -16,10 +16,10 @@ git clone https://github.com/Kitty-Hivens/Nexira.git
 cd Nexira
 
 # Run in development mode
-./gradlew :legacy-app:run
+./gradlew :apps:legacy-app:run
 
 # Run the tests of one module
-./gradlew :client-launcher:test
+./gradlew :engine:client-launcher:test
 ```
 
 Every module with tests is listed in `.github/workflows/tests.yml`, which is the command line the pull request checks run.
@@ -28,16 +28,16 @@ Every module with tests is listed in `.github/workflows/tests.yml`, which is the
 
 ```bash
 # Windows: the jpackage app image, fed into Inno Setup (setup.iss) for the installer
-./gradlew :legacy-app:customJpackageImage
+./gradlew :apps:legacy-app:customJpackageImage
 
 # macOS: DMG
-./gradlew :legacy-app:customDmg
+./gradlew :apps:legacy-app:customDmg
 
 # Linux: the uber jar, which scripts/build-appimage.sh wraps into the AppImage
-./gradlew :legacy-app:packageReleaseUberJarForCurrentOS
+./gradlew :apps:legacy-app:packageReleaseUberJarForCurrentOS
 
 # Android: APK
-./gradlew :android-app:assembleRelease
+./gradlew :apps:android-app:assembleRelease
 ```
 
 Packaging runs on the system it packages for: a Windows image is built on Windows, a DMG on macOS.

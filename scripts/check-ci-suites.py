@@ -5,8 +5,8 @@
 # a suite CI does not ask for is a suite that has never run and never reported.
 # That is not hypothetical and it has happened three times here: the widget
 # kernel's default-layout drift guard sat red on both branches through several
-# releases because :widget-model:test was absent from the workflow, the widget
-# loader was absent for as long again, and :android-app's three tests had never
+# releases because :kernel:widget-model:test was absent from the workflow, the widget
+# loader was absent for as long again, and :apps:android-app's three tests had never
 # run at all because the scanner could not see a module whose include() sits
 # behind a condition.
 #

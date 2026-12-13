@@ -9,6 +9,6 @@ _Closes #_
 ## Checklist
 
 - [ ] Tested locally
-- [ ] `./gradlew :client-core:test :client-launcher:test` passes
+- [ ] `./gradlew :engine:client-core:test :engine:client-launcher:test` passes
 - [ ] CHANGELOG.md updated (the engineering log)
 - [ ] CHANGELOG_EN.md updated, if a player would notice this

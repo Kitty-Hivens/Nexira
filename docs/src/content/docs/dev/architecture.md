@@ -9,6 +9,26 @@ A module is an extension of the launcher: one artifact, loaded at run time, that
 
 A Gradle subproject is not a module. It is a place to put files. Most of this tree is cut into subprojects, and that cut is necessary but it decides nothing: a subproject on the class path announces nothing about itself, and two subprojects that reach into each other's implementation are one thing in two folders. The distinction is what makes progress measurable, so it is used literally throughout these pages. The word **part** below means a subproject, whatever state it is in.
 
+### Where the parts live
+
+A folder is a place to put files and nothing more: it is not a module and announces nothing about what is in it. The
+first segment of a Gradle path is the folder, so `:host:window-api` is `host/window-api` on disk.
+
+| Folder                         | What is in it                                                                                                        |
+|--------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `host/`                        | one contract per thing a windowing system answers, the providers answering them, and the application made of windows |
+| `kernel/`                      | what a module is, what it brings, and the scope tree its keys are answered on                                        |
+| `artifacts/`                   | the parts several others depend on and none owns                                                                     |
+| `engine/`                      | the launcher's own machinery, which is no module and answers no key                                                  |
+| `ui/`                          | drawing kits that own no subject                                                                                     |
+| `pages/`                       | the pages module and its history, every page, and the kits pages share                                               |
+| `modules/`                     | the modules, each beside the API it is reached through                                                               |
+| `look/`                        | the look, axis by axis, with the providers that answer each axis                                                     |
+| `loaders/`                     | one module per family of mod loader, and the kit they share                                                          |
+| `apps/`                        | what is assembled and run, and the agents a game is started with                                                     |
+| `examples/`                    | widget modules built the way an outside author would build one                                                       |
+| `dev-tools/`, `experimental/`  | benches that are not shipped, and parked groundwork kept compiling                                                   |
+
 ### The four states
 
 | State     | What it means                                                                |
@@ -211,7 +231,7 @@ Two visual directions exist and they do not ride the same mechanism. **nx** is p
 
 ### The applications
 
-`legacy-app` is the old launcher, slowed rather than frozen: it takes no new feature, and it does take tech debt, the window host and repairs to how it looks. Its allowed dependencies are listed by hand in `legacy-app/frozen-dependencies.txt`, and the root build fails on anything else, so a line is added deliberately with the change that needs it. It now runs on the host layer: one window, one pump, from start to exit.
+`legacy-app` is the old launcher, slowed rather than frozen: it takes no new feature, and it does take tech debt, the window host and repairs to how it looks. Its allowed dependencies are listed by hand in `apps/legacy-app/frozen-dependencies.txt`, and the root build fails on anything else, so a line is added deliberately with the change that needs it. It now runs on the host layer: one window, one pump, from start to exit.
 
 `android-app` is the Android application, left out of a build on a machine without an Android SDK. It is the only part in the tree that names `legacy-app`.
 
@@ -382,7 +402,7 @@ Continuous integration on a pull request runs every part that has tests, across 
 
 Seven scanners run strictly on every pull request. They fail on a user-facing string hardcoded outside the localisation layer, on a word a module reads and does not carry, on process metadata in a comment, on an animation that bypasses the person's motion setting, on a press or a pointer the cursor axis does not answer, on a packaging path that does not exist, and on a test suite missing from the matrix. Three more exist and are run by hand rather than by CI: the Android API check, the shared-artifact dependency check and the KDoc link check.
 
-None of the scanners keeps a module list, because a list is how `nx-ui` went unscanned when it was split out: each takes every top-level directory carrying sources, and the string scanner also asks each build file whether Compose is applied. A new part is covered the day it lands. The look modules run through one aggregate, `:look:allTests`, which their parent project registers over all of them, and the matrix scanner accepts it for every module under `look/` whose tests it runs and fails one whose tests sit where it does not.
+None of the scanners keeps a module list, because a list is how `nx-ui` went unscanned when it was split out: each takes every project the build includes that carries sources, read out of `settings.gradle.kts` by `scripts/_modules.py`, and the string scanner also asks each build file whether Compose is applied. A new part is covered the day it lands. The look modules run through one aggregate, `:look:allTests`, which their parent project registers over all of them, and the matrix scanner accepts it for every module under `look/` whose tests it runs and fails one whose tests sit where it does not.
 
 ## Packaging
 
@@ -390,7 +410,7 @@ Distribution is assembled by custom Gradle plugins in `buildSrc` rather than by 
 
 A verification task fails the build if the trimmed module set omits a module the runtime actually reads, since the failure it prevents is silent rather than loud.
 
-The launcher updates itself by sets rather than by replacing what was installed. Each desktop release job lays the launcher out as a set (`:legacy-app:releaseSet`: the same runtime, every jar apart, the classpath in a fixed order, the launch options), and `scripts/make-release-set.py` cuts it into three layers, the runtime, the libraries and the launcher's own code, packing a layer with gzip where that saves enough, which is the runtime. It writes the release index, every file of every layer with its size and SHA-256, and the publish job signs the index with the release key. The update fetches only the layers whose digest changed, makes the new set beside the running one in the data directory, checks every file, and switches a pointer. The installed launcher is the wrapper: it starts the newest set whose index still checks against a key it trusts, and goes back to the set before it where the new one does not come up.
+The launcher updates itself by sets rather than by replacing what was installed. Each desktop release job lays the launcher out as a set (`:apps:legacy-app:releaseSet`: the same runtime, every jar apart, the classpath in a fixed order, the launch options), and `scripts/make-release-set.py` cuts it into three layers, the runtime, the libraries and the launcher's own code, packing a layer with gzip where that saves enough, which is the runtime. It writes the release index, every file of every layer with its size and SHA-256, and the publish job signs the index with the release key. The update fetches only the layers whose digest changed, makes the new set beside the running one in the data directory, checks every file, and switches a pointer. The installed launcher is the wrapper: it starts the newest set whose index still checks against a key it trusts, and goes back to the set before it where the new one does not come up.
 
 jlink takes the runtime's native files from the JDK's jmods, where they are unsigned, while the JDK vendor signs only the finished JDK. On Windows each of the runtime's binaries is therefore replaced by the vendor's signed copy from the same JDK, after checking that the two are the same image apart from the signature. Windows' Smart App Control blocks an unsigned binary it has no reputation for, whoever loads it.
 

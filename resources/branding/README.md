@@ -33,8 +33,8 @@ still build the project.
 
 | Path                                                             | Format                               | Purpose                                              |
 |------------------------------------------------------------------|--------------------------------------|------------------------------------------------------|
-| `legacy-app/src/commonMain/composeResources/drawable/icon.png`    | PNG 1024×1024                        | `Res.drawable.icon` — hi-res window chrome (Main.kt) |
-| `legacy-app/src/commonMain/composeResources/drawable/favicon.png` | PNG 64×64                            | `Res.drawable.favicon` — tray + AboutScreen          |
+| `apps/legacy-app/src/commonMain/composeResources/drawable/icon.png`    | PNG 1024×1024                        | `Res.drawable.icon` — hi-res window chrome (Main.kt) |
+| `apps/legacy-app/src/commonMain/composeResources/drawable/favicon.png` | PNG 64×64                            | `Res.drawable.favicon` — tray + AboutScreen          |
 | `resources/icons/icon.ico`                                       | Multi-size ICO (16/32/48/64/128/256) | Compose Windows iconFile + Inno Setup                |
 | `resources/icons/256x256.png`                                    | PNG 256×256                          | AppImage hicolor 256                                 |
 | `resources/icons/512x512.png`                                    | PNG 512×512                          | AppImage hicolor 512                                 |

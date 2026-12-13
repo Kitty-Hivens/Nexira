@@ -16,10 +16,10 @@ git clone https://github.com/Kitty-Hivens/Nexira.git
 cd Nexira
 
 # Запуск в режиме разработки
-./gradlew :legacy-app:run
+./gradlew :apps:legacy-app:run
 
 # Тесты одного модуля
-./gradlew :client-launcher:test
+./gradlew :engine:client-launcher:test
 ```
 
 Все модули с тестами перечислены в `.github/workflows/tests.yml`: это та самая команда, которую запускают проверки пул-реквестов.
@@ -28,16 +28,16 @@ cd Nexira
 
 ```bash
 # Windows: образ приложения jpackage, из него Inno Setup (setup.iss) делает установщик
-./gradlew :legacy-app:customJpackageImage
+./gradlew :apps:legacy-app:customJpackageImage
 
 # macOS: DMG
-./gradlew :legacy-app:customDmg
+./gradlew :apps:legacy-app:customDmg
 
 # Linux: uber JAR, который scripts/build-appimage.sh упаковывает в AppImage
-./gradlew :legacy-app:packageReleaseUberJarForCurrentOS
+./gradlew :apps:legacy-app:packageReleaseUberJarForCurrentOS
 
 # Android: APK
-./gradlew :android-app:assembleRelease
+./gradlew :apps:android-app:assembleRelease
 ```
 
 Упаковка запускается на той системе, под которую собирается: образ для Windows собирается на Windows, DMG на macOS.

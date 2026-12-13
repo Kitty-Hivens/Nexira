@@ -21,7 +21,7 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
  * look { api() }
  *
  * kotlin.sourceSets.named("jvmSharedMain") {
- *     dependencies { api(project(":widget-api")) }
+ *     dependencies { api(project(":kernel:widget-api")) }
  * }
  * ```
  *

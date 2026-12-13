@@ -49,19 +49,19 @@ chore(deps): pin JNA to 5.18.1 on Windows
 
 Every PR runs Android Lint over every module (`lint.yml`), on the Android and the
 desktop targets alike. Warnings fail it as errors do, and its findings are marked on
-the lines of the PR. Run it locally with `./gradlew lint :android-app:lintRelease`.
+the lines of the PR. Run it locally with `./gradlew lint :apps:android-app:lintRelease`.
 The checks the project turns off are in `lint.xml`, each with its reason.
 
 ## ── Testing ──
 
 ```bash
-./gradlew :client-core:test :client-launcher:test
+./gradlew :engine:client-core:test :engine:client-launcher:test
 ```
 
 Each module keeps its tests beside its sources, in `src/test/` for a plain JVM
 module and `src/jvmTest/` (or `src/desktopTest/` for app) for a
-multiplatform one: `client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
-`update/src/jvmTest/` the launcher's own update. The full list the pull requests
+multiplatform one: `engine/client-launcher/src/jvmTest/` holds `GameCommandBuilderTest`,
+`modules/update/src/jvmTest/` the launcher's own update. The full list the pull requests
 run is in `.github/workflows/tests.yml`.
 
 Shared test fixtures are in the `client-core-testing` module.
@@ -119,7 +119,7 @@ Kotlin · Compose Multiplatform · Ktor · Skiko · libtray · Logback
 
 - **Windows**: native tray icon goes through `libtray` (in-house pure-Panama replacement for dorkbox/SystemTray, github.com/Kitty-Hivens/libtray). The previous JNA-pin requirement (`5.18.1` in app, `6.1.6` globally via `resolutionStrategy`) was a dorkbox 4.4 hardcoded version check; both pins have been dropped along with the dorkbox dependency.
 - **Linux**: AppImage is assembled manually in CI (`build_release.yml`), not via Compose packaging.
-- **macOS**: DMG via `:legacy-app:packageReleaseDmg`.
+- **macOS**: DMG via `:apps:legacy-app:packageReleaseDmg`.
 
 ---
 

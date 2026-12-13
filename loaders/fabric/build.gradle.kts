@@ -40,7 +40,7 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                implementation(project(":launch-api"))
+                implementation(project(":engine:launch-api"))
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.slf4j.api)
@@ -54,12 +54,12 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 // The loader is stood up on what the launcher itself opens it with, over a mock engine: the
                 // channel and the kept folder under test are the ones it will be handed.
-                implementation(project(":launch"))
-                implementation(project(":http"))
-                implementation(project(":transfers"))
+                implementation(project(":engine:launch"))
+                implementation(project(":artifacts:http"))
+                implementation(project(":artifacts:transfers"))
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.mock)
-                implementation(project(":client-core-testing"))
+                implementation(project(":engine:client-core-testing"))
             }
         }
     }

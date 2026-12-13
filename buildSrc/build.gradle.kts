@@ -61,7 +61,7 @@ dependencies {
 // loader can read looks like a working build. This is pure Kotlin over the standard library, no Gradle and no
 // launcher type, which is what makes it compilable here at all. See ModuleManifestPlugin.
 sourceSets.main {
-    kotlin.srcDir("../module-model/src/commonMain/kotlin")
+    kotlin.srcDir("../kernel/module-model/src/commonMain/kotlin")
 }
 
 // Gradle builds buildSrc without running its tests, so these run only when asked

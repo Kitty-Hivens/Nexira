@@ -18,13 +18,13 @@ kotlin.sourceSets.named("jvmSharedMain") {
         implementation(project(":look:colour-api"))
         implementation(project(":look:shape-api"))
         implementation(project(":look:manager-api"))
-        implementation(project(":widget-api"))
-        implementation(project(":pages-api"))
-        implementation(project(":history-api"))
-        implementation(project(":widget-model"))
-        implementation(project(":nx-ui"))
-        implementation(project(":i18n-api"))
-        implementation(project(":ui-puppet"))
+        implementation(project(":kernel:widget-api"))
+        implementation(project(":pages:pages-api"))
+        implementation(project(":pages:history-api"))
+        implementation(project(":kernel:widget-model"))
+        implementation(project(":ui:nx-ui"))
+        implementation(project(":modules:i18n-api"))
+        implementation(project(":ui:ui-puppet"))
         implementation(libs.compose.runtime)
         implementation(libs.compose.foundation)
         implementation(libs.compose.material3)
@@ -39,7 +39,7 @@ kotlin {
                 implementation(project(":look:colour-nx"))
                 implementation(compose.desktop.currentOs)
                 // What the tests draw with where no look is around.
-                implementation(project(":nx-ui-testing"))
+                implementation(project(":ui:nx-ui-testing"))
             }
         }
     }
@@ -48,8 +48,8 @@ kotlin {
 // The widgets' registry, one per target, under a name of this module's own: two modules emitting
 // the processor's default object would collide on the classpath and one would lose its widgets.
 dependencies {
-    add("kspJvm", project(":widget-processor"))
-    add("kspAndroid", project(":widget-processor"))
+    add("kspJvm", project(":kernel:widget-processor"))
+    add("kspAndroid", project(":kernel:widget-processor"))
 }
 
 ksp {

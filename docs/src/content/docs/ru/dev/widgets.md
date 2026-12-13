@@ -81,8 +81,8 @@ tasks.jar {
 
 ```kotlin
 dependencies {
-    api(project(":widget-model"))
-    api(project(":widget-api"))
+    api(project(":kernel:widget-model"))
+    api(project(":kernel:widget-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)

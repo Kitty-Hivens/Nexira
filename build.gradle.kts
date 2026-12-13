@@ -274,9 +274,9 @@ subprojects {
 // pull in. Nothing depends on either host but the assembly of a distribution, which puts the modules beside it.
 // Checked as the build is
 // configured, in every configuration, tests included, so no build runs while any of this does not hold.
-val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
-val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
-val hosts = setOf(":app", ":legacy-app")
+val appMayDependOn = setOf(":kernel:widget-api", ":kernel:widget-model", ":kernel:services", ":kernel:widget-loader", ":kernel:widget-processor", ":host:client-window", ":ui:ui-layers")
+val legacyFrozen = file("apps/legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+val hosts = setOf(":app", ":apps:legacy-app")
 
 // The host layer answers one contract each: the windowing system, the window, the surface drawn into, the toolkit, the
 // input, the clipboard and the rest. A provider may depend on contracts and on third-party libraries, its own binding
@@ -291,18 +291,18 @@ val hosts = setOf(":app", ":legacy-app")
 // provider; a copy of it in each would be two tables drifting in silence, which is the failure this whole rule is
 // about, one level down.
 val hostProviders = setOf(
-    ":platform-sdl",
-    ":window-sdl",
-    ":draw-target-gl",
-    ":draw-target-software",
-    ":toolkit-compose",
-    ":input-sdl",
-    ":text-input-sdl",
-    ":clipboard-sdl",
-    ":file-dialog-sdl",
-    ":cursor-sdl",
+    ":host:platform-sdl",
+    ":host:window-sdl",
+    ":host:draw-target-gl",
+    ":host:draw-target-software",
+    ":host:toolkit-compose",
+    ":host:input-sdl",
+    ":host:text-input-sdl",
+    ":host:clipboard-sdl",
+    ":host:file-dialog-sdl",
+    ":host:cursor-sdl",
 )
-val assemblies = setOf(":android-app")
+val assemblies = setOf(":apps:android-app")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
     // The root builds nothing: the dependency report only gathers every project into one of its configurations.
@@ -312,7 +312,7 @@ gradle.projectsEvaluated {
                 val to = dependency.path
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
-                    from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    from.path == ":apps:legacy-app" -> to != ":apps:legacy-app" && to !in legacyFrozen
                     // A provider's own code names contracts alone. Its TESTS may name another provider, because the
                     // only honest check of a window provider is opening a window against a real pump, and a window
                     // opened against a stand-in proves nothing about a window manager.

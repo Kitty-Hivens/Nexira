@@ -8,8 +8,8 @@ plugins {
 // names nx for timing.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":module-api"))
-        api(project(":module-model"))
+        api(project(":kernel:module-api"))
+        api(project(":kernel:module-model"))
         implementation(project(":look:timing-api"))
         implementation(libs.compose.runtime)
     }

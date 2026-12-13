@@ -67,7 +67,7 @@ jobs:
       # A config-time read with no compilation behind it, so it costs nothing and fails a bad module list here rather
       # than when a tag is cut and the packaging tasks finally run it.
       - name: Verify runtime modules
-        run: ./gradlew :legacy-app:verifyRuntimeModules
+        run: ./gradlew :apps:legacy-app:verifyRuntimeModules
 
       # Gradle's daemon keeps the .lock files under ~/.gradle/caches open for as long as it lives. On Windows another
       # process cannot read an open file, so setup-java's post-job cache save runs tar into "Device or resource busy"

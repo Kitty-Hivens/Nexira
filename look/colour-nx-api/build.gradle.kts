@@ -43,10 +43,10 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":module-api"))
-                api(project(":module-model"))
-                api(project(":scope"))
-                api(project(":services"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
                 // The colour axis's local, which a preview of a theme answers for what it wraps.
                 api(project(":look:colour-api"))
                 implementation(libs.compose.runtime)
