@@ -51,8 +51,7 @@
         "nexira.players",
         "nexira.news.feed",
         "nexira.media",
-        "nexira.backgrounds",
-        "nexira.village"
+        "nexira.backgrounds"
     ],
     "start": "launcher",
     "compositions": {

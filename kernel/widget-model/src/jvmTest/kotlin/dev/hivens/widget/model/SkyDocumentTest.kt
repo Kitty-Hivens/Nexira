@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The second standard document, the new interface over the village, as a run picks it. */
+/** The second standard document, the new interface, as a run picks it. */
 class SkyDocumentTest {
 
     private val document = StandardDocument.load("sky")
@@ -23,11 +23,11 @@ class SkyDocumentTest {
     }
 
     @Test
-    fun `it draws the sky over the village, the places over both, and names the modules they come from`() {
+    fun `it draws the sky, the places over it, and names the modules they come from`() {
         val launcher = document.compositions.getValue(CompositionName("launcher"))
         val root = launcher.configs.getValue(launcher.start).layouts.single().root.widgets.map { it.kind.value }
         assertEquals(listOf("backdrop.wallpaper", "sky.navigation", "sky.wordmark"), root)
         assertEquals(listOf("backdrop.front", "places.host"), launcher.residents.widgets.map { it.kind.value })
-        assertTrue(document.modules.containsAll(listOf("nexira.backgrounds", "nexira.village", "nexira.places", "nexira.sky")))
+        assertTrue(document.modules.containsAll(listOf("nexira.backgrounds", "nexira.places", "nexira.sky")))
     }
 }

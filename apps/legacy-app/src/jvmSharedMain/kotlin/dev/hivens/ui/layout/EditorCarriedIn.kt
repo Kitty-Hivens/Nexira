@@ -30,7 +30,6 @@ import dev.hivens.system.info.SystemInfoModule
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.console.api.ConsoleApi
 import dev.hivens.backgrounds.BackgroundsModule
-import dev.hivens.village.VillageModule
 import dev.hivens.players.PlayersModule
 import dev.hivens.news.feed.NewsFeedModule
 import dev.hivens.about.page.api.AboutPageApi
@@ -85,7 +84,6 @@ internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "sessions" to SessionsApi.ID,
     "console" to ConsoleApi.ID,
     "backgrounds" to BackgroundsModule.ID,
-    "village" to VillageModule.ID,
     "about-page" to AboutPageApi.ID,
     "background-page" to BackgroundPageApi.ID,
     "wardrobe-page" to WardrobePageApi.ID,

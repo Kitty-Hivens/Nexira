@@ -265,10 +265,9 @@ kotlin {
                 if (providers.gradleProperty("coroutineProbe").isPresent) {
                     implementation(libs.kotlinx.coroutines.debug)
                 }
-                // The backgrounds that take the modules' background sources, and the village, the default one.
+                // The backgrounds that take the modules' background sources.
                 implementation(project(":modules:backgrounds"))
-                implementation(project(":modules:village"))
-                // The new interface over the village: the places a navigation leads to and the sky that leads to them.
+                // The new interface: the places a navigation leads to and the sky that leads to them.
                 implementation(project(":modules:places"))
                 implementation(project(":modules:sky"))
                 implementation(project(":modules:packs-place"))

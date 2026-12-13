@@ -30,7 +30,7 @@ tasks.jar {
 |------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Nexira-Widget-Api`          | the widget kernel this was compiled against, one exact number. See below.                                                                                            |
 | `Nexira-Module-Id`           | lower case letters, digits, dots and dashes. Stable across versions, because everything that names this module names it by this, saved interface documents included. |
-| `Nexira-Module-Name`         | what a person is shown. A key into the module's own words, so it can be translated                                                                                   |
+| `Nexira-Module-Name`         | what a user is shown. A key into the module's own words, so it can be translated                                                                                   |
 | `Nexira-Module-Version`      | this module's own version, with which it offers itself by its id                                                                                                     |
 | `Nexira-Module-Requires`     | what it does not run without, as `id=major.minor` entries separated by commas                                                                                        |
 | `Nexira-Module-Uses`         | what it takes where it is there and does without where it is not, in the same form                                                                                   |
@@ -83,8 +83,8 @@ What ships today, as examples of the same mechanism:
 | a mod loader          | the launch        | a family of loaders, with what reads its upstream          |
 | an axis of the look   | the look manager  | colour, motion, shape and the rest                         |
 | a provider of an axis | the look manager  | one answer to one axis                                     |
-| a background          | the backgrounds   | a wallpaper source, the village among them                 |
-| a language            | the language      | words for a tag, which a person can override               |
+| a background          | the backgrounds   | a wallpaper source a module brings                         |
+| a language            | the language      | words for a tag, which a user can override               |
 
 ## What a module is handed
 
@@ -108,6 +108,8 @@ They are read once, at startup. The player-facing side of this, including how to
 
 :::caution[A module is not sandboxed]
 It is ordinary code with the same access to the machine as the launcher itself. Nexira does not restrict what a module may do, and nobody should install one the way they would install a wallpaper.
+
+In other words, in theory, a module could be a regular virus. Please check the modules.
 :::
 
 ## Next
