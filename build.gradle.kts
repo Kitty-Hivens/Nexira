@@ -301,6 +301,7 @@ val hostProviders = setOf(
     ":host:clipboard-sdl",
     ":host:file-dialog-sdl",
     ":host:cursor-sdl",
+    ":host:opener-sdl",
 )
 val assemblies = setOf(":apps:android-app")
 gradle.projectsEvaluated {

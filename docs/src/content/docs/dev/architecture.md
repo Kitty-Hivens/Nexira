@@ -129,6 +129,7 @@ The windowing system, split into contracts and providers. Every one of these wri
 | `clipboard-api`     | `clipboard-sdl`                            | text in and out of the clipboard                                          |
 | `cursor-api`        | `cursor-sdl`                               | the pointer's shape, named by meaning rather than by picture              |
 | `file-dialog-api`   | `file-dialog-sdl`                          | open, folder and save, answered through the pump                          |
+| `opener-api`        | `opener-sdl`                               | handing an address to the system that opens such things                   |
 
 Beside them, `app-windows` is an application made of windows over those contracts, and `sdl-keys` is deliberately not a provider: two providers need the one scancode table in opposite directions and a provider may not depend on another, so it is a third artifact both depend on.
 
@@ -136,7 +137,7 @@ Every call to one of these belongs on the thread the windowing system insists on
 
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
 interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`,
-`FileDialogs.found`, and the same mechanism in `AppInformation.found` and `AudioOutput.found`. A provider ships
+`FileDialogs.found`, `Opener.found`, and the same mechanism in `AppInformation.found` and `AudioOutput.found`. A provider ships
 `META-INF/services/<contract>` naming its implementation. Consumers reference the contract only; the assembly selects
 the implementation by what it puts on the class path. `Platform.found` and `Windows.found` throw when nothing answers,
 the rest return null.

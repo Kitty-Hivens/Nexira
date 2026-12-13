@@ -397,6 +397,8 @@ kotlin {
                 implementation(project(":host:file-dialog-sdl"))
                 implementation(project(":host:cursor-sdl"))
                 implementation(project(":host:clipboard-sdl"))
+                implementation(project(":host:opener-api"))
+                implementation(project(":host:opener-sdl"))
 
                 // SVG for pack descriptions, which are full of shields.io badges.
                 // Deliberately NOT coil-svg: its renderer on this platform is Skia's

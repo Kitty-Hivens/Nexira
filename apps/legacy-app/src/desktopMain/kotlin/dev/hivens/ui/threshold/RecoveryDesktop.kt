@@ -57,15 +57,14 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.press.clickable
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
+import dev.hivens.opener.api.Opener
 import dev.hivens.ui.theme.NxType
 import dev.hivens.ui.theme.Status
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
-import java.awt.Desktop
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /**
@@ -142,9 +141,8 @@ internal fun RecoveryDesktop(
                 NxText(strings.text("recoveryRelaunchFailed"), style = NxType.bodySmall, color = NxColor.status(Status.Error), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
             ActionRow(NxIcon.FolderOpen, sentence(strings.text("thresholdOpenLogs"))) {
-                thread(isDaemon = true) {
-                    val _ = runCatching { Desktop.getDesktop().open(logsDir.toFile()) }
-                }
+                // No thread of its own: the opener contract answers at once by its own rule, which is why it has one.
+                Opener.found?.open(logsDir)
             }
             ActionRow(NxIcon.ExitToApp, sentence(strings.text("thresholdQuit")), onClick = onQuit)
         }

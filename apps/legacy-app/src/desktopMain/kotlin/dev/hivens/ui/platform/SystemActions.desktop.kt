@@ -1,80 +1,30 @@
 package dev.hivens.ui.platform
 
-import java.awt.Desktop
+import dev.hivens.opener.api.Opener
 import java.io.File
-import java.net.URI
 
 /**
- * Fire-and-forget wrappers around `java.awt.Desktop` that always dispatch
- * the native invocation onto a daemon thread.
+ * Opening a folder, a file or a page on the desktop, through whichever provider the assembly brought for the
+ * opener contract.
  *
- * `Desktop.getDesktop().open(...)` and `.browse(...)` nominally fork the
- * configured handler and return promptly, but in practice on Linux/Wayland
- * with a stalled `xdg-desktop-portal` D-Bus -- or any flavor of broken
- * `xdg-open` -- the call blocks for seconds. Compose Desktop drives
- * `onClick` lambdas on the AWT EDT, and puppet's `withContext(Dispatchers.Swing)`
- * routes HTTP click handlers through the same thread. A few seconds spent
- * blocking inside `Desktop.X` therefore freezes the entire UI.
+ * It used to go through `java.awt.Desktop`, which brought the whole of AWT with it, answered nothing at all where
+ * AWT had no display, and needed a daemon thread of its own here because a stalled portal froze the interface.
+ * Returning at once is the contract's rule now, so the thread lives with the provider and these are three lines.
  *
- * Each helper here spawns a `daemon = true` thread, runs the native call
- * inside a `runCatching`, and returns immediately. Failures are silent --
- * the caller's expected outcome is "OS opens the resource"; if it doesn't,
- * there's no useful surface for an error message and the user-visible
- * result (no file manager popping up) is the same as success-but-quiet.
- *
- * Daemon flag matters: a hung native call must not pin the JVM at exit.
- * The thread is short-lived in the common case; the daemon flag bounds
- * the failure case.
+ * Silent where the assembly brought no provider, which is the same outcome the AWT road already had whenever the
+ * system had no handler: nothing opens, and there is nothing useful to say about it.
  */
-internal object DesktopSystemActions {
-
-    /**
-     * Open a directory in the OS file manager. Creates the directory if
-     * it doesn't exist (so a freshly-launched user without crash reports
-     * can still click "Open crash reports" and see an empty folder
-     * rather than a "no such file" dialog).
-     */
-    fun openFolder(path: String) {
-        runOnThread("aura-open-folder") {
-            if (!Desktop.isDesktopSupported()) return@runOnThread
-            val dir = File(path).also { it.mkdirs() }
-            Desktop.getDesktop().open(dir)
-        }
-    }
-
-    /** Open a specific file via the OS' associated handler. */
-    fun openFile(file: File) {
-        runOnThread("aura-open-file") {
-            if (!Desktop.isDesktopSupported()) return@runOnThread
-            Desktop.getDesktop().open(file)
-        }
-    }
-
-    /**
-     * Open a URL in the user's browser. Guards on the BROWSE action
-     * being supported (headless servers / minimal Linux installs may
-     * not advertise it).
-     */
-    fun openUrl(url: String) {
-        runOnThread("aura-open-url") {
-            if (!Desktop.isDesktopSupported()) return@runOnThread
-            val desktop = Desktop.getDesktop()
-            if (!desktop.isSupported(Desktop.Action.BROWSE)) return@runOnThread
-            desktop.browse(URI(url))
-        }
-    }
-
-    private inline fun runOnThread(name: String, crossinline body: () -> Unit) {
-        Thread({ val _ = runCatching { body() } }, name).apply {
-            isDaemon = true
-            start()
-        }
-    }
+internal actual fun hostOpenFolder(path: String) {
+    val dir = File(path)
+    // Made first, so somebody who has never had a crash report still opens an empty folder rather than nothing.
+    val _ = runCatching { dir.mkdirs() }
+    Opener.found?.open(dir.toPath())
 }
 
-internal actual fun hostOpenFolder(path: String) = DesktopSystemActions.openFolder(path)
+internal actual fun hostOpenFile(file: File) {
+    Opener.found?.open(file.toPath())
+}
 
-internal actual fun hostOpenFile(file: File) = DesktopSystemActions.openFile(file)
-
-internal actual fun hostOpenUrl(url: String) = DesktopSystemActions.openUrl(url)
-
+internal actual fun hostOpenUrl(url: String) {
+    Opener.found?.open(url)
+}

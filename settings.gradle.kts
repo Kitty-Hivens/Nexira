@@ -342,6 +342,8 @@ include(":host:clipboard-api")
 include(":host:clipboard-sdl")
 include(":host:cursor-api")
 include(":host:cursor-sdl")
+include(":host:opener-api")
+include(":host:opener-sdl")
 // Above the host's contracts rather than among them: an application made of windows, which is what the contracts add
 // up to and what none of them answers on its own.
 include(":host:app-windows")
