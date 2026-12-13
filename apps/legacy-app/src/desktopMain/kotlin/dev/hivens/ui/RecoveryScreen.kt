@@ -1,11 +1,7 @@
 package dev.hivens.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
@@ -19,7 +15,6 @@ import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.icon
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.threshold.LauncherRecoveryActions
 import dev.hivens.scope.BootValues
 import org.jetbrains.compose.resources.painterResource
@@ -61,26 +56,26 @@ fun RecoveryScreen(
     val crashed = reason == UiRecoverySignal.RecoveryReason.CrashLoop
     val look = remember(boot, crashed) { if (crashed) LookProvision.NONE else ShellLookValues.Look.atBoot(boot) }
     val surface = remember(boot) { boot[RecoveryKeys.Surface] }
+    // No page under it and no frame around it: the surface fills the window and paints its own. What is decided
+    // here is which look is in force, which is not a drawing.
     look.Provide {
-        Box(Modifier.fillMaxSize().background(NxColor.page)) {
-            surface?.Draw(
-                Recovery(
-                    reason = if (crashed) RecoveryReason.CrashLoop else RecoveryReason.Asked,
-                    identity = RecoveryIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
-                    crash = crash,
-                    dataDir = dataDir,
-                    logsDir = logsDir,
-                    actions = remember(dataDir, strings) {
-                        LauncherRecoveryActions(
-                            dataDir = dataDir,
-                            strings = strings,
-                            onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
-                            onQuit = onExit,
-                        )
-                    },
-                ),
-            )
-        }
+        surface?.Draw(
+            Recovery(
+                reason = if (crashed) RecoveryReason.CrashLoop else RecoveryReason.Asked,
+                identity = RecoveryIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
+                crash = crash,
+                dataDir = dataDir,
+                logsDir = logsDir,
+                actions = remember(dataDir, strings) {
+                    LauncherRecoveryActions(
+                        dataDir = dataDir,
+                        strings = strings,
+                        onProceed = { AppRelauncher.relaunch().also { if (it) onExit() } },
+                        onQuit = onExit,
+                    )
+                },
+            ),
+        )
     }
 }
 
