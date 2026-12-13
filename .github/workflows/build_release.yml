@@ -364,6 +364,56 @@ jobs:
             /F"Nexira-$env:APP_VERSION-Setup" `
             setup.iss
 
+      - name: The installed application starts and draws
+        shell: pwsh
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}\nexira-installed-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}\nexira-installed-frame
+        run: |
+          # The step above proved the app image draws. This one proves the installer puts it
+          # somewhere it still does, which is a different question and the one people meet:
+          # a per-user install into %LOCALAPPDATA%, started from where it landed.
+          # The name iscc was given with /F above, which carries the version.
+          $setup = "Nexira-$env:APP_VERSION-Setup.exe"
+          if (-not (Test-Path $setup)) {
+            Write-Host "::error title=Release::No installer at $setup to install from"
+            Get-ChildItem *.exe | Select-Object -First 10 Name
+            exit 1
+          }
+          Start-Process -Wait -FilePath $setup `
+            -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          $exe = "$env:LOCALAPPDATA\Nexira\Programs\Nexira.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Host "::error title=Release::The installer left no Nexira.exe at $exe"
+            Get-ChildItem "$env:LOCALAPPDATA\Nexira" -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName
+            exit 1
+          }
+          # The Start-menu shortcut carries the AppUserModelID. Windows silently drops a toast
+          # whose id no installed shortcut carries, so an install without it is an install whose
+          # notifications never appear, and nothing else would say so.
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Nexira\Nexira.lnk"
+          if (-not (Test-Path $lnk)) {
+            Write-Host "::error title=Release::The installer left no Start-menu shortcut, so toasts would be dropped by the shell"
+            exit 1
+          }
+          $frame = "${{ runner.temp }}\nexira-installed-frame"
+          Remove-Item $frame -ErrorAction SilentlyContinue
+          $app = Start-Process -PassThru $exe
+          for ($i = 0; $i -lt 600; $i++) {
+            if (Test-Path $frame) { break }
+            if ($app.HasExited) { break }
+            Start-Sleep -Milliseconds 100
+          }
+          $drew = Test-Path $frame
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          if ($drew) {
+            Write-Host "::notice title=Release::The installed Windows build drew its first frame at $(Get-Content $frame)"
+          } else {
+            Write-Host "::error title=Release::The installed Windows build never drew a frame."
+            Get-Content "${{ runner.temp }}\nexira-installed-data\logs\launcher.log" -Tail 60 -ErrorAction SilentlyContinue
+            exit 1
+          }
       - name: Create Portable ZIP
         shell: pwsh
         run: |
@@ -601,6 +651,40 @@ jobs:
         run: |
           mv apps/legacy-app/build/customDmg/*.dmg \
              "Nexira-$APP_VERSION-aarch64.dmg"
+
+      - name: The application in the DMG starts and draws
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-dmg-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-dmg-frame
+        run: |
+          # The step above proved the app image draws. This one proves what is actually shipped
+          # does: the bundle as the DMG carries it, mounted the way a person mounts it.
+          MOUNT="${{ runner.temp }}/nexira-dmg"
+          mkdir -p "$MOUNT"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "Nexira-$APP_VERSION-aarch64.dmg"
+          FRAME="${{ runner.temp }}/nexira-dmg-frame"
+          rm -f "$FRAME"
+          "$MOUNT/Nexira.app/Contents/MacOS/Nexira" > "${{ runner.temp }}/nexira-dmg.out" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 600); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 0.1
+          done
+          DREW=0
+          [ -f "$FRAME" ] && DREW=1
+          kill "$PID" 2>/dev/null || true
+          sleep 2
+          hdiutil detach "$MOUNT" || hdiutil detach -force "$MOUNT" || true
+          if [ "$DREW" = "1" ]; then
+            echo "::notice title=Release::The macOS build drew its first frame out of the DMG at $(cat "$FRAME")"
+          else
+            echo "::error title=Release::The application in the DMG never drew a frame."
+            tail -60 "${{ runner.temp }}/nexira-dmg.out" || true
+            tail -60 "${{ runner.temp }}/nexira-dmg-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
