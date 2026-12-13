@@ -56,6 +56,7 @@ import dev.hivens.pages.PagesModule
 import dev.hivens.ui.screens.LauncherScreensModule
 import dev.hivens.update.module.UpdateModule
 import dev.hivens.boot.screen.BootScreenModule
+import dev.hivens.recovery.RecoveryModule
 import dev.hivens.system.api.SystemApi
 import dev.hivens.system.info.SystemInfoModule
 import dev.hivens.console.ConsoleModule
@@ -116,7 +117,7 @@ val CompiledModules: List<CompiledModule> =
         CursorModule, CursorSystemModule, CursorNxModule,
         LaunchModule, ForgeModule, FabricModule, CleanroomModule, Lwjgl3ifyModule, LiteLoaderModule, PacksModule, AccountsModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule,
         PagesModule, HistoryModule, LauncherScreensModule, ThemePickerPageModule, AboutPageModule, BackgroundPageModule, WardrobePageModule, ProfilePageModule, SettingsPageModule, PackUiKitModule, HomePageModule, LibraryPageModule, PackVersionsPageModule, PackPageModule, LayoutContainersModule, DecorModule, InputBindingsModule, EditorModule, ContentKitModule, CatalogueKitModule, BrowsePageModule, CataloguePackPageModule, ProjectPageModule, ProjectBuildPageModule,
-        UpdateModule, BootScreenModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule,
+        UpdateModule, BootScreenModule, RecoveryModule, SystemInfoModule, SessionsModule, SessionsStripModule, ConsoleModule, ConsolePageModule, NoticesNxModule, PlayersModule, NewsFeedModule, MediaModule, BackgroundsModule,
         SoundModule, SoundPixelModule, PlacesModule, SkyModule, PacksPlaceModule,
         UiLayersModule,
         NxUiModule,

@@ -44,6 +44,8 @@ kotlin {
             dependencies {
                 api(project(":kernel:scope"))
                 api(libs.compose.runtime)
+                // The mark a surface draws is a Painter, which is the toolkit's word for a picture.
+                api(libs.compose.ui)
             }
         }
 

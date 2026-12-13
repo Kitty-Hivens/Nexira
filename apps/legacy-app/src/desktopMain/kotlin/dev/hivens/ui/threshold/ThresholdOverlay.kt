@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.Box
 import dev.hivens.boot.api.BootIdentity
 import dev.hivens.boot.api.BootProgress
 import dev.hivens.boot.api.BootScreen
+import dev.hivens.recovery.api.Recovery
+import dev.hivens.recovery.api.RecoveryIdentity
+import dev.hivens.recovery.api.RecoveryReason
+import dev.hivens.recovery.api.RecoverySurface
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.icon
@@ -97,6 +101,8 @@ fun ThresholdOverlay(
     onStartNow: () -> Unit = {},
     // The screen a module answered before the boot, null where the document names none and the boot shows the page.
     screen: BootScreen? = null,
+    // What a module answers for a boot that failed, null the same way, and then a failed boot shows the page alone.
+    recovery: RecoverySurface? = null,
 ) {
     val stage by stageFlow.collectAsState()
     val coming by update.collectAsState()
@@ -189,28 +195,32 @@ fun ThresholdOverlay(
             }
         }
         if (failed != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = maxHeight * HEAD_TOP).alpha(contentAlpha)) {
-                BootHead()
+            // What recovery offers, offered here: the same surface a module answers for a recovery the person asked
+            // for, drawn with the reason that brought it. The switches and the resets work on the files, and a
+            // restart applies them.
+            Box(Modifier.fillMaxSize().alpha(contentAlpha)) {
+                recovery?.Draw(
+                    Recovery(
+                        reason = RecoveryReason.BootFailed,
+                        identity = RecoveryIdentity(painterResource(Res.drawable.icon), AppInformation.found.name),
+                        crash = failed.error,
+                        dataDir = dataDir,
+                        logsDir = logsDir,
+                        actions = LauncherRecoveryActions(
+                            dataDir = dataDir,
+                            strings = strings,
+                            onProceed = onRestart,
+                            onQuit = onQuit,
+                        ),
+                    ),
+                )
             }
-            // What recovery offers, offered here: the switches and resets work on the files, and a restart applies them.
-            RecoveryDesktop(
-                strings = strings,
-                words = RecoveryWords(
-                    notice = sentence(strings.text("thresholdErrorTitle")),
-                    noticeAccent = NxColor.status(Status.Error),
-                    dialog = strings.text("thresholdWindowError"),
-                    proceed = strings.text("thresholdRestart"),
-                ),
-                dataDir = dataDir,
-                logsDir = logsDir,
-                error = failed.error,
-                onProceed = onRestart,
-                onQuit = onQuit,
-                alpha = contentAlpha,
-            )
         }
     }
 }
+
+/** [text] with its first letter raised: the words are kept lower case for a label that sits inside a sentence. */
+internal fun sentence(text: String): String = text.replaceFirstChar { it.titlecase() }
 
 /** How far the update at start has come, as the line shows it. */
 private fun updateFraction(view: UpdateView): Float = when (val phase = view.phase) {

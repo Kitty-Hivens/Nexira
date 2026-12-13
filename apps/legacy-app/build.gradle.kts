@@ -177,6 +177,9 @@ kotlin {
                 // The boot screen, the same way: the API the boot reads it through, and the launcher's own.
                 implementation(project(":modules:boot-api"))
                 implementation(project(":modules:boot-screen"))
+                // Recovery, the same way: the API the launcher reads the surface through, and its own surface.
+                implementation(project(":modules:recovery-api"))
+                implementation(project(":modules:recovery"))
                 // The system's API, which the host answers in part, and the machine's facts as a module.
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:system-info"))

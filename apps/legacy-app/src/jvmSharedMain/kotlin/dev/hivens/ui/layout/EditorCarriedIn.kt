@@ -26,6 +26,7 @@ import dev.hivens.files.readUtf8
 import dev.hivens.editor.EditorModule
 import dev.hivens.update.api.UpdateApi
 import dev.hivens.boot.screen.BootScreenModule
+import dev.hivens.recovery.RecoveryModule
 import dev.hivens.system.info.SystemInfoModule
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.console.api.ConsoleApi
@@ -80,6 +81,7 @@ internal fun carryModulesIn(document: InterfaceDocument, steps: Path) {
 internal val ModuleSteps: List<Pair<String, String>> = listOf(
     "update" to UpdateApi.ID,
     "boot-screen" to BootScreenModule.ID,
+    "recovery" to RecoveryModule.ID,
     "system-info" to SystemInfoModule.ID,
     "sessions" to SessionsApi.ID,
     "console" to ConsoleApi.ID,

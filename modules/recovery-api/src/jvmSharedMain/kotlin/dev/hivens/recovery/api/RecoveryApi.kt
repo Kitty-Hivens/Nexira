@@ -1,6 +1,7 @@
 package dev.hivens.recovery.api
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.painter.Painter
 import dev.hivens.module.ApiVersion
 import dev.hivens.services.ScopeLevel
 import dev.hivens.scope.SourceKey
@@ -21,8 +22,11 @@ object RecoveryApi {
     /**
      * The version of this API. A minor step only adds. A major step removes or changes a key or a value type. Module
      * builds stamp their manifests from the `nexira.recoveryApi` Gradle property, which a test holds equal to this.
+     *
+     * 1.1: the launcher's mark and name, so a surface draws the whole window rather than the inside of a frame the
+     * host drew around it, and an icon name beside what can be switched off and what can be reset.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(1, 1)
 }
 
 /** The key the host reads the recovery surface through, before the boot and at the app level. */
@@ -53,6 +57,8 @@ enum class RecoveryReason {
  */
 class Recovery(
     val reason: RecoveryReason,
+    /** The launcher this is, for the surface to draw above everything else. */
+    val identity: RecoveryIdentity,
     /** The last crash where one brought this on, null where the person simply asked. */
     val crash: Throwable?,
     val dataDir: Path,
@@ -60,16 +66,22 @@ class Recovery(
     val actions: RecoveryActions,
 )
 
+/** The launcher a recovery is drawn for: its [mark], line art in one colour, and its [name]. */
+class RecoveryIdentity(val mark: Painter, val name: String)
+
 /**
  * Something the person can start again without: a native integration, a part of the launcher, later a module.
  *
  * [name] is already in the person's words, because what is named belongs to whoever owns it and the words belong
  * there too. A surface draws the list it is given and invents no entry of its own.
+ *
+ * [icon] is a name out of the icon library, as plain a string as the words are, so that what a thing looks like
+ * travels with it without this contract knowing what an icon is. A surface draws its own where there is none.
  */
-class Switchable(val id: String, val name: String, val on: Boolean)
+class Switchable(val id: String, val name: String, val on: Boolean, val icon: String? = null)
 
 /** A reset on offer: [name] what it is called and [body] what it says it will take, both in the person's words. */
-class Reset(val id: String, val name: String, val body: String)
+class Reset(val id: String, val name: String, val body: String, val icon: String? = null)
 
 /**
  * What a recovery may do. Every one of these works on files and nothing else, which is the whole point: it has to

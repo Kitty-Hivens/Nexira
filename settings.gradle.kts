@@ -228,6 +228,7 @@ include(":modules:update")
 // The screen the launcher boots behind, as a module compiled in: its API and the launcher's own one.
 include(":modules:boot-api")
 include(":modules:recovery-api")
+include(":modules:recovery")
 include(":modules:boot-screen")
 // The system the launcher runs on: what its host can do, and the machine's facts as a module.
 include(":modules:system-api")

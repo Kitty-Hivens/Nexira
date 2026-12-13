@@ -17,6 +17,7 @@ import dev.hivens.themes.Themes
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.testGraph
 import dev.hivens.boot.screen.LauncherBootScreen
+import dev.hivens.recovery.RecoveryDesktopSurface
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.update.api.LinkQuality
@@ -95,6 +96,9 @@ class ThresholdOverlayRenderTest {
                             onDone    = {},
                             update    = MutableStateFlow(update),
                             screen    = LauncherBootScreen,
+                            // The same surface the application carries, so what a failed boot draws is covered here
+                            // rather than only where it is declared.
+                            recovery  = RecoveryDesktopSurface,
                         )
                     }
                 }

@@ -23,6 +23,7 @@ import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.ThresholdOverlay
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.boot.api.BootKeys
+import dev.hivens.recovery.api.RecoveryKeys
 import dev.hivens.i18n.api.LocalTranslator
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.widget.model.Frame
@@ -92,6 +93,7 @@ fun ShellHost(
     val bootLook = remember(boot) { ShellLookValues.Look.atBoot(boot) }
     // The screen the boot is drawn behind, as a module answered it, none where the document names no such module.
     val bootScreen = remember(boot) { boot[BootKeys.Screen] }
+    val recoverySurface = remember(boot) { boot[RecoveryKeys.Surface] }
 
     // A recovery restart with boot already done skips the threshold entirely (no black frame). The restart flag is
     // EXPLICIT, not inferred from the outcome: a first boot that finishes before this first composition must still
@@ -137,6 +139,7 @@ fun ShellHost(
                     update = startupUpdate.coming,
                     onStartNow = startupUpdate::skip,
                     screen = bootScreen,
+                    recovery = recoverySurface,
                     outcome = outcome,
                     strings = thresholdStrings,
                     dataDir = pre.core.initialPaths.dataDir,

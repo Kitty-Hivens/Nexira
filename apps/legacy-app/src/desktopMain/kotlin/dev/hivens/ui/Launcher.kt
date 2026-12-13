@@ -612,7 +612,7 @@ private fun runShellWithRecovery(
         val crash = lastCrash
         return ComposeUi {
             if (reason != UiRecoverySignal.RecoveryReason.None) {
-                RecoverySurface(
+                RecoveryScreen(
                     dataDir = pre.core.initialPaths.dataDir,
                     logsDir = pre.core.initialPaths.logsDir,
                     reason = reason,

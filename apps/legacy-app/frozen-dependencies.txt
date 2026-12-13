@@ -148,6 +148,8 @@
 :artifacts:read-only-stores
 :artifacts:redaction
 :ui:markup-compose
+:modules:recovery
+:modules:recovery-api
 :modules:sessions
 :modules:sessions-api
 :modules:sessions-strip
