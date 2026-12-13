@@ -61,6 +61,7 @@ import dev.hivens.ui.customization.CustomizationStore
 import dev.hivens.ui.customization.carryRailLookIntoPresets
 import dev.hivens.ui.debug.DebugOverlayState
 import dev.hivens.ui.diag.RenderBackend
+import dev.hivens.ui.diag.Screens
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.HostWords
 import dev.hivens.ui.host.InterfaceRestartLog
@@ -742,6 +743,8 @@ internal fun uiDataRegistry(
     register(BackgroundKeys.Settings, flowSource(background))
     register(InterfaceKeys.Restarts, flowSource(restarts))
     register(SystemKeys.RenderBackend, flowSource(RenderBackend.state))
+    // What the main screen is, which only the host can ask the windowing system and only on its own thread.
+    register(HostSystemKeys.Screen, flowSource(Screens.state))
     // One per page, so a profile page kept in the history comes back on the section
     // it was left on.
     // Every key here carries the sample the palette and the editor show a widget on

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.SetComposingTextCommand
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.cursor.api.Cursors
+import dev.hivens.cursor.compose.NoPointer
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
@@ -194,6 +195,9 @@ private class ComposeRoot(
 
     private var closed = false
 
+    /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
+    private var hidden = false
+
     private val composeClipboard = clipboard?.let { ComposeClipboard(it, platform) }
 
     init {
@@ -278,6 +282,12 @@ private class ComposeRoot(
     override fun close() {
         if (closed) return
         closed = true
+        // A pointer hidden for a drag belongs to the tree that asked for it, and the tree is going. Without this, an
+        // interface that fell over mid drag would leave the person with no pointer on the desktop and no way back.
+        if (hidden) {
+            val _ = runCatching { cursors?.visible(true) }
+            hidden = false
+        }
         scene.close()
         // The recomposer is its own thing to let go of, and letting it go is what cancels the coroutine running the
         // recomposition loop. The interface is replaced wholesale on every crash and once at every start, so a
@@ -351,8 +361,18 @@ private class ComposeRoot(
          */
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             val system = cursors ?: return
-            runCatching { system.show(cursorShape(pointerIcon)) }
-                .onFailure { log.warn("The pointer could not be given the shape the interface asked for", it) }
+            runCatching {
+                // A pointer that asks for none at all is the other question the contract answers, so it is answered
+                // there rather than drawn as a shape. What is held is whether it is hidden NOW: the ask arrives per
+                // frame while a drag is on, and telling the windowing system to hide an already hidden pointer every
+                // frame is a call per frame for nothing.
+                val hide = pointerIcon == NoPointer
+                if (hide != hidden) {
+                    system.visible(!hide)
+                    hidden = hide
+                }
+                if (!hide) system.show(cursorShape(pointerIcon))
+            }.onFailure { log.warn("The pointer could not be given the shape the interface asked for", it) }
         }
 
         override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing {

@@ -47,7 +47,7 @@ class BackgroundOptimizerTest {
         val src = touch(Files.createTempDirectory("bgopt-headless-src"), "wallpaper.mp4")
         val optimizer = BackgroundOptimizer(dir, CoroutineScope(Dispatchers.IO))
 
-        // physicalScreenHeight() reports 0 with no display; the transcode must
+        // The screens are unread in a test, so the height is 0, and the transcode must
         // then be skipped outright rather than run against a zero target.
         assertSame(src, runBlocking { optimizer.optimize(src, maxHeight = 0) })
     }

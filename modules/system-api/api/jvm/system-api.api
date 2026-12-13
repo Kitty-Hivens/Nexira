@@ -22,8 +22,10 @@ public final class dev/hivens/system/api/HostSystemKeys {
 	public static final field ACTIONS_ID Ljava/lang/String;
 	public static final field FACTS_ID Ljava/lang/String;
 	public static final field INSTANCE Ldev/hivens/system/api/HostSystemKeys;
+	public static final field SCREEN_ID Ljava/lang/String;
 	public final fun getActions ()Ldev/hivens/scope/SourceKey;
 	public final fun getFacts ()Ldev/hivens/scope/SourceKey;
+	public final fun getScreen ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/system/api/MachineFacts {
@@ -78,6 +80,28 @@ public final class dev/hivens/system/api/ProcessorFacts {
 	public final fun getPhysicalCores ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/system/api/ScreenFacts {
+	public static final field Companion Ldev/hivens/system/api/ScreenFacts$Companion;
+	public fun <init> (IIFF)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (IIFF)Ldev/hivens/system/api/ScreenFacts;
+	public static synthetic fun copy$default (Ldev/hivens/system/api/ScreenFacts;IIFFILjava/lang/Object;)Ldev/hivens/system/api/ScreenFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightPx ()I
+	public final fun getRefreshHz ()F
+	public final fun getScale ()F
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/system/api/ScreenFacts$Companion {
+	public final fun getUnknown ()Ldev/hivens/system/api/ScreenFacts;
 }
 
 public final class dev/hivens/system/api/SystemApi {

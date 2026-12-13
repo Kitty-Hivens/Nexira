@@ -19,8 +19,19 @@ class SystemApiTest {
     fun `every key carries the id its constant names, at the app level`() {
         assertEquals(HostSystemKeys.ACTIONS_ID, HostSystemKeys.Actions.id)
         assertEquals(HostSystemKeys.FACTS_ID, HostSystemKeys.Facts.id)
+        assertEquals(HostSystemKeys.SCREEN_ID, HostSystemKeys.Screen.id)
         assertEquals(ScopeLevel.App, HostSystemKeys.Actions.level)
         assertEquals(ScopeLevel.App, HostSystemKeys.Facts.level)
+        assertEquals(ScopeLevel.App, HostSystemKeys.Screen.level)
+    }
+
+    @Test
+    fun `a screen nobody reported says nothing rather than a size of its own`() {
+        assertEquals(0, ScreenFacts.unknown.widthPx)
+        assertEquals(0, ScreenFacts.unknown.heightPx)
+        assertEquals(0f, ScreenFacts.unknown.refreshHz)
+        // One, not zero: a reader multiplying by it would otherwise get nothing at all back.
+        assertEquals(1f, ScreenFacts.unknown.scale)
     }
 
     @Test

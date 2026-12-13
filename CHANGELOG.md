@@ -64,6 +64,15 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `VillageModule` leaves `CompiledModules`, `ModuleSteps` and both standard documents. It belongs to the interface that draws a world, and the flat interface named it only because the wallpaper sources wanted a default. It stays a module of its own, brought in by a document that names it.
 - The two visual directions are named on the architecture page in both languages, since they do not ride the same mechanism and the pages had no word for either.
 
+### The screen is asked of the windowing system, not of AWT
+
+- `Display` in `platform-api` carries `pixelDensity`, how many pixels a screen holds per unit of its own bounds, read off the current display mode by `platform-sdl`. It is a different question from the content scale already there, which is what the desktop scales contents by and answers 1 on a system where a scale belongs to a surface rather than to a screen.
+- `HostSystemKeys.Screen` (`system-api` 2.1) carries the main screen as pixels, the content scale and the refresh rate. The host reads the screens once as the window opens, on the thread the windowing system allows, publishes them through `Screens`, and reads them again on `DisplaysChanged`. `openingOf` takes that same list instead of asking a second time. The about card's display row reads the key, where it used to ask AWT's toolkit for a size in logical points and its graphics environment for a transform. There is no dots per inch in it and there will not be: nothing tells a client how large the panel physically is, and the figure the toolkit answered with was a constant dressed as a measurement. The refresh rate is in its place.
+- The wallpaper's downscale target is the tallest screen from that same read rather than `GraphicsEnvironment.getLocalGraphicsEnvironment`, which is one of the two calls that used to start AWT's X11 half on a launcher that draws through SDL.
+### A pointer names the shape it means
+
+- `cursor-compose` is a new artifact between the cursor contract and Compose: a `PointerIcon` that names a `CursorShape`, and one that asks for no pointer at all. A Compose `PointerIcon` is an interface and the AWT cursor is only its desktop implementation, so the look's cursor axis and the toolkit now speak shapes to each other. That vocabulary can carry the question where the AWT one could not: AWT has fourteen cursor kinds and the contract has twelve shapes, and a refusal and progress are among the ones AWT has no kind for, so the two pointers a drag most needs could not be asked for by any launcher matching cursors by kind.
+- `PlatformResize` answers the eight edges with shapes, and the editor's drag ghost asks for no pointer instead of building an empty picture into a custom cursor through the toolkit, which is a windowing toolkit started to draw nothing. `ComposeToolkit` answers that with the cursor contract's own `visible`, holds whether the pointer is hidden so a drag does not set it per frame, and shows it again when a composition that hid it goes, since an interface that fell over mid drag used to leave the person with no pointer.
 
 ## [2.4.10] - 2026-12-10
 

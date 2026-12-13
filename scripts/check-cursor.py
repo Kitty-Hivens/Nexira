@@ -40,6 +40,9 @@ EXEMPT = {
     "modules/editor/src/jvmMain/kotlin/dev/hivens/editor/EditorPointerIcons.jvm.kt",
     "modules/editor/src/androidMain/kotlin/dev/hivens/editor/EditorPointerIcons.android.kt",
     "modules/editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorWidget.kt",
+    # The shapes of the cursor contract as Compose's pointer type: the vocabulary the axis answers IN, which is
+    # neither choosing a pointer nor stepping around the choosing. Nothing here knows a role or a widget.
+    "host/cursor-compose/src/main/kotlin/dev/hivens/cursor/compose/ShapePointers.kt",
     # The far END of the axis, which is a different thing from stepping around it. Neither of these chooses a
     # pointer: they take the one the axis already answered and ask the windowing system to draw it, and without
     # that nothing the axis answers reaches a screen at all. The scan cannot tell a sink from a bypass, and a

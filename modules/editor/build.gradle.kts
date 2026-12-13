@@ -57,6 +57,14 @@ kotlin {
             }
         }
 
+        getByName("jvmMain") {
+            dependencies {
+                // No pointer at all while a dragged ghost stands in for one, which is a question the host's cursor
+                // contract answers. The phone has no such question and its own file answers it with the default.
+                implementation(project(":host:cursor-compose"))
+            }
+        }
+
         getByName("jvmTest") {
             dependencies {
                 // A scene drawn in one theme, on the event thread, typed into.

@@ -130,7 +130,7 @@ To use another module's API, for example the packs, the accounts, the catalogue 
 | `nexira.accounts`      | `:modules:accounts-api`       | `dev.hivens.accounts.api`      | Who is signed in, the stored accounts, signing in and out                                 |
 | `nexira.catalogue`     | `:modules:catalogue-api`      | `dev.hivens.catalogue.api`     | Searching, installing a project, and bringing a source                                    |
 | `nexira.update`        | `:modules:update-api`         | `dev.hivens.update.api`        | The launcher's own update, asking for it now, its details and the restart into it         |
-| `nexira.system`        | `:modules:system-api`         | `dev.hivens.system.api`        | What the host can do for the launcher, and the machine's facts                            |
+| `nexira.system`        | `:modules:system-api`         | `dev.hivens.system.api`        | What the host can do for the launcher, the machine's facts, and the main screen           |
 | `nexira.console`       | `:modules:console-api`        | `dev.hivens.console.api`       | Reading and printing to the console, its commands, showing it, and how it draws           |
 | `nexira.sessions`      | `:modules:sessions-api`       | `dev.hivens.sessions.api`      | The games running now                                                                     |
 | `nexira.net`           | `:modules:net-api`            | `dev.hivens.net.api`           | Whether the launcher's server is reached past its certificate, and the question about one |

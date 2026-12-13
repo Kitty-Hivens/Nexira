@@ -840,11 +840,9 @@ private fun EditModeVignette(active: Boolean) {
 private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
     val active = dragController.active ?: return
     val refusal = NxColor.status(Status.Error)
-    // The OS cursor is hidden for the duration of the drag by attaching
-    // a transparent AWT cursor as the hover icon of this fullscreen
-    // overlay. pointerHoverIcon does not intercept pointer events, so
-    // the underlying drag handler keeps receiving updates.
-    val transparentCursor = remember { transparentPointerIcon() }
+    // The pointer is hidden for the duration of the drag by asking for none over this fullscreen overlay.
+    // pointerHoverIcon does not intercept pointer events, so the underlying drag handler keeps receiving updates.
+    val hiddenCursor = remember { hiddenPointerIcon() }
     // graphicsLayer.translationX/Y translates relative to the overlay's
     // natural untranslated position, NOT window (0, 0). Wherever the editor
     // is drawn from, a slot inset from the window's corner say, its local
@@ -856,7 +854,7 @@ private fun DragGhostOverlay(dragController: DragController, refused: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerHoverIcon(icon = transparentCursor, overrideDescendants = true)
+            .pointerHoverIcon(icon = hiddenCursor, overrideDescendants = true)
             .onGloballyPositioned { coords ->
                 overlayOriginInWindow = coords.boundsInWindow().topLeft
             },

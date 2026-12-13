@@ -12,6 +12,9 @@ dependencies {
     api(project(":host:toolkit-api"))
     // The pointer's shape is asked of this, and it is named in the constructor, so it travels with the artifact.
     api(project(":host:cursor-api"))
+    // The shapes as Compose's own pointer type, which is what an interface written in Compose hands over. Not a
+    // provider and not a contract: the table has to live somewhere both this and the look's cursor axis can read.
+    implementation(project(":host:cursor-compose"))
     api(project(":host:clipboard-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)

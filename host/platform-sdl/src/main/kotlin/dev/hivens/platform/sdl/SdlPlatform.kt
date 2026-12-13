@@ -170,13 +170,17 @@ class SdlPlatform @JvmOverloads constructor(
                 // A desktop with no panels reports the same rectangle twice, which is the right answer there and not
                 // a failure, so a usable area that cannot be had falls back to the whole screen rather than to zero.
                 val work = if (SDL_GetDisplayUsableBounds(id, usable)) usable.rect() else whole.rect()
+                // The mode the screen is in now, which carries both how often it draws and how many pixels it holds
+                // per unit of the bounds above. Asked once: it is a struct SDL owns and two reads of it are two calls.
+                val mode = SDL_GetCurrentDisplayMode(id)
                 Display(
                     id = id.toLong(),
                     name = SDL_GetDisplayName(id).orEmpty(),
                     bounds = whole.rect(),
                     workArea = work,
                     scale = SDL_GetDisplayContentScale(id).takeIf { it > 0f } ?: 1f,
-                    refreshHz = SDL_GetCurrentDisplayMode(id)?.refresh_rate()?.takeIf { it > 0f } ?: 0f,
+                    pixelDensity = mode?.pixel_density()?.takeIf { it > 0f } ?: 1f,
+                    refreshHz = mode?.refresh_rate()?.takeIf { it > 0f } ?: 0f,
                     primary = id == primary,
                 )
             }

@@ -3,6 +3,7 @@ package dev.hivens.ui
 import dev.hivens.app.windows.AppWindow
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.PlatformEvent
 import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.clipboard.api.Clipboard
@@ -62,6 +63,7 @@ import dev.hivens.ui.host.previews.PreviewLoop
 import dev.hivens.ui.host.previews.PreviewDiagnostics
 import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
+import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.ui.legacy.RetiredClientsGate
@@ -714,7 +716,17 @@ private fun runShellWithRecovery(
     }
 
     app.run {
-        opening = openingOf(pre, frame, platform)
+        // The screens, asked on the thread the windowing system allows and nowhere else. Where the window opens and
+        // what the readouts say the screen is are the same one answer, so it is read once here and read again whenever
+        // the system says the screens changed, which is a monitor plugged in, unplugged or set to another mode.
+        val screens = runCatching { platform.displays() }
+            .onFailure { log.warn("The system said nothing about its screens, the window opens where the document asks", it) }
+            .getOrDefault(emptyList())
+        screensSeen(screens)
+        val _ = platform.listen { event ->
+            if (event is PlatformEvent.DisplaysChanged) screensSeen(runCatching { platform.displays() }.getOrDefault(emptyList()))
+        }
+        opening = openingOf(pre, frame, screens)
         val window = open(
             spec = mainWindowSpec(frame, opening, ownFrame, words.strings(NexiraStrings.NAMESPACE), surface),
             content = ComposeUi {},

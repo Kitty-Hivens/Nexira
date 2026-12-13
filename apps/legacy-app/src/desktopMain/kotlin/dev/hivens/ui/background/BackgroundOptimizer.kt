@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import java.awt.GraphicsEnvironment
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ColorAlphaType
@@ -229,21 +228,6 @@ internal fun sweepTranscodes(cacheDir: Path, keep: Path?) {
             ?.forEach { f -> if (f.name != keepName) f.delete() }
     }
 }
-
-/**
- * The tallest physical-pixel height across all monitors. AWT's `screenSize` is
- * logical points, so on a HiDPI / scaled display (mac Retina, Windows display
- * scaling, fractional XWayland) it under-reports and a wallpaper downscaled to it
- * renders soft once the framebuffer upscales it back; the display transform's scale
- * factor recovers the true pixel height. 0 when headless -- callers then skip the
- * downscale and decode the source directly.
- */
-internal fun physicalScreenHeight(): Int = runCatching {
-    GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.maxOf { dev ->
-        val gc = dev.defaultConfiguration
-        (gc.bounds.height * gc.defaultTransform.scaleY).toInt()
-    }
-}.getOrDefault(0)
 
 /**
  * Downscale a tightly packed RGBA8888 buffer ([sw]x[sh] -> [dw]x[dh]) with

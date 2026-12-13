@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
  * What the screens really are, which only a windowing system can say.
  *
  * A fixture can prove the list is read in order. It cannot prove that the usable area is smaller than the screen
- * where a panel sits on it, that a dense screen reports a scale above one, or that exactly one screen is the main
- * one. Those are the answers a window opening where it was left depends on.
+ * where a panel sits on it, that a dense screen reports a scale above one, that the pixels it holds per unit are
+ * reported at all, or that exactly one screen is the main one. Those are the answers a window opening where it was left depends on.
  *
  * Opt-in, as the other live probes are:
  *
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 class LiveDisplaysProbe {
 
     @Test
-    fun `the screens answer with their bounds, usable area and scale`() {
+    fun `the screens answer with their bounds, usable area, scale and pixel density`() {
         if (System.getenv("NEXIRA_SDL_PROBE") == null) return
 
         val platform = SdlPlatform.start()
@@ -41,14 +41,19 @@ class LiveDisplaysProbe {
                     val displays = platform.displays()
                     count.set(displays.size)
                     primaries.set(displays.count { it.primary })
-                    seen.set(displays.map { "${it.name} ${it.bounds} work=${it.workArea} scale=${it.scale} primary=${it.primary}" })
+                    seen.set(
+                        displays.map {
+                            "${it.name} ${it.bounds} work=${it.workArea} scale=${it.scale}" +
+                                " pixels=${it.pixelDensity} ${it.refreshHz} Hz primary=${it.primary}"
+                        },
+                    )
                     // The usable area is inside the screen it belongs to, always: a panel takes from it, nothing
                     // adds to it. A provider that mixed the two rectangles up would show exactly here.
                     sane.set(
                         displays.all {
                             it.bounds.width > 0 && it.bounds.height > 0 &&
                                 it.workArea.width in 1..it.bounds.width && it.workArea.height in 1..it.bounds.height &&
-                                it.scale > 0f
+                                it.scale > 0f && it.pixelDensity > 0f
                         },
                     )
                 }.onFailure(failure::set)
@@ -62,7 +67,7 @@ class LiveDisplaysProbe {
         failure.get()?.let { throw AssertionError("asking the windowing system for its screens threw", it) }
         seen.get().forEach(::println)
         assertTrue(count.get() > 0, "the windowing system reported no screen at all")
-        assertTrue(sane.get(), "a screen reported a usable area that is not inside it, or a scale of zero")
+        assertTrue(sane.get(), "a screen reported a usable area that is not inside it, or a scale or pixel density of zero")
         assertTrue(primaries.get() == 1, "exactly one screen is the main one, this said ${primaries.get()}")
     }
 }

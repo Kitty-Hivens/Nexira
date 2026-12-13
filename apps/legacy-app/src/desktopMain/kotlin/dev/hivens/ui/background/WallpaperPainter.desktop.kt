@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import dev.hivens.skinema.libav.VideoDecoder
 import dev.hivens.ui.diag.SkinemaGate
+import dev.hivens.ui.diag.Screens
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.mediaParts
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +123,7 @@ private fun rememberBackgroundMedia(file: File): ResolvedMedia? {
     // background-cache dir and decode that on later launches instead.
     val dataDir = mediaParts().dataDir
     val cacheDir = remember(dataDir) { dataDir.resolve("background-cache").toFile() }
-    val maxHeight = remember { physicalScreenHeight() }
+    val maxHeight = remember { Screens.tallestPixelHeight }
     var resolved by remember(file) { mutableStateOf<ResolvedMedia?>(null) }
     LaunchedEffect(file, maxHeight) {
         if (!file.exists()) return@LaunchedEffect

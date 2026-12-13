@@ -4,9 +4,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton as ComposeButton
 import androidx.compose.ui.input.pointer.PointerIcon
 import dev.hivens.cursor.api.CursorShape
+import dev.hivens.cursor.compose.shapeOf
 import dev.hivens.platform.api.PlatformKey
 import dev.hivens.platform.api.PointerButton
-import java.awt.Cursor
 
 /**
  * The platform's vocabulary in Compose's words. Pure and total, so it is read in a test rather than against a window.
@@ -110,40 +110,30 @@ internal fun composeButton(button: PointerButton): ComposeButton = when (button)
 /**
  * What Compose asks the pointer to look like, in the words the cursor contract uses.
  *
- * Compose's own pointers on the desktop, and every one the launcher's cursor axis makes, are an AWT cursor in a
- * wrapper, and they are matched here by that cursor's KIND. By its kind and never by its picture, deliberately: the
- * contract asks the desktop for a shape by meaning, so what appears comes from the person's own cursor theme, and a
- * launcher that handed over a picture would be a launcher overriding the theme they chose.
+ * Two kinds of pointer arrive here and they are read differently. One carries the shape it means, which is what the
+ * look's cursor axis and everything that asks the contract hand over, and it is read straight off. The other is one of
+ * Compose's own four, which a widget takes without asking anybody, and those are matched as the values they are.
  *
- * Nothing here touches the AWT toolkit. One of AWT's own cursors is a small object with a number in it, so no
- * windowing system of AWT's is started by any of this. See [SHAPES] for why matching works at all.
+ * Anything else is a pointer somebody built out of a picture, and it falls through to the default deliberately: there
+ * is no meaning in a picture to ask the system for, and a launcher that handed the picture to the system would be a
+ * launcher overriding the cursor theme the person chose.
+ *
+ * It used to read the KIND of the AWT cursor inside the pointer, because that is what Compose's own wrapper is on this
+ * platform. That vocabulary cannot carry the question: AWT has no kind for a refusal and none for progress, which are
+ * two of the twelve shapes the contract has, so the two pointers a drag most needs could not be asked for at all.
  */
-internal fun cursorShape(icon: PointerIcon): CursorShape = SHAPES[icon] ?: CursorShape.Default
+internal fun cursorShape(icon: PointerIcon): CursorShape = shapeOf(icon) ?: COMPOSE_OWN[icon] ?: CursorShape.Default
 
 /**
- * One of our own pointers per shape, to compare what Compose hands over against.
+ * Compose's own four, by the values they are rather than by what is inside them.
  *
- * Compared rather than unwrapped because the wrapper Compose puts an AWT cursor in is internal to it, so there is
- * nothing to read out. What makes this work instead is how that wrapper compares itself: by the cursor's KIND, which
- * is exactly the question being asked. A cursor somebody built from their own picture compares by identity there, so
- * it matches nothing here and falls through, which is the right answer: there is no meaning in it to ask for.
+ * They are AWT cursors in a wrapper here, and comparing against the value itself says nothing about that and keeps
+ * no AWT type in this file. A text field reaches for [PointerIcon.Text] on its own, so this table is what makes the
+ * bar appear over one without every field in the launcher being told to ask the look.
  */
-private val SHAPES: Map<PointerIcon, CursorShape> = mapOf(
-    predefined(Cursor.DEFAULT_CURSOR) to CursorShape.Default,
-    predefined(Cursor.HAND_CURSOR) to CursorShape.Pointer,
-    predefined(Cursor.TEXT_CURSOR) to CursorShape.Text,
-    predefined(Cursor.WAIT_CURSOR) to CursorShape.Wait,
-    predefined(Cursor.CROSSHAIR_CURSOR) to CursorShape.Crosshair,
-    predefined(Cursor.MOVE_CURSOR) to CursorShape.Move,
-    predefined(Cursor.N_RESIZE_CURSOR) to CursorShape.ResizeVertical,
-    predefined(Cursor.S_RESIZE_CURSOR) to CursorShape.ResizeVertical,
-    predefined(Cursor.W_RESIZE_CURSOR) to CursorShape.ResizeHorizontal,
-    predefined(Cursor.E_RESIZE_CURSOR) to CursorShape.ResizeHorizontal,
-    predefined(Cursor.NW_RESIZE_CURSOR) to CursorShape.ResizeNorthWestSouthEast,
-    predefined(Cursor.SE_RESIZE_CURSOR) to CursorShape.ResizeNorthWestSouthEast,
-    predefined(Cursor.NE_RESIZE_CURSOR) to CursorShape.ResizeNorthEastSouthWest,
-    predefined(Cursor.SW_RESIZE_CURSOR) to CursorShape.ResizeNorthEastSouthWest,
+private val COMPOSE_OWN: Map<PointerIcon, CursorShape> = mapOf(
+    PointerIcon.Default to CursorShape.Default,
+    PointerIcon.Hand to CursorShape.Pointer,
+    PointerIcon.Text to CursorShape.Text,
+    PointerIcon.Crosshair to CursorShape.Crosshair,
 )
-
-/** A pointer of one of AWT's own kinds. Builds a small object with a number in it and starts no toolkit. */
-private fun predefined(kind: Int): PointerIcon = PointerIcon(Cursor.getPredefinedCursor(kind))

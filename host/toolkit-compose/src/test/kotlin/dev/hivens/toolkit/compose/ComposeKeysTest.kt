@@ -4,8 +4,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerIcon
 import dev.hivens.cursor.api.CursorShape
 import dev.hivens.platform.api.PlatformKey
+import dev.hivens.cursor.compose.pointer
 import dev.hivens.platform.api.PointerButton
-import java.awt.Cursor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -63,27 +63,15 @@ class ComposeKeysTest {
     }
 
     /**
-     * The eight edges a window is pulled by, which the look's cursor axis answers with the platform's own arrows.
+     * Every shape the contract has, asked for and read back.
      *
-     * The diagonals are the ones to check: the contract names them by the line they run along rather than by which
-     * way the arrow points, so each pair has to land on one shape and the two pairs must not land on the same one.
+     * The whole table rather than a few: this is the vocabulary the launcher asks the windowing system in, and an
+     * entry that fell through would draw the plain arrow and say nothing. The two that matter most are the ones no
+     * AWT cursor kind exists for, a refusal and progress, which is why the pointer carries the shape itself now.
      */
     @Test
-    fun `an edge pulled to resize keeps the line it runs along`() {
-        assertEquals(CursorShape.ResizeVertical, cursorShape(resize(Cursor.N_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeVertical, cursorShape(resize(Cursor.S_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeHorizontal, cursorShape(resize(Cursor.W_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeHorizontal, cursorShape(resize(Cursor.E_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeNorthWestSouthEast, cursorShape(resize(Cursor.NW_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeNorthWestSouthEast, cursorShape(resize(Cursor.SE_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeNorthEastSouthWest, cursorShape(resize(Cursor.NE_RESIZE_CURSOR)))
-        assertEquals(CursorShape.ResizeNorthEastSouthWest, cursorShape(resize(Cursor.SW_RESIZE_CURSOR)))
-    }
-
-    @Test
-    fun `the waiting and the moving pointers are themselves`() {
-        assertEquals(CursorShape.Wait, cursorShape(resize(Cursor.WAIT_CURSOR)))
-        assertEquals(CursorShape.Move, cursorShape(resize(Cursor.MOVE_CURSOR)))
+    fun `every shape asked for by meaning comes back as itself`() {
+        CursorShape.entries.forEach { shape -> assertEquals(shape, cursorShape(shape.pointer), "$shape") }
     }
 
     /**
@@ -98,5 +86,16 @@ class ComposeKeysTest {
         assertEquals(CursorShape.Default, cursorShape(ours))
     }
 
-    private fun resize(kind: Int): PointerIcon = PointerIcon(Cursor.getPredefinedCursor(kind))
+    /**
+     * No AWT type is named by the table, which is the point of it carrying the shape rather than reading a cursor.
+     *
+     * Checked by reading the signatures rather than by trusting the imports: this file is where a `java.awt.Cursor`
+     * would come back first, and it would come back compiling and passing every other test here.
+     */
+    @Test
+    fun `the tables name nothing of AWT`() {
+        val signatures = Class.forName("dev.hivens.toolkit.compose.ComposeKeysKt").declaredMethods
+            .map { it.toGenericString() }
+        assertTrue(signatures.none { it.contains("java.awt", ignoreCase = true) }, "the tables name an AWT type")
+    }
 }

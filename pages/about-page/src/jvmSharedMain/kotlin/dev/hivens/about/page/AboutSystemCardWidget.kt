@@ -32,9 +32,11 @@ data class AboutSystemProps(
 // would either explode into five mini-cards or leave bare rows
 // floating with no visual grouping.
 //
-// The display and the renderer are asked here rather than read from a source:
-// both are about the window the card is drawn in, and on a phone the answer
-// comes from the composition's own context.
+// The screen and the renderer come from the host on the desktop, which is the
+// only thing that knows either, and from the composition's own context on a
+// phone. Neither is in `needs`: both answer unknown where nothing published
+// one, and a card that hid itself over a readout would hide the machine's
+// facts with it.
 @Widget(
     id = "about.system.card",
     displayName = "widget.about.system.card",

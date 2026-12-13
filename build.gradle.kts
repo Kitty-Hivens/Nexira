@@ -289,7 +289,8 @@ val hosts = setOf(":app", ":apps:legacy-app")
 // to a thing two of them need and neither owns: a third artifact both depend on. `:sdl-keys` is the first, one table
 // of scancodes that the pump reads one way and the input provider the other. It answers no contract, so it is not a
 // provider; a copy of it in each would be two tables drifting in silence, which is the failure this whole rule is
-// about, one level down.
+// about, one level down. `:host:cursor-compose` is the second, the cursor contract's shapes as the pointer type
+// Compose carries, which the look's cursor axis answers with and the Compose toolkit reads back.
 val hostProviders = setOf(
     ":host:platform-sdl",
     ":host:window-sdl",

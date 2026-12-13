@@ -1,7 +1,7 @@
 package dev.hivens.ui
 
 import dev.hivens.i18n.api.Strings
-import dev.hivens.platform.api.Platform
+import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.ScreenRect
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.ui.bootstrap.GuiBootstrap
@@ -61,10 +61,7 @@ internal fun mainWindowSpec(
  * mixed in among them would be clamped against a work area it does not share a space with, and on a dense screen
  * would open a window the screen's scale too large.
  */
-internal fun openingOf(pre: GuiBootstrap.PreBoot, frame: Frame, platform: Platform): OpeningFrame {
-    val screens = runCatching { platform.displays() }
-        .onFailure { log.warn("The system said nothing about its screens, the window opens where the document asks", it) }
-        .getOrDefault(emptyList())
+internal fun openingOf(pre: GuiBootstrap.PreBoot, frame: Frame, screens: List<Display>): OpeningFrame {
     val primary = screens.firstOrNull { it.primary } ?: screens.firstOrNull()
     val area = primary?.workArea ?: ScreenRect(0, 0, frame.size.width, frame.size.height)
     return openingFrame(

@@ -1,6 +1,7 @@
 package dev.hivens.ui.background
 
 import dev.hivens.background.api.WallpaperIntake
+import dev.hivens.ui.diag.Screens
 import dev.hivens.widget.api.PickedFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -61,9 +62,9 @@ class DesktopWallpaperIntake(
      * returns the source untouched in every other case. Stills fall through to the load-time image cache instead.
      */
     private suspend fun apply(picked: Path) {
-        // The monitor's physical pixel height, so a 4K source becomes a display-res wallpaper once and stays crisp at any
-        // window size up to the screen.
-        val targetHeight = physicalScreenHeight()
+        // The tallest screen in its own pixels, so a 4K source becomes a screen-sized wallpaper once and stays crisp at
+        // any window size up to the screen. 0 before the host has read the screens, which skips the transcode.
+        val targetHeight = Screens.tallestPixelHeight
         val timeBased = withContext(Dispatchers.IO) { backgroundMediaKind(File(picked.toString())) == BackgroundMediaKind.TimeBased }
         val resolved = if (timeBased && targetHeight > 0) {
             try {

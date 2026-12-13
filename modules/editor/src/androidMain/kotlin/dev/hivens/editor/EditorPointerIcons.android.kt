@@ -2,4 +2,4 @@ package dev.hivens.editor
 
 import androidx.compose.ui.input.pointer.PointerIcon
 
-internal actual fun transparentPointerIcon(): PointerIcon = PointerIcon.Default
+internal actual fun hiddenPointerIcon(): PointerIcon = PointerIcon.Default

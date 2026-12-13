@@ -192,6 +192,19 @@ data class Display(
     val workArea: ScreenRect,
     val scale: Float = 1f,
     /**
+     * How many pixels this screen holds for one unit of [bounds], as the system reports it for the mode the screen is
+     * in now. 1 where it says nothing, which is every ordinary screen.
+     *
+     * A different question from [scale], and the two disagree on purpose. That one is what the desktop says it scales
+     * CONTENT by, which is a choice about reading comfort and is answered per surface on some systems. This one is how
+     * many pixels the screen physically has, which is a fact about the panel. The only honest use of it is sizing
+     * something that will be drawn at the screen's full resolution, a wallpaper or a readout of what the screen is.
+     *
+     * Nothing about a window is worked out from this. A window's own pixels per unit is
+     * [dev.hivens.window.api.WindowState.scale], which is what that window actually draws at.
+     */
+    val pixelDensity: Float = 1f,
+    /**
      * How many times a second the screen shows a new picture, or 0 where the system does not say.
      *
      * The one honest cap on how often there is any point drawing. Without it a loop that draws whenever something
