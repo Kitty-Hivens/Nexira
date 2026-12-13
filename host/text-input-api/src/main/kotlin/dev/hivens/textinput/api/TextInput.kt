@@ -2,6 +2,7 @@ package dev.hivens.textinput.api
 
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.WindowHandle
+import java.util.ServiceLoader
 
 /**
  * Turning the system's text entry on and off for a window, and telling it where the caret is.
@@ -35,4 +36,19 @@ interface TextInput {
      * have to find out before it can stop.
      */
     fun stop(window: WindowHandle)
+
+    companion object {
+
+        /**
+         * What tells the system where typing is in this build, found on the class path, or null where the assembly brought nothing that does.
+         *
+         * The contract finds its own provider, the way the platform's and the window's do, so an application names
+         * this contract and no provider of it. Null rather than a throw, because this is not something an
+         * application cannot run without: an assembly that leaves it out simply does without, which is what every
+         * caller of this already has to handle.
+         */
+        val found: TextInput? by lazy {
+            ServiceLoader.load(TextInput::class.java, TextInput::class.java.classLoader).firstOrNull()
+        }
+    }
 }

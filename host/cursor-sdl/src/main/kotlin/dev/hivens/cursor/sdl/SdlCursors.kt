@@ -30,7 +30,14 @@ import org.lwjgl.sdl.SDLMouse.SDL_SYSTEM_CURSOR_WAIT
  * It takes the platform's CONTRACT rather than SDL's pump, so it would work against any other pump answering the
  * same contract. The root build fails if this module ever names another provider.
  */
-class SdlCursors(private val platform: Platform) : Cursors, AutoCloseable {
+class SdlCursors @JvmOverloads constructor(
+    /**
+     * The pump this stands on. Taken from the platform's own contract where the caller names none, which is what
+     * the service lookup does: there is one pump in a process, so there is nothing to choose and nothing for an
+     * application to hand over. A test that runs its own pump passes it.
+     */
+    private val platform: Platform = Platform.found,
+) : Cursors, AutoCloseable {
 
     private val made = HashMap<CursorShape, Long>()
     private var showing: CursorShape? = null

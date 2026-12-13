@@ -6,9 +6,10 @@ import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.app.information.api.AppInformation
 import dev.hivens.config.Storage
-import dev.hivens.cursor.sdl.SdlCursors
-import dev.hivens.clipboard.sdl.SdlClipboard
 import dev.hivens.clipboard.api.Clipboard
+import dev.hivens.cursor.api.Cursors
+import dev.hivens.textinput.api.TextInput
+import dev.hivens.window.api.Windows
 import kotlin.coroutines.EmptyCoroutineContext
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.CompletableFuture
@@ -16,9 +17,6 @@ import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.gl.GlDrawTargets
 import dev.hivens.draw.software.SdlSurfaceDrawTargets
 import dev.hivens.filedialog.api.FileDialogs
-import dev.hivens.filedialog.sdl.SdlFileDialogs
-import dev.hivens.platform.sdl.SdlPlatform
-import dev.hivens.textinput.sdl.SdlTextInput
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.ui.host.ownFrameAllowedBy
@@ -28,7 +26,6 @@ import dev.hivens.window.FrameRegions
 import dev.hivens.window.OpeningFrame
 import dev.hivens.window.api.Window
 import dev.hivens.window.api.WindowSurface
-import dev.hivens.window.sdl.SdlWindows
 import dev.hivens.window.useFrameRegions
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -138,7 +135,7 @@ fun Declarations.ui(
     platform: Platform,
     app: AppWindows<ComposeUi>,
     surface: WindowSurface,
-    clipboard: Clipboard,
+    clipboard: Clipboard?,
 ) {
     // The windowing system and the application made of its windows, made before the boot because the window goes up
     // first and the boot runs behind it. Declared rather than reached for: everything that touches a window needs the
@@ -149,10 +146,11 @@ fun Declarations.ui(
     // opened for one way of drawing cannot be drawn on the other way, so every window has to agree.
     single { surface }
     // The dialogs the windowing system draws. They belong to the same system the windows do, which is why they can
-    // finally be asked at all: the answer comes back through the pump, and the old shell had none.
-    single<FileDialogs> { SdlFileDialogs(platform) }
+    // finally be asked at all: the answer comes back through the pump, and the old shell had none. Declared only
+    // where the assembly brought a provider, so a build without one has no file picker rather than a broken one.
+    FileDialogs.found?.let { dialogs -> single<FileDialogs> { dialogs } }
     // The one made with the windowing system, so what a widget copies to and what the fields copy to are one thing.
-    single { clipboard }
+    clipboard?.let { held -> single<Clipboard> { held } }
     uiCore(
             graph = graph,
             builtIn = GeneratedWidgetRegistry,
@@ -449,8 +447,11 @@ private class WindowSystem(
     val platform: Platform,
     val app: AppWindows<ComposeUi>,
     val surface: WindowSurface,
-    /** The one the interface copies to, carried from here because the toolkit needs it before the services exist. */
-    val clipboard: Clipboard,
+    /**
+     * The one the interface copies to, carried from here because the toolkit needs it before the services exist.
+     * Null where the assembly brought nothing that holds a clipboard.
+     */
+    val clipboard: Clipboard?,
 )
 
 /**
@@ -460,7 +461,11 @@ private class WindowSystem(
  * because the services are declared with the application among them and the boot is what builds those.
  */
 private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
-    val platform = SdlPlatform.start(appId = AppInformation.found.windowClass, appName = AppInformation.found.name)
+    // Every contract here finds its own provider on the class path, so this names no windowing system and no
+    // library of one: what the launcher talks to is decided by which providers the assembly brings, and swapping
+    // one is a line in a build file rather than a line here. The windowing system is asked for first and on this
+    // thread, because the provider starts it as it is made.
+    val platform = Platform.found
     // How this machine can be drawn on, asked BEFORE any window is opened.
     //
     // A window belongs to the kind of graphics surface it was made with and no system lets that be changed after,
@@ -470,23 +475,25 @@ private fun openWindowSystem(dataDir: java.nio.file.Path): WindowSystem {
     // launcher did not start at all, which is the one outcome worth any amount of trouble to avoid.
     val gpu = GlDrawTargets.usable(dataDir.resolve("cache").resolve("gl-probe.attempt"))
     val drawing: DrawTargets = if (gpu) GlDrawTargets() else SdlSurfaceDrawTargets()
-    // What it talks to and what it draws with, together, because this is the only place that knows both.
-    RenderBackend.publish("${platform.windowingSystem} · ${if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE}")
+    // What it draws with. Which windowing system it talks to is the provider's own word for its own backends, and
+    // nothing above a provider reads one, so the provider says it in the log and this says what was drawn through.
+    RenderBackend.publish(if (gpu) RenderBackend.OPENGL else RenderBackend.SOFTWARE)
     val surface = if (gpu) WindowSurface.OpenGL else WindowSurface.None
-    // Named once, here, which is the one place a concrete provider may be named. What is handed on from here is the
-    // contract, so the toolkit and every consumer hold the same object and a different provider replaces it for all
-    // of them at once. Built twice, they would not: the toolkit would keep this one whatever the services held.
-    val clipboard: Clipboard = OnTheSystemThread(SdlClipboard(platform), platform)
+    // Taken once, here, so the toolkit and every consumer hold the same clipboard: asked for twice they would hold
+    // two, and the toolkit would keep its own whatever the services held. Absent where the assembly brought nothing
+    // that holds a clipboard, and then nothing copies, which every caller already allows for.
+    val clipboard: Clipboard? = Clipboard.found?.let { OnTheSystemThread(it, platform) }
     return WindowSystem(
         platform = platform,
         app = AppWindows(
             platform = platform,
-            windows = SdlWindows(platform),
+            windows = Windows.found,
             targets = drawing,
-            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. Made here rather
-            // than declared, like the windowing system itself: it exists before the services do, as the window does.
-            toolkit = ComposeToolkit(platform, SdlCursors(platform), clipboard),
-            typing = SdlTextInput(platform),
+            // The pointer's shape comes from the person's own cursor theme, asked for by meaning. The toolkit is the
+            // one thing still named outright: what an interface is written in is what the application chose to write
+            // it in, and this one is Compose, which is also what [ComposeUi] says in the type above.
+            toolkit = ComposeToolkit(platform, Cursors.found, clipboard),
+            typing = TextInput.found,
         ),
         surface = surface,
         clipboard = clipboard,

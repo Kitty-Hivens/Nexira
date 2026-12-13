@@ -1,5 +1,6 @@
 package dev.hivens.clipboard.api
 
+import java.util.ServiceLoader
 /**
  * What the person last copied, and putting something there for them to paste.
  *
@@ -26,4 +27,19 @@ interface Clipboard {
      * only wants to know whether to look enabled should not make one.
      */
     fun hasText(): Boolean
+
+    companion object {
+
+        /**
+         * What holds what the person copied in this build, found on the class path, or null where the assembly brought nothing that does.
+         *
+         * The contract finds its own provider, the way the platform's and the window's do, so an application names
+         * this contract and no provider of it. Null rather than a throw, because this is not something an
+         * application cannot run without: an assembly that leaves it out simply does without, which is what every
+         * caller of this already has to handle.
+         */
+        val found: Clipboard? by lazy {
+            ServiceLoader.load(Clipboard::class.java, Clipboard::class.java.classLoader).firstOrNull()
+        }
+    }
 }

@@ -3,6 +3,7 @@ package dev.hivens.input.api
 import dev.hivens.platform.api.PlatformKey
 import dev.hivens.platform.api.PointerButton
 import dev.hivens.platform.api.WindowHandle
+import java.util.ServiceLoader
 
 /**
  * Asking the input devices what they are doing now, and telling the pointer where to be.
@@ -48,6 +49,21 @@ interface Input {
 
     /** Whether [window] has the pointer taken. */
     fun captured(window: WindowHandle): Boolean
+
+    companion object {
+
+        /**
+         * What reads what the person does with a pad or a stick in this build, found on the class path, or null where the assembly brought nothing that does.
+         *
+         * The contract finds its own provider, the way the platform's and the window's do, so an application names
+         * this contract and no provider of it. Null rather than a throw, because this is not something an
+         * application cannot run without: an assembly that leaves it out simply does without, which is what every
+         * caller of this already has to handle.
+         */
+        val found: Input? by lazy {
+            ServiceLoader.load(Input::class.java, Input::class.java.classLoader).firstOrNull()
+        }
+    }
 }
 
 /** Where the pointer is and what is held on it, at the moment it was asked. */

@@ -21,5 +21,5 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.clipboard.api"
-    provides("nexira.clipboard.api" to "1.0")
+    provides("nexira.clipboard.api" to "1.1")
 }

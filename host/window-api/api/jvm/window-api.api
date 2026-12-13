@@ -157,7 +157,12 @@ public final class dev/hivens/window/api/WindowSurface : java/lang/Enum {
 }
 
 public abstract interface class dev/hivens/window/api/Windows {
+	public static final field Companion Ldev/hivens/window/api/Windows$Companion;
 	public abstract fun getAll ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun open (Ldev/hivens/window/api/WindowSpec;)Ldev/hivens/window/api/Window;
+}
+
+public final class dev/hivens/window/api/Windows$Companion {
+	public final fun getFound ()Ldev/hivens/window/api/Windows;
 }
 

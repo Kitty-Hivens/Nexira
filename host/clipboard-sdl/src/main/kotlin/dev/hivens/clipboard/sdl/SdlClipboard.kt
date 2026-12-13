@@ -16,7 +16,14 @@ import org.lwjgl.sdl.SDLClipboard.SDL_SetClipboardText
  * It takes the platform's CONTRACT rather than SDL's pump, so it would work against any other pump answering the
  * same contract. The root build fails if this module ever names another provider.
  */
-class SdlClipboard(private val platform: Platform) : Clipboard {
+class SdlClipboard @JvmOverloads constructor(
+    /**
+     * The pump this stands on. Taken from the platform's own contract where the caller names none, which is what
+     * the service lookup does: there is one pump in a process, so there is nothing to choose and nothing for an
+     * application to hand over. A test that runs its own pump passes it.
+     */
+    private val platform: Platform = Platform.found,
+) : Clipboard {
 
     override fun text(): String? {
         check(platform.onMain()) { "the clipboard is read on the platform's thread, see Platform.main" }

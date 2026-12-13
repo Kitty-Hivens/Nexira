@@ -2,6 +2,7 @@ package dev.hivens.filedialog.api
 
 import dev.hivens.platform.api.WindowHandle
 import java.io.InputStream
+import java.util.ServiceLoader
 
 /**
  * Asking the person for a file, a folder or somewhere to save, through whatever dialog their system draws.
@@ -24,6 +25,21 @@ interface FileDialogs {
 
     /** Somewhere to save, which may not exist yet, or null where the person cancelled. */
     suspend fun saveFile(dialog: FileDialog): Chosen?
+
+    companion object {
+
+        /**
+         * What asks the person for a file in this build, found on the class path, or null where the assembly brought nothing that does.
+         *
+         * The contract finds its own provider, the way the platform's and the window's do, so an application names
+         * this contract and no provider of it. Null rather than a throw, because this is not something an
+         * application cannot run without: an assembly that leaves it out simply does without, which is what every
+         * caller of this already has to handle.
+         */
+        val found: FileDialogs? by lazy {
+            ServiceLoader.load(FileDialogs::class.java, FileDialogs::class.java.classLoader).firstOrNull()
+        }
+    }
 }
 
 /**

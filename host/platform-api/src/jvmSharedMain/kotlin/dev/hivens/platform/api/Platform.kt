@@ -1,6 +1,7 @@
 package dev.hivens.platform.api
 
 import kotlinx.coroutines.CoroutineDispatcher
+import java.util.ServiceLoader
 
 /**
  * The machine's windowing system as one thing: the thread it insists on, the events it reports, and the moments it
@@ -78,6 +79,31 @@ interface Platform {
 
     /** Asks [run] to return after the pass it is in. Safe from any thread. */
     fun stop()
+
+    companion object {
+
+        /**
+         * The windowing system this build was assembled with, found on the class path.
+         *
+         * The contract finds its own provider, so whoever runs an application names this contract and nothing else:
+         * not a provider class, not a windowing library, and no choice between them. Which system the application
+         * talks to is decided by which provider the assembly brings, which is what makes the system replaceable at
+         * all. A provider registers itself as a service of this interface and is made the first time anything asks.
+         *
+         * **Asked first on the thread the process started on.** The provider starts the windowing system as it is
+         * made, and that is the one call every system underneath refuses anywhere else, so the first ask belongs
+         * where [run] is going to be called. Everything after that reads the same instance, since there is exactly
+         * one pump in a process.
+         *
+         * It throws where no provider is there. An application with no windowing system has nowhere to draw, so its
+         * absence is a build put together wrong, and a stand-in would only move the same failure to the first
+         * window.
+         */
+        val found: Platform by lazy {
+            ServiceLoader.load(Platform::class.java, Platform::class.java.classLoader).firstOrNull()
+                ?: error("Nothing answers nexira.platform on the class path: the assembly brought no windowing system")
+        }
+    }
 }
 
 /** What [Platform.listen] and [Platform.onFrame] hand back: closing it takes the listener out of the loop. */

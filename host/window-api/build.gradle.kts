@@ -31,6 +31,14 @@ kotlin {
     }
 
     sourceSets {
+        // The contract sits here rather than in commonMain: it finds its own provider as a service, and that lookup
+        // is the JVM's. Both hosts share the source set, since Android has the same lookup.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
         getByName("commonMain") {
             dependencies {
                 // The handle a window is known by and how it stands are the platform's words, and a window's state
@@ -55,6 +63,6 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.window.api"
-    provides("nexira.window.api" to "1.1")
+    provides("nexira.window.api" to "1.2")
     requires("nexira.platform.api" to "1.0")
 }

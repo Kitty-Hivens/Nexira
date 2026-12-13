@@ -11,6 +11,9 @@ plugins {
 // own rather than another target of this one.
 dependencies {
     api(project(":host:platform-api"))
+    // Who this application is, which the windowing system tells the desktop: the Wayland app_id and the X11
+    // WM_CLASS. A contract, not a provider, and the one that holds the name nobody else should repeat.
+    implementation(project(":modules:app-information-api"))
     // The one scancode table, shared with whatever answers the input contract. A copy in each would be two tables
     // drifting in silence; see that module for why it is not a provider.
     implementation(project(":host:sdl-keys"))

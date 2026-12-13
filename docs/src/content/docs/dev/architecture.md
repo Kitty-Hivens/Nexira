@@ -134,6 +134,20 @@ Beside them, `app-windows` is an application made of windows over those contract
 
 Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
 
+**A contract finds its own provider.** `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`,
+`Clipboard.found` and `FileDialogs.found` each answer with the provider on the class path, looked up as a service of
+the contract interface, which is the same way `AppInformation.found` and `AudioOutput.found` have always worked. So an
+application names the contract and never a provider: which windowing system it talks to is decided by which providers
+the assembly brings, and swapping one is a line in a build file. The two that have no answer without one, the
+windowing system and what opens windows, throw where no provider is there, since an application with neither has
+nowhere to draw. The rest answer null, which every caller of them already allows for.
+
+A provider takes what it stands on from the contracts as well: the window, typing, cursor, clipboard and file dialog
+providers each read `Platform.found` rather than being handed a pump, and the windowing system reads the application's
+own name and identifier from `AppInformation`. What is left for the host to name outright is the toolkit, because what
+an interface is written in is what the application chose to write it in, and the drawing target, because two providers
+answer that one contract and which of them can draw is a question about the machine.
+
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 
 ### Sound

@@ -32,6 +32,14 @@ kotlin {
     }
 
     sourceSets {
+        // The contract itself sits here rather than in commonMain: it finds its own provider as a service, and that
+        // lookup is the JVM's. Both hosts share the source set, since Android has the same lookup.
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
         getByName("commonMain") {
             dependencies {
                 // The main-thread dispatcher this hands out is a coroutine dispatcher, and nothing else is needed:
@@ -56,5 +64,5 @@ tasks.withType<Test>().configureEach {
 // project can read what it answers to and what it needs. See nexira.module.
 module {
     id = "nexira.platform.api"
-    provides("nexira.platform.api" to "1.2")
+    provides("nexira.platform.api" to "1.3")
 }

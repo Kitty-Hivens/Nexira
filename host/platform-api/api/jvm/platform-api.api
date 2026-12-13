@@ -68,6 +68,7 @@ public final class dev/hivens/platform/api/Modifiers$Companion {
 }
 
 public abstract interface class dev/hivens/platform/api/Platform {
+	public static final field Companion Ldev/hivens/platform/api/Platform$Companion;
 	public abstract fun displays ()Ljava/util/List;
 	public abstract fun getMain ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public abstract fun invalidate ()V
@@ -76,6 +77,10 @@ public abstract interface class dev/hivens/platform/api/Platform {
 	public abstract fun onMain ()Z
 	public abstract fun run ()V
 	public abstract fun stop ()V
+}
+
+public final class dev/hivens/platform/api/Platform$Companion {
+	public final fun getFound ()Ldev/hivens/platform/api/Platform;
 }
 
 public abstract interface class dev/hivens/platform/api/PlatformEvent {

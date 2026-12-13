@@ -1,5 +1,6 @@
 package dev.hivens.cursor.api
 
+import java.util.ServiceLoader
 /**
  * The shape the pointer wears, as the desktop draws it.
  *
@@ -18,6 +19,21 @@ interface Cursors {
 
     /** Whether the pointer is drawn at all. Hidden is what a game-like interface does while it owns the pointer. */
     fun visible(visible: Boolean)
+
+    companion object {
+
+        /**
+         * What gives the pointer its shape in this build, found on the class path, or null where the assembly brought nothing that does.
+         *
+         * The contract finds its own provider, the way the platform's and the window's do, so an application names
+         * this contract and no provider of it. Null rather than a throw, because this is not something an
+         * application cannot run without: an assembly that leaves it out simply does without, which is what every
+         * caller of this already has to handle.
+         */
+        val found: Cursors? by lazy {
+            ServiceLoader.load(Cursors::class.java, Cursors::class.java.classLoader).firstOrNull()
+        }
+    }
 }
 
 /**

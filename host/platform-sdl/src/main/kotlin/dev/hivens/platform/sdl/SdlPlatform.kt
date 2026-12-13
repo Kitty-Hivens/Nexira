@@ -8,6 +8,7 @@ import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.Display
 import dev.hivens.platform.api.ScreenRect
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.sdl.keys.scanKey
 import kotlinx.coroutines.CoroutineDispatcher
@@ -80,7 +81,23 @@ import kotlin.coroutines.CoroutineContext
  * [run] must be called on the thread the process started on. macOS refuses window calls anywhere else, and SDL
  * refuses them off the thread that initialised video.
  */
-class SdlPlatform private constructor() : Platform {
+class SdlPlatform @JvmOverloads constructor(
+    /**
+     * The name the desktop knows this application by: the Wayland `app_id` and the X11 `WM_CLASS`. It is what
+     * matches a running window to its desktop entry, so without it the window wears a generic icon and sits apart
+     * from its own launcher entry in a dock.
+     *
+     * Null, which is what the service lookup passes, means the application's own contract is asked
+     * ([dev.hivens.app.information.api.AppInformation]). A bench that brings no answer to that contract gets a
+     * window with no identity rather than no window, which is what passing null meant before this read it at all.
+     */
+    appId: String? = null,
+    appName: String? = null,
+) : Platform {
+
+    init {
+        begin(appId ?: identity()?.windowClass, appName ?: identity()?.name)
+    }
 
     private val log = LoggerFactory.getLogger(SdlPlatform::class.java)
 
@@ -437,7 +454,20 @@ class SdlPlatform private constructor() : Platform {
          * backend reads it when it connects.
          */
         @JvmOverloads
-        fun start(appId: String? = null, appName: String? = null): SdlPlatform {
+        fun start(appId: String? = null, appName: String? = null): SdlPlatform = SdlPlatform(appId, appName)
+
+        /**
+         * Who this application is, as the contract answers it, or null where the assembly brought no answer.
+         *
+         * Caught rather than required: an identity is the application's to state and a bench or a probe states
+         * none, and a window with a generic icon is a smaller loss than no window at all.
+         */
+        private fun identity(): AppInformation? =
+            runCatching { AppInformation.found }
+                .onFailure { log.info("No answer to the application's own information, the window opens without an identity") }
+                .getOrNull()
+
+        private fun begin(appId: String?, appName: String?) {
             // Wayland first where the session is Wayland, with X11 left on the list behind it. The hint takes a list
             // and tries each name in turn until one starts, so naming only Wayland is not a preference but a refusal
             // of everything else: SDL loads the Wayland libraries off the machine at run time, and a desktop missing
@@ -457,12 +487,6 @@ class SdlPlatform private constructor() : Platform {
             if (appId != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_IDENTIFIER_STRING, appId)
             if (appName != null) SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, appName)
             check(SDL_Init(SDL_INIT_VIDEO)) { "SDL did not start: ${SDL_GetError()}" }
-            val platform = SdlPlatform()
-            // One number of our own, used for nothing but ending a sleep. Zero means SDL would not give one, and the
-            // loop then falls back on its timeout, which is slower to answer but not wrong.
-            platform.wakeEvent = SDL_RegisterEvents(1)
-            if (platform.wakeEvent == 0) log.warn("SDL gave no event number to wake with, the loop will wait out its timeout")
-            return platform
         }
     }
 }

@@ -3,6 +3,7 @@ package dev.hivens.window.api
 import dev.hivens.platform.api.WindowHandle
 import dev.hivens.platform.api.WindowVisibility
 import kotlinx.coroutines.flow.StateFlow
+import java.util.ServiceLoader
 
 /**
  * A window as a thing that is held and commanded, which is the other half of what [dev.hivens.platform.api.Platform]
@@ -295,4 +296,26 @@ interface Windows {
 
     /** The windows open now, in the order they were opened. */
     val all: StateFlow<List<Window>>
+
+    companion object {
+
+        /**
+         * What opens windows in this build, found on the class path.
+         *
+         * The contract finds its own provider, the way [dev.hivens.platform.api.Platform] does, so an application
+         * names this contract and never a windowing library: which system the windows come from is decided by which
+         * provider the assembly brought. A provider registers itself as a service of this interface, and takes the
+         * pump from the platform's contract itself, so nothing in between has to hand one over.
+         *
+         * On the platform's thread, like opening a window, since the provider is made the first time this is asked
+         * and may talk to the windowing system as it is made.
+         *
+         * It throws where no provider is there: an application that cannot open a window has nothing to show, and a
+         * stand-in would only move the failure to the first window.
+         */
+        val found: Windows by lazy {
+            ServiceLoader.load(Windows::class.java, Windows::class.java.classLoader).firstOrNull()
+                ?: error("Nothing answers nexira.window on the class path: the assembly brought nothing that opens windows")
+        }
+    }
 }
