@@ -2,7 +2,6 @@ package dev.hivens.launcher.diag
 
 import dev.hivens.machine.HostSystem
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.config.Branding
 import dev.hivens.redaction.Redactor
 import dev.hivens.launcher.CrashReporter
 import java.net.URLEncoder
@@ -23,7 +22,7 @@ import java.time.format.DateTimeFormatter
  *
  * URL length budget: ~8 KB is the practical cap before browsers (Chrome/Firefox)
  * start truncating GET URLs. We aim for ≤ 6500 chars total so title + body URL-
- * encoded fit comfortably with the [Branding.ISSUE_NEW_URL] prefix and labels.
+ * encoded fit comfortably with the the issue URL's own prefix and labels.
  */
 object IssueReporter {
 
@@ -144,7 +143,7 @@ object IssueReporter {
         val titleEnc  = URLEncoder.encode(title, "UTF-8")
         val bodyEnc   = URLEncoder.encode(body, "UTF-8")
         val labelsEnc = URLEncoder.encode(labels, "UTF-8")
-        return "${Branding.ISSUE_NEW_URL}?title=$titleEnc&body=$bodyEnc&labels=$labelsEnc"
+        return "https://github.com/${AppInformation.found.repository}/issues/new?title=$titleEnc&body=$bodyEnc&labels=$labelsEnc"
     }
 
     /**

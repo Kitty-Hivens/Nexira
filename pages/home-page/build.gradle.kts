@@ -57,7 +57,6 @@ kotlin {
                 implementation(project(":pages:browse-page-api"))
                 implementation(project(":modules:i18n-api"))
                 // The launcher's name, which the line about its own update says.
-                implementation(project(":artifacts:client-config"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
                 // The art the kit resolves for a pack.

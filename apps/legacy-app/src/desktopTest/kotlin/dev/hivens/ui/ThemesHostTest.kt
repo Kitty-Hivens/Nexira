@@ -1,7 +1,6 @@
 package dev.hivens.ui
 
 import androidx.compose.ui.graphics.Color
-import dev.hivens.config.Storage
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.FixedTranslations
@@ -48,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.hivens.launcher.SettingsService
 
 /**
  * The themes module as the launcher brings it in: its settings read from the launcher's former
@@ -60,8 +60,8 @@ class ThemesHostTest {
     private val dir: Path = Files.createTempDirectory("themes-host")
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val levels = ArrayList<ModuleAppLevel>()
-    private val legacy: Path get() = dir.resolve(Storage.SETTINGS_FILE)
-    private val domainFile: Path get() = dir.resolve(Storage.SETTINGS_DIR).resolve("${ThemesSettingsDomain.id}.json")
+    private val legacy: Path get() = dir.resolve(SettingsService.FILE)
+    private val domainFile: Path get() = dir.resolve(SettingsDomainFiles.DIRECTORY).resolve("${ThemesSettingsDomain.id}.json")
     private val themesJson: Path get() = dir.resolve(ThemeLibraryFile.FILE_NAME)
 
     @AfterTest
@@ -70,7 +70,7 @@ class ThemesHostTest {
         stopThenDelete(scope, dir)
     }
 
-    private fun domains() = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), legacy)
+    private fun domains() = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), legacy)
 
     /** The app level with the themes module's keys and the language module's, as the launcher brings them in over the same files. */
     private fun shell(): ModuleAppLevel = ModuleAppLevel(dir, listOf(I18nModule, ThemesModule), scope).also { levels += it }

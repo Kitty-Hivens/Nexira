@@ -57,7 +57,6 @@ kotlin {
                 implementation(project(":kernel:scope"))
 
                 api(project(":engine:client-core"))
-                implementation(project(":artifacts:client-config"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:http"))
                 implementation(project(":artifacts:transfers"))

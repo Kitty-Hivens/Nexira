@@ -3,7 +3,6 @@ package dev.hivens.ui.layout
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.stores.ReadOnlyReason
 import dev.hivens.stores.ReadOnlyStore
-import dev.hivens.config.Storage
 import dev.hivens.ui.bootstrap.RecoveryIo
 import dev.hivens.widget.model.CompositionName
 import dev.hivens.widget.model.ConfigId
@@ -86,14 +85,14 @@ class DocumentStoreTest {
     @Test
     fun `a reset from the recovery surface is not undone by a write queued before it`() {
         val queued = ArrayList<() -> Unit>()
-        val store = DocumentStore(dir.resolve(Storage.INTERFACE_FILE), { standard }) { _, block -> queued += block }
+        val store = DocumentStore(dir.resolve(DocumentStore.FILE), { standard }) { _, block -> queued += block }
         assertTrue(store.takeOwn())
         queued.removeFirst()()
         assertTrue(store.update { it.copy(start = CompositionName("elsewhere")) })
 
         RecoveryIo.resetLayout(dir)
         queued.forEach { it() }
-        assertFalse(Files.exists(dir.resolve(Storage.INTERFACE_FILE)), "the write waiting in the queue brought back the interface the person reset")
+        assertFalse(Files.exists(dir.resolve(DocumentStore.FILE)), "the write waiting in the queue brought back the interface the person reset")
     }
 
     @Test

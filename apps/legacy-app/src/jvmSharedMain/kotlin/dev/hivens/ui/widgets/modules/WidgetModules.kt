@@ -326,6 +326,12 @@ class WidgetModules(
     }
 
     companion object {
+        /**
+         * The folder a person drops module jars into, read at every start with no install step. This is what scans
+         * it, so the name is its own.
+         */
+        const val DIRECTORY: String = "widgets"
+
         /** The reserved key under an effect's scope for whether it is on, which no module can declare. */
         const val EFFECT_ENABLED = ModuleSetting.RESERVED_ENABLED
 

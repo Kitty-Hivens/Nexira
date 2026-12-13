@@ -10,7 +10,6 @@ dependencies {
     implementation(project(":artifacts:files"))
     implementation(project(":artifacts:machine"))
     implementation(project(":engine:client-core"))
-    implementation(project(":artifacts:client-config"))
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.slf4j.api)

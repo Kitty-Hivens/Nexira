@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import dev.hivens.config.Storage
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.module.api.CompiledModule
@@ -49,6 +48,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * A module the host trusts brings in a compiled module the document does not name: it goes in through
@@ -130,7 +130,7 @@ class BringInTest {
     private val own = SourceKey<Int>("test.squatter.own", ScopeLevel.App)
 
     private fun writeShelf(value: Int) {
-        dir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("shelf.json").writeText("""{"schema":1,"value":{"level":$value}}""")
+        dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("shelf.json").writeText("""{"schema":1,"value":{"level":$value}}""")
     }
 
     private fun taken(shell: ModuleAppLevel): TakenContributions = assertNotNull(LauncherHostAccess.servicesOf(shell.app)).get<TakenContributions>()

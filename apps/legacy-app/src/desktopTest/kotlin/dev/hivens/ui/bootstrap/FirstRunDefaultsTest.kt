@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.core.data.SettingsData
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.ShippedLanguages
@@ -34,6 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import dev.hivens.launcher.SettingsService
 
 /**
  * A first launch opens on what each module's settings domain says a first start opens on, written into the
@@ -58,8 +58,8 @@ class FirstRunDefaultsTest {
         }
     }
 
-    private fun settings() = dataDir / Storage.SETTINGS_FILE
-    private fun domains() = SettingsDomainFiles(dataDir / Storage.SETTINGS_DIR, settings())
+    private fun settings() = dataDir / SettingsService.FILE
+    private fun domains() = SettingsDomainFiles(dataDir / SettingsDomainFiles.DIRECTORY, settings())
     private val lenient = Json { ignoreUnknownKeys = true }
     private fun readSettings() = lenient.decodeFromString<SettingsData>(Files.readString(settings()))
 
@@ -109,7 +109,7 @@ class FirstRunDefaultsTest {
         seedOn("ru-RU")
 
         assertEquals(existing, Files.readString(settings()), "a second launch must not re-decide settled values")
-        assertFalse((dataDir / Storage.SETTINGS_DIR).exists(), "nor write a domain of its own")
+        assertFalse((dataDir / SettingsDomainFiles.DIRECTORY).exists(), "nor write a domain of its own")
     }
 
     @Test
@@ -134,7 +134,7 @@ class FirstRunDefaultsTest {
 
     @Test
     fun `a domain whose first start fails costs only itself`() {
-        val dir = dataDir / Storage.SETTINGS_DIR
+        val dir = dataDir / SettingsDomainFiles.DIRECTORY
         FirstRunDefaults.seedDomains(dataDir, compiled = listOf(Probe("broken", Failing), Probe("fine", Fine)))
         assertFalse((dir / "probe.failing.json").exists())
         assertEquals(Note("seeded"), SettingsDomainFiles(dir, settings()).peek(Fine))

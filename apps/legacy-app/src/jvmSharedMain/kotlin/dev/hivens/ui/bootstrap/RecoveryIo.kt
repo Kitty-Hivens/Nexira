@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
 import kotlinx.serialization.json.Json
@@ -11,6 +10,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.layout.DocumentStore
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * Minimal, service-free read/modify/write of the launcher's on-disk state for the
@@ -39,12 +41,12 @@ object RecoveryIo {
     // reset kept the choice of a theme it had just removed. The dark flag and the
     // mode come back from what the old settings file holds of them, as they stayed
     // before the choice moved.
-    internal val THEME_CHOICE_FILE = Storage.SETTINGS_DIR + "/themes.json"
+    internal val THEME_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/themes.json"
 
     // The look manager's choice of pack and of a provider per axis, the look's own
     // settings, for the same reason: a reset of the appearance that kept it would open
     // on the look it was meant to undo.
-    internal val LOOK_CHOICE_FILE = Storage.SETTINGS_DIR + "/look.json"
+    internal val LOOK_CHOICE_FILE = SettingsDomainFiles.DIRECTORY + "/look.json"
 
     // Not one of the above, and not a reset the appearance button is allowed to
     // make: this file is what the user typed into their widgets, and nothing else
@@ -94,7 +96,7 @@ object RecoveryIo {
      */
     fun resetLayout(dataDir: Path) {
         stateWasReset = true
-        deleteQuietly(dataDir.resolve(Storage.INTERFACE_FILE))
+        deleteQuietly(dataDir.resolve(DocumentStore.FILE))
     }
 
     /** Delete theme / background / console / the look's choice so each re-seeds its default. */
@@ -131,7 +133,7 @@ object RecoveryIo {
      * desktop is not where a first launch would have put them either.
      *
      * The modules' own settings go with it, every domain's file under
-     * [Storage.SETTINGS_DIR], and each domain then gets what a first launch gives
+     * [SettingsDomainFiles.DIRECTORY], and each domain then gets what a first launch gives
      * it, the language the machine speaks among them.
      */
     fun resetSettings(dataDir: Path) {
@@ -141,7 +143,7 @@ object RecoveryIo {
             if (keep.isEmpty()) JsonObject(emptyMap()) else JsonObject(mapOf("disabledModules" to modulesArray(keep))),
         )
         val _ = runCatching {
-            Files.newDirectoryStream(dataDir.resolve(Storage.SETTINGS_DIR), "*.json").use { files -> files.forEach(::deleteQuietly) }
+            Files.newDirectoryStream(dataDir.resolve(SettingsDomainFiles.DIRECTORY), "*.json").use { files -> files.forEach(::deleteQuietly) }
         }
         val _ = runCatching { FirstRunDefaults.seedDomains(dataDir) }
     }
@@ -162,14 +164,14 @@ object RecoveryIo {
     private fun modulesArray(ids: Set<String>) = JsonArray(ids.sorted().map { JsonPrimitive(it) })
 
     private fun settingsRoot(dataDir: Path): JsonObject? = runCatching {
-        val file = dataDir.resolve(Storage.SETTINGS_FILE)
+        val file = dataDir.resolve(SettingsService.FILE)
         if (!Files.isRegularFile(file)) null
         else Json.parseToJsonElement(readUtf8(file)).jsonObject
     }.getOrNull()
 
     private fun writeSettings(dataDir: Path, root: JsonObject) {
         val _ = runCatching {
-            AtomicFiles.writeString(dataDir.resolve(Storage.SETTINGS_FILE), pretty.encodeToString(JsonObject.serializer(), root))
+            AtomicFiles.writeString(dataDir.resolve(SettingsService.FILE), pretty.encodeToString(JsonObject.serializer(), root))
         }
     }
 

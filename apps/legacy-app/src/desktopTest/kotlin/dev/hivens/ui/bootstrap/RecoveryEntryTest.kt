@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -44,7 +43,7 @@ class RecoveryEntryTest {
 
     @Test
     fun `the marker enters recovery once and is then consumed`() {
-        val marker = dataDir / Storage.RECOVERY_REQUEST_FILE
+        val marker = dataDir / RecoveryEntry.MARKER_FILE
         Files.writeString(marker, "")
 
         assertTrue(RecoveryEntry.resolve(dataDir, emptyArray(), holdKey = { false }), "marker present -> recovery")

@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.ui.host.frameOf
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.widget.model.DocumentCodec
@@ -34,7 +33,7 @@ class DocumentOnDiskTest {
     @Test
     fun `with no document of the person's a window has the standard frame, and nothing is written`() {
         assertEquals(frameOf(standard, launcher), frameOf(documentOnDisk(dir), launcher))
-        assertFalse(dir.resolve(Storage.INTERFACE_FILE).exists())
+        assertFalse(dir.resolve(DocumentStore.FILE).exists())
     }
 
     @Test
@@ -42,16 +41,16 @@ class DocumentOnDiskTest {
         assertEquals(Frame.NONE, frameOf(standard, launcher).chrome, "the premise: the standard launcher window draws its own")
         val record = standard.compositions.getValue(launcher)
         val own = standard.copy(compositions = standard.compositions + (launcher to record.copy(frame = record.frame.copy(chrome = Frame.SYSTEM))))
-        dir.resolve(Storage.INTERFACE_FILE).writeText(DocumentCodec.write(own))
+        dir.resolve(DocumentStore.FILE).writeText(DocumentCodec.write(own))
 
         assertEquals(Frame.SYSTEM, frameOf(documentOnDisk(dir), launcher).chrome)
-        val store = DocumentStore(dir.resolve(Storage.INTERFACE_FILE), { standard })
+        val store = DocumentStore(dir.resolve(DocumentStore.FILE), { standard })
         assertEquals(frameOf(store.document.value, launcher), frameOf(documentOnDisk(dir), launcher), "before the store and after it, one frame")
     }
 
     @Test
     fun `a document this build cannot read leaves the window the standard frame`() {
-        dir.resolve(Storage.INTERFACE_FILE).writeText("{ damaged")
+        dir.resolve(DocumentStore.FILE).writeText("{ damaged")
         assertEquals(frameOf(standard, launcher), frameOf(documentOnDisk(dir), launcher))
     }
 }

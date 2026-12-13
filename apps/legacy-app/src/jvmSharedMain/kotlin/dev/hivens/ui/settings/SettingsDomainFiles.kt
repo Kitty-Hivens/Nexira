@@ -219,6 +219,13 @@ class SettingsDomainFiles(
     }
 
     companion object {
+        /**
+         * The folder under the data directory, one file per settings domain, beside the settings file those domains
+         * were split out of. These files are what this holds, so the name is here rather than in a table of every
+         * file the launcher writes.
+         */
+        const val DIRECTORY: String = "settings"
+
         private const val SCHEMA = "schema"
         private const val VALUE = "value"
         private const val MIRRORED = "mirrored"

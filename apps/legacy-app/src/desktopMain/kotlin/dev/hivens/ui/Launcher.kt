@@ -5,7 +5,6 @@ import dev.hivens.app.windows.AppWindows
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.PlatformSubscription
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.config.Storage
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.textinput.api.TextInput

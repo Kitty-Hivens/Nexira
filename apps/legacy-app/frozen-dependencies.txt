@@ -25,7 +25,6 @@
 :pages:catalogue-pack-page
 :pages:catalogue-pack-page-api
 :engine:client-auth
-:artifacts:client-config
 :engine:client-core
 :engine:client-core-testing
 :engine:client-i18n

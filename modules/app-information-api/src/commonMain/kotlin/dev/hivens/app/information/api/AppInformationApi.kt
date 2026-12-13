@@ -18,5 +18,5 @@ public object AppInformationApi {
      * Module builds stamp their manifests from the `nexira.appInformationApi` Gradle property, which
      * a test holds equal to this.
      */
-    public val VERSION: ApiVersion = ApiVersion(1, 0)
+    public val VERSION: ApiVersion = ApiVersion(2, 0)
 }

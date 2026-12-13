@@ -11,7 +11,6 @@ import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.background.api.IdleWallpaperIntake
 import dev.hivens.background.api.WallpaperIntake
-import dev.hivens.config.Storage
 import dev.hivens.console.api.ConsoleKeys
 import dev.hivens.console.api.ConsoleSettings
 import dev.hivens.core.activity.ActivityRegistry
@@ -177,6 +176,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import dev.hivens.editor.EditorSession
+import dev.hivens.launcher.SettingsService
 
 /**
  * What each level of the scope tree makes for itself: one per level, closed with it,
@@ -227,7 +228,7 @@ fun Declarations.uiCore(
     // The document drawn, the person's own where they have one.
     single {
         val preferences: PreferenceWriter = get()
-        DocumentStore(file = get<Path>().resolve(Storage.INTERFACE_FILE), standardOf = { get<Document>() }, save = preferences::write).also { store ->
+        DocumentStore(file = get<Path>().resolve(DocumentStore.FILE), standardOf = { get<Document>() }, save = preferences::write).also { store ->
             // Before anything reads which modules the document names: a document saved before the editor was a module
             // of its own names none, and gets it once.
             carryEditorIn(store, get<Path>().resolve(INTERFACE_STEPS_FILE))
@@ -293,8 +294,8 @@ fun Declarations.uiCore(
         val dataDir: Path = get()
         val preferences: PreferenceWriter = get()
         SettingsDomainFiles(
-            dir    = dataDir.resolve(Storage.SETTINGS_DIR),
-            legacy = LegacySettingsThroughService(dataDir.resolve(Storage.SETTINGS_FILE), get(), get()),
+            dir    = dataDir.resolve(SettingsDomainFiles.DIRECTORY),
+            legacy = LegacySettingsThroughService(dataDir.resolve(SettingsService.FILE), get(), get()),
             write  = preferences::write,
         )
     }
@@ -349,7 +350,7 @@ fun Declarations.uiCore(
     // current.
     single {
         val dataDir: Path = get()
-        val directory = dataDir.resolve(Storage.WIDGETS_DIR)
+        val directory = dataDir.resolve(WidgetModules.DIRECTORY)
         WidgetModules(
             directory = directory,
             stateFile = dataDir.resolve("widget-modules.json"),
@@ -545,7 +546,7 @@ fun Declarations.uiCore(
         val held: HeldWidgetStates = get()
         // The arrangement an older build saved stays on disk as it was, for that build to read, and so does the state
         // of its widgets. Nothing writes that file now, so it is read once.
-        val olderFile = get<Path>().resolve(Storage.LAYOUT_GRAPH_FILE)
+        val olderFile = get<Path>().resolve(DocumentStore.OLDER_FILE)
         val json: Json = get()
         val olderBuild by lazy { olderLayoutIds(olderFile, json) }
         WidgetStateGc(
@@ -565,7 +566,7 @@ fun Declarations.uiCore(
     // A preset saved with the rail's selection beside its document carries it into the rail at start, before any
     // module reads the presets, so nothing that reads them has to know the customization file.
     single(eager = true) {
-        carryRailLookIntoPresets(get<Path>().resolve(Storage.PRESETS_DIR), get())
+        carryRailLookIntoPresets(get<Path>().resolve(EditorSession.PRESETS), get())
         RailLookCarriedOver
     }
 

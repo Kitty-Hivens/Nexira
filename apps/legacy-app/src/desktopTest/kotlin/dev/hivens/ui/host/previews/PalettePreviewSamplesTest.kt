@@ -12,7 +12,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import dev.hivens.config.Storage
 import dev.hivens.i18n.api.FixedTranslations
 import dev.hivens.themes.ThemeLibraryFile
 import dev.hivens.themes.ThemeManager
@@ -61,6 +60,7 @@ import dev.hivens.scope.command
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
 import kotlin.test.assertIs
+import dev.hivens.launcher.SettingsService
 
 /**
  * A tile in the gallery for a widget that reads what its page hands it. The gallery
@@ -103,7 +103,7 @@ class PalettePreviewSamplesTest {
     }
 
     private val themes = ThemeManager(
-        store        = SettingsDomainFiles(dataDir.resolve(Storage.SETTINGS_DIR), dataDir.resolve(Storage.SETTINGS_FILE)).of(ThemesSettingsDomain),
+        store        = SettingsDomainFiles(dataDir.resolve(SettingsDomainFiles.DIRECTORY), dataDir.resolve(SettingsService.FILE)).of(ThemesSettingsDomain),
         file         = ThemeLibraryFile(dataDir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> },
         translations = FixedTranslations(NexiraStrings.translator("en")),
         scope        = CoroutineScope(Dispatchers.Unconfined),

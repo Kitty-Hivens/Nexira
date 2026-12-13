@@ -1,7 +1,6 @@
 package dev.hivens.launch
 
 import dev.hivens.files.readUtf8
-import dev.hivens.config.Storage
 import dev.hivens.jvm.HeapProfile
 import dev.hivens.jvm.ProfilerMetrics
 import dev.hivens.files.AtomicFiles
@@ -25,7 +24,7 @@ class ProfilerProfileStore(private val json: Json) {
     private val log = LoggerFactory.getLogger(ProfilerProfileStore::class.java)
 
     /** Path the agent should write this launch's session metrics to. */
-    fun metricsPath(instanceDir: Path): Path = instanceDir.resolve(Storage.PROFILER_METRICS_FILE)
+    fun metricsPath(instanceDir: Path): Path = instanceDir.resolve(METRICS_FILE)
 
     /** The previous session's metrics the agent left behind, or null if none/unreadable. */
     fun readMetrics(instanceDir: Path): ProfilerMetrics? {
@@ -41,7 +40,7 @@ class ProfilerProfileStore(private val json: Json) {
 
     /** The persisted heap profile for [instanceDir], or null if none/unreadable. */
     fun readProfile(instanceDir: Path): HeapProfile? {
-        val file = instanceDir.resolve(Storage.HEAP_PROFILE_FILE)
+        val file = instanceDir.resolve(PROFILE_FILE)
         if (!Files.exists(file)) return null
         return try {
             json.decodeFromString<HeapProfile>(readUtf8(file))
@@ -52,7 +51,7 @@ class ProfilerProfileStore(private val json: Json) {
     }
 
     fun writeProfile(instanceDir: Path, profile: HeapProfile) {
-        val file = instanceDir.resolve(Storage.HEAP_PROFILE_FILE)
+        val file = instanceDir.resolve(PROFILE_FILE)
         try {
             AtomicFiles.writeString(file, json.encodeToString(profile))
         } catch (e: Exception) {
@@ -66,6 +65,12 @@ class ProfilerProfileStore(private val json: Json) {
     }
 
     companion object {
+        /** What the agent writes beside an instance after a session, which this reads. */
+        const val METRICS_FILE = "profiler-metrics.json"
+
+        /** The heap profile this derives from those metrics and keeps beside the same instance. */
+        const val PROFILE_FILE = "profiler.json"
+
         /**
          * How many recent samples to keep in the rolling window. Each carries a
          * reliable live set OR a positive peak (`HeapDeriver.foldSample` admits

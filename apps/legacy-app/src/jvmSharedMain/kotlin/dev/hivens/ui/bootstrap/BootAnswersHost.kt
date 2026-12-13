@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.ui.layout.DocumentStore
 import dev.hivens.ui.settings.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.CompiledModules
@@ -37,6 +36,7 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.reflect.KClass
+import dev.hivens.launcher.SettingsService
 
 private val log = LoggerFactory.getLogger("BootAnswers")
 
@@ -90,7 +90,7 @@ fun answeredLater(answer: () -> BootValues): CompletableFuture<BootValues> =
  * the person's own document where it is one this build reads, the standard document otherwise. Nothing is written.
  */
 fun documentOnDisk(dataDir: Path): Document =
-    DocumentStore.peek(dataDir.resolve(Storage.INTERFACE_FILE)) { StandardDocument.load() }
+    DocumentStore.peek(dataDir.resolve(DocumentStore.FILE)) { StandardDocument.load() }
 
 /** The modules the document names, decided the way the shell decides it once it is up (see [documentOnDisk]). */
 internal fun documentModules(dataDir: Path): Set<String> = documentOnDisk(dataDir).modules.toSet()
@@ -172,8 +172,8 @@ private class HostBootContext(
     private val taken: TakenContributions,
 ) : BootContext {
     private val settingsFiles = SettingsDomainFiles(
-        dir        = dataDir.resolve(Storage.SETTINGS_DIR),
-        legacyFile = dataDir.resolve(Storage.SETTINGS_FILE),
+        dir        = dataDir.resolve(SettingsDomainFiles.DIRECTORY),
+        legacyFile = dataDir.resolve(SettingsService.FILE),
     )
 
     override fun <T : Any> settings(domain: SettingsDomain<T>): T {

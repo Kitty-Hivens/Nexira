@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.look.manager.api.LookKeys
 import dev.hivens.look.motion.api.Motion
 import dev.hivens.look.motion.nx.MotionNxKeys
@@ -22,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * The window the launcher boots in and the shell move as the nx motion provider answers, through the
@@ -58,7 +58,7 @@ class MotionLookTest {
             assertSame(atBoot, shell.value(LookKeys.Answers).of(Motion))
             assertEquals(true, shell.app.current(MotionNxKeys.ReduceMotion))
 
-            val kept = Files.list(dir.resolve(Storage.SETTINGS_DIR)).use { files -> files.toList() }.single { it.fileName.toString().startsWith("motion.nx") }
+            val kept = Files.list(dir.resolve(SettingsDomainFiles.DIRECTORY)).use { files -> files.toList() }.single { it.fileName.toString().startsWith("motion.nx") }
             assertTrue(""""reduceMotion": true""" in kept.readText().replace("\":true", "\": true"), "carried over into ${kept.fileName}")
 
             shell.fire(MotionNxKeys.SetReduceMotion, false)

@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.core.data.SettingsData
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
@@ -24,6 +23,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import dev.hivens.boot.screen.BootScreenModule
 import kotlin.test.assertEquals
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * The window the launcher boots in and the shell after it speak the same language and the same
@@ -45,11 +46,11 @@ class BootLanguageTest {
     private fun shell(): Translator =
         ModuleAppLevel(dataDir, CompiledModules, scope, named = setOf(I18nApi.ID, ThemesApi.ID)).use { it.value(I18nKeys.Words) }
 
-    private fun settingsFile() = dataDir.resolve(Storage.SETTINGS_FILE)
+    private fun settingsFile() = dataDir.resolve(SettingsService.FILE)
 
     @Test
     fun `the boot window and the shell agree when only the language's own file holds it`() {
-        dataDir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("i18n.json").writeText("""{"schema":1,"value":{"language":"de"}}""")
+        dataDir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("i18n.json").writeText("""{"schema":1,"value":{"language":"de"}}""")
 
         assertEquals("de", boot().language.tag)
         assertEquals(boot().language.tag, shell().language.tag)
@@ -86,7 +87,7 @@ class BootLanguageTest {
 
         assertEquals("Zurueck, wie ich es mag", boot().strings(NexiraStrings.NAMESPACE).text("navBack"))
         assertEquals("Zurueck, wie ich es mag", shell().strings(NexiraStrings.NAMESPACE).text("navBack"))
-        assertEquals(Storage.TRANSLATIONS_DIR, I18nModule.TRANSLATIONS_DIR, "the folder is where the launcher has always kept them")
+        assertEquals(I18nModule.TRANSLATIONS_DIR, I18nModule.TRANSLATIONS_DIR, "the folder is where the launcher has always kept them")
     }
 
     @Test

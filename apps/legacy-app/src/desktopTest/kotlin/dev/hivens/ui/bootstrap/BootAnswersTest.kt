@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.test.stopThenDelete
 import dev.hivens.ui.ModuleAppLevel
 import dev.hivens.ui.i18n.NexiraStrings
@@ -45,6 +44,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * What a module compiled into the launcher answers of its app sources before the host is up, through
@@ -115,7 +116,7 @@ class BootAnswersTest {
     private fun boot(vararg modules: CompiledModule): BootValues = bootValues(dir, modules.toList(), named = modules.map { it.id }.toSet())
 
     private fun writeVolume(value: Int) {
-        dir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("volume.json").writeText("""{"schema":1,"value":{"level":$value}}""")
+        dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("volume.json").writeText("""{"schema":1,"value":{"level":$value}}""")
     }
 
     @Test
@@ -132,11 +133,11 @@ class BootAnswersTest {
 
     @Test
     fun `before the boot the settings are read as the host opens them, from the former file too, and nothing is written`() {
-        dir.resolve(Storage.SETTINGS_FILE).writeText("""{"volume":9}""")
+        dir.resolve(SettingsService.FILE).writeText("""{"volume":9}""")
         val module = Volume()
 
         assertEquals(9, boot(module)[level])
-        assertFalse(dir.resolve(Storage.SETTINGS_DIR).resolve("volume.json").exists(), "reading before the boot writes nothing")
+        assertFalse(dir.resolve(SettingsDomainFiles.DIRECTORY).resolve("volume.json").exists(), "reading before the boot writes nothing")
         assertEquals(9, ModuleAppLevel(dir, listOf(module), scope).use { it.value(level) })
     }
 

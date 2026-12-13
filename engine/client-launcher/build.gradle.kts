@@ -53,7 +53,6 @@ kotlin {
                 implementation(project(":artifacts:machine"))
                 implementation(project(":engine:launch"))
                 implementation(project(":engine:client-core"))
-                implementation(project(":artifacts:client-config"))
                 implementation(project(":engine:client-auth"))
                 implementation(project(":engine:client-auth-smartycraft"))
                 implementation(project(":engine:client-auth-microsoft"))

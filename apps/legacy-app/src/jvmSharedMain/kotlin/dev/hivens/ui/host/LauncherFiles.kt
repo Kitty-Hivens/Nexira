@@ -1,6 +1,5 @@
 package dev.hivens.ui.host
 
-import dev.hivens.config.Storage
 import dev.hivens.stores.ModuleStore
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.files.AtomicFiles
@@ -10,13 +9,15 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import dev.hivens.editor.EditorSession
+import dev.hivens.i18n.I18nModule
 
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
  * that claims each ([dev.hivens.scope.ModuleKeys.files]): what a build from before the module still reads, the theme
  * file, a person's own translations and the presets. Data history, so it names files and no module.
  */
-internal val HandedOver: Set<String> = setOf("themes.json", Storage.TRANSLATIONS_DIR, Storage.PRESETS_DIR)
+internal val HandedOver: Set<String> = setOf("themes.json", I18nModule.TRANSLATIONS_DIR, EditorSession.PRESETS)
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

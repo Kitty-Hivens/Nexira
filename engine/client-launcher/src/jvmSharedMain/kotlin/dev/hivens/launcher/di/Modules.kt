@@ -1,7 +1,6 @@
 package dev.hivens.launcher.di
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.config.Storage
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
@@ -152,6 +151,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.slf4j.LoggerFactory
+import dev.hivens.launcher.SettingsService
+import dev.hivens.launcher.XodusPackRepository
 
 /**
  * Concurrent requests OkHttp will run against one host on the direct channel.
@@ -768,7 +769,7 @@ fun Declarations.app(scope: CoroutineScope) {
 
     single<ISettingsService> {
         val dataDir: Path = get()
-        SettingsService(get(), dataDir.resolve(Storage.SETTINGS_FILE))
+        SettingsService(get(), dataDir.resolve(SettingsService.FILE))
     }
 
     /**
@@ -841,7 +842,7 @@ fun Declarations.app(scope: CoroutineScope) {
         val dataDir: Path = get()
         XodusPackRepository(
             dbDir = dataDir.resolve("db"),
-            legacyPacksFile = dataDir.resolve(Storage.PACKS_FILE),
+            legacyPacksFile = dataDir.resolve(XodusPackRepository.LEGACY_FILE),
             json = get(),
         )
     }

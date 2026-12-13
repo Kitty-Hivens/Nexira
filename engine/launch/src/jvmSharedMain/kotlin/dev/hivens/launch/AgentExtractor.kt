@@ -1,6 +1,5 @@
 package dev.hivens.launch
 
-import dev.hivens.config.Storage
 import dev.hivens.files.AtomicFiles
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.of
@@ -41,7 +40,7 @@ class AgentExtractor(private val dataDir: Path) {
                 log.warn("Agent resource {} not bundled; launching without it", resourcePath)
                 return null
             }
-        val target = dataDir.resolve(Storage.RUNTIME_DIR).resolve("$namePrefix-${shortHash(bytes)}.jar")
+        val target = dataDir.resolve(DIRECTORY).resolve("$namePrefix-${shortHash(bytes)}.jar")
         // Content, not length. The name carries a hash of the bundled bytes, but
         // matching it against the file's SIZE let anything of the right length pass
         // as the agent -- and a jar is a zip, so padding one to an exact byte count
@@ -64,6 +63,9 @@ class AgentExtractor(private val dataDir: Path) {
     private fun shortHash(bytes: ByteArray): String = DigestAlgorithm.SHA256.of(bytes).substring(0, 12)
 
     companion object {
+        /** Where under the data directory the agents are unpacked to. This is what unpacks them. */
+        const val DIRECTORY = "runtime"
+
         const val PROFILER_RESOURCE = "/runtime/profiler-agent.jar"
         const val AUTHLIB_RESOURCE = "/runtime/authlib-agent.jar"
     }

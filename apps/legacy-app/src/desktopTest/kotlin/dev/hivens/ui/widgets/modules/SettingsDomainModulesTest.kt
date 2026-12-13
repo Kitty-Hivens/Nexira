@@ -2,7 +2,6 @@ package dev.hivens.ui.widgets.modules
 
 import dev.hivens.ui.testGraph
 import dev.hivens.ui.launcherServices
-import dev.hivens.config.Storage
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.i18n.api.I18nApi
@@ -48,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.hivens.launcher.SettingsService
 
 /**
  * Settings domains declared by modules as the launcher brings them in: one by a module
@@ -89,7 +89,7 @@ class SettingsDomainModulesTest {
         host      = opened.keptBy(DesktopWidgetModuleHost(folder, shadowDir = tmp.resolve("shadow"), offered = offeredApis())),
     )
 
-    private val domains by lazy { SettingsDomainFiles(tmp.resolve(Storage.SETTINGS_DIR), tmp.resolve(Storage.SETTINGS_FILE)) }
+    private val domains by lazy { SettingsDomainFiles(tmp.resolve(SettingsDomainFiles.DIRECTORY), tmp.resolve(SettingsService.FILE)) }
 
     /** The host's keys and app level, the language module named and the jars [modules] has on brought in. */
     private fun app(modules: WidgetModules): Pair<HostKeys, LevelScope> {
@@ -129,7 +129,7 @@ class SettingsDomainModulesTest {
 
         assertTrue(tmp.resolve("settings/fixture.count.json").exists(), "the jar's domain has its own file")
         assertTrue(tmp.resolve("settings/i18n.json").exists(), "and the compiled module's its own")
-        val fresh = SettingsDomainFiles(tmp.resolve(Storage.SETTINGS_DIR), tmp.resolve(Storage.SETTINGS_FILE))
+        val fresh = SettingsDomainFiles(tmp.resolve(SettingsDomainFiles.DIRECTORY), tmp.resolve(SettingsService.FILE))
         assertEquals(I18nSettings("ru"), fresh.peek(I18nSettingsDomain))
     }
 

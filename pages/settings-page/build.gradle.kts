@@ -56,7 +56,6 @@ kotlin {
                 implementation(project(":pages:console-page"))
                 implementation(project(":modules:system-api"))
                 implementation(project(":modules:i18n-api"))
-                implementation(project(":artifacts:client-config"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":ui:nx-ui"))

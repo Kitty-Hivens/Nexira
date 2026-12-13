@@ -98,4 +98,13 @@ class SettingsService(
             cachedSettings = SettingsData()
         }
     }
+
+    companion object {
+        /**
+         * The file under the data directory, which is this service's own: it reads it, writes it and is the one
+         * thing that knows its shape. It used to be a name in a shared table of file names, where a part that
+         * wanted the settings had to name the table instead of the service.
+         */
+        const val FILE: String = "settings.json"
+    }
 }

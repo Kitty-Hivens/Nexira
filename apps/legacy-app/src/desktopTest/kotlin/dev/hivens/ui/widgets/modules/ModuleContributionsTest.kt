@@ -4,7 +4,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.config.Storage
 import dev.hivens.i18n.I18nModule
 import dev.hivens.test.stopThenDelete
 import dev.hivens.themes.ThemeManager
@@ -39,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * What a module's themes and particle fields become inside the launcher. The themes are taken by
@@ -62,7 +62,7 @@ class ModuleContributionsTest {
 
     /** The launcher's app level with the themes and language modules, speaking the language [tag]. */
     private fun shell(tag: String): ModuleAppLevel {
-        dataDir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("i18n.json").writeText("""{"schema":1,"value":{"language":"$tag"}}""")
+        dataDir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("i18n.json").writeText("""{"schema":1,"value":{"language":"$tag"}}""")
         return ModuleAppLevel(dataDir, listOf(I18nModule, ThemesModule), scope).also { levels += it }
     }
 

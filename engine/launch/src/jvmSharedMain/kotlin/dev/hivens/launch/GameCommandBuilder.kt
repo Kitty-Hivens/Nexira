@@ -1,7 +1,6 @@
 package dev.hivens.launch
 
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.config.Branding
 import dev.hivens.auth.SessionData
 import dev.hivens.files.resolveWithinRoot
 import dev.hivens.machine.OS
@@ -223,7 +222,7 @@ class GameCommandBuilder(
             args.add("-Dminecraft.api.session.host=http://${redirect.sessionHost}")
             args.add("-Dminecraft.api.services.host=http://${redirect.sessionHost}")
         }
-        args.add("-Dminecraft.launcher.brand=${Branding.UPSTREAM_NAME}")
+        args.add("-Dminecraft.launcher.brand=${AppInformation.found.upstream}")
         // This launcher's own version, which is what it is. It used to be the version of the
         // official SmartyCraft launcher that this one presents itself as upstream, and that claim
         // belongs where the sign-in is made rather than on the game's command line: the server
@@ -444,7 +443,7 @@ class GameCommandBuilder(
             $$"${assets_root}" to sharedAssetsDir.toAbsolutePath().toString(),
             $$"${game_directory}" to gameDir.toAbsolutePath().toString(),
             $$"${primary_jar}" to runtime.clientJar.toAbsolutePath().toString(),
-            $$"${launcher_name}" to Branding.UPSTREAM_NAME,
+            $$"${launcher_name}" to AppInformation.found.upstream,
             $$"${launcher_version}" to AppInformation.found.version,
         )
         fun substitute(token: String): String {

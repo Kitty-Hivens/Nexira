@@ -1,6 +1,6 @@
 package dev.hivens.launcher.diag
 
-import dev.hivens.config.Branding
+import dev.hivens.app.information.api.AppInformation
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launcher.CrashReporter
 import java.net.URLDecoder
@@ -83,10 +83,10 @@ class IssueReporterTest {
     }
 
     @Test
-    fun `crash issue url starts with the configured GitHub new-issue endpoint`() {
+    fun `crash issue url is opened against the repository this build says it came from`() {
         val url = IssueReporter.crashIssueUrl(fakeCrashReport())
-        assertTrue(url.startsWith(Branding.ISSUE_NEW_URL),
-            "URL must point at ${Branding.ISSUE_NEW_URL}, got $url")
+        val expected = "https://github.com/${AppInformation.found.repository}/issues/new"
+        assertTrue(url.startsWith(expected), "URL must point at $expected, got $url")
     }
 
     @Test

@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
 import dev.hivens.i18n.api.Translator
@@ -30,6 +29,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.layout.DocumentStore
 
 /**
  * The modules the boot window asks are the modules the document names, decided before the boot the way
@@ -47,7 +48,7 @@ class DocumentModulesTest {
     @Test
     fun `with no document of the person's the standard list is named, and nothing is written`() {
         assertEquals(StandardDocument.load().modules.toSet(), documentModules(dir))
-        assertFalse(dir.resolve(Storage.INTERFACE_FILE).exists(), "the first start's own document is the shell's to write")
+        assertFalse(dir.resolve(DocumentStore.FILE).exists(), "the first start's own document is the shell's to write")
     }
 
     @Test
@@ -63,13 +64,13 @@ class DocumentModulesTest {
         ModuleAppLevel.writeDocument(dir, listOf(ThemesApi.ID, "someone.else"))
         assertEquals(setOf(ThemesApi.ID, "someone.else"), documentModules(dir))
 
-        dir.resolve(Storage.INTERFACE_FILE).writeText("{ damaged")
+        dir.resolve(DocumentStore.FILE).writeText("{ damaged")
         assertEquals(StandardDocument.load().modules.toSet(), documentModules(dir))
     }
 
     @Test
     fun `a document without the themes and the language modules has the boot window and the shell agree on the look and the fallbacks`() {
-        dir.resolve(Storage.SETTINGS_FILE).writeText("""{"locale":"ru","isDarkTheme":false}""")
+        dir.resolve(SettingsService.FILE).writeText("""{"locale":"ru","isDarkTheme":false}""")
         dir.resolve("themes.json").writeText("""{"selected":"lotus","themes":[],"wallpaper":[],"schema_version":2}""")
         ModuleAppLevel.writeDocument(dir, CompiledModules.map { it.id } - ThemesApi.ID - I18nApi.ID)
 

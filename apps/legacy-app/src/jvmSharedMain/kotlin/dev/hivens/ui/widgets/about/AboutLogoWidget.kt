@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.config.Branding
 import dev.hivens.ui.BuildConfig
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.favicon
@@ -120,7 +119,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
         if (p.showTagline) {
             Spacer(Modifier.height(16.dp))
             NxText(
-                text      = s.text("aboutDescription", Branding.UPSTREAM_NAME),
+                text      = s.text("aboutDescription", AppInformation.found.upstream),
                 style     = NxType.bodyMedium,
                 color     = NxInk.quiet,
                 textAlign = TextAlign.Center,

@@ -24,4 +24,10 @@ public class NexiraInformation : AppInformation {
     override val desktopEntry: String = "nexira"
 
     override val version: String = BuildConfig.VERSION
+
+    // What the game is told this launcher is, and what the about page says it is an unofficial launcher for. The
+    // server reads the brand, so the word is the service's own and not this launcher's.
+    override val upstream: String = "smartycraft"
+
+    override val repository: String = "Kitty-Hivens/Nexira"
 }

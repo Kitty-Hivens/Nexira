@@ -5,7 +5,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import dev.hivens.config.Storage
 import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.i18n.api.I18nKeys
@@ -78,6 +77,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import dev.hivens.ui.settings.SettingsDomainFiles
 
 /**
  * The shell draws its windows in the look and with the words the modules' keys answer at the app level,
@@ -149,7 +149,7 @@ class LookValuesTest {
 
     @Test
     fun `a look whose first pass does not come is waited for no longer than the bound`() {
-        dir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("look.json").writeText("""{"schema":1,"value":{"pack":"stuck"}}""")
+        dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("look.json").writeText("""{"schema":1,"value":{"pack":"stuck"}}""")
         ModuleAppLevel(dir, listOf(LookManagerModule, StuckModule), scope, named = setOf(LookApi.ID)).use { shell ->
             try {
                 val start = System.nanoTime()
@@ -474,7 +474,7 @@ class LookValuesTest {
 
     @Test
     fun `a provider of a module the document does not name has its module brought in, opens once and answers`() {
-        dir.resolve(Storage.SETTINGS_DIR).createDirectories().resolve("tint.json").writeText("""{"schema":1,"value":{"name":"dusk"}}""")
+        dir.resolve(SettingsDomainFiles.DIRECTORY).createDirectories().resolve("tint.json").writeText("""{"schema":1,"value":{"name":"dusk"}}""")
         val tried = HashMap<String, Boolean>()
         val opens = AtomicInteger()
         val module = OwnTintModule(tried, opens)

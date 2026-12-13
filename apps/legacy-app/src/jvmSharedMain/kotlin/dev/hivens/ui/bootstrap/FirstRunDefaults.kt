@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.ui.settings.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.module.api.CompiledModule
@@ -8,6 +7,7 @@ import dev.hivens.services.SettingsDomain
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import dev.hivens.launcher.SettingsService
 
 private val log = LoggerFactory.getLogger("FirstRunDefaults")
 
@@ -32,7 +32,7 @@ object FirstRunDefaults {
      * cannot write its settings still runs, on the defaults it would have had anyway.
      */
     fun seed(dataDir: Path, compiled: List<CompiledModule> = CompiledModules) {
-        if (Files.exists(dataDir.resolve(Storage.SETTINGS_FILE))) return
+        if (Files.exists(dataDir.resolve(SettingsService.FILE))) return
         val seeded = seedDomains(dataDir, compiled)
         log.info("First launch: seeded the settings of {}", seeded)
     }
@@ -44,7 +44,7 @@ object FirstRunDefaults {
      * over the same way. Answers the ids of the domains written.
      */
     fun seedDomains(dataDir: Path, compiled: List<CompiledModule> = CompiledModules): Set<String> {
-        val files = SettingsDomainFiles(dir = dataDir.resolve(Storage.SETTINGS_DIR), legacyFile = dataDir.resolve(Storage.SETTINGS_FILE))
+        val files = SettingsDomainFiles(dir = dataDir.resolve(SettingsDomainFiles.DIRECTORY), legacyFile = dataDir.resolve(SettingsService.FILE))
         val seeded = LinkedHashSet<String>()
         compiled.forEach { module ->
             val declared = runCatching { Owned.of(module.contributions).declared }
@@ -62,7 +62,7 @@ object FirstRunDefaults {
         if (Files.exists(files.fileOf(domain))) return false
         val first = domain.firstRun() ?: return false
         if (first == domain.defaults()) return false
-        Files.createDirectories(dataDir.resolve(Storage.SETTINGS_DIR))
+        Files.createDirectories(dataDir.resolve(SettingsDomainFiles.DIRECTORY))
         files.of(domain).update { first }
         return Files.exists(files.fileOf(domain))
     }

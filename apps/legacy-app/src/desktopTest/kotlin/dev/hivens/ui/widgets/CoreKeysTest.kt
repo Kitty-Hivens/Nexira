@@ -38,7 +38,6 @@ import dev.hivens.catalogue.api.ProjectBuild
 import dev.hivens.catalogue.api.SourceFilter
 import dev.hivens.catalogue.api.SourceFilterOption
 import dev.hivens.catalogue.api.SourceView
-import dev.hivens.config.Storage
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.core.api.catalogue.CataloguePack
 import dev.hivens.core.api.catalogue.CataloguePackVersion
@@ -201,6 +200,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import dev.hivens.launcher.SettingsService
 
 /**
  * The launcher's core data and actions as sources and commands: each resolves at
@@ -487,8 +487,8 @@ class CoreKeysTest {
         val commands = uiCommandRegistry({}, {}, {})
 
         /** The modules' settings, written where the launcher writes them, under the test's data folder. */
-        val domains = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), dir.resolve(Storage.SETTINGS_FILE), preferences::write).also {
-            Files.writeString(dir.resolve(Storage.SETTINGS_FILE), legacyJson.encodeToString(SettingsData.serializer(), settings))
+        val domains = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), dir.resolve(SettingsService.FILE), preferences::write).also {
+            Files.writeString(dir.resolve(SettingsService.FILE), legacyJson.encodeToString(SettingsData.serializer(), settings))
         }
         val compiled = listOf(I18nModule, ThemesModule, LaunchModule, PacksModule, AccountsModule, CatalogueModule)
 
@@ -592,7 +592,7 @@ class CoreKeysTest {
         /** The launcher's former settings file as it is now, once every save asked for has landed. */
         fun legacy(): SettingsData {
             preferences.drain(5.seconds)
-            return legacyJson.decodeFromString(SettingsData.serializer(), Files.readString(dir.resolve(Storage.SETTINGS_FILE)))
+            return legacyJson.decodeFromString(SettingsData.serializer(), Files.readString(dir.resolve(SettingsService.FILE)))
         }
     }
 
@@ -1310,7 +1310,7 @@ class CoreKeysTest {
         assertEquals(ThemeMode.Wallpaper.name, saved.themeMode)
         assertTrue(saved.themeFromWallpaper)
         assertEquals("de", saved.locale, "and the language, mirrored the same way")
-        val domains = SettingsDomainFiles(dir.resolve(Storage.SETTINGS_DIR), dir.resolve(Storage.SETTINGS_FILE))
+        val domains = SettingsDomainFiles(dir.resolve(SettingsDomainFiles.DIRECTORY), dir.resolve(SettingsService.FILE))
         assertEquals("de", domains.peek(I18nSettingsDomain).language)
         assertEquals(theme, domains.peek(ThemesSettingsDomain).theme, "the choice is the themes module's own")
         assertEquals(theme, ThemeLibraryFile(dir.resolve(ThemeLibraryFile.FILE_NAME)) { _, _ -> }.load().library.selected, "and copied to the theme file for an older build")

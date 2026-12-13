@@ -307,14 +307,17 @@ class XodusPackRepository(
         val instances: List<PackInstance> = emptyList(),
     )
 
-    private companion object {
-        const val INSTANCES = "instances"
-        const val META = "meta"
-        const val SCHEMA_KEY = "schema"
-        const val MIGRATED_KEY = "migrated"
-        const val SCHEMA_VERSION = 1
+    companion object {
+        /** What a build before the database kept the installed packs in, which this reads once and migrates. */
+        const val LEGACY_FILE = "packs.json"
+
+        private const val INSTANCES = "instances"
+        private const val META = "meta"
+        private const val SCHEMA_KEY = "schema"
+        private const val MIGRATED_KEY = "migrated"
+        private const val SCHEMA_VERSION = 1
 
         /** How long an open waits for a lock another process holds. */
-        const val LOCK_WAIT_MS = 5_000L
+        private const val LOCK_WAIT_MS = 5_000L
     }
 }

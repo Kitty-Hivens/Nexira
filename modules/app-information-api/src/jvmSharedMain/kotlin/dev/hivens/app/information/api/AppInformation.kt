@@ -39,6 +39,27 @@ public interface AppInformation {
     /** This build's own version, as the build that made it stamped it. */
     public val version: String
 
+    /**
+     * The service this launcher is for and presents itself to the game as, in that service's own lower-case word
+     * for itself.
+     *
+     * Two readers and one fact: the game is told it on its command line, as `minecraft.launcher.brand` and as the
+     * launcher's name in a version's own arguments, and a page says the launcher is an unofficial one for it. Here
+     * rather than beside the service's addresses, which are what it is reached AT: this is what the application
+     * says it is, which is the question every other member here answers.
+     *
+     * A fork for another service changes it by answering this contract, which is the whole point of the contract.
+     */
+    public val upstream: String
+
+    /**
+     * Where this build's own source is, as `owner/repo`.
+     *
+     * The slug alone, not a URL: what a host makes of it is that host's shape, and the one reader builds a query
+     * of its own on top of it. A fork states its own here instead of being reported against this one.
+     */
+    public val repository: String
+
     public companion object {
         /**
          * The provider's answer, found on the class path.

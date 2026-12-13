@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.i18n.I18nSettingsDomain
 import dev.hivens.look.manager.LookSettingsDomain
 import dev.hivens.themes.Themes
@@ -22,6 +21,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.layout.DocumentStore
 
 class RecoveryIoTest {
 
@@ -42,7 +43,7 @@ class RecoveryIoTest {
         }
     }
 
-    private fun settings() = dataDir / Storage.SETTINGS_FILE
+    private fun settings() = dataDir / SettingsService.FILE
     private fun readJson() = Json.parseToJsonElement(Files.readString(settings())).jsonObject
 
     @Test
@@ -68,8 +69,8 @@ class RecoveryIoTest {
 
     @Test
     fun `resetLayout deletes the person's own interface and leaves an old layout file where it is`() {
-        val own = dataDir / Storage.INTERFACE_FILE
-        val old = dataDir / Storage.LAYOUT_GRAPH_FILE
+        val own = dataDir / DocumentStore.FILE
+        val old = dataDir / DocumentStore.OLDER_FILE
         Files.writeString(own, "{}")
         Files.writeString(old, "{}")
         RecoveryIo.resetLayout(dataDir)
@@ -126,7 +127,7 @@ class RecoveryIoTest {
 
     @Test
     fun `resetCustomization takes the theme choice too, so the look comes back on the default theme and keeps the scheme`() {
-        val domains = dataDir / Storage.SETTINGS_DIR
+        val domains = dataDir / SettingsDomainFiles.DIRECTORY
         Files.createDirectories(domains)
         Files.writeString(domains / "${ThemesSettingsDomain.id}.json", """{"schema":1,"value":{"theme":"lotus","mode":"Manual","dark":false}}""")
         Files.writeString(dataDir / "themes.json", """{"selected":"lotus","schema_version":2}""")
@@ -135,7 +136,7 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(Storage.SETTINGS_DIR + "/" + ThemesSettingsDomain.id + ".json", RecoveryIo.THEME_CHOICE_FILE, "the file is the domain's")
+        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + ThemesSettingsDomain.id + ".json", RecoveryIo.THEME_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${ThemesSettingsDomain.id}.json"))
         assertTrue(Files.exists(domains / "i18n.json"), "the language is no appearance file")
         val back = bootValues(dataDir)
@@ -146,7 +147,7 @@ class RecoveryIoTest {
 
     @Test
     fun `resetCustomization takes the look's choice too, so the look comes back on the default pack`() {
-        val domains = dataDir / Storage.SETTINGS_DIR
+        val domains = dataDir / SettingsDomainFiles.DIRECTORY
         Files.createDirectories(domains)
         val files = SettingsDomainFiles(domains, settings())
         Files.writeString(domains / "${LookSettingsDomain.id}.json", """{"schema":1,"value":{"pack":"material","overrides":{"colour":"nx"}}}""")
@@ -154,7 +155,7 @@ class RecoveryIoTest {
 
         RecoveryIo.resetCustomization(dataDir)
 
-        assertEquals(Storage.SETTINGS_DIR + "/" + LookSettingsDomain.id + ".json", RecoveryIo.LOOK_CHOICE_FILE, "the file is the domain's")
+        assertEquals(SettingsDomainFiles.DIRECTORY + "/" + LookSettingsDomain.id + ".json", RecoveryIo.LOOK_CHOICE_FILE, "the file is the domain's")
         assertFalse(Files.exists(domains / "${LookSettingsDomain.id}.json"))
         assertEquals(LookSettingsDomain.defaults(), SettingsDomainFiles(domains, settings()).peek(LookSettingsDomain))
     }
@@ -182,7 +183,7 @@ class RecoveryIoTest {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale.forLanguageTag("ru-RU"))
         try {
-            val domains = dataDir / Storage.SETTINGS_DIR
+            val domains = dataDir / SettingsDomainFiles.DIRECTORY
             Files.createDirectories(domains)
             Files.writeString(domains / "i18n.json", """{"schema":1,"value":{"language":"ja"}}""")
             Files.writeString(domains / "${ThemesSettingsDomain.id}.json", """{"schema":1,"value":{"theme":"lotus","mode":"Wallpaper","dark":false}}""")

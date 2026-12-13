@@ -165,6 +165,15 @@ class DocumentStore(
     }
 
     companion object {
+        /** The person's own document under the data directory, there only once they have edited the interface. */
+        const val FILE: String = "interface.json"
+
+        /**
+         * Where a build before the document saved its arrangement. Nothing writes it any more and it is read once,
+         * to carry what it held, so the name stays with the document it is an older shape of.
+         */
+        const val OLDER_FILE: String = "layout-graph.json"
+
         /**
          * The document a store over [file] would draw, read with nothing written, recorded or logged: for what has to
          * know it before the store exists, the modules the boot window asks before the shell is up.

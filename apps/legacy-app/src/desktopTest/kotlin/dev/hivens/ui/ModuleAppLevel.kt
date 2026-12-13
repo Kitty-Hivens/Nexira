@@ -2,7 +2,6 @@ package dev.hivens.ui
 
 import dev.hivens.widget.model.StandardDocument
 import dev.hivens.widget.model.DocumentCodec
-import dev.hivens.config.Storage
 import dev.hivens.ui.host.LauncherHostAccess
 import dev.hivens.ui.settings.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.WidgetModules
@@ -34,6 +33,8 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.reflect.KClass
 import kotlin.test.assertNotNull
+import dev.hivens.launcher.SettingsService
+import dev.hivens.ui.layout.DocumentStore
 
 /**
  * The app level the launcher makes over [dataDir], with the keys of the modules in [compiled] that
@@ -53,7 +54,7 @@ internal class ModuleAppLevel(
 ) : AutoCloseable {
 
     /** The modules' settings, under [dataDir], read and written directly. */
-    val settings = SettingsDomainFiles(dataDir.resolve(Storage.SETTINGS_DIR), dataDir.resolve(Storage.SETTINGS_FILE))
+    val settings = SettingsDomainFiles(dataDir.resolve(SettingsDomainFiles.DIRECTORY), dataDir.resolve(SettingsService.FILE))
 
     /** The compiled modules in: the ones [named] names, what those require, and the ones brought in since. */
     val modulesIn = ModulesIn(broughtIn(named, compiled))
@@ -128,7 +129,7 @@ internal class ModuleAppLevel(
 
         /** Writes the person's document under [dataDir]: the standard interface, naming [modules]. */
         fun writeDocument(dataDir: Path, modules: List<String>) {
-            dataDir.resolve(Storage.INTERFACE_FILE).writeText(DocumentCodec.write(StandardDocument.load().copy(modules = modules)))
+            dataDir.resolve(DocumentStore.FILE).writeText(DocumentCodec.write(StandardDocument.load().copy(modules = modules)))
         }
     }
 

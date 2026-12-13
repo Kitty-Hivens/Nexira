@@ -158,7 +158,6 @@ kotlin {
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))
                 implementation(project(":artifacts:machine"))
-                implementation(project(":artifacts:client-config"))
                 implementation(project(":engine:client-playback"))
                 implementation(project(":engine:client-core"))
                 implementation(project(":engine:client-auth"))
@@ -543,11 +542,9 @@ dependencies {
 }
 
 // BUILD_TIME = Unix epoch millis of last commit (`git log -1 --format=%ct
-// HEAD * 1000`). Matches the same derivation in client-config -- both
-// modules expose BUILD_TIME and must agree. System.currentTimeMillis()
-// would freeze in Gradle config cache; git timestamp invalidates only
-// when the commit graph changes, which is the right invalidation shape.
-// See artifacts/client-config/build.gradle.kts for the long-form rationale.
+// HEAD * 1000`). System.currentTimeMillis() would freeze in Gradle config
+// cache; the git timestamp invalidates only when the commit graph changes,
+// which is the right invalidation shape.
 val gitCommitTimeMillis: Long = runCatching {
     providers.exec {
         commandLine("git", "log", "-1", "--format=%ct", "HEAD")
@@ -1108,8 +1105,6 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
 tasks.configureEach {
     if (name.contains("checkRuntime")) {
         dependsOn(
-            ":artifacts:client-config:generateBuildConfigClasses",
-            ":artifacts:client-config:jvmProcessResources",
             ":engine:client-core:processResources",
             ":engine:client-launcher:processResources"
         )

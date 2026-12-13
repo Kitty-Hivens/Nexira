@@ -76,7 +76,6 @@ rootProject.name = "nexira"
 // notes it came from. Kept in the build so it keeps compiling and its tests keep
 // running -- parked code that falls out of the build rots instead of waiting.
 include(":experimental:client-boot")
-include(":artifacts:client-config")
 // Files on disk, done so a power loss or a hostile document cannot hurt what is on them: a write that
 // lands whole, an owner-only credential file, a path refused for leaving its root, a budget on unpacking.
 // It owns no subject, so it is an artifact the parts that write files depend on rather than anybody's API.

@@ -31,7 +31,6 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 // MimicVersion, the one wire value of this protocol that is not kept here. See its own note.
-                implementation(project(":artifacts:client-config"))
                 // The dashboard's servers and news, which the dashboard response carries and the packs read.
                 implementation(project(":engine:client-core"))
                 // AuthProvider SPI, AbstractCachingAuthProvider and SessionData.

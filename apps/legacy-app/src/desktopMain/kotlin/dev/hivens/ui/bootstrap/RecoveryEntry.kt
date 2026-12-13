@@ -1,6 +1,5 @@
 package dev.hivens.ui.bootstrap
 
-import dev.hivens.config.Storage
 import dev.hivens.files.writeUtf8
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,6 +17,12 @@ import java.nio.file.Path
  */
 object RecoveryEntry {
 
+    /**
+     * The one-shot marker under the data directory: "boot into recovery once", written by the in-app restart action
+     * and consumed here. This is the only thing that writes it or reads it, so the name is its own.
+     */
+    const val MARKER_FILE: String = "recovery.request"
+
     private val TRUTHY = setOf("1", "true", "yes", "on")
 
     fun resolve(dataDir: Path, args: Array<String>, holdKey: () -> Boolean = HoldKeyProbe::shiftHeld): Boolean {
@@ -34,12 +39,12 @@ object RecoveryEntry {
     /** Arm the next boot to enter recovery -- the in-app "restart into recovery" writes
      *  this, then relaunches; [resolve] consumes it on the fresh process. */
     fun requestOnNextBoot(dataDir: Path) {
-        val _ = runCatching { writeUtf8(dataDir.resolve(Storage.RECOVERY_REQUEST_FILE), "") }
+        val _ = runCatching { writeUtf8(dataDir.resolve(MARKER_FILE), "") }
     }
 
     /** True if the marker existed; delete it so recovery fires once, not every boot. */
     private fun consumeMarker(dataDir: Path): Boolean = runCatching {
-        val marker = dataDir.resolve(Storage.RECOVERY_REQUEST_FILE)
+        val marker = dataDir.resolve(MARKER_FILE)
         if (Files.isRegularFile(marker)) {
             Files.deleteIfExists(marker)
             true
