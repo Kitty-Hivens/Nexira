@@ -2,18 +2,17 @@ package dev.hivens.ui.bootstrap
 
 import dev.hivens.machine.OS
 import org.slf4j.LoggerFactory
-import java.awt.Toolkit
 
 /**
- * Single startup line summarizing which AWT toolkit the JDK picked and what
- * Linux display-server environment we're in. Diagnostic value applies to
- * every Linux user; trivial to grep across `launcher.log` files attached to
- * crash bundles when a display issue gets reported.
+ * One line naming the session the launcher opened in, for a log somebody attaches to a report.
  *
- * No-op outside Linux. Must be called after the toolkit has been touched
- * (typically [XToolkitOverride.applyLinuxAppClassName] does that) so the
- * `Toolkit.getDefaultToolkit()` lookup returns the actually-selected impl
- * rather than triggering selection here.
+ * It used to name the AWT toolkit as well, and asking for that was what STARTED AWT: the toolkit
+ * lookup was the first `java.awt` class of the session and it brought up the X11 toolkit, its thread
+ * and its own connection to the display, in a launcher whose windows are the windowing system's own.
+ * What draws is named by the provider that draws it, which says its video driver as it comes up, so
+ * nothing here has to ask a toolkit the launcher does not use.
+ *
+ * No-op outside Linux, where the session variables are the question.
  */
 object DisplayDiagnostics {
 
@@ -21,12 +20,10 @@ object DisplayDiagnostics {
 
     fun logEnvironment() {
         if (!OS.isLinux) return
-        val toolkit = runCatching { Toolkit.getDefaultToolkit().javaClass.name }
-            .getOrElse { "<unavailable: ${it.javaClass.simpleName}>" }
         fun env(k: String) = System.getenv(k) ?: "<unset>"
         log.info(
-            "Display: toolkit={} XDG_SESSION_TYPE={} XDG_CURRENT_DESKTOP={} WAYLAND_DISPLAY={} DISPLAY={}",
-            toolkit, env("XDG_SESSION_TYPE"), env("XDG_CURRENT_DESKTOP"),
+            "Display: XDG_SESSION_TYPE={} XDG_CURRENT_DESKTOP={} WAYLAND_DISPLAY={} DISPLAY={}",
+            env("XDG_SESSION_TYPE"), env("XDG_CURRENT_DESKTOP"),
             env("WAYLAND_DISPLAY"), env("DISPLAY"),
         )
     }

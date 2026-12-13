@@ -572,13 +572,11 @@ buildConfig {
 // all three and the AppImage copy had already lost four flags. What differs by
 // platform is a named delta below, with its reason, and nothing else.
 val launcherJvmBase = listOf(
-    // Linux window-manager identity. Main.kt reflects into
-    // sun.awt.X11.XToolkit.awtAppClassName before the first window is created so
-    // the X11 WM_CLASS hint matches StartupWMClass=Nexira in
-    // resources/nexira.desktop. KDE / Hyprland / GNOME associate the live window
-    // with the .desktop entry on that match and pick up the hicolor icon at the
-    // size the compositor actually wants. Stock OpenJDK derives WM_CLASS from
-    // argv[0], so without the reflection the launcher shows up as "java".
+    // The person's own cursor theme under X11. XCursorTheme loads a pointer by name over a
+    // connection of its own and hands the server's id to sun.awt.X11.XGlobalCursorManager, which
+    // is package private, because a Compose PointerIcon is an AWT cursor and there is no other way
+    // to put a theme's pointer in one. AWT no longer names the window: the windowing system's own
+    // provider sets the Wayland app_id and the X11 WM_CLASS from AppInformation.windowClass.
     "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
     // Xodus (the registry + disk caches) reflects into
     // sun.nio.ch.FileChannelImpl.setUninterruptible() to keep its DB file channels

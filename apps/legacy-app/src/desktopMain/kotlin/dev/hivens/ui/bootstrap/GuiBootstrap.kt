@@ -83,15 +83,8 @@ object GuiBootstrap {
         // whatever does show through. Read once when the toolkit starts.
         System.setProperty("sun.awt.noerasebackground", "true")
 
-        // X11 WM_CLASS override. See XToolkitOverride doc for the
-        // cross-vendor reflection rationale; the JVM must have been
-        // launched with `--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED`.
-        // Must run before the AWT toolkit initializes -- i.e. before any
-        // window -- which is why it lives here and not in the boot thread.
-        XToolkitOverride.applyLinuxAppClassName()
-
-        // One INFO line per launch summarising toolkit + Wayland/X11 env --
-        // gives every user-attached launcher.log enough context for triage.
+        // One INFO line per launch naming the session the launcher opened in, which is
+        // what a log attached to a report has to answer first.
         DisplayDiagnostics.logEnvironment()
 
         // Pre-move reporter: good enough for a crash during boot. Swapped
