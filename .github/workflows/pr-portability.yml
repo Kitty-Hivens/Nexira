@@ -270,10 +270,12 @@ jobs:
         working-directory: /tmp
         env:
           NEXIRA_DATA_DIR: /tmp/nexira-data
-          # The launcher writes this file when it DRAWS ITS FIRST FRAME, through the same
-          # property an installed launcher hands a set it started. Reaching a log line only
-          # proves logback opened a file, so the frame is what this job is really asking about.
-          JDK_JAVA_OPTIONS: -Dnexira.set.health=/tmp/nexira-first-frame
+          # The launcher writes this file when it DRAWS ITS FIRST FRAME. Reaching a log line
+          # only proves logback opened a file, so the frame is what this job is really asking
+          # about. The environment rather than a system property, because the same two steps
+          # then work against a jpackage launcher, which builds its own JVM and reads neither
+          # JDK_JAVA_OPTIONS nor anything else from outside.
+          NEXIRA_SET_HEALTH: /tmp/nexira-first-frame
         run: |
           # Waits for the FRAME rather than for a deadline: the launcher is started under the
           # virtual display and watched until the file its first frame writes appears, which on

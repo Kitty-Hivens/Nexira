@@ -179,11 +179,22 @@ class SetHandOff(
         /** How many of its last lines a failed start puts in the log. Enough for a stack trace's head. */
         private const val OUTPUT_LINES = 40
 
-        /** The file a set writes once it is up, the path of which it is handed in [HEALTH_PROPERTY]. */
+        /** The file a launcher writes when it draws its first frame, named to it by [HEALTH_PROPERTY] or [HEALTH_ENV]. */
         const val HEALTHY = ".healthy"
 
         /** The system property a set reads the path of its [HEALTHY] file from. */
         const val HEALTH_PROPERTY = "nexira.set.health"
+
+        /**
+         * The same path in the environment, for a launcher that cannot be handed a system property.
+         *
+         * A set is started by this class, which passes the property, so this exists for everything else that wants
+         * to know whether a launcher got as far as drawing: a packaged launcher started by a person or by a job.
+         * Measured: a jpackage launcher builds its JVM itself and ignores `JDK_JAVA_OPTIONS`, so on Windows and
+         * macOS there is no way at all to reach the property from outside the process. The property wins where
+         * both are set, since it is the one a wrapper handed over.
+         */
+        const val HEALTH_ENV = "NEXIRA_SET_HEALTH"
 
         /** The system property a set reads the installed launcher's path from, for a restart that has to go through it. */
         const val WRAPPER_PROPERTY = "nexira.wrapper"
@@ -201,9 +212,10 @@ class SetHandOff(
         private const val WAIT_SECONDS = 90L
         private const val POLL_MS = 200L
 
-        /** Tells the wrapper that started this launcher that it is up, where one did. Called once the launcher's services are up. */
+        /** Tells whoever started this launcher that it drew, where they asked to be told. Called on the first frame. */
         fun reportUp() {
-            val file = System.getProperty(HEALTH_PROPERTY)?.takeIf { it.isNotBlank() } ?: return
+            val named = System.getProperty(HEALTH_PROPERTY) ?: System.getenv(HEALTH_ENV)
+            val file = named?.takeIf { it.isNotBlank() } ?: return
             runCatching { Files.writeString(Path.of(file), Instant.now().toString()) }
                 .onFailure { log.warn("Could not tell the wrapper this launcher is up", it) }
         }
