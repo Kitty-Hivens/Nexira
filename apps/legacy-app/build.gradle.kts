@@ -397,6 +397,9 @@ kotlin {
                 implementation(project(":host:draw-target-software"))
                 implementation(project(":host:toolkit-compose"))
                 implementation(project(":host:text-input-sdl"))
+                // What is held down as the launcher starts, for the gesture that boots into recovery.
+                implementation(project(":host:input-api"))
+                implementation(project(":host:input-sdl"))
                 implementation(project(":host:file-dialog-sdl"))
                 implementation(project(":host:cursor-sdl"))
                 implementation(project(":host:clipboard-sdl"))

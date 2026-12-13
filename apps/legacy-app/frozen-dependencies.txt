@@ -52,6 +52,8 @@
 :host:toolkit-compose
 :host:text-input-api
 :host:text-input-sdl
+:host:input-api
+:host:input-sdl
 :host:file-dialog-api
 :host:file-dialog-sdl
 :host:cursor-api

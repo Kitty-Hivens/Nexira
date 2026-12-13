@@ -1,6 +1,8 @@
 package dev.hivens.ui.bootstrap
 
 import dev.hivens.files.writeUtf8
+import dev.hivens.input.api.Input
+import dev.hivens.platform.api.PlatformKey
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -25,16 +27,25 @@ object RecoveryEntry {
 
     private val TRUTHY = setOf("1", "true", "yes", "on")
 
-    fun resolve(dataDir: Path, args: Array<String>, holdKey: () -> Boolean = HoldKeyProbe::shiftHeld): Boolean {
+    fun resolve(dataDir: Path, args: Array<String>, holdKey: () -> Boolean = ::shiftHeld): Boolean {
         val fromEnv = System.getenv("NEXIRA_RECOVERY")?.trim()?.lowercase() in TRUTHY
         val fromArg = args.any { it == "--recovery" }
         // Always consume the marker (clears a stale one) before short-circuiting.
         val fromMarker = consumeMarker(dataDir)
         if (fromEnv || fromArg || fromMarker) return true
-        // Last, and the only one worth skipping when another signal already fired:
-        // the hold-Shift-at-launch gesture opens a short-lived X connection.
         return holdKey()
     }
+
+    /**
+     * Whether a shift key is held as the launcher starts, asked of the input contract rather than of a windowing
+     * system this has no business naming. It used to open an X connection of its own through libX11, which answered
+     * nothing at all on a Wayland session without XWayland: a client cannot ask what is held before it has a surface
+     * in the focus, by design, and there is no protocol that lets it.
+     *
+     * Asked after the windowing system is open, which is where [resolve] is called from, and false where the
+     * assembly brought no provider.
+     */
+    private fun shiftHeld(): Boolean = runCatching { Input.found?.isDown(PlatformKey.Shift) }.getOrNull() ?: false
 
     /** Arm the next boot to enter recovery -- the in-app "restart into recovery" writes
      *  this, then relaunches; [resolve] consumes it on the fresh process. */
