@@ -54,6 +54,26 @@ The pipeline:
 
 Nightly builds come from `.github/workflows/nightly.yml`, every night from the development branch.
 
+## The resvg library
+
+Vector pictures, which is every badge in a pack or a mod description, are drawn by resvg through `java.lang.foreign`, and the library ships with the launcher rather than being expected on the machine. The bundle for the platform being built for is packed into `:modules:vector-resvg`'s own jar and unpacked into the system's cache directory on first use.
+
+```bash
+# Build the library for this machine and pack that instead of a released bundle
+tools/build-resvg.sh /tmp/resvg
+./gradlew :apps:legacy-app:run -PresvgBundleDir=/tmp/resvg
+
+# Pack no library at all, leaving the launcher to find the machine's own copy
+./gradlew :apps:legacy-app:run -PresvgBundle=off
+
+# Check that a build really carries one. The release jobs ask this before packaging.
+./gradlew :modules:vector-resvg:verifyResvgBundle
+```
+
+The shipped bundles are built by `.github/workflows/resvg-natives.yml`, which is dispatched by hand, holds every binary to the provider's own live probe on the platform that will run it, and uploads to the rolling `resvg-natives-<version>` release. After a rebuild, run `./gradlew :modules:vector-resvg:refreshBundleChecksums` and review the diff to `bundle-checksums.txt`: a line that moved is a library that changed.
+
+Where the library comes from at run time, in order: a path named by `nexira.resvg.library` (or `NEXIRA_RESVG_LIBRARY`), the bundle in the build, then whatever the machine has installed. A launcher built without a bundle draws no vector pictures on a machine with no resvg of its own, and says so once in the log.
+
 ## Platform notes
 
 :::note[AppImage on Linux]

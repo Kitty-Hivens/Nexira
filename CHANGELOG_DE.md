@@ -36,6 +36,10 @@ Er sagt es jetzt mit einer Benachrichtigung auf dem Desktop, in der Sprache, auf
 
 Ein Wort, das über eine Eingabemethode geschrieben wird, kommt jetzt im Textfeld an. Vorher kam es nirgendwo an, was alle betrifft, die japanisch, chinesisch oder koreanisch schreiben.
 
+### Bilder in Beschreibungen
+
+Die Beschreibung eines Modpacks oder einer Mod steckt voller kleiner Abzeichen, die aus einem Vektordokument gezeichnet werden, und dafür liefert der Launcher jetzt seinen eigenen Renderer mit. Ein in ein solches Bild eingebettetes Symbol ist zu sehen, wo es vorher erst in ein eigenes Bild umgewandelt wurde, und der blasse graue Saum an den Kanten solcher Bilder ist weg.
+
 ### Sonstiges
 
 - Die Info-Seite nennt die Bildwiederholrate des Bildschirms, an Stelle eines Punkte-pro-Zoll-Werts, der nie eine Messung von irgendetwas war.

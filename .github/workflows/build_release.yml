@@ -318,6 +318,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        shell: bash
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
+
       - name: Build distributable
         shell: bash
         # customJpackageImage produces the same app-image layout that
@@ -521,6 +528,12 @@ jobs:
             sudo install -m 0755 appimagetool /usr/local/bin/appimagetool
           fi
 
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
+
       - name: Build JAR + emit packaging profile
         # emitAppImageProfile writes the shell-sourceable flag set that
         # build-appimage.sh below picks up via PACKAGING_PROFILE -- single
@@ -606,6 +619,12 @@ jobs:
           cache: 'gradle'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
 
       - name: Build DMG
         # customDmg wraps the .app bundle that customJpackageImage

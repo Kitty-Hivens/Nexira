@@ -1,0 +1,5 @@
+# What each resvg bundle on the resvg-natives-<version> release is expected to be, sha256 of the tar.gz.
+#
+# The tag is rolling and a rebuild replaces its own asset, so the URL alone says nothing about which bytes a
+# build is packing. These lines are what a reviewer approved. After a deliberate rebuild, run
+# :modules:vector-resvg:refreshBundleChecksums and read the diff: a line that moved is a library that changed.

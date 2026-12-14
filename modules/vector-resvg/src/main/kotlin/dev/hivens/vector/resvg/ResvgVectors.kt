@@ -22,8 +22,9 @@ import java.lang.foreign.ValueLayout.JAVA_BYTE
  * A document that is not a document, or one over the limits, is null and never a throw. The bytes come from
  * wherever a description points.
  *
- * Answers null for everything where the library is not on the machine, and says so once. Nothing else stops:
- * an assembly without it draws no vector pictures, which the contract allows for in as many words.
+ * Answers null for everything where no library answered at all, and says so once. Nothing else stops: an
+ * assembly whose bundle was left out, on a machine that carries no resvg either, draws no vector pictures,
+ * which the contract allows for in as many words.
  */
 class ResvgVectors : Vectors {
 
@@ -47,7 +48,7 @@ internal object Resvg {
     /** The library and its options, or null where this machine has no resvg. */
     val loaded: Native? by lazy {
         runCatching { Native().also { it.drawsText } }
-            .onFailure { log.info("No resvg on this machine, vector pictures are not drawn: {}", it.toString()) }
+            .onFailure { log.info("No resvg answered, vector pictures are not drawn: {}", it.toString()) }
             .getOrNull()
     }
 

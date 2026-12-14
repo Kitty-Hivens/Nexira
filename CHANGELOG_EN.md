@@ -44,6 +44,10 @@ It now tells you with a notification on your desktop, in the language the launch
 
 A word you compose through an input method now reaches the field you are typing in. Before this it reached nothing at all, which is everyone typing Japanese, Chinese or Korean.
 
+### Pictures in descriptions
+
+A pack's or a mod's description is full of small badges drawn from a vector document, and those are drawn by a new renderer that ships with the launcher. An icon inlined in a badge appears, where it used to be turned into a picture of its own first, and the faint grey halo along the edges of such a picture is gone.
+
 ### Elsewhere
 
 - The about page names your screen's refresh rate, in place of a dots-per-inch figure that was never a measurement of anything.

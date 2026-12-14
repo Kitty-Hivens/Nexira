@@ -1,8 +1,6 @@
 package dev.hivens.vector.resvg
 
-import dev.hivens.machine.OS
 import dev.hivens.vector.api.VectorAsk
-import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
 import java.lang.foreign.MemoryLayout
@@ -28,17 +26,15 @@ internal val TRANSFORM_LAYOUT: MemoryLayout =
 /**
  * The calls themselves, resolved when something first asks for a picture.
  *
- * The library is looked for by the names each system gives it. Nothing is bundled yet, so this finds the one
- * the machine has, and a machine without it gets no vector pictures and one log line. Shipping our own is the
- * next step and changes only the lookup below.
+ * Which library answers is [ResvgLibrary]'s question: a path somebody named, the bundle this build carries,
+ * or the copy the machine has.
  */
 internal object Calls {
 
     private val linker: Linker = Linker.nativeLinker()
 
-    private val library: SymbolLookup = NAMES.firstNotNullOfOrNull { name ->
-        runCatching { SymbolLookup.libraryLookup(name, Arena.global()) }.getOrNull()
-    } ?: throw UnsatisfiedLinkError("no resvg library among $NAMES")
+    private val library: SymbolLookup = ResvgLibrary.open()
+        ?: throw UnsatisfiedLinkError("no resvg library: ${ResvgLibrary.lookedIn()}")
 
     val optionsCreate: MethodHandle = handle("resvg_options_create", FunctionDescriptor.of(ADDRESS))
     val loadSystemFonts: MethodHandle = handle("resvg_options_load_system_fonts", FunctionDescriptor.ofVoid(ADDRESS))
@@ -65,13 +61,6 @@ internal object Calls {
 
     private fun handle(name: String, type: FunctionDescriptor): MethodHandle =
         linker.downcallHandle(library.find(name).orElseThrow { NoSuchElementException(name) }, type)
-}
-
-/** What each system calls the library, newest soname first. */
-private val NAMES: List<String> = when {
-    OS.isWindows -> listOf("resvg.dll")
-    OS.isMacOS -> listOf("libresvg.dylib")
-    else -> listOf("libresvg.so.0", "libresvg.so")
 }
 
 /**

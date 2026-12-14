@@ -16,7 +16,10 @@ import kotlin.test.assertTrue
  * document is refused by the renderer rather than by us, and that the pixels come out premultiplied in the
  * order the contract promises, are answers nothing but resvg has.
  *
- * Opt-in, as the other live probes here are, because no CI runner has the library:
+ * Opt-in, as the other live probes here are, since what it asks of a machine is a library rather than a
+ * source file. What it draws through is whatever [ResvgLibrary] answers with: this build's own bundle, or
+ * the one NEXIRA_RESVG_LIBRARY names, which is how the natives workflow holds a freshly built binary to this
+ * very suite before it is uploaded.
  *
  * ```
  * NEXIRA_RESVG_PROBE=1 ./gradlew :modules:vector-resvg:test --tests '*LiveResvgProbe' -i
