@@ -12,6 +12,8 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.mutableStateMapOf
@@ -422,13 +424,25 @@ private const val MIN_INK = 0.004f
  * The open project is the window's and not a registry's, so it is put over the
  * window for the preview alone: the rail's blocks show the sample project rather
  * than whatever page the person has open.
+ *
+ * Saved state is a registry of its own, and this one FAILED rather than leaked.
+ * `rememberSaveable` with no key of its own takes a positional one, the slot
+ * renderer holds its scroll that way, and every preview composes that same
+ * position: handed the window's registry, the second tile onwards registered a
+ * key the window already held and threw out of its own composition. A recording
+ * of one session opening the palette counted 190 of them, which is most of the
+ * letters a person sees there in place of pictures. A registry per preview makes
+ * the keys its own, and it is thrown away with the tile, which is the same answer
+ * [DiscardedState] gives for a widget's stored state.
  */
 @Composable
 internal fun PreviewEnvironment(data: SourceRegistry, content: @Composable () -> Unit) {
     val ownServices = remember { WidgetServiceRegistry() }
+    val ownSavedState = remember { SaveableStateRegistry(restoredValues = null, canBeSaved = { true }) }
     CompositionLocalProvider(
         LocalSourceRegistry provides data,
         LocalWidgetServiceRegistry provides ownServices,
+        LocalSaveableStateRegistry provides ownSavedState,
         LocalWidgetStateHost provides DiscardedState,
         LocalEmptySlotDecorator provides {},
         LocalSlotBoundsReporter provides { _, _, _ -> },
