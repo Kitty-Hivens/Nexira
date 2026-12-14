@@ -8,7 +8,9 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
-## [Unreleased]
+## [2.4.11] - 2026-12-14
+
+2.4.11 ist eine kleine Version. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, und ein Launcher, der nicht starten konnte, sagt mehr darüber, warum.
 
 ### Fenster schließen
 
@@ -21,6 +23,23 @@ Die Galerie der Widgets konnte den Launcher einfrieren lassen, bis er abgeschoss
 ### Das Pixeldorf
 
 Das Dorf gehört nicht mehr zum Launcher. Es lag dort als Hintergrund, gehört aber zur Pixeloberfläche, die darum herum entsteht, und wird deshalb als Modul ausgeliefert. Wer das Dorf als Hintergrund hatte, wählt in den Hintergrund-Einstellungen einen anderen.
+
+### Start in die Wiederherstellung
+
+Die beim Start gehaltene Umschalttaste, mit der man in die Wiederherstellung kommt, funktioniert jetzt auch auf einem Wayland-Desktop. Der Launcher hat die X11-Kompatibilitätsschicht gefragt, welche Tasten gedrückt sind, und eine Wayland-Sitzung ohne diese Schicht beantwortet diese Frage überhaupt nicht, also passierte dort nichts.
+
+### Wenn der Launcher gar kein Fenster öffnen kann
+
+Er sagt es jetzt mit einer Benachrichtigung auf dem Desktop, in der Sprache, auf die er selbst eingestellt ist. Darin steht, wo der Bericht liegt, und sie bietet an, den Ordner zu öffnen oder den Bericht zu senden. Vorher war es ein Dialogfenster auf Englisch, das auf dem Bildschirm stehen blieb, bis jemand etwas drückte, und auf einem gerade aktualisierten Launcher bedeutete das anderthalb Minuten Warten, bevor die vorherige Version zurückkam.
+
+### Texteingabe
+
+Ein Wort, das über eine Eingabemethode geschrieben wird, kommt jetzt im Textfeld an. Vorher kam es nirgendwo an, was alle betrifft, die japanisch, chinesisch oder koreanisch schreiben.
+
+### Sonstiges
+
+- Die Info-Seite nennt die Bildwiederholrate des Bildschirms, an Stelle eines Punkte-pro-Zoll-Werts, der nie eine Messung von irgendetwas war.
+- Stürzt die Oberfläche ab, während etwas gezogen wird, kommt der Mauszeiger zurück, statt unsichtbar zu bleiben.
 
 ## [2.4.10] - 2026-12-10
 

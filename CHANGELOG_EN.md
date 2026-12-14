@@ -16,7 +16,9 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
-## [Unreleased]
+## [2.4.11] - 2026-12-14
+
+2.4.11 is a small release. The window goes back to the tray when you close it, the widget gallery no longer freezes, and a launcher that cannot start says more about why.
 
 ### Closing the window
 
@@ -29,6 +31,23 @@ Opening the gallery of widgets could freeze the launcher until you killed it, on
 ### The pixel village
 
 The village is no longer part of the launcher. It was there as a background, and it belongs to the pixel interface that is being built around it, so it ships as a module instead. If your background was the village, pick another one in the background settings.
+
+### Starting in recovery
+
+Holding shift while the launcher starts, which is how you get into recovery, works on a Wayland desktop now. The launcher asked the X11 compatibility layer which keys were held down, and a Wayland session without that layer does not answer the question at all, so the gesture did nothing there.
+
+### If the launcher cannot open a window at all
+
+It now tells you with a notification on your desktop, in the language the launcher is set to. The notification says where the report is and offers to open the folder it is in or to report it. It used to be a dialog box in English that stayed on screen until somebody pressed something, and on a launcher that had just updated itself that meant a minute and a half of waiting before the version you had came back.
+
+### Typing
+
+A word you compose through an input method now reaches the field you are typing in. Before this it reached nothing at all, which is everyone typing Japanese, Chinese or Korean.
+
+### Elsewhere
+
+- The about page names your screen's refresh rate, in place of a dots-per-inch figure that was never a measurement of anything.
+- If the interface falls over while you are dragging something, the pointer comes back instead of staying hidden.
 
 ## [2.4.10] - 2026-12-10
 
