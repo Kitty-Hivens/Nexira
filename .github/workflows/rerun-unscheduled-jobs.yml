@@ -42,10 +42,17 @@ jobs:
 
           # The second kind. Only the jobs that failed WITH a runner are read, so a
           # suite that failed on its own tests costs one log download and nothing else.
+          #
+          # Read with `gh run view --log` and NOT with `gh api .../logs`, which is what this
+          # did first: that endpoint answers with a redirect to the stored log, `gh api` does
+          # not follow it, and the command comes back EMPTY with a zero exit code. The grep
+          # then matched nothing, every time, for every job, so this branch could not fire at
+          # all and said so by staying silent. Measured against a job whose log does carry the
+          # sentence, on 2026-12-14.
           reclaimed=0
           for job in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest" --paginate \
             -q '.jobs[] | select(.conclusion == "failure" and ((.runner_name // "") != "")) | .id'); do
-            if gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null | grep -q "The runner has received a shutdown signal"; then
+            if gh run view --repo "$REPO" --job "$job" --log 2>/dev/null | grep -q "The runner has received a shutdown signal"; then
               echo "job $job lost its runner mid-run"
               reclaimed=$((reclaimed + 1))
             fi
