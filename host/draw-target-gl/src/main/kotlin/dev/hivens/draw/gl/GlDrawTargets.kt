@@ -15,6 +15,7 @@ import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
 import org.lwjgl.sdl.SDLError.SDL_GetError
 import org.lwjgl.sdl.SDLVideo.SDL_CreateWindow
+import org.lwjgl.sdl.SDLVideo.SDL_GetCurrentVideoDriver
 import org.lwjgl.sdl.SDLVideo.SDL_DestroyWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GL_CreateContext
 import org.lwjgl.sdl.SDLVideo.SDL_GL_DestroyContext
@@ -121,7 +122,20 @@ class GlDrawTargets : DrawTargets {
             }
         }
 
+        /** Video drivers that present nothing, so no window of theirs can carry OpenGL. */
+        private val BLIND_DRIVERS = setOf("dummy", "offscreen")
+
         private fun ask(): Boolean {
+            // A video driver that shows nothing has no window to put OpenGL in, and asking it for one anyway is
+            // how a packaged start died on a hosted runner: this answered that the GPU was there, the launcher
+            // asked for an OpenGL window, and SDL said that this driver has no OpenGL at all. Linux reached the
+            // same answer by accident, its own probe failing for its own reasons, so the two now agree for one
+            // stated reason. Null where the video system is not up yet, and then the window below decides.
+            val driver = runCatching { SDL_GetCurrentVideoDriver() }.getOrNull()
+            if (driver != null && driver.lowercase() in BLIND_DRIVERS) {
+                log.info("no GPU drawing: the {} video driver shows nothing, so there is no window to put OpenGL in", driver)
+                return false
+            }
             // Before the window, because that is when the attribute is read. See the note in [open].
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
             val window = SDL_CreateWindow("", 1, 1, SDL_WINDOW_OPENGL or SDL_WINDOW_HIDDEN)
