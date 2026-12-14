@@ -44,6 +44,8 @@ Die Beschreibung eines Modpacks oder einer Mod steckt voller kleiner Abzeichen, 
 
 Die Android-App startet und zeichnet ihren Startbildschirm. Auf 2.4.10 hat sie sich ein, zwei Sekunden nach dem Tippen auf das Symbol selbst beendet, ohne irgendetwas zu zeichnen, und das Handy meldete nur, dass die App beendet wurde. Android ist weiterhin eine Beta.
 
+Eines kann das Handy noch nicht: Bilder, die aus einem Vektordokument gezeichnet werden, und das sind die meisten Abzeichen am Anfang einer Beschreibung, erscheinen dort nicht. Der Launcher bringt für diese Plattform keinen Renderer dafür mit, und hat das nie getan.
+
 ### Macs mit Intel-Prozessor
 
 Für sie gibt es keine Version mehr, auch diese nicht. Die Bibliotheken, die der Launcher für Video und für die Abzeichen in Beschreibungen mitbringt, werden für diesen Prozessor nicht mehr gebaut, eine Intel-Version wäre also ohne beide angekommen. Die letzte Version mit einem Intel-Abbild ist 2.4.10, und ein auf einem solchen Mac installierter Launcher läuft weiter und bietet dieses Update nicht an.
