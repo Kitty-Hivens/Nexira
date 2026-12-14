@@ -11,7 +11,13 @@ name: resvg natives
 # into its own jar. So a rebuild is two deliberate steps: dispatch this, then run
 # :modules:vector-resvg:refreshBundleChecksums and review the diff.
 
+# As with the Android smoke: a dispatch finds a workflow only on the default branch, so until this reaches
+# stable it is started by pushing a branch named for it. A push carries no inputs, which means the whole matrix
+# and a real upload, the same as a dispatch with nothing filled in.
 on:
+  push:
+    branches:
+      - "ci/resvg-natives**"
   workflow_dispatch:
     inputs:
       only_platform:
