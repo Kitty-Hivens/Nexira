@@ -52,6 +52,10 @@ A pack's or a mod's description is full of small badges drawn from a vector docu
 
 The Android app starts and draws its home screen. On 2.4.10 it closed itself a second or two after you tapped the icon, with nothing drawn, and the phone said only that the app had stopped. Android is still a beta.
 
+### Macs with an Intel processor
+
+There is no build of this version for them, and there will not be one. The libraries the launcher carries to play video and to draw the badges in descriptions are no longer built for that processor, so an Intel build would have arrived without either of them. 2.4.10 is the last version with an Intel disk image, and a launcher installed on such a Mac goes on working and will not offer this update.
+
 ### Elsewhere
 
 - The about page names your screen's refresh rate, in place of a dots-per-inch figure that was never a measurement of anything.

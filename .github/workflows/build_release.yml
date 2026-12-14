@@ -589,19 +589,15 @@ jobs:
   # DMG. macos-26 runners are Apple Silicon since the GH Actions
   # migration in 2024-2025.
   #
-  # x86_64 (Intel) build is intentionally absent from the release pipeline.
-  # The macos-26-intel runner (last Intel image GH actively maintains) sits in
-  # queue 12+ hours during US workday peaks on the free-tier pool, and
-  # `continue-on-error` does NOT help here: it only kicks in once a job
-  # finishes (success/failure/cancelled), so a job stuck in queue still
-  # blocks any dependent. The Intel DMG is produced separately via the
-  # manual `build-macos-x86_64-community.yml` workflow, dispatched by the
-  # maintainer against the published tag once macos-26-intel capacity returns.
-  # Intel users therefore see the DMG appear on the GitHub Release page
-  # with a delay — usually hours, occasionally days. Acceptable trade-off
-  # given the Intel-Mac install base in 2026 and our $0/year budget.
-  # The asset is named `-x86_64-community` to make the tier obvious from
-  # the filename alone (#164).
+  # x86_64 is not built at all, here or anywhere. It used to be a manual
+  # workflow dispatched against a published tag, and what ended it is that the
+  # libraries the launcher ships stopped being built for it: skinema publishes
+  # no macos-x64 decode bundle from 0.10.0, because such a bundle is
+  # cross-compiled on an Apple Silicon machine and an arm JVM cannot load an
+  # x86_64 dylib, so it was the one bundle nobody could load to check. A resvg
+  # bundle for that platform would be the same binary built the same unprovable
+  # way. An Intel build would therefore carry neither library, and the last
+  # version that carried both is 2.4.10.
   # ─────────────────────────────────────────────────────────────────────────
   build-macos:
     name: macOS (DMG, aarch64)
@@ -838,10 +834,9 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          # Pattern broadened from `*-artifacts` to `*-artifacts*` so the
-          # per-arch macOS suffixes (macos-artifacts-aarch64,
-          # macos-artifacts-x86_64) get pulled in alongside the Win/Linux
-          # ones. merge-multiple flattens them into a single dist/.
+          # `*-artifacts*` rather than `*-artifacts` for the macOS suffix
+          # (macos-artifacts-aarch64) beside the Windows and Linux names.
+          # merge-multiple flattens them into a single dist/.
           pattern: '*-artifacts*'
           merge-multiple: true
           path: dist/
@@ -908,7 +903,6 @@ jobs:
               *.AppImage)             plat=linux;   kind=appimage  ;;
               *.AppImage.zsync)       plat=linux;   kind=zsync     ;;
               *aarch64.dmg)           plat=macos;   kind=dmg-arm64 ;;
-              *x86_64.dmg)            plat=macos;   kind=dmg-intel ;;
               *.dmg)                  plat=macos;   kind=dmg       ;;
               *.apk)                  plat=android; kind=apk       ;;
               *)                      plat=unknown; kind=unknown   ;;

@@ -82,9 +82,6 @@ compose() {
     printf '%s\n\n' "$HIGHLIGHTS"
   fi
 
-  # Only officially-supported platforms are listed. The Intel macOS DMG is a
-  # community build uploaded out-of-band by build-macos-x86_64-community.yml, so
-  # a `-x86_64-community.dmg` asset may appear on the release without a row here.
   printf '## Downloads\n\n'
   printf '| Platform | File |\n|---|---|\n'
   printf '| Windows Installer | [`Nexira-%s-Setup.exe`](%s/Nexira-%s-Setup.exe) |\n' "$APP_VERSION" "$REPO_BASE" "$APP_VERSION"

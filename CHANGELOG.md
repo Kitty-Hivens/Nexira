@@ -182,6 +182,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The number moved in 168 files: 158 `jvmToolchain`, five Kotlin JVM targets, the root's source and target compatibility, the daemon criteria, and `JAVA_VERSION` in six workflows. Android was already on 25 and did not move.
 - `buildSrc` went with it, and it is the one place that needed a decision rather than a replacement. Gradle compiles it with its own embedded Kotlin on the daemon's JDK, and with the daemon on 27 that Kotlin fell back to its newest known target, 26. So buildSrc's artifacts declared they needed a 26 runtime, and the first build on the 25 daemon refused to resolve its own build script classpath. It targets 25 now, which is what the daemon runs.
 
+### Removed
+
+- No Intel macOS build. `build-macos-x86_64-community.yml` built an x86_64 DMG by hand against a published tag and uploaded it beside the release with its own signed update set. What ended it is that the libraries the launcher carries are not built for that processor any more: skinema publishes no `macos-x64` decode bundle from 0.10.0, since such a bundle is cross-compiled on an Apple Silicon machine and an arm JVM cannot load an x86_64 dylib, so it was the one bundle nobody could load to check, and a `macos-x64` resvg bundle would be the same binary built the same unprovable way. An Intel build of this version would therefore have carried neither the media natives nor the vector library, leaving both to whatever the machine has installed. The release check no longer looks for that asset or its update set, the release body never listed it, and the tier is gone from the README and from both installation pages. 2.4.10 is the last version with an Intel DMG.
+- A launcher already installed on an Intel Mac stays where it is and says nothing: the update asks for `release-index-macos-x64.json` on the newest release its channel takes, finds none, and reports no update at all rather than a platform that is no longer served.
+
 ### Build, CI and documentation
 
 - Windows and macOS start the launcher on every pull request, where only Linux did. They run it from Gradle rather than from a package, which is the way a person running from source starts it, and wait for the file the first frame writes. The release jobs keep the other half, the packaged application and what the installer leaves behind.
