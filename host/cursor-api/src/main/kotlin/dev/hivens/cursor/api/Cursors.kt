@@ -14,7 +14,13 @@ import java.util.ServiceLoader
  */
 interface Cursors {
 
-    /** The pointer wears [shape] from now on, over every window of this application. */
+    /**
+     * The pointer wears [shape] from now on, over every window of this application.
+     *
+     * A provider that cannot draw a shape draws the nearest it has and says which in its own words. It never refuses
+     * and never reports back, because there is nothing a caller could do with the answer: it asked for a meaning, and
+     * choosing what stands in for a meaning this system has no picture for is the provider's whole job.
+     */
     fun show(shape: CursorShape)
 
     /** Whether the pointer is drawn at all. Hidden is what a game-like interface does while it owns the pointer. */
@@ -39,8 +45,18 @@ interface Cursors {
 /**
  * What the pointer means where it is.
  *
- * Deliberately the set every desktop has. A shape only one system draws would be a shape the others answer with
- * something arbitrary, and the launcher has no way to know which. [Default] is what anything unnamed falls back to.
+ * The whole point of naming a meaning is that whoever asks for one says `Grab` and stops there. Which glyph that is,
+ * whether the windowing system has it at all, and what stands in where it has not are the provider's business and
+ * nobody else's. A caller that had to know any of it would be a caller carrying one system's quirk through every
+ * screen that asks for a pointer.
+ *
+ * What goes in here, therefore, is a meaning that most systems answer outright and the rest have a NAMED stand-in for,
+ * written down on the provider that stands it in. A meaning only one system has any answer for does not go in: the
+ * others would then answer something arbitrary, the caller would think it asked for a meaning and got a guess, and
+ * that is worse than the meaning not existing. Measured against the four: the eight per-side resize arrows are that
+ * case, since only a Linux cursor theme carries all eight, so an edge is named by the LINE it runs along instead.
+ *
+ * [Default] is what anything unnamed falls back to.
  */
 enum class CursorShape {
     Default,
@@ -55,6 +71,16 @@ enum class CursorShape {
     Crosshair,
     /** Over something that can be dragged whole. */
     Move,
+    /**
+     * Over something that can be picked up: the open hand of a cursor theme.
+     *
+     * A hand and not the four arrows of [Move], which is a different thing said with a different picture: that one
+     * says this moves, this one says you may take hold of it. A Linux theme, macOS and Android all have the pair, and
+     * Windows has neither, so the stand-in is whatever the provider names.
+     */
+    Grab,
+    /** While something is held and dragged: the closed hand. See [Grab]. */
+    Grabbing,
     /** Over something a drop would not be taken by. */
     NotAllowed,
     ResizeHorizontal,

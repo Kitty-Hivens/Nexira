@@ -68,7 +68,7 @@ class ReleaseSetTaskTest {
 
     @Test
     fun `launch options whose module flags differ from the class-data archive's fail the build`() {
-        val (task, _) = task(launchArgs = listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "-Xmx512m"))
+        val (task, _) = task(launchArgs = listOf("--add-opens=java.base/sun.nio.ch=ALL-UNNAMED", "-Xmx512m"))
         assertFailsWith<GradleException> { task.layOut() }
     }
 }

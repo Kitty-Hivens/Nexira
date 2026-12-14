@@ -37,9 +37,9 @@ object CursorSystemModule : CompiledModule {
 
 /**
  * The system family of the cursor axis. What is pressed is under the arrow, as in every native interface.
- * The rest is what the system has for it, and nothing where it has none, so no pointer is swapped for one
- * the person's system would not show. The pointers are looked up as they are first drawn, when the toolkit
- * is up, which it is not yet when the boot window asks for its look.
+ * Every other role is asked of the system by what it MEANS, so what appears is drawn from the person's own
+ * cursor theme and no pointer is swapped for a picture of ours. Which glyph a meaning is, and what stands in
+ * where the windowing system has none, belongs to the host's cursor provider and is not decided here.
  */
 internal object SystemCursorProvider : LookProvider<CursorAnswers> {
     override val axis: String = Cursor.id
@@ -56,7 +56,11 @@ internal object SystemCursorProvider : LookProvider<CursorAnswers> {
 
 /** What the system has for the roles of the cursor axis. */
 internal interface SystemPointers {
-    /** The system's pointer for [role], the same instance on every ask, null where it has none. */
+    /**
+     * The system's pointer for [role], the same instance on every ask, null where this platform has nothing to ask
+     * for at all. Not null for a role whose picture the windowing system happens to lack: that one is still asked for,
+     * and standing something in for it is the host provider's job.
+     */
     fun pointer(role: CursorRole): PointerIcon?
 }
 

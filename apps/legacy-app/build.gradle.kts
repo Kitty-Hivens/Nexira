@@ -580,12 +580,6 @@ buildConfig {
 // all three and the AppImage copy had already lost four flags. What differs by
 // platform is a named delta below, with its reason, and nothing else.
 val launcherJvmBase = listOf(
-    // The person's own cursor theme under X11. XCursorTheme loads a pointer by name over a
-    // connection of its own and hands the server's id to sun.awt.X11.XGlobalCursorManager, which
-    // is package private, because a Compose PointerIcon is an AWT cursor and there is no other way
-    // to put a theme's pointer in one. AWT no longer names the window: the windowing system's own
-    // provider sets the Wayland app_id and the X11 WM_CLASS from AppInformation.windowClass.
-    "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
     // Xodus (the registry + disk caches) reflects into
     // sun.nio.ch.FileChannelImpl.setUninterruptible() to keep its DB file channels
     // from being closed when a thread doing store IO is interrupted (a cancelled

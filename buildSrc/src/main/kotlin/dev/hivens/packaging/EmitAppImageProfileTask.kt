@@ -35,11 +35,11 @@ import org.gradle.api.tasks.TaskAction
  * )
  * NEXIRA_GENERATE_CDS=1
  * NEXIRA_JVM_MODULE_OPTIONS=(
- *     --add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED
+ *     --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
  *     --enable-native-access=ALL-UNNAMED
  * )
  * NEXIRA_APPIMAGE_JVM_OPTIONS=(
- *     --add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED
+ *     --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
  *     ...
  *     -XX:+UseG1GC
  * )

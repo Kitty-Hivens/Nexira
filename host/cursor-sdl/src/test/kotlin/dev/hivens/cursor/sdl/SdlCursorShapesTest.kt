@@ -13,10 +13,28 @@ import kotlin.test.assertTrue
  */
 class SdlCursorShapesTest {
 
+    /**
+     * The shapes SDL can draw are each their own cursor. [STOOD_IN_FOR] is the list of the ones it cannot, which is
+     * where two meanings land on one cursor on purpose.
+     */
     @Test
-    fun `every shape the contract names has a cursor of its own`() {
-        val mapped = CursorShape.entries.map(::sdlShape)
-        assertEquals(mapped.size, mapped.toSet().size, "two shapes share one cursor: ${CursorShape.entries.zip(mapped)}")
+    fun `every shape SDL can draw has a cursor of its own`() {
+        val own = CursorShape.entries - STOOD_IN_FOR
+        val mapped = own.map(::sdlShape)
+        assertEquals(mapped.size, mapped.toSet().size, "two shapes share one cursor: ${own.zip(mapped)}")
+    }
+
+    /**
+     * The hands stand in, and this is the reminder to undo it.
+     *
+     * SDL gained its own grab and grabbing cursors for 3.6.0, which is unreleased, so both answer the four arrows for
+     * now. When the binding carries them, this test fails on the shape that was given its own cursor, which is the
+     * point of naming the stand-in here rather than leaving it to be noticed.
+     */
+    @Test
+    fun `the hands stand in with the four arrows until SDL has them`() {
+        assertEquals(setOf(CursorShape.Grab, CursorShape.Grabbing), STOOD_IN_FOR.toSet())
+        STOOD_IN_FOR.forEach { assertEquals(sdlShape(CursorShape.Move), sdlShape(it), "$it") }
     }
 
     /** The two that are easiest to swap, and the swap is invisible until a window is resized by its corner. */
@@ -30,5 +48,10 @@ class SdlCursorShapesTest {
     @Test
     fun `waiting and still answering are told apart`() {
         assertTrue(sdlShape(CursorShape.Wait) != sdlShape(CursorShape.Progress))
+    }
+
+    private companion object {
+        /** The meanings SDL has no cursor for, each answered with the nearest it has. */
+        private val STOOD_IN_FOR = listOf(CursorShape.Grab, CursorShape.Grabbing)
     }
 }

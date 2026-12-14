@@ -69,6 +69,10 @@ class SdlCursors @JvmOverloads constructor(
  *
  * Pure and total, so it is read by a test that starts no windowing system: the part of this provider most likely to
  * carry a typo is also the part cheapest to check, and a wrong entry here draws the wrong cursor and throws nothing.
+ *
+ * Where SDL has no cursor for a meaning this answers the nearest one it has, which is the provider's call to make and
+ * the reason the contract may name a meaning at all before every system can draw it. See [grabbing], the one such
+ * entry here.
  */
 internal fun sdlShape(shape: CursorShape): Int = when (shape) {
     CursorShape.Default -> SDL_SYSTEM_CURSOR_DEFAULT
@@ -78,9 +82,24 @@ internal fun sdlShape(shape: CursorShape): Int = when (shape) {
     CursorShape.Progress -> SDL_SYSTEM_CURSOR_PROGRESS
     CursorShape.Crosshair -> SDL_SYSTEM_CURSOR_CROSSHAIR
     CursorShape.Move -> SDL_SYSTEM_CURSOR_MOVE
+    CursorShape.Grab, CursorShape.Grabbing -> grabbing
     CursorShape.NotAllowed -> SDL_SYSTEM_CURSOR_NOT_ALLOWED
     CursorShape.ResizeHorizontal -> SDL_SYSTEM_CURSOR_EW_RESIZE
     CursorShape.ResizeVertical -> SDL_SYSTEM_CURSOR_NS_RESIZE
     CursorShape.ResizeNorthWestSouthEast -> SDL_SYSTEM_CURSOR_NWSE_RESIZE
     CursorShape.ResizeNorthEastSouthWest -> SDL_SYSTEM_CURSOR_NESW_RESIZE
 }
+
+/**
+ * What stands in for the two hands until SDL can draw them, which is the four arrows.
+ *
+ * SDL's own enumeration gained `SDL_SYSTEM_CURSOR_GRAB` and `SDL_SYSTEM_CURSOR_GRABBING` for release 3.6.0, which is
+ * not out: the stable line is 3.4.x and the binding here stops at the resize cursors. Everything underneath is ready,
+ * the Wayland cursor shape protocol has carried both since its first version and an X11 theme has had them for twenty
+ * years, so this is the binding and nothing else. When the binding arrives, the two shapes take their own entries and
+ * the test beside this names them.
+ *
+ * The four arrows rather than the plain arrow, because what is under the pointer IS being moved, and saying nothing
+ * about it would be the same answer as over ordinary text.
+ */
+private val grabbing: Int get() = SDL_SYSTEM_CURSOR_MOVE

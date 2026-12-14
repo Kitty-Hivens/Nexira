@@ -133,6 +133,22 @@ The windowing system, split into contracts and providers. Every one of these wri
 
 Beside them, `app-windows` is an application made of windows over those contracts, and two artifacts are deliberately not providers, each because a thing two modules need belongs to neither of them. `sdl-keys` is the one scancode table, which two providers read in opposite directions and a provider may not take from another. `cursor-compose` is the cursor contract's shapes as Compose's own `PointerIcon`, which the look's cursor axis answers with and the Compose toolkit reads back: a pointer that names its shape rather than wrapping an AWT cursor is what lets an interface ask for a refusal or for progress at all, since AWT has no cursor kind for either, and what keeps `java.desktop` out of everything that asks for a pointer.
 
+#### Asking for a pointer
+
+A caller says what it means and stops there. Which glyph that is, whether the windowing system has one, and what stands in where it has not belong to the provider, so nothing above it carries one system's quirk.
+
+| Who                    | What it knows                                   | What it answers with                             |
+|------------------------|-------------------------------------------------|--------------------------------------------------|
+| a widget               | what it does under the pointer                  | `Modifier.cursor(CursorRole.Link)`               |
+| the look's cursor axis | role to meaning, as the person's choice decides | `CursorShape.pointer`, or null to leave it alone |
+| `cursor-compose`       | nothing, it is the vocabulary                   | a `PointerIcon` carrying the meaning             |
+| the toolkit            | how Compose asks for a pointer                  | `Cursors.show(shape)`                            |
+| `cursor-sdl`           | the meaning's number in SDL                     | the desktop or the compositor draws it           |
+
+The role never reaches the host and the meaning never reaches the widget. Three rules follow, and `scripts/check-cursor.py` fails the build on the first of them. A widget asks only through `Modifier.cursor(role)`, never through `pointerHoverIcon` or a `PointerIcon` of its own, and a case with no role means the axis gains a role rather than the call site working around it. A provider of the axis answers a meaning or null, never a picture of its own, since the person chose a cursor theme. The host reads the meaning and knows no role.
+
+A new role is a minor step of `nexira.look.cursor`, a new meaning a minor step of `nexira.cursor.api`, and a meaning goes in only when most systems answer it outright and the rest have a stand-in named on the provider. A picture of one's own is not this axis at all: hide the pointer with `Cursors.visible(false)` and draw it, which is what the editor's drag ghost does.
+
 Every call to one of these belongs on the thread the windowing system insists on, which `platform-api` offers as `Platform.main` and `Platform.onMain()`, and which replaces the toolkit event thread the launcher used to hop to. The providers hold callers to it rather than trusting them: the clipboard, the input and the typing all check it and throw where it is not kept. The exception is the file dialogs, whose calls suspend and answer through the pump, so a caller waits rather than hops.
 
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
