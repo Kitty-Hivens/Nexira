@@ -42,6 +42,9 @@ jobs:
   smoke:
     name: Android (emulator)
     runs-on: ubuntu-24.04
+    # The whole job, not a step: an emulator is the kind of thing that hangs rather than fails, and the
+    # default ceiling is six hours of a runner for a job nobody is reading.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -95,10 +98,21 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd nexira \
             -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
+          # Bounded, because an emulator that died at startup leaves adb waiting for a device that will never
+          # appear, and the job then hangs until the six hour ceiling rather than failing in ten minutes.
+          if ! timeout 300 adb wait-for-device; then
+            echo "::error title=Android smoke::No device after five minutes, so the emulator never came up."
+            tail -60 "$RUNNER_TEMP/emulator.log" || true
+            exit 1
+          fi
           # The device answers adb long before it has booted, and an install before that fails on a package
           # manager that is not up yet.
-          timeout 600 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+          if ! timeout 600 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; then
+            echo "::error title=Android smoke::The emulator answered adb and never finished booting."
+            tail -60 "$RUNNER_TEMP/emulator.log" || true
+            adb shell getprop init.svc.bootanim || true
+            exit 1
+          fi
           adb shell input keyevent 82 || true
           adb devices -l
 
