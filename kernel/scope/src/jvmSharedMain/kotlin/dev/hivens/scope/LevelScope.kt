@@ -6,7 +6,6 @@ import dev.hivens.services.LevelServicesHost
 import dev.hivens.services.LevelServices
 import dev.hivens.services.ContributedLevelServices
 import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.hivens.scope.CommandKey
@@ -200,17 +199,30 @@ class LevelScope private constructor(
 
     private var pageTable: PageLevels? = null
 
-    // One snapshot state per key rather than one map, so a widget reading a key
-    // recomposes when that key is provided or withdrawn and not on every other.
-    private val provided = ConcurrentHashMap<String, MutableState<DataSource<*>?>>()
+    // Plain maps, deliberately, with [changes] as the only snapshot state here.
+    //
+    // There used to be one state object per key, made on the first read of it, so that a widget reading a key
+    // woke for that key alone. A state object belongs to the snapshot it was made in, though, and a level is
+    // read from any thread: one made after a composition's snapshot was taken is unreadable to that
+    // composition, whatever thread made it, and Compose answers the read with "a state that was created after
+    // the snapshot was taken". That is what took the Android shell down on its first frame, where the look is
+    // built on a thread of its own while the Activity composes at once. Making it on the providing side moves
+    // the race without closing it, since a composition already under way reads in the snapshot it began in.
+    //
+    // So nothing here is made after the level is. What a reader pays for it is waking on any provision in its
+    // level rather than on its own key, which is a setup-time event and not a per-frame one.
+    private val provided = ConcurrentHashMap<String, DataSource<*>>()
 
-    private val providedCommands = ConcurrentHashMap<String, MutableState<Command<*>?>>()
+    private val providedCommands = ConcurrentHashMap<String, Command<*>>()
 
-    // How often what factories made for an id was dropped, as snapshot state, so a
-    // composable that read the key reads it again once it was.
-    private val revisions = ConcurrentHashMap<String, MutableIntState>()
-
-    private fun revisionOf(id: String): MutableIntState = revisions.computeIfAbsent(id) { mutableIntStateOf(0) }
+    /**
+     * What every read of this level observes: bumped whenever its answers change, by a provision, a
+     * withdrawal, or what a factory made being dropped.
+     *
+     * Made with the level, which is the whole point. A read from any thread then creates nothing, and a reader
+     * is woken by the first change after it looked, in a snapshot new enough to see what changed.
+     */
+    private val changes: MutableIntState = mutableIntStateOf(0)
 
     // The keys this thread is making a source for right now, to catch a factory
     // that reads its own key before it recurses into a stack overflow.
@@ -279,27 +291,41 @@ class LevelScope private constructor(
         require(key.level == level) { "widget data source '${key.id}' lives at ${key.level}, not at $level" }
         require(level != ScopeLevel.App) { "app-wide source '${key.id}' belongs in the SourceRegistry" }
         require(registry.factoryFor(key) == null) { "widget data source '${key.id}' is made by its factory" }
-        val slot = slotOf(key.id)
         synchronized(lock) {
             check(!closed) { "widget data source '${key.id}' provided to a $level level that was disposed" }
-            slot.value = source
+            provided[key.id] = source
         }
+        changes.intValue += 1
         return AutoCloseable {
-            synchronized(lock) { if (slot.value === source) slot.value = null }
+            synchronized(lock) { provided.remove(key.id, source) }
+            changes.intValue += 1
         }
     }
 
-    private fun slotOf(id: String): MutableState<DataSource<*>?> = provided.computeIfAbsent(id) { mutableStateOf(null) }
+    /**
+     * What this level holds for [id] right now, with [changes] read so that a reader finding nothing is woken
+     * when something arrives. Reads make nothing: see [provided].
+     */
+    private fun readSlot(id: String): DataSource<*>? {
+        val _ = changes.intValue
+        return provided[id]
+    }
+
+    /** [readSlot] for a command. */
+    private fun readCommandSlot(id: String): Command<*>? {
+        val _ = changes.intValue
+        return providedCommands[id]
+    }
 
     // Unchecked casts: every path into these maps ties a SourceKey<T> to a
     // DataSource<T>, the same seam as SourceRegistry.get.
     @Suppress("UNCHECKED_CAST")
     private fun <T> sourceAt(key: SourceKey<T>): DataSource<T>? {
         if (closed) return null
-        (slotOf(key.id).value as DataSource<T>?)?.let { return it }
+        // Reads [changes] on the way in, so a reader that finds nothing here, or finds no factory below, is
+        // woken by the next provision or the next drop in this level.
+        (readSlot(key.id) as DataSource<T>?)?.let { return it }
         if (level == ScopeLevel.App) registry.find(key)?.let { return it }
-        // Read before the factory is looked up, so a reader that finds none reads again once one is registered.
-        val _ = revisionOf(key.id).intValue
         val factory = registry.factoryFor(key) ?: return null
         synchronized(lock) {
             if (closed) return null
@@ -377,26 +403,23 @@ class LevelScope private constructor(
         require(key.level == level) { "widget command '${key.id}' lives at ${key.level}, not at $level" }
         require(level != ScopeLevel.App) { "app-wide command '${key.id}' belongs in the CommandRegistry" }
         require(commands.factoryFor(key) == null) { "widget command '${key.id}' is made by its factory" }
-        val slot = commandSlotOf(key.id)
         synchronized(lock) {
             check(!closed) { "widget command '${key.id}' provided to a $level level that was disposed" }
-            slot.value = command
+            providedCommands[key.id] = command
         }
+        changes.intValue += 1
         return AutoCloseable {
-            synchronized(lock) { if (slot.value === command) slot.value = null }
+            synchronized(lock) { providedCommands.remove(key.id, command) }
+            changes.intValue += 1
         }
     }
-
-    private fun commandSlotOf(id: String): MutableState<Command<*>?> =
-        providedCommands.computeIfAbsent(id) { mutableStateOf(null) }
 
     // The same three answers in the same order as sourceAt, under the same cast seam.
     @Suppress("UNCHECKED_CAST")
     private fun <P> commandAt(key: CommandKey<P>): Command<P>? {
         if (closed) return null
-        (commandSlotOf(key.id).value as Command<P>?)?.let { return it }
+        (readCommandSlot(key.id) as Command<P>?)?.let { return it }
         if (level == ScopeLevel.App) commands.find(key)?.let { return it }
-        val _ = revisionOf(COMMAND_MARK + key.id).intValue
         val factory = commands.factoryFor(key) ?: return null
         val marked = COMMAND_MARK + key.id
         synchronized(lock) {
@@ -461,10 +484,7 @@ class LevelScope private constructor(
             children.toList()
         }
         dropped.forEach { if (it is AutoCloseable) it.closeLogged("a source of a module that changed") }
-        ids.forEach { id ->
-            revisionOf(id).intValue += 1
-            revisionOf(COMMAND_MARK + id).intValue += 1
-        }
+        changes.intValue += 1
         kids.forEach { it.forgetMade(ids) }
     }
 
@@ -479,8 +499,7 @@ class LevelScope private constructor(
      * state, so a composable that asked whether [id] is answered asks again after [forgetMade].
      */
     internal fun watch(id: String) {
-        val _ = revisionOf(id).intValue
-        val _ = revisionOf(COMMAND_MARK + id).intValue
+        val _ = changes.intValue
     }
 
     /** Where [id] lives and what answers it, as the registries of this tree have it. Sources first. */
@@ -502,8 +521,8 @@ class LevelScope private constructor(
         return when (declaration.origin) {
             KeyOrigin.Registered, KeyOrigin.Factory -> true
             KeyOrigin.Owner -> when (declaration.kind) {
-                KeyKind.Source -> at.slotOf(declaration.id).value != null
-                KeyKind.Command -> at.commandSlotOf(declaration.id).value != null
+                KeyKind.Source -> at.readSlot(declaration.id) != null
+                KeyKind.Command -> at.readCommandSlot(declaration.id) != null
             }
         }
     }
@@ -534,9 +553,10 @@ class LevelScope private constructor(
             sources = made.values.toList() + madeCommands.values.toList()
             made.clear()
             madeCommands.clear()
-            provided.values.forEach { it.value = null }
-            providedCommands.values.forEach { it.value = null }
+            provided.clear()
+            providedCommands.clear()
         }
+        changes.intValue += 1
         val failures = ArrayList<Throwable>()
         // Newest first, the way they were stacked on.
         kids.asReversed().forEach { kid -> runCatching { kid.close() }.onFailure(failures::add) }
