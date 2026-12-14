@@ -23,6 +23,20 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
+## [Unreleased]
+
+### A widget preview saves its state in a registry of its own
+
+- `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.
+
+### Build and CI
+
+- The release starts the Windows image it actually wrote. The smoke added this round named `Nexira\bin\Nexira.exe`, which is the Linux layout: on Windows jpackage writes `Nexira\Nexira.exe` with `app\` and `runtime\` beside it, which is what `setup.iss` copies and what the portable readme tells a person to double-click. The step could only ever fail, and a tag was the first thing to run it, because the packaged application had never been started before.
+- A video driver that presents nothing is no longer read as a GPU to draw on. The probe asked SDL for a hidden OpenGL window and took the answer; under such a driver there is no window to put OpenGL in and SDL says so only when the real one is asked for, so the packaged macOS start died on `SDL opened no window` after the probe had said the GPU was there. Linux came out right by accident, its own probe failing for its own reasons. Asked of the video driver by name now, before any window: `dummy` and `offscreen` present nothing, and no answer at all leaves the decision to the window as before.
+- The three-OS test job leaves the Android application out of the build. It runs none of its tasks, by the plugin filter `moduleTests` already carries, but the project was still configured: a runner image ships an SDK, the settings include fired on that, and AGP resolved the exact NDK the application pins and downloaded it at configuration, three gigabytes on every leg of every run. A download that ended in a premature end of file took the test leg of a release run with it. Measured by `gradlew projects`, which lists the application by default and not with `-Pnexira.androidApp=off`.
+- That step runs at the lifecycle log level, where the project builds at warn. At warn a leg whose machine was taken away prints a few JVM warnings and stops, with no task named anywhere, which is indistinguishable by eye from a fault of ours.
+- The rerun's reclaimed-runner check reads a log it can actually read. It asked `gh api repos/<repo>/actions/jobs/<id>/logs`, which answers with a redirect that `gh api` does not follow, so the command came back empty with a zero exit code and the grep matched nothing for every job of every run: the branch could not fire at all, and an empty log and a log without the sentence look the same. Measured on a job whose tail carries "The runner has received a shutdown signal": that call returns zero lines and `gh run view --job <id> --log` returns 247 with the sentence in them.
+
 ## [2.4.11] - 2026-12-14
 
 ### The host layer resolves its own providers

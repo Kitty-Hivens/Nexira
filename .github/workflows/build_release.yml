@@ -347,7 +347,11 @@ jobs:
         run: |
           $frame = "${{ runner.temp }}\nexira-first-frame"
           Remove-Item $frame -ErrorAction SilentlyContinue
-          $app = Start-Process -PassThru "apps\legacy-app\build\customJpackageImage\Nexira\bin\Nexira.exe"
+          # The image jpackage writes on Windows is Nexira\Nexira.exe with app\ and runtime\ beside it, which
+          # is what setup.iss copies and what the portable readme describes. There is no bin\ here: that is the
+          # Linux layout, and naming it meant this step could only ever fail, which a tag was the first thing to
+          # run it and find out.
+          $app = Start-Process -PassThru "apps\legacy-app\build\customJpackageImage\Nexira\Nexira.exe"
           for ($i = 0; $i -lt 600; $i++) {
             if (Test-Path $frame) { break }
             if ($app.HasExited) { break }

@@ -3,6 +3,10 @@ package dev.hivens.ui.host.previews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -161,8 +165,67 @@ class PreviewIsolationTest {
         assertEquals(3, mounts, "a reused scene has to mount each widget fresh rather than keep the last one")
     }
 
+    @Test
+    fun `a preview registers its saved state in a registry of its own`() {
+        val window = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+        val saved = whileMounted(
+            content = {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides window) {
+                    PreviewEnvironment(SourceRegistry()) { Scrolled() }
+                }
+            },
+            probe = { window.performSave() },
+        )
+        assertEquals(
+            emptyMap(),
+            saved,
+            "the preview registered in the window's registry: rememberSaveable takes a positional key, so the " +
+                "next tile composing the same position throws on a key the window already holds",
+        )
+    }
+
+    @Test
+    fun `the same widget without the environment does register in the window's`() {
+        // The control, and the measurement the rule rests on: without it the rule
+        // passes just as well on a widget that saves nothing.
+        val window = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+        val saved = whileMounted(
+            content = {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides window) { Scrolled() }
+            },
+            probe = { window.performSave() },
+        )
+        assertTrue(saved.isNotEmpty(), "nothing registers any more, so the rule above proves nothing")
+    }
+
+    @Test
+    fun `two previews of the same shape do not collide on one key`() {
+        // What a person actually met: the palette draws tile after tile through the
+        // same positions, and a second registration of one key is an exception out
+        // of the widget's own composition, which the tile then has no picture for.
+        val window = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+        val raster = IntSize(64, 64)
+        repeat(2) {
+            pool.draw(raster) { scene ->
+                scene.setContent {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides window) {
+                        PreviewEnvironment(SourceRegistry()) { Scrolled() }
+                    }
+                }
+                scene.render().close()
+            }
+        }
+    }
+
     private companion object {
         var captured: WidgetStateHost? = null
+    }
+
+    /** Stands in for the slot renderer's own scroll, which is a positional rememberSaveable. */
+    @Composable
+    private fun Scrolled() {
+        @Suppress("UNUSED_VARIABLE")
+        val held = rememberSaveable { mutableStateOf(0) }
     }
 
     @Composable
