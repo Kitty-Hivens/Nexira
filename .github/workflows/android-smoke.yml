@@ -58,10 +58,10 @@ jobs:
       # than one, which reads as a hung job.
       - name: The runner can virtualise
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm-for-all.rules > /dev/null
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          # The node itself, and not a udev rule: a trigger returns before the rule has been applied, so the
+          # check below read the old permissions while the ls beside it printed the new ones a moment later.
+          # One job, one boot, so a mode set by hand is both enough and immediate.
+          sudo chmod 0666 /dev/kvm
           if [ ! -w /dev/kvm ]; then
             echo "::error title=Android smoke::No writable /dev/kvm on this runner, so the emulator would crawl."
             ls -l /dev/kvm || true
