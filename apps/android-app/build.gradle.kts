@@ -62,6 +62,15 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
         }
+        debug {
+            // So an emulator can run it. There is no Android emulator for a Linux arm64 host, so the machine
+            // that checks the launcher starts runs x86_64, and an APK with no matching ABI is refused at the
+            // install. The release keeps arm64 alone: the JDK and the LWJGL natives a game needs are built for
+            // that one ABI, so an x86_64 build is a launcher whose interface runs and whose game cannot.
+            ndk {
+                abiFilters += "x86_64"
+            }
+        }
     }
 
     // The shim that starts the game's JVM in this process. The NDK is the one the JDK

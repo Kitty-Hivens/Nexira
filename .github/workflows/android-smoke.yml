@@ -4,11 +4,17 @@ name: Android smoke
 # APK that no machine had ever opened, so a build that cannot reach its first screen was found by whoever
 # installed it. The desktop jobs gained the same check with 2.4.11, and this is the phone's half of it.
 #
-# On an arm64 runner with an arm64 emulator, because the app ships arm64-v8a and nothing else: its JNI shim is
-# built for that one ABI (src/main/jni/Application.mk) and an x86_64 image refuses the install outright. So what
-# is started here is the same binary that is published, and the only difference from a real phone is the ROM.
+# On an x86_64 runner, which is a decision made for us: Google publishes the Android emulator for linux_x64,
+# darwin_x64, darwin_aarch64 and windows_x64, and for no Linux arm64 host at all, while GitHub's macOS runners
+# offer no nested virtualisation for the darwin one to use. So the machine is x86_64, and the debug variant
+# packages that ABI beside the shipped arm64 for this reason alone.
 #
-# Manual for now, and the debug variant, so it needs no signing secrets and can be dispatched from any branch.
+# What that costs, said plainly: the shim started here is the x86_64 build of it, not the arm64 one that ships.
+# This answers whether the launcher boots, whether its graph is whole and whether a frame reaches the screen. It
+# does not answer anything about the game, whose JDK and LWJGL natives exist for arm64 only, and nothing about
+# the one ABI's own code. A phone is still the only place for both.
+#
+# The debug variant also means no signing secrets, so this can be started from any branch.
 
 # The dispatch finds a workflow only once it is on the default branch, so until this reaches stable it is
 # started by pushing a branch named for it. The pattern is its own and nothing else matches it, so no ordinary
@@ -35,7 +41,7 @@ env:
 jobs:
   smoke:
     name: Android (emulator)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -47,11 +53,15 @@ jobs:
 
       - uses: ./.github/actions/android-sdk
 
-      # Without it the emulator falls back to a software CPU and a boot takes tens of minutes rather than one.
-      # GitHub's arm64 Linux runners are bare metal and expose it; a runner that does not is a different runner
-      # and this job would be a timeout with no explanation.
+      # The device node is there on these runners and belongs to root, so the emulator cannot open it as the
+      # ordinary user the job runs as. Without it the CPU is emulated and a boot takes tens of minutes rather
+      # than one, which reads as a hung job.
       - name: The runner can virtualise
         run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm-for-all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
           if [ ! -w /dev/kvm ]; then
             echo "::error title=Android smoke::No writable /dev/kvm on this runner, so the emulator would crawl."
             ls -l /dev/kvm || true
@@ -65,7 +75,7 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           # google_apis rather than playstore: a Play image is locked down in ways a test harness trips over,
           # and nothing here wants Play services.
-          yes | "$sdkmanager" --install "emulator" "platform-tools" "system-images;android-$API;google_apis;arm64-v8a"
+          yes | "$sdkmanager" --install "emulator" "platform-tools" "system-images;android-$API;google_apis;x86_64"
 
       - name: Build the debug APK
         run: ./gradlew :apps:android-app:assembleDebug
@@ -75,7 +85,7 @@ jobs:
           API: ${{ inputs.api || '36' }}
         run: |
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            -n nexira -k "system-images;android-$API;google_apis;arm64-v8a" --force
+            -n nexira -k "system-images;android-$API;google_apis;x86_64" --force
           # swiftshader_indirect: there is no GPU on a runner, and the launcher draws with Compose, so a host
           # with no renderer at all would be a black frame rather than a failure.
           nohup "$ANDROID_HOME/emulator/emulator" -avd nexira \
