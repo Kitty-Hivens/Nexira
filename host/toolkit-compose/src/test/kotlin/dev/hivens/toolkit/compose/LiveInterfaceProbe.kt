@@ -78,6 +78,10 @@ class LiveInterfaceProbe {
         // loses the encoding somewhere between the pump and the field still carries ASCII perfectly.
         val typed = TextFieldState()
         val sent = "привет"
+        // What is typed once the field has a session of its own, which is the other half of the path.
+        val late = " мир"
+        // What an input method is still composing when the probe ends, underlined in the field rather than finished.
+        val composing = "!"
         val opened = AtomicReference<WindowHandle?>(null)
 
         val outside = Executors.newSingleThreadScheduledExecutor()
@@ -123,16 +127,37 @@ class LiveInterfaceProbe {
         val hold = System.getenv("NEXIRA_SDL_PROBE_HOLD")?.toLongOrNull()?.coerceIn(1_000L, 120_000L) ?: 3_400L
         // Asks for frames for a while, so an interface that only ever draws once is told apart from one that lives.
         for (at in 400L until hold step 200L) outside.schedule({ platform.invalidate() }, at, TimeUnit.MILLISECONDS)
-        // Typed text, in the shape the pump reports it, once the field has had frames enough to take the focus.
-        // This is our half of the path: SDL turns typing on, the system decides what the keys mean, and the vocabulary
-        // in between is what gets exercised here.
+        // Typed text, in the shape the pump reports it, TWICE and at two different moments, because the host takes
+        // two different paths and only one of them was ever exercised here.
+        //
+        // A field asks for its text input session a few frames after it takes the focus, and a person who clicks a
+        // field and types at once beats it. So the early text goes in with no session to take it, which is the path
+        // through key events, and the late text goes in with one, which is the path through the session's own editor.
+        // Both have to land, and the probe used to prove only the first while the second was assumed.
+        fun send(text: String, at: Long) = outside.schedule({
+            platform.main.dispatch(EmptyCoroutineContext) {
+                val handle = opened.get() ?: return@dispatch
+                // Caught here rather than left to the pump: both the pump and the task queue log a throw and carry
+                // on, and a test JVM has no logger behind that, so a host that threw on every typed character would
+                // look exactly like a field that quietly took nothing.
+                runCatching { root.get()?.deliver(PlatformEvent.TextCommitted(handle, text)) }
+                    .onFailure(failure::set)
+                platform.invalidate()
+            }
+        }, at, TimeUnit.MILLISECONDS)
+        send(sent, 1_000)
+        send(late, 2_400)
+        // A word an input method is still holding open, which lands in the field's text underlined rather than
+        // finished. It goes through the same editor as the committed text and used to go through commands the new
+        // field ignores, so this is what tells a working composition from one that silently does nothing.
         outside.schedule({
             platform.main.dispatch(EmptyCoroutineContext) {
                 val handle = opened.get() ?: return@dispatch
-                root.get()?.deliver(PlatformEvent.TextCommitted(handle, sent))
+                runCatching { root.get()?.deliver(PlatformEvent.TextComposing(handle, composing, composing.length)) }
+                    .onFailure(failure::set)
                 platform.invalidate()
             }
-        }, 1_000, TimeUnit.MILLISECONDS)
+        }, 2_700, TimeUnit.MILLISECONDS)
         outside.schedule({ platform.stop() }, hold, TimeUnit.MILLISECONDS)
 
         platform.run()
@@ -156,7 +181,7 @@ class LiveInterfaceProbe {
             caret.get() != null,
             "the focused text field never reported a caret, so an input method would have nowhere to put its candidates",
         )
-        assertEquals(sent, typed.text.toString(), "typed text did not reach the field")
+        assertEquals(sent + late + composing, typed.text.toString(), "typed text did not reach the field, by one path or another")
     }
 
 }

@@ -23,8 +23,6 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.scene.CanvasLayersComposeScene
-import androidx.compose.ui.text.input.CommitTextCommand
-import androidx.compose.ui.text.input.SetComposingTextCommand
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.cursor.api.Cursors
@@ -312,17 +310,26 @@ private class ComposeRoot(
      * it lands at the caret wherever the caret is rather than only in a field that asked for an input method.
      */
     private fun commit(text: String) {
-        if (composing) {
-            composing = false
-            context.request?.onEditCommand?.invoke(listOf(CommitTextCommand(text, 1)))
+        composing = false
+        val session = context.request
+        if (session != null) {
+            session.editText { commitText(text, 1) }
             return
         }
         text.forEach { scene.sendKeyEvent(typed(it)) }
     }
 
+    /**
+     * A word an input method is still holding open, shown underlined until it is committed.
+     *
+     * Through the session's own editor, like [commit], and for the same reason: the edit commands this used to go
+     * through are the LEGACY text input path, which only the old text field listens to. Every field the launcher
+     * draws is the new one, so composing a word did nothing at all here, silently, and nobody noticed because an
+     * input method is not what a Latin or Cyrillic keyboard goes through.
+     */
     private fun compose(text: String) {
         composing = text.isNotEmpty()
-        context.request?.onEditCommand?.invoke(listOf(SetComposingTextCommand(text, 1)))
+        context.request?.editText { setComposingText(text, 1) }
     }
 
     private fun publishCaret() {
@@ -398,7 +405,15 @@ private class ComposeRoot(
  */
 private val eventSource: java.awt.Component by lazy { java.awt.Canvas() }
 
-/** One typed character, as Compose on the desktop expects it: a key event of no key carrying a typed AWT event. */
+/**
+ * One typed character for a field that has no input session yet.
+ *
+ * Dressed as an AWT key event because the desktop half of Compose decides whether a character was TYPED by looking at
+ * that native event and at nothing else (`isTypedEvent` in foundation), and a field takes a typed character through
+ * the key path whether or not it ever asked for an input session. Making the event needs a `Component` as its source,
+ * and constructing one of those loads libawt, libawt_xawt and libX11, measured. It is `by lazy`, so a launcher where
+ * every field is given its session before anybody types never builds one.
+ */
 private fun typed(ch: Char): KeyEvent {
     val awt = java.awt.event.KeyEvent(
         eventSource,
