@@ -101,6 +101,68 @@ jobs:
     if: needs.decide.outputs.wanted == 'yes'
     uses: ./.github/workflows/unit-tests.yml
 
+  # The launcher has to start and draw on every desktop it ships for, and until now only Linux was started
+  # before a tag: pr-portability.yml runs the AppImage across a matrix of distributions on every pull request,
+  # while Windows and macOS were first started by the release job, which is the last possible moment. A break
+  # there stops a release instead of a pull request.
+  #
+  # Not the packaged form, which is the release job's half of this and stays there: this starts the launcher
+  # the way a person running from source does, so it costs a build and no jlink or jpackage. SDL's dummy video
+  # driver means no display is needed, which is what a hosted runner cannot be relied on for, and the launcher
+  # writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the installed
+  # launcher waits for when it hands a start over.
+  starts:
+    name: Starts and draws
+    needs: decide
+    if: needs.decide.outputs.wanted == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+
+      - name: It starts and draws a frame
+        shell: bash
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
+        run: |
+          FRAME="${{ runner.temp }}/first-frame"
+          LOG="${{ runner.temp }}/run.log"
+          rm -f "$FRAME"
+          ./gradlew :apps:legacy-app:run > "$LOG" 2>&1 &
+          RUN=$!
+          # Long, because this is a cold build on a fresh runner and the frame comes after it. The loop ends
+          # the moment the file appears, so a machine that draws in five minutes takes five.
+          for _ in $(seq 1 1800); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$RUN" 2>/dev/null || break
+            sleep 1
+          done
+          if [ -f "$FRAME" ]; then
+            echo "::notice title=Starts and draws::The launcher drew its first frame at $(cat "$FRAME")"
+          else
+            echo "::error title=Starts and draws::The launcher never drew a frame on ${{ matrix.os }}."
+            tail -80 "$LOG" || true
+            tail -80 "${{ runner.temp }}/nexira-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
+          kill "$RUN" 2>/dev/null || true
+
+      - name: Let go of what it started
+        if: always()
+        shell: bash
+        run: ./gradlew --stop || true
+
   # The Android app as the nightly builds it, without the signing key. Nothing else
   # here compiles an Android target, and a release build is the only one that checks
   # each module against the API floor its dependencies declare: a Compose bump that
