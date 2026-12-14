@@ -43,10 +43,11 @@ public class SkinemaEngines(
         // graph, since a sink connects on its first open, but it is an arena and
         // a registration and it is ours until the engine takes it.
         //
-        // Relaxed because this is a music track nobody is syncing to a picture: the
-        // depth rides out an occasional GC pause a shorter buffer would underrun on,
-        // and the added latency is imperceptible for playback. The video wallpaper
-        // keeps the default, where audio must stay in step with the frame.
+        // Relaxed because the depth rides out an occasional pause that a shorter buffer
+        // would underrun on, and the added latency is imperceptible for playback. The
+        // video wallpaper asks for the same depth now, and for the same reason: a
+        // player whose clock is the frames the device has PLAYED does not lose step
+        // with its picture when its buffer grows, it only hears it later.
         //
         // Asked for here rather than held from construction, so the contract looks for
         // its provider the first time somebody presses play and not while the

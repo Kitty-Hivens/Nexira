@@ -25,6 +25,7 @@ import dev.hivens.skinema.libav.MediaInput
 import dev.hivens.skinema.player.VideoPlayer
 import dev.hivens.skinema.player.WhenUnwatched
 import dev.hivens.skinema.skiko.VideoFrameImage
+import dev.hivens.audio.api.AudioLatency
 import dev.hivens.audio.api.AudioOutput
 import dev.hivens.audio.api.AudioRole
 import dev.hivens.audio.api.AudioStream
@@ -212,7 +213,20 @@ private fun openBackgroundPlayer(
     hardware: HwAccel,
     unwatched: WhenUnwatched,
 ): VideoPlayer? {
-    val sink: PcmSink? = if (audio) output.open(AudioStream(AudioRole.Video)) else null
+    // Relaxed, and named for the file it plays.
+    //
+    // The depth is the change: a wallpaper is a loop nobody interacts with, so what the short default bought
+    // was responsiveness to a seek that never comes, and what it cost was the slack that rides out a late
+    // wake. The first seconds of a wallpaper are exactly where that bites, since the stream opens while the
+    // decoder starts and the first frames are rasterised. The note beside the music player's own Relaxed used
+    // to say the wallpaper keeps the short depth because its sound must stay in step with the picture: that
+    // reasoning does not hold, because skinema masters the player's clock on frames the device has PLAYED, so
+    // a deeper buffer moves where the clock sits and never parts the two.
+    //
+    // The name is what the person reads in their own mixer, where two unnamed streams of ours both showed as
+    // the launcher and could not be told apart.
+    val sink: PcmSink? =
+        if (audio) output.open(AudioStream(AudioRole.Video, AudioLatency.Relaxed, file.nameWithoutExtension)) else null
     return try {
         VideoPlayer(input = MediaInput.File(file.toPath()), loop = loop, audio = audio, sink = sink, hardware = hardware, unwatched = unwatched)
     } catch (e: LinkageError) {

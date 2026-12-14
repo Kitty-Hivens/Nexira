@@ -199,32 +199,7 @@ internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
                 significantBits = format.significantBits,
             ),
         )
-        said = false
-        report()
     }
-
-    /**
-     * What this stream actually got, said once when it opens.
-     *
-     * A latency profile is a request and the graph's quantum is a floor under it, so the depth a stream runs
-     * at is a number only the backend knows, and a promotion that was refused is a capability that is simply
-     * absent. Neither crosses the launcher's own contract today, which is how a launcher can drop sound for
-     * weeks and leave nothing anywhere to read. Until the contract carries them, this says them.
-     */
-    private fun report() {
-        if (said) return
-        said = true
-        val _ = runCatching {
-            log.info(
-                "Audio stream open: {} ms of depth, realtime {}, underruns {}",
-                sink.latencyNanos() / NANOS_PER_MS,
-                if (Capability.REALTIME_THREAD in sink.capabilities) "granted" else "not granted",
-                if (Capability.UNDERRUN_COUNT in sink.capabilities) "counted" else "not counted by this backend",
-            )
-        }
-    }
-
-    private var said = false
 
     /**
      * The layout the decoder named, by the name both libraries take one under.
@@ -275,11 +250,33 @@ internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
      * line and a track that stuttered leaves the number. A backend that cannot count says so when it opens.
      */
     override fun close() {
+        report()
+        sink.close()
+    }
+
+    /**
+     * What this stream actually got, said once, on the way out.
+     *
+     * On the way out and not on the way in, which is where this started and where both numbers were lies. A
+     * depth is what the backend has queued, so before the first write it is zero whatever was granted, and a
+     * promotion lands a moment after the stream opens, so a capability read at once says it was refused when
+     * it was not. Measured against a stream that got both: the line said no depth and no promotion while the
+     * library's own log, eighty milliseconds later, said the writer runs at real-time priority.
+     *
+     * A profile is a request and the graph's quantum is a floor under it, so the depth is a number only the
+     * backend knows. None of this crosses the launcher's own contract today, which is how a launcher can drop
+     * sound for weeks and leave nothing anywhere to read. Until the contract carries them, this says them.
+     */
+    private fun report() {
         val _ = runCatching {
             val missed = sink.underrunCount()
-            if (missed > 0) log.info("The audio stream ran dry {} time(s) while it played", missed)
+            log.info(
+                "Audio stream closed: {} ms of depth, realtime {}, ran dry {}",
+                sink.latencyNanos() / NANOS_PER_MS,
+                if (Capability.REALTIME_THREAD in sink.capabilities) "granted" else "not granted",
+                if (Capability.UNDERRUN_COUNT in sink.capabilities) "$missed time(s)" else "not counted by this backend",
+            )
         }
-        sink.close()
     }
 
     private companion object {
