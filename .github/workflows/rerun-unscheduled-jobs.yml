@@ -1,9 +1,20 @@
-name: Rerun jobs that never got a runner
+name: Rerun jobs the machine let down
 
-# GitHub sometimes fails to hand out a hosted runner (macOS arm64 capacity in
-# particular): the job is marked failed with no runner and no steps executed.
-# That says nothing about the code, so the failed jobs are run again, up to
-# three attempts in total. A job that did start and failed is never rerun here.
+# Two ways a run fails without the code having anything to do with it, and both
+# are rerun here, up to three attempts in total. A job that ran and failed on its
+# own work is never rerun: that would hide a flake, which is the reason the test
+# steps themselves carry no retry.
+#
+# One: GitHub does not hand out a hosted runner at all (macOS arm64 capacity in
+# particular). The job is marked failed with no runner and no step executed.
+#
+# Two: the runner is taken away in the middle, which says "The runner has
+# received a shutdown signal" and then cancels the operation. The job has a
+# runner and half its steps are done, so the check below cannot see it, and on
+# 2026-12-14 that took four attempts at one release in a row while the same
+# commit passed the same suite on a pull request. The log is read for that one
+# sentence, because nothing in the job's own fields tells it apart from a
+# cancellation somebody asked for.
 
 on:
   workflow_run:
@@ -19,7 +30,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-26.04
     steps:
-      - name: Rerun failed jobs that were never scheduled
+      - name: Rerun the jobs that never started or were taken away
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -28,6 +39,20 @@ jobs:
           unscheduled=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest" --paginate \
             -q '[.jobs[] | select((.conclusion == "failure" or .conclusion == "cancelled") and ((.runner_name // "") == "") and ([.steps[] | select(.conclusion != null and .conclusion != "skipped")] | length == 0))] | length')
           echo "unscheduled failed jobs: $unscheduled"
-          if [ "$unscheduled" -gt 0 ]; then
+
+          # The second kind. Only the jobs that failed WITH a runner are read, so a
+          # suite that failed on its own tests costs one log download and nothing else.
+          reclaimed=0
+          for job in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest" --paginate \
+            -q '.jobs[] | select(.conclusion == "failure" and ((.runner_name // "") != "")) | .id'); do
+            if gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null | grep -q "The runner has received a shutdown signal"; then
+              echo "job $job lost its runner mid-run"
+              reclaimed=$((reclaimed + 1))
+            fi
+          done
+
+          if [ "$unscheduled" -gt 0 ] || [ "$reclaimed" -gt 0 ]; then
             gh run rerun "$RUN_ID" --failed --repo "$REPO"
+          else
+            echo "every failure here belongs to the code, so nothing is rerun"
           fi
