@@ -9,6 +9,7 @@ import dev.hivens.libsound.AudioBackend
 import dev.hivens.libsound.AudioException
 import dev.hivens.libsound.AudioFormat
 import dev.hivens.libsound.AudioSink
+import dev.hivens.libsound.Capability
 import dev.hivens.libsound.ChannelLayout
 import dev.hivens.libsound.LatencyProfile
 import dev.hivens.libsound.MediaRole
@@ -72,6 +73,7 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
                         mediaName = want.name,
                         mediaRole = roleOf(want.role),
                         latency = profileOf(want.latency),
+                        realtime = realtimeFor(want.latency),
                     ),
                 ),
             )
@@ -106,6 +108,19 @@ public class LibsoundOutput : AudioOutput, AutoCloseable {
         AudioLatency.Balanced -> LatencyProfile.BALANCED
         AudioLatency.Relaxed -> LatencyProfile.RELAXED
     }
+
+    /**
+     * Whether the thread that writes this stream is asked to be promoted.
+     *
+     * Asked wherever a short path was asked for, and not otherwise. libsound says it plainly: at the low
+     * profile this is the difference between asking for low latency and having it, because an ordinary JVM
+     * thread competing with a compile or a game loop wakes late, and a late wake at that depth is an underrun.
+     * A relaxed stream has two tenths of a second of slack and needs none of it.
+     *
+     * Best effort by contract, so a refusal is one line in libsound's log and the capability missing from the
+     * sink, which is what the line below reads. Nothing here fails because a machine would not promote.
+     */
+    internal fun realtimeFor(latency: AudioLatency): Boolean = latency != AudioLatency.Relaxed
 
     private fun backendOrNull(): AudioBackend? = synchronized(lock) {
         if (attempted) return backend
@@ -184,7 +199,32 @@ internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
                 significantBits = format.significantBits,
             ),
         )
+        said = false
+        report()
     }
+
+    /**
+     * What this stream actually got, said once when it opens.
+     *
+     * A latency profile is a request and the graph's quantum is a floor under it, so the depth a stream runs
+     * at is a number only the backend knows, and a promotion that was refused is a capability that is simply
+     * absent. Neither crosses the launcher's own contract today, which is how a launcher can drop sound for
+     * weeks and leave nothing anywhere to read. Until the contract carries them, this says them.
+     */
+    private fun report() {
+        if (said) return
+        said = true
+        val _ = runCatching {
+            log.info(
+                "Audio stream open: {} ms of depth, realtime {}, underruns {}",
+                sink.latencyNanos() / NANOS_PER_MS,
+                if (Capability.REALTIME_THREAD in sink.capabilities) "granted" else "not granted",
+                if (Capability.UNDERRUN_COUNT in sink.capabilities) "counted" else "not counted by this backend",
+            )
+        }
+    }
+
+    private var said = false
 
     /**
      * The layout the decoder named, by the name both libraries take one under.
@@ -227,7 +267,23 @@ internal class SkinemaAdapter(private val sink: AudioSink) : PcmSink {
 
     override fun setVolume(volume: Float) = sink.setVolume(volume)
 
-    // Idempotent on both sides: skinema's watchdog closes a sink to break a write that nothing will
-    // finish, and the audio thread closes it again on its way out.
-    override fun close() = sink.close()
+    /**
+     * Idempotent on both sides: skinema's watchdog closes a sink to break a write that nothing will finish,
+     * and the audio thread closes it again on its way out.
+     *
+     * What the stream ran dry of is said on the way out, and only when it did, so an ordinary track leaves no
+     * line and a track that stuttered leaves the number. A backend that cannot count says so when it opens.
+     */
+    override fun close() {
+        val _ = runCatching {
+            val missed = sink.underrunCount()
+            if (missed > 0) log.info("The audio stream ran dry {} time(s) while it played", missed)
+        }
+        sink.close()
+    }
+
+    private companion object {
+        val log: org.slf4j.Logger = LoggerFactory.getLogger(SkinemaAdapter::class.java)
+        const val NANOS_PER_MS = 1_000_000
+    }
 }

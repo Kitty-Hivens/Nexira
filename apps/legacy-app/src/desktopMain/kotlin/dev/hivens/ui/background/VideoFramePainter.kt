@@ -349,8 +349,9 @@ internal fun rememberSkinemaFrame(
     LaunchedEffect(video) {
         var resumed = false
         var coloursSent = false
+        var sampled = 0L
         while (true) {
-            withFrameNanos { }
+            val now = withFrameNanos { it }
             // Put the picture back where the previous player left it, once there is
             // a decoder to ask. Zero is a first open on this file, which starts
             // where the file does and needs no seek.
@@ -383,7 +384,17 @@ internal fun rememberSkinemaFrame(
             // asynchronous and joins a decode thread, so asking a player being torn
             // down where it had got to races the thread that owns the clock. A zero
             // is a player without one yet and is not a position.
-            player.positionNanos().takeIf { it > 0L }?.let { resume.positionNanos = it }
+            //
+            // Once a second, and not once a frame. The question travels from here to the audio clock, to the
+            // sink's frame position, to the sound server's own loop, and this pump runs at the screen's rate:
+            // on a 200 Hz display that was two hundred round trips a second to the server made from the one
+            // thread that also measures, lays out and draws everything. What it is for is putting the
+            // wallpaper back roughly where it was, which the seek above is inexact for on purpose, so a
+            // sample a second is as good an answer and costs a two hundredth of it.
+            if (now - sampled >= POSITION_SAMPLE_NANOS) {
+                sampled = now
+                player.positionNanos().takeIf { it > 0L }?.let { resume.positionNanos = it }
+            }
         }
     }
 
@@ -414,3 +425,11 @@ internal fun rememberSkinemaFrame(
  */
 private fun repeatOf(mode: BackgroundLoopMode): RepeatMode =
     if (mode == BackgroundLoopMode.PlayOnce) RepeatMode.Off else RepeatMode.One
+
+/**
+ * How often the pump asks the player where it got to, for putting the wallpaper back there next time.
+ *
+ * A second, because the question reaches the sound server through the audio clock and the pump runs at the
+ * screen's refresh rate, and because what it answers is used for an inexact seek.
+ */
+private const val POSITION_SAMPLE_NANOS = 1_000_000_000L
