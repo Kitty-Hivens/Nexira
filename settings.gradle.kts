@@ -144,7 +144,13 @@ include(":engine:client-playback")
 val androidSdkKnown = System.getenv("ANDROID_HOME") != null ||
     System.getenv("ANDROID_SDK_ROOT") != null ||
     file("local.properties").takeIf { it.isFile }?.readLines().orEmpty().any { it.startsWith("sdk.dir=") }
-if (androidSdkKnown) include(":apps:android-app")
+// And left out on request, which is what the three-OS test job asks for. That job runs none of this
+// project's tasks, by the plugin filter on moduleTests, and still paid for it: a runner image ships an
+// SDK, so the include fired, and AGP resolved the exact NDK this application pins and downloaded it at
+// configuration, on every leg of every run. On 2026-12-14 that download broke mid-stream with a premature
+// end of file and took the test leg of a release run with it.
+val androidAppWanted = providers.gradleProperty("nexira.androidApp").orNull != "off"
+if (androidSdkKnown && androidAppWanted) include(":apps:android-app")
 // Media playback support (yt-dlp + URL video cache) feeding the Skinema player.
 // Its own seam: consumed by the UI only, unknown to the launch engine.
 include(":engine:client-media")
