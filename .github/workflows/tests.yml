@@ -135,6 +135,12 @@ jobs:
           SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
+          # macOS only, and it is the runner's fault rather than the launcher's. The java launcher there brings
+          # up AppKit for any process that is not headless, so the process takes a Dock tile; a hosted runner
+          # has no window server, so the tile's image has no representation, and the first system appearance
+          # notification makes AppKit draw into it and throw. The launcher was running fine underneath, by its
+          # own log. Asking for no Dock tile leaves nothing to draw, and changes nothing about what is measured.
+          JAVA_TOOL_OPTIONS: ${{ matrix.os == 'macos-26' && '-Dapple.awt.UIElement=true' || '' }}
         run: |
           FRAME="${{ runner.temp }}/first-frame"
           LOG="${{ runner.temp }}/run.log"
