@@ -53,11 +53,32 @@ class CursorApiTest {
         listOf(CursorRole.Draggable, CursorRole.Dragging, CursorRole.Refused).forEach { assertNull(base.pointer(it), "$it") }
     }
 
+    /**
+     * Every edge answers, the same pointer on every ask, and the two lines of a pair are not each other.
+     *
+     * Four answers over eight edges, because the contract the host draws through names a resize by the LINE it runs
+     * along and not by which side was grabbed, so north and south ask for one thing. They always did: the platform's
+     * eight arrows were matched back to those same four shapes before they ever reached the windowing system, so the
+     * eight were eight objects meaning four things. What is checked here is what reaches a screen.
+     */
     @Test
-    fun `every edge has the platform's arrow, the same one on every ask, and no two edges share one`() {
-        val arrows = CursorEdge.entries.map { assertNotNull(CursorAnswers.BASE.resize(it)) }
-        assertEquals(CursorEdge.entries.size, arrows.toSet().size)
-        CursorEdge.entries.forEach { assertSame(CursorAnswers.BASE.resize(it), CursorAnswers.BASE.resize(it)) }
+    fun `every edge has the platform's arrow, the same one on every ask, and the two lines are not each other`() {
+        CursorEdge.entries.forEach { edge ->
+            val arrow = assertNotNull(CursorAnswers.BASE.resize(edge), "$edge")
+            assertSame(arrow, CursorAnswers.BASE.resize(edge), "$edge")
+        }
+        val lines = CursorEdge.entries.map { assertNotNull(CursorAnswers.BASE.resize(it)) }.toSet()
+        assertEquals(4, lines.size, "the two axes and the two diagonals")
+        listOf(
+            CursorEdge.North to CursorEdge.South,
+            CursorEdge.West to CursorEdge.East,
+            CursorEdge.NorthWest to CursorEdge.SouthEast,
+            CursorEdge.NorthEast to CursorEdge.SouthWest,
+        ).forEach { (one, other) ->
+            assertSame(CursorAnswers.BASE.resize(one), CursorAnswers.BASE.resize(other), "$one and $other run along one line")
+        }
+        assertTrue(CursorAnswers.BASE.resize(CursorEdge.North) != CursorAnswers.BASE.resize(CursorEdge.East))
+        assertTrue(CursorAnswers.BASE.resize(CursorEdge.NorthWest) != CursorAnswers.BASE.resize(CursorEdge.NorthEast))
     }
 
     @Test

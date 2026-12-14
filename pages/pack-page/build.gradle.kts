@@ -1,0 +1,94 @@
+import dev.hivens.android.launcherApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.android.kmp.library)
+}
+
+// An installed pack's page: its hero with the launch control, the tabs of its content, files, worlds and logs, the
+// version picker of a mod, and the settings sheet with its sections. It answers the pack page's API, over the pages,
+// the packs, the console and the engine the host offers, drawn with the kit and the pack kit. What it plays videos with
+// and where its content tab says what it has selected are the window's, which whoever draws the page hands it.
+kotlin {
+    // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
+
+    jvm()
+    android {
+        namespace = "dev.hivens.pack.page"
+        compileSdk { launcherApi(providers) }
+        minSdk = 31
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(getByName("commonMain"))
+        }
+        getByName("jvmMain").dependsOn(jvmSharedMain)
+        getByName("androidMain").dependsOn(jvmSharedMain)
+
+        getByName("commonMain") {
+            dependencies {
+                implementation(libs.compose.runtime)
+            }
+        }
+
+        getByName("jvmSharedMain") {
+            dependencies {
+                implementation(project(":artifacts:transfers"))
+                api(project(":pages:pack-page-api"))
+                api(project(":modules:activity-api"))
+                api(project(":kernel:widget-api"))
+                implementation(project(":pages:pack-ui-kit"))
+                // The banner's video, which the media module plays where one is brought in.
+                implementation(project(":modules:media-api"))
+                implementation(project(":pages:pages-api"))
+                implementation(project(":modules:packs-api"))
+                implementation(project(":modules:accounts-api"))
+                implementation(project(":modules:catalogue-api"))
+                implementation(project(":modules:console-api"))
+                // The console view a pack's logs are read in.
+                implementation(project(":pages:console-page"))
+                implementation(project(":modules:i18n-api"))
+                implementation(project(":artifacts:machine"))
+                implementation(project(":artifacts:jvm-args"))
+                implementation(project(":engine:launch"))
+                implementation(project(":engine:client-core"))
+                implementation(project(":engine:client-launcher"))
+                implementation(project(":ui:nx-ui"))
+                implementation(project(":ui:ui-layers"))
+                implementation(project(":ui:ui-puppet"))
+                implementation(libs.compose.foundation)
+                // The kit's buttons still name Material's types in their parameters.
+                implementation(libs.compose.material3)
+                implementation(libs.kotlinx.serialization.json)
+                // A pack's banner and icon and a mod's icon, drawn by the image loader the host sets up.
+                implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
+                implementation(libs.slf4j.api)
+            }
+        }
+
+        getByName("jvmTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+                // A scene drawn in one theme, on the event thread, in the page's own words.
+                implementation(project(":ui:nx-ui-testing"))
+                implementation(project(":look:colour-nx"))
+                implementation(project(":modules:i18n"))
+                implementation(compose.desktop.currentOs)
+            }
+        }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

@@ -516,7 +516,7 @@ closest to both.
 
 ### Everything about window management is measured, not assumed
 
-The window's state has one owner, `WindowHost` in `:client-window`, which has no
+The window's state has one owner, `WindowHost` in `:host:client-window`, which has no
 Compose in it. Its `status` is what the system says, one source per fact: maximised
 comes from WM_SIZE through the native frame on Windows, from `_NET_WM_STATE` on an
 X11 window manager that declares its allowed actions, and from the frame's

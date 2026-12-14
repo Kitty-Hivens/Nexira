@@ -22,13 +22,17 @@ name: Tests
 # so its directory is named as a whole.
 
 on:
+  # Asked for by hand as well, which a release needs: a push to dev stands down when a pull request covers the
+  # commit, so after a stand-down there is no way to get the matrix to run on dev's own head without an empty
+  # commit. A dispatch carries no path filter and no stand-down.
+  workflow_dispatch:
   pull_request:
     paths:
       - '**.kt'
       - '**.kts'
       - 'gradle/**'
       - 'gradle.properties'
-      - 'android-app/**'
+      - 'apps/android-app/**'
       - '.github/workflows/tests.yml'
   push:
     branches: [dev, stable]
@@ -39,7 +43,7 @@ on:
       - '**.kts'
       - 'gradle/**'
       - 'gradle.properties'
-      - 'android-app/**'
+      - 'apps/android-app/**'
       - '.github/workflows/tests.yml'
 
 concurrency:
@@ -47,7 +51,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JAVA_VERSION: '27'
+  JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:
@@ -76,8 +80,12 @@ jobs:
             echo "wanted=yes" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Only a pull request INTO stable, which is the release one this rule was written for. Any open
+          # request whose branch carries the commit answers this endpoint, and Dependabot branches off dev
+          # carry every commit on dev: one open bump therefore stood every push to dev down, and the matrix
+          # that gates nothing then reported success with its suites skipped.
           open=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
-            --jq '[.[] | select(.state == "open")] | length')
+            --jq '[.[] | select(.state == "open" and .base.ref == "stable")] | length')
           if [ "$open" -gt 0 ]; then
             echo "A pull request already runs this commit, standing down."
             echo "wanted=no" >> "$GITHUB_OUTPUT"
@@ -92,6 +100,79 @@ jobs:
     needs: decide
     if: needs.decide.outputs.wanted == 'yes'
     uses: ./.github/workflows/unit-tests.yml
+
+  # The launcher has to start and draw on every desktop it ships for, and until now only Linux was started
+  # before a tag: pr-portability.yml runs the AppImage across a matrix of distributions on every pull request,
+  # while Windows and macOS were first started by the release job, which is the last possible moment. A break
+  # there stops a release instead of a pull request.
+  #
+  # Not the packaged form, which is the release job's half of this and stays there: this starts the launcher
+  # the way a person running from source does, so it costs a build and no jlink or jpackage. SDL's dummy video
+  # driver means no display is needed, which is what a hosted runner cannot be relied on for, and the launcher
+  # writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the installed
+  # launcher waits for when it hands a start over.
+  starts:
+    name: Starts and draws
+    needs: decide
+    if: needs.decide.outputs.wanted == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+
+      - name: It starts and draws a frame
+        shell: bash
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
+          # macOS only, and it is the runner's doing rather than the launcher's. The java launcher there brings
+          # up AppKit for any process that is not headless, and a hosted runner has no window server behind
+          # it, so the first system appearance notification has AppKit draw into an image that cannot be drawn
+          # into and the process aborts while the launcher itself is running fine by its own log. Asking for
+          # no Dock tile was tried first and changed nothing, because the notification arrives either way.
+          #
+          # So AWT is not started at all. The launcher draws through SDL and Skia and asks nothing of AWT for
+          # a window, and what still needs java.desktop is the toolkit's cursors, which a headless JVM makes
+          # as objects without a screen behind them. If this turns out to need more than that, the macOS leg
+          # belongs in the release job alone, which starts the packaged application rather than a dev run.
+          JAVA_TOOL_OPTIONS: ${{ matrix.os == 'macos-26' && '-Djava.awt.headless=true' || '' }}
+        run: |
+          FRAME="${{ runner.temp }}/first-frame"
+          LOG="${{ runner.temp }}/run.log"
+          rm -f "$FRAME"
+          ./gradlew :apps:legacy-app:run > "$LOG" 2>&1 &
+          RUN=$!
+          # Long, because this is a cold build on a fresh runner and the frame comes after it. The loop ends
+          # the moment the file appears, so a machine that draws in five minutes takes five.
+          for _ in $(seq 1 1800); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$RUN" 2>/dev/null || break
+            sleep 1
+          done
+          if [ -f "$FRAME" ]; then
+            echo "::notice title=Starts and draws::The launcher drew its first frame at $(cat "$FRAME")"
+          else
+            echo "::error title=Starts and draws::The launcher never drew a frame on ${{ matrix.os }}."
+            tail -80 "$LOG" || true
+            tail -80 "${{ runner.temp }}/nexira-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
+          kill "$RUN" 2>/dev/null || true
+
+      - name: Let go of what it started
+        if: always()
+        shell: bash
+        run: ./gradlew --stop || true
 
   # The Android app as the nightly builds it, without the signing key. Nothing else
   # here compiles an Android target, and a release build is the only one that checks
@@ -118,9 +199,9 @@ jobs:
       - uses: ./.github/actions/android-sdk
 
       - name: Run the Android app's unit tests
-        run: ./gradlew :android-app:test
+        run: ./gradlew :apps:android-app:test
 
       # No key reaches a pull request, so the APK comes out unsigned, which is all
       # this needs: the build is the check.
       - name: Build the release APK
-        run: ./gradlew :android-app:assembleRelease
+        run: ./gradlew :apps:android-app:assembleRelease

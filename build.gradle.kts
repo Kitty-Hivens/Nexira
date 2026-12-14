@@ -116,9 +116,9 @@ subprojects {
             dependencies.add("testImplementation", dependencies.platform(rootProject.libs.junit.bom))
 
             configure<JavaPluginExtension> {
-                sourceCompatibility = JavaVersion.VERSION_27
-                targetCompatibility = JavaVersion.VERSION_27
-                // Vendor-loose toolchain pin: any JDK 27 distribution works
+                sourceCompatibility = JavaVersion.VERSION_25
+                targetCompatibility = JavaVersion.VERSION_25
+                // Vendor-loose toolchain pin: any JDK 25 distribution works
                 // (Liberica is the project's documented choice and what CI
                 // pulls via JAVA_DISTRIBUTION=liberica, but Temurin / Zulu /
                 // Microsoft / etc. are all fine locally). Pinning the
@@ -129,7 +129,7 @@ subprojects {
                 // errors. Game-side JRE is provisioned separately by
                 // JavaManagerService (Liberica) and is independent of this.
                 toolchain {
-                    languageVersion.set(JavaLanguageVersion.of(27))
+                    languageVersion.set(JavaLanguageVersion.of(25))
                 }
             }
         }
@@ -148,9 +148,9 @@ subprojects {
 
         // Kotlin's compilerOptions.jvmTarget defaults to JVM_1_8 if a
         // subproject's build script does not set it. A new module added
-        // without explicit kotlin { jvmToolchain(27) } / compilerOptions {
+        // without explicit kotlin { jvmToolchain(25) } / compilerOptions {
         // jvmTarget = JVM_27 } would silently produce JVM 1.8 bytecode
-        // while loading Java 27 classes from dependencies -- an at-runtime
+        // while loading Java 25 classes from dependencies -- an at-runtime
         // LinkageError waiting to happen, invisible until a 9+-only API
         // gets touched. Force-set on every Kotlin/JVM compile task so the
         // bytecode floor always matches the Java target above.
@@ -166,7 +166,7 @@ subprojects {
         tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
             compilerOptions {
                 if (!name.contains("Android") && !project.plugins.hasPlugin("com.android.application")) {
-                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_27)
+                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
                 }
                 allWarningsAsErrors.set(true)
             }
@@ -274,9 +274,9 @@ subprojects {
 // pull in. Nothing depends on either host but the assembly of a distribution, which puts the modules beside it.
 // Checked as the build is
 // configured, in every configuration, tests included, so no build runs while any of this does not hold.
-val appMayDependOn = setOf(":widget-api", ":widget-model", ":services", ":widget-loader", ":widget-processor", ":client-window", ":ui-layers")
-val legacyFrozen = file("legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
-val hosts = setOf(":app", ":legacy-app")
+val appMayDependOn = setOf(":kernel:widget-api", ":kernel:widget-model", ":kernel:services", ":kernel:widget-loader", ":kernel:widget-processor", ":host:client-window", ":ui:ui-layers")
+val legacyFrozen = file("apps/legacy-app/frozen-dependencies.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+val hosts = setOf(":app", ":apps:legacy-app")
 
 // The host layer answers one contract each: the windowing system, the window, the surface drawn into, the toolkit, the
 // input, the clipboard and the rest. A provider may depend on contracts and on third-party libraries, its own binding
@@ -289,20 +289,22 @@ val hosts = setOf(":app", ":legacy-app")
 // to a thing two of them need and neither owns: a third artifact both depend on. `:sdl-keys` is the first, one table
 // of scancodes that the pump reads one way and the input provider the other. It answers no contract, so it is not a
 // provider; a copy of it in each would be two tables drifting in silence, which is the failure this whole rule is
-// about, one level down.
+// about, one level down. `:host:cursor-compose` is the second, the cursor contract's shapes as the pointer type
+// Compose carries, which the look's cursor axis answers with and the Compose toolkit reads back.
 val hostProviders = setOf(
-    ":platform-sdl",
-    ":window-sdl",
-    ":draw-target-gl",
-    ":draw-target-software",
-    ":toolkit-compose",
-    ":input-sdl",
-    ":text-input-sdl",
-    ":clipboard-sdl",
-    ":file-dialog-sdl",
-    ":cursor-sdl",
+    ":host:platform-sdl",
+    ":host:window-sdl",
+    ":host:draw-target-gl",
+    ":host:draw-target-software",
+    ":host:toolkit-compose",
+    ":host:input-sdl",
+    ":host:text-input-sdl",
+    ":host:clipboard-sdl",
+    ":host:file-dialog-sdl",
+    ":host:cursor-sdl",
+    ":host:opener-sdl",
 )
-val assemblies = setOf(":android-app")
+val assemblies = setOf(":apps:android-app")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
     // The root builds nothing: the dependency report only gathers every project into one of its configurations.
@@ -312,7 +314,7 @@ gradle.projectsEvaluated {
                 val to = dependency.path
                 val wrong = when {
                     from.path == ":app" -> to != ":app" && to !in appMayDependOn
-                    from.path == ":legacy-app" -> to != ":legacy-app" && to !in legacyFrozen
+                    from.path == ":apps:legacy-app" -> to != ":apps:legacy-app" && to !in legacyFrozen
                     // A provider's own code names contracts alone. Its TESTS may name another provider, because the
                     // only honest check of a window provider is opening a window against a real pump, and a window
                     // opened against a stand-in proves nothing about a window manager.

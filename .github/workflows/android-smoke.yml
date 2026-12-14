@@ -1,0 +1,185 @@
+name: Android smoke
+
+# Builds the APK and STARTS it, which is the half nobody checked: the release job built, signed and uploaded an
+# APK that no machine had ever opened, so a build that cannot reach its first screen was found by whoever
+# installed it. The desktop jobs gained the same check with 2.4.11, and this is the phone's half of it.
+#
+# On an x86_64 runner, which is a decision made for us: Google publishes the Android emulator for linux_x64,
+# darwin_x64, darwin_aarch64 and windows_x64, and for no Linux arm64 host at all, while GitHub's macOS runners
+# offer no nested virtualisation for the darwin one to use. So the machine is x86_64, and the debug variant
+# packages that ABI beside the shipped arm64 for this reason alone.
+#
+# What that costs, said plainly: the shim started here is the x86_64 build of it, not the arm64 one that ships.
+# This answers whether the launcher boots, whether its graph is whole and whether a frame reaches the screen. It
+# does not answer anything about the game, whose JDK and LWJGL natives exist for arm64 only, and nothing about
+# the one ABI's own code. A phone is still the only place for both.
+#
+# The debug variant also means no signing secrets, so this can be started from any branch.
+
+# The dispatch finds a workflow only once it is on the default branch, so until this reaches stable it is
+# started by pushing a branch named for it. The pattern is its own and nothing else matches it, so no ordinary
+# branch can set a twenty minute emulator job going by accident.
+on:
+  push:
+    branches:
+      - "ci/android-smoke**"
+  workflow_dispatch:
+    inputs:
+      api:
+        description: "The emulator's API level"
+        default: "36"
+      keep_logs:
+        description: "Upload the whole logcat even when the run passes"
+        type: boolean
+        default: true
+
+env:
+  JAVA_DISTRIBUTION: liberica
+  JAVA_VERSION: "25"
+  PACKAGE: dev.hivens.nexira
+
+jobs:
+  smoke:
+    name: Android (emulator)
+    runs-on: ubuntu-24.04
+    # The whole job, not a step: an emulator is the kind of thing that hangs rather than fails, and the
+    # default ceiling is six hours of a runner for a job nobody is reading.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+
+      - uses: ./.github/actions/android-sdk
+
+      # The device node is there on these runners and belongs to root, so the emulator cannot open it as the
+      # ordinary user the job runs as. Without it the CPU is emulated and a boot takes tens of minutes rather
+      # than one, which reads as a hung job.
+      - name: The runner can virtualise
+        run: |
+          # The node itself, and not a udev rule: a trigger returns before the rule has been applied, so the
+          # check below read the old permissions while the ls beside it printed the new ones a moment later.
+          # One job, one boot, so a mode set by hand is both enough and immediate.
+          sudo chmod 0666 /dev/kvm
+          if [ ! -w /dev/kvm ]; then
+            echo "::error title=Android smoke::No writable /dev/kvm on this runner, so the emulator would crawl."
+            ls -l /dev/kvm || true
+            exit 1
+          fi
+
+      - name: Install the emulator and a system image
+        env:
+          API: ${{ inputs.api || '36' }}
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # google_apis rather than playstore: a Play image is locked down in ways a test harness trips over,
+          # and nothing here wants Play services.
+          yes | "$sdkmanager" --install "emulator" "platform-tools" "system-images;android-$API;google_apis;x86_64"
+          # Both on the path, for the steps below and for anything they start. The image puts the SDK's own
+          # platform-tools there, but what sdkmanager installs now is not on it, and adb was not found.
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+
+      - name: Build the debug APK
+        run: ./gradlew :apps:android-app:assembleDebug
+
+      - name: Start the emulator
+        env:
+          API: ${{ inputs.api || '36' }}
+        run: |
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            -n nexira -k "system-images;android-$API;google_apis;x86_64" --force
+          # swiftshader_indirect: there is no GPU on a runner, and the launcher draws with Compose, so a host
+          # with no renderer at all would be a black frame rather than a failure.
+          nohup "$ANDROID_HOME/emulator/emulator" -avd nexira \
+            -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # Bounded, because an emulator that died at startup leaves adb waiting for a device that will never
+          # appear, and the job then hangs until the six hour ceiling rather than failing in ten minutes.
+          if ! timeout 300 adb wait-for-device; then
+            echo "::error title=Android smoke::No device after five minutes, so the emulator never came up."
+            tail -60 "$RUNNER_TEMP/emulator.log" || true
+            exit 1
+          fi
+          # The device answers adb long before it has booted, and an install before that fails on a package
+          # manager that is not up yet.
+          if ! timeout 600 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; then
+            echo "::error title=Android smoke::The emulator answered adb and never finished booting."
+            tail -60 "$RUNNER_TEMP/emulator.log" || true
+            adb shell getprop init.svc.bootanim || true
+            exit 1
+          fi
+          adb shell input keyevent 82 || true
+          adb devices -l
+
+      - name: Install it
+        run: |
+          apk=apps/android-app/build/outputs/apk/debug/android-app-debug.apk
+          test -f "$apk" || { echo "::error title=Android smoke::No debug APK at $apk"; exit 1; }
+          adb install -r "$apk"
+
+      # The graph before the interface, because it says WHICH dependency is missing rather than that something
+      # threw. GraphProbe asks the running Koin graph for everything the application is entered through and logs
+      # one line per answer under NexiraProbe. A missing Android binding is a crash at first use, and this is the
+      # first use.
+      - name: The graph answers
+        run: |
+          adb logcat -c
+          adb shell am start -W -n "$PACKAGE/.ProbeActivity" --ez graph true
+          timeout 120 bash -c 'until adb logcat -d -s NexiraProbe | grep -q "graph pack registry"; do sleep 2; done' || true
+          adb logcat -d -s NexiraProbe > "$RUNNER_TEMP/graph.log"
+          cat "$RUNNER_TEMP/graph.log"
+          if grep -q "FAILED" "$RUNNER_TEMP/graph.log"; then
+            echo "::error title=Android smoke::The graph could not answer for everything the application is entered through."
+            grep "FAILED" "$RUNNER_TEMP/graph.log"
+            exit 1
+          fi
+          if ! grep -q "graph " "$RUNNER_TEMP/graph.log"; then
+            echo "::error title=Android smoke::The graph probe said nothing at all, so the application did not get that far."
+            exit 1
+          fi
+
+      - name: The launcher starts and draws
+        run: |
+          adb shell am force-stop "$PACKAGE"
+          adb logcat -c
+          adb shell am start -W -n "$PACKAGE/.NexiraActivity"
+          # A started activity is not a drawn one: the shell composes its first frame after the window is up, so
+          # the resumed activity is asked for rather than waited out, and the screenshot below is the frame.
+          timeout 120 bash -c 'until adb shell dumpsys activity activities | grep -q "mResumedActivity.*'"$PACKAGE"'"; do sleep 2; done' || true
+          adb shell dumpsys activity activities | grep -i "mResumedActivity" || true
+          adb exec-out screencap -p > "$RUNNER_TEMP/launched.png"
+          adb logcat -d -v time > "$RUNNER_TEMP/logcat.txt"
+          if grep -q "FATAL EXCEPTION" "$RUNNER_TEMP/logcat.txt"; then
+            echo "::error title=Android smoke::The launcher threw on start."
+            grep -A 30 "FATAL EXCEPTION" "$RUNNER_TEMP/logcat.txt" | head -60
+            exit 1
+          fi
+          if ! adb shell pidof "$PACKAGE" > /dev/null; then
+            echo "::error title=Android smoke::The process is gone and nothing in the log says it threw, so it was killed or it exited."
+            tail -80 "$RUNNER_TEMP/logcat.txt"
+            exit 1
+          fi
+          if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*$PACKAGE"; then
+            echo "::error title=Android smoke::The process is alive and its activity is not the one on screen."
+            adb shell dumpsys activity activities | grep -i "mResumedActivity" || true
+            exit 1
+          fi
+
+      # The evidence either way. A screenshot is this platform's answer to the frame file the desktop jobs wait
+      # for, and the log is what a failure is read from, so both are uploaded even when nothing failed.
+      - name: What it did
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-smoke
+          path: |
+            ${{ runner.temp }}/launched.png
+            ${{ runner.temp }}/logcat.txt
+            ${{ runner.temp }}/graph.log
+            ${{ runner.temp }}/emulator.log
+          if-no-files-found: warn

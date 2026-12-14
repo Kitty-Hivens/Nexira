@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 RELEASES = "https://github.com/Kitty-Hivens/nexira-android-jdk/releases/download"
-OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidJdkPins.kt"
+OUT = Path(__file__).resolve().parent.parent / "engine/client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidJdkPins.kt"
 
 
 def major_of(version: str) -> int:

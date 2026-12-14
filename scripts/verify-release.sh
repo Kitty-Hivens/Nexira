@@ -139,28 +139,10 @@ check_asset() {
     fi
 }
 
-# Same as check_asset but a miss is a warning, not a failure -- for assets that
-# are legitimately absent from a fresh release (community builds uploaded
-# out-of-band). Keeps the "has it landed yet?" signal without failing the run.
-check_asset_optional() {
-    local pattern="$1"
-    local label="$2"
-    local found
-    found=$(echo "$RELEASE_JSON" | jq -r ".assets[].name" | grep -c "$pattern" || true)
-    if [[ "$found" -ge 1 ]]; then
-        ok "$label found"
-    else
-        warn "$label not yet uploaded (community build, out-of-band)"
-    fi
-}
-
 check_asset "Setup\.exe$"        "Windows Installer (.exe)"
 check_asset "Portable\.zip$"     "Windows Portable (.zip)"
 check_asset "\.AppImage$"        "Linux AppImage"
 check_asset "aarch64\.dmg$"      "macOS DMG (Apple Silicon)"
-# Community-tier, not officially supported: dispatched manually after the tag,
-# so it is frequently absent when this runs. Filename ends -x86_64-community.dmg.
-check_asset_optional "x86_64-community\.dmg$" "macOS DMG (Intel, community)"
 check_asset "SHA256SUMS"         "SHA256 checksums file"
 # Only a release embeds update information (see build-appimage.sh), so only a
 # release publishes the .zsync that information points at.
@@ -225,10 +207,9 @@ ASSET_NAMES=$(echo "$RELEASE_JSON" | jq -r '.assets[].name')
 
 check_set() {
     local platform="$1"
-    local required="$2"
     local index="release-index-$platform.json"
     if ! grep -qxF "$index" <<<"$ASSET_NAMES"; then
-        if [[ "$required" == "1" ]]; then fail "$platform → no $index"; else warn "$platform → no $index yet (community build)"; fi
+        fail "$platform → no $index"
         return
     fi
     if grep -qxF "$index.sig" <<<"$ASSET_NAMES"; then
@@ -254,10 +235,9 @@ check_set() {
     [[ "$missing" == "0" ]] && ok "$platform → every layer the index names is published"
 }
 
-check_set linux-x64 1
-check_set windows-x64 1
-check_set macos-arm64 1
-check_set macos-x64 0
+check_set linux-x64
+check_set windows-x64
+check_set macos-arm64
 
 echo ""
 

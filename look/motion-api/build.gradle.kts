@@ -14,7 +14,7 @@ look {
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":look:manager-api"))
-        api(project(":widget-model"))
+        api(project(":kernel:widget-model"))
         api(libs.compose.animation)
         api(libs.compose.ui)
         implementation(libs.compose.runtime)

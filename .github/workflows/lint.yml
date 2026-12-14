@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JAVA_VERSION: '27'
+  JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
           "$sdkmanager" --install "platforms;android-37.2" "build-tools;36.1.0" > /dev/null
 
       - name: Run Android Lint
-        run: ./gradlew lint :android-app:lintRelease --continue
+        run: ./gradlew lint :apps:android-app:lintRelease --continue
 
       # Lint writes a report per module and target, each its own run of the same tool.
       # Code scanning refuses several runs under one category, so they go up as one,
@@ -81,4 +81,4 @@ jobs:
           name: lint-reports
           path: |
             */build/reports/lint-results*
-            look/*/build/reports/lint-results*
+            */*/build/reports/lint-results*

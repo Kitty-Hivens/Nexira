@@ -30,22 +30,25 @@ TEST_SOURCE_SETS = ("/src/test/", "/src/jvmTest/", "/src/desktopTest/", "/src/co
 OUTSIDE = ("examples/",)
 
 # Where Compose's own presses are wrapped, and where pointers are answered.
-PRESS = "nx-ui/src/jvmSharedMain/kotlin/dev/hivens/ui/press/"
+PRESS = "ui/nx-ui/src/jvmSharedMain/kotlin/dev/hivens/ui/press/"
 POINTERS = ("look/cursor-api/", "look/cursor-system/", "look/cursor-nx/")
 
 # A pointer that is no look's to answer, each with why.
 EXEMPT = {
     # The ghost that is dragged stands in for the pointer, which draws nothing meanwhile.
-    "editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorPointerIcons.kt",
-    "editor/src/jvmMain/kotlin/dev/hivens/editor/EditorPointerIcons.jvm.kt",
-    "editor/src/androidMain/kotlin/dev/hivens/editor/EditorPointerIcons.android.kt",
-    "editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorWidget.kt",
+    "modules/editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorPointerIcons.kt",
+    "modules/editor/src/jvmMain/kotlin/dev/hivens/editor/EditorPointerIcons.jvm.kt",
+    "modules/editor/src/androidMain/kotlin/dev/hivens/editor/EditorPointerIcons.android.kt",
+    "modules/editor/src/jvmSharedMain/kotlin/dev/hivens/editor/EditorWidget.kt",
+    # The shapes of the cursor contract as Compose's pointer type: the vocabulary the axis answers IN, which is
+    # neither choosing a pointer nor stepping around the choosing. Nothing here knows a role or a widget.
+    "host/cursor-compose/src/main/kotlin/dev/hivens/cursor/compose/ShapePointers.kt",
     # The far END of the axis, which is a different thing from stepping around it. Neither of these chooses a
     # pointer: they take the one the axis already answered and ask the windowing system to draw it, and without
     # that nothing the axis answers reaches a screen at all. The scan cannot tell a sink from a bypass, and a
     # toolkit is the only place a sink exists.
-    "toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeKeys.kt",
-    "toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeToolkit.kt",
+    "host/toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeKeys.kt",
+    "host/toolkit-compose/src/main/kotlin/dev/hivens/toolkit/compose/ComposeToolkit.kt",
 }
 
 FOUNDATION_PRESS = re.compile(r"^import androidx\.compose\.foundation\.(?:(?:selection\.)?(?:clickable|combinedClickable|selectable|toggleable|triStateToggleable))\b")

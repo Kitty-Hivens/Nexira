@@ -17,11 +17,11 @@ kotlin.sourceSets.named("jvmSharedMain") {
         implementation(project(":look:motion-nx"))
         implementation(project(":look:motion-api"))
         implementation(project(":look:manager-api"))
-        implementation(project(":widget-api"))
-        implementation(project(":widget-model"))
-        implementation(project(":nx-ui"))
-        implementation(project(":i18n-api"))
-        implementation(project(":ui-puppet"))
+        implementation(project(":kernel:widget-api"))
+        implementation(project(":kernel:widget-model"))
+        implementation(project(":ui:nx-ui"))
+        implementation(project(":modules:i18n-api"))
+        implementation(project(":ui:ui-puppet"))
         implementation(libs.compose.runtime)
         implementation(libs.compose.foundation)
         implementation(libs.kotlinx.coroutines.core)
@@ -41,8 +41,8 @@ kotlin {
 // The widgets' registry, one per target, under a name of this module's own: two modules emitting
 // the processor's default object would collide on the classpath and one would lose its widgets.
 dependencies {
-    add("kspJvm", project(":widget-processor"))
-    add("kspAndroid", project(":widget-processor"))
+    add("kspJvm", project(":kernel:widget-processor"))
+    add("kspAndroid", project(":kernel:widget-processor"))
 }
 
 ksp {

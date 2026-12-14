@@ -16,7 +16,7 @@ on:
   workflow_call:
 
 env:
-  JAVA_VERSION: '27'
+  JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:
@@ -67,7 +67,7 @@ jobs:
       # A config-time read with no compilation behind it, so it costs nothing and fails a bad module list here rather
       # than when a tag is cut and the packaging tasks finally run it.
       - name: Verify runtime modules
-        run: ./gradlew :legacy-app:verifyRuntimeModules
+        run: ./gradlew :apps:legacy-app:verifyRuntimeModules
 
       # Gradle's daemon keeps the .lock files under ~/.gradle/caches open for as long as it lives. On Windows another
       # process cannot read an open file, so setup-java's post-job cache save runs tar into "Device or resource busy"
@@ -86,7 +86,10 @@ jobs:
         with:
           name: test-reports-${{ matrix.os }}
           # Every module, not a hand-kept subset: a suite whose report is not collected is one whose failure has to be
-          # read off the raw log. The look modules sit one directory deeper, under look/.
+          # read off the raw log. Every project sits one directory deep, under the folder of its subject, so the
+          # pattern has to carry that: when the parts moved into folders these globs still said the old shape and
+          # collected nothing but the look's, which is how seven failures in the launcher's own suite came back as a
+          # count with no names.
           path: |
             */build/reports/tests/
-            look/*/build/reports/tests/
+            */*/build/reports/tests/

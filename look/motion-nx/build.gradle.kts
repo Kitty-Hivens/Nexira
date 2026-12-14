@@ -11,11 +11,11 @@ plugins {
 // keys are what the reduce motion switch of :look:motion-nx-controls reads and fires.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":module-api"))
-        api(project(":module-model"))
-        api(project(":scope"))
-        api(project(":services"))
-        api(project(":widget-model"))
+        api(project(":kernel:module-api"))
+        api(project(":kernel:module-model"))
+        api(project(":kernel:scope"))
+        api(project(":kernel:services"))
+        api(project(":kernel:widget-model"))
         implementation(project(":look:motion-api"))
         implementation(libs.compose.runtime)
         implementation(libs.kotlinx.coroutines.core)

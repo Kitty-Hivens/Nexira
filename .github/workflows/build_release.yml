@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  JAVA_VERSION: '27'
+  JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'liberica'
   # Every setup-java step below uses `cache: 'gradle'` -- reuses
   # ~/.gradle/caches + ~/.gradle/wrapper across runs (keyed on *.gradle*,
@@ -318,6 +318,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        shell: bash
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
+
       - name: Build distributable
         shell: bash
         # customJpackageImage produces the same app-image layout that
@@ -326,7 +333,35 @@ jobs:
         # the full jlink + jpackage flag surface from the
         # nexira.packaging convention plugin. Inno Setup's Source: path
         # in setup.iss tracks the new output dir (B-3 commit).
-        run: ./gradlew :legacy-app:customJpackageImage -PappVersion="$APP_VERSION"
+        run: ./gradlew :apps:legacy-app:customJpackageImage -PappVersion="$APP_VERSION"
+
+      - name: The application starts and draws
+        shell: pwsh
+        env:
+          # No desktop session is needed: SDL's dummy video driver opens a window nothing shows,
+          # the graphics probe finds no GPU and the launcher draws with the processor, which is
+          # the path this job wants exercised anyway. Measured on Linux with no display at all.
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}\nexira-smoke-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}\nexira-first-frame
+        run: |
+          $frame = "${{ runner.temp }}\nexira-first-frame"
+          Remove-Item $frame -ErrorAction SilentlyContinue
+          $app = Start-Process -PassThru "apps\legacy-app\build\customJpackageImage\Nexira\bin\Nexira.exe"
+          for ($i = 0; $i -lt 600; $i++) {
+            if (Test-Path $frame) { break }
+            if ($app.HasExited) { break }
+            Start-Sleep -Milliseconds 100
+          }
+          $drew = Test-Path $frame
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          if ($drew) {
+            Write-Host "::notice title=Release::The Windows build drew its first frame at $(Get-Content $frame)"
+          } else {
+            Write-Host "::error title=Release::The Windows build never drew a frame. It is packaged and started and paints nothing."
+            Get-Content "${{ runner.temp }}\nexira-smoke-data\logs\launcher.log" -Tail 60 -ErrorAction SilentlyContinue
+            exit 1
+          }
 
       - name: Compile Inno Setup EXE
         shell: pwsh
@@ -336,6 +371,56 @@ jobs:
             /F"Nexira-$env:APP_VERSION-Setup" `
             setup.iss
 
+      - name: The installed application starts and draws
+        shell: pwsh
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}\nexira-installed-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}\nexira-installed-frame
+        run: |
+          # The step above proved the app image draws. This one proves the installer puts it
+          # somewhere it still does, which is a different question and the one people meet:
+          # a per-user install into %LOCALAPPDATA%, started from where it landed.
+          # The name iscc was given with /F above, which carries the version.
+          $setup = "Nexira-$env:APP_VERSION-Setup.exe"
+          if (-not (Test-Path $setup)) {
+            Write-Host "::error title=Release::No installer at $setup to install from"
+            Get-ChildItem *.exe | Select-Object -First 10 Name
+            exit 1
+          }
+          Start-Process -Wait -FilePath $setup `
+            -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          $exe = "$env:LOCALAPPDATA\Nexira\Programs\Nexira.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Host "::error title=Release::The installer left no Nexira.exe at $exe"
+            Get-ChildItem "$env:LOCALAPPDATA\Nexira" -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName
+            exit 1
+          }
+          # The Start-menu shortcut carries the AppUserModelID. Windows silently drops a toast
+          # whose id no installed shortcut carries, so an install without it is an install whose
+          # notifications never appear, and nothing else would say so.
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Nexira\Nexira.lnk"
+          if (-not (Test-Path $lnk)) {
+            Write-Host "::error title=Release::The installer left no Start-menu shortcut, so toasts would be dropped by the shell"
+            exit 1
+          }
+          $frame = "${{ runner.temp }}\nexira-installed-frame"
+          Remove-Item $frame -ErrorAction SilentlyContinue
+          $app = Start-Process -PassThru $exe
+          for ($i = 0; $i -lt 600; $i++) {
+            if (Test-Path $frame) { break }
+            if ($app.HasExited) { break }
+            Start-Sleep -Milliseconds 100
+          }
+          $drew = Test-Path $frame
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          if ($drew) {
+            Write-Host "::notice title=Release::The installed Windows build drew its first frame at $(Get-Content $frame)"
+          } else {
+            Write-Host "::error title=Release::The installed Windows build never drew a frame."
+            Get-Content "${{ runner.temp }}\nexira-installed-data\logs\launcher.log" -Tail 60 -ErrorAction SilentlyContinue
+            exit 1
+          }
       - name: Create Portable ZIP
         shell: pwsh
         run: |
@@ -345,7 +430,7 @@ jobs:
           # what the user sees inside the zip is unchanged: Nexira.exe
           # beside its app\ and runtime\ folders, which is the layout
           # portable-readme.txt describes.
-          $src = "legacy-app\build\customJpackageImage"
+          $src = "apps\legacy-app\build\customJpackageImage"
           # Drop the bilingual README inside Nexira\ before zipping so
           # users see it immediately on extraction. Without it, the
           # natural-but-wrong "copy just Nexira.exe to Desktop" move
@@ -368,8 +453,8 @@ jobs:
       - name: Lay out the update set
         shell: bash
         run: |
-          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
-          python scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+          ./gradlew :apps:legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python scripts/make-release-set.py layers --set apps/legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform windows-x64 --out release-set
 
       - uses: actions/upload-artifact@v7
@@ -443,6 +528,12 @@ jobs:
             sudo install -m 0755 appimagetool /usr/local/bin/appimagetool
           fi
 
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
+
       - name: Build JAR + emit packaging profile
         # emitAppImageProfile writes the shell-sourceable flag set that
         # build-appimage.sh below picks up via PACKAGING_PROFILE -- single
@@ -450,8 +541,8 @@ jobs:
         # AppImage path (jlink call). See PackagingExtension KDoc.
         run: |
           ./gradlew \
-            :legacy-app:packageReleaseUberJarForCurrentOS \
-            :legacy-app:emitAppImageProfile \
+            :apps:legacy-app:packageReleaseUberJarForCurrentOS \
+            :apps:legacy-app:emitAppImageProfile \
             -PappVersion="$APP_VERSION"
 
       - name: Validate desktop entry
@@ -466,7 +557,7 @@ jobs:
       - name: Build AppImage
         id: appimage
         run: |
-          JAR=$(ls legacy-app/build/compose/jars/*-release*.jar | head -1)
+          JAR=$(ls apps/legacy-app/build/compose/jars/*-release*.jar | head -1)
           ./scripts/build-appimage.sh "$APP_VERSION" "$JAR"
 
       # Both names come from the script, which picks them by channel. zsync is
@@ -482,8 +573,8 @@ jobs:
       # so the libraries are a layer of their own. See the release job.
       - name: Lay out the update set
         run: |
-          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
-          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+          ./gradlew :apps:legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set apps/legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform linux-x64 --out release-set
 
       - uses: actions/upload-artifact@v7
@@ -498,19 +589,15 @@ jobs:
   # DMG. macos-26 runners are Apple Silicon since the GH Actions
   # migration in 2024-2025.
   #
-  # x86_64 (Intel) build is intentionally absent from the release pipeline.
-  # The macos-26-intel runner (last Intel image GH actively maintains) sits in
-  # queue 12+ hours during US workday peaks on the free-tier pool, and
-  # `continue-on-error` does NOT help here: it only kicks in once a job
-  # finishes (success/failure/cancelled), so a job stuck in queue still
-  # blocks any dependent. The Intel DMG is produced separately via the
-  # manual `build-macos-x86_64-community.yml` workflow, dispatched by the
-  # maintainer against the published tag once macos-26-intel capacity returns.
-  # Intel users therefore see the DMG appear on the GitHub Release page
-  # with a delay — usually hours, occasionally days. Acceptable trade-off
-  # given the Intel-Mac install base in 2026 and our $0/year budget.
-  # The asset is named `-x86_64-community` to make the tier obvious from
-  # the filename alone (#164).
+  # x86_64 is not built at all, here or anywhere. It used to be a manual
+  # workflow dispatched against a published tag, and what ended it is that the
+  # libraries the launcher ships stopped being built for it: skinema publishes
+  # no macos-x64 decode bundle from 0.10.0, because such a bundle is
+  # cross-compiled on an Apple Silicon machine and an arm JVM cannot load an
+  # x86_64 dylib, so it was the one bundle nobody could load to check. A resvg
+  # bundle for that platform would be the same binary built the same unprovable
+  # way. An Intel build would therefore carry neither library, and the last
+  # version that carried both is 2.4.10.
   # ─────────────────────────────────────────────────────────────────────────
   build-macos:
     name: macOS (DMG, aarch64)
@@ -529,6 +616,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: The resvg library is packed for this platform
+        # A launcher without it draws no badge in any description on a machine that has no resvg of its
+        # own, and nothing about that fails: the pictures are simply absent. So it is asked here, before
+        # anything is packaged, rather than discovered by somebody reading a pack page.
+        run: ./gradlew :modules:vector-resvg:verifyResvgBundle
+
       - name: Build DMG
         # customDmg wraps the .app bundle that customJpackageImage
         # produces, into a DMG via `jpackage --type dmg --app-image`.
@@ -538,12 +631,75 @@ jobs:
         # --include-locales=en,ru,de, etc.). customDmg dependsOn
         # customJpackageImage transitively, so the single gradle
         # invocation here pulls the whole chain.
-        run: ./gradlew :legacy-app:customDmg -PappVersion="$APP_VERSION"
+        run: ./gradlew :apps:legacy-app:customDmg -PappVersion="$APP_VERSION"
+
+      - name: The application starts and draws
+        # Nobody tests this platform by hand, so a build that cannot start is found by a person
+        # downloading a release unless it is found here. SDL's dummy video driver means no window
+        # server session is needed, which is the part a hosted macOS runner cannot be relied on for.
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-smoke-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-first-frame
+        run: |
+          FRAME="${{ runner.temp }}/nexira-first-frame"
+          rm -f "$FRAME"
+          APP=apps/legacy-app/build/customJpackageImage/Nexira.app/Contents/MacOS/Nexira
+          "$APP" > "${{ runner.temp }}/nexira-smoke.out" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 600); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 0.1
+          done
+          if [ -f "$FRAME" ]; then
+            kill "$PID" 2>/dev/null || true
+            echo "::notice title=Release::The macOS build drew its first frame at $(cat "$FRAME")"
+          else
+            echo "::error title=Release::The macOS build never drew a frame. It is packaged and started and paints nothing."
+            tail -60 "${{ runner.temp }}/nexira-smoke.out" || true
+            tail -60 "${{ runner.temp }}/nexira-smoke-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
 
       - name: Rename DMG with architecture suffix
         run: |
-          mv legacy-app/build/customDmg/*.dmg \
+          mv apps/legacy-app/build/customDmg/*.dmg \
              "Nexira-$APP_VERSION-aarch64.dmg"
+
+      - name: The application in the DMG starts and draws
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-dmg-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-dmg-frame
+        run: |
+          # The step above proved the app image draws. This one proves what is actually shipped
+          # does: the bundle as the DMG carries it, mounted the way a person mounts it.
+          MOUNT="${{ runner.temp }}/nexira-dmg"
+          mkdir -p "$MOUNT"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "Nexira-$APP_VERSION-aarch64.dmg"
+          FRAME="${{ runner.temp }}/nexira-dmg-frame"
+          rm -f "$FRAME"
+          "$MOUNT/Nexira.app/Contents/MacOS/Nexira" > "${{ runner.temp }}/nexira-dmg.out" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 600); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 0.1
+          done
+          DREW=0
+          [ -f "$FRAME" ] && DREW=1
+          kill "$PID" 2>/dev/null || true
+          sleep 2
+          hdiutil detach "$MOUNT" || hdiutil detach -force "$MOUNT" || true
+          if [ "$DREW" = "1" ]; then
+            echo "::notice title=Release::The macOS build drew its first frame out of the DMG at $(cat "$FRAME")"
+          else
+            echo "::error title=Release::The application in the DMG never drew a frame."
+            tail -60 "${{ runner.temp }}/nexira-dmg.out" || true
+            tail -60 "${{ runner.temp }}/nexira-dmg-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -554,8 +710,8 @@ jobs:
       # signed. See the release job.
       - name: Lay out the update set
         run: |
-          ./gradlew :legacy-app:releaseSet -PappVersion="$APP_VERSION"
-          python3 scripts/make-release-set.py layers --set legacy-app/build/releaseSet \
+          ./gradlew :apps:legacy-app:releaseSet -PappVersion="$APP_VERSION"
+          python3 scripts/make-release-set.py layers --set apps/legacy-app/build/releaseSet \
             --version "$APP_VERSION" --platform macos-arm64 --out release-set
 
       - uses: actions/upload-artifact@v7
@@ -593,7 +749,7 @@ jobs:
       - uses: ./.github/actions/android-sdk
 
       - name: Run the Android app's unit tests
-        run: ./gradlew :android-app:test
+        run: ./gradlew :apps:android-app:test
 
       - name: Build the signed APK
         env:
@@ -609,16 +765,16 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          ./gradlew :android-app:assembleRelease -PappVersion="$APP_VERSION"
+          ./gradlew :apps:android-app:assembleRelease -PappVersion="$APP_VERSION"
 
       # AGP names the output -unsigned when no key reached it, so a missing signed
       # file is exactly the case of a key that did not arrive.
       - name: Check the signature and name the APK
         run: |
-          apk=android-app/build/outputs/apk/release/android-app-release.apk
+          apk=apps/android-app/build/outputs/apk/release/android-app-release.apk
           if [ ! -f "$apk" ]; then
             echo "::error title=Android signing::No signed APK was built."
-            ls android-app/build/outputs/apk/release/ || true
+            ls apps/android-app/build/outputs/apk/release/ || true
             exit 1
           fi
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
@@ -678,10 +834,9 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          # Pattern broadened from `*-artifacts` to `*-artifacts*` so the
-          # per-arch macOS suffixes (macos-artifacts-aarch64,
-          # macos-artifacts-x86_64) get pulled in alongside the Win/Linux
-          # ones. merge-multiple flattens them into a single dist/.
+          # `*-artifacts*` rather than `*-artifacts` for the macOS suffix
+          # (macos-artifacts-aarch64) beside the Windows and Linux names.
+          # merge-multiple flattens them into a single dist/.
           pattern: '*-artifacts*'
           merge-multiple: true
           path: dist/
@@ -748,7 +903,6 @@ jobs:
               *.AppImage)             plat=linux;   kind=appimage  ;;
               *.AppImage.zsync)       plat=linux;   kind=zsync     ;;
               *aarch64.dmg)           plat=macos;   kind=dmg-arm64 ;;
-              *x86_64.dmg)            plat=macos;   kind=dmg-intel ;;
               *.dmg)                  plat=macos;   kind=dmg       ;;
               *.apk)                  plat=android; kind=apk       ;;
               *)                      plat=unknown; kind=unknown   ;;

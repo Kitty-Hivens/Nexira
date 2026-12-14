@@ -8,8 +8,8 @@ plugins {
 // names nx for shape.
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
-        api(project(":module-api"))
-        api(project(":module-model"))
+        api(project(":kernel:module-api"))
+        api(project(":kernel:module-model"))
         implementation(project(":look:shape-api"))
         implementation(libs.compose.runtime)
     }

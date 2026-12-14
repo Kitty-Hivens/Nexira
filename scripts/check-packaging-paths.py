@@ -29,8 +29,10 @@ FILES = (
     "scripts/build-appimage.sh",
 )
 
-# `<name>/build/` or `<name>\build\`, the name being one path segment of its own.
-PATTERN = re.compile(r"(?:^|[\s\"'=(/\\])([A-Za-z][\w.-]*)[/\\]build[/\\]")
+# `<path>/build/` or `<path>\build\`. More than one segment, because a project now lives inside a
+# folder of its kind (apps/legacy-app), and a line often carries a prefix of its own as well, a
+# workspace variable say. So the whole run of segments is read and the tails of it are what decide.
+PATTERN = re.compile(r"(?:^|[\s\"'=(/\\])([A-Za-z][\w.-]*(?:[/\\][A-Za-z][\w.-]*)*)[/\\]build[/\\]")
 
 # Names that are not projects: jpackage lays an `app` directory inside what it builds,
 # and the launcher's own update layer is called `app` too.
@@ -40,6 +42,12 @@ NOT_PROJECTS = frozenset({"lib", "Contents"})
 def is_project(name: str) -> bool:
     directory = ROOT / name
     return directory.is_dir() and any((directory / f).is_file() for f in ("build.gradle.kts", "build.gradle"))
+
+
+def names_a_project(captured: str) -> bool:
+    """Whether any tail of the captured path is a project, which is what a prefix in the line leaves."""
+    parts = re.split(r"[/\\]", captured)
+    return any(is_project("/".join(parts[at:])) for at in range(len(parts)))
 
 
 def main() -> int:
@@ -57,7 +65,7 @@ def main() -> int:
             if line.lstrip().startswith((";", "#")):
                 continue
             for name in PATTERN.findall(line):
-                if name in NOT_PROJECTS or is_project(name):
+                if re.split(r"[/\\]", name)[-1] in NOT_PROJECTS or names_a_project(name):
                     continue
                 bad.append(f"{relative}:{number}: names {name}/build/, and {name} is no Gradle project")
 

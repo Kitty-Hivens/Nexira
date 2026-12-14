@@ -19,3 +19,12 @@ kotlin.sourceSets.named("jvmSharedMain") {
         implementation(libs.compose.runtime)
     }
 }
+
+// The desktop's arrows for pulling an edge, named by meaning so that the person's own cursor theme draws them. The
+// shapes are the host's cursor contract and the pointer is Compose's, and the artifact that puts the two together is
+// what this names. The phone answers the same axis with the pointer types Android has.
+kotlin.sourceSets.named("jvmMain") {
+    dependencies {
+        implementation(project(":host:cursor-compose"))
+    }
+}

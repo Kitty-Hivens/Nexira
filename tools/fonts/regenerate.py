@@ -4,7 +4,7 @@
 Writes:
   - look/type-nx/src/commonMain/composeResources/font/noto_cjk_jp.ttf (the CJK subset)
   - look/type-nx/src/jvmSharedMain/kotlin/dev/hivens/look/type/nx/CjkOnlyCoverage.kt (generated)
-  - legacy-app/src/commonMain/composeResources/files/OFL-NotoSansCJK.txt
+  - apps/legacy-app/src/commonMain/composeResources/files/OFL-NotoSansCJK.txt
 
 The coverage table is generated rather than written because dev.hivens.look.type.nx
 decides per string whether Roboto Flex can draw it, and getting that list wrong

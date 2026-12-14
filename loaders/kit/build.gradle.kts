@@ -17,8 +17,8 @@ plugins {
 // it depend on it through the build.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     jvm()
     android {
@@ -40,7 +40,7 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 // api, not implementation: a release listing is answered in the contract's own version option.
-                api(project(":launch-api"))
+                api(project(":engine:launch-api"))
             }
         }
     }

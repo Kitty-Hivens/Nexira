@@ -21,12 +21,12 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
  * look { api() }
  *
  * kotlin.sourceSets.named("jvmSharedMain") {
- *     dependencies { api(project(":widget-api")) }
+ *     dependencies { api(project(":kernel:widget-api")) }
  * }
  * ```
  *
  * Every look module gets what every multiplatform module of the launcher has: a desktop and an
- * Android target over one shared JVM source set, the Compose compiler, the JDK 27 toolchain, and
+ * Android target over one shared JVM source set, the Compose compiler, the JDK 25 toolchain, and
  * JUnit for its tests. Its Android namespace comes from its name, `:look:colour-nx` being
  * `dev.hivens.look.colour.nx`. A module other modules compile against says so with [LookModuleExtension.api],
  * which switches on its ABI dump and hands its version to its tests. The version is the Gradle property
@@ -51,7 +51,7 @@ class LookModulePlugin : Plugin<Project> {
         project.extensions.create("look", LookModuleExtension::class.java, project, kotlin, names)
 
         // KMP modules do not apply the `java` plugin, so the root's toolchain pin skips them.
-        kotlin.jvmToolchain(27)
+        kotlin.jvmToolchain(25)
         kotlin.jvm()
         (kotlin as ExtensionAware).extensions.configure(KotlinMultiplatformAndroidLibraryTarget::class.java) {
             namespace = names.namespace

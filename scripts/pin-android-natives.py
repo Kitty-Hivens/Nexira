@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 RELEASES = "https://github.com/Kitty-Hivens/nexira-android-lwjgl/releases/download"
-OUT = Path(__file__).resolve().parent.parent / "client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidNativesPins.kt"
+OUT = Path(__file__).resolve().parent.parent / "engine/client-launcher/src/jvmSharedMain/kotlin/dev/hivens/launcher/runtime/AndroidNativesPins.kt"
 
 
 def archives(version: str) -> list[str]:

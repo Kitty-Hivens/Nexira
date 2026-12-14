@@ -30,8 +30,8 @@ plugins {
 // nothing of the launcher.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     jvm()
     android {
@@ -53,12 +53,12 @@ kotlin {
         getByName("jvmSharedMain") {
             dependencies {
                 api(project(":look:colour-nx-api"))
-                api(project(":module-api"))
-                api(project(":module-model"))
-                api(project(":scope"))
-                api(project(":services"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
                 implementation(project(":look:colour-api"))
-                implementation(project(":i18n-api"))
+                implementation(project(":modules:i18n-api"))
                 implementation(libs.compose.runtime)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
@@ -75,7 +75,7 @@ kotlin {
                 implementation(libs.compose.material3)
                 implementation(compose.desktop.currentOs)
                 // What draws the shots beyond the theme they are of.
-                implementation(project(":nx-ui-testing"))
+                implementation(project(":ui:nx-ui-testing"))
             }
         }
     }

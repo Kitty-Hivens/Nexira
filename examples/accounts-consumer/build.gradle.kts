@@ -11,8 +11,8 @@ plugins {
 // made from the session, so the build itself proves a module needs nothing more, and
 // that what it reads carries no secret it could not have compiled against anyway.
 dependencies {
-    api(project(":scope"))
-    implementation(project(":accounts-api"))
+    api(project(":kernel:scope"))
+    implementation(project(":modules:accounts-api"))
     implementation(libs.compose.runtime)
 
     testImplementation(kotlin("test"))

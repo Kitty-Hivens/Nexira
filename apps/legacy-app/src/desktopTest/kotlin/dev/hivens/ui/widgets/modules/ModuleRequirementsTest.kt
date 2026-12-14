@@ -1,0 +1,259 @@
+package dev.hivens.ui.widgets.modules
+
+import dev.hivens.ui.layers.UiLayersApi
+import dev.hivens.ui.nx.NxUi
+import dev.hivens.about.page.api.AboutPageApi
+import dev.hivens.background.page.api.BackgroundPageApi
+import dev.hivens.boot.api.BootApi
+import dev.hivens.browse.page.api.BrowsePageApi
+import dev.hivens.catalogue.pack.page.api.CataloguePackPageApi
+import dev.hivens.console.api.ConsoleApi
+import dev.hivens.history.api.HistoryApi
+import dev.hivens.home.page.api.HomePageApi
+import dev.hivens.library.page.api.LibraryPageApi
+import dev.hivens.look.colour.api.ColourApi
+import dev.hivens.look.cursor.api.CursorApi
+import dev.hivens.look.feedback.api.FeedbackApi
+import dev.hivens.look.icon.api.IconApi
+import dev.hivens.look.motion.api.MotionApi
+import dev.hivens.look.shape.api.ShapeApi
+import dev.hivens.look.sound.api.SoundApi
+import dev.hivens.look.stroke.api.StrokeApi
+import dev.hivens.look.surface.api.SurfaceApi
+import dev.hivens.look.timing.api.TimingApi
+import dev.hivens.look.type.api.TypeApi
+import dev.hivens.media.api.MediaApi
+import dev.hivens.pack.page.api.PackPageApi
+import dev.hivens.pack.versions.page.api.PackVersionsPageApi
+import dev.hivens.pages.api.PagesApi
+import dev.hivens.places.api.PlacesApi
+import dev.hivens.profile.page.api.ProfilePageApi
+import dev.hivens.project.page.api.ProjectPageApi
+import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
+import dev.hivens.recovery.api.RecoveryApi
+import dev.hivens.sessions.api.SessionsApi
+import dev.hivens.settings.page.api.SettingsPageApi
+import dev.hivens.theme.picker.page.api.ThemePickerPageApi
+import dev.hivens.update.api.UpdateApi
+import dev.hivens.wardrobe.page.api.WardrobePageApi
+import dev.hivens.widget.model.StandardDocument
+import dev.hivens.accounts.api.AccountsApi
+import dev.hivens.app.information.AppInformationModule
+import dev.hivens.app.information.api.AppInformationApi
+import dev.hivens.audio.api.AudioApi
+import dev.hivens.catalogue.api.CatalogueApi
+import dev.hivens.editor.EditorSession
+import dev.hivens.i18n.I18nModule
+import dev.hivens.i18n.api.I18nApi
+import dev.hivens.launch.api.LaunchApi
+import dev.hivens.look.manager.api.LookApi
+import dev.hivens.look.motion.nx.MotionNxModule
+import dev.hivens.packs.api.PacksApi
+import dev.hivens.themes.api.ThemesApi
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.widget.api.InterfaceDocument
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.module.api.ModuleList
+import dev.hivens.widget.api.WidgetStates
+import dev.hivens.module.ApiVersion
+import java.lang.classfile.ClassFile
+import java.lang.classfile.constantpool.Utf8Entry
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.extension
+import kotlin.io.path.isDirectory
+import kotlin.io.path.readBytes
+import kotlin.test.Test
+import dev.hivens.system.api.SystemApi
+import dev.hivens.system.info.SystemInfoModule
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import dev.hivens.ui.host.HandedOver
+import dev.hivens.ui.screens.LauncherScreensModule
+
+/**
+ * What the modules compiled into the build say of each other is what their classes do: every API of
+ * another module a module's code names is one it requires or uses, and it declares no other. All of them
+ * run, and what one requires comes in with it.
+ */
+class ModuleRequirementsTest {
+
+    /**
+     * Where each module API's classes live, by API id. Declared here and nowhere else: it is what this
+     * check reads a package back to an API with, and the launcher itself has no use for it, since a jar
+     * is shown every class it has.
+     *
+     * [`every module API offered has a package here`] holds it to the APIs this build actually offers,
+     * so a new one cannot quietly widen what a module may name without declaring.
+     */
+    /** The axes the component library reads, which therefore come in wherever it does. */
+    private val LookAxisApis: Set<String> = setOf(
+        "nexira.look.colour", "nexira.look.motion", "nexira.look.shape", "nexira.look.stroke",
+        "nexira.look.surface", "nexira.look.timing", "nexira.look.feedback", "nexira.look.type",
+        "nexira.look.icon", "nexira.look.cursor",
+    )
+
+    private val packagesOf: Map<String, Set<String>> =
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AppInformationApi.ID to AppInformationApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
+            .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
+            HostDomainApis.associate { it.id to setOf(it.packageName) }
+
+    @Test
+    fun `every module API offered has a package here`() {
+        // Without this the map above could fall behind quietly: an API missing from it is read as not
+        // being a module API at all, so a module naming its classes passes the check below for free.
+        val offered = offeredApis().keys.filter { id -> CompiledModules.any { id in it.provides } || id in HostDomainApis.map { it.id } }
+        assertEquals(emptyList(), offered.filterNot { it in packagesOf }, "APIs with no package in packagesOf")
+    }
+
+    @Test
+    fun `what the host hands over from before the modules is what the modules claim`() {
+        // The host names these as leaf names, since they are what a launcher from before the modules wrote on
+        // disk and it may not name a module's own class. So the two sides can drift, and a drift is silent: the
+        // module claims a folder nobody hands it, and a person's own translations stop arriving. Here is where
+        // that stops being silent. A test may name a module, which is why the check lives on this side.
+        assertTrue(I18nModule.TRANSLATIONS_DIR in HandedOver, "the host hands over no folder by the name the language module claims")
+        assertTrue(EditorSession.PRESETS in HandedOver, "the host hands over no folder by the name the editor claims")
+    }
+
+    @Test
+    fun `every module compiled in runs, with no circle and nothing missing`() {
+        val graph = moduleGraph()
+        assertEquals(emptyMap(), graph.waiting)
+        assertEquals(CompiledModules.map { it.id }.toSet() + HOST_ID, graph.order.toSet(), "every module, and the host, which offers its APIs")
+    }
+
+    // A module the launcher carries in its own classes, its own screens say, is read off classes that are the whole
+    // host's, which name every API there is: the host is not a module, and what its module names is the host's.
+    @Test
+    fun `a module declares the APIs its classes name, and no other`() {
+        val wrong = CompiledModules.filter { it.javaClass.protectionDomain.codeSource != HOST }.mapNotNull { module ->
+            val named = apisNamedBy(module) - module.provides.keys
+            val declared = (module.requires.keys + module.uses.keys).filter { packagesOf[it] != null }.toSet()
+            if (named == declared) null else "${module.id} names ${(named - declared)} undeclared and declares ${(declared - named)} for nothing"
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    @Test
+    fun `a module does not both require and use one thing, and names only what is offered`() {
+        CompiledModules.forEach { module ->
+            assertEquals(emptySet(), module.requires.keys intersect module.uses.keys, module.id)
+            assertEquals(emptySet(), (module.requires.keys + module.uses.keys) - offeredApis().keys - HostApiOffers.keys, module.id)
+        }
+    }
+
+    @Test
+    fun `what a named module requires is brought in with it, and what it uses is not`() {
+        assertEquals(setOf("nexira.source.mirror", CatalogueApi.ID), broughtIn(setOf("nexira.source.mirror"), CompiledModules))
+        assertEquals(
+            setOf(PacksApi.ID, LaunchApi.ID, AppInformationModule.id), broughtIn(setOf(PacksApi.ID), CompiledModules),
+            "the packs require the launch and use the catalogue, so only the launch comes with them, and who the application is with the launch",
+        )
+        assertEquals(setOf(ThemesApi.ID), broughtIn(setOf(ThemesApi.ID), CompiledModules))
+        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules), "a document that names nothing brings in nothing")
+        assertEquals(setOf("someone.else"), broughtIn(setOf("someone.else"), CompiledModules), "a name nothing carries stays as it is")
+    }
+
+    @Test
+    fun `a module is required by its id where it states a version`() {
+        val brought = broughtIn(setOf("nexira.look.motion.nx.controls"), CompiledModules)
+        // The controls draw with the component library, which requires the look manager and every axis it
+        // reads, so asking for the controls brings that whole chain with them.
+        assertEquals(
+            setOf("nexira.look.motion.nx.controls", MotionNxModule.ID, LookApi.ID, NxUi.ID, UiLayersApi.ID) + LookAxisApis,
+            brought,
+        )
+    }
+
+    @Test
+    fun `what the jars require is brought in, by the API or the id they ask for it by, and what no module here offers is left to the jars`() {
+        val brought = broughtIn(setOf(I18nApi.ID), CompiledModules, jarsRequire = setOf(AccountsApi.ID, "wobble"))
+        assertEquals(setOf(I18nApi.ID, AccountsApi.ID), brought)
+    }
+
+    // A document that names no module gets none: the widgets compiled into the launcher force nothing on it, so an
+    // interface made of other modules draws none of the launcher's pages.
+    @Test
+    fun `a document that names no module brings none in`() {
+        assertEquals(emptySet(), broughtIn(emptySet(), CompiledModules))
+    }
+
+    @Test
+    fun `the standard document names the launcher's screens`() {
+        assertTrue(LauncherScreensModule.ID in StandardDocument.load().modules)
+    }
+
+    @Test
+    fun `the standard document names what its modules require, but for what comes in by itself`() {
+        val named = StandardDocument.load().modules.toSet()
+        // The motion provider is opened by the look manager, the component library and the layers are what
+        // the named modules draw with, the axes are what the library reads, and the launch is what starts a
+        // pack's game, and who the application is, which the launch and the pages read: none of them is a
+        // thing a person places, so none belongs in a document, and the requirement is what brings it.
+        assertEquals(
+            setOf(MotionNxModule.ID, LaunchApi.ID, UiLayersApi.ID, NxUi.ID, AppInformationModule.id) + LookAxisApis,
+            broughtIn(named, CompiledModules) - named,
+        )
+    }
+
+    @Test
+    fun `a module of an API it publishes and a version it states is offered by both`() {
+        val module = object : CompiledModule {
+            override val id = "test.base"
+            override val name = id
+            override val version = ApiVersion(1, 3)
+            override val provides = mapOf("test.base.api" to ApiVersion(2, 0))
+            override val contributions: List<ModuleContribution> = emptyList()
+        }
+        assertEquals(mapOf("test.base" to ApiVersion(1, 3), "test.base.api" to ApiVersion(2, 0)), offeredApis(listOf(module)) - KernelApis.keys - HostDomainApis.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `a jar may require the kernel's module list, whose classes it sees already, and the host offers it`() {
+        assertEquals(ModuleList.VERSION, offeredApis(emptyList())[ModuleList.API])
+        assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(ModuleList.API))
+        assertEquals(ModuleList.VERSION, moduleGraph(emptyList()).versionOf(ModuleList.API))
+        assertEquals(listOf(ModuleList::class), HostApiOffers[ModuleList.API])
+    }
+
+    @Test
+    fun `a jar may require the kernel's document, whose classes it sees already, and the host offers it`() {
+        assertEquals(InterfaceDocument.VERSION, offeredApis(emptyList())[InterfaceDocument.API])
+        assertEquals(HOST_ID, moduleGraph(emptyList()).providerOf(InterfaceDocument.API), "the host answers it in the graph")
+        assertEquals(InterfaceDocument.VERSION, moduleGraph(emptyList()).versionOf(InterfaceDocument.API))
+        assertEquals(listOf(InterfaceDocument::class, WidgetStates::class), HostApiOffers[InterfaceDocument.API], "and hands the document and its widgets' state to the modules depending on it")
+    }
+
+    /** The APIs whose packages the classes [module] is built of name, its own contract's classes left out. */
+    private fun apisNamedBy(module: CompiledModule): Set<String> {
+        val root = Paths.get(module.javaClass.protectionDomain.codeSource.location.toURI())
+        val names = if (root.isDirectory()) namesIn(root) else FileSystems.newFileSystem(root).use { namesIn(it.getPath("/")) }
+        assertTrue(names.isNotEmpty(), "${module.id} has no classes at $root")
+        return packagesOf.filterValues { packages -> packages.any { pkg -> names.any { it.startsWith(pkg.replace('.', '/') + "/") } } }.keys
+    }
+
+    /** Every class any class file under [root] names, in its descriptors as well. */
+    private fun namesIn(root: Path): Set<String> = Files.walk(root).use { paths -> paths.filter { it.extension == "class" }.toList() }
+        .flatMap { file ->
+            ClassFile.of().parse(file.readBytes()).constantPool().filterIsInstance<Utf8Entry>()
+                .flatMap { entry -> NAME.findAll(entry.stringValue()).map { it.value }.toList() }
+        }
+        .toSet()
+
+    private companion object {
+        val NAME = Regex("""dev/hivens(/[A-Za-z0-9_$]+)+""")
+
+        /** Where the host's own classes come from, read off a module that is one of them. */
+        val HOST = LauncherScreensModule::class.java.protectionDomain.codeSource
+    }
+
+    @Test
+    fun `a domain API the host answers is offered by the host, with the package a jar naming it is shown`() {
+        val system = HostDomainApis.single { it.id == SystemApi.ID }
+        assertEquals(SystemApi.VERSION, offeredApis(emptyList())[SystemApi.ID])
+        assertEquals(setOf(SystemInfoModule.ID), broughtIn(setOf(SystemInfoModule.ID), CompiledModules), "a module requiring it needs nothing but the host")
+    }
+}

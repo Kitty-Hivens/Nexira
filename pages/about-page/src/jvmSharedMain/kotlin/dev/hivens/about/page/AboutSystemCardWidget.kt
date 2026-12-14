@@ -1,0 +1,88 @@
+package dev.hivens.about.page
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.hivens.i18n.api.strings
+import dev.hivens.ui.icons.NxIcon
+import dev.hivens.system.api.HostSystemKeys
+import dev.hivens.ui.surface.NxSurface
+import dev.hivens.ui.surface.SurfaceKind
+import dev.hivens.widget.api.rememberProps
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.widget.model.PropLabel
+import dev.hivens.widget.model.Widget
+import dev.hivens.widget.model.WidgetInstance
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class AboutSystemProps(
+    @PropLabel("widget.about.system.card.title") val title: String = "",
+)
+
+// OS / CPU / RAM / Java / Display info rows in one card.
+// Per-row atomization would give the user editor freedom they would
+// not actually exercise (no one hides "RAM" but keeps "CPU"), and
+// would either explode into five mini-cards or leave bare rows
+// floating with no visual grouping.
+//
+// The screen and the renderer come from the host on the desktop, which is the
+// only thing that knows either, and from the composition's own context on a
+// phone. Neither is in `needs`: both answer unknown where nothing published
+// one, and a card that hid itself over a readout would hide the machine's
+// facts with it.
+@Widget(
+    id = "about.system.card",
+    displayName = "widget.about.system.card",
+    propsClass = AboutSystemProps::class,
+    needs = ["system.info"],
+)
+@Composable
+fun AboutSystemCardWidget(instance: WidgetInstance) = NxSurface(SurfaceKind.Card, borderWidthDp = 1f) {
+    AboutSystemCardWidgetBody(instance)
+}
+
+@Composable
+private fun AboutSystemCardWidgetBody(instance: WidgetInstance) {
+    val p = instance.rememberProps<AboutSystemProps>()
+    val facts = rememberScopedSource(HostSystemKeys.Facts).valueOrNull() ?: return
+    val displayInfo = rememberDisplayInfo()
+    val renderer = rememberRendererInfo()
+    val s = strings(AboutPageModule.ID)
+
+    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+        SectionLabel(p.title.ifBlank { s.text("aboutSectionSystem") })
+        Spacer(Modifier.height(12.dp))
+
+        val c        = facts.cpu
+        val physical = c.physicalCores
+        val maxMhz   = c.maxMhz
+        val minMhz   = c.minMhz
+        val cpuValue = buildString {
+            if (physical != null) append("$physical cores / ")
+            append("${c.logicalThreads} threads")
+            if (maxMhz != null) {
+                val hi = "%.1f".format(maxMhz / 1000.0)
+                val lo = minMhz?.let { "%.1f".format(it / 1000.0) }
+                append(if (lo != null) " · $lo–$hi GHz" else " · $hi GHz")
+            }
+        }
+        val ramValue = buildString {
+            append(if (facts.ramMb > 0) "${facts.ramMb} MB" else "Unknown")
+            facts.swapMb?.takeIf { it > 0 }?.let { append(" · swap $it MB") }
+        }
+
+        InfoRow(NxIcon.Computer, s.text("aboutOs"), facts.os)
+        InfoRow(NxIcon.Memory,   "CPU",     cpuValue)
+        InfoRow(NxIcon.Storage,  "RAM",     ramValue)
+        InfoRow(NxIcon.Code,     "Java",    "${facts.javaVersion} (${facts.javaVendor})")
+        InfoRow(NxIcon.Tv,       "Display", displayInfo)
+        InfoRow(NxIcon.Layers,   s.text("aboutRenderer"), renderer)
+    }
+}

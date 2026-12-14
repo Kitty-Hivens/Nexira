@@ -1,0 +1,160 @@
+name: resvg natives
+
+# Builds the resvg shared library for every platform the launcher ships, runs the
+# provider's own live probe against the fresh binary, and uploads each platform
+# INDEPENDENTLY to the rolling `resvg-natives-<version>` release. Manual trigger:
+# these are release artifacts for a library that moves a few times a year, not
+# per-commit work.
+#
+# The bundles are consumed by :modules:vector-resvg, which downloads them at build
+# time, holds each to the checksum committed in bundle-checksums.txt and packs it
+# into its own jar. So a rebuild is two deliberate steps: dispatch this, then run
+# :modules:vector-resvg:refreshBundleChecksums and review the diff.
+
+# As with the Android smoke: a dispatch finds a workflow only on the default branch, so until this reaches
+# stable it is started by pushing a branch named for it. A push carries no inputs, which means the whole matrix
+# and a real upload, the same as a dispatch with nothing filled in.
+on:
+  push:
+    branches:
+      - "ci/resvg-natives**"
+  workflow_dispatch:
+    inputs:
+      only_platform:
+        description: "Build only this platform (blank = all), e.g. macos-arm64"
+        default: ""
+      dry_run:
+        description: "Build and probe without touching the rolling release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  RESVG_VERSION: "0.51.0"
+  JAVA_DISTRIBUTION: zulu
+  JAVA_VERSION: "25"
+
+# Serialised across every ref, for the reason skinema's natives workflow is: the
+# assets live on one rolling tag that any branch can upload to, so two runs would
+# clobber each other's bundles and the release would carry halves of two builds with
+# every asset present. A dry run writes nothing shared and takes a group of its own.
+concurrency:
+  group: ${{ inputs.dry_run && format('resvg-natives-dry-{0}', github.run_id) || 'resvg-natives-rolling-release' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The runner images are the ones that build the releases these bundles
+          # ride in. linux-x64 is ubuntu-22.04 for the same reason the release job
+          # is: the glibc a binary asks for is whatever the toolchain emits, and
+          # the people who need a bundle are the people whose distribution is old.
+          - platform: linux-x64
+            os: ubuntu-22.04
+          - platform: windows-x64
+            os: windows-2025
+          - platform: macos-arm64
+            os: macos-26
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip the platforms this dispatch did not ask for
+        id: wanted
+        shell: bash
+        run: |
+          only="${{ inputs.only_platform }}"
+          if [ -n "$only" ] && [ "$only" != "${{ matrix.platform }}" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The runners carry a Rust toolchain already. It is named here so the build
+      # says which one produced the binary, and so a toolchain that drifts out from
+      # under the crate's rust-version (1.89) is a line in the log rather than a
+      # compile error nobody expected.
+      - name: The toolchain that builds it
+        if: steps.wanted.outputs.build == 'true'
+        shell: bash
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Build the library
+        if: steps.wanted.outputs.build == 'true'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          # Apple Silicon cannot run anything older, so this is the floor rather
+          # than a choice.
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: tools/build-resvg.sh "$PWD/natives/${{ matrix.platform }}"
+
+      - uses: actions/setup-java@v6
+        if: steps.wanted.outputs.build == 'true'
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.wanted.outputs.build == 'true'
+
+      # The acceptance gate: the provider's live probe draws a real shields.io badge
+      # through the binary that is about to be uploaded, on the platform that will
+      # run it, and counts the pixels of its blocks, its lettering and the logo
+      # inlined in it. A library that builds and draws nothing is rejected here
+      # rather than in a release.
+      - name: The provider draws through the freshly built library
+        if: steps.wanted.outputs.build == 'true'
+        shell: bash
+        env:
+          NEXIRA_RESVG_PROBE: "1"
+        run: |
+          base="$PWD"
+          if [ "${{ runner.os }}" = "Windows" ]; then base="$(pwd -W)"; fi
+          # -PresvgBundle=off so the only library in the run is the one just built: with it on, the
+          # module would also fetch the released bundle, which is the thing being replaced.
+          NEXIRA_RESVG_LIBRARY="$base/natives/${{ matrix.platform }}" \
+            ./gradlew :modules:vector-resvg:test --rerun-tasks -PresvgBundle=off
+
+      - name: Pack the bundle
+        if: steps.wanted.outputs.build == 'true'
+        shell: bash
+        # gzip rather than xz: Gradle's tarTree unpacks gz without a tool on the
+        # machine, which is what assembles the resource jar.
+        run: tar -czf "resvg-natives-${{ matrix.platform }}.tar.gz" -C "natives/${{ matrix.platform }}" .
+
+      # Everything above is the same work either way. What a dry run skips is the
+      # upload, because the rolling tag carries the bytes the checksums in the tree
+      # were taken from, so a trial build would replace a reviewed asset with an
+      # unreviewed one and the next build of the provider would refuse the lot.
+      - name: Upload to the rolling natives release
+        if: ${{ steps.wanted.outputs.build == 'true' && !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="resvg-natives-$RESVG_VERSION"
+          # --prerelease and --latest=false, and they are not belt and braces: the launcher's own updater
+          # reads /releases/latest, which is the newest release that is neither a draft nor a pre-release.
+          # A natives release published after a version tag would become that, and what saves it then is only
+          # the second filter, that a release without an update index carries no set. Keeping it off the
+          # latest spot is the honest guard, and it keeps the releases page a list of launcher versions.
+          gh release view "$tag" > /dev/null 2>&1 || \
+            gh release create "$tag" --prerelease --latest=false --title "resvg $RESVG_VERSION natives" \
+              --notes "The resvg C API built as one shared library per platform the launcher ships, with the Apache-2.0 and MIT texts beside it. Assets are named resvg-natives-<platform>.tar.gz and land independently as builds finish; a rebuild replaces its own asset. Consumed by :modules:vector-resvg, which holds each to a committed checksum." \
+              || true
+          gh release upload "$tag" "resvg-natives-${{ matrix.platform }}.tar.gz" --clobber
+
+      - uses: actions/upload-artifact@v7
+        if: steps.wanted.outputs.build == 'true'
+        with:
+          name: resvg-natives-${{ matrix.platform }}
+          path: natives/${{ matrix.platform }}
+          if-no-files-found: error

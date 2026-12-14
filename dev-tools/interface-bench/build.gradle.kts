@@ -7,30 +7,30 @@ plugins {
 // A window with the new interface alone, for working on it live: the village behind, the sky navigation and the
 // pack plate over it, the village's layer in front, and nothing of the current shell. Not shipped.
 dependencies {
-    implementation(project(":village"))
-    implementation(project(":sky"))
-    implementation(project(":pixel-ui"))
-    implementation(project(":places-api"))
-    implementation(project(":background-api"))
+    implementation(project(":modules:village"))
+    implementation(project(":modules:sky"))
+    implementation(project(":ui:pixel-ui"))
+    implementation(project(":modules:places-api"))
+    implementation(project(":modules:background-api"))
     // The pixel look's sounds, played through the mixer the launcher will play every module's sounds through,
     // and out through the one provider of the audio contract. Runtime only, because nothing here names it: the
     // contract finds its provider on the class path, and putting it there is all an assembly does.
-    implementation(project(":sound"))
-    runtimeOnly(project(":audio-libsound"))
+    implementation(project(":modules:sound"))
+    runtimeOnly(project(":host:audio-libsound"))
     // Who the bench's streams belong to, which the audio provider requires.
-    runtimeOnly(project(":app-information"))
+    runtimeOnly(project(":modules:app-information"))
     implementation(project(":look:sound-api"))
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)
 
     // The SDL host, named the way an assembly names it: every provider it wants, and nothing naming it back. The
     // bench is not a provider, so the root build's rule against a provider depending on another does not reach it.
-    implementation(project(":app-windows"))
-    implementation(project(":platform-sdl"))
-    implementation(project(":window-sdl"))
-    implementation(project(":draw-target-gl"))
-    implementation(project(":toolkit-compose"))
-    implementation(project(":text-input-sdl"))
+    implementation(project(":host:app-windows"))
+    implementation(project(":host:platform-sdl"))
+    implementation(project(":host:window-sdl"))
+    implementation(project(":host:draw-target-gl"))
+    implementation(project(":host:toolkit-compose"))
+    implementation(project(":host:text-input-sdl"))
 
     testImplementation(kotlin("test"))
 }

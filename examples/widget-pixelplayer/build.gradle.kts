@@ -16,8 +16,8 @@ plugins {
 // Everything below except the two ksp options and the manifest is an ordinary
 // Kotlin/Compose module, which is the point.
 dependencies {
-    api(project(":widget-model"))
-    api(project(":widget-api"))
+    api(project(":kernel:widget-model"))
+    api(project(":kernel:widget-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
@@ -27,7 +27,7 @@ dependencies {
     // service would defeat the point of the exercise.
     implementation(libs.skinema.compose)
 
-    ksp(project(":widget-processor"))
+    ksp(project(":kernel:widget-processor"))
 
     testImplementation(kotlin("test"))
     // Skiko natives for the current OS so an off-screen ImageComposeScene can

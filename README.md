@@ -39,7 +39,6 @@
 | Windows (portable) | tier-1 | `Nexira-*-Windows-Portable.zip` |
 | Linux | tier-1 | `Nexira-x86_64.AppImage` |
 | macOS Apple Silicon | tier-1 | `Nexira-*-aarch64.dmg` |
-| macOS Intel | community | `Nexira-*-x86_64-community.dmg` |
 
 → [**Latest Release**](https://github.com/Kitty-Hivens/Nexira/releases/latest)
 
@@ -58,17 +57,12 @@ not the quality of the code path itself.
     are acted on directly. Covers Windows x86_64, Linux x86_64 (AppImage),
     macOS Apple Silicon (aarch64).
 
-  - **community-tier.** Asset is shipped but the maintainer doesn't routinely
-    boot it. Builds via a manual `workflow_dispatch` after the release is
-    published, so the DMG appears on the release page with a delay (hours, sometimes days).
-    Bug reports welcome and reviewed but turnaround depends on community
-    contributors who own the platform. Covers macOS Intel (x86_64).
-
-Why Intel macOS isn't tier-1: the macos-13 runner (last Intel image GitHub
-maintains) sits in the free-tier queue for hours during US peak, which would
-push every tier-1 release out by half a day if Intel were a hard dep. The
-Intel install base in 2026 is small enough that this trade-off is reasonable.
-The build is `*-community` named so the tier is obvious from the filename.
+Intel macOS was a community-tier asset until 2.4.11 and is not built any more.
+The libraries the launcher ships stopped being built for it: there is no
+macos-x64 media bundle and no macos-x64 vector library, both for one reason,
+that such a binary is cross-compiled on an Apple Silicon machine and an arm JVM
+cannot load it, so nobody can run it before a person does. The last version
+with an Intel build is 2.4.10.
 
 For platforms not listed (FreeBSD, Linux ARM, etc.) the launcher likely runs
 under reasonable JVM availability but isn't tested. Patches welcome.

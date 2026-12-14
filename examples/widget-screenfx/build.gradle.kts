@@ -9,15 +9,15 @@ plugins {
 // launcher already runs on. The jar this produces is discovered from the widgets directory at
 // boot, like any other module.
 dependencies {
-    api(project(":widget-model"))
-    api(project(":widget-api"))
+    api(project(":kernel:widget-model"))
+    api(project(":kernel:widget-api"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
 
     testImplementation(kotlin("test"))
     // The packaging test opens this module's own jar the way the launcher does.
-    testImplementation(project(":widget-loader"))
+    testImplementation(project(":kernel:widget-loader"))
     // Skiko natives for the current OS so an off-screen ImageComposeScene can compile and run the
     // shaders. Test-only: the published module carries no compose.desktop dependency.
     testImplementation(compose.desktop.currentOs)

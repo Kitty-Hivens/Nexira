@@ -32,6 +32,14 @@
     <issue id="ChromeOsAbiSupport" severity="ignore" />
 
     <!--
+        Insecure random numbers on Android 4.3 and older, where SecureRandom was seeded badly. The
+        launcher's floor is API 31, nine years past the phones the advisory was written for, and the two
+        call sites it names are a GCM nonce and an SSLContext's own source, which is what SecureRandom is
+        for. There is nothing to change here, on any Android this runs on.
+    -->
+    <issue id="TrulyRandom" severity="ignore" />
+
+    <!--
         A library shipped lint checks of its own built against an older lint, so lint skipped
         them. It reports a library's build and not our code, there is nothing in this tree to
         change about it, and which libraries it names depends on what a module happens to

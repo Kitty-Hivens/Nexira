@@ -1,20 +1,25 @@
 package dev.hivens.look.cursor.api
 
 import androidx.compose.ui.input.pointer.PointerIcon
-import java.awt.Cursor as AwtCursor
+import dev.hivens.cursor.api.CursorShape
+import dev.hivens.cursor.compose.pointer
 
 internal actual fun platformResize(edge: CursorEdge): PointerIcon = ICONS.getValue(edge)
 
-private val ICONS: Map<CursorEdge, PointerIcon> = CursorEdge.entries.associateWith { PointerIcon(AwtCursor.getPredefinedCursor(it.awt)) }
+/**
+ * One pointer per edge, each naming the shape the host is to ask the desktop for.
+ *
+ * It used to build an AWT cursor of the matching kind, which worked only as long as something read that cursor's kind
+ * back. Nothing does: the pointer goes to the host, the host asks the windowing system by meaning, and the desktop
+ * draws the arrow from the theme the person chose. Naming the meaning outright is the same answer with no toolkit
+ * between, which is what lets this axis compile without java.desktop.
+ */
+private val ICONS: Map<CursorEdge, PointerIcon> = CursorEdge.entries.associateWith { it.shape.pointer }
 
-private val CursorEdge.awt: Int
+private val CursorEdge.shape: CursorShape
     get() = when (this) {
-        CursorEdge.North -> AwtCursor.N_RESIZE_CURSOR
-        CursorEdge.South -> AwtCursor.S_RESIZE_CURSOR
-        CursorEdge.West -> AwtCursor.W_RESIZE_CURSOR
-        CursorEdge.East -> AwtCursor.E_RESIZE_CURSOR
-        CursorEdge.NorthWest -> AwtCursor.NW_RESIZE_CURSOR
-        CursorEdge.NorthEast -> AwtCursor.NE_RESIZE_CURSOR
-        CursorEdge.SouthWest -> AwtCursor.SW_RESIZE_CURSOR
-        CursorEdge.SouthEast -> AwtCursor.SE_RESIZE_CURSOR
+        CursorEdge.North, CursorEdge.South -> CursorShape.ResizeVertical
+        CursorEdge.West, CursorEdge.East -> CursorShape.ResizeHorizontal
+        CursorEdge.NorthWest, CursorEdge.SouthEast -> CursorShape.ResizeNorthWestSouthEast
+        CursorEdge.NorthEast, CursorEdge.SouthWest -> CursorShape.ResizeNorthEastSouthWest
     }

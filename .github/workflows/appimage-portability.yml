@@ -15,14 +15,15 @@ name: AppImage Portability
 #
 # This workflow takes an AppImage -- the just-built artifact when called as a
 # release gate, or the latest released asset on a manual run -- extracts it,
-# and verifies the launcher gets past its init phase on each distro by
-# grepping captured stdout for the `Display: toolkit=...` log line that
-# Main.kt emits after toolkit init.
+# and verifies on each distro that the launcher DRAWS A FRAME: it is started
+# under a virtual display with the property an installed launcher hands a set,
+# and the file that property names is written by the first frame.
 #
-# That marker means: JVM ran, logback initialised, PlatformPaths resolved,
-# AWT toolkit chosen. Anything failing AFTER that (Compose window create,
-# Skiko paint, etc.) is a "no display" problem in the container, not a
-# distro-portability problem with our AppImage.
+# The display line in stdout is kept as the earlier of the two markers, for a
+# better message when nothing draws: reaching it means the JVM ran, logback
+# initialised and PlatformPaths resolved. Reaching the frame means the window
+# opened on this distro and something was painted into it, which is the whole
+# question this job exists to answer.
 #
 # Triggers:
 #   - workflow_call      — gate the release pipeline: build_release.yml calls
@@ -164,38 +165,73 @@ jobs:
         working-directory: /tmp
         env:
           NEXIRA_DATA_DIR: /tmp/nexira-data
+          # The launcher writes this file when it DRAWS ITS FIRST FRAME. Reaching a log line
+          # only proves logback opened a file, so the frame is what this job is really asking
+          # about. The environment rather than a system property, because the same two steps
+          # then work against a jpackage launcher, which builds its own JVM and reads neither
+          # JDK_JAVA_OPTIONS nor anything else from outside.
+          NEXIRA_SET_HEALTH: /tmp/nexira-first-frame
         run: |
-          # 8s wall budget: launcher gets to splash within 3-4s on a fresh
-          # container, logging the Display line on the way. Killed via
-          # `timeout` after that — exit code 124 means we hit the deadline,
-          # which is the expected signal (launcher was alive and rendering).
-          # Anything else means it crashed before we reached deadline.
+          # Waits for the FRAME rather than for a deadline: the launcher is started under the
+          # virtual display and watched until the file its first frame writes appears, which on
+          # a fresh container takes a few seconds and on a broken one never comes. The outer
+          # budget is a backstop for a launcher that neither draws nor exits, and a run that
+          # draws early ends early instead of sitting out a fixed wait.
           set +e
-          timeout --kill-after=2s 8s xvfb-run -a \
-            squashfs-root/AppRun > /tmp/nexira.stdout 2>&1
-          EXIT=$?
+          timeout --kill-after=5s 90s xvfb-run -a bash -c '
+            squashfs-root/AppRun > /tmp/nexira.stdout 2>&1 &
+            APP=$!
+            for _ in $(seq 1 600); do
+              [ -f /tmp/nexira-first-frame ] && break
+              kill -0 "$APP" 2>/dev/null || break
+              sleep 0.1
+            done
+            if kill -0 "$APP" 2>/dev/null; then
+              kill "$APP" 2>/dev/null
+              echo alive > /tmp/nexira-outcome
+            else
+              wait "$APP"
+              echo "exited $?" > /tmp/nexira-outcome
+            fi
+          '
           set -e
-
-          echo "── Launcher exit code: $EXIT (124 = timeout hit, expected; 0 = clean exit, unusual but ok)"
-          echo "── stdout tail:"
+          echo "-- Launcher: $(cat /tmp/nexira-outcome 2>/dev/null || echo 'never started')"
+          echo "-- stdout tail:"
           tail -30 /tmp/nexira.stdout || true
-
-          if [[ "$EXIT" != "124" && "$EXIT" != "0" ]]; then
-            echo "::error title=Portability::Launcher crashed before timeout (exit $EXIT) on ${{ matrix.distro_name }}"
-            exit 1
-          fi
+          OUTCOME="$(cat /tmp/nexira-outcome 2>/dev/null)"
+          case "$OUTCOME" in
+            alive|"exited 0") ;;
+            *)
+              echo "::error title=Portability::Launcher died before it drew anything on ${{ matrix.distro_name }} ($OUTCOME)"
+              exit 1
+              ;;
+          esac
 
       - name: Verify init phase reached
         run: |
-          # The Display line from Main.kt is the canonical "init done" marker.
+          # The Display line is the canonical "init done" marker. It names the session
+          # and no longer a toolkit: AWT does not start with the launcher any more.
           # If it's NOT in stdout, JVM died before logback's CONSOLE appender
           # got to flush — meaning the AppImage's bundled JRE failed to load
           # or PlatformPaths blew up before any logger was created.
-          if grep -q "Display: toolkit=" /tmp/nexira.stdout; then
-            echo "::notice title=Portability::${{ matrix.distro_name }} reached toolkit-detection — distro is supported"
+          if grep -q "Display: " /tmp/nexira.stdout; then
+            echo "::notice title=Portability::${{ matrix.distro_name }} reached its display line"
           else
-            echo "::error title=Portability::No 'Display: toolkit=' line on ${{ matrix.distro_name }}. JRE / native lib / PlatformPaths failed before logging init."
+            echo "::error title=Portability::No 'Display:' line on ${{ matrix.distro_name }}. JRE / native lib / PlatformPaths failed before logging init."
             echo "── full stdout:"
+            cat /tmp/nexira.stdout || true
+            exit 1
+          fi
+
+      - name: Verify a frame was drawn
+        run: |
+          # Written by the launcher's first drawn frame. Its absence after a run that did not
+          # crash is the interesting failure: the process lived, logged, and painted nothing.
+          if [ -f /tmp/nexira-first-frame ]; then
+            echo "::notice title=Portability::${{ matrix.distro_name }} drew its first frame at $(cat /tmp/nexira-first-frame)"
+          else
+            echo "::error title=Portability::No frame was ever drawn on ${{ matrix.distro_name }}. The launcher started and painted nothing."
+            echo "-- full stdout:"
             cat /tmp/nexira.stdout || true
             exit 1
           fi

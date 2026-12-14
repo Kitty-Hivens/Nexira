@@ -44,7 +44,8 @@ bin/
 .idea/vcs.xml
 .idea/misc.xml
 .idea/gradle.xml
-/.kotlin/
+# The Kotlin build's session directory, at the root and under any subproject that compiles with it.
+.kotlin/
 legacy-app/smarty_hash.cache
 /legacy-app/logs/
 client-launcher/smarty_hash.cache

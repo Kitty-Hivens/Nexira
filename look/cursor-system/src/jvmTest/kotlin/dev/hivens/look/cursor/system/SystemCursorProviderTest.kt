@@ -1,30 +1,22 @@
 package dev.hivens.look.cursor.system
 
 import androidx.compose.ui.input.pointer.PointerIcon
+import dev.hivens.cursor.api.CursorShape
+import dev.hivens.cursor.compose.shapeOf
 import dev.hivens.look.cursor.api.Cursor
 import dev.hivens.look.cursor.api.CursorAnswers
 import dev.hivens.look.cursor.api.CursorApi
 import dev.hivens.look.cursor.api.CursorEdge
 import dev.hivens.look.cursor.api.CursorRole
 import dev.hivens.module.ApiVersion
-import java.awt.Cursor as AwtCursor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The system provider answers the cursor axis with what the system has, and leaves alone what it has not. */
+/** The system provider answers the cursor axis with a meaning per role, and leaves the picture to the desktop. */
 class SystemCursorProviderTest {
-
-    private val asked = ArrayList<String>()
-    private val grab = PointerIcon(AwtCursor(AwtCursor.HAND_CURSOR))
-    private val grabbing = PointerIcon(AwtCursor(AwtCursor.MOVE_CURSOR))
-
-    private fun desktop(vararg theme: Pair<String, PointerIcon>) = DesktopPointers { name ->
-        asked += name
-        theme.toMap()[name]
-    }
 
     @Test
     fun `it answers the cursor axis as the system family, offers itself by its id, and is named in every language the module ships`() {
@@ -39,30 +31,32 @@ class SystemCursorProviderTest {
 
     @Test
     fun `what is pressed is under the arrow, usable or not`() {
-        val pointers = desktop()
-        assertSame(PointerIcon.Default, pointers.pointer(CursorRole.Pressable))
-        assertSame(PointerIcon.Default, pointers.pointer(CursorRole.Disabled))
-        assertSame(PointerIcon.Hand, pointers.pointer(CursorRole.Link))
-        assertSame(PointerIcon.Text, pointers.pointer(CursorRole.Text))
-        assertEquals(emptyList(), asked, "the toolkit has these, and the theme is not asked")
+        assertSame(PointerIcon.Default, DesktopPointers.pointer(CursorRole.Pressable))
+        assertSame(PointerIcon.Default, DesktopPointers.pointer(CursorRole.Disabled))
+        assertSame(PointerIcon.Hand, DesktopPointers.pointer(CursorRole.Link))
+        assertSame(PointerIcon.Text, DesktopPointers.pointer(CursorRole.Text))
     }
 
+    /**
+     * The three roles the toolkit has no pointer of its own for are asked of the system BY MEANING.
+     *
+     * Which glyph each is, and what stands in where the windowing system has none, is the host provider's to answer.
+     * This used to read the two hands out of the X11 cursor theme here, by name, which made a look provider the place
+     * that knew about themes, display connections and one windowing system in particular.
+     */
     @Test
-    fun `the hands and the refusal are the theme's, asked once each by the names themes have them under`() {
-        val refused = PointerIcon(AwtCursor(AwtCursor.WAIT_CURSOR))
-        val pointers = desktop("grab" to grab, "grabbing" to grabbing, "not-allowed" to refused)
-        repeat(3) {
-            assertSame(grab, pointers.pointer(CursorRole.Draggable))
-            assertSame(grabbing, pointers.pointer(CursorRole.Dragging))
-            assertSame(refused, pointers.pointer(CursorRole.Refused))
+    fun `holding something, dragging it and being refused are asked of the system by meaning`() {
+        assertEquals(CursorShape.Grab, shapeOf(DesktopPointers.pointer(CursorRole.Draggable)))
+        assertEquals(CursorShape.Grabbing, shapeOf(DesktopPointers.pointer(CursorRole.Dragging)))
+        assertEquals(CursorShape.NotAllowed, shapeOf(DesktopPointers.pointer(CursorRole.Refused)))
+    }
+
+    /** Asked while drawing, so each role answers one pointer and the same one. */
+    @Test
+    fun `a role answers the same pointer on every ask`() {
+        CursorRole.entries.forEach { role ->
+            assertSame(DesktopPointers.pointer(role), DesktopPointers.pointer(role), "$role")
         }
-        assertEquals(listOf("grab", "grabbing", "not-allowed"), asked)
-    }
-
-    @Test
-    fun `where the system has no such pointer the role is left alone`() {
-        listOf(CursorRole.Draggable, CursorRole.Dragging, CursorRole.Refused).forEach { assertNull(desktop().pointer(it), "$it") }
-        assertNull(desktop("grabbing" to grabbing).pointer(CursorRole.Dragging), "one hand alone would change the pointer halfway through a drag")
     }
 
     @Test

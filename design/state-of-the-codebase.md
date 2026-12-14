@@ -55,8 +55,8 @@ The scale is now correct and still unused where it matters. What changed between
 
 ```sh
 grep -rn 'Spacing\.' --include=*.kt --exclude-dir=build client-ui/src | wc -l   # 0
-grep -rn 'Spacing\.' --include=*.kt --exclude-dir=build nx-ui/src   | wc -l     # 41
-grep -rhoE '\b[0-9]+(\.[0-9]+)?\.dp\b' --include=*.kt --exclude-dir=build client-ui/src nx-ui/src | sort | uniq -c | sort -rn | head
+grep -rn 'Spacing\.' --include=*.kt --exclude-dir=build ui/nx-ui/src   | wc -l     # 41
+grep -rhoE '\b[0-9]+(\.[0-9]+)?\.dp\b' --include=*.kt --exclude-dir=build client-ui/src ui/nx-ui/src | sort | uniq -c | sort -rn | head
 ```
 
 **The legibility floor is adopted by 28 of the 50 files that draw a surface.** `FrostSurface` separates `Body` (an opaque tonal floor, independent of the user's glass knob) from `Fill` (a glass coat that thins to nothing). `NxSurface` and `NxCard` wrap it. 28 files use one of them; 26 files still call `glassSurfaceAlpha` across 46 sites, which has no floor. Four files use both, which is the visible seam: a screen whose card is floored and whose panel behind it is not.
@@ -65,7 +65,7 @@ This is the mechanical cause of the surface inconsistency between screens. It is
 
 ```sh
 grep -rln 'NxSurface(\|NxCard(' --include=*.kt --exclude-dir=build client-ui/src | wc -l
-grep -rn 'glassSurfaceAlpha(' --include=*.kt --exclude-dir=build client-ui/src nx-ui/src | grep -v 'fun glassSurfaceAlpha' | wc -l
+grep -rn 'glassSurfaceAlpha(' --include=*.kt --exclude-dir=build client-ui/src ui/nx-ui/src | grep -v 'fun glassSurfaceAlpha' | wc -l
 ```
 
 **The style axis is still mostly inert.** Ten tokens exist. Consumers: `cardCorner` 37, `buttonCorner` 13, `panelCorner` 9, `panelElevation` 5, `softGlowEnabled` 5, `animationMultiplier` 3, `cardSurface` 3, `switchStyle` 2, `badgeStyle` 2, `cardBorder` 1.
@@ -177,7 +177,7 @@ Eleven percent of localisation keys are declared and never read: 114 of 1036, ac
 # lists every declared key with no reader
 python3 - <<'EOF'
 import re, pathlib
-api = pathlib.Path("client-i18n/src/desktopMain/kotlin/hivens/ui/i18n/AppStrings.kt").read_text()
+api = pathlib.Path("engine/client-i18n/src/desktopMain/kotlin/hivens/ui/i18n/AppStrings.kt").read_text()
 keys = {m.group(1) for m in re.finditer(r'^\s*(?:val|fun)\s+([a-z][A-Za-z0-9_]*)', api, re.M)}
 buf = [f.read_text(errors="replace") for f in pathlib.Path(".").rglob("*.kt")
        if "/build/" not in str(f) and "/i18n/" not in str(f)]

@@ -16,8 +16,8 @@ plugins {
 // answers is :look:colour-nx.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     // A module jar is compiled against this and refused by its version when it
     // changes, so every change to the public surface has to show in the dump in api/.
@@ -43,10 +43,10 @@ kotlin {
 
         getByName("jvmSharedMain") {
             dependencies {
-                api(project(":module-api"))
-                api(project(":module-model"))
-                api(project(":scope"))
-                api(project(":services"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
                 // The colour axis's local, which a preview of a theme answers for what it wraps.
                 api(project(":look:colour-api"))
                 implementation(libs.compose.runtime)

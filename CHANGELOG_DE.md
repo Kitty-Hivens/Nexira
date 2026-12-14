@@ -8,7 +8,52 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
-## [Unreleased]
+## [2.4.11] - 2026-12-14
+
+2.4.11 ist eine kleine Version. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, ein Launcher, der nicht starten konnte, sagt mehr darüber, warum, und die App auf dem Handy öffnet ihren Startbildschirm.
+
+### Fenster schließen
+
+Wird das Launcher-Fenster geschlossen, während das Symbol im Infobereich liegt, wandert es wieder dorthin, so wie es gedacht war. Zuletzt hat es den Launcher stattdessen beendet, und das Schließen des Konsolenfensters hat ihn ebenfalls beendet, solange er im Infobereich lag.
+
+### Die Widget-Galerie
+
+Die Galerie der Widgets konnte den Launcher einfrieren lassen, bis er abgeschossen wurde, nämlich bei einem Widget, das ein eigenes Bild nachlädt. Das passiert nicht mehr.
+
+### Das Pixeldorf
+
+Das Dorf gehört nicht mehr zum Launcher. Es lag dort als Hintergrund, gehört aber zur Pixeloberfläche, die darum herum entsteht, und wird deshalb als Modul ausgeliefert. Wer das Dorf als Hintergrund hatte, wählt in den Hintergrund-Einstellungen einen anderen.
+
+### Start in die Wiederherstellung
+
+Die beim Start gehaltene Umschalttaste, mit der man in die Wiederherstellung kommt, funktioniert jetzt auch auf einem Wayland-Desktop. Der Launcher hat die X11-Kompatibilitätsschicht gefragt, welche Tasten gedrückt sind, und eine Wayland-Sitzung ohne diese Schicht beantwortet diese Frage überhaupt nicht, also passierte dort nichts.
+
+### Wenn der Launcher gar kein Fenster öffnen kann
+
+Er sagt es jetzt mit einer Benachrichtigung auf dem Desktop, in der Sprache, auf die er selbst eingestellt ist. Darin steht, wo der Bericht liegt, und sie bietet an, den Ordner zu öffnen oder den Bericht zu senden. Vorher war es ein Dialogfenster auf Englisch, das auf dem Bildschirm stehen blieb, bis jemand etwas drückte, und auf einem gerade aktualisierten Launcher bedeutete das anderthalb Minuten Warten, bevor die vorherige Version zurückkam.
+
+### Texteingabe
+
+Ein Wort, das über eine Eingabemethode geschrieben wird, kommt jetzt im Textfeld an. Vorher kam es nirgendwo an, was alle betrifft, die japanisch, chinesisch oder koreanisch schreiben.
+
+### Bilder in Beschreibungen
+
+Die Beschreibung eines Modpacks oder einer Mod steckt voller kleiner Abzeichen, die aus einem Vektordokument gezeichnet werden, und dafür liefert der Launcher jetzt seinen eigenen Renderer mit. Ein in ein solches Bild eingebettetes Symbol ist zu sehen, wo es vorher erst in ein eigenes Bild umgewandelt wurde, und der blasse graue Saum an den Kanten solcher Bilder ist weg.
+
+### Auf dem Handy
+
+Die Android-App startet und zeichnet ihren Startbildschirm. Auf 2.4.10 hat sie sich ein, zwei Sekunden nach dem Tippen auf das Symbol selbst beendet, ohne irgendetwas zu zeichnen, und das Handy meldete nur, dass die App beendet wurde. Android ist weiterhin eine Beta.
+
+Eines kann das Handy noch nicht: Bilder, die aus einem Vektordokument gezeichnet werden, und das sind die meisten Abzeichen am Anfang einer Beschreibung, erscheinen dort nicht. Der Launcher bringt für diese Plattform keinen Renderer dafür mit, und hat das nie getan.
+
+### Macs mit Intel-Prozessor
+
+Für sie gibt es keine Version mehr, auch diese nicht. Die Bibliotheken, die der Launcher für Video und für die Abzeichen in Beschreibungen mitbringt, werden für diesen Prozessor nicht mehr gebaut, eine Intel-Version wäre also ohne beide angekommen. Die letzte Version mit einem Intel-Abbild ist 2.4.10, und ein auf einem solchen Mac installierter Launcher läuft weiter und bietet dieses Update nicht an.
+
+### Sonstiges
+
+- Die Info-Seite nennt die Bildwiederholrate des Bildschirms, an Stelle eines Punkte-pro-Zoll-Werts, der nie eine Messung von irgendetwas war.
+- Stürzt die Oberfläche ab, während etwas gezogen wird, kommt der Mauszeiger zurück, statt unsichtbar zu bleiben.
 
 ## [2.4.10] - 2026-12-10
 

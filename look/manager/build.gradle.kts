@@ -8,10 +8,10 @@ plugins {
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":look:manager-api"))
-        api(project(":module-api"))
-        api(project(":module-model"))
-        api(project(":scope"))
-        api(project(":services"))
+        api(project(":kernel:module-api"))
+        api(project(":kernel:module-model"))
+        api(project(":kernel:scope"))
+        api(project(":kernel:services"))
         implementation(libs.compose.runtime)
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.slf4j.api)

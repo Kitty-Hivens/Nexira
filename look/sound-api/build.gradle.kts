@@ -14,7 +14,7 @@ look {
 kotlin.sourceSets.named("jvmSharedMain") {
     dependencies {
         api(project(":look:manager-api"))
-        api(project(":sound-api"))
+        api(project(":modules:sound-api"))
         implementation(libs.compose.runtime)
     }
 }

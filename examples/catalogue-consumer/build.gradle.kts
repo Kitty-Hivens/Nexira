@@ -10,9 +10,9 @@ plugins {
 // window's search for words, reads what it found, typed, and answers a key of its own made
 // from the results, so the build itself proves a module needs nothing more to search.
 dependencies {
-    api(project(":scope"))
-    api(project(":services"))
-    implementation(project(":catalogue-api"))
+    api(project(":kernel:scope"))
+    api(project(":kernel:services"))
+    implementation(project(":modules:catalogue-api"))
     implementation(libs.compose.runtime)
 
     testImplementation(kotlin("test"))
