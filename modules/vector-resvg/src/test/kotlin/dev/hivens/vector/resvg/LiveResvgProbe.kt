@@ -114,6 +114,46 @@ class LiveResvgProbe {
         assertTrue(millis < 5_000, "drawn in ${millis}ms, which means the cap did not reach the library")
     }
 
+    /**
+     * A real shields.io badge, saved as served, which is the shape of SVG a pack description actually carries:
+     * a size on the root with no viewBox, two flat rectangles, lettering, and a logo inlined as a data URI.
+     *
+     * The three counts below are what separates "the blocks were filled" from "the badge was drawn". The old
+     * renderer could fail each of them on its own: no text at all with an unmatched family, and a blank square
+     * where the logo goes, which it drew through a raster path.
+     */
+    @Test
+    fun `a real badge draws its blocks, its lettering and its inlined logo`() {
+        if (skip()) return
+        val badge = checkNotNull(javaClass.getResourceAsStream("/svg/shields-badge.svg")) { "fixture missing" }
+            .use { it.readBytes() }
+        val raster = assertNotNull(vectors.rasterise(badge), "the badge did not draw at all")
+
+        // The document says width="203.25" height="28"; a fractional edge rounds up.
+        assertEquals(204, raster.width)
+        assertEquals(28, raster.height)
+
+        // A point inside the left rect, clear of the logo and the lettering.
+        val label = raster.pixelAt(4, 4)
+        assertEquals(0xba, label.r)
+        assertEquals(0x74, label.g)
+        assertEquals(0x3d, label.b)
+
+        var lettering = 0
+        for (y in 0 until raster.height) for (x in 0 until raster.width) {
+            val p = raster.pixelAt(x, y)
+            if (p.r > 200 && p.g > 200 && p.b > 200) lettering++
+        }
+        assertTrue(lettering > 100, "only $lettering near-white pixels, so the blocks drew and the words did not")
+
+        var logo = 0
+        for (y in 7 until 21) for (x in 9 until 23) {
+            val p = raster.pixelAt(x, y)
+            if (p.r > 200 && p.g > 200 && p.b > 200) logo++
+        }
+        assertTrue(logo > 20, "only $logo lit pixels where the logo goes, so it was dropped rather than drawn")
+    }
+
     @Test
     fun `bytes that are not a document, and documents over the limits, are null`() {
         if (skip()) return

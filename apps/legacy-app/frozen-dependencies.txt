@@ -138,6 +138,10 @@
 :pages:pages
 :pages:pages-api
 :artifacts:pictures
+# Turning a vector document into pixels, and resvg answering it. Added with the move off jsvg, which drew
+# SVG through Java2D and so kept java.desktop in the image.
+:modules:vector-api
+:modules:vector-resvg
 :modules:places
 :modules:players
 :pages:profile-page

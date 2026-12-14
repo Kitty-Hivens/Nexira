@@ -148,20 +148,19 @@ the app gains one.
 
 ## Why not the GUI
 
-Compose Desktop renders through Skiko, which draws with Skia into an AWT
-window. Skiko finds `libjawt` and its Skia library through paths it derives from
-`java.home`, and a native binary has no `java.home`. That is a known upstream
-limitation ([SKIKO-580](https://youtrack.jetbrains.com/issue/SKIKO-580/),
-[skiko#925](https://github.com/JetBrains/skiko/issues/925)) rather than a
-missing setting here, and it is what blocks `:apps:legacy-app` today.
+**Corrected 2026-12-13, and the correction matters: Skia's load path is not the blocker and never was.** This page used to say that Skiko derives `libjawt` and its own library from `java.home`, which a native binary has not. Measured against the shipped version: `skiko.library.path` is read BEFORE any `java.home` lookup, so an assembly that sets it is answered. What is left of that claim is AWT, and AWT was mostly ours.
 
-Whether the AWT windowing path itself works in a native image has not been
-tried in this project. It is untested, not known to fail. The known workaround
-replaces AWT windowing with the JWM library, which is
-proof-of-concept grade and does not carry the launcher's stack (skinema,
-FileKit, Coil, libtray).
+The launcher draws through its own window on SDL now, so the windowing half of AWT is gone from the process: no `libawt_xawt`, no toolkit thread, no X11 connection. What went with it, in order, is on #873. What is left is three ties of Compose's own and one piece of work of ours:
 
-So `:apps:legacy-app` stays on the JVM. If Skiko gains native-image support, for
-example by linking `jawt` statically, or the JWM route matures, this plugin is
-the starting point for building the launcher native, with
-`-Djava.awt.headless=true` taken out of its build arguments.
+| what                                   | whose    | state                                                         |
+|----------------------------------------|----------|---------------------------------------------------------------|
+| a typed character as `java.awt.event.KeyEvent` | Compose  | needs a `Component` as its source, so the host keeps one `Canvas` that is never shown |
+| the clipboard as a `Transferable`      | Compose  | foundation's own desktop code builds and reads them, whatever the launcher hands it     |
+| accessibility through `javax.accessibility` | Compose | the bridge is internal to Compose and needs an AWT component, #876                      |
+| `BufferedImage` and ImageIO            | ours     | the window icon, two decoders and the editor's pointer icons                            |
+
+None of those loads an AWT native library or starts a thread: measured, the clipboard's data classes bring eleven classes of `java.awt` and nothing else. They keep `java.desktop` in the jlink module list, which is a size question rather than a native-image one.
+
+SVG was the fifth item and is gone as of this change. It went through jsvg, which rasterises with Java2D into a `BufferedImage`, and it is now the `nexira.vector` contract with resvg behind it through `java.lang.foreign`.
+
+So `:apps:legacy-app` stays on the JVM for now, and what it is waiting for is no longer an upstream fix to Skiko. The starting point for a native build is this plugin, the headless flag out of its build arguments, and the four rows above.

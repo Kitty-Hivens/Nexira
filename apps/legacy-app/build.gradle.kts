@@ -364,7 +364,6 @@ kotlin {
                 implementation(libs.filekit.core)
                 implementation(libs.filekit.dialogs.compose)
                 implementation(libs.ktor.client.core)
-                implementation(libs.jsoup)
                 // Material You colour science -- wallpaper-seeded palette engine.
                 implementation(libs.material.color.utilities)
             }
@@ -406,12 +405,16 @@ kotlin {
                 implementation(project(":host:opener-api"))
                 implementation(project(":host:opener-sdl"))
 
-                // SVG for pack descriptions, which are full of shields.io badges.
-                // Deliberately NOT coil-svg: its renderer on this platform is Skia's
-                // SVG module, which draws no text -- see SvgImageDecoder. Animation
-                // is elsewhere again: coil-gif is Android-only and does not resolve
+                // SVG for pack descriptions, which are full of shields.io badges. The contract and the
+                // renderer that answers it: the launcher names neither a renderer nor a drawing library here,
+                // and an assembly that leaves the provider out simply draws no vector pictures.
+                //
+                // Deliberately NOT coil-svg, and deliberately not Skia's own SVG module either: that one draws
+                // shapes and no text, because skiko hands it no font manager, which is measured and written on
+                // the vector API. Animation is elsewhere again: coil-gif is Android-only and does not resolve
                 // here, so moving images go through skinema below.
-                implementation(libs.jsvg)
+                implementation(project(":modules:vector-api"))
+                runtimeOnly(project(":modules:vector-resvg"))
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.logback.classic)
                 // libtray now enters transitively via :client-tray; only

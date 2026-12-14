@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hivens.themes.Themes
+import dev.hivens.vector.api.Vectors
 import dev.hivens.ui.theme.NxThemed
 import org.jetbrains.skia.EncodedImageFormat
 import java.nio.file.Files
@@ -57,7 +58,10 @@ import dev.hivens.ui.theme.NxColor
  * either carries the transform beside the path or has it flattened in before it
  * gets here.
  *
- * [SvgImageDecoder] keeps its job: an arbitrary third-party SVG off the web may
+ * The raster side asks the vector contract, and draws a red box where the assembly brought no renderer, which
+ * is the same thing it already did for a document that would not draw.
+ *
+ * The contract keeps its job: an arbitrary third-party SVG off the web may
  * carry gradients, filters and embedded rasters, which is what its pixel budget
  * exists for. A known glyph is not that.
  */
@@ -141,9 +145,9 @@ class LoaderVectorRenderTest {
     @Composable
     private fun RasterGlyph(svg: String, size: Dp, color: Color) {
         val bitmap = remember(svg, color) {
-            SvgImageDecoder.renderSvg(
+            Vectors.found?.rasterise(
                 svg.replace("currentColor", "#%06X".format(color.toArgb() and 0xFFFFFF)).toByteArray(Charsets.UTF_8),
-            )
+            )?.toSkiaBitmap()
         }
         if (bitmap != null) {
             Image(bitmap.asComposeImageBitmap(), contentDescription = null, modifier = Modifier.size(size))
