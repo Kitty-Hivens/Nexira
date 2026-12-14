@@ -37,6 +37,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### The windowing system stops deciding when the application is over
 
+- The shutdown thread is `nexira-scope-shutdown`. It carried the launcher's former name into every log a person reads, where the other threads are already named for this one. What keeps the old name on purpose: the data directories and the boot configuration the migration reads, which are names on other people's disks, and the salt the legacy credentials were encrypted with, where a rename is not a rename but a deletion of what people saved.
 - `SDL_QUIT_ON_LAST_WINDOW_CLOSE` is off. SDL asks the application to quit as soon as no window is on the desktop and counts a hidden window as a window that is gone, so `window.visible(false)` reported the same thing as a close: the launcher's close button hid the window to the tray and `AppWindows` received `QuitRequested` and closed everything 25 ms later. Measured on the close path with the tray up.
 
 ### The parts live in folders by subject
@@ -180,6 +181,16 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - Native image is built against the long-term lines only, 17, 21 and 25, and upstream has said there will be no releases for 26, 27 or 28, with 29 the next target. So the choice was a second toolchain for a native variant or one toolchain on 25, and one toolchain is the cheaper shape. The measurement that made it safe is on #874: every class file at 71 in the shipped set is ours and recompiles, and the ceiling among the dependencies is 22.
 - The number moved in 168 files: 158 `jvmToolchain`, five Kotlin JVM targets, the root's source and target compatibility, the daemon criteria, and `JAVA_VERSION` in six workflows. Android was already on 25 and did not move.
 - `buildSrc` went with it, and it is the one place that needed a decision rather than a replacement. Gradle compiles it with its own embedded Kotlin on the daemon's JDK, and with the daemon on 27 that Kotlin fell back to its newest known target, 26. So buildSrc's artifacts declared they needed a 26 runtime, and the first build on the 25 daemon refused to resolve its own build script classpath. It targets 25 now, which is what the daemon runs.
+
+### Build, CI and documentation
+
+- Windows and macOS start the launcher on every pull request, where only Linux did. They run it from Gradle rather than from a package, which is the way a person running from source starts it, and wait for the file the first frame writes. The release jobs keep the other half, the packaged application and what the installer leaves behind.
+- The macOS leg starts no AWT at all. The java launcher brings up `NSApplicationAWT` for any process that is not headless, so the process takes a Dock tile, and a hosted runner has no window server behind it: the first system appearance notification has AppKit draw into a tile image with no representation and the process aborts with 134, while the launcher's own log shows SDL on the dummy driver, the database open and the whole widget registry. Asking for no Dock tile changed nothing, because the notification arrives whether or not there is a tile. What the launcher asks of `java.desktop` is the toolkit's cursors, which a headless JVM makes as objects with no screen behind them, and the window is SDL and Skia.
+- The test matrix stands down only for the request that gates a merge. A push to dev stands down when a pull request already runs the commit, and the endpoint answers for any open request whose branch carries it, so a version bump cut from dev stood down every push to dev and the run reported success with every suite skipped. The matrix also takes a dispatch, which is the only way to run it on dev's own head after a stand-down.
+- A job whose runner was taken away mid-run is rerun. The rerun already covered a runner that was never handed out, which shows as a job with no runner and no step executed; a reclaimed one has a runner and half its steps done, and only its log says so. Jobs that failed with a runner are the only ones whose log is read, the three attempt ceiling stays, and a job that failed on its own work is still never rerun, since that would hide a flake.
+- The report artifacts carry the group folder. They collected `*/build/reports/...`, which after the folder move matches one group and nothing else, so a failing suite came back as a count with no names.
+- `android-smoke.yml` builds the debug APK, boots an emulator, runs the module graph probe and then asks for a live process, a resumed activity and no fatal exception, uploading a screenshot and the log either way. It runs on x86_64 because Google publishes no emulator for an arm64 Linux host, so the debug variant packages that ABI beside the release one, and it is started by hand until it is proven enough to run on its own.
+- Kotlin is 2.5.0 rather than a development build of it.
 
 ## [2.4.10] - 2026-12-10
 
