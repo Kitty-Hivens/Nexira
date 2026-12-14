@@ -6,10 +6,15 @@
 
 [versions]
 # ── Toolchain & language plugins ─────────────────────────────────────────────
-# A beta on purpose: 2.5.0-Beta1 is the first Kotlin line with JvmTarget.JVM_27,
-# and the build targets Java 27 bytecode. Every 2.4.x stops at JVM_26. Move to
-# 2.5.0 when it ships stable.
-kotlin            = "2.5.0-RC2"
+# 2.5.0, the line the build was on a candidate of. It was taken as a beta because
+# 2.5.0-Beta1 was the first Kotlin with JvmTarget.JVM_27 and the build then targeted
+# Java 27 bytecode; the move down to JDK 25 took that reason away, and the release
+# answers what is left, which is simply being on a shipped compiler.
+#
+# Not the version build scripts are compiled by. buildSrc applies kotlin-dsl, which
+# asks for the Kotlin that the Gradle distribution carries (2.4.21 on Gradle 9.9.3),
+# and that follows the wrapper rather than this line.
+kotlin            = "2.5.0"
 # The plugin version and the runtime artifacts have to be the same string, and the
 # plugin says so at every build when they are not. skinema 0.10.0 depends on the
 # 1.13.0 final, so the runtime resolved to it while the plugin stayed on the rc,
