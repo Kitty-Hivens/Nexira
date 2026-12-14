@@ -232,6 +232,8 @@ include(":modules:recovery")
 include(":modules:boot-screen")
 // The system the launcher runs on: what its host can do, and the machine's facts as a module.
 include(":modules:system-api")
+include(":modules:vector-api")
+include(":modules:vector-resvg")
 include(":modules:system-info")
 include(":modules:console-api")
 include(":pages:console-page")
