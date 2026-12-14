@@ -16,9 +16,9 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
-## [2.4.11-beta] - 2026-12-14
+## [2.4.11] - 2026-12-14
 
-2.4.11-beta is a small release, and a beta: parts of it are still being tested. The window goes back to the tray when you close it, the widget gallery no longer freezes, and a launcher that cannot start says more about why.
+2.4.11 is a small release. The window goes back to the tray when you close it, the widget gallery no longer freezes, a launcher that cannot start says more about why, and the app on a phone opens its home screen.
 
 ### Closing the window
 
@@ -47,6 +47,10 @@ A word you compose through an input method now reaches the field you are typing 
 ### Pictures in descriptions
 
 A pack's or a mod's description is full of small badges drawn from a vector document, and those are drawn by a new renderer that ships with the launcher. An icon inlined in a badge appears, where it used to be turned into a picture of its own first, and the faint grey halo along the edges of such a picture is gone.
+
+### On a phone
+
+The Android app starts and draws its home screen. On 2.4.10 it closed itself a second or two after you tapped the icon, with nothing drawn, and the phone said only that the app had stopped. Android is still a beta.
 
 ### Elsewhere
 

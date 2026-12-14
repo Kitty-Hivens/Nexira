@@ -8,9 +8,9 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
-## [2.4.11-beta] - 2026-12-14
+## [2.4.11] - 2026-12-14
 
-2.4.11-beta ist eine kleine Version und eine Beta: Teile davon werden noch getestet. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, und ein Launcher, der nicht starten konnte, sagt mehr darüber, warum.
+2.4.11 ist eine kleine Version. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, ein Launcher, der nicht starten konnte, sagt mehr darüber, warum, und die App auf dem Handy öffnet ihren Startbildschirm.
 
 ### Fenster schließen
 
@@ -39,6 +39,10 @@ Ein Wort, das über eine Eingabemethode geschrieben wird, kommt jetzt im Textfel
 ### Bilder in Beschreibungen
 
 Die Beschreibung eines Modpacks oder einer Mod steckt voller kleiner Abzeichen, die aus einem Vektordokument gezeichnet werden, und dafür liefert der Launcher jetzt seinen eigenen Renderer mit. Ein in ein solches Bild eingebettetes Symbol ist zu sehen, wo es vorher erst in ein eigenes Bild umgewandelt wurde, und der blasse graue Saum an den Kanten solcher Bilder ist weg.
+
+### Auf dem Handy
+
+Die Android-App startet und zeichnet ihren Startbildschirm. Auf 2.4.10 hat sie sich ein, zwei Sekunden nach dem Tippen auf das Symbol selbst beendet, ohne irgendetwas zu zeichnen, und das Handy meldete nur, dass die App beendet wurde. Android ist weiterhin eine Beta.
 
 ### Sonstiges
 

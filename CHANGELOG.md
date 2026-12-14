@@ -23,7 +23,7 @@ Author each bullet as one physical line, no manual line wrapping. A `.md`
 renders the same either way, and these notes feed the GitHub release body
 verbatim, where a hand-wrapped line would render as a <br> staircase.
 
-## [2.4.11-beta] - 2026-12-14
+## [2.4.11] - 2026-12-14
 
 ### The host layer resolves its own providers
 
