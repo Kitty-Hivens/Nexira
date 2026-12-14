@@ -38,7 +38,7 @@ class AppCoroutineScopeHook(
                         .info("JVM shutdown: cancelling app coroutine scope")
                     scope.cancel()
                 },
-                "aura-scope-shutdown",
+                "nexira-scope-shutdown",
             )
         )
     }
