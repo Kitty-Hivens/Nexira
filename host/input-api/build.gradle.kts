@@ -14,7 +14,7 @@ dependencies {
 }
 
 kotlin {
-    jvmToolchain(27)
+    jvmToolchain(25)
 }
 
 tasks.withType<Test>().configureEach {

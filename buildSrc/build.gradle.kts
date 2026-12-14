@@ -7,7 +7,7 @@
 //     custom DefaultTask subclass can use Property<T>, @Input / @Output
 //     annotations, etc., without explicit dependency declarations.
 //   - Java 17+ source/target by default, which lines up with the project's
-//     JDK 27 toolchain (buildSrc runs under the daemon's JDK, not the
+//     JDK 25 toolchain (buildSrc runs under the daemon's JDK, not the
 //     subprojects' toolchain pin).
 //
 // Why buildSrc/ rather than `:build-logic` composite-included module: the
@@ -70,11 +70,12 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// Kotlin compiles this to JVM 26, the newest target it knows, while the Java side
-// follows the daemon's JDK 27. There are no Java sources here, so the Java target
-// is held to Kotlin's, which is what the plugin checks the two against.
+// Gradle compiles buildSrc with its own embedded Kotlin, on the daemon's JDK, which
+// the daemon criteria hold at 25. There are no Java sources here, so the Java target
+// is held to Kotlin's, which is what the plugin checks the two against. It used to say
+// 26 because the daemon ran on 27 and Kotlin fell back to the newest target it knew.
 java {
-    targetCompatibility = JavaVersion.VERSION_26
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 // Convention plugins declared here become consumable from project

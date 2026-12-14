@@ -25,8 +25,8 @@ plugins {
 // compose-ui and no layout here.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips them; set it here
-    // so org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // so org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     // A module jar is compiled against this and is refused by version when it changes, so every change
     // to the public surface has to show.

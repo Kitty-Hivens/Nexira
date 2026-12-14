@@ -18,8 +18,8 @@ plugins {
 // `client-core`, where the console had to depend on the engine to keep a token out of a screenshot.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips them; set it here so
-    // org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
     jvm()
     android {
         namespace = "dev.hivens.redaction"

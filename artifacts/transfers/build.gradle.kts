@@ -22,7 +22,7 @@ plugins {
 // cannot install them.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips them.
-    jvmToolchain(27)
+    jvmToolchain(25)
     jvm()
     android {
         namespace = "dev.hivens.transfer"

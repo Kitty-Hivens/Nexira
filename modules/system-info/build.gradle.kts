@@ -11,8 +11,8 @@ plugins {
 // in by a document that names it, so a document that leaves it out shows no machine facts.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     jvm()
     android {

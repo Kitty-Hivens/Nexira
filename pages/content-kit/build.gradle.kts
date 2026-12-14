@@ -13,8 +13,8 @@ plugins {
 // its own. A video the gallery opens plays in the window's own player, which whoever draws the gallery hands it.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     jvm()
     android {

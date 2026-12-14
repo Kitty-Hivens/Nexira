@@ -14,8 +14,8 @@ plugins {
 // runtime: the server and its wire format stay in app, built in only for a puppet build.
 kotlin {
     // A KMP module has no `java` plugin, so the root's toolchain pin skips it and
-    // org.gradle.jvm.version is matched to the JDK 27 modules here.
-    jvmToolchain(27)
+    // org.gradle.jvm.version is matched to the JDK 25 modules here.
+    jvmToolchain(25)
 
     jvm()
     android {

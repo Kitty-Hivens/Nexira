@@ -36,7 +36,7 @@ dependencies {
 }
 
 kotlin {
-    jvmToolchain(27)
+    jvmToolchain(25)
     compilerOptions {
         // The internals this module exists to keep in one place. Named here rather than per file so the opt-in is
         // visible in the build, which is where somebody looks when asking what a Compose bump can break.

@@ -15,8 +15,8 @@ plugins {
 // limitation: the modules are what it is there to survive.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     // A module is compiled against this and refused by its version when it changes, so every
     // change to the public surface has to show in the dump in api/.

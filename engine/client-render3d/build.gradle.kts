@@ -23,8 +23,8 @@ group = "hivens"
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
     // (java-plugin modules only) skips them; set it here so org.gradle.jvm.version
-    // matches the JDK 27 leaf modules instead of falling back to the daemon JVM.
-    jvmToolchain(27)
+    // matches the JDK 25 leaf modules instead of falling back to the daemon JVM.
+    jvmToolchain(25)
     jvm("desktop")
     android {
         namespace = "dev.hivens.ui.render3d"
@@ -75,6 +75,6 @@ kotlin {
 // explicitly here too, matching nx-ui, so the module is correct in isolation.
 tasks.withType<KotlinJvmCompile>().matching { !it.name.contains("Android") }.configureEach {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_27)
+        jvmTarget.set(JvmTarget.JVM_25)
     }
 }

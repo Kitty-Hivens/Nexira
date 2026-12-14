@@ -116,9 +116,9 @@ subprojects {
             dependencies.add("testImplementation", dependencies.platform(rootProject.libs.junit.bom))
 
             configure<JavaPluginExtension> {
-                sourceCompatibility = JavaVersion.VERSION_27
-                targetCompatibility = JavaVersion.VERSION_27
-                // Vendor-loose toolchain pin: any JDK 27 distribution works
+                sourceCompatibility = JavaVersion.VERSION_25
+                targetCompatibility = JavaVersion.VERSION_25
+                // Vendor-loose toolchain pin: any JDK 25 distribution works
                 // (Liberica is the project's documented choice and what CI
                 // pulls via JAVA_DISTRIBUTION=liberica, but Temurin / Zulu /
                 // Microsoft / etc. are all fine locally). Pinning the
@@ -129,7 +129,7 @@ subprojects {
                 // errors. Game-side JRE is provisioned separately by
                 // JavaManagerService (Liberica) and is independent of this.
                 toolchain {
-                    languageVersion.set(JavaLanguageVersion.of(27))
+                    languageVersion.set(JavaLanguageVersion.of(25))
                 }
             }
         }
@@ -148,9 +148,9 @@ subprojects {
 
         // Kotlin's compilerOptions.jvmTarget defaults to JVM_1_8 if a
         // subproject's build script does not set it. A new module added
-        // without explicit kotlin { jvmToolchain(27) } / compilerOptions {
+        // without explicit kotlin { jvmToolchain(25) } / compilerOptions {
         // jvmTarget = JVM_27 } would silently produce JVM 1.8 bytecode
-        // while loading Java 27 classes from dependencies -- an at-runtime
+        // while loading Java 25 classes from dependencies -- an at-runtime
         // LinkageError waiting to happen, invisible until a 9+-only API
         // gets touched. Force-set on every Kotlin/JVM compile task so the
         // bytecode floor always matches the Java target above.
@@ -166,7 +166,7 @@ subprojects {
         tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
             compilerOptions {
                 if (!name.contains("Android") && !project.plugins.hasPlugin("com.android.application")) {
-                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_27)
+                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
                 }
                 allWarningsAsErrors.set(true)
             }

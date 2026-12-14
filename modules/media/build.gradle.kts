@@ -15,8 +15,8 @@ plugins {
 // engine's transfers. The player is the desktop's alone: a phone hands a video to the app the person watches video in.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     jvm()
     android {

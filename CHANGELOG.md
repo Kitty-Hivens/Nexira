@@ -93,6 +93,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - With no renderer in the assembly the factory makes no decoder at all, so nothing is drawn rather than something wrong: the loader's own SVG path on this platform draws shapes and no text, and a badge that is two blank colour blocks is worse than a badge that did not load.
 - Where the tests went, since this moves rather than drops them. What the renderer does is the provider's, so the shields.io badge fixture and the three counts over it, the blocks, the lettering and the inlined logo, are in `vector-resvg`'s live probe against the real library. What the launcher does is carrying, so its own test stands a renderer in and holds the bytes it was handed and the picture it got back, with nothing that draws anywhere near it. The bounds are arithmetic and are checked in the provider without a library at all. `lengthPx` and `percentDecode` went with the code that needed them: the renderer parses the document itself.
 - `jsvg` and the launcher's `jsoup` leave the build. jsoup stays in the catalogue for the news parser and the description renderer, which is what it was for.
+### The build goes down to JDK 25
+
+- Native image is built against the long-term lines only, 17, 21 and 25, and upstream has said there will be no releases for 26, 27 or 28, with 29 the next target. So the choice was a second toolchain for a native variant or one toolchain on 25, and one toolchain is the cheaper shape. The measurement that made it safe is on #874: every class file at 71 in the shipped set is ours and recompiles, and the ceiling among the dependencies is 22.
+- The number moved in 168 files: 158 `jvmToolchain`, five Kotlin JVM targets, the root's source and target compatibility, the daemon criteria, and `JAVA_VERSION` in six workflows. Android was already on 25 and did not move.
+- `buildSrc` went with it, and it is the one place that needed a decision rather than a replacement. Gradle compiles it with its own embedded Kotlin on the daemon's JDK, and with the daemon on 27 that Kotlin fell back to its newest known target, 26. So buildSrc's artifacts declared they needed a 26 runtime, and the first build on the 25 daemon refused to resolve its own build script classpath. It targets 25 now, which is what the daemon runs.
 
 ## [2.4.10] - 2026-12-10
 

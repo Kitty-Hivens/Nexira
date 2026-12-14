@@ -18,7 +18,7 @@ plugins {
 // client, and anything taken out of the engine would have had to keep reaching back.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips them.
-    jvmToolchain(27)
+    jvmToolchain(25)
     jvm()
     android {
         namespace = "dev.hivens.http"

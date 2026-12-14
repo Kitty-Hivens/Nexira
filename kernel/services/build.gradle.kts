@@ -18,8 +18,8 @@ plugins {
 // same levels, and neither of them is a widget.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin
-    // skips them; set it here so org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // skips them; set it here so org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     // Part of what a module jar is compiled against, so its public surface is
     // checked against the dump in api/ the way :widget-api's is.

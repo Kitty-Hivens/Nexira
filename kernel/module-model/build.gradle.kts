@@ -19,8 +19,8 @@ plugins {
 // Depends on nothing. Pure data, no Compose, no coroutines, no launcher type.
 kotlin {
     // KMP modules don't apply the `java` plugin, so the root's toolchain pin skips
-    // them. Set here, org.gradle.jvm.version matches the JDK 27 modules.
-    jvmToolchain(27)
+    // them. Set here, org.gradle.jvm.version matches the JDK 25 modules.
+    jvmToolchain(25)
 
     // Part of what a module jar is compiled against, so its public surface is checked
     // against the dump in api/.

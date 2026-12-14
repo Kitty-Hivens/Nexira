@@ -16,7 +16,7 @@ on:
   workflow_call:
 
 env:
-  JAVA_VERSION: '27'
+  JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:

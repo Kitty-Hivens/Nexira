@@ -5,7 +5,7 @@ description: How to build and run Nexira locally.
 
 ## Requirements
 
-- An installed JDK 27, any vendor. The Gradle daemon has to run on it, and Gradle finds it on its own.
+- An installed JDK 25, any vendor. The Gradle daemon has to run on it, and Gradle finds it on its own. It is 25 rather than the newest because a native image is built against the long-term lines only, and one toolchain is cheaper than a second one for a native variant.
 - The included `./gradlew` wrapper, which brings its own Gradle.
 - For the Android app only: the Android SDK, found through `ANDROID_HOME` or `local.properties`. Without it the Android module is left out of the build and everything else still builds.
 
