@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -131,14 +132,21 @@ class PreviewIsolationTest {
         // effects: animations, flow collections, a service registration renewed
         // on every pass. Before the pool a scene was closed after every render
         // and this came for free.
+        //
+        // The unmount is a step of its own now, and the draw deliberately does not
+        // do it: the tile's resources are awaited after the composition and before
+        // the scene is emptied, and inside the draw there is nothing to wait with.
         var disposed = false
-        pool.draw(IntSize(64, 64)) { scene ->
+        val raster = IntSize(64, 64)
+        pool.draw(raster) { scene ->
             scene.setContent {
                 DisposableEffect(Unit) { onDispose { disposed = true } }
             }
             scene.render().close()
         }
-        assertTrue(disposed, "the pooled scene still holds the widget, so its effects go on running unseen")
+        assertFalse(disposed, "the draw unmounted by itself, so a tile's resources have nothing left to settle in")
+        pool.empty(raster)
+        assertTrue(disposed, "the emptied scene still holds the widget, so its effects go on running unseen")
     }
 
     @Test

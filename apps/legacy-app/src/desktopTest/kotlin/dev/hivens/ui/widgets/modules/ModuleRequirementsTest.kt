@@ -30,6 +30,7 @@ import dev.hivens.places.api.PlacesApi
 import dev.hivens.profile.page.api.ProfilePageApi
 import dev.hivens.project.page.api.ProjectPageApi
 import dev.hivens.projectbuild.page.api.ProjectBuildPageApi
+import dev.hivens.recovery.api.RecoveryApi
 import dev.hivens.sessions.api.SessionsApi
 import dev.hivens.settings.page.api.SettingsPageApi
 import dev.hivens.theme.picker.page.api.ThemePickerPageApi
@@ -41,6 +42,8 @@ import dev.hivens.app.information.AppInformationModule
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.audio.api.AudioApi
 import dev.hivens.catalogue.api.CatalogueApi
+import dev.hivens.editor.EditorSession
+import dev.hivens.i18n.I18nModule
 import dev.hivens.i18n.api.I18nApi
 import dev.hivens.launch.api.LaunchApi
 import dev.hivens.look.manager.api.LookApi
@@ -67,6 +70,7 @@ import dev.hivens.system.api.SystemApi
 import dev.hivens.system.info.SystemInfoModule
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import dev.hivens.ui.host.HandedOver
 import dev.hivens.ui.screens.LauncherScreensModule
 
 /**
@@ -92,7 +96,7 @@ class ModuleRequirementsTest {
     )
 
     private val packagesOf: Map<String, Set<String>> =
-        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AppInformationApi.ID to AppInformationApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
+        (listOf(NxUi.ID to NxUi, I18nApi.ID to I18nApi, AboutPageApi.ID to AboutPageApi, AccountsApi.ID to AccountsApi, AppInformationApi.ID to AppInformationApi, AudioApi.ID to AudioApi, BackgroundPageApi.ID to BackgroundPageApi, BootApi.ID to BootApi, BrowsePageApi.ID to BrowsePageApi, CatalogueApi.ID to CatalogueApi, CataloguePackPageApi.ID to CataloguePackPageApi, ColourApi.ID to ColourApi, ConsoleApi.ID to ConsoleApi, CursorApi.ID to CursorApi, FeedbackApi.ID to FeedbackApi, HistoryApi.ID to HistoryApi, HomePageApi.ID to HomePageApi, IconApi.ID to IconApi, LaunchApi.ID to LaunchApi, LibraryPageApi.ID to LibraryPageApi, LookApi.ID to LookApi, MediaApi.ID to MediaApi, MotionApi.ID to MotionApi, PackPageApi.ID to PackPageApi, PackVersionsPageApi.ID to PackVersionsPageApi, PacksApi.ID to PacksApi, PagesApi.ID to PagesApi, PlacesApi.ID to PlacesApi, ProfilePageApi.ID to ProfilePageApi, ProjectBuildPageApi.ID to ProjectBuildPageApi, ProjectPageApi.ID to ProjectPageApi, RecoveryApi.ID to RecoveryApi, SessionsApi.ID to SessionsApi, SettingsPageApi.ID to SettingsPageApi, ShapeApi.ID to ShapeApi, SoundApi.ID to SoundApi, StrokeApi.ID to StrokeApi, SurfaceApi.ID to SurfaceApi, ThemePickerPageApi.ID to ThemePickerPageApi, ThemesApi.ID to ThemesApi, TimingApi.ID to TimingApi, TypeApi.ID to TypeApi, UiLayersApi.ID to UiLayersApi, UpdateApi.ID to UpdateApi, WardrobePageApi.ID to WardrobePageApi)
             .associate { (id, api) -> id to setOf(api.javaClass.name.substringBeforeLast('.')) }) +
             HostDomainApis.associate { it.id to setOf(it.packageName) }
 
@@ -102,6 +106,16 @@ class ModuleRequirementsTest {
         // being a module API at all, so a module naming its classes passes the check below for free.
         val offered = offeredApis().keys.filter { id -> CompiledModules.any { id in it.provides } || id in HostDomainApis.map { it.id } }
         assertEquals(emptyList(), offered.filterNot { it in packagesOf }, "APIs with no package in packagesOf")
+    }
+
+    @Test
+    fun `what the host hands over from before the modules is what the modules claim`() {
+        // The host names these as leaf names, since they are what a launcher from before the modules wrote on
+        // disk and it may not name a module's own class. So the two sides can drift, and a drift is silent: the
+        // module claims a folder nobody hands it, and a person's own translations stop arriving. Here is where
+        // that stops being silent. A test may name a module, which is why the check lives on this side.
+        assertTrue(I18nModule.TRANSLATIONS_DIR in HandedOver, "the host hands over no folder by the name the language module claims")
+        assertTrue(EditorSession.PRESETS in HandedOver, "the host hands over no folder by the name the editor claims")
     }
 
     @Test

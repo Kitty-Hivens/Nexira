@@ -43,6 +43,9 @@ kotlin {
                 api(project(":kernel:scope"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
+                // Named because this module declares them: the kit it draws with reads the look's manager and its
+                // icons, so they are what its own classes carry, and a declaration is read off the classes.
+                implementation(project(":look:manager-api"))
                 // Opening the folder the logs are in, where the assembly brought something that opens addresses.
                 implementation(project(":host:opener-api"))
                 implementation(libs.compose.runtime)

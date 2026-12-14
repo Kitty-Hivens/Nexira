@@ -16,9 +16,9 @@ so a section here is the release note a player actually sees.
 One physical line per paragraph, no manual wrapping: these notes are rendered
 verbatim and a hand-wrapped line becomes a staircase of breaks.
 
-## [2.4.11] - 2026-12-14
+## [2.4.11-beta] - 2026-12-14
 
-2.4.11 is a small release. The window goes back to the tray when you close it, the widget gallery no longer freezes, and a launcher that cannot start says more about why.
+2.4.11-beta is a small release, and a beta: parts of it are still being tested. The window goes back to the tray when you close it, the widget gallery no longer freezes, and a launcher that cannot start says more about why.
 
 ### Closing the window
 

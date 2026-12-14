@@ -10,14 +10,17 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import dev.hivens.editor.EditorSession
-import dev.hivens.i18n.I18nModule
 
 /**
  * The entries directly under the data directory that the host hands over from before the modules, for the one module
  * that claims each ([dev.hivens.scope.ModuleKeys.files]): what a build from before the module still reads, the theme
  * file, a person's own translations and the presets. Data history, so it names files and no module.
  */
-internal val HandedOver: Set<String> = setOf("themes.json", I18nModule.TRANSLATIONS_DIR, EditorSession.PRESETS)
+// The translations folder is written out rather than read off the language module: this is the name a launcher
+// from before the modules wrote on disk, which is data history, and the host may not name a module's own class.
+// That the module declares the same name for itself today is what makes it the module's to claim, not what makes
+// it this name.
+internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS)
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

@@ -86,6 +86,20 @@ android {
         }
     }
 
+    // Every module writes its own declaration to one path, which is how a loader reads it off a jar on
+    // disk. An APK merges the java resources of every dependency into one tree, so two modules on the
+    // Android runtime classpath are two files at that one path and the merge refuses them, which is what
+    // took the release APK down when the recovery module brought the opener contract in beside the
+    // clipboard one. Dropping them is not a workaround: nothing on Android reads a manifest. The modules a
+    // phone has are compiled in, and `Modules` reads a manifest out of a directory or a zip on disk, which
+    // an APK's own classpath is not. Keeping one of the two instead would be worse than keeping neither,
+    // since the application would then carry one module's identity as though it were its own.
+    packaging {
+        resources {
+            excludes += "META-INF/nexira-module.properties"
+        }
+    }
+
     // The libraries lint themselves, see the root build: this covers the app's own code.
     lint { launcherLint(rootDir) }
 }

@@ -8,9 +8,9 @@ Das Entwicklungsprotokoll ist ein eigenes Dokument:
 [CHANGELOG.md](./CHANGELOG.md). Es nennt Klassen und Mechanismen und muss
 nicht gelesen werden, um eine Version zu verstehen.
 
-## [2.4.11] - 2026-12-14
+## [2.4.11-beta] - 2026-12-14
 
-2.4.11 ist eine kleine Version. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, und ein Launcher, der nicht starten konnte, sagt mehr darüber, warum.
+2.4.11-beta ist eine kleine Version und eine Beta: Teile davon werden noch getestet. Das Fenster wandert beim Schließen wieder in den Infobereich, die Widget-Galerie friert nicht mehr ein, und ein Launcher, der nicht starten konnte, sagt mehr darüber, warum.
 
 ### Fenster schließen
 

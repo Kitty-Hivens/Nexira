@@ -81,4 +81,4 @@ jobs:
           name: lint-reports
           path: |
             */build/reports/lint-results*
-            look/*/build/reports/lint-results*
+            */*/build/reports/lint-results*

@@ -86,7 +86,10 @@ jobs:
         with:
           name: test-reports-${{ matrix.os }}
           # Every module, not a hand-kept subset: a suite whose report is not collected is one whose failure has to be
-          # read off the raw log. The look modules sit one directory deeper, under look/.
+          # read off the raw log. Every project sits one directory deep, under the folder of its subject, so the
+          # pattern has to carry that: when the parts moved into folders these globs still said the old shape and
+          # collected nothing but the look's, which is how seven failures in the launcher's own suite came back as a
+          # count with no names.
           path: |
             */build/reports/tests/
-            look/*/build/reports/tests/
+            */*/build/reports/tests/

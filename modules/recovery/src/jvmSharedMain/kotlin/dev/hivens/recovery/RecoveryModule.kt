@@ -1,6 +1,8 @@
 package dev.hivens.recovery
 
 import dev.hivens.i18n.api.I18nApi
+import dev.hivens.look.icon.api.IconApi
+import dev.hivens.look.manager.api.LookApi
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -34,7 +36,13 @@ object RecoveryModule : CompiledModule {
     /** What it draws with, so a change to the components is a version it can be refused on. */
     override val requires: Map<String, ApiVersion> = mapOf(NxUi.ID to NxUi.VERSION)
 
-    override val uses: Map<String, ApiVersion> = mapOf(I18nApi.ID to I18nApi.VERSION)
+    // The words by the language module, and the look's icons and manager because the kit it is drawn with
+    // reads them: a recovery with neither still draws, in the base look and with its keys for words.
+    override val uses: Map<String, ApiVersion> = mapOf(
+        I18nApi.ID to I18nApi.VERSION,
+        LookApi.ID to LookApi.VERSION,
+        IconApi.ID to IconApi.VERSION,
+    )
 
     override val contributions: List<ModuleContribution> = listOf(
         RecoveryDesktopKeys,

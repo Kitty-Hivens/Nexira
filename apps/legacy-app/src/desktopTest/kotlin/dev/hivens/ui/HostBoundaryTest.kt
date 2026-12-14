@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
  * no engine of the launcher's own words of its own. Of the look it names the manager's API and nothing
  * else, no axis and no provider, which are the manager's business. The one place each module is named,
  * the look's axes and packs among them, is where the build lists the modules compiled into it, by its
- * CompiledModule, the way every compiled module is listed there, and the one engine of the launcher's own words the host makes is the recovery
- * surface's floor, which has to speak when every module failed. No window is drawn with the themes module's keys: what of them the host
+ * CompiledModule, the way every compiled module is listed there. The launcher's own words are made into an engine
+ * only on the floors below, the surfaces that have to speak when no module answers. No window is drawn with the themes module's keys: what of them the host
  * still names is listed file by file, with what takes it out.
  *
  * Read as text, since an import the compiler drops leaves no trace in what it builds. The text is read
@@ -60,8 +60,18 @@ class HostBoundaryTest {
         "import dev.hivens.look.sound.pixel.SoundPixelModule",
     )
 
-    /** The recovery surface, and the one engine of the launcher's own words it may make. */
-    private val floor = "dev/hivens/ui/RecoverySurface.kt" to "NexiraStrings.translator(Locale.getDefault().language)"
+    /**
+     * The surfaces that may make an engine of the launcher's own words themselves, each with the one expression
+     * it may make it by.
+     *
+     * Both are floors in the same sense: they are drawn where the modules are not there to be asked. Recovery is
+     * under every module, and the crash notice runs when the windowing system itself would not start, so there is
+     * no language module to answer and no service to ask. Everything else reads its words through the key.
+     */
+    private val floors: Map<String, String> = mapOf(
+        "dev/hivens/ui/RecoveryScreen.kt" to "NexiraStrings.translator(Locale.getDefault().language)",
+        "dev/hivens/ui/diag/CrashNotice.kt" to "NexiraStrings.translator(language(dataDir))",
+    )
 
     /**
      * The host sources that still name the themes module's keys or inputs, each with what it names and
@@ -91,7 +101,7 @@ class HostBoundaryTest {
             PACKAGE.containsMatchIn(line) -> "a file in a module's own package"
             (IMPLEMENTATION.containsMatchIn(line) || LOOK.containsMatchIn(line)) && !(path == listing && line.trim() in registrations) ->
                 "a name of a module that is not in its API"
-            OWN_ENGINE.containsMatchIn(line) && !(path == floor.first && floor.second in line) -> "an engine of the launcher's own words"
+            OWN_ENGINE.containsMatchIn(line) && floors[path]?.let { it in line } != true -> "an engine of the launcher's own words"
             OWN_WORDS_SCOPE.containsMatchIn(line) -> "the launcher's own words as a scope, where an engine is made unseen"
             (themesNames(line) - themesAllowances[path].orEmpty()).isNotEmpty() -> "a key or an input of the themes module, which the host does not draw with"
             else -> return@mapIndexedNotNull null
@@ -121,11 +131,14 @@ class HostBoundaryTest {
     }
 
     @Test
-    fun `the build lists the modules where it lists every compiled module, and recovery keeps its floor`() {
+    fun `the build lists the modules where it lists every compiled module, and the floors keep theirs`() {
         val all = sources().toMap()
         val listed = all.getValue(listing).lines().map { it.trim() }.toSet()
         assertEquals(registrations, registrations.filter { it in listed }.toSet(), "the exception above names registrations that are gone")
-        assertTrue(floor.second in all.getValue(floor.first), "the exception above names a floor that is gone")
+        floors.forEach { (path, engine) ->
+            val text = assertNotNull(all[path], "the floors name $path, which is gone")
+            assertTrue(engine in text, "the floor for $path names an expression that is gone")
+        }
     }
 
     @Test
@@ -210,8 +223,11 @@ class HostBoundaryTest {
         assertEquals(1, findings(listing, "import dev.hivens.look.colour.api.Colour").size, "the listing names the colour axis's CompiledModule only, not the axis")
         assertEquals(emptyList(), findings(listing, "import dev.hivens.look.colour.nx.controls.ColourNxControls"))
         assertEquals(1, findings(listing, "import dev.hivens.look.colour.nx.controls.ThemePickerGridWidget").size, "the listing names the controls' CompiledModule only")
-        assertEquals(emptyList(), findings(floor.first, "    boot[I18nKeys.Words] ?: ${floor.second}"))
-        assertEquals(1, findings("dev/hivens/ui/ShellHost.kt", floor.second).size, "the floor is the recovery surface's alone")
+        floors.forEach { (path, engine) -> assertEquals(emptyList(), findings(path, "    boot[I18nKeys.Words] ?: $engine")) }
+        assertEquals(
+            1, findings("dev/hivens/ui/ShellHost.kt", floors.getValue("dev/hivens/ui/RecoveryScreen.kt")).size,
+            "a floor's own expression is refused anywhere but on that floor",
+        )
     }
 
     private companion object {
