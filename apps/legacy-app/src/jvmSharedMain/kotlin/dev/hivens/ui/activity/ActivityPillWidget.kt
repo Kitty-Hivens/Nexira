@@ -480,10 +480,19 @@ private fun SubjectStack(
     }
 }
 
-/** Null when the job's size is unknown, which the measure renders as busy. */
-private fun Activity.fraction(): Float? {
-    val running = phase as? ActivityPhase.Running ?: return 1f
-    return if (running.total > 0) (running.done.toFloat() / running.total) else null
+/**
+ * Null when the job's size is unknown, which the measure renders as busy.
+ *
+ * A job that ended badly measures nothing. It used to measure full, like a
+ * success, so a failed install drew a complete ring in the error colour, which is
+ * the shape of a finished download wearing the colour of a broken one. Zero rather
+ * than null: null is the unknown size, and that draws the travelling arc, which
+ * reads as still working.
+ */
+private fun Activity.fraction(): Float? = when (val p = phase) {
+    is ActivityPhase.Running -> if (p.total > 0) (p.done.toFloat() / p.total) else null
+    ActivityPhase.Succeeded -> 1f
+    is ActivityPhase.Failed, ActivityPhase.Cancelled -> 0f
 }
 
 /**
@@ -491,10 +500,17 @@ private fun Activity.fraction(): Float? {
  * it is narrated by how long it has been up; everything else counts its work.
  * "34 of 97" and "14:32" sharing a slot is what makes a download and a running
  * game read as one object rather than two designs.
+ *
+ * A failure says so in the launcher's own words. [ActivityPhase.Failed.reason] is
+ * an exception message, which the contract says is machine text for the frontend
+ * to speak in its own voice, and this zone used to print it as the sentence: a
+ * player on a Russian interface read `neoforge for Minecraft 1.21.1 is installed
+ * by its official installer, which this device cannot run`. The reason is still
+ * carried by the notification, where a body under a translated title is the place
+ * for machine detail, and by the log.
  */
-private fun Activity.measure(s: Strings): String? {
-    val failed = phase as? ActivityPhase.Failed
-    if (failed != null) return failed.reason
+internal fun Activity.measure(s: Strings): String? {
+    if (phase is ActivityPhase.Failed) return s.text("activityPillFailed")
     val running = phase as? ActivityPhase.Running ?: return null
     // A job whose size is not known yet still has something to say -- the stage
     // it is in, or the file it is on. Leaving the zone empty is what made the

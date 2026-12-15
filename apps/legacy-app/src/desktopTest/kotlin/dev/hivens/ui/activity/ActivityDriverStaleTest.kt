@@ -1,5 +1,6 @@
 package dev.hivens.ui.activity
 
+import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityPhase
 import dev.hivens.core.activity.ActivityRegistry
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -160,6 +161,41 @@ class ActivityDriverStaleTest {
         installs.value = mapOf(failed.key to failed)
         runCurrent()
         assertEquals(listOf("install:import:a"), keys(reg), "the second failure went unsaid")
+    }
+
+    /**
+     * The sequence a real install walks, which nothing covered: progress, then a
+     * failure under the same key. What the report that opened this was about is the
+     * far end of it -- a pill still offering Cancel three minutes after the job died
+     * -- so the transition itself is pinned here: the phase ends terminal and the
+     * control that acts on live work is gone with it.
+     */
+    @Test
+    fun `an install that fails after progress ends as a failure with nothing to cancel`() = runTest {
+        val reg = ActivityRegistry(scope = this, clock = Clock { 0L }, terminalHoldMs = 60_000)
+        val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
+        driver(reg, FakeHub(), installs = installs).start()
+        fun snapshot(phase: InstallPhase) =
+            InstallSnapshot("Mirror:Create:0.1.51", EngineSources.Mirror, "Create", "0.1.51", "Create", null, phase)
+
+        installs.value = mapOf("Mirror:Create:0.1.51" to snapshot(InstallPhase.Running(0, 0, "")))
+        runCurrent()
+        installs.value = mapOf("Mirror:Create:0.1.51" to snapshot(InstallPhase.Running(3, 97, "create.jar")))
+        runCurrent()
+        // One Running after another only advances a measure, which the registry
+        // publishes on its own tick rather than at once. The shape changes below do
+        // not wait, which is the half of that rule this is here to lean on.
+        advanceTimeBy(300)
+        runCurrent()
+        val running = reg.activities.value.single()
+        assertEquals(ActivityPhase.Running(3, 97, "create.jar"), running.phase)
+        assertEquals(setOf(ActivityAction.Cancel), running.actions, "live work can be called off")
+
+        installs.value = mapOf("Mirror:Create:0.1.51" to snapshot(InstallPhase.Failed("neoforge cannot be installed here")))
+        runCurrent()
+        val failed = reg.activities.value.single()
+        assertEquals(ActivityPhase.Failed("neoforge cannot be installed here"), failed.phase)
+        assertTrue(failed.actions.isEmpty(), "a job that is over offers nothing to act on but leaving")
     }
 
     private fun run(
