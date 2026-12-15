@@ -39,5 +39,6 @@ Button(onClick = { state.play(Poses.Sit.asSource()) }) { Text("Sit") }
 
 - **It knows no theme.** The colour, whether it may move and the pointer over it are yours to say. `state.dragging` is true while the figure is being turned, for the pointer.
 - **The GPU draws it** on the desktop and from Android 13 on. Below that it goes through the processor, where the picture is plainer: no light along the edge and no shadows.
+- **The shadow on the floor is the figure's own**, cast by the light it is lit by, so it reaches to the right of the figure and behind it. Leave it room with `margins`, and set `floorShade` to 0 to have none.
 - **A figure at rest costs nothing.** With `autoSpin` off and a still pose no frames are asked for. An idle pose breathes, and breathing is thirty frames a second.
 - For a 3D scene of your own there is `Scene3DView` in the same module, which is drawn by the processor.

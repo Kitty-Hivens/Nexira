@@ -3,6 +3,7 @@ package dev.hivens.ui.skin3d
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import dev.hivens.ui.scene3d.Vec3
 
 /**
  * The player figure drawn by the GPU: one ray for each sample of a pixel against the boxes the figure is made of.
@@ -25,6 +26,12 @@ internal object FigureShader {
     /** The parts' own boxes come first, since they are what throws a shadow: they have no holes in them. */
     const val SOLID: Int = 6
 
+    /** Where the light comes from, as the eye sees it: above, from the left and a little from behind the eye. */
+    val KEY = Vec3(-0.38f, 0.52f, 0.765f)
+
+    /** The least the floor is tilted towards the eye, so that from the side it is a strip and not a line nobody sees. */
+    const val LEAST_TILT: Float = 0.14f
+
     val SOURCE: String = """
         uniform shader skin;
         uniform shader cape;
@@ -44,7 +51,7 @@ internal object FigureShader {
         uniform float4 reach[$BOXES];
 
         const float FAR = -1.0e6;
-        const float3 KEY = float3(-0.38, 0.52, 0.765);
+        const float3 KEY = float3(${KEY.x}, ${KEY.y}, ${KEY.z});
         const float3 BACK = float3(0.80, 0.34, -0.49);
         const float3 OVERHEAD = float3(0.0, 0.80, 0.60);
         // How near two parts of one layer have to be for the first of them to be the one seen. A sleeve and a jacket
@@ -133,12 +140,37 @@ internal object FigureShader {
             return colour;
         }
 
-        float4 lit(float2 v, float4 colour, float4 face) {
-            if (face.w <= FAR) {
-                float2 g = (v - ground.xy) / ground.zw;
-                float s = 1.0 - smoothstep(0.0, 1.0, length(g));
-                return float4(0, 0, 0, floorShade * light * s * s);
+        float toBox(float3 p, float4 low, float4 high) {
+            float3 q = abs(p - 0.5 * (low.xyz + high.xyz)) - 0.5 * (high.xyz - low.xyz);
+            return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+        }
+
+        // What the figure keeps off the floor. From the point of the floor this pixel sees a ray goes to the light, and
+        // how near it passes to a part says how much of the light that part takes: softer the higher the part is, as a
+        // light with a size to it does. Apart from that the floor darkens close under whatever stands on it.
+        float dark(float2 v) {
+            float tilt = max(ground.w, $LEAST_TILT);
+            float3 p = float3(v, ground.z - (v.y - ground.y) * sqrt(1.0 - tilt * tilt) / tilt);
+            float thrown = 0.0;
+            float close = 0.0;
+            for (int i = 0; i < $SOLID; i++) {
+                float3 o = at[i].xyz + p.x * ax[i].xyz + p.y * ay[i].xyz + p.z * az[i].xyz;
+                float3 d = KEY.x * ax[i].xyz + KEY.y * ay[i].xyz + KEY.z * az[i].xyz;
+                d += (1.0 - step(1.0e-5, abs(d))) * 1.0e-5;
+                float3 a = (lo[i].xyz - o) / d;
+                float3 b = (hi[i].xyz - o) / d;
+                float3 in3 = min(a, b); float3 out3 = max(a, b);
+                float t = max(0.5 * (max(in3.x, max(in3.y, in3.z)) + min(out3.x, min(out3.y, out3.z))), 0.0);
+                float soft = 0.5 + 0.11 * t;
+                float taken = 1.0 - smoothstep(-soft, soft, toBox(o + t * d, lo[i], hi[i]));
+                thrown = max(thrown, taken * (1.0 - 0.55 * smoothstep(0.0, 34.0, t)));
+                close = max(close, 1.0 - smoothstep(0.0, 4.0, toBox(o, lo[i], hi[i])));
             }
+            return 1.0 - (1.0 - 0.75 * thrown) * (1.0 - 0.7 * close * close);
+        }
+
+        float4 lit(float2 v, float4 colour, float4 face) {
+            if (face.w <= FAR) return float4(0, 0, 0, floorShade > 0.0 ? floorShade * light * dark(v) : 0.0);
             float3 c = colour.rgb / colour.a;
             float3 normal = face.xyz;
             float key = max(dot(normal, KEY), 0.0);
@@ -181,6 +213,7 @@ internal class FigureUniforms {
     /** How much of the floor is seen: all of it from above, none from below. */
     var floorSeen = 1f
     val rim = FloatArray(4)
+    /** The point of the floor under the middle of the figure, and how far the floor is tilted towards the eye. */
     val ground = FloatArray(4)
     val at = FloatArray(FigureShader.BOXES * 4)
     val ax = FloatArray(FigureShader.BOXES * 4)

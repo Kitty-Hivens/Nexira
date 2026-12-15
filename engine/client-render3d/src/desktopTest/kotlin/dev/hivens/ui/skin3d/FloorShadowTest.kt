@@ -1,5 +1,6 @@
 package dev.hivens.ui.skin3d
 
+import androidx.compose.ui.geometry.Rect
 import dev.hivens.ui.render3d.Texture
 import dev.hivens.ui.scene3d.OrthoCamera
 import kotlin.math.abs
@@ -10,9 +11,13 @@ import kotlin.test.assertTrue
 /** The shadow lies on a floor, so it is seen as a floor is. Drawn as a blot on the picture, it hung behind the soles. */
 class FloorShadowTest {
 
-    private fun seenAt(pitch: Float, yaw: Float = 0f): FigureUniforms {
+    private fun seenAt(pitch: Float): FigureUniforms = FigureUniforms().also { place(pitch, it) }
+
+    private fun reachAt(pitch: Float): Rect = place(pitch, FigureUniforms())
+
+    private fun place(pitch: Float, into: FigureUniforms): Rect {
         val rig = buildRig(SkinModel.Classic, legacy = false, Texture(IntArray(64 * 64), 64, 64), uvScale = 1f)
-        return FigureUniforms().also { Figure(rig, SkinModel.Classic, legacy = false, 1f).place(OrthoCamera(yaw, pitch, 1f, 0f, 0f), null, 1f, it) }
+        return Figure(rig, SkinModel.Classic, legacy = false, 1f).place(OrthoCamera(0f, pitch, 1f, 0f, 0f), null, 1f, into)
     }
 
     @Test
@@ -29,8 +34,14 @@ class FloorShadowTest {
     }
 
     @Test
-    fun `it stays under the figure however the figure is turned, and wider the steeper it is looked at`() {
-        listOf(0f, 1f, 2.5f).forEach { yaw -> assertTrue(abs(seenAt(0.6f, yaw).ground[0]) < 0.5f, "turned by $yaw") }
-        assertTrue(seenAt(1.1f).ground[3] > seenAt(0.1f).ground[3] * 2)
+    fun `it falls away from the light, which is above on the left, and further for what stands taller`() {
+        val here = reachAt(1.0f)
+        assertTrue(here.right > -here.left + 3f, "to the right of the figure: $here")
+    }
+
+    @Test
+    fun `nothing is drawn for it from below`() {
+        val below = reachAt(-1.0f)
+        assertTrue(abs(below.left + below.right) < 1f, "the figure alone, which is even: $below")
     }
 }

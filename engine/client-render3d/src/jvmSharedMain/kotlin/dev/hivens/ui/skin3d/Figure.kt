@@ -5,8 +5,8 @@ import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Transform3
 import dev.hivens.ui.scene3d.Vec3
-import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The boxes of one figure and the nodes that carry them, which is what [FigureShader] is told each frame.
@@ -38,21 +38,37 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
             val world = view * rig.root.transform * rig.node(BodyPart.Body).transform * cape.transform
             write(FigureShader.CAPE, world, CAPE_BOX, capeScale, into, bounds)
         }
-        // The shadow lies on the floor the lowest part touches, under the middle of the figure, so it is turned with the
-        // floor: a line from the side, wide from above, and not there from below, where the floor itself would be in the way.
+        // The floor is where the lowest part touches it, turned with the figure. From below it would be in the way of
+        // everything, so there it goes, and the shadow on it with it.
         val under = view.apply(floorUnder())
-        into.ground[0] = under.x
-        into.ground[1] = under.y
-        into.ground[2] = GROUND_WIDTH
-        into.ground[3] = GROUND_HEIGHT + GROUND_WIDTH * abs(sin(camera.pitch)) * 0.6f
+        into.ground.put(0, under.x, under.y, under.z, sin(camera.pitch))
         into.floorSeen = ((camera.pitch + FLOOR_GONE) / FLOOR_GONE).coerceIn(0f, 1f)
-        bounds[0] = minOf(bounds[0], into.ground[0] - into.ground[2])
-        bounds[2] = maxOf(bounds[2], into.ground[0] + into.ground[2])
-        bounds[1] = minOf(bounds[1], into.ground[1] - into.ground[3])
+        if (into.floorSeen > 0f) reachOfShadow(view * rig.root.transform, under, camera.pitch, bounds)
         return Rect(
             camera.centerX + bounds[0] * camera.scale - 1f, camera.centerY - bounds[3] * camera.scale - 1f,
             camera.centerX + bounds[2] * camera.scale + 1f, camera.centerY - bounds[1] * camera.scale + 1f,
         )
+    }
+
+    /** Widens [bounds] by where the shadow falls: every corner of the figure, followed from the light down to the floor at [under]. */
+    private fun reachOfShadow(stands: Transform3, under: Vec3, pitch: Float, bounds: FloatArray) {
+        val tilt = maxOf(sin(pitch), FigureShader.LEAST_TILT)
+        val rise = sqrt(1f - tilt * tilt)
+        val key = FigureShader.KEY
+        for (part in parts) {
+            if (part.slot >= FigureShader.SOLID) continue
+            val m = stands * part.node.transform
+            corners(part.box) { corner ->
+                val p = m.apply(corner)
+                val t = ((p.y - under.y) * rise + (p.z - under.z) * tilt) / (key.y * rise + key.z * tilt)
+                // As soft as the shader makes it, which is how far past its own edge it still darkens.
+                val soft = SOFT + 0.11f * maxOf(t, 0f)
+                val x = p.x - key.x * t
+                val y = p.y - key.y * t
+                bounds[0] = minOf(bounds[0], x - soft); bounds[2] = maxOf(bounds[2], x + soft)
+                bounds[1] = minOf(bounds[1], y - soft); bounds[3] = maxOf(bounds[3], y + soft)
+            }
+        }
     }
 
     /** The point of the floor the figure stands on that its middle is over, before any camera. */
@@ -120,8 +136,8 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
     private companion object {
         /** How much nearer a layer counts than the part under it, so that where the two touch the layer is seen. */
         const val OVER = 0.02f
-        const val GROUND_WIDTH = 11f
-        const val GROUND_HEIGHT = 1.8f
+        /** How far round a foot the floor is darkened by the foot being there. */
+        const val SOFT = 4f
 
         /** How far under the floor's level, in radians, the eye is when the shadow has gone. */
         const val FLOOR_GONE = 0.2f
