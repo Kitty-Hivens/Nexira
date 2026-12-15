@@ -61,6 +61,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.
 
+### The click that brings a window forward is a click
+
+- `SdlPlatform` sets `SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH` everywhere but on macOS. SDL throws away a press that arrives together with the focus, so on a desktop where a window is brought forward by clicking it the first click on a button did nothing. Found with the console open beside the launcher: the press never reached `ComposeRoot`.
+
 ### The puppet is gone
 
 - `ui:ui-puppet`, `RealPuppetServer` with its Ktor server, the `PuppetClick`, `PuppetToggle` and `PuppetScreen` hooks across the pages, `-PnexiraPuppetPort`, `dev-tools/puppet` and `dev-tools/itest` are removed. Every hook was a second copy of what its control does, with nothing holding the two together, and since the window moved to SDL a click through it answered `ok` and changed nothing.
