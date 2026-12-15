@@ -38,7 +38,12 @@ PLATFORM = ("java/", "javax/", "sun/", "jdk/", "com/sun/", "android/")
 REWRITTEN = ("java/lang/invoke/", "java/lang/runtime/")
 
 # Calls a version check stands in front of, as "source: call", each with why.
-GUARDED: dict[str, str] = {}
+GUARDED: dict[str, str] = {
+    "engine/client-render3d/src/androidMain/kotlin/dev/hivens/ui/skin3d/FigureProgram.android.kt: android.graphics.RuntimeShader":
+        "figureProgram answers null before Android 13, and the figure is rasterized there",
+    "engine/client-render3d/src/androidMain/kotlin/dev/hivens/ui/skin3d/FigureProgram.android.kt: android.graphics.BitmapShader.setFilterMode":
+        "only the program above calls it",
+}
 
 
 def sdk_dirs(root: Path) -> list[Path]:
