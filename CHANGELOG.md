@@ -40,6 +40,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `SdlPlatform.wakeEvent` is the number `SDL_RegisterEvents(1)` gives, taken where the field is declared. The line that asked for it was dropped when the platform moved to finding its own provider and only the import stayed, so the number was always 0, nothing was pushed, and a loop with nothing to draw waited out its 250 ms. Work finished on another thread ran 210 ms late, which an animated skin showed as one or two frames a second until the pointer moved, every move being an event of its own. `WakeTest` hands work to a sleeping loop. The module's tests run on SDL's dummy driver unless `NEXIRA_SDL_PROBE` is set.
 
+### A frame of a 3D figure is let go of
+
+- `ArgbImage` on the desktop makes one `Bitmap` a frame, filled by `installPixels`, and `release` closes it. It made a Skia image that `toComposeImageBitmap` copied into a second one, and nothing closed either. The pixels are outside the heap and what the collector sees is an object of a few bytes, so a moving skin took about 25 MB a second and a session stood at 2.3 GB with a heap of 181 MB. 1500 frames of 400 by 600 end at 304 MB resident where they ended at 1331.
+- `FrameHandOff` in `Scene3DView` decides who closes a frame. The draw phase alone closes one it has drawn, since the effect that makes frames may resume on another thread and closing there takes the process down in the middle of a draw. A frame replaced before it was drawn is closed by its maker. Android's `release` does nothing, its bitmaps are counted against the heap.
+
 ### Build and CI
 
 - The release starts the Windows image it actually wrote. The smoke added this round named `Nexira\bin\Nexira.exe`, which is the Linux layout: on Windows jpackage writes `Nexira\Nexira.exe` with `app\` and `runtime\` beside it, which is what `setup.iss` copies and what the portable readme tells a person to double-click. The step could only ever fail, and a tag was the first thing to run it, because the packaged application had never been started before.
