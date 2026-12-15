@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformRootForTest
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
@@ -30,6 +31,11 @@ import dev.hivens.cursor.compose.NoPointer
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.StringSelection
@@ -150,6 +156,9 @@ private class ComposeRoot(
      */
     private var focused by mutableStateOf(window.state.value.focused)
     private var container by mutableStateOf(IntSize(target.width, target.height))
+
+    /** What the tree puts off, on the platform's thread and for as long as the tree is there. */
+    private val later = CoroutineScope(platform.main + SupervisorJob())
 
     private val context = RootContext()
 
@@ -291,7 +300,17 @@ private class ComposeRoot(
         // recomposition loop. The interface is replaced wholesale on every crash and once at every start, so a
         // recomposer left behind is one per restart, each still holding the callback that asks for a frame.
         recomposer.close()
+        later.cancel()
         _caret.value = null
+    }
+
+    /** Runs [block] on the platform's thread once [delayMillis] are over, unless what comes back is called first. */
+    private fun putOff(delayMillis: Long, block: Runnable): Runnable {
+        val waiting = later.launch {
+            delay(delayMillis)
+            block.run()
+        }
+        return Runnable { waiting.cancel() }
     }
 
     private fun buttons(): PointerButtons = PointerButtons(
@@ -353,6 +372,19 @@ private class ComposeRoot(
         override val windowInfo: WindowInfo = object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
             override val containerSize: IntSize get() = container
+        }
+
+        /**
+         * Told of every tree of nodes the scene makes, its own and one for each layer over it, before anything is in it.
+         *
+         * Named for tests and used here because it is the one place Compose hands each of them over. See [PutOffWork].
+         */
+        override val rootForTestListener = object : PlatformContext.RootForTestListener {
+            override fun onRootForTestCreated(root: PlatformRootForTest) {
+                PutOffWork.runIn(root.semanticsOwner, ::putOff)
+            }
+
+            override fun onRootForTestDisposed(root: PlatformRootForTest) = Unit
         }
 
         /**

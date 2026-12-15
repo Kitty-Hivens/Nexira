@@ -40,6 +40,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `SdlPlatform.wakeEvent` is the number `SDL_RegisterEvents(1)` gives, taken where the field is declared. The line that asked for it was dropped when the platform moved to finding its own provider and only the import stayed, so the number was always 0, nothing was pushed, and a loop with nothing to draw waited out its 250 ms. Work finished on another thread ran 210 ms late, which an animated skin showed as one or two frames a second until the pointer moved, every move being an event of its own. `WakeTest` hands work to a sleeping loop. The module's tests run on SDL's dummy driver unless `NEXIRA_SDL_PROBE` is set.
 
+### What Compose puts off runs on the platform's thread
+
+- `PutOffWork` in `toolkit-compose` gives every `RectManager` a runner on `Platform.main`. Compose tidies its list of node rectangles after a frame and once more sixteen milliseconds after a node moved, through `postDelayed`, which on a desktop is the AWT event thread. A layout longer than that was writing into the list while `defragment` closed the gaps in it from the other thread, and a node whose entry was lost took the interface down the next time it was placed: `LayoutNode N not found in RectList`, most often on a screen opened for the first time.
+- The trees are reached through `PlatformContext.rootForTestListener`, which Compose calls for the scene's own tree and for each layer over it. The access is a Java file, since the types are internal to Compose's module, so a Compose that moves one breaks the build there.
+- `OneThreadTest` asks which thread the work came back on, and lays out a slow tree with nodes coming and going. Without the runner the second fails in every one of six runs, four of them with the rect list error and two on a node detached out of turn. With it, none of six.
+
 ### A frame of a 3D figure is let go of
 
 - `ArgbImage` on the desktop makes one `Bitmap` a frame, filled by `installPixels`, and `release` closes it. It made a Skia image that `toComposeImageBitmap` copied into a second one, and nothing closed either. The pixels are outside the heap and what the collector sees is an object of a few bytes, so a moving skin took about 25 MB a second and a session stood at 2.3 GB with a heap of 181 MB. 1500 frames of 400 by 600 end at 304 MB resident where they ended at 1331.
