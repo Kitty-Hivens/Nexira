@@ -30,8 +30,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,19 +60,10 @@ import dev.hivens.ui.skin3d.layered
 
 /** The skins to dress in, as many side by side as the room takes, with what is above them. */
 @Composable
-fun Shelves(looks: List<Look>, shown: Look, worn: Look, onShow: (Look) -> Unit, onProfile: () -> Unit, modifier: Modifier) {
+fun Shelves(looks: List<Look>, shown: Look, worn: Look, onShow: (Look) -> Unit, modifier: Modifier) {
     var capes by remember { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(Words["title"], Modifier.weight(1f), style = MaterialTheme.typography.displaySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val light = LocalLight.current
-            FilledTonalIconButton(onClick = { light.value = !light.value }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(52.dp)) {
-                Icon(if (light.value) "dark_mode" else "light_mode")
-            }
-            Surface(onClick = onProfile, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(60.dp)) {
-                Face(worn, Modifier.fillMaxSize().padding(top = 8.dp))
-            }
-        }
+        PageTitle(Words["title"])
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 listOf(false to "tab.skins", true to "tab.capes").forEach { (tab, word) ->

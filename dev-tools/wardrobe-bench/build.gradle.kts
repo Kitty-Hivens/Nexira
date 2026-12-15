@@ -16,13 +16,8 @@ dependencies {
     runtimeOnly(project(":look:icon-google-rounded"))
     runtimeOnly(project(":look:type-nx"))
 
-    implementation(project(":host:app-windows"))
-    implementation(project(":host:platform-sdl"))
-    implementation(project(":host:window-sdl"))
-    implementation(project(":host:draw-target-gl"))
-    implementation(project(":host:toolkit-compose"))
-    implementation(project(":host:text-input-sdl"))
-    implementation(project(":host:cursor-sdl"))
+    // The window, the loop and everything the system answers. The bench draws, and names none of it.
+    implementation(project(":dev-tools:mini-app"))
 }
 
 // A plain JavaExec, because the Compose plugin overwrites the jvmArgs of the task IT registers.

@@ -3,6 +3,7 @@
 package dev.hivens.bench.wardrobe
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -10,7 +11,6 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
@@ -21,18 +21,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.Properties
 
 /** The bench's words, in Russian. */
@@ -94,17 +95,22 @@ private fun symbols(filled: Boolean) = FontFamily(
 private val outlined by lazy { symbols(filled = false) }
 private val filled by lazy { symbols(filled = true) }
 
-/** An icon of Material Symbols by its [name]. */
+/** An icon of Material Symbols by its [name], its em in the middle of the room it is given. */
 @Composable
 fun Icon(name: String, size: Dp = 24.dp, fill: Boolean = true, tint: Color = LocalContentColor.current) {
-    val sp = size.value.sp
-    Text(
-        symbolNames[name].orEmpty(), Modifier.size(size), color = tint, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-        style = TextStyle(
-            fontFamily = if (fill) filled else outlined, fontSize = sp, lineHeight = sp,
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-        ),
-    )
+    val measurer = rememberTextMeasurer()
+    val glyph = symbolNames[name].orEmpty()
+    Canvas(Modifier.size(size)) {
+        val style = TextStyle(
+            fontFamily = if (fill) filled else outlined, fontSize = this.size.minDimension.toSp(),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+        )
+        val drawn = measurer.measure(glyph, style)
+        // By the em and not by the line: the line keeps room under its baseline that an icon has no use for, and an
+        // icon laid out by it sat below the middle.
+        val em = this.size.minDimension
+        drawText(drawn, tint, Offset((this.size.width - drawn.size.width) / 2f, (this.size.height + em) / 2f - drawn.firstBaseline))
+    }
 }
 
 private fun resource(path: String) = requireNotNull(Words::class.java.classLoader.getResourceAsStream(path)) { "$path is not on the class path" }

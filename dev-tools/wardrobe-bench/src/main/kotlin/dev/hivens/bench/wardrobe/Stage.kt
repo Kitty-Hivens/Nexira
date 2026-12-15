@@ -2,20 +2,15 @@
 
 package dev.hivens.bench.wardrobe
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -25,6 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +31,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,10 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -86,6 +88,21 @@ private val BACKDROPS = listOf(
 private const val REST_YAW = 0.42f
 private const val TURN = (2.0 * PI).toFloat()
 
+/** Text that gives way to the next: the old one is gone before the new one comes, so the two are never read through each other. */
+@Composable
+private fun Changing(text: String, line: @Composable (String) -> Unit) {
+    val spec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val there = remember { Animatable(1f) }
+    var shown by remember { mutableStateOf(text) }
+    LaunchedEffect(text) {
+        if (shown != text) there.animateTo(0f, spec)
+        shown = text
+        there.animateTo(1f, spec)
+    }
+    // Modulated, since a layer of its own would cut the letters at the edge of the line.
+    Box(Modifier.graphicsLayer { alpha = there.value; compositingStrategy = CompositingStrategy.ModulateAlpha }) { line(shown) }
+}
+
 /** The figure in its light with what is said about it, how it stands, and the one button that wears it. */
 @Composable
 fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> Unit, modifier: Modifier) {
@@ -116,22 +133,42 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
                 val side = minOf(size.width * 0.98f, size.height * 0.74f)
                 val shape = morph.toPath(flow.value.coerceIn(0f, 1f), path)
                 translate((size.width - side) / 2f, size.height * 0.46f - side / 2f) {
-                    rotate((to + flow.value - 1f) * 24f, pivot = androidx.compose.ui.geometry.Offset(side / 2f, side / 2f)) {
-                        scale(side, side, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawPath(shape, back) }
+                    rotate((to + flow.value - 1f) * 24f, pivot = Offset(side / 2f, side / 2f)) {
+                        scale(side, side, pivot = Offset.Zero) { drawPath(shape, back) }
                     }
                 }
             },
         )
-        SkinView3D(look.skin, Modifier.fillMaxSize().padding(top = 76.dp, bottom = 104.dp), autoSpin = false, state = state, rim = rim)
+        SkinView3D(
+            look.skin, Modifier.fillMaxSize(), autoSpin = false, state = state, rim = rim, zoomable = true,
+            margins = PaddingValues(top = 76.dp, bottom = 104.dp), floorShade = if (LocalLight.current.value) 0.28f else 0.55f,
+        )
 
-        AnimatedContent(
-            look,
-            Modifier.align(Alignment.TopStart).padding(start = 32.dp, top = 26.dp, end = 32.dp),
-            transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
-        ) { named ->
-            Column {
-                Text(Words[if (worn) "worn.line" else "trying.line"], style = MaterialTheme.typography.titleMedium, color = if (worn) scheme.primary else scheme.tertiary)
-                Text(named.name, style = MaterialTheme.typography.displayMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Brought near, the figure stands behind the words, so they get a ground of their own, as the buttons have.
+        val near by remember { derivedStateOf { state.zoom > 1.08f } }
+        val ground by animateColorAsState(if (near) scheme.surfaceContainerHighest else scheme.surfaceContainerHighest.copy(alpha = 0f))
+        Column(
+            Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp, end = 12.dp)
+                .drawBehind { drawRoundRect(ground, cornerRadius = CornerRadius(28.dp.toPx())) }.padding(horizontal = 20.dp, vertical = 14.dp),
+        ) {
+            // The two lines change for reasons of their own, so each goes by itself. Nothing is cut at the edge of
+            // the line it leaves, and the one leaving is gone before the next is there to be read through it.
+            Changing(Words[if (worn) "worn.line" else "trying.line"]) { line ->
+                Text(line, style = MaterialTheme.typography.titleMedium, color = rim)
+            }
+            Changing(look.name) { name ->
+                Text(name, style = MaterialTheme.typography.displayMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainerHighest, shadowElevation = 3.dp,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 20.dp),
+        ) {
+            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconButton(onClick = { state.zoomBy(1.5f) }, shapes = IconButtonDefaults.shapes()) { Icon("add") }
+                IconButton(onClick = { state.zoomBy(1f / 1.5f) }, shapes = IconButtonDefaults.shapes()) { Icon("remove") }
+                IconButton(onClick = { state.zoomOut() }, shapes = IconButtonDefaults.shapes(), enabled = state.zoom != 1f) { Icon("fit_screen") }
             }
         }
 
@@ -164,6 +201,7 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                 modifier = Modifier.heightIn(min = 64.dp),
                 enabled = !worn && !dressing,
+                colors = ButtonDefaults.buttonColors(disabledContainerColor = scheme.surfaceContainerHighest, disabledContentColor = scheme.onSurfaceVariant),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             ) {
                 if (dressing) LoadingIndicator(Modifier.size(28.dp)) else Icon(if (worn) "check" else "checkroom", 24.dp)
