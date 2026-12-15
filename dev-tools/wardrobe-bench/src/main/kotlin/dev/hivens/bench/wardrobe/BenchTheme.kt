@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Properties
 
 /** The bench's words, in Russian. */
@@ -97,7 +97,7 @@ private val filled by lazy { symbols(filled = true) }
 /** An icon of Material Symbols by its [name]. */
 @Composable
 fun Icon(name: String, size: Dp = 24.dp, fill: Boolean = true, tint: Color = LocalContentColor.current) {
-    val sp = with(LocalDensity.current) { size.toSp() }
+    val sp = size.value.sp
     Text(
         symbolNames[name].orEmpty(), Modifier.size(size), color = tint, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
         style = TextStyle(
