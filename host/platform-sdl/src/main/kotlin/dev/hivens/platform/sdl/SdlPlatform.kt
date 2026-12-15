@@ -124,8 +124,14 @@ class SdlPlatform @JvmOverloads constructor(
     @Volatile
     private var loopThread: Thread? = null
 
-    /** SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it. */
-    private var wakeEvent: Int = 0
+    /**
+     * SDL's number for the event pushed to end a sleep early. Nothing reads it but the pass that drops it.
+     *
+     * Without one nothing fails and everything is late, since the loop then waits out its own timeout.
+     */
+    private val wakeEvent: Int = SDL_RegisterEvents(1).also {
+        if (it == 0) log.warn("SDL gave no event number to wake with, the loop will wait out its timeout")
+    }
 
     /**
      * How long a frame lasts on the fastest screen attached, which is how often there is any point drawing.

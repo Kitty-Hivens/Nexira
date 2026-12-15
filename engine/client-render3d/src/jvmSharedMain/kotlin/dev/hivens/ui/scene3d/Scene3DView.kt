@@ -3,6 +3,7 @@ package dev.hivens.ui.scene3d
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.PI
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
@@ -132,8 +134,8 @@ fun Scene3DView(
     }
 
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
-    var frame by remember { mutableStateOf<ImageBitmap?>(null) }
     val renderer = remember { SceneRenderer() }
+    val frames = remember { FrameHandOff(renderer::release) }
     // rememberUpdatedState so the pump always calls the latest hooks without
     // restarting the effect (SkinView3D passes fresh lambdas each recomposition).
     val camera by rememberUpdatedState(cameraFor)
@@ -161,18 +163,56 @@ fun Scene3DView(
             .conflate()
             .collect { req ->
                 val started = System.nanoTime()
-                frame = req?.let { withContext(Dispatchers.Default) { renderer.render(it) } }
+                if (req != null) frames.offer(withContext(Dispatchers.Default) { renderer.render(req) })
                 val spare = minRenderIntervalMs() - (System.nanoTime() - started) / 1_000_000L
                 if (spare > 0L) delay(spare.milliseconds)
             }
     }
 
+    DisposableEffect(frames) { onDispose(frames::close) }
+
     Box(
         modifier
             .then(gestureModifier)
             .onSizeChanged { canvasSize = it }
-            .drawBehind { frame?.let { drawImage(it, dstSize = IntSize(size.width.toInt(), size.height.toInt())) } },
+            .drawBehind { frames.toDraw()?.let { drawImage(it, dstSize = IntSize(size.width.toInt(), size.height.toInt())) } },
     )
+}
+
+/**
+ * Passes finished frames from whoever makes them to the draw phase, and lets go of each as soon as it is of no use.
+ *
+ * The draw phase alone closes a frame it has drawn, since it alone knows that it is done with it: the effect that
+ * makes frames resumes on whatever thread its host runs effects on, and a frame closed there could be closed in the
+ * middle of being drawn. One replaced before it was ever drawn belongs to nobody else, so the maker closes that one.
+ */
+private class FrameHandOff(private val release: (ImageBitmap) -> Unit) {
+    private val waiting = AtomicReference<ImageBitmap?>(null)
+    private var shown: ImageBitmap? = null
+
+    /** Read while drawing, so a new frame asks for a draw. */
+    private var offered by mutableIntStateOf(0)
+
+    fun offer(frame: ImageBitmap) {
+        waiting.getAndSet(frame)?.let(release)
+        offered++
+    }
+
+    /** The newest frame there is, on the draw phase's thread. */
+    fun toDraw(): ImageBitmap? {
+        offered
+        waiting.getAndSet(null)?.let { next ->
+            shown?.let(release)
+            shown = next
+        }
+        return shown
+    }
+
+    fun close() {
+        waiting.getAndSet(null)?.let(release)
+        shown?.let(release)
+        shown = null
+    }
 }
 
 /** One frame's flattened geometry, detached from the mutable scene graph so the
@@ -220,4 +260,7 @@ private class SceneRenderer {
         val out = if (req.ss == 1) color else { downsampleInto(color, rw, rh, req.ss, resolved); resolved }
         return image!!.toImageBitmap(out)
     }
+
+    /** Lets go of a frame this made. Its pixels are outside the heap, where the collector does not see their weight. */
+    fun release(frame: ImageBitmap) = image?.release(frame) ?: Unit
 }

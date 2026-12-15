@@ -12,4 +12,8 @@ internal actual fun ArgbImage(width: Int, height: Int): ArgbImage = object : Arg
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
         return bitmap.asImageBitmap()
     }
+
+    // The system counts a bitmap's pixels against the heap, so the collector knows their weight, and the draw phase
+    // may still be reading the last one.
+    override fun release(frame: ImageBitmap) = Unit
 }

@@ -37,6 +37,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // The ordinary tests ask nothing of the desktop they run on. The live probes are the ones that need a real one.
+    if (providers.environmentVariable("NEXIRA_SDL_PROBE").orNull == null) environment("SDL_VIDEO_DRIVER", "dummy")
 }
 
 // What this module says about itself, written into its artifact so a loader that never saw this

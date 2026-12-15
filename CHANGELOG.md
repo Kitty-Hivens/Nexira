@@ -29,6 +29,28 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.
 
+### The packaged launcher asks about the GPU
+
+- `GlProbe` starts its child with the `java` under `java.home`. It took `ProcessHandle.current().info().command()`, which in the jpackage image on Windows and macOS is the launcher itself: a second launcher started, met the single instance lock, wrote the `.show` signal and left with 0, which was the answer yes. A machine whose OpenGL cannot be used was therefore given an OpenGL window and the start ended there, where the software drawing was written for exactly that machine. Present since 2.4.9. Seen as two sessions in one log on both packaged legs.
+- The child answers 71 or 72. An exit of 0 or 1 is no answer, and the question is then asked in process under the marker that already existed for it.
+- The child runs on the first thread on macOS, where a window can be made nowhere else.
+- The video driver is asked for by name before the child is started. The check sat inside the question itself, behind the child's answer.
+
+### Work from another thread wakes the window loop
+
+- `SdlPlatform.wakeEvent` is the number `SDL_RegisterEvents(1)` gives, taken where the field is declared. The line that asked for it was dropped when the platform moved to finding its own provider and only the import stayed, so the number was always 0, nothing was pushed, and a loop with nothing to draw waited out its 250 ms. Work finished on another thread ran 210 ms late, which an animated skin showed as one or two frames a second until the pointer moved, every move being an event of its own. `WakeTest` hands work to a sleeping loop. The module's tests run on SDL's dummy driver unless `NEXIRA_SDL_PROBE` is set.
+
+### What Compose puts off runs on the platform's thread
+
+- `PutOffWork` in `toolkit-compose` gives every `RectManager` a runner on `Platform.main`. Compose tidies its list of node rectangles after a frame and once more sixteen milliseconds after a node moved, through `postDelayed`, which on a desktop is the AWT event thread. A layout longer than that was writing into the list while `defragment` closed the gaps in it from the other thread, and a node whose entry was lost took the interface down the next time it was placed: `LayoutNode N not found in RectList`, most often on a screen opened for the first time.
+- The trees are reached through `PlatformContext.rootForTestListener`, which Compose calls for the scene's own tree and for each layer over it. The access is a Java file, since the types are internal to Compose's module, so a Compose that moves one breaks the build there.
+- `OneThreadTest` asks which thread the work came back on, and lays out a slow tree with nodes coming and going. Without the runner the second fails in every one of six runs, four of them with the rect list error and two on a node detached out of turn. With it, none of six.
+
+### A frame of a 3D figure is let go of
+
+- `ArgbImage` on the desktop makes one `Bitmap` a frame, filled by `installPixels`, and `release` closes it. It made a Skia image that `toComposeImageBitmap` copied into a second one, and nothing closed either. The pixels are outside the heap and what the collector sees is an object of a few bytes, so a moving skin took about 25 MB a second and a session stood at 2.3 GB with a heap of 181 MB. 1500 frames of 400 by 600 end at 304 MB resident where they ended at 1331.
+- `FrameHandOff` in `Scene3DView` decides who closes a frame. The draw phase alone closes one it has drawn, since the effect that makes frames may resume on another thread and closing there takes the process down in the middle of a draw. A frame replaced before it was drawn is closed by its maker. Android's `release` does nothing, its bitmaps are counted against the heap.
+
 ### Build and CI
 
 - The release starts the Windows image it actually wrote. The smoke added this round named `Nexira\bin\Nexira.exe`, which is the Linux layout: on Windows jpackage writes `Nexira\Nexira.exe` with `app\` and `runtime\` beside it, which is what `setup.iss` copies and what the portable readme tells a person to double-click. The step could only ever fail, and a tag was the first thing to run it, because the packaged application had never been started before.
