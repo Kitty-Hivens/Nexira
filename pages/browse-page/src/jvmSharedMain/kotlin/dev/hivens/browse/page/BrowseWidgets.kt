@@ -82,8 +82,6 @@ import dev.hivens.ui.nx.RailBlock
 import dev.hivens.ui.nx.RailGroup
 import dev.hivens.ui.nx.RailLabel
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.Motion
@@ -118,7 +116,6 @@ fun BrowseSearchWidget(instance: WidgetInstance) {
     val setQuery = rememberScopedCommand(CatalogueKeys.SetQuery) ?: return
     val s = strings(BrowsePageModule.ID)
     val (text, type) = rememberEchoedText(browse.query, setQuery)
-    PuppetField("browse.search", text) { type(it) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // On a narrow column the words of the pill took the field's whole width
         val narrow = maxWidth < NARROW_SEARCH
@@ -199,7 +196,6 @@ private fun SortPicker(current: BrowseSort, wordless: Boolean) {
             }
         }
     }
-    BrowseSort.entries.forEach { sort -> PuppetClick("browse.sort.${sort.name}") { setSort?.invoke(sort) } }
 }
 
 // The ceiling is load-bearing: this lists lazily, and a lazy list cannot be
@@ -271,7 +267,6 @@ fun BrowseInstallingWidget(instance: WidgetInstance) {
     val show = rememberScopedCommand(PagesKeys.Show)
     val s = strings(BrowsePageModule.ID)
     val target = browse.target
-    PuppetClick("browse.target.none") { setTarget?.invoke(null) }
     AnimatedVisibility(visible = target != null, enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
         val t = target ?: return@AnimatedVisibility
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
@@ -348,7 +343,6 @@ fun BrowseChipsWidget(instance: WidgetInstance) {
     val chosen = type?.let { browse.chosenFor(it).filterNot { f -> f.field in lockedFields } }.orEmpty()
     val versions = rememberScopedSource(CatalogueKeys.Tags).valueOrNull()?.gameVersions.orEmpty()
     val chips = chosenChips(chosen, versions, s, kitWords())
-    PuppetClick("browse.chips.clear") { type?.let { clear?.invoke(FilterClear(it)) } }
     AnimatedVisibility(visible = chosen.isNotEmpty() || locked.isNotEmpty(), enter = Motion.reveal.enter, exit = Motion.reveal.exit) {
         FlowRow(
             Modifier.fillMaxWidth().padding(bottom = 12.dp).animateContentSize(Motion.reveal.of()),
@@ -457,7 +451,6 @@ private fun BrowseScopeWidgetBody(instance: WidgetInstance) {
                             }
                             if (reason != null) NxTooltip(text = reason) { tile() } else tile()
                         }
-                        PuppetClick("browse.kind.${kind?.name ?: "Packs"}") { setKind?.invoke(kind) }
                     }
                 }
             }
@@ -473,7 +466,6 @@ private fun BrowseScopeWidgetBody(instance: WidgetInstance) {
             }
         }
         // A driver clicks a source by its id.
-        sources.forEach { o -> PuppetClick("browse.source.${o.id}") { setOrigin?.invoke(o.id) } }
     }
 }
 

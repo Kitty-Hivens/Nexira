@@ -42,7 +42,6 @@ import dev.hivens.ui.nx.NxReveal
 import dev.hivens.ui.nx.NxSettingGroup
 import dev.hivens.ui.nx.NxSettingRow
 import dev.hivens.ui.nx.NxSwitch
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.theme.NxInk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -172,7 +171,6 @@ internal fun PackVersionSection(
             detail = if (check == UpdateCheck.UpToDate) s.text("packVersionUpToDate") else null,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PuppetClick("packSettings.version.check") { runCheck() }
                 NxButton(
                     label   = s.text("packVersionCheck"),
                     onClick = { runCheck() },
@@ -180,7 +178,6 @@ internal fun PackVersionSection(
                     enabled = !busy,
                     compact = true,
                 )
-                PuppetClick("packSettings.version.all") { onOpenVersions() }
                 NxButton(
                     label   = s.text("packVersionsAllVersions"),
                     onClick = onOpenVersions,
@@ -225,7 +222,6 @@ internal fun PackVersionSection(
                 }
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (c.compat.isSafe) {
-                        PuppetClick("packSettings.version.updateNow") { runningGuard.run(::applyLatest) }
                         NxButton(
                             label   = if (isRollback) s.text("packVersionSwitchNow") else s.text("packVersionUpdateNow"),
                             onClick = { runningGuard.run(::applyLatest) },

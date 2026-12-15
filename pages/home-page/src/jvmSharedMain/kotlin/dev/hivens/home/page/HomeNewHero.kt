@@ -33,7 +33,6 @@ import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.nx.PlayGround
 import dev.hivens.ui.nx.PlayLayout
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.PendingUpdateBadge
 import dev.hivens.pack.ui.kit.lastPlayedLabel
 import dev.hivens.pack.ui.kit.rememberPackArt
@@ -181,8 +180,6 @@ fun HomeNewHero(instance: WidgetInstance) {
             }
 
             val control = quickLaunch.control
-            PuppetClick("home.hero.launch", enabled = control.actionable) { control.onClick() }
-            PuppetClick("home.hero.open") { openDetail() }
         }
     }
 }

@@ -33,8 +33,6 @@ import dev.hivens.ui.nx.NxMenuAlign
 import dev.hivens.ui.nx.NxRow
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxToggle
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.familyForText
 import dev.hivens.ui.theme.NxInk
@@ -85,8 +83,7 @@ fun AppearanceSection(
     val gap = Modifier.childGap(INTERFACE_ROW_GAP, Orientation.Vertical)
     NxSection(s.text("settingsSectionUI"), spacing = 0.dp) {
         // Language. The whole row opens the picker; the trailing shows the
-        // current language and hosts the menu. A PuppetClick per language, by tag,
-        // lets a driver switch without opening the menu first.
+        // current language and hosts the menu.
         NxRow(
             title    = s.text("settingsLanguage"),
             icon     = NxIcon.Language,
@@ -118,9 +115,6 @@ fun AppearanceSection(
                                 selected = language.tag == currentLanguage.tag,
                                 onClick  = { langExpanded = false; onLanguageChanged(language.tag) },
                             )
-                            PuppetClick("settings.language.${language.tag}") {
-                                langExpanded = false; onLanguageChanged(language.tag)
-                            }
                         }
                     }
                 }
@@ -130,7 +124,6 @@ fun AppearanceSection(
         SlotRenderer(instance, SlotId("theme.link"), gap)
 
         // Custom background shortcut.
-        PuppetClick("settings.openBackground") { onOpenBackgroundSettings() }
         NxRow(
             modifier = gap,
             title    = s.text("settingsBackground"),
@@ -158,12 +151,10 @@ fun AppearanceSection(
         if (!host.hideAfterLaunchSupported) {
             NxText(text = s.text("settingsUnsupportedHere"), style = NxType.bodySmall, color = NxInk.quiet)
         }
-        PuppetToggle("settings.closeAfterStart", shownChecked(form.closeAfterStart, host.hideAfterLaunchSupported), enabled = host.hideAfterLaunchSupported) { form.closeAfterStart = it; save() }
 
         NxToggle(s.text("settingsOfflineMode"), form.isOfflineMode, description = s.text("settingsOfflineModeDesc"), icon = NxIcon.WifiOff, accent = NxColor.status(Status.Error)) {
             form.isOfflineMode = it; save()
         }
-        PuppetToggle("settings.offlineMode", form.isOfflineMode) { form.isOfflineMode = it; save() }
     }
 }
 
@@ -171,8 +162,7 @@ fun AppearanceSection(
  * What the switch of a setting shows: the stored value where the setting can act,
  * off where it cannot. A switch drawn on over "not supported on this device" claimed
  * a title bar a phone never draws. The stored value is left as it is, so the setting
- * comes back as it was on a host that has it. The automation hook reads the same,
- * as every other toggle's reports what its switch shows.
+ * comes back as it was on a host that has it.
  */
 internal fun shownChecked(stored: Boolean, available: Boolean): Boolean = stored && available
 

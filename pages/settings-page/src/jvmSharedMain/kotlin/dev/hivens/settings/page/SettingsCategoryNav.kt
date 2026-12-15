@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.nx.NxNavRowContent
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.theme.NxColor
 
 /**
@@ -54,7 +53,6 @@ internal fun SettingsCategoryNav(
     ) {
         SettingsCategory.entries.forEach { category ->
             val isSelected = category == current
-            PuppetClick("settings.category.${category.name}") { onSelect(category) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,7 +93,6 @@ internal fun SettingsCategoryChips(
     ) {
         SettingsCategory.entries.forEach { category ->
             val isSelected = category == current
-            PuppetClick("settings.category.${category.name}") { onSelect(category) }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))

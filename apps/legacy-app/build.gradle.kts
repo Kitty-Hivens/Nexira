@@ -357,7 +357,6 @@ kotlin {
                 implementation(project(":look:motion-nx-controls"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(project(":engine:client-i18n"))
                 implementation(project(":engine:client-render3d"))
 
@@ -479,27 +478,6 @@ kotlin {
                 if (skinemaNativeClassifier != null) {
                     runtimeOnly("dev.hivens:skinema-natives:${libs.versions.skinemaNatives.get()}:$skinemaNativeClassifier")
                 }
-            }
-        }
-
-        // Puppet HTTP control surface (dev.hivens.ui.puppet.RealPuppetServer +
-        // META-INF/services descriptor). Source dir + Ktor server deps are
-        // added to the desktop compilation ONLY when `-PnexiraPuppetPort=N`
-        // is on the Gradle command line; default production builds do not
-        // contain RealPuppetServer or any of the Ktor server classes it
-        // requires. Discovery is via Java SPI -- see PuppetServerLifecycle
-        // and PuppetServerLoader in src/desktopMain for the rationale.
-        //
-        // CIO engine chosen over Netty for footprint (~2.5 MB vs ~9 MB);
-        // we only need a half-dozen localhost endpoints.
-        if (providers.gradleProperty("nexiraPuppetPort").isPresent) {
-            desktopMain.kotlin.srcDir("src/desktopPuppetMain/kotlin")
-            desktopMain.resources.srcDir("src/desktopPuppetMain/resources")
-            desktopMain.dependencies {
-                implementation(libs.ktor.server.core)
-                implementation(libs.ktor.server.cio)
-                implementation(libs.ktor.server.content.negotiation)
-                implementation(libs.ktor.serialization.json)
             }
         }
 
@@ -775,14 +753,6 @@ compose.desktop {
         // The launch profile, from the shared list above; see launcherJvmBase.
         jvmArgs(
             *(launcherJvmBase + cappedHeap).toTypedArray(),
-
-            // Puppet mode (dev.hivens.ui.puppet.PuppetServer): the opt-in HTTP control
-            // surface for CLI-driven UI testing, on with `-PnexiraPuppetPort=N`.
-            // providers.gradleProperty registers the read with the configuration
-            // cache, so a flip invalidates it, where findProperty would bake it in.
-            *(providers.gradleProperty("nexiraPuppetPort").orNull
-                ?.let { arrayOf("-Dnexira.puppet.port=$it") }
-                ?: emptyArray()),
 
             // Boot-threshold dev knob: `-PnexiraBootSlowMs=N` stretches each
             // boot phase by N ms (dev.hivens.ui.Main) so the threshold screen can
@@ -1180,7 +1150,7 @@ tasks.named<Test>("desktopTest") {
     inputs.dir("src/androidMain/kotlin").withPropertyName("androidMainSources").withPathSensitivity(PathSensitivity.RELATIVE)
     // HostBoundaryTest reads every main source as text, and an import the compiler drops
     // changes nothing it builds, so the sources are inputs of their own as well.
-    listOf("commonMain", "jvmSharedMain", "desktopMain", "desktopPuppetMain").forEach { set ->
+    listOf("commonMain", "jvmSharedMain", "desktopMain").forEach { set ->
         inputs.files(fileTree("src/$set/kotlin")).withPropertyName("${set}Sources").withPathSensitivity(PathSensitivity.RELATIVE)
     }
     dependsOn(":kernel:widget-loader:fixtureModuleJar")

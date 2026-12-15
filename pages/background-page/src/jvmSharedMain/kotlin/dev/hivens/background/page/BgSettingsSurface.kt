@@ -14,9 +14,6 @@ import androidx.compose.ui.unit.dp
 import dev.hivens.background.api.BackgroundKeys
 import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.history.api.HistoryKeys
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.rememberScopedAction
@@ -73,13 +70,6 @@ fun BgSettingsSurface(
     // next time a toggle here moved. The widgets read the same value as a source.
     val settings = rememberUpdatedState(currentSettings)
 
-    PuppetScreen("BackgroundSettings")
-    PuppetClick("background.back") { onBack() }
-    PuppetToggle("background.enabled", settings.value.enabled) { onSettingsChanged { copy(enabled = it) } }
-    PuppetClick("background.clearImage", enabled = settings.value.imagePath != null) {
-        onSettingsChanged { copy(imagePath = null, enabled = false) }
-    }
-    PuppetClick("background.reset") { onSettingsChanged { BackgroundSettings() } }
 
     Row(Modifier.fillMaxSize().padding(16.dp)) {
         NxSurface(SurfaceKind.Panel, Modifier.width(PANEL_WIDTH).fillMaxHeight()) {

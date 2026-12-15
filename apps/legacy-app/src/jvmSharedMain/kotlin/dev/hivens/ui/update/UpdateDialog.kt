@@ -42,8 +42,6 @@ import dev.hivens.ui.nx.ReleaseNotes
 import dev.hivens.ui.press.Button
 import dev.hivens.ui.press.NxButtonDefaults
 import dev.hivens.ui.press.TextButton
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -86,13 +84,6 @@ fun UpdateDialog(view: UpdateView, onDismiss: () -> Unit) {
     val ready = phase == UpdatePhase.Ready
     val working = phase is UpdatePhase.Fetching || phase == UpdatePhase.Assembling || phase == UpdatePhase.WaitingForNetwork
 
-    PuppetScreen("UpdateDialog")
-    PuppetClick("update.viewOnGithub", enabled = view.page != null && openUrl != null) { view.page?.let { openUrl?.invoke(it) } }
-    PuppetClick("update.dismiss", enabled = !blocking) { onDismiss() }
-    PuppetClick("update.exitForMandatory", enabled = mandatory != null && !ready) { exitProcess(0) }
-    PuppetClick("update.download", enabled = phase == UpdatePhase.Available && fetch != null) { fetch?.invoke() }
-    PuppetClick("update.install", enabled = ready && restart != null) { restart?.invoke() }
-    PuppetClick("update.retry", enabled = phase is UpdatePhase.Failed && check != null) { check?.invoke() }
 
     val title = when {
         ready -> s.text("updateReadyTitle")

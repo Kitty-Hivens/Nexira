@@ -33,7 +33,6 @@ import dev.hivens.packs.api.PackKeys
 import dev.hivens.packs.api.ReattachRequest
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
-import dev.hivens.ui.puppet.PuppetClick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,7 +161,6 @@ internal fun PackDataSection(
         }
         if (repairer != null) {
             NxSettingRow(s.text("packSettingsRepair"), detail = s.text("packSettingsRepairDesc")) {
-                PuppetClick("packSettings.data.repair") { runningGuard.run { runRepair(repairer) } }
                 NxButton(
                     s.text("packSettingsRepairAction"),
                     onClick = { runningGuard.run { runRepair(repairer) } },
@@ -174,7 +172,6 @@ internal fun PackDataSection(
         }
         reattachSource?.let { source ->
             NxSettingRow(s.text("packSettingsReattach", sourceName.ifBlank { source.id }), detail = s.text("packSettingsReattachDesc")) {
-                PuppetClick("packSettings.data.reattach") { runningGuard.run { confirmReattach = true } }
                 NxButton(
                     s.text("packSettingsReattachAction"),
                     onClick = { runningGuard.run { confirmReattach = true } },

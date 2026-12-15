@@ -64,8 +64,6 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxSideSheet
 import dev.hivens.ui.nx.NxTabRow
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
@@ -135,7 +133,6 @@ fun PackSettingsSheet(
     val s = strings(PackPageModule.ID)
     val repo = packPageEngine().repo
     val appScope = packPageEngine().appScope
-    PuppetScreen("PackSettings.${pack.id}")
 
     // What the controls render: the record, plus the edit that has not come back
     // through it yet. A put is a durable write on another dispatcher and the fields
@@ -214,7 +211,6 @@ fun PackSettingsSheet(
     }
 
     NxSideSheet(onDismissRequest = onDismiss, expanded = expanded) { close ->
-        PuppetClick("packSettings.close") { close() }
         SheetHeader(
             pack       = shown,
             isMirror   = isMirror,
@@ -223,7 +219,6 @@ fun PackSettingsSheet(
             onClose    = close,
         )
         categories.forEach { category ->
-            PuppetClick("packSettings.category.${category.name}") { selected = category }
         }
         NxTabRow(
             tabs     = categories.map { it.label(s) },

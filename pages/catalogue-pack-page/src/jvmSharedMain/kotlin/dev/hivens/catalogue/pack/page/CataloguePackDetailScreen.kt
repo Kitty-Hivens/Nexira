@@ -55,8 +55,6 @@ import dev.hivens.ui.nx.NxMetaChip
 import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxTabRow
 import dev.hivens.ui.nx.RetryStateBlock
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.markup.compose.MarkdownPage
 import dev.hivens.pack.ui.kit.rememberBrowserOpener
 import dev.hivens.ui.surface.NxSurface
@@ -118,9 +116,7 @@ fun CataloguePackDetailScreen(
     val dismissInstall = rememberScopedCommand(PackKeys.DismissInstall)
     val loadTags = rememberScopedAction(CatalogueKeys.LoadTags)
 
-    PuppetScreen("CataloguePack.$packId")
     // Back is the top-bar breadcrumb's job, but automation still needs a handle on it.
-    PuppetClick("catalogue.detail.back") { onBack() }
 
     // This visit of the page. The catalogue module opens it on the page as it was last
     // read rather than on a spinner.
@@ -197,12 +193,8 @@ fun CataloguePackDetailScreen(
             }
         }
     }
-    tabs.forEach { t -> PuppetClick("catalogue.detail.tab.${t.name.lowercase()}") { tab = t } }
 
     loaded?.let { d ->
-        PuppetClick("catalogue.detail.install", enabled = installingVersion == null && d.versions.isNotEmpty()) {
-            d.latest?.let { install(d, it) }
-        }
     }
 }
 

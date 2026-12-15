@@ -14,8 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.ui.nx.AdaptiveWidth
 import dev.hivens.ui.nx.WidthClass
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.history.api.HistoryKeys
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.scope.rememberScopedAction
@@ -49,10 +47,6 @@ fun AboutSurface(instance: WidgetInstance, onBack: () -> Unit) {
     val check = rememberScopedAction(UpdateKeys.Check)
     val details = rememberScopedAction(UpdateKeys.ShowDetails)
 
-    PuppetScreen("About")
-    PuppetClick("about.back") { onBack() }
-    PuppetClick("about.checkUpdates", enabled = check != null) { check?.invoke() }
-    PuppetClick("about.openUpdateDialog", enabled = details != null) { details?.invoke() }
 
     AdaptiveWidth(Modifier.fillMaxSize()) { widthClass, _ ->
         val pad = when (widthClass) {

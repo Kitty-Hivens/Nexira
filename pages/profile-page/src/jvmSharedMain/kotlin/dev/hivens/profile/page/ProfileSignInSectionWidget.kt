@@ -27,8 +27,6 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.press.IconButton
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.widget.api.SystemKeys
@@ -72,7 +70,6 @@ fun ProfileSignInSectionWidget() {
     // id (which is the off-by-default switch: no release ships one).
     if (msSession == null && !msaConfigured) return
 
-    PuppetScreen("Profile_Microsoft")
     Box(Modifier.fillMaxWidth()) {
         Column(
             Modifier.widthIn(max = 520.dp).padding(top = 4.dp),
@@ -82,7 +79,7 @@ fun ProfileSignInSectionWidget() {
                 MicrosoftAccount(msSession, othersLeft = accounts.size > 1)
             } else {
                 // A sign-in that works signs the launcher in, as the face the accounts give.
-                MicrosoftSignInButton(puppetId = "account.signin.microsoft")
+                MicrosoftSignInButton()
             }
         }
     }
@@ -112,7 +109,6 @@ private fun MicrosoftAccount(session: AccountView, othersLeft: Boolean) {
             modifier = Modifier.widthIn(min = 200.dp),
             style = NxButtonStyle.Secondary,
         )
-        PuppetClick("account.signout.microsoft") { signOut() }
     }
 }
 
@@ -141,7 +137,6 @@ private fun UuidCard(uuid: String) {
         IconButton(onClick = { copyText?.invoke(uuid) }, enabled = copyText != null) {
             Symbol(NxIcon.ContentCopy, "UUID", tint = NxInk.quiet)
         }
-        PuppetClick("account.microsoft.copyUuid", enabled = copyText != null) { copyText?.invoke(uuid) }
     }
 }
 

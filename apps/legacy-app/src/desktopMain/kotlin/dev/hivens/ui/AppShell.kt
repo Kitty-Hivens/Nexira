@@ -175,7 +175,7 @@ private fun ShellContent(
     // Tray teardown is composition-scoped: the tray is re-init'd per
     // composition (see the tray LaunchedEffect below), so disposing it here
     // gives a clean shutdown -> init cycle across a shell restart. Process-
-    // lifetime teardown (puppet server, the services) is deliberately NOT here: it
+    // lifetime teardown (the services) is deliberately NOT here: it
     // also fires when the composition is disposed on a crash, which would stop
     // the services out from under the recovery restart loop. It lives in a JVM
     // shutdown hook in Main instead.

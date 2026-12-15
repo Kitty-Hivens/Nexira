@@ -171,9 +171,6 @@ include(":ui:nx-ui")
 // Layer ordering and the dismiss stack of a window, with no visuals. Below both
 // nx-ui and the widget kernel, and depends on neither.
 include(":ui:ui-layers")
-// The puppet hooks a control registers itself with for the puppet's HTTP control surface, and their
-// registry. A development seam with no visuals, used by app and the modules compiled into it.
-include(":ui:ui-puppet")
 // The launcher's own words: the tables of the `nexira` namespace the language module
 // answers, and the composable that reads them. Carved out of
 // app, where it was the single largest package and imported by 150

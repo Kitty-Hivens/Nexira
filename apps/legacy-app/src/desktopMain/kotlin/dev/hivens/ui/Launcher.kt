@@ -77,7 +77,6 @@ import dev.hivens.ui.notifications.drivers.PackUpdateDriver
 import dev.hivens.ui.platform.DesktopHostActions
 import dev.hivens.system.api.HostActions
 import dev.hivens.ui.platform.ImageIoIconProcessor
-import dev.hivens.ui.puppet.PuppetServerLoader
 import dev.hivens.ui.threshold.BootOutcome
 import dev.hivens.ui.threshold.BootStage
 import dev.hivens.ui.threshold.toStage
@@ -346,15 +345,14 @@ fun runLauncher(args: Array<String>) {
     val startupUpdate = StartupUpdate()
     val graph = AtomicReference<LauncherGraph?>(null)
 
-    // Process-lifetime teardown. Puppet and the services come up on the boot thread but
-    // are torn down once here at process exit -- NOT from a composition
+    // Process-lifetime teardown. The services come up on the boot thread but are torn
+    // down once here at process exit -- NOT from a composition
     // DisposableEffect, which also fires when the shell is disposed on a crash
     // and would then close the services under the recovery restart (the next
     // `application {}` would read them closed). The explicit
     // exitProcess below routes every exit through this hook.
     Runtime.getRuntime().addShutdownHook(
         Thread {
-            val _ = runCatching { PuppetServerLoader.instance.stop() }
             val _ = runCatching { graph.get()?.close() }
         },
     )
@@ -375,16 +373,6 @@ fun runLauncher(args: Array<String>) {
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
         }.mapCatching { result ->
-            // Puppet mode: opt-in localhost HTTP control surface for automated
-            // UI driving (see dev.hivens.ui.puppet.PuppetServerLifecycle + Loader).
-            // Two-layer gating: build-time SPI (RealPuppetServer ships only when
-            // -PauraPuppetPort=N is on the Gradle command line) + runtime system
-            // property (-Dnexira.puppet.port=N must be set to actually bind).
-            // MUST run after the services so PuppetRegistry-using Composables can resolve
-            // their dependencies, and before Ready is published so the server is
-            // already listening when the first shell Composable registers itself
-            // (the threshold overlay registers nothing).
-            PuppetServerLoader.instance.startIfRequested()
             // The pack registry opens its database on first use, so it is used here,
             // on this thread: the first screen to read it would otherwise open it on
             // the UI thread. Whatever goes wrong is the registry's to report, and it

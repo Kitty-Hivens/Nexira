@@ -21,7 +21,6 @@ import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxSettingBlock
 import dev.hivens.ui.nx.NxSettingGroup
 import dev.hivens.ui.nx.NxSettingRow
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.LoaderPicker
 import dev.hivens.pack.ui.kit.loaderNeedsVersion
 import dev.hivens.pack.ui.kit.rememberLoaderChoices
@@ -69,7 +68,6 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
                 onLoader        = { loaderId = it },
                 loaderVersion   = version,
                 onLoaderVersion = { version = it },
-                puppetKey       = "packSettings.loaderVersion",
                 choices         = choices,
                 label           = { FieldLabel(it) },
             )
@@ -92,7 +90,6 @@ internal fun PackLoaderSection(pack: PackInstance, save: (PackEdit) -> Unit) {
                     )
                 }
                 NxButton(s.text("packLoaderApply"), onClick = ::apply, enabled = canApply, compact = true)
-                PuppetClick("packSettings.loader.apply", enabled = canApply) { apply() }
             }
         }
     }

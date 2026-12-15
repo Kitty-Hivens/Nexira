@@ -3,7 +3,7 @@ package dev.hivens.notices.api
 import java.time.Instant
 import java.util.UUID
 
-// `id` is stable across i18n rebrands; tests + puppet observers key on it.
+// `id` is stable across i18n rebrands, so a test keys on it.
 data class NotifAction(
     val id: String,
     val label: String,

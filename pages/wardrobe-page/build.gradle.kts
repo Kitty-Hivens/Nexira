@@ -59,7 +59,6 @@ kotlin {
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
                 implementation(project(":ui:ui-layers"))
-                implementation(project(":ui:ui-puppet"))
                 // The 3D skin view, which the profile page draws through this module too.
                 api(project(":engine:client-render3d"))
                 implementation(libs.compose.foundation)

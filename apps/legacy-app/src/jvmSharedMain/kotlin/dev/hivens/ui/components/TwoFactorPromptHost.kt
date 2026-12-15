@@ -30,6 +30,5 @@ fun TwoFactorPromptHost() {
         onSubmit = answer,
         errorMessage = question.error,
         isSubmitting = question.checking,
-        puppetPrefix = "launch.twoFactor",
     )
 }

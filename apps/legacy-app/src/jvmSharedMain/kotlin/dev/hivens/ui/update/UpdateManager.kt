@@ -14,7 +14,6 @@ import dev.hivens.notices.api.Kind
 import dev.hivens.notices.api.NotifAction
 import dev.hivens.notices.api.NotifGlyph
 import dev.hivens.notices.api.Severity
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateUrgency
@@ -104,15 +103,6 @@ fun UpdateManager() {
             center?.dismiss(UPDATE_SOURCE_KEY)
             showDialog = true
         }
-    }
-
-    // The card is not a puppet target, so its actions are reached here while it is up.
-    PuppetClick("updateNotification.details", enabled = moment != null && !showDialog) {
-        center?.dismiss(UPDATE_SOURCE_KEY)
-        showDialog = true
-    }
-    PuppetClick("updateNotification.later", enabled = moment != null && !showDialog) {
-        center?.dismiss(UPDATE_SOURCE_KEY)
     }
 
     if (showDialog && view.target != null) {

@@ -30,10 +30,6 @@ import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.NxSwitch
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.press.Button
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
-import dev.hivens.ui.puppet.PuppetScreen
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
@@ -90,9 +86,9 @@ fun LoginPanel(
     }
 
     fun doLogin() {
-        // The button and the automation hook are both off while one is in flight, and
-        // Enter in the password field was not. The module holds one sign-in at a time
-        // as well, since on SmartyCraft each login retires the uid the one before it got.
+        // The button is off while one is in flight, and Enter in the password field was not.
+        // The module holds one sign-in at a time as well, since on SmartyCraft each login
+        // retires the uid the one before it got.
         if (isLoading) return
         if (login.isNotBlank() && password.isNotBlank()) focusManager.clearFocus()
         signIn(PasswordSignIn(login, password, remember = rememberMe))
@@ -107,10 +103,6 @@ fun LoginPanel(
     // from the login form below so the form keeps its fields for the resume path.
     // Dismissal gives the sign-in up without clearing the form, letting the user retry.
     (flow as? SignInFlow.SecondFactor)?.let { asked ->
-        // Puppet: this dialog overrides the screen marker while open so
-        // /screen returns "Login_2FA" -- drivers can detect the modal and
-        // pivot to the 2FA-specific element ids instead of the form ones.
-        PuppetScreen("Login_2FA")
         ConfirmCodeDialog(
             onDismiss = { cancel(provider) },
             onSubmit = { code -> answerCode(SignInCode(provider, code)) },
@@ -125,7 +117,6 @@ fun LoginPanel(
             .padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        PuppetScreen("Login")
         NxText(
             text       = s.text("loginTitle"),
             style      = NxType.titleMedium,
@@ -159,10 +150,6 @@ fun LoginPanel(
             keyboardOptions  = KeyboardOptions(imeAction = ImeAction.Next),
             onKeyboardAction = KeyboardActionHandler { focusManager.moveFocus(FocusDirection.Down) },
         )
-        PuppetField("login.username", login) {
-            login = it
-            edited()
-        }
 
         NxField(
             value            = password,
@@ -176,10 +163,6 @@ fun LoginPanel(
             keyboardOptions  = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             onKeyboardAction = KeyboardActionHandler { doLogin() },
         )
-        PuppetField("login.password", password) {
-            password = it
-            edited()
-        }
 
         // The choice outlives the panel, so it is kept on the flip rather than at a
         // sign-in, and turning it off stops future saves and nothing else.
@@ -192,7 +175,6 @@ fun LoginPanel(
             )
             NxSwitch(checked = rememberMe, onCheckedChange = setRemember)
         }
-        PuppetToggle("login.rememberMe", rememberMe, onValueChange = setRemember)
 
         // LOG IN
         if (isLoading) {
@@ -221,7 +203,6 @@ fun LoginPanel(
                 minHeight = 42.dp,
             )
         }
-        PuppetClick("login.submit", enabled = !isLoading) { doLogin() }
 
         // REGISTER
         if (registerUrl != null && openUrl != null) {
@@ -232,9 +213,6 @@ fun LoginPanel(
                 style     = NxButtonStyle.Tertiary,
                 minHeight = 42.dp,
             )
-            PuppetClick("login.register") {
-                openUrl(registerUrl)
-            }
         }
 
         // PLAY OFFLINE -- offline identity, no network. Reuses the username field
@@ -247,7 +225,6 @@ fun LoginPanel(
                 style     = NxButtonStyle.Tertiary,
                 minHeight = 42.dp,
             )
-            PuppetClick("login.playOffline") { playOffline() }
         }
 
         // SIGN IN WITH MICROSOFT -- present only when a client id is configured

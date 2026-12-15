@@ -46,7 +46,6 @@ import dev.hivens.ui.nx.NxMetaChipTone
 import dev.hivens.ui.nx.NxText
 import dev.hivens.ui.nx.Picture
 import dev.hivens.ui.press.clickable
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.pack.ui.kit.Dimens
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxMedia
@@ -87,7 +86,6 @@ fun PackCard(
     val s = strings(LibraryPageModule.ID)
     val (hueA, hueB) = decorativePair(instance.id)
     val art = rememberPackArt(instance)
-    PuppetClick("library.pack.${instance.id}") { onOpenDetail() }
     val indication = rememberScopedSource(PackKeys.Launches).valueOrNull()?.get(instance.id)
     Box(
         modifier = modifier

@@ -46,7 +46,6 @@ import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.themes.api.Theme
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.widget.model.Widget
@@ -77,7 +76,6 @@ fun ThemePickerGridWidget() {
     val selection = rememberScopedSource(ThemeSelectionSource).valueOrNull() ?: return
     val selected = selection.or(active)
     themes.forEach { theme ->
-        PuppetClick("themePicker.select.${theme.id}") { selection.theme = theme }
     }
 
     NxCard(modifier = Modifier.fillMaxSize(), shape = NxShapes.sheet) {

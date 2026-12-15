@@ -26,9 +26,6 @@ import dev.hivens.ui.nx.NxField
 import dev.hivens.ui.nx.NxSection
 import dev.hivens.ui.nx.NxToggle
 import dev.hivens.ui.press.OutlinedButton
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
@@ -112,18 +109,15 @@ internal fun AdvancedSection(
             }
         }
         LauncherUpdateMode.entries.forEach { mode ->
-            PuppetClick("settings.launcherUpdates.${mode.name}") { form.launcherUpdates = mode; save() }
         }
 
         NxToggle(s.text("settingsMandatoryUpdates"), form.mandatoryUpdates, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) {
             form.mandatoryUpdates = it; save()
         }
-        PuppetToggle("settings.mandatoryUpdates", form.mandatoryUpdates) { form.mandatoryUpdates = it; save() }
 
         NxToggle(s.text("settingsAutoUpdatePacks"), form.autoUpdatePacks, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) {
             form.autoUpdatePacks = it; save()
         }
-        PuppetToggle("settings.autoUpdatePacks", form.autoUpdatePacks) { form.autoUpdatePacks = it; save() }
 
         // Only shown while the unattended pass can run: with auto-update off nothing
         // classifies a build, so the policy governs nothing. Sits flush with the rest
@@ -141,7 +135,6 @@ internal fun AdvancedSection(
                 }
             }
             AmberUpdatePolicy.entries.forEach { policy ->
-                PuppetClick("settings.amberPolicy.${policy.name}") { form.amberUpdatePolicy = policy; save() }
             }
         }
 
@@ -171,12 +164,10 @@ internal fun AdvancedSection(
         NxToggle(s.text("settingsAdaptiveMemory"), form.adaptiveMemoryEnabled, description = s.text("settingsAdaptiveMemoryDesc"), icon = NxIcon.Memory) {
             form.adaptiveMemoryEnabled = it; save()
         }
-        PuppetToggle("settings.adaptiveMemory", form.adaptiveMemoryEnabled) { form.adaptiveMemoryEnabled = it; save() }
 
         NxToggle(s.text("settingsJvmBuilder"), form.jvmBuilderEnabled, description = s.text("settingsJvmBuilderDesc"), icon = NxIcon.Tune) {
             form.jvmBuilderEnabled = it; save()
         }
-        PuppetToggle("settings.jvmBuilder", form.jvmBuilderEnabled) { form.jvmBuilderEnabled = it; save() }
 
     }
 
@@ -199,7 +190,6 @@ internal fun AdvancedSection(
             placeholder   = ALT_NEWS_FEED_PLACEHOLDER,
             modifier      = Modifier.fillMaxWidth(),
         )
-        PuppetField("settings.altNewsFeed", form.altNewsFeedUrl) { form.altNewsFeedUrl = it }
         LaunchedEffect(form.altNewsFeedUrl) {
             if (form.altNewsFeedUrl == savedNewsFeed) return@LaunchedEffect
             delay(400.milliseconds)

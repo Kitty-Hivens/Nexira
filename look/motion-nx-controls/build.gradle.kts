@@ -21,7 +21,6 @@ kotlin.sourceSets.named("jvmSharedMain") {
         implementation(project(":kernel:widget-model"))
         implementation(project(":ui:nx-ui"))
         implementation(project(":modules:i18n-api"))
-        implementation(project(":ui:ui-puppet"))
         implementation(libs.compose.runtime)
         implementation(libs.compose.foundation)
         implementation(libs.kotlinx.coroutines.core)

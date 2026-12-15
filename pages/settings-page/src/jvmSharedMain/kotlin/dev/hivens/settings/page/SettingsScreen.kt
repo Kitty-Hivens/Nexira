@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.i18n.api.strings
 import dev.hivens.i18n.api.LanguageInfo
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.about.page.api.AboutPage
@@ -67,7 +66,6 @@ fun SettingsScreen(
     onOpenBackgroundSettings: () -> Unit = {},
     onOpenAbout: () -> Unit = {}
 ) {
-    PuppetScreen("Settings")
 
     val parts = settingsParts() ?: return
     val settingsService = parts.settings

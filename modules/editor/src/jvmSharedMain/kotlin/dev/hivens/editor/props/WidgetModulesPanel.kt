@@ -24,8 +24,6 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.nx.NxSwitch
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetToggle
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxColor
@@ -76,7 +74,6 @@ internal fun WidgetModulesPanel(
                     when (entry) {
                         is ModuleEntry.Loaded -> {
                             ModuleHeader(entry.name, on = true) { inBackground { modules.setEnabled(entry.id, false) } }
-                            PuppetToggle("modules.${entry.id}", true) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             Detail(s.text("moduleWidgets", entry.kinds))
                             if (entry.contributions > 0) Detail(s.text("moduleContributions", entry.contributions))
                             if (entry.stops.isNotEmpty()) Detail(s.text("moduleStops", entry.stops.joinToString(", ")))
@@ -84,7 +81,6 @@ internal fun WidgetModulesPanel(
                         }
                         is ModuleEntry.Waiting -> {
                             ModuleHeader(entry.name, on = true) { inBackground { modules.setEnabled(entry.id, false) } }
-                            PuppetToggle("modules.${entry.id}", true) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             entry.reasons.forEach { reason ->
                                 NxText(
                                     words(s, reason, entries::nameOf),
@@ -99,12 +95,10 @@ internal fun WidgetModulesPanel(
                                     style   = NxButtonStyle.Secondary,
                                     compact = true,
                                 )
-                                PuppetClick("modules.switchOn.$id") { inBackground { modules.setEnabled(id, true) } }
                             }
                         }
                         is ModuleEntry.Off -> {
                             ModuleHeader(entry.name, on = false) { inBackground { modules.setEnabled(entry.id, true) } }
-                            PuppetToggle("modules.${entry.id}", false) { on -> inBackground { modules.setEnabled(entry.id, on) } }
                             if (entry.crash != null) {
                                 NxText(
                                     s.text("moduleOffAfterCrash", entry.crash),
@@ -132,7 +126,6 @@ internal fun WidgetModulesPanel(
                                 style   = NxButtonStyle.Secondary,
                                 compact = true,
                             )
-                            PuppetClick("modules.forget.${entry.id}") { inBackground { modules.forget(entry.id) } }
                         }
                     }
                 }
@@ -145,7 +138,6 @@ internal fun WidgetModulesPanel(
             icon     = NxIcon.Refresh,
             modifier = Modifier.fillMaxWidth(),
         )
-        PuppetClick("modules.reload") { inBackground { modules.reload() } }
         NxButton(
             label    = s.text("modulesOpenFolder"),
             onClick  = {

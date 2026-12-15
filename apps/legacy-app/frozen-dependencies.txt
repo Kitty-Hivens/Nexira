@@ -175,7 +175,6 @@
 :pages:theme-picker-page
 :pages:theme-picker-page-api
 :ui:ui-layers
-:ui:ui-puppet
 :modules:update
 :modules:update-api
 :modules:village

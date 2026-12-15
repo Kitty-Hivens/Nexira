@@ -23,7 +23,6 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxButtonStyle
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.Status
@@ -52,7 +51,6 @@ fun MicrosoftSignInButton(
     modifier: Modifier = Modifier,
     rememberAccount: Boolean = true,
     label: String? = null,
-    puppetId: String = "login.microsoft",
 ) {
     val providers = rememberScopedSource(AccountKeys.Providers).valueOrNull() ?: return
     if (providers.none { it.kind == ProviderView.DEVICE_CODE }) return
@@ -104,7 +102,6 @@ fun MicrosoftSignInButton(
             else -> Unit
         }
     }
-    PuppetClick(puppetId) { start() }
 }
 
 /** What a failed sign-in step says, in the person's words where the provider gave none. */

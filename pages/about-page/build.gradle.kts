@@ -51,7 +51,6 @@ kotlin {
                 implementation(project(":modules:update-api"))
                 implementation(project(":modules:i18n-api"))
                 implementation(project(":ui:nx-ui"))
-                implementation(project(":ui:ui-puppet"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.
                 implementation(libs.compose.material3)

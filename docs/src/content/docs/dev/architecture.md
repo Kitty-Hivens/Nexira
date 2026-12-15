@@ -191,7 +191,7 @@ The shape of a stream is negotiated rather than declared. A caller asks for what
 
 ### The shared artifacts
 
-Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit` and `ui-puppet`.
+Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit`.
 
 The test that tells a shared artifact from a module: **can a change in this thing break somebody who named nothing?** A table of scancodes cannot, so no version of it is worth negotiating. A component library of twenty thousand lines can, and does it silently, so it is a module and wants an id and a version. Owning a subject is the wrong question: a module may be nothing but a library.
 

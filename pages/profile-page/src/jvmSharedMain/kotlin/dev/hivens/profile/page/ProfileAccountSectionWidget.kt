@@ -42,7 +42,6 @@ import dev.hivens.ui.nx.NxButtonStyle
 import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.press.IconButton
-import dev.hivens.ui.puppet.PuppetClick
 import dev.hivens.ui.skin3d.Cycles
 import dev.hivens.ui.skin3d.rememberSkinViewState
 import dev.hivens.widget.api.SystemKeys
@@ -153,8 +152,6 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
             modifier = Modifier.widthIn(min = 200.dp),
             style = NxButtonStyle.Secondary,
         )
-        PuppetClick("account.signout.smartycraft") { signOut() }
-        PuppetClick("account.logout") { signOutAll() }
     }
 }
 

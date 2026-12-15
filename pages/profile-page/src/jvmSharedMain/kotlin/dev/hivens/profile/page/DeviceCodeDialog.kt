@@ -23,9 +23,6 @@ import dev.hivens.i18n.api.strings
 import dev.hivens.ui.nx.NxButton
 import dev.hivens.ui.nx.NxDialog
 import dev.hivens.ui.press.TextButton
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetField
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.ui.theme.NxInk
@@ -38,9 +35,6 @@ import dev.hivens.ui.theme.Status
  * spinner while the launcher polls for confirmation. Pure presentation: the poll and
  * the session it brings are the accounts module's, and [MicrosoftSignInButton] cancels
  * the sign-in when this dialog is dismissed.
- *
- * The code + URL are mirrored to read-only puppet fields so an automation driver
- * can read them out of `/elements`.
  */
 @Composable
 fun DeviceCodeDialog(
@@ -51,7 +45,6 @@ fun DeviceCodeDialog(
     errorMessage: String? = null,
 ) {
     val s = strings(ProfilePageModule.ID)
-    PuppetScreen("Login_DeviceCode")
 
     NxDialog(onDismissRequest = onCancel, defaultWidth = false, paneTitle = s.text("msaTitle")) {
         NxSurface(
@@ -78,7 +71,6 @@ fun DeviceCodeDialog(
                     style = NxType.bodyMedium,
                     color = NxColor.lead(),
                 )
-                PuppetField("login.msa.verificationUrl", verificationUri, enabled = false) {}
 
                 // Selectable so the code can be highlighted + copied by hand, not
                 // only via the copy button.
@@ -93,7 +85,6 @@ fun DeviceCodeDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                PuppetField("login.msa.userCode", userCode, enabled = false) {}
 
                 if (errorMessage != null) {
                     NxText(
@@ -127,10 +118,8 @@ fun DeviceCodeDialog(
                     TextButton(onClick = onCancel) {
                         NxText(s.text("auth2faCancel"), color = NxInk.quiet)
                     }
-                    PuppetClick("login.msa.cancel") { onCancel() }
                     Spacer(Modifier.width(8.dp))
                     NxButton(label = s.text("msaOpenBrowser"), onClick = onOpenBrowser)
-                    PuppetClick("login.msa.openBrowser") { onOpenBrowser() }
                 }
             }
         }

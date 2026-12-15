@@ -66,8 +66,6 @@ import dev.hivens.auth.Permitted
 import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
 import dev.hivens.wardrobe.page.skins.SkinLibrary
 import dev.hivens.wardrobe.page.skins.skinContentHash
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.skin3d.Cycles
 import dev.hivens.ui.skin3d.PoseSource
 import dev.hivens.ui.skin3d.Poses
@@ -119,11 +117,9 @@ fun WardrobeScreenWidget() {
 @Composable
 fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
     val s = strings(WardrobePageModule.ID)
-    PuppetScreen("Wardrobe")
     // The window frame carries the visible back arrow, so the screen draws none.
     // Automation has no frame to click, and without this the wardrobe was the one
     // screen a driver could enter and not leave.
-    PuppetClick("wardrobe.back") { onBack() }
 
     // What the wardrobe is made from, this module's own, which a page drawn where the module is not brought in lacks.
     val skins = wardrobeSkins() ?: return
@@ -405,10 +401,6 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                         pose = p
                         previewState.play(p.source())
                     }
-                    PuppetClick("wardrobe.pose.${p.name}") {
-                        pose = p
-                        previewState.play(p.source())
-                    }
                 }
             }
         }
@@ -437,7 +429,6 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                                 style = NxButtonStyle.Primary,
                                 enabled = !busy,
                             )
-                            PuppetClick("wardrobe.applySmartycraft") { if (!busy) applyToSc(file, isCloak = false, markId = markId) }
                         }
                         if (showCapes) {
                             selectedCapeId?.let { id ->
@@ -448,7 +439,6 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
                                     style = NxButtonStyle.Secondary,
                                     enabled = !busy,
                                 )
-                                PuppetClick("wardrobe.applyCapeSmartycraft") { if (!busy) applyToSc(capeFile, isCloak = true, markId = id) }
                             }
                         }
                     }
@@ -651,7 +641,6 @@ private fun AddTile(onClick: () -> Unit) {
             }
         }
     }
-    PuppetClick("wardrobe.upload") { onClick() }
 }
 
 @Composable

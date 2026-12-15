@@ -23,8 +23,6 @@ import dev.hivens.accounts.api.SessionView
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
@@ -87,13 +85,6 @@ fun ProfileSurface(
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
-
-    // Puppet handlers stay at surface scope so automation drivers can invoke
-    // them regardless of the active tab. Skin refresh / top-up are signed-in
-    // only, so they no-op without a session.
-    PuppetScreen("Profile")
-    PuppetClick("profile.refreshSkin") { session?.let { skins?.skins?.invalidate(it.name) } }
-    PuppetClick("profile.topUp", enabled = openUrl != null) { openUrl?.invoke("https://smartycraft.ru/cabinet") }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         // Title lives in the top-bar breadcrumb now -- no in-screen duplicate.

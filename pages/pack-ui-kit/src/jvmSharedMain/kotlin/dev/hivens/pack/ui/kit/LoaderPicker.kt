@@ -20,7 +20,6 @@ import dev.hivens.ui.nx.NxChoiceChip
 import dev.hivens.ui.nx.NxChoiceItem
 import dev.hivens.ui.nx.NxChoiceMenu
 import dev.hivens.ui.nx.NxField
-import dev.hivens.ui.puppet.PuppetField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -70,7 +69,6 @@ fun LoaderPicker(
     onLoader: (String?) -> Unit,
     loaderVersion: String,
     onLoaderVersion: (String) -> Unit,
-    puppetKey: String,
     choices: List<LoaderChoice> = rememberLoaderChoices(mcVersion),
     label: @Composable (String) -> Unit,
 ) {
@@ -142,6 +140,5 @@ fun LoaderPicker(
                 }
             }
         }
-        PuppetField(puppetKey, loaderVersion) { onLoaderVersion(it); menuOpen = true }
     }
 }

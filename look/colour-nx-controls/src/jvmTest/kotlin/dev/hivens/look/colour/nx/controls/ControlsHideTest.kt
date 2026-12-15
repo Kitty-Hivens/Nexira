@@ -33,7 +33,6 @@ import dev.hivens.themes.Themes
 import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemesApi
 import dev.hivens.themes.api.ThemesKeys
-import dev.hivens.ui.puppet.PuppetRegistry
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.HostApi
@@ -65,23 +64,22 @@ import kotlin.test.assertTrue
 
 /**
  * The controls steer the nx colour provider and nothing else: each is shown under the module's own
- * source saying whether nx draws the colour, which follows the look's state. A slot places each, with
- * its puppet handles, only while that holds, and leaves it out, at no size and with no handle, where
- * another family draws the colour, where the base answers hold, and where no look manager says what
- * draws it.
+ * source saying whether nx draws the colour, which follows the look's state. A slot places each only
+ * while that holds, and leaves it out, at no size, where another family draws the colour, where the
+ * base answers hold, and where no look manager says what draws it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class ControlsHideTest {
 
-    /** Each control by name and kind, and a puppet handle it offers while it draws, where it offers one. */
-    private val controls: List<Triple<String, String, String?>> = listOf(
-        Triple("day and night", "theme.daynight", "settings.darkTheme"),
-        Triple("dark only", "theme.darkonly", null),
-        Triple("mode", "theme.mode", null),
-        Triple("picker link", "theme.picker.link", "settings.openThemePicker"),
-        Triple("picker header", "theme.picker.header", "themePicker.apply"),
-        Triple("picker grid", "theme.picker.grid", "themePicker.select.${Themes.default.id}"),
-        Triple("picker preview", "theme.picker.preview", null),
+    /** Each control by name and kind. */
+    private val controls: List<Pair<String, String>> = listOf(
+        "day and night" to "theme.daynight",
+        "dark only" to "theme.darkonly",
+        "mode" to "theme.mode",
+        "picker link" to "theme.picker.link",
+        "picker header" to "theme.picker.header",
+        "picker grid" to "theme.picker.grid",
+        "picker preview" to "theme.picker.preview",
     )
 
     /** The registries a host fills, with the look's state [state] answered as given, none where null. */
@@ -105,8 +103,8 @@ class ControlsHideTest {
         return data to commands
     }
 
-    /** Places the control of [kind] in a slot under the look's state [state], and says the size the slot took and whether [handle] was offered. */
-    private fun draw(state: LookState?, kind: String, handle: String?): Pair<IntSize, Boolean> {
+    /** Places the control of [kind] in a slot under the look's state [state], and says the size the slot took. */
+    private fun draw(state: LookState?, kind: String): IntSize {
         val (data, commands) = registries(state?.let { MutableStateFlow(it) })
         val page = LevelScope.app(data, NoServices, Dispatchers.Unconfined, commands)
             .child(ScopeLevel.Window).child(ScopeLevel.Composition).child(ScopeLevel.Page)
@@ -120,7 +118,6 @@ class ControlsHideTest {
             ),
         )
         var size = IntSize.Zero
-        var offered = false
         val scene = ImageComposeScene(900, 900, density = Density(1f)) {
             NxThemed(Themes.default, dark = true) {
                 CompositionLocalProvider(
@@ -136,11 +133,10 @@ class ControlsHideTest {
         }
         try {
             repeat(6) { scene.render(it * 16_000_000L).close() }
-            offered = handle != null && PuppetRegistry.snapshot().elements.any { it.id == handle }
         } finally {
             scene.close()
         }
-        return size to offered
+        return size
     }
 
     private fun colourBy(family: String?) = LookState(
@@ -178,20 +174,17 @@ class ControlsHideTest {
 
     @Test
     fun `each control is placed while nx draws the colour`() {
-        controls.forEach { (name, kind, handle) ->
-            val (size, offered) = draw(colourBy(ThemesApi.COLOUR_FAMILY), kind, handle)
+        controls.forEach { (name, kind) ->
+            val size = draw(colourBy(ThemesApi.COLOUR_FAMILY), kind)
             assertNotEquals(0, size.height, "$name drew nothing while nx draws the colour")
-            if (handle != null) assertTrue(offered, "$name did not offer $handle")
         }
     }
 
     @Test
     fun `each control is left out where another family, the base answers or nothing says what draws the colour`() {
         listOf(colourBy("material"), colourBy(null), null).forEach { state ->
-            controls.forEach { (name, kind, handle) ->
-                val (size, offered) = draw(state, kind, handle)
-                assertEquals(IntSize.Zero, size, "$name took room under $state")
-                assertEquals(false, offered, "$name offered $handle under $state")
+            controls.forEach { (name, kind) ->
+                assertEquals(IntSize.Zero, draw(state, kind), "$name took room under $state")
             }
         }
     }

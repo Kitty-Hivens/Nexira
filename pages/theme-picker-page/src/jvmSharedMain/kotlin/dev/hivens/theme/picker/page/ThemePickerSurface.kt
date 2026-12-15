@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.widget.api.SlotRenderer
 import dev.hivens.widget.model.SlotId
 import dev.hivens.widget.model.Widget
@@ -31,7 +30,6 @@ fun ThemesScreenWidget(instance: WidgetInstance) = ThemePickerSurface(instance)
 // controls', which hold the choice in the page, so the frame names none of it.
 @Composable
 fun ThemePickerSurface(instance: WidgetInstance) {
-    PuppetScreen("ThemePicker")
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         SlotRenderer(instance, SlotId("header"), Modifier.fillMaxWidth().padding(bottom = 24.dp))

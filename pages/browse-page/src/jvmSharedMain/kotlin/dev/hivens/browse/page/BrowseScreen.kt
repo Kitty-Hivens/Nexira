@@ -71,8 +71,6 @@ import dev.hivens.ui.nx.NxProgressBar
 import dev.hivens.ui.nx.NxVerticalScrollbar
 import dev.hivens.ui.nx.RetryStateBlock
 import dev.hivens.pictures.warm
-import dev.hivens.ui.puppet.PuppetClick
-import dev.hivens.ui.puppet.PuppetScreen
 import dev.hivens.ui.surface.NxSurface
 import dev.hivens.ui.surface.SurfaceKind
 import dev.hivens.pack.ui.kit.Dimens
@@ -112,7 +110,6 @@ fun BrowseScreen(
      */
     intoInstanceId: String? = null,
 ) {
-    PuppetScreen(if (intoInstanceId == null) "Browse" else "BrowseInto")
 
     val browse = rememberScopedSource(CatalogueKeys.Browse).valueOrNull()
     val setTarget = rememberScopedCommand(CatalogueKeys.SetTarget)
@@ -183,7 +180,6 @@ internal fun PackBrowse(
     val more = rememberScopedAction(CatalogueKeys.MoreResults)
     val scroll = rememberScopedCommand(CatalogueKeys.ScrollResults)
 
-    PuppetClick("browse.retry") { retry?.invoke() }
 
     // Both images of every card on the page, resolved as the page lands rather than as
     // a card scrolls into view, so a card does not change under the eye a moment after
@@ -514,7 +510,6 @@ private fun BrowseList(
                     fadeOutSpec   = Motion.fade,
                 ).onPointerRest { warm?.invoke(CataloguePackRef(pack.origin, pack.id)) },
             )
-            PuppetClick("browse.open.${pack.origin}.${pack.id}") { onOpenPack(pack) }
         }
     }
 }

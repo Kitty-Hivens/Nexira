@@ -17,7 +17,6 @@ import dev.hivens.ui.i18n.nexiraStrings
 import dev.hivens.ui.nx.NxAlertDialog
 import dev.hivens.ui.press.Button
 import dev.hivens.ui.press.TextButton
-import dev.hivens.ui.puppet.PuppetClick
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import dev.hivens.ui.theme.NxInk
@@ -52,10 +51,6 @@ fun CertificatePromptHost(question: String?, trust: (Instant) -> Unit, decline: 
 
     // Automation reaches the decision without the dialog: a scenario that cannot get
     // past an untrusted certificate cannot check anything behind it.
-    PuppetClick("certificate.trust.always", enabled = question != null) {
-        accept(ChronoUnit.DAYS, ALWAYS_DAYS, "always (100y)")
-    }
-    PuppetClick("certificate.trust.dismiss", enabled = question != null) { decline() }
 
     val host = question ?: return
     // Material draws the dialog body, so the plane its words sit on is named by hand: the

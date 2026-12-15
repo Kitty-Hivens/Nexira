@@ -34,10 +34,9 @@ internal sealed interface PackResolution {
  * launch intents.
  *
  * The screen used to reach the launcher directly -- repository, controller,
- * launch driver -- and run the launch in click lambdas, twice over, since the
- * hero button and the puppet hook each spelled out the same two calls. A
- * composable that owns IO also cannot be tested without a composition, so the
- * resolve path had no coverage at all.
+ * launch driver -- and run the launch in click lambdas. A composable that owns
+ * IO also cannot be tested without a composition, so the resolve path had no
+ * coverage at all.
  *
  * Stopping arrives as an [abort] lambda rather than the controller itself, so
  * the holder stays constructible in a test without one. Starting a launch is
