@@ -36,6 +36,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The child runs on the first thread on macOS, where a window can be made nowhere else.
 - The video driver is asked for by name before the child is started. The check sat inside the question itself, behind the child's answer.
 
+### Work from another thread wakes the window loop
+
+- `SdlPlatform.wakeEvent` is the number `SDL_RegisterEvents(1)` gives, taken where the field is declared. The line that asked for it was dropped when the platform moved to finding its own provider and only the import stayed, so the number was always 0, nothing was pushed, and a loop with nothing to draw waited out its 250 ms. Work finished on another thread ran 210 ms late, which an animated skin showed as one or two frames a second until the pointer moved, every move being an event of its own. `WakeTest` hands work to a sleeping loop. The module's tests run on SDL's dummy driver unless `NEXIRA_SDL_PROBE` is set.
+
 ### Build and CI
 
 - The release starts the Windows image it actually wrote. The smoke added this round named `Nexira\bin\Nexira.exe`, which is the Linux layout: on Windows jpackage writes `Nexira\Nexira.exe` with `app\` and `runtime\` beside it, which is what `setup.iss` copies and what the portable readme tells a person to double-click. The step could only ever fail, and a tag was the first thing to run it, because the packaged application had never been started before.
