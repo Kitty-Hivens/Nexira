@@ -34,6 +34,7 @@ private class AndroidFigureProgram(skin: ImageBitmap, cape: ImageBitmap?) : Figu
         program.setFloatUniform("floorShade", uniforms.floorShade * uniforms.floorSeen)
         program.setFloatUniform("rim", uniforms.rim)
         program.setFloatUniform("ground", uniforms.ground)
+        program.setFloatUniform("frame", uniforms.frame)
         program.setFloatUniform("at", uniforms.at)
         program.setFloatUniform("ax", uniforms.ax)
         program.setFloatUniform("ay", uniforms.ay)

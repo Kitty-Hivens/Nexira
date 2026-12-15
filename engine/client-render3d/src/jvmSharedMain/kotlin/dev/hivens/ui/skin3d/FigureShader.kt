@@ -3,6 +3,7 @@ package dev.hivens.ui.skin3d
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Vec3
 
 /**
@@ -41,6 +42,7 @@ internal object FigureShader {
         uniform float floorShade;
         uniform float4 rim;
         uniform float4 ground;
+        uniform float4 frame;
         uniform float4 at[$BOXES];
         uniform float4 ax[$BOXES];
         uniform float4 ay[$BOXES];
@@ -166,7 +168,10 @@ internal object FigureShader {
                 thrown = max(thrown, taken * (1.0 - 0.55 * smoothstep(0.0, 34.0, t)));
                 close = max(close, 1.0 - smoothstep(0.0, 4.0, toBox(o, lo[i], hi[i])));
             }
-            return 1.0 - (1.0 - 0.75 * thrown) * (1.0 - 0.7 * close * close);
+            // It may reach further than the view does, and is gone by the view's edge rather than cut off along it.
+            float2 left = min(v - frame.xy, frame.zw - v);
+            float inside = smoothstep(0.0, 5.0, left.x) * smoothstep(0.0, 2.0, left.y);
+            return inside * (1.0 - (1.0 - 0.75 * thrown) * (1.0 - 0.7 * close * close));
         }
 
         float4 lit(float2 v, float4 colour, float4 face) {
@@ -215,6 +220,16 @@ internal class FigureUniforms {
     val rim = FloatArray(4)
     /** The point of the floor under the middle of the figure, and how far the floor is tilted towards the eye. */
     val ground = FloatArray(4)
+    /** The edges of the view the figure is drawn in, in the figure's own measure: left, bottom, right, top. */
+    val frame = floatArrayOf(-1000f, -1000f, 1000f, 1000f)
+
+    /** Says what the view of [width] by [height] pixels shows through [camera]. */
+    fun frameOf(camera: OrthoCamera, width: Float, height: Float) {
+        frame[0] = -camera.centerX / camera.scale
+        frame[1] = (camera.centerY - height) / camera.scale
+        frame[2] = (width - camera.centerX) / camera.scale
+        frame[3] = camera.centerY / camera.scale
+    }
     val at = FloatArray(FigureShader.BOXES * 4)
     val ax = FloatArray(FigureShader.BOXES * 4)
     val ay = FloatArray(FigureShader.BOXES * 4)

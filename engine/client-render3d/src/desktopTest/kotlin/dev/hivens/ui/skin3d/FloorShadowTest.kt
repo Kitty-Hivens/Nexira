@@ -44,4 +44,10 @@ class FloorShadowTest {
         val below = reachAt(-1.0f)
         assertTrue(abs(below.left + below.right) < 1f, "the figure alone, which is even: $below")
     }
+
+    @Test
+    fun `the view's edges are told in the figure's own measure`() {
+        val into = FigureUniforms().apply { frameOf(OrthoCamera(0f, 0f, 2f, 100f, 60f), width = 300f, height = 200f) }
+        assertEquals(listOf(-50f, -70f, 100f, 30f), into.frame.toList())
+    }
 }

@@ -255,8 +255,10 @@ fun SkinView3D(
                 pose()
                 uniforms.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
                 uniforms.floorShade = floorShade
+                val camera = cameraIn(this.size.width, this.size.height)
+                uniforms.frameOf(camera, this.size.width, this.size.height)
                 val reach = figure.place(
-                    cameraIn(this.size.width, this.size.height), attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
+                    camera, attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
                 )
                 val area = reach.intersect(Rect(Offset.Zero, this.size))
                 if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)

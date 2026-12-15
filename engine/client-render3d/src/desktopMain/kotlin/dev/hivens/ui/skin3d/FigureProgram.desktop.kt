@@ -35,6 +35,7 @@ private class SkiaFigureProgram(skin: ImageBitmap, cape: ImageBitmap?) : FigureP
         builder.uniform("floorShade", uniforms.floorShade * uniforms.floorSeen)
         with(uniforms.rim) { builder.uniform("rim", this[0], this[1], this[2], this[3]) }
         with(uniforms.ground) { builder.uniform("ground", this[0], this[1], this[2], this[3]) }
+        with(uniforms.frame) { builder.uniform("frame", this[0], this[1], this[2], this[3]) }
         builder.uniform("at", uniforms.at)
         builder.uniform("ax", uniforms.ax)
         builder.uniform("ay", uniforms.ay)
