@@ -29,6 +29,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.
 
+### The packaged launcher asks about the GPU
+
+- `GlProbe` starts its child with the `java` under `java.home`. It took `ProcessHandle.current().info().command()`, which in the jpackage image on Windows and macOS is the launcher itself: a second launcher started, met the single instance lock, wrote the `.show` signal and left with 0, which was the answer yes. A machine whose OpenGL cannot be used was therefore given an OpenGL window and the start ended there, where the software drawing was written for exactly that machine. Present since 2.4.9. Seen as two sessions in one log on both packaged legs.
+- The child answers 71 or 72. An exit of 0 or 1 is no answer, and the question is then asked in process under the marker that already existed for it.
+- The child runs on the first thread on macOS, where a window can be made nowhere else.
+- The video driver is asked for by name before the child is started. The check sat inside the question itself, behind the child's answer.
+
 ### Build and CI
 
 - The release starts the Windows image it actually wrote. The smoke added this round named `Nexira\bin\Nexira.exe`, which is the Linux layout: on Windows jpackage writes `Nexira\Nexira.exe` with `app\` and `runtime\` beside it, which is what `setup.iss` copies and what the portable readme tells a person to double-click. The step could only ever fail, and a tag was the first thing to run it, because the packaged application had never been started before.
