@@ -625,6 +625,14 @@ val appImageHeap = listOf(
     "-XX:TrimNativeHeapInterval=10000",
 )
 
+// The version as a package may carry it: digits and dots alone. macOS refuses one that begins with zero, which is
+// what a build without a tag has, so there it goes out as 1.0.0. The launcher itself still says what it was built from.
+val packageNumber: String = run {
+    val onMac = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
+    val number = project.version.toString().removePrefix("v").substringBefore("-")
+    if (number.matches(Regex(if (onMac) "[1-9]\\d*\\.\\d+.*" else "\\d+\\.\\d+.*"))) number else "1.0.0"
+}
+
 compose.desktop {
     application {
         mainClass = "dev.hivens.ui.MainKt"
@@ -669,9 +677,7 @@ compose.desktop {
             // The same normalization runs in setup.iss for Windows installer
             // VersionInfoVersion -- both must agree, otherwise upgrade detection
             // breaks.
-            val cleanVersion = project.version.toString().removePrefix("v").substringBefore("-")
-            val safeVersion = if (cleanVersion.matches(Regex("\\d+\\.\\d+.*"))) cleanVersion else "1.0.0"
-            packageVersion = safeVersion
+            packageVersion = packageNumber
             description = "Nexira v${project.version} (unofficial)"
             copyright = "© 2026 Hivens"
             vendor = "Hivens"
@@ -802,14 +808,9 @@ packaging {
     mainClass.set("dev.hivens.ui.MainKt")
 
     // jpackage's `--app-version` is strict-digits (MAJOR.MINOR[.BUILD[.REVISION]],
-    // no pre-release suffix). Reuse Compose Desktop's `safeVersion` derivation
-    // immediately above so the two paths agree on what version string lands
-    // in the produced binary. Once Compose Desktop's nativeDistributions
-    // block is retired in B-3 the safeVersion lookup moves up here.
-    appVersion.set(provider {
-        val cleanVersion = project.version.toString().removePrefix("v").substringBefore("-")
-        if (cleanVersion.matches(Regex("\\d+\\.\\d+.*"))) cleanVersion else "1.0.0"
-    })
+    // no pre-release suffix). The compose block above takes the same number, so
+    // the two paths agree on what version string lands in the produced binary.
+    appVersion.set(packageNumber)
 
     modules.set(listOf(
         "java.base",
