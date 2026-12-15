@@ -1,7 +1,9 @@
 package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -22,19 +27,16 @@ import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
 import dev.hivens.ui.theme.Motion
+import dev.hivens.ui.theme.NxColor
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.time.Duration.Companion.milliseconds
 
-// Live 3D Minecraft-skin view. Builds the posable rig from [buildRig] and
-// hosts it in a Scene3DView: the scene traversal (double-sided alpha-tested
-// cutout emission with the overlay depth bias) plus the depth-buffered
-// rasterizer keep the inner head + hat/jacket overlays + coplanar seams
-// ordered at every angle. Drag rotates; the hoisted [SkinViewState] carries
-// the orbit angles and the pose playback head, so surfaces can turn the model
-// or play pose animations from outside. The frame is cached and re-renders
-// only when a snapshot input changes: yaw, pitch, or the pose clock -- a
-// static pose at a fixed angle rasterizes once.
+// Live 3D Minecraft-skin view. Poses the rig from [buildRig] and has the GPU draw it, one ray for each sample of a
+// pixel, see [FigureShader]. Where the system runs no such program the same rig goes through Scene3DView and the
+// rasterizer on the processor. Drag rotates; the hoisted [SkinViewState] carries the orbit angles and the pose
+// playback head, so surfaces can turn the model or play pose animations from outside. Nothing is drawn anew until a
+// snapshot input changes: yaw, pitch, or the pose clock.
 
 private const val TWO_PI = (2.0 * PI).toFloat()
 
@@ -43,12 +45,10 @@ private const val SPIN_RATE = 0.00055f
 
 // Floor on the interval between advances of the spin and the pose clock.
 //
-// Every advance of either invalidates the scene host's snapshot, and each
-// invalidation is a full CPU rasterize of the rig plus the SSAA resolve --
-// there is no GPU on this path. Driven straight off the frame clock that work
-// runs at whatever the panel refreshes at, so the same eleven-second turn
-// costs three and a half times more on a 210 Hz display than on a 60 Hz one,
-// for a rotation of a seventh of a degree per frame that no eye resolves.
+// Every advance of either draws the whole window again, whichever draws the figure. Driven straight off the frame
+// clock that runs at whatever the panel refreshes at, so the same eleven-second turn costs three and a half times
+// more on a 210 Hz display than on a 60 Hz one, for a rotation of a seventh of a degree per frame that no eye
+// resolves.
 //
 // The elapsed time between advances is measured, not assumed, so the figure
 // still turns once every eleven seconds -- the same motion, sampled at a rate
@@ -143,14 +143,17 @@ fun SkinView3D(
             var last = withFrameMillis { it }
             while (true) {
                 delay(MIN_ADVANCE_MS.milliseconds)
-                val now = withFrameMillis { it }
-                val delta = now - last
-                last = now
-                if (autoSpin && !dragging) {
-                    state.yaw = (state.yaw + delta * SPIN_RATE * motion) % TWO_PI
-                }
-                if (!state.animator.isSettled(state.timeMs)) {
-                    state.timeMs += (delta * motion).toLong()
+                // Written inside the frame and not after it, so the frame that was asked for is the one that shows
+                // the step. Written after, it asked for another, and the window was drawn twice for each.
+                withFrameMillis { now ->
+                    val delta = now - last
+                    last = now
+                    if (autoSpin && !dragging) {
+                        state.yaw = (state.yaw + delta * SPIN_RATE * motion) % TWO_PI
+                    }
+                    if (!state.animator.isSettled(state.timeMs)) {
+                        state.timeMs += (delta * motion).toLong()
+                    }
                 }
                 if (!autoSpin && state.animator.isSettled(state.timeMs)) break
             }
@@ -173,35 +176,63 @@ fun SkinView3D(
         Modifier
     }
 
-    // The scene host draws; SkinViewState stays the single orbit/pose source
-    // of truth, so the built-in scene camera controls are off and the camera
-    // reads this state instead (snapshot reads inside cameraFor/prepareFrame
-    // invalidate the draw like any other).
+    // Full: figure spans ~33 model units tall / ~18 wide once limbs
+    // rotate in; fit to the smaller axis with margin so it never
+    // clips. Bust: zoom in and drop the origin near the bottom so
+    // head+torso fill it and the legs fall off below.
+    fun cameraIn(w: Float, h: Float): OrthoCamera {
+        val (scale, centerY) = when (framing) {
+            SkinFraming.Full -> minOf(h / 42f, w / 22f) to h / 2f
+            SkinFraming.Bust -> minOf(h / 24f, w / 18f) to h * 0.80f
+        }
+        return OrthoCamera(state.yaw, state.pitch, scale, w / 2f, centerY)
+    }
+
+    // Read here so a snap redraws. A snap moves the animator, which is not
+    // snapshot state, and leaves the clock where it was, so with motion off
+    // nothing the draw read had changed and the new pose waited for a drag
+    // or a resize to appear.
+    fun pose() {
+        state.animationRevision
+        rig.apply(state.animator.poseAt(state.timeMs))
+    }
+
+    val program = remember(skin, cape) { figureProgram(skin, cape) }
+    if (program != null) {
+        DisposableEffect(program) { onDispose(program::close) }
+        val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
+        val uniforms = remember { FigureUniforms() }
+        val rim = NxColor.lead()
+        Box(
+            modifier.then(gestureModifier).drawBehind {
+                scene.revision
+                pose()
+                uniforms.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
+                val reach = figure.place(
+                    cameraIn(size.width, size.height), attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
+                )
+                val area = reach.intersect(Rect(Offset.Zero, size))
+                if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)
+            },
+        )
+        return
+    }
+
+    // Where the system runs no shader of ours the figure is rasterized on the processor. The scene host draws and
+    // SkinViewState stays the single orbit/pose source of truth, so the built-in scene camera controls are off and
+    // the camera reads this state instead (snapshot reads inside cameraFor/prepareFrame invalidate the draw like any
+    // other).
     Scene3DView(
         state = scene,
         modifier = modifier.then(gestureModifier),
         interactive = false,
-        prepareFrame = {
-            // Read here so a snap redraws. A snap moves the animator, which is not
-            // snapshot state, and leaves the clock where it was, so with motion off
-            // nothing the draw read had changed and the new pose waited for a drag
-            // or a resize to appear.
-            state.animationRevision
-            rig.apply(state.animator.poseAt(state.timeMs))
-        },
-        cameraFor = { w, h ->
-            // Full: figure spans ~33 model units tall / ~18 wide once limbs
-            // rotate in; fit to the smaller axis with margin so it never
-            // clips. Bust: zoom in and drop the origin near the bottom so
-            // head+torso fill it and the legs fall off below.
-            val (scale, centerY) = when (framing) {
-                SkinFraming.Full -> minOf(h / 42f, w / 22f) to h / 2f
-                SkinFraming.Bust -> minOf(h / 24f, w / 18f) to h * 0.80f
-            }
-            OrthoCamera(state.yaw, state.pitch, scale, w / 2f, centerY)
-        },
+        prepareFrame = ::pose,
+        cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },
     )
 }
+
+/** How strongly the theme's own colour lights the edge turned away. */
+private const val RIM_STRENGTH = 0.9f
 
 // Straight-ARGB copy for the rasterizer's per-texel sampling. Built via
 // Color.toArgb (so channel order / premultiply match), not the raw PixelMap

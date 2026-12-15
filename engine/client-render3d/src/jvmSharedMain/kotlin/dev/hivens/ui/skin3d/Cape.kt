@@ -19,6 +19,15 @@ import kotlin.math.PI
 // the two never z-fight; only the attachment line itself grazes it.
 private const val CAPE_TILT = 0.12f
 
+/** The cape before it is hung: from its own edge down, with the origin in the middle of that edge. */
+internal val CAPE_BOX: Box = Box(
+    x0 = -5f, y0 = -16f, z0 = 0f,
+    x1 = 5f, y1 = 0f, z1 = 1f,
+    u = 0f, v = 0f, w = 10f, h = 16f, d = 1f,
+)
+
+internal fun capeUvScale(textureWidth: Int): Float = if (textureWidth >= 64) textureWidth / 64f else 1f
+
 /**
  * Builds the cape node for [texture] (standard 64x32 layout, HD multiples
  * supported; the legacy 22x17 format is not a scaled 64x32 -- it falls back
@@ -33,16 +42,10 @@ private const val CAPE_TILT = 0.12f
  * cape flipped the same way.
  */
 fun buildCapeNode(texture: Texture, tiltRad: Float = CAPE_TILT): Node {
-    val box = Box(
-        x0 = -5f, y0 = -16f, z0 = 0f,
-        x1 = 5f, y1 = 0f, z1 = 1f,
-        u = 0f, v = 0f, w = 10f, h = 16f, d = 1f,
-    )
-    val uvScale = if (texture.width >= 64) texture.width / 64f else 1f
     return Node(
         transform = Transform3.translate(0f, 8f, -2.5f) *
             Transform3.rotateX(tiltRad) *
             Transform3.rotateY(PI.toFloat()),
-        meshes = listOf(Mesh(box.faces(), texture, uvScale)),
+        meshes = listOf(Mesh(CAPE_BOX.faces(), texture, capeUvScale(texture.width))),
     )
 }

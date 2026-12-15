@@ -2,9 +2,10 @@ import dev.hivens.android.launcherApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-// Software 3D. Three layers, bottom-up: render3d rasterises triangles into a
+// Small 3D. Three layers, bottom-up: render3d rasterises triangles into a
 // bitmap, scene3d is the camera / projection / transform / scene-graph on top of
-// it, skin3d is the Minecraft-specific rig -- body parts, poses, cape.
+// it, skin3d is the Minecraft-specific rig -- body parts, poses, cape -- and the
+// shader that draws it on the GPU, with the rasteriser behind it where there is none.
 //
 // Depends on nx-ui for one token (LocalStyle, which decides the animation
 // multiplier) and on nothing else in-tree. Compose runtime + ui for the
