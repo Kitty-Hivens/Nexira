@@ -159,7 +159,7 @@ fun Stage(
         )
         SkinView3D(
             look.picture, rim, moves = true, Modifier.fillMaxSize(), autoSpin = false, cape = cape?.picture, state = state, zoomable = true,
-            margins = PaddingValues(top = 76.dp, bottom = 104.dp), floorShade = if (LocalLight.current.value) 0.28f else 0.55f,
+            margins = PaddingValues(top = 76.dp, bottom = 104.dp),
         )
 
         // Brought near, the figure stands behind the words, so they get a ground of their own, as the buttons have.

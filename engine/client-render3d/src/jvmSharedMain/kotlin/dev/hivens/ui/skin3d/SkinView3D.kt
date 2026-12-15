@@ -80,7 +80,7 @@ enum class SkinFraming { Full, Bust }
  *                    is turned off, which is the caller's to know.
  * @param zoomable    the wheel brings the figure nearer, towards the pointer, and a double click puts it back.
  * @param margins     the room the figure leaves at the edges at its own size. Zoomed, it uses that room as well.
- * @param floorShade  how dark the shadow under the feet is, less of it on a light ground.
+ * @param floorShade  how dark the shadow on the floor is, none unless asked for. Looked at steeply it shows streaks.
  *
  * The pointer over it is the caller's as well: [SkinViewState.dragging] says when the figure is being turned.
  *
@@ -99,7 +99,7 @@ fun SkinView3D(
     state: SkinViewState = rememberSkinViewState(),
     zoomable: Boolean = false,
     margins: PaddingValues = PaddingValues(),
-    floorShade: Float = 0.55f,
+    floorShade: Float = 0f,
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
     val model = remember(skin) {

@@ -43,7 +43,7 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
         val under = view.apply(floorUnder())
         into.ground.put(0, under.x, under.y, under.z, sin(camera.pitch))
         into.floorSeen = ((camera.pitch + FLOOR_GONE) / FLOOR_GONE).coerceIn(0f, 1f)
-        if (into.floorSeen > 0f) reachOfShadow(view * rig.root.transform, under, camera.pitch, bounds)
+        if (into.floorSeen > 0f && into.floorShade > 0f) reachOfShadow(view * rig.root.transform, under, camera.pitch, bounds)
         return Rect(
             camera.centerX + bounds[0] * camera.scale - 1f, camera.centerY - bounds[3] * camera.scale - 1f,
             camera.centerX + bounds[2] * camera.scale + 1f, camera.centerY - bounds[1] * camera.scale + 1f,
