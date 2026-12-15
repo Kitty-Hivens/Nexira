@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,10 +39,10 @@ private val DRAWN = setOf("browse", "wardrobe")
 
 /** The rail, the page it leads to, and over every page the corner with who is playing. */
 @Composable
-fun BenchShell(looks: List<Look>, start: String) {
-    if (looks.isEmpty()) return
+fun BenchShell(start: String) {
+    val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
-    var worn by remember { mutableStateOf(looks.first()) }
+    val face = looks?.run { wornSkin ?: skins.firstOrNull() }
     var profile by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
@@ -55,7 +56,7 @@ fun BenchShell(looks: List<Look>, start: String) {
                 }
             }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
-            if (place == "browse") BrowseScreen(page) else WardrobeScreen(looks, worn, { worn = it }, page)
+            if (place == "browse") BrowseScreen(page) else if (looks != null && looks.skins.isNotEmpty()) WardrobeScreen(looks, page) else Waiting(page)
         }
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 20.dp).heightIn(min = CORNER),
@@ -66,14 +67,17 @@ fun BenchShell(looks: List<Look>, start: String) {
                 Icon(if (light.value) "dark_mode" else "light_mode")
             }
             Surface(onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(CORNER)) {
-                Face(worn, Modifier.fillMaxSize().padding(top = 8.dp))
+                if (face != null) Face(face, Modifier.fillMaxSize().padding(top = 8.dp))
             }
         }
-        ProfileCard(profile, worn, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+        ProfileCard(profile, face, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
     }
 }
 
 private val CORNER = 60.dp
+
+@Composable
+private fun Waiting(modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
 
 /** What the page is called, leaving the room the corner over it takes. */
 @Composable

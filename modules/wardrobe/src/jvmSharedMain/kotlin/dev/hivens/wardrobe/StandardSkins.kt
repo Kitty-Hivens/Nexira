@@ -1,4 +1,4 @@
-package dev.hivens.wardrobe.page.skins
+package dev.hivens.wardrobe
 
 import dev.hivens.files.AtomicFiles
 import org.slf4j.LoggerFactory
@@ -29,14 +29,14 @@ import kotlin.io.path.listDirectoryEntries
  * dropped: somebody upgrading has the old tree and may have no pack installed in
  * the new one yet, and an empty skin row is not the news they should get for it.
  */
-class DefaultSkinProvider(
+class StandardSkins(
     private val librariesDir: Path,
     private val cacheDir: Path,
     private val legacyClientsDir: Path? = null,
 ) {
-    private val log = LoggerFactory.getLogger(DefaultSkinProvider::class.java)
+    private val log = LoggerFactory.getLogger(StandardSkins::class.java)
 
-    data class DefaultSkin(val name: String, val slim: Boolean, val file: Path)
+    data class StandardSkin(val name: String, val slim: Boolean, val file: Path)
 
     // The nine defaults in their canonical arm model (Mojang's assignment).
     private val modern = listOf(
@@ -50,12 +50,12 @@ class DefaultSkinProvider(
      * pack is installed); partial is impossible -- a jar either has the full set or
      * we fall back to the legacy pair.
      */
-    fun list(): List<DefaultSkin> = runCatching { resolve() }.getOrElse {
+    fun list(): List<StandardSkin> = runCatching { resolve() }.getOrElse {
         log.warn("default-skin resolve failed: {}", it.message)
         emptyList()
     }
 
-    private fun resolve(): List<DefaultSkin> {
+    private fun resolve(): List<StandardSkin> {
         cachedModern()?.let { return it }
 
         findClientJar(::hasModernTextures)?.let { jar ->
@@ -87,21 +87,21 @@ class DefaultSkinProvider(
      * rescue away on exactly the installs it was written for: the two PNGs sat
      * there and nothing ever read them again.
      */
-    private fun cachedLegacy(): List<DefaultSkin> =
+    private fun cachedLegacy(): List<StandardSkin> =
         listOf("Steve" to false, "Alex" to true).mapNotNull { (name, slim) ->
             val f = cacheDir.resolve("${name.lowercase()}.png")
-            if (f.exists()) DefaultSkin(name, slim, f) else null
+            if (f.exists()) StandardSkin(name, slim, f) else null
         }
 
-    private fun cachedModern(): List<DefaultSkin>? {
+    private fun cachedModern(): List<StandardSkin>? {
         val hit = modern.mapNotNull { (name, slim) ->
             val f = cacheDir.resolve("${name.lowercase()}.png")
-            if (f.exists()) DefaultSkin(name, slim, f) else null
+            if (f.exists()) StandardSkin(name, slim, f) else null
         }
         return hit.takeIf { it.size == modern.size }
     }
 
-    private fun extractModern(zip: ZipFile, name: String, slim: Boolean): DefaultSkin? {
+    private fun extractModern(zip: ZipFile, name: String, slim: Boolean): StandardSkin? {
         val out = cacheDir.resolve("${name.lowercase()}.png")
         if (!out.exists()) {
             // Prefer the canonical model dir, fall back to the other if absent.
@@ -112,16 +112,16 @@ class DefaultSkinProvider(
             } ?: return null
             AtomicFiles.writeBytes(out, bytes)
         }
-        return DefaultSkin(name, slim, out)
+        return StandardSkin(name, slim, out)
     }
 
-    private fun extractLegacy(zip: ZipFile, name: String, slim: Boolean): DefaultSkin? {
+    private fun extractLegacy(zip: ZipFile, name: String, slim: Boolean): StandardSkin? {
         val out = cacheDir.resolve("${name.lowercase()}.png")
         if (!out.exists()) {
             val entry = zip.getEntry("assets/minecraft/textures/entity/${name.lowercase()}.png") ?: return null
             AtomicFiles.writeBytes(out, zip.getInputStream(entry).use { it.readBytes() })
         }
-        return DefaultSkin(name, slim, out)
+        return StandardSkin(name, slim, out)
     }
 
     /**

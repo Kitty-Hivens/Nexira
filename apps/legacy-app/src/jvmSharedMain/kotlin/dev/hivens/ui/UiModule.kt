@@ -35,6 +35,7 @@ import dev.hivens.news.api.NewsKeys
 import dev.hivens.notices.api.NoticesKeys
 import dev.hivens.notices.api.PersistedNotification
 import dev.hivens.packs.PacksHost
+import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.pages.api.read
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations
@@ -421,6 +422,15 @@ fun Declarations.uiCore(
             problems    = get(),
             scope       = get(),
         )
+    }
+
+    // Where the clients of the game are, which the wardrobe reads the standard skins out of.
+    single<WardrobeHost> {
+        val paths: PlatformPaths = get()
+        object : WardrobeHost {
+            override val libraries = paths.librariesDir
+            override val retiredClients = paths.clientsDir
+        }
     }
 
     // What the accounts module needs from the application around it: where a failed

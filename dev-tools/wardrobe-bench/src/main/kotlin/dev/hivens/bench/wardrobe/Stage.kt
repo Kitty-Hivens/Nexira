@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -25,8 +28,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
@@ -41,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -49,6 +56,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -105,7 +115,10 @@ private fun Changing(text: String, line: @Composable (String) -> Unit) {
 
 /** The figure in its light with what is said about it, how it stands, and the one button that wears it. */
 @Composable
-fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> Unit, modifier: Modifier) {
+fun Stage(
+    look: Look, cape: Look?, chosen: Look?, at: Int, fromBehind: Boolean, worn: Boolean, dressing: Boolean, canWear: Boolean, trouble: String?,
+    onWear: () -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit, modifier: Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val state = remember { SkinViewState(initialYaw = REST_YAW, initialPitch = 0.1f, initialAnimation = Cycles.idle()) }
     var posing by remember { mutableStateOf(Posing.Stand) }
@@ -121,6 +134,11 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
         flow.snapTo(0f)
         launch { flow.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow)) }
         Animatable(REST_YAW - TURN).animateTo(REST_YAW, spring(dampingRatio = 0.78f, stiffness = 90f)) { state.yaw = value }
+    }
+    // A cape hangs on the back, so that is the side shown while one is being chosen.
+    val facing = if (fromBehind) REST_YAW + TURN / 2f else REST_YAW
+    LaunchedEffect(fromBehind) {
+        if (state.yaw != facing) Animatable(state.yaw).animateTo(facing, spring(dampingRatio = 0.78f, stiffness = 90f)) { state.yaw = value }
     }
     val morph = remember(from, to) { Morph(BACKDROPS[from.mod(BACKDROPS.size)].normalized(), BACKDROPS[to.mod(BACKDROPS.size)].normalized()) }
     val path = remember { Path() }
@@ -140,7 +158,7 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
             },
         )
         SkinView3D(
-            look.skin, rim, moves = true, Modifier.fillMaxSize(), autoSpin = false, state = state, zoomable = true,
+            look.picture, rim, moves = true, Modifier.fillMaxSize(), autoSpin = false, cape = cape?.picture, state = state, zoomable = true,
             margins = PaddingValues(top = 76.dp, bottom = 104.dp), floorShade = if (LocalLight.current.value) 0.28f else 0.55f,
         )
 
@@ -156,22 +174,31 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
             Changing(Words[if (worn) "worn.line" else "trying.line"]) { line ->
                 Text(line, style = MaterialTheme.typography.titleMedium, color = rim)
             }
-            Changing(look.name) { name ->
+            Changing(chosen?.name.orEmpty()) { name ->
                 Text(name, style = MaterialTheme.typography.displayMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainerHighest, shadowElevation = 3.dp,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 20.dp),
-        ) {
-            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.align(Alignment.CenterEnd).padding(end = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tools {
                 IconButton(onClick = { state.zoomBy(1.5f) }, shapes = IconButtonDefaults.shapes()) { Icon("add") }
                 IconButton(onClick = { state.zoomBy(1f / 1.5f) }, shapes = IconButtonDefaults.shapes()) { Icon("remove") }
                 IconButton(onClick = { state.zoomOut() }, shapes = IconButtonDefaults.shapes(), enabled = state.zoom != 1f) { Icon("fit_screen") }
             }
+            if (chosen?.own == true) Tools {
+                var renaming by remember { mutableStateOf(false) }
+                var removing by remember { mutableStateOf(false) }
+                IconButton(onClick = { renaming = true }, shapes = IconButtonDefaults.shapes()) { Icon("edit") }
+                IconButton(onClick = { removing = true }, shapes = IconButtonDefaults.shapes()) { Icon("delete") }
+                if (renaming) Rename(chosen.name, onDone = { renaming = false; it?.let(onRename) })
+                if (removing) Remove(chosen.name, onDone = { removing = false; if (it) onRemove() })
+            }
         }
 
+        if (trouble != null) Surface(
+            shape = MaterialTheme.shapes.large, color = scheme.surfaceContainerHighest, contentColor = scheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 24.dp, end = 24.dp, bottom = 100.dp),
+        ) { Text(trouble, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge) }
         Row(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -200,7 +227,7 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
                 onClick = onWear,
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                 modifier = Modifier.heightIn(min = 64.dp),
-                enabled = !worn && !dressing,
+                enabled = canWear && !worn && !dressing,
                 colors = ButtonDefaults.buttonColors(disabledContainerColor = scheme.surfaceContainerHighest, disabledContentColor = scheme.onSurfaceVariant),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             ) {
@@ -209,4 +236,45 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
             }
         }
     }
+}
+
+/** Buttons that stand in a column at the edge of the stage. */
+@Composable
+private fun Tools(buttons: @Composable () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 3.dp) {
+        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { buttons() }
+    }
+}
+
+/** Asks for another name, and hands it over, or null where the person thought better of it. */
+@Composable
+private fun Rename(name: String, onDone: (String?) -> Unit) {
+    var text by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text(Words["rename.title"]) },
+        text = {
+            val field = remember { FocusRequester() }
+            LaunchedEffect(Unit) { field.requestFocus() }
+            OutlinedTextField(
+                text, { text = it }, Modifier.focusRequester(field), singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions { if (text.text.isNotBlank()) onDone(text.text.trim()) },
+            )
+        },
+        confirmButton = { TextButton(onClick = { onDone(text.text.trim()) }, enabled = text.text.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text(Words["rename"]) } },
+        dismissButton = { TextButton(onClick = { onDone(null) }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
+    )
+}
+
+@Composable
+private fun Remove(name: String, onDone: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onDone(false) },
+        title = { Text(Words["remove.title"]) },
+        text = { Text("$name. ${Words["remove.line"]}") },
+        confirmButton = {
+            TextButton(onClick = { onDone(true) }, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(Words["remove"]) }
+        },
+        dismissButton = { TextButton(onClick = { onDone(false) }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
+    )
 }

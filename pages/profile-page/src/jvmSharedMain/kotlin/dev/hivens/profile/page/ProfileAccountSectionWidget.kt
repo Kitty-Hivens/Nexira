@@ -23,10 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,12 +102,9 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
     val signOut = rememberAccountSignOut(SC_KEY, othersLeft) ?: return
     // Automation's full logout asks the window's question directly.
     val signOutAll = rememberSignOutRequest() ?: return
-    val skins = profileSkins() ?: return
     val s = strings(ProfilePageModule.ID)
 
-    // Bumped by the skin uploader so the skin re-loads after upload/refresh.
-    var skinKey by remember { mutableIntStateOf(0) }
-    val uploader = rememberSkinUploader(SC_KEY, account.name) { skinKey++ }
+    val uploader = rememberSkinUploader(SC_KEY, account.name)
 
     // Its own scroll: a phone has less height than the page needs, and nothing in it is lazy, so
     // unbounded height is safe here (see the note on the surface).
@@ -125,9 +119,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
         // the character inhabits the page; drag still orbits for inspection.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SkinHero(
-                skins.skins,
                 account.name,
-                skinKey,
                 Modifier.width(190.dp).height(300.dp),
                 interactive = true,
                 autoSpin = false,

@@ -63,6 +63,7 @@ import dev.hivens.module.api.HostGates
 import dev.hivens.ui.host.HandedOver
 import dev.hivens.ui.host.LauncherFiles
 import dev.hivens.update.module.UpdateHost
+import dev.hivens.wardrobe.WardrobeHost
 import java.nio.file.Path
 import kotlin.reflect.KClass
 
@@ -98,6 +99,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
 
     // The packs: the library, an instance's files, installs, updates, snapshots, sources and the launch.
     PacksHost::class,
+    // Where the clients of the game are, which the standard skins are read out of.
+    WardrobeHost::class,
     LauncherController::class,
     // Where the launch stands, which the launch module's one key reads.
     LaunchStates::class,

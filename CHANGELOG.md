@@ -60,6 +60,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `SkinView3D` takes `zoomable`: the wheel brings the figure nearer, towards the pointer, and a double click puts it back. `SkinViewState.zoomBy` and `zoomOut` do the same from a button.
 - The figure names no look. `SkinView3D` is told the colour along its edge and whether it may move, `SkinViewState.dragging` says when it is being turned, and the wardrobe page answers all three from the theme in `NxSkinView`. `client-render3d` depended on `nx-ui` for those three and brought 31 projects with it, and depends on nothing of ours now.
 
+### The wardrobe is a module of its own
+
+- `modules/wardrobe` keeps the skins and the capes, reads the standard skins out of a client, finds a player's skin by name and puts a look on an account, all of it behind the keys of `modules/wardrobe-api` 1.0. The library, the default skins and the cache sat inside the nx page, and the profile page reached into that page for them, so no other interface could show a skin without bringing the page. `wardrobe-page` draws and nothing more, `profile-page` asks for a player by name, and both files stay where they were on disk.
+- An account that wears one of the game's own skins has that one marked as worn. It was taken into the library as a copy under the player's name.
+- The same picture imported twice is one look. A picture that is no skin is refused as it is picked, where it was taken in and refused by the server later.
+- `artifacts/raster` reads a picture as its pixels with no toolkit. It is what tells skins apart, and the fingerprints are the ones an older library already holds.
+- `MiniModules` in `dev-tools/mini-app` brings compiled modules up with no document and no widget. The wardrobe bench shows the real skins and accounts through it.
+
 ### A frame is drawn once for each step
 
 - `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.

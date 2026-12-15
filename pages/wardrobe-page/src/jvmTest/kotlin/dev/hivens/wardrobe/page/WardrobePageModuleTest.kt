@@ -2,6 +2,7 @@ package dev.hivens.wardrobe.page
 
 import dev.hivens.widget.api.widgets
 import dev.hivens.pages.api.ScreenContribution
+import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePage
 import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.scope.KeyContribution
@@ -12,7 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** What the module brings: the wardrobe's screen, the skins as its own key, the screen it contributes, the API it answers and their words. */
+/** What the module brings: the wardrobe's screen, the screen it contributes, the API it answers and their words. */
 class WardrobePageModuleTest {
 
     @Test
@@ -32,9 +33,9 @@ class WardrobePageModuleTest {
     }
 
     @Test
-    fun `the skins are made from what the host offers under its engine and sign-in APIs, which the module requires`() {
-        assertEquals(listOf(WardrobeKeys), WardrobePageModule.contributions.filterIsInstance<KeyContribution>())
-        assertEquals("wardrobe.page.skins", WardrobeSkinsSource.id, "a key of the module's own, which no API names")
+    fun `the skins are the wardrobe's, which the module requires and brings no keys of its own beside`() {
+        assertTrue(WardrobeApi.ID in WardrobePageModule.requires)
+        assertTrue(WardrobePageModule.contributions.none { it is KeyContribution })
     }
 
     @Test

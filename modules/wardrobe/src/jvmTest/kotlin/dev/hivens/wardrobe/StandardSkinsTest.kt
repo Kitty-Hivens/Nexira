@@ -1,4 +1,4 @@
-package dev.hivens.wardrobe.page.skins
+package dev.hivens.wardrobe
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class DefaultSkinProviderTest {
+class StandardSkinsTest {
     private lateinit var root: Path
     private lateinit var libraries: Path
     private lateinit var cache: Path
@@ -51,7 +51,7 @@ class DefaultSkinProviderTest {
     @Test
     fun `extracts the nine modern defaults from a client jar`() {
         writeJar("1.21.1", modernEntries())
-        val skins = DefaultSkinProvider(libraries, cache).list()
+        val skins = StandardSkins(libraries, cache).list()
         assertEquals(
             listOf("Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri"),
             skins.map { it.name },
@@ -71,14 +71,14 @@ class DefaultSkinProviderTest {
                 "assets/minecraft/textures/entity/alex.png" to png,
             ),
         )
-        val skins = DefaultSkinProvider(libraries, cache).list()
+        val skins = StandardSkins(libraries, cache).list()
         assertEquals(listOf("Steve", "Alex"), skins.map { it.name })
     }
 
     @Test
     fun `empty when no client jar carries player textures`() {
         writeJar("1.21.1", mapOf("assets/minecraft/textures/block/stone.png" to png))
-        assertTrue(DefaultSkinProvider(libraries, cache).list().isEmpty())
+        assertTrue(StandardSkins(libraries, cache).list().isEmpty())
     }
 
     @Test
@@ -93,7 +93,7 @@ class DefaultSkinProviderTest {
             ),
         )
         writeJar("1.21.1", modernEntries())
-        assertEquals(9, DefaultSkinProvider(libraries, cache).list().size)
+        assertEquals(9, StandardSkins(libraries, cache).list().size)
     }
 
     /**
@@ -111,7 +111,7 @@ class DefaultSkinProviderTest {
                 zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
             }
         }
-        assertEquals(9, DefaultSkinProvider(libraries, cache, clients).list().size)
+        assertEquals(9, StandardSkins(libraries, cache, clients).list().size)
     }
 
     @Test
@@ -123,13 +123,13 @@ class DefaultSkinProviderTest {
             zip.putNextEntry(ZipEntry("assets/minecraft/textures/entity/steve.png")); zip.write(png); zip.closeEntry()
         }
         writeJar("1.21.1", modernEntries())
-        assertEquals(9, DefaultSkinProvider(libraries, cache, clients).list().size)
+        assertEquals(9, StandardSkins(libraries, cache, clients).list().size)
     }
 
     @Test
     fun `second call serves the cache after the jar is gone`() {
         writeJar("1.21.1", modernEntries())
-        val p = DefaultSkinProvider(libraries, cache)
+        val p = StandardSkins(libraries, cache)
         assertEquals(9, p.list().size)
         Files.walk(libraries / "net").use { walk ->
             walk.sorted(Comparator.reverseOrder()).forEach { entry -> Files.deleteIfExists(entry) }

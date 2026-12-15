@@ -1,0 +1,88 @@
+package dev.hivens.wardrobe
+
+import dev.hivens.clock.Clock
+import dev.hivens.clock.SystemClock
+import dev.hivens.files.AtomicFiles
+import dev.hivens.http.HttpClientProvider
+import dev.hivens.raster.decodeRaster
+import dev.hivens.wardrobe.api.PlayerSkinView
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.slf4j.LoggerFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.readBytes
+
+/**
+ * The skins of players by name, each kept as the file `raw_<name>.png` under [folder] and asked for again once it is
+ * half an hour old.
+ *
+ * Where a texture is [textureOf] answers, which is whoever holds that account: the address the account's own service
+ * would name may be one this machine cannot reach. A name becomes part of a file name and of nothing else, and only its
+ * letters, digits, `_` and `-` do, so no name leads out of [folder].
+ */
+internal class PlayerSkins(
+    private val http: HttpClientProvider,
+    private val folder: Path,
+    private val textureOf: suspend (String) -> String?,
+    private val clock: Clock = SystemClock,
+) {
+    private val log = LoggerFactory.getLogger(PlayerSkins::class.java)
+    private val _views = MutableStateFlow<Map<String, PlayerSkinView>>(emptyMap())
+    private val one = Mutex()
+
+    val views: StateFlow<Map<String, PlayerSkinView>> = _views.asStateFlow()
+
+    /** Finds the skin of [name] and answers its PNG, or null where there is none. With [again] the kept one is not taken. */
+    suspend fun find(name: String, again: Boolean = false): ByteArray? {
+        _views.update { all -> all + (name to (all[name] ?: PlayerSkinView(PlayerSkinView.Status.Looking))) }
+        val file = file(name)
+        val png = one.withLock {
+            if (again) Files.deleteIfExists(file)
+            kept(file) ?: download(name)?.also { fresh ->
+                runCatching { AtomicFiles.writeBytes(file, fresh) }.onFailure { log.warn("The skin of a player could not be kept", it) }
+            }
+        }
+        val view = if (png == null || !file.exists()) PlayerSkinView(PlayerSkinView.Status.None)
+        else PlayerSkinView(PlayerSkinView.Status.Found, file.toString(), file.getLastModifiedTime().toMillis())
+        _views.update { it + (name to view) }
+        return png
+    }
+
+    internal fun file(name: String): Path = folder.resolve("raw_${name.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64)}.png")
+
+    internal fun stale(file: Path): Boolean = clock.nowMillis() - file.getLastModifiedTime().toMillis() > KEPT_MS
+
+    private fun kept(file: Path): ByteArray? {
+        if (!file.exists() || stale(file)) return null
+        return runCatching { file.readBytes() }.getOrNull()?.takeIf { decodeRaster(it) != null }
+    }
+
+    private suspend fun download(name: String): ByteArray? = try {
+        textureOf(name)?.let { url ->
+            val response = http.current.get(url) { header(HttpHeaders.UserAgent, "Mozilla/5.0") }
+            if (response.status.isSuccess()) response.bodyAsBytes().takeIf { decodeRaster(it) != null } else null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.debug("A skin could not be fetched: {}", e.message)
+        null
+    }
+
+    private companion object {
+        const val KEPT_MS = 30 * 60 * 1000L
+    }
+}

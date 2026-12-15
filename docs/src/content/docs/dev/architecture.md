@@ -171,7 +171,8 @@ host: the toolkit, which is fixed by the language the interface is written in (`
 
 `dev-tools/mini-app` is the smallest assembly of all this: `miniApp(title) { }` opens one window with an interface in
 it. Its code names contracts only and its providers are `runtimeOnly` lines of its build file. A bench depends on
-`mini-app` and names no provider of its own. `legacy-app` still constructs its drawing targets by class.
+`mini-app` and names no provider of its own. `MiniModules` beside it brings a list of compiled modules up with their keys
+and services, without a document and without a widget, which is what an interface that uses neither stands on. `legacy-app` still constructs its drawing targets by class.
 
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 
@@ -199,7 +200,7 @@ The shape of a stream is negotiated rather than declared. A caller asks for what
 
 ### The shared artifacts
 
-Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit`.
+Things nobody owns as a subject, which anything may depend on freely: `files` (write whole or not at all, refuse a path out of its root, unpack under a budget), `http` (which client a request goes out on), `transfers` (resume, block repair, mirrors, digests, a stall noticed), `clock`, `cache`, `redaction`, `raster` (a picture as its pixels, with no toolkit), `machine`, `jvm-args`, `file-manifest`, `read-only-stores`, `pixel-art`, `pictures` (where a picture off the network lives between the places that draw it), `loaders/kit`.
 
 The test that tells a shared artifact from a module: **can a change in this thing break somebody who named nothing?** A table of scancodes cannot, so no version of it is worth negotiating. A component library of twenty thousand lines can, and does it silently, so it is a module and wants an id and a version. Owning a subject is the wrong question: a module may be nothing but a library.
 
@@ -223,6 +224,7 @@ The test that tells a shared artifact from a module: **can a change in this thin
 | `client-auth-smartycraft`                  | The SmartyCraft provider, which speaks to our own service and not to their site.                                                                                                                                                                                             |
 | `client-auth-microsoft`                    | The Microsoft provider.                                                                                                                                                                                                                                                      |
 | `accounts-api`, `accounts`                 | The account, the session, and signing in as a subject.                                                                                                                                                                                                                       |
+| `wardrobe-api`, `wardrobe`                 | The person's skins and capes: the library on disk, the game's own skins, the skins of players by name, and putting one on an account through the accounts' upload. Draws nothing: a texture is the path of a file.                                                           |
 | `client-update`                            | What the launcher as installed does around its update: hands a start to the newest set, keeps the menu entry.                                                                                                                                                                |
 | `update-api`, `update`                     | The launcher's own update: finds the release for the channel, makes its set from the layers that changed, never gives up on a bad line.                                                                                                                                      |
 | `client-media`                             | Video cache and yt-dlp resolution for the media surfaces.                                                                                                                                                                                                                    |

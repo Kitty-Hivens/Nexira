@@ -10,7 +10,6 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
     implementation(libs.androidx.graphics.shapes)
-    implementation(libs.kotlinx.serialization.json)
     implementation(project(":engine:client-render3d"))
     // The icon font and the text faces, read off the class path as files.
     runtimeOnly(project(":look:icon-google-rounded"))
@@ -18,6 +17,17 @@ dependencies {
 
     // The window, the loop and everything the system answers. The bench draws, and names none of it.
     implementation(project(":dev-tools:mini-app"))
+
+    // The skins and whose they are, through the keys of their modules.
+    implementation(project(":modules:wardrobe"))
+    implementation(project(":modules:accounts"))
+    // What the accounts still ask of the engine: the store of them, the settings, and the channels.
+    implementation(project(":engine:client-launcher"))
+    implementation(project(":engine:client-auth"))
+    implementation(project(":engine:client-core"))
+    implementation(project(":artifacts:http"))
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.libvault.core)
 }
 
 // A plain JavaExec, because the Compose plugin overwrites the jvmArgs of the task IT registers.

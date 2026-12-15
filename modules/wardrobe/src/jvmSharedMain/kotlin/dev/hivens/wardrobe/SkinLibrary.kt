@@ -1,4 +1,4 @@
-package dev.hivens.wardrobe.page.skins
+package dev.hivens.wardrobe
 
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
@@ -33,7 +33,7 @@ import java.util.stream.Collectors
  * every open, which can overlap a user import, and two read-modify-writes racing
  * would drop one of the entries.
  */
-class SkinLibrary(private val dir: Path, private val json: Json) {
+internal class SkinLibrary(private val dir: Path, private val json: Json) {
     private val log = LoggerFactory.getLogger(SkinLibrary::class.java)
     private val lock = Any()
 

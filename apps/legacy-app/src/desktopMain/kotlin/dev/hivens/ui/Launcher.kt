@@ -65,7 +65,7 @@ import dev.hivens.ui.diag.UiRecoverySignal
 import dev.hivens.ui.host.CompositionWindows
 import dev.hivens.ui.host.screensSeen
 import dev.hivens.ui.host.InterfaceRestartLog
-import dev.hivens.wardrobe.page.skins.DefaultSkinProvider
+import dev.hivens.wardrobe.StandardSkins
 import dev.hivens.ui.legacy.RetiredClientsGate
 import dev.hivens.ui.navigation.NavRequests
 import dev.hivens.ui.notifications.IndicationCenter
@@ -202,13 +202,9 @@ fun Declarations.ui(
     // defaults gone for a reason they could not act on.
     single { RetiredClientsGate() }
     single {
-        // Made here and declared nowhere, which matters: the class belongs to the wardrobe module, and that module
-        // declares it too. Two declarations of one service collide, and the module that loses the race brings NO
-        // keys at all, so the wardrobe went silent and the profile page fell over asking for a skin manager that
-        // came with them. The host still names a module's class to warm its cache, which is the thing to undo
-        // properly, and this at least stops it taking the module down.
+        // The host still names a module's class to warm its cache, which is the thing to undo properly.
         val paths: PlatformPaths = get()
-        val skins = DefaultSkinProvider(
+        val skins = StandardSkins(
             librariesDir = paths.librariesDir,
             cacheDir = paths.skinCacheDir.resolve("defaults"),
             legacyClientsDir = paths.clientsDir,

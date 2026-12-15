@@ -80,7 +80,6 @@ fun ProfileSurface(
     authResolving: Boolean,
 ) {
     val s = strings(ProfilePageModule.ID)
-    val skins = profileSkins()
     // The page's own, shared with the nav that picks it. Drawn outside any page,
     // which only a test does, the surface keeps one of its own.
     val selection = rememberScopedSource(ProfileSelectionSource).valueOrNull() ?: remember { ProfileSelection() }

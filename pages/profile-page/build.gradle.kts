@@ -50,6 +50,7 @@ kotlin {
                 implementation(project(":pages:pages-api"))
                 implementation(project(":modules:i18n-api"))
                 // The skins the profile shows are the wardrobe's, and so is the 3D view they are drawn in.
+                implementation(project(":modules:wardrobe-api"))
                 implementation(project(":pages:wardrobe-page-api"))
                 implementation(project(":pages:wardrobe-page"))
                 implementation(project(":engine:client-launcher"))

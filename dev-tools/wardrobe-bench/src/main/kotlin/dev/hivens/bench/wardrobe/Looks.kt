@@ -1,43 +1,62 @@
 package dev.hivens.bench.wardrobe
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
-import dev.hivens.ui.skin3d.SkinModel
-import dev.hivens.ui.skin3d.guessModel
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.wardrobe.api.CapeStanding
+import dev.hivens.wardrobe.api.LookView
+import dev.hivens.wardrobe.api.WardrobeKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 import java.nio.file.Path
-import kotlin.io.path.exists
-import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readBytes
-import kotlin.io.path.readText
 
-/** One skin of the wardrobe. */
-class Look(val id: String, val name: String, val skin: ImageBitmap, val own: Boolean, val appliedAt: Long) {
-    val slim: Boolean = skin.toPixelMap().let { p -> guessModel(p.width, p.height) { x, y -> (p[x, y].alpha * 255f).toInt() } } == SkinModel.Slim
+/** One skin or cape with its picture read. */
+class Look(private val view: LookView, val picture: ImageBitmap) {
+    val id: String get() = view.id
+    val name: String get() = view.name
+    val slim: Boolean get() = view.slim
+    val own: Boolean get() = !view.standard
 }
 
-/** The person's own skins and the standard ones the launcher has taken out of the game, the last worn first. */
-fun readLooks(data: Path): List<Look> {
-    val dir = data.resolve("skins")
-    val index = dir.resolve("library.json")
-    val own = if (!index.exists()) emptyList() else Json.parseToJsonElement(index.readText()).jsonObject["skins"]?.jsonArray.orEmpty().mapNotNull { entry ->
-        val o = entry.jsonObject
-        fun text(key: String) = o[key]?.jsonPrimitive?.content
-        if (text("kind") == "Cape") return@mapNotNull null
-        val id = text("id") ?: return@mapNotNull null
-        Look(id, text("name") ?: id, decode(dir.resolve("$id.png")) ?: return@mapNotNull null, true, o["lastAppliedAt"]?.jsonPrimitive?.longOrNull ?: 0L)
+/** The wardrobe as the module answers it, each look with its picture. */
+class Looks(
+    val own: List<Look>,
+    val standard: List<Look>,
+    val capes: List<Look>,
+    val wornSkin: Look?,
+    val wornCape: Look?,
+    val account: String?,
+    val capeStanding: CapeStanding,
+) {
+    val skins: List<Look> = own + standard
+}
+
+/** The wardrobe off its key, or null until it has been read. A look is there once its picture is. */
+@Composable
+fun rememberLooks(): Looks? {
+    val view = rememberScopedSource(WardrobeKeys.Wardrobe).valueOrNull() ?: return null
+    val pictures = remember { mutableStateMapOf<String, ImageBitmap>() }
+    LaunchedEffect(view) {
+        (view.skins + view.standard + view.capes).filter { it.id !in pictures }.forEach { look ->
+            withContext(Dispatchers.IO) { decode(Path.of(look.texture)) }?.let { pictures[look.id] = it }
+        }
     }
-    val standard = data.resolve("skin-cache/defaults").takeIf { it.exists() }?.listDirectoryEntries("*.png").orEmpty()
-        .sortedBy { it.nameWithoutExtension }
-        .mapNotNull { file -> decode(file)?.let { Look("default:${file.nameWithoutExtension}", file.nameWithoutExtension.replaceFirstChar(Char::uppercase), it, false, 0L) } }
-    return own.sortedByDescending { it.appliedAt } + standard
+    fun looks(all: List<LookView>) = all.mapNotNull { look -> pictures[look.id]?.let { Look(look, it) } }
+    val own = looks(view.skins)
+    val standard = looks(view.standard)
+    val capes = looks(view.capes)
+    return Looks(
+        own, standard, capes,
+        wornSkin = (own + standard).find { it.id == view.wornSkin }, wornCape = capes.find { it.id == view.wornCape },
+        account = view.account, capeStanding = view.capeStanding,
+    )
 }
 
 private fun decode(file: Path): ImageBitmap? =

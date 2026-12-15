@@ -12,6 +12,7 @@ import dev.hivens.pages.api.PagesApi
 import dev.hivens.pages.api.ScreenContribution
 import dev.hivens.profile.page.api.ProfilePage
 import dev.hivens.profile.page.api.ProfilePageApi
+import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.page.api.WardrobePageApi
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.ModuleContribution
@@ -40,6 +41,7 @@ object ProfilePageModule : CompiledModule {
         NxUi.ID to NxUi.VERSION,
         PagesApi.ID to PagesApi.VERSION,
         WardrobePageApi.ID to WardrobePageApi.VERSION,
+        WardrobeApi.ID to WardrobeApi.VERSION,
     )
 
     // The accounts the sections show and sign in, the words and the look of the kit, read where they are brought in.

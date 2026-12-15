@@ -178,6 +178,8 @@
 :modules:update
 :modules:update-api
 :modules:village
+:modules:wardrobe
+:modules:wardrobe-api
 :pages:wardrobe-page
 :pages:wardrobe-page-api
 :kernel:widget-api

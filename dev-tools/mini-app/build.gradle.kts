@@ -14,6 +14,14 @@ dependencies {
     api(project(":host:toolkit-compose"))
     api(compose.desktop.currentOs)
 
+    // What modules are brought up with, for an application that stands on some.
+    api(project(":kernel:module-api"))
+    api(project(":kernel:scope"))
+    api(project(":kernel:services"))
+
+    // The person is asked for a file through this, where an application asks.
+    api(project(":host:file-dialog-api"))
+
     implementation(project(":host:app-windows"))
     implementation(project(":host:platform-api"))
     implementation(project(":host:window-api"))
@@ -27,6 +35,7 @@ dependencies {
     runtimeOnly(project(":host:draw-target-gl"))
     runtimeOnly(project(":host:draw-target-software"))
     runtimeOnly(project(":host:cursor-sdl"))
+    runtimeOnly(project(":host:file-dialog-sdl"))
     runtimeOnly(project(":host:clipboard-sdl"))
     runtimeOnly(project(":host:text-input-sdl"))
 }
