@@ -55,7 +55,9 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `FigureShader` casts one ray for each sample of a pixel against the thirteen boxes a figure is made of, through `RuntimeEffect` on the desktop and `RuntimeShader` on Android 13 and later. The rasterizer stays for an older Android and as the judge in `FigureShaderTest`, which holds the unlit shader to it in five poses from eight sides on three kinds of skin.
 - A frame makes no picture any more, so there is nothing to hand to the GPU but where the boxes stand. Measured in a window on Iris Xe with one figure of 260 by 1200 and thirteen cards: 8% of a core where it was 63, and 6% of the render engine where it was 1. A figure of 800 by 1200 beside it: 8% of a core where it was 184, and 11% of the engine.
-- The figure is lit: a light from above and the left that its own parts throw a shadow in, the theme's lead colour along the edge that is turned away, and a shadow under the feet.
+- The figure is lit: a light from above and the left that its own parts throw a shadow in, the theme's lead colour along the edge that is turned away, and a shadow under the feet. The shadow a part throws on the next one fades out within three and a half texels of it, so it stands under the chin and no longer lies as a patch on the shoulder.
+- Where the outer layers of two parts run through each other, a sleeve and a jacket at the shoulder, the nearer of the two has to be nearer by 0.35 of a texel to be taken. The two surfaces are at one depth there, and while the figure breathed the seam changed sides from frame to frame. Counted over 40 steps of a breath: 1995 pixels changing without it, 585 with it. The rasterizer is as it was.
+- `SkinView3D` takes `zoomable`: the wheel brings the figure nearer, towards the pointer, and a double click puts it back. `SkinViewState.zoomBy` and `zoomOut` do the same from a button.
 
 ### A frame is drawn once for each step
 

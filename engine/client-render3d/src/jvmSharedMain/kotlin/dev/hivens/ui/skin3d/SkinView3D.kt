@@ -1,7 +1,9 @@
 package dev.hivens.ui.skin3d
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,8 +21,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
 import dev.hivens.ui.cursor.dragCursor
 import dev.hivens.ui.render3d.Texture
 import dev.hivens.ui.scene3d.Node
@@ -31,6 +38,8 @@ import dev.hivens.ui.theme.Motion
 import dev.hivens.ui.theme.NxColor
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
 
 // Live 3D Minecraft-skin view. Poses the rig from [buildRig] and has the GPU draw it, one ray for each sample of a
@@ -70,6 +79,9 @@ enum class SkinFraming { Full, Bust }
  * @param state       hoisted orbit + pose state; pass your own to drive the
  *                    model (SkinViewState.play / animateYawTo) from outside.
  * @param rim         the light along the edge turned away, the theme's lead unless a caller has its own.
+ * @param zoomable    the wheel brings the figure nearer, towards the pointer, and a double click puts it back.
+ * @param margins     the room the figure leaves at the edges at its own size. Zoomed, it uses that room as well.
+ * @param floorShade  how dark the shadow under the feet is, less of it on a light ground.
  *
  * Slim/Classic and legacy 64x32 are detected from the texture itself.
  */
@@ -83,6 +95,9 @@ fun SkinView3D(
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
     rim: Color = NxColor.lead(),
+    zoomable: Boolean = false,
+    margins: PaddingValues = PaddingValues(),
+    floorShade: Float = 0.55f,
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
     val model = remember(skin) {
@@ -183,12 +198,44 @@ fun SkinView3D(
     // rotate in; fit to the smaller axis with margin so it never
     // clips. Bust: zoom in and drop the origin near the bottom so
     // head+torso fill it and the legs fall off below.
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    fun roomIn(w: Float, h: Float): Rect = with(density) {
+        Rect(
+            margins.calculateLeftPadding(direction).toPx(), margins.calculateTopPadding().toPx(),
+            w - margins.calculateRightPadding(direction).toPx(), h - margins.calculateBottomPadding().toPx(),
+        )
+    }
+    fun middleIn(w: Float, h: Float): Offset = roomIn(w, h).let { room ->
+        Offset(room.center.x, if (framing == SkinFraming.Full) room.center.y else room.top + room.height * 0.80f)
+    }
     fun cameraIn(w: Float, h: Float): OrthoCamera {
-        val (scale, centerY) = when (framing) {
-            SkinFraming.Full -> minOf(h / 42f, w / 22f) to h / 2f
-            SkinFraming.Bust -> minOf(h / 24f, w / 18f) to h * 0.80f
+        val room = roomIn(w, h)
+        val scale = if (framing == SkinFraming.Full) minOf(room.height / 42f, room.width / 22f) else minOf(room.height / 24f, room.width / 18f)
+        val middle = middleIn(w, h) + state.shift
+        return OrthoCamera(state.yaw, state.pitch, scale * state.zoom, middle.x, middle.y)
+    }
+
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val zooming = if (!zoomable) Modifier else Modifier
+        .onSizeChanged { size = it }
+        .pointerInput(state) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type != PointerEventType.Scroll) continue
+                    val wheel = event.changes.firstOrNull() ?: continue
+                    state.zoomBy(WHEEL_STEP.pow(-wheel.scrollDelta.y), wheel.position)
+                    wheel.consume()
+                }
+            }
         }
-        return OrthoCamera(state.yaw, state.pitch, scale, w / 2f, centerY)
+        .pointerInput(state) { detectTapGestures(onDoubleTap = { state.zoomOut() }) }
+    if (zoomable) LaunchedEffect(state, state.gliding != 0f) {
+        while (state.gliding != 0f) withFrameMillis {
+            val step = if (abs(state.gliding) < GLIDE_ENDS) state.gliding else state.gliding * GLIDE
+            state.glide(step, middleIn(size.width.toFloat(), size.height.toFloat()))
+        }
     }
 
     // Read here so a snap redraws. A snap moves the animator, which is not
@@ -206,14 +253,15 @@ fun SkinView3D(
         val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
         val uniforms = remember { FigureUniforms() }
         Box(
-            modifier.then(gestureModifier).drawBehind {
+            modifier.then(zooming).then(gestureModifier).drawBehind {
                 scene.revision
                 pose()
                 uniforms.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
+                uniforms.floorShade = floorShade
                 val reach = figure.place(
-                    cameraIn(size.width, size.height), attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
+                    cameraIn(this.size.width, this.size.height), attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
                 )
-                val area = reach.intersect(Rect(Offset.Zero, size))
+                val area = reach.intersect(Rect(Offset.Zero, this.size))
                 if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)
             },
         )
@@ -226,7 +274,7 @@ fun SkinView3D(
     // other).
     Scene3DView(
         state = scene,
-        modifier = modifier.then(gestureModifier),
+        modifier = modifier.then(zooming).then(gestureModifier),
         interactive = false,
         prepareFrame = ::pose,
         cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },
@@ -235,6 +283,13 @@ fun SkinView3D(
 
 /** How strongly the theme's own colour lights the edge turned away. */
 private const val RIM_STRENGTH = 0.9f
+
+/** How much nearer one notch of the wheel brings the figure. */
+private const val WHEEL_STEP = 1.18f
+
+/** The share of what is left to zoom by that one frame takes, and where the rest is taken at once. */
+private const val GLIDE = 0.22f
+private const val GLIDE_ENDS = 0.004f
 
 // Straight-ARGB copy for the rasterizer's per-texel sampling. Built via
 // Color.toArgb (so channel order / premultiply match), not the raw PixelMap

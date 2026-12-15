@@ -31,6 +31,7 @@ internal object FigureShader {
         uniform float2 center;
         uniform float scale;
         uniform float light;
+        uniform float floorShade;
         uniform float4 rim;
         uniform float4 ground;
         uniform float4 at[$BOXES];
@@ -45,6 +46,12 @@ internal object FigureShader {
         const float FAR = -1.0e6;
         const float3 KEY = float3(-0.38, 0.52, 0.765);
         const float3 BACK = float3(0.80, 0.34, -0.49);
+        const float3 OVERHEAD = float3(0.0, 0.80, 0.60);
+        // How near two parts of one layer have to be for the first of them to be the one seen. A sleeve and a jacket
+        // stand out by the same half texel, so where they meet their fronts lie in one plane, and a figure that so
+        // much as breathes brings now the one and now the other forward: the seam flickered. A breath moves them by
+        // a fifth of a texel, and this is past that.
+        const float HOLD = 0.35;
 
         float4 texel(float3 p, float3 side, float4 low, float4 high, float4 n, bool isCape) {
             float3 f = clamp((p - low.xyz) / (high.xyz - low.xyz), 0.0, 1.0);
@@ -65,24 +72,28 @@ internal object FigureShader {
             return v.x <= v.y && v.x <= v.z ? float3(1, 0, 0) : (v.y <= v.z ? float3(0, 1, 0) : float3(0, 0, 1));
         }
 
+        // How much a part close in front keeps the light off, as the chin does the neck. It fades with the way to that
+        // part, so it lies where two parts meet and never falls across the figure as a patch with an edge of its own.
         float shadow(float3 v) {
+            float most = 0.0;
             for (int i = 0; i < $SOLID; i++) {
                 float3 o = at[i].xyz + v.x * ax[i].xyz + v.y * ay[i].xyz + v.z * az[i].xyz;
-                float3 d = KEY.x * ax[i].xyz + KEY.y * ay[i].xyz + KEY.z * az[i].xyz;
+                float3 d = OVERHEAD.x * ax[i].xyz + OVERHEAD.y * ay[i].xyz + OVERHEAD.z * az[i].xyz;
                 d += (1.0 - step(1.0e-5, abs(d))) * 1.0e-5;
                 float3 a = (lo[i].xyz - o) / d;
                 float3 b = (hi[i].xyz - o) / d;
                 float3 near = min(a, b); float3 far = max(a, b);
                 float t0 = max(near.x, max(near.y, near.z));
                 float t1 = min(far.x, min(far.y, far.z));
-                if (t1 > t0 && t0 > 0.02) return 1.0;
+                if (t1 > t0 && t0 > 0.02) most = max(most, 1.0 - smoothstep(0.0, 3.5, t0));
             }
-            return 0.0;
+            return most;
         }
 
         // What a ray meets first: the colour there, and which way the surface looks with how near it is.
         float4 meet(float2 v, out float4 face) {
             float best = FAR;
+            bool bestOver = false;
             float4 colour = float4(0);
             face = float4(0, 0, 0, FAR);
             for (int i = 0; i < $BOXES; i++) {
@@ -100,20 +111,21 @@ internal object FigureShader {
                 if (tn < tf) continue;
                 float over = at[i].w;
                 bool isCape = i == $CAPE;
-                if (tn + over > best) {
+                float ahead = best > FAR && bestOver == (over > 0.0) ? HOLD : 0.0;
+                if (tn + over > best + ahead) {
                     float3 side = smallest(front) * sign(d);
                     float4 c = texel(o + tn * d, side, lo[i], hi[i], net[i], isCape);
                     if (c.a > 0.04) {
-                        best = tn + over; colour = c;
+                        best = tn + over; bestOver = over > 0.0; colour = c;
                         face = float4(dot(side, ax[i].xyz), dot(side, ay[i].xyz), dot(side, az[i].xyz), tn);
                         continue;
                     }
                 }
-                if (tf + over > best) {
+                if (tf + over > best + ahead) {
                     float3 side = -smallest(-rear) * sign(d);
                     float4 c = texel(o + tf * d, side, lo[i], hi[i], net[i], isCape);
                     if (c.a > 0.04) {
-                        best = tf + over; colour = c;
+                        best = tf + over; bestOver = over > 0.0; colour = c;
                         face = float4(-dot(side, ax[i].xyz), -dot(side, ay[i].xyz), -dot(side, az[i].xyz), tf);
                     }
                 }
@@ -125,16 +137,16 @@ internal object FigureShader {
             if (face.w <= FAR) {
                 float2 g = (v - ground.xy) / ground.zw;
                 float s = 1.0 - smoothstep(0.0, 1.0, length(g));
-                return float4(0, 0, 0, 0.55 * light * s * s);
+                return float4(0, 0, 0, floorShade * light * s * s);
             }
             float3 c = colour.rgb / colour.a;
             float3 normal = face.xyz;
             float key = max(dot(normal, KEY), 0.0);
-            if (light * key > 0.0) key *= 1.0 - 0.6 * shadow(float3(v, face.w) + normal * 0.05);
             float fill = 0.70 + 0.05 * normal.y;
             // Only what is turned away takes the light from behind, or it washes over the front of the figure.
             float edge = pow(clamp(1.0 - normal.z, 0.0, 1.0), 2.0) * max(dot(normal, BACK), 0.0);
-            float3 bright = c * min(fill + 0.42 * key, 1.0) + rim.rgb * rim.a * edge * (0.45 + 0.55 * c);
+            float lost = light > 0.0 ? 0.30 * shadow(float3(v, face.w) + normal * 0.05) : 0.0;
+            float3 bright = c * (min(fill + 0.42 * key, 1.0) - lost) + rim.rgb * rim.a * edge * (0.45 + 0.55 * c);
             return float4(mix(c, min(bright, 1.0), light), 1.0);
         }
 
@@ -164,6 +176,8 @@ internal class FigureUniforms {
     var scale = 1f
     /** One for a lit figure, nought for the texture's bare colours. */
     var light = 1f
+    /** How dark the shadow under the feet is at its middle. */
+    var floorShade = 0.55f
     val rim = FloatArray(4)
     val ground = FloatArray(4)
     val at = FloatArray(FigureShader.BOXES * 4)

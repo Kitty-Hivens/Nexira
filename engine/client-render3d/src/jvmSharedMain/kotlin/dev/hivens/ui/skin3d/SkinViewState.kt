@@ -8,8 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
 
 // Hoisted state for SkinView3D: orbit angles plus the pose playback head.
 // External surfaces drive the character through this (the login scene turns
@@ -19,6 +24,8 @@ import androidx.compose.runtime.setValue
 
 // Pitch clamp so the model never flips fully upside down on a vertical drag.
 private const val PITCH_LIMIT = 1.2f
+
+private val ZOOM_RANGE = 0.7f..6f
 
 @Stable
 class SkinViewState(
@@ -34,6 +41,37 @@ class SkinViewState(
     var pitch: Float
         get() = pitchState.floatValue
         set(value) { pitchState.floatValue = value.coerceIn(-PITCH_LIMIT, PITCH_LIMIT) }
+
+    /** How many times larger than its frame the figure is drawn, and how far its middle is moved for that, in pixels. */
+    var zoom: Float by mutableFloatStateOf(1f)
+        private set
+    internal var shift: Offset by mutableStateOf(Offset.Zero)
+        private set
+
+    /** What is left to zoom by, as a power of e, so that a turn of the wheel glides rather than jumps. */
+    internal var gliding: Float by mutableFloatStateOf(0f)
+    internal var glideTo: Offset? = null
+
+    /** Zooms by [factor], gliding there, towards the middle or towards [at] where the view is given a place in it. */
+    fun zoomBy(factor: Float, at: Offset? = null) {
+        gliding += ln(factor)
+        glideTo = at
+    }
+
+    /** Glides back to the whole figure. */
+    fun zoomOut() = zoomBy(1f / (zoom * exp(gliding)))
+
+    /** One step of the way, in a view whose figure stands round [middle] when it is not zoomed. */
+    internal fun glide(step: Float, middle: Offset) {
+        // The last step back lands a hair off the figure's own size, and a caller asking whether it is zoomed hears yes.
+        val next = (zoom * exp(step)).coerceIn(ZOOM_RANGE).let { if (step == gliding && abs(it - 1f) < 0.001f) 1f else it }
+        val place = glideTo ?: (middle + shift)
+        // What is under the pointer stays under it. Back at its own size the figure stands where it stood.
+        shift = if (next <= 1f) Offset.Zero else place - middle - (place - middle - shift) * (next / zoom)
+        if (next < zoom && next > 1f) shift *= (next - 1f) / (zoom - 1f)
+        zoom = next
+        gliding = if (next == ZOOM_RANGE.start || next == ZOOM_RANGE.endInclusive) 0f else gliding - step
+    }
 
     /** Pose clock, ms. The view's frame loop writes it (scaled by the motion
      *  multiplier); the draw reads it, so a pose change invalidates exactly

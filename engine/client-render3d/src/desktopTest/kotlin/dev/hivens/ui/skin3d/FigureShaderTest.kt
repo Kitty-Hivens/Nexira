@@ -98,6 +98,47 @@ class FigureShaderTest {
         return Texture(px, 64, 64)
     }
 
+    /**
+     * Where two surfaces stand in one place the nearer of them changes with every breath, and the seam flickers. Each
+     * part is one flat colour here, so nothing can change inside it and only a seam or an outline is left to.
+     */
+    @Test
+    fun `a breathing figure does not flicker at its seams`() {
+        val skin = flatSkin()
+        val w = 176; val h = 336
+        val rig = buildRig(SkinModel.Classic, false, skin, 1f)
+        val figure = Figure(rig, SkinModel.Classic, false, 1f)
+        val uniforms = FigureUniforms().also { it.light = 0f }
+        val bitmap = skin.toBitmap()
+        val idle = Cycles.idle()
+        val changed = IntArray(w * h)
+        var before: IntArray? = null
+        for (step in 0 until 40) {
+            rig.apply(idle.poseAt(step * 180L))
+            figure.place(OrthoCamera(0.42f, 0.1f, h / 42f, w / 2f, h / 2f), null, 1f, uniforms)
+            val now = paint(bitmap, uniforms, w, h)
+            before?.let { b -> for (i in now.indices) if (apart(now[i], b[i]) > 60) changed[i]++ }
+            before = now
+        }
+        val worst = changed.count { it >= 3 }
+        println("FLICKER $worst")
+        assertTrue(worst < SEAM_PIXELS, "$worst pixels change over and over while the figure only breathes")
+    }
+
+    /** Every part, and the layer over it, in a colour of its own. */
+    private fun flatSkin(): Texture {
+        val px = IntArray(64 * 64)
+        val colours = intArrayOf(0xFFE04040.toInt(), 0xFF40C040.toInt(), 0xFF4060E0.toInt(), 0xFFE0C040.toInt(), 0xFFC040C0.toInt(), 0xFF40C0C0.toInt())
+        partBoxes(SkinModel.Classic, false).values.forEachIndexed { part, boxes ->
+            for (box in boxes) for (y in 0 until (box.d + box.h).toInt()) for (x in 0 until (2 * (box.w + box.d)).toInt()) {
+                px[(box.v.toInt() + y) * 64 + box.u.toInt() + x] = colours[part]
+            }
+        }
+        return Texture(px, 64, 64)
+    }
+
+    private fun apart(a: Int, b: Int): Int = maxOf(abs((a shr 16 and 255) - (b shr 16 and 255)), abs((a shr 8 and 255) - (b shr 8 and 255)), abs((a and 255) - (b and 255)))
+
     /** Pictures to look at, written only where a skin is named: -Dnexira.probe.skin=file.png */
     @Test
     fun `pictures of the figure`() {
@@ -112,10 +153,10 @@ class FigureShaderTest {
         val sheet = Surface.makeRasterN32Premul(w * shown.size, h)
         sheet.canvas.clear(0xFF191919.toInt())
         shown.forEachIndexed { at, (pose, yaw) ->
-            val rig = buildRig(model, false, texture, k).also { it.apply(pose) }
+            val rig = buildRig(model, texture.height <= texture.width / 2, texture, k).also { it.apply(pose) }
             val camera = OrthoCamera(yaw, 0.12f, minOf(h / 42f, w / 22f), w / 2f, h / 2f)
             val uniforms = FigureUniforms().also { it.light = if (at == 0) 0f else 1f; floatArrayOf(0.73f, 0.53f, 1f, 0.9f).copyInto(it.rim) }
-            Figure(rig, model, false, k).place(camera, null, 1f, uniforms)
+            Figure(rig, model, texture.height <= texture.width / 2, k).place(camera, null, 1f, uniforms)
             val program = checkNotNull(figureProgram(image.toComposeImageBitmap(), null))
             sheet.canvas.save()
             sheet.canvas.translate(w * at.toFloat(), 0f)
@@ -132,5 +173,8 @@ class FigureShaderTest {
         const val H = 200
         /** The skin here is noise and each texel an edge, where the two take their samples at different points. */
         const val ALLOWED = 0.03
+
+        /** Outlines a breath moves by a pixel and back. A seam that fights is a strip of thousands. */
+        const val SEAM_PIXELS = 1000
     }
 }
