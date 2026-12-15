@@ -2,6 +2,7 @@ package dev.hivens.draw.gl
 
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.draw.api.DrawTargets
+import dev.hivens.draw.api.DrawsWith
 import org.jetbrains.skia.BackendRenderTarget
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ColorSpace
@@ -69,6 +70,10 @@ class GlDrawTargets : DrawTargets {
         log.info("GL context on window {}, {}x{}", handle, width, height)
         return GlDrawTarget(pointer, context, width, height)
     }
+
+    override val drawsWith: DrawsWith get() = DrawsWith.OpenGL
+
+    override fun usable(attempt: Path?): Boolean = Companion.usable(attempt)
 
     companion object {
 

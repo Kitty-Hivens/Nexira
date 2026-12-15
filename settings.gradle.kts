@@ -311,6 +311,8 @@ include(":modules:packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
 include(":dev-tools:wardrobe-bench")
+// The small application a bench is drawn in: the host put together the way an application does it, once for all of them.
+include(":dev-tools:mini-app")
 include(":modules:notices-api")
 include(":modules:notices-nx")
 include(":modules:players")

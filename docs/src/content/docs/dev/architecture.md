@@ -153,17 +153,25 @@ Every call to one of these belongs on the thread the windowing system insists on
 
 **Provider lookup.** Each contract resolves its own implementation through `ServiceLoader` over the contract
 interface: `Platform.found`, `Windows.found`, `TextInput.found`, `Cursors.found`, `Clipboard.found`,
-`FileDialogs.found`, `Opener.found`, and the same mechanism in `AppInformation.found` and `AudioOutput.found`. A provider ships
+`FileDialogs.found`, `Opener.found`, `DrawTargets.found()`, and the same mechanism in `AppInformation.found` and `AudioOutput.found`. A provider ships
 `META-INF/services/<contract>` naming its implementation. Consumers reference the contract only; the assembly selects
-the implementation by what it puts on the class path. `Platform.found` and `Windows.found` throw when nothing answers,
-the rest return null.
+the implementation by what it puts on the class path. `Platform.found`, `Windows.found` and `DrawTargets.found()` throw
+when nothing answers, the rest return null.
+
+`DrawTargets.found()` is a function because its answer depends on the machine. The providers are asked in turn through
+`usable(attempt)`, the GPU ones before the processor, and the first that can draw here is returned. `attempt` is an
+optional marker file for a question that can itself end the process: written before it and deleted after it, so the next
+start finds it and knows. `DrawTargets.drawsWith` names what the window has to be opened for.
 
 `Platform.found` constructs the provider on first access and the provider initialises the windowing system there, so
 the first access must happen on the process's main thread. The window, typing, cursor, clipboard and file dialog
 providers read `Platform.found` themselves instead of taking a pump as a constructor argument, and `platform-sdl`
-reads the application's name and identifier from `AppInformation`. Two contracts stay explicitly constructed by the
-host: the toolkit, which is fixed by the language the interface is written in (`Toolkit<ComposeUi>`), and the drawing
-target, which has two providers whose applicability depends on the machine.
+reads the application's name and identifier from `AppInformation`. One contract stays explicitly constructed by the
+host: the toolkit, which is fixed by the language the interface is written in (`Toolkit<ComposeUi>`).
+
+`dev-tools/mini-app` is the smallest assembly of all this: `miniApp(title) { }` opens one window with an interface in
+it. Its code names contracts only and its providers are `runtimeOnly` lines of its build file. A bench depends on
+`mini-app` and names no provider of its own. `legacy-app` still constructs its drawing targets by class.
 
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 

@@ -23,14 +23,8 @@ dependencies {
     implementation(project(":look:sound-pixel"))
     implementation(compose.desktop.currentOs)
 
-    // The SDL host, named the way an assembly names it: every provider it wants, and nothing naming it back. The
-    // bench is not a provider, so the root build's rule against a provider depending on another does not reach it.
-    implementation(project(":host:app-windows"))
-    implementation(project(":host:platform-sdl"))
-    implementation(project(":host:window-sdl"))
-    implementation(project(":host:draw-target-gl"))
-    implementation(project(":host:toolkit-compose"))
-    implementation(project(":host:text-input-sdl"))
+    // The window, the loop and everything the system answers, on the SDL host.
+    implementation(project(":dev-tools:mini-app"))
 
     testImplementation(kotlin("test"))
 }

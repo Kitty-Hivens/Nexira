@@ -74,6 +74,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `SdlPlatform` sets `SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH` everywhere but on macOS. SDL throws away a press that arrives together with the focus, so on a desktop where a window is brought forward by clicking it the first click on a button did nothing. Found with the console open beside the launcher: the press never reached `ComposeRoot`.
 
+### A drawing target is found like every other provider
+
+- `DrawTargets.found(attempt)` in `draw-target-api` 1.1 asks the providers in the class path which of them can draw on this machine, the GPU ones first. `drawsWith` says what a window has to be opened for. `draw-target-gl` and `draw-target-software` register themselves.
+- `dev-tools/mini-app` opens one window with an interface in it and names no provider in its code. `interface-bench` and `wardrobe-bench` stand on it.
+
 ### The puppet is gone
 
 - `ui:ui-puppet`, `RealPuppetServer` with its Ktor server, the `PuppetClick`, `PuppetToggle` and `PuppetScreen` hooks across the pages, `-PnexiraPuppetPort`, `dev-tools/puppet` and `dev-tools/itest` are removed. Every hook was a second copy of what its control does, with nothing holding the two together, and since the window moved to SDL a click through it answered `ok` and changed nothing.
