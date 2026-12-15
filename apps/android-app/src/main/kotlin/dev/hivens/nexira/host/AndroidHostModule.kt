@@ -7,14 +7,12 @@ import dev.hivens.libvault.android.AndroidVault
 import dev.hivens.launch.IJavaManager
 import dev.hivens.auth.LazySecretVault
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.auth.IKeyringStorage
 import dev.hivens.launch.GameHost
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launch.runtime.AndroidJdkInstaller
 import dev.hivens.launch.runtime.AndroidNativesCatalog
 import dev.hivens.launch.runtime.AndroidNativesInstaller
 import dev.hivens.launch.runtime.HostNativeSource
-import dev.hivens.launcher.security.NoOpKeyringStorage
 import dev.hivens.services.Declarations
 import java.nio.file.Path
 
@@ -23,9 +21,9 @@ import java.nio.file.Path
  * secret is kept, how a game process is started, and the application's context.
  *
  * The counterpart of the desktop's host module. The Java manager is the one that
- * fetches the pinned runtime for a major, there is no installer runner (the
- * loaders that need an installer are left out of the registry) and no old OS keyring
- * to migrate from, so the shared services get what they ask for and nothing more.
+ * fetches the pinned runtime for a major, and there is no installer runner (the
+ * loaders that need an installer are left out of the registry), so the shared
+ * services get what they ask for and nothing more.
  */
 fun Declarations.androidHost(context: Context) {
     val app = context.applicationContext
@@ -50,7 +48,6 @@ fun Declarations.androidHost(context: Context) {
     single<SecretVault> {
         LazySecretVault { AndroidVault.open(app, VaultConfig(namespace = "dev.hivens.nexira")) }
     }
-    single<IKeyringStorage> { NoOpKeyringStorage }
 
     single {
         val engine = get<TransferEngine>()

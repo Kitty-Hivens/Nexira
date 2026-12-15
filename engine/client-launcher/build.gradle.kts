@@ -8,7 +8,7 @@ plugins {
 }
 
 // The engine: what a launch needs and how it is put together, shared by the desktop
-// and Android builds. What only a desktop has (child processes, the OS keyrings, the
+// and Android builds. What only a desktop has (child processes, the secret store, the
 // single-instance lock, self-update, other launchers to import from) sits in jvmMain;
 // everything else is in jvmSharedMain and asks the host for those through the graph
 // (see dev.hivens.launcher.di.launcher).
@@ -96,9 +96,9 @@ kotlin {
                 implementation(project(":engine:client-update"))
                 implementation(libs.commons.compress)
                 implementation(libs.jbsdiff)
-                // Secret storage: OS keyring + encrypted-file fallback. CredentialsManager
-                // delegates to it; the in-tree IKeyringStorage + native impls are retained
-                // one release for the migration shim, then deleted.
+                // The secret store the desktop opens: libvault's OS keyring tier with its
+                // own encrypted-file fallback under it, which is the only credential store
+                // the launcher has.
                 implementation(libs.libvault)
             }
         }
@@ -121,68 +121,16 @@ kotlin {
     }
 }
 
-// Tags that the regular `tasks.test` set must NEVER run. The dev/maintenance
-// probes attached to these tags hit real external systems (smartycraft.ru
-// for `smoke`, the developer's Secret Service daemon for `live-keyring`,
-// real Windows Credential Manager for `live-windows-keyring`) and need
-// explicit operator intent before they fire. Each entry corresponds to a
-// dedicated registering Test task below; adding a new live-probe should
-// add its tag here AND its registering call -- the registerLiveProbeTask
-// helper keeps that link visible.
-//
-// Note: JUnit Jupiter tag expressions support `|`, `&`, `!` but NOT glob
-// wildcards. If the live-probe list grows large enough that the literal
-// enumeration becomes maintenance load, the right next step is to re-tag
-// every probe with a shared `live` tag (plus its specific subtag) so this
-// list collapses to `excludeTags("smoke", "live")` -- not worth doing
-// pre-emptively at two entries.
-val excludedTestTags = listOf("smoke", "live-keyring", "live-windows-keyring")
-
+// The `smoke` tag is a dev probe against smartycraft.ru itself, so it needs
+// explicit operator intent before it fires and never runs with the ordinary set.
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform {
-        excludeTags(*excludedTestTags.toTypedArray())
+        excludeTags("smoke")
     }
-    // Vault unit tests construct LinuxLibsecretKeyringStorage even when
-    // isAvailable() ends up false, and Panama symbol lookup happens at
-    // construction time. Without this flag, Linker.nativeLinker().downcallHandle
+    // libvault binds the OS keyring through Panama, and the symbol lookup happens
+    // as the tier is opened. Without this flag Linker.nativeLinker().downcallHandle
     // throws IllegalCallerException on JDK 22+. The same flag is baked into the
     // AppImage AppRun via scripts/build-appimage.sh so production runs have it.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
-
-// Registers a live-probe Test task. All live probes share the same shape
-// (single tag include, Panama --enable-native-access, always-run output
-// policy, post-:test ordering); the helper exists to keep that shape in
-// one place. Probes themselves are skipped at the @BeforeAll level via
-// assumeTrue() when the required external resource is unavailable -- so
-// running on the wrong OS or without the daemon installed is a green skip,
-// not a failure.
-fun registerLiveProbeTask(taskName: String, tag: String, taskDescription: String): TaskProvider<Test> =
-    tasks.register<Test>(taskName) {
-        description = taskDescription
-        group = "verification"
-        val tests = kotlin.jvm().compilations.getByName("test")
-        testClassesDirs = tests.output.classesDirs
-        classpath = tests.output.allOutputs + (tests.runtimeDependencyFiles ?: files())
-        useJUnitPlatform {
-            includeTags(tag)
-        }
-        jvmArgs("--enable-native-access=ALL-UNNAMED")
-        outputs.upToDateWhen { false }
-        shouldRunAfter(tasks.named("jvmTest"))
-    }
-
-@Suppress("unused") // Gradle task wiring -- accessed via `./gradlew liveKeyringTest`
-val liveKeyringTest: TaskProvider<Test> = registerLiveProbeTask(
-    taskName = "liveKeyringTest",
-    tag = "live-keyring",
-    taskDescription = "Runs the LinuxLibsecretKeyringStorage live probe against the local Secret Service daemon.",
-)
-
-@Suppress("unused") // Gradle task wiring -- accessed via `./gradlew liveWindowsKeyringTest`
-val liveWindowsKeyringTest: TaskProvider<Test> = registerLiveProbeTask(
-    taskName = "liveWindowsKeyringTest",
-    tag = "live-windows-keyring",
-    taskDescription = "Runs WindowsCredentialManagerKeyringStorage live probe against the local Credential Manager service.",
-)
 

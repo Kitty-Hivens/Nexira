@@ -38,8 +38,10 @@ import java.nio.file.Path
  *   SmartyCraft account; the flat secrets are re-keyed to composite keys, the v6
  *   file is written AFTER the re-key (crash-safe), then the flat keys are dropped.
  *   Idempotent: an interrupted run re-reads the composite keys and rebuilds the file.
- * - v < 5 -> recovered through [LegacyCredentialsManager] and re-saved as one
- *   SmartyCraft account; orphaned old keyring entries are purged.
+ * - v < 5 -> nothing to recover. The store those files were written by, an OS
+ *   keyring with an encrypted-file fallback of its own, is gone, so such a profile
+ *   signs in again. The v6 format is stamped over the file so the read path is not
+ *   asked the question again.
  * Migration writes the vault + file directly (never via [saveAccount]) so it can't
  * recurse through the same read path.
  *
@@ -56,20 +58,19 @@ class CredentialsManager(
     workDir: Path,
     private val json: Json,
     private val vault: SecretVault,
-    private val legacyProvider: () -> LegacyCredentialsManager,
 ) : AccountStore {
     private val log = LoggerFactory.getLogger(CredentialsManager::class.java)
     private val credentialsFile = workDir.resolve("credentials.json")
 
     /**
-     * Whether a migration already failed on an unreadable store this run.
+     * Whether a migration already failed on an unreadable vault this run.
      *
      * Without it the retry that keeps the old file alive would run again on every
      * read, and the read paths include three that sit inside composition, so a
-     * profile whose keyring is down would pay a Secret Service probe per frame.
-     * One attempt per launch is what the retry is worth. A store that comes back
-     * mid-session is picked up on the next start, which is when the account was
-     * going to be recovered anyway.
+     * profile whose vault is a keyring that is down would pay a Secret Service
+     * probe per frame. One attempt per launch is what the retry is worth. A vault
+     * that comes back mid-session is picked up on the next start, which is when the
+     * account was going to be recovered anyway.
      */
     @Volatile
     private var legacyUnreadableThisRun = false
@@ -359,7 +360,13 @@ class CredentialsManager(
 
     private fun migrate(rawV5OrOlder: String): SavedAccountsFile {
         val v5 = runCatching { json.decodeFromString(SavedMetadataV5.serializer(), rawV5OrOlder) }.getOrNull()
-        return if (v5 != null && v5.version >= 5) migrateFromV5(v5) else migrateFromLegacy()
+        if (v5 != null && v5.version >= 5) return migrateFromV5(v5)
+        // Older than v5, which is a file whose secrets lived in a store this build no
+        // longer carries. There is nothing to ask, so the account cannot come back and
+        // the person signs in again. Stamped rather than left: without the stamp this
+        // path would be walked on every read for the rest of the install's life.
+        log.info("credentials.json predates the vault -- re-login required")
+        return SavedAccountsFile().also { writeAccountsFile(it) }
     }
 
     /** v5 (single account, flat vault keys) -> v6 (one SmartyCraft account, composite keys). */
@@ -404,50 +411,6 @@ class CredentialsManager(
         vault.delete(LEGACY_KEY_ACCESS_TOKEN)
         vault.delete(LEGACY_KEY_PASSWORD)
         log.info("migrated v5 credentials to the v6 provider-keyed store")
-        return file
-    }
-
-    /** v < 5 -> recover via the legacy keyring/AES store, re-save as one SmartyCraft v6 account. */
-    private fun migrateFromLegacy(): SavedAccountsFile {
-        val legacy = legacyProvider()
-        val recovered = when (val recovery = legacy.recover()) {
-            is LegacyRecovery.Recovered -> recovery.session
-            LegacyRecovery.Absent -> {
-                // The store answered and holds nothing, so the old file describes an
-                // account that cannot come back. Stamping the new format over it is
-                // what stops this path being retried on every read for the rest of
-                // the install's life.
-                log.info("legacy credentials unrecoverable -- re-login required")
-                return SavedAccountsFile().also { writeAccountsFile(it) }
-            }
-            LegacyRecovery.Unavailable -> {
-                // Read failed rather than came back empty, so the secrets may still
-                // be there: a locked Secret Service, a keyring daemon that has not
-                // started yet, a home that moved. Writing here would replace the only
-                // record of the account with an empty one, and the version stamp
-                // means nothing would ever look at the legacy path again.
-                legacyUnreadableThisRun = true
-                log.warn("legacy credentials could not be read -- leaving them for the next launch")
-                return SavedAccountsFile()
-            }
-        }
-        val accountId = accountIdFor(recovered)
-        if (!storeSecrets(PROVIDER_SMARTYCRAFT, accountId, recovered)) {
-            // The old keyring is purged below, so it stays the only copy until the
-            // vault has taken every secret.
-            legacyUnreadableThisRun = true
-            log.warn("the vault did not take the legacy secrets -- leaving them for the next launch")
-            return SavedAccountsFile()
-        }
-        // The uid went into the vault with the other secrets above.
-        val account = SavedAccount(
-            PROVIDER_SMARTYCRAFT, accountId, recovered.playerName, recovered.uuid,
-            null, recovered.playerName,
-        )
-        val file = SavedAccountsFile(CURRENT_VERSION, accountId, listOf(account))
-        writeAccountsFile(file)
-        legacy.clearKeyringOnly()
-        log.info("migrated legacy credentials to the v6 provider-keyed store")
         return file
     }
 

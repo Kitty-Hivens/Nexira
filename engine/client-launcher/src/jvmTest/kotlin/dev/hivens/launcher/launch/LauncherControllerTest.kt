@@ -114,13 +114,12 @@ class LauncherControllerTest {
 
         // A real in-memory vault so save() -> load() round-trips (the relaxed
         // mock returned null from retrieve, breaking the re-auth flow). Memory
-        // tier skips the keyring probe entirely. No legacy file is written, so
-        // the migration provider lambda is never invoked.
+        // tier skips the keyring probe entirely.
         credentialsManager = CredentialsManager(
             sandbox,
             json,
             Vault.open(VaultConfig(namespace = "nexira-launcher-test", preferredTiers = listOf(VaultTier.Memory))),
-        ) { mockk(relaxed = true) }
+        )
         packRepository     = mockk(relaxed = true)
         // The interface's own read-then-write, so a test that stubs get and captures
         // put sees an update the way the production default performs it.
@@ -756,9 +755,8 @@ class LauncherControllerTest {
         every { settingsService.getSettings() } returns SettingsData()
         coEvery { javaManagerService.getJavaPath(any()) } returns Path.of("/opt/jdk8/bin/java")
 
-        // Pre-populate the on-disk credentials so launchPackInstance
-        // resolves a cached password without round-tripping the
-        // keyring (relaxed mockk -> AES file fallback).
+        // Pre-populate the credentials so launchPackInstance resolves a cached
+        // password out of the memory-tier vault above.
         credentialsManager.saveAccount(
             SessionData(
                 playerName     = "tester",

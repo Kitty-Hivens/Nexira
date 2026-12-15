@@ -4,9 +4,7 @@ import dev.hivens.app.information.api.AppInformation
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
-import dev.hivens.auth.LegacyCredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.IKeyringStorage
 import dev.hivens.libvault.SecretVault
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
@@ -402,14 +400,10 @@ fun Declarations.network() {
 
 /**
  * Auth + credential storage seam. The load-bearing target of the client-auth
- * extraction: keyring, credential manager, and the SmartyCraft auth provider.
+ * extraction: the credential manager and the SmartyCraft auth provider.
  */
 fun Declarations.auth() {
-    // Legacy keyring + AES reader, kept one release for the migration shim. Lazy
-    // single: built -- and the old keyring probed -- only when CredentialsManager
-    // hits a pre-v5 credentials.json and resolves the provider lambda below.
-    single { LegacyCredentialsManager(get(), get(), get<IKeyringStorage>()) }
-    single { CredentialsManager(get(), get(), get<SecretVault>(), legacyProvider = { get() }) }
+    single { CredentialsManager(get(), get(), get<SecretVault>()) }
     // Interface aliases for the launch-flow seam. LauncherController binds the
     // I* slices; other consumers keep the concrete type. get<Concrete>() reuses
     // the single instance rather than building a second.
