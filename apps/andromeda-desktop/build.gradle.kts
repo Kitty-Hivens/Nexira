@@ -8,6 +8,13 @@ plugins {
 // are built there until it has.
 assembly {
     application = "dev.hivens.ui.MainKt"
+    budgets {
+        register("home") {
+            frames = 1.0
+            processor = 10.0
+            memory = 400
+        }
+    }
 }
 
 dependencies {

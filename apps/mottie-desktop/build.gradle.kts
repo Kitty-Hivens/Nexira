@@ -6,6 +6,14 @@ plugins {
 // Mottie as it is put together for a desktop: the application, and what answers the contracts it reads. A list and no code.
 assembly {
     application = "dev.hivens.mottie.MainKt"
+    budgets {
+        register("browse") {
+            arguments = listOf("--open=browse")
+            frames = 1.0
+            processor = 10.0
+            memory = 300
+        }
+    }
 }
 
 dependencies {

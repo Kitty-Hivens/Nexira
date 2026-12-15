@@ -319,6 +319,8 @@ include(":modules:packs-place")
 include(":dev-tools:interface-bench")
 // The small application a bench is drawn in: the host put together the way an application does it, once for all of them.
 include(":dev-tools:mini-app")
+// What an assembled launcher costs at rest, measured and held to a limit. Started in the application's place.
+include(":dev-tools:budget")
 include(":modules:notices-api")
 include(":modules:notices-nx")
 include(":modules:players")

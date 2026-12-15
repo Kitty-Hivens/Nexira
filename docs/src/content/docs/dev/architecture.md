@@ -179,6 +179,11 @@ plugin: `apps/andromeda-desktop` and `apps/mottie-desktop`. The module that is t
 all the jars of the modules' folder through one class loader whose parent is the platform's, and hands control over. It
 depends on nothing and no module sees it. `layout` lays a launcher out under `build/launcher`, `run` starts it from there. `legacy-app` still constructs its drawing targets by class.
 
+An assembly is held to a budget. `assembly { budgets { } }` names a screen and the frames, the processor time and the
+memory it may take at rest, and `budget` starts the launcher as it is laid out, leaves it alone and fails where one of
+them is over. `dev-tools/budget` measures: `boot.conf` names it as the application and it calls the real one, so the
+launcher holds no code for it. It also counts the classes and the live objects of every jar. CI runs it on Linux.
+
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 
 ### Sound

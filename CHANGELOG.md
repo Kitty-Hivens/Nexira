@@ -73,6 +73,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
 - Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
 
+### A launcher is held to what it costs at rest
+
+- `assembly { budgets { } }` names a screen and the frames, the processor time and the memory it may take while nobody touches it. `budget` starts the launcher as it is laid out, on an empty folder, with SDL's dummy driver and no session bus, leaves it alone for 45 seconds, measures for 30 and fails where one of them is over. A launcher that ends before it is judged fails as well. Nothing but a person looking at a monitor asked this before, and an idle screen that redraws itself went unseen.
+- `dev-tools/budget` measures. `boot.conf` names it as the application and it calls the real one, so the launcher holds no code for it. It writes `modules.tsv` beside the verdict: the classes loaded from every jar, out of the JVM's class log, and the bytes of their live objects, out of a histogram.
+- Measured at rest: Andromeda's home 319 to 341 MB and no frames, Mottie's catalogue 253 to 264 MB and no frames. The limits are 400 and 300 MB, one frame a second and 10% of a core.
+- `run` of an assembly starts with the launch profile the packages have, less the class archive. It had a heap capped at 512 MB, which on Linux nobody gets.
+- Tests has a leg for it, `At rest`, on Linux.
+
 ### A module says how to use it
 
 - A part of the tree carries a `README.md` and a `README.ru.md` on how to use it, beside its code. The documentation site gathers them by itself (`docs/src/module-readmes.ts`) into the section "Using a module", with links between them leading to pages and links to code leading to GitHub. There is no list to keep. The first ones are the wardrobe, where the files are, `raster`, the 3D figure, the drawing target and the mini app.
