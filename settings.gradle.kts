@@ -310,6 +310,7 @@ include(":modules:sky")
 include(":modules:packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
+include(":dev-tools:wardrobe-bench")
 include(":modules:notices-api")
 include(":modules:notices-nx")
 include(":modules:players")

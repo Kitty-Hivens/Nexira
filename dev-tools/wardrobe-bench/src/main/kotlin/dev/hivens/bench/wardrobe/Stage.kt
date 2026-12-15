@@ -1,0 +1,174 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package dev.hivens.bench.wardrobe
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.toPath
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
+import dev.hivens.ui.skin3d.Cycles
+import dev.hivens.ui.skin3d.PoseSource
+import dev.hivens.ui.skin3d.Poses
+import dev.hivens.ui.skin3d.SkinView3D
+import dev.hivens.ui.skin3d.SkinViewState
+import dev.hivens.ui.skin3d.asSource
+import dev.hivens.ui.skin3d.layered
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+
+private enum class Posing(val word: String, val icon: String) {
+    Stand("pose.stand", "accessibility_new"),
+    Wave("pose.wave", "waving_hand"),
+    Sit("pose.sit", "chair"),
+    Cover("pose.cover", "visibility_off"),
+    Walk("pose.walk", "directions_walk"),
+    ;
+
+    fun source(): PoseSource = when (this) {
+        Stand -> Cycles.idle()
+        Wave -> layered(Poses.Wave.asSource(), Cycles.handWave())
+        Sit -> Poses.Sit.asSource()
+        Cover -> Poses.FaceCover.asSource()
+        Walk -> Cycles.walk()
+    }
+}
+
+/** What stands behind a figure. Each skin has its own, so the change of one is seen across the room. */
+private val BACKDROPS = listOf(
+    MaterialShapes.Cookie9Sided, MaterialShapes.Sunny, MaterialShapes.Clover4Leaf, MaterialShapes.SoftBurst, MaterialShapes.Cookie6Sided,
+    MaterialShapes.Flower, MaterialShapes.Puffy, MaterialShapes.Cookie12Sided, MaterialShapes.Gem, MaterialShapes.Clover8Leaf,
+)
+
+private const val REST_YAW = 0.42f
+private const val TURN = (2.0 * PI).toFloat()
+
+/** The figure in its light with what is said about it, how it stands, and the one button that wears it. */
+@Composable
+fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> Unit, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val state = remember { SkinViewState(initialYaw = REST_YAW, initialPitch = 0.1f, initialAnimation = Cycles.idle()) }
+    var posing by remember { mutableStateOf(Posing.Stand) }
+
+    // A change turns the figure round once while the shape behind it flows into the next one.
+    var from by remember { mutableIntStateOf(at) }
+    var to by remember { mutableIntStateOf(at) }
+    val flow = remember { Animatable(1f) }
+    LaunchedEffect(at) {
+        if (at == to) return@LaunchedEffect
+        from = to
+        to = at
+        flow.snapTo(0f)
+        launch { flow.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow)) }
+        Animatable(REST_YAW - TURN).animateTo(REST_YAW, spring(dampingRatio = 0.78f, stiffness = 90f)) { state.yaw = value }
+    }
+    val morph = remember(from, to) { Morph(BACKDROPS[from.mod(BACKDROPS.size)].normalized(), BACKDROPS[to.mod(BACKDROPS.size)].normalized()) }
+    val path = remember { Path() }
+    val back by animateColorAsState(if (worn) scheme.primaryContainer else scheme.tertiaryContainer)
+    val rim by animateColorAsState(if (worn) scheme.primary else scheme.tertiary)
+
+    Box(modifier.clip(MaterialTheme.shapes.extraLarge).background(scheme.surfaceContainerLow)) {
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val side = minOf(size.width * 0.98f, size.height * 0.74f)
+                val shape = morph.toPath(flow.value.coerceIn(0f, 1f), path)
+                translate((size.width - side) / 2f, size.height * 0.46f - side / 2f) {
+                    rotate((to + flow.value - 1f) * 24f, pivot = androidx.compose.ui.geometry.Offset(side / 2f, side / 2f)) {
+                        scale(side, side, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawPath(shape, back) }
+                    }
+                }
+            },
+        )
+        SkinView3D(look.skin, Modifier.fillMaxSize().padding(top = 76.dp, bottom = 104.dp), autoSpin = false, state = state, rim = rim)
+
+        AnimatedContent(
+            look,
+            Modifier.align(Alignment.TopStart).padding(start = 32.dp, top = 26.dp, end = 32.dp),
+            transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
+        ) { named ->
+            Column {
+                Text(Words[if (worn) "worn.line" else "trying.line"], style = MaterialTheme.typography.titleMedium, color = if (worn) scheme.primary else scheme.tertiary)
+                Text(named.name, style = MaterialTheme.typography.displayMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = scheme.surfaceContainerHighest, shadowElevation = 3.dp) {
+                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                    Posing.entries.forEachIndexed { i, pose ->
+                        ToggleButton(
+                            checked = pose == posing,
+                            onCheckedChange = { posing = pose; state.play(pose.source()) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shapes = when (i) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                Posing.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                        ) {
+                            Icon(pose.icon, 22.dp, fill = pose == posing)
+                            if (pose == posing) Text(Words[pose.word], Modifier.padding(start = 8.dp), maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = onWear,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                modifier = Modifier.heightIn(min = 64.dp),
+                enabled = !worn && !dressing,
+                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+            ) {
+                if (dressing) LoadingIndicator(Modifier.size(28.dp)) else Icon(if (worn) "check" else "checkroom", 24.dp)
+                Text(Words[if (worn) "worn" else "wear"], Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}

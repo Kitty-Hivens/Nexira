@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -68,6 +69,7 @@ enum class SkinFraming { Full, Bust }
  *                    the Body node -- it follows torso posing and the orbit.
  * @param state       hoisted orbit + pose state; pass your own to drive the
  *                    model (SkinViewState.play / animateYawTo) from outside.
+ * @param rim         the light along the edge turned away, the theme's lead unless a caller has its own.
  *
  * Slim/Classic and legacy 64x32 are detected from the texture itself.
  */
@@ -80,6 +82,7 @@ fun SkinView3D(
     framing: SkinFraming = SkinFraming.Full,
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
+    rim: Color = NxColor.lead(),
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
     val model = remember(skin) {
@@ -202,7 +205,6 @@ fun SkinView3D(
         DisposableEffect(program) { onDispose(program::close) }
         val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
         val uniforms = remember { FigureUniforms() }
-        val rim = NxColor.lead()
         Box(
             modifier.then(gestureModifier).drawBehind {
                 scene.revision
