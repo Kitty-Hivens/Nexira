@@ -17,7 +17,6 @@ import dev.hivens.ui.icons.NxIcon
 import dev.hivens.ui.icons.Symbol
 import dev.hivens.ui.nx.NxSpinner
 import dev.hivens.ui.skin3d.SkinFraming
-import dev.hivens.ui.skin3d.SkinView3D
 import dev.hivens.ui.skin3d.SkinViewState
 import dev.hivens.ui.skin3d.rememberSkinViewState
 import dev.hivens.ui.theme.NxColor
@@ -64,7 +63,7 @@ fun SkinHero(
     Box(modifier, contentAlignment = Alignment.Center) {
         val current = skin
         if (current != null) {
-            SkinView3D(
+            NxSkinView(
                 current,
                 Modifier.fillMaxSize(),
                 interactive = interactive,

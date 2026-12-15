@@ -140,7 +140,7 @@ fun Stage(look: Look, at: Int, worn: Boolean, dressing: Boolean, onWear: () -> U
             },
         )
         SkinView3D(
-            look.skin, Modifier.fillMaxSize(), autoSpin = false, state = state, rim = rim, zoomable = true,
+            look.skin, rim, moves = true, Modifier.fillMaxSize(), autoSpin = false, state = state, zoomable = true,
             margins = PaddingValues(top = 76.dp, bottom = 104.dp), floorShade = if (LocalLight.current.value) 0.28f else 0.55f,
         )
 

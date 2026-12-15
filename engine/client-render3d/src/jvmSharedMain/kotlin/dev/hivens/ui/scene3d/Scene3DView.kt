@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
-import dev.hivens.ui.cursor.dragCursor
 import dev.hivens.ui.render3d.TriBatch
 import dev.hivens.ui.render3d.downsampleInto
 import dev.hivens.ui.render3d.rasterizeInto
@@ -78,6 +77,10 @@ class Scene3DState(val root: Node = Node()) {
         get() = pitchState.floatValue
         set(value) { pitchState.floatValue = value.coerceIn(-PITCH_LIMIT, PITCH_LIMIT) }
 
+    /** Whether the camera is being turned by hand right now, for a caller that shows it in the pointer. */
+    var dragging: Boolean by mutableStateOf(false)
+        internal set
+
     internal var revision: Int by mutableIntStateOf(0)
 
     /** Mutate the graph (attach/detach, transforms, meshes) through this so
@@ -116,13 +119,12 @@ fun Scene3DView(
     prepareFrame: (() -> Unit)? = null,
     supersample: Int = 2,
 ) {
-    var dragging by remember { mutableStateOf(false) }
     val gestureModifier = if (interactive) {
-        Modifier.dragCursor(dragging).pointerInput(Unit) {
+        Modifier.pointerInput(state) {
             detectDragGestures(
-                onDragStart = { dragging = true },
-                onDragEnd = { dragging = false },
-                onDragCancel = { dragging = false },
+                onDragStart = { state.dragging = true },
+                onDragEnd = { state.dragging = false },
+                onDragCancel = { state.dragging = false },
             ) { change, drag ->
                 change.consume()
                 state.cameraYaw = (state.cameraYaw + drag.x * 0.01f) % TWO_PI

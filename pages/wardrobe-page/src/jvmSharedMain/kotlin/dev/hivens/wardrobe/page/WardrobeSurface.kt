@@ -70,7 +70,6 @@ import dev.hivens.ui.skin3d.Cycles
 import dev.hivens.ui.skin3d.PoseSource
 import dev.hivens.ui.skin3d.Poses
 import dev.hivens.ui.skin3d.SkinFraming
-import dev.hivens.ui.skin3d.SkinView3D
 import dev.hivens.ui.skin3d.asSource
 import dev.hivens.ui.skin3d.layered
 import dev.hivens.ui.skin3d.rememberSkinViewState
@@ -385,7 +384,7 @@ private fun Wardrobe(session: SessionView, skins: WardrobeSkins) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val bmp = selectedBitmap ?: defaultBitmap
                 if (bmp != null) {
-                    SkinView3D(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
+                    NxSkinView(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 } else {
                     // The look an apply here would change, which is the SmartyCraft account's.
                     SkinHero(skinManager, scSession?.name ?: session.name, refreshKey, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
@@ -578,7 +577,7 @@ private fun SkinCard(
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 if (bitmap != null) {
-                    SkinView3D(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust)
+                    NxSkinView(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust)
                 }
                 // Active marker -- the most-recently-applied skin (library = history).
                 if (isActive) {

@@ -28,14 +28,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
-import dev.hivens.ui.cursor.dragCursor
 import dev.hivens.ui.render3d.Texture
 import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
-import dev.hivens.ui.theme.Motion
-import dev.hivens.ui.theme.NxColor
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
@@ -78,23 +75,28 @@ enum class SkinFraming { Full, Bust }
  *                    the Body node -- it follows torso posing and the orbit.
  * @param state       hoisted orbit + pose state; pass your own to drive the
  *                    model (SkinViewState.play / animateYawTo) from outside.
- * @param rim         the light along the edge turned away, the theme's lead unless a caller has its own.
+ * @param rim         the light along the edge turned away. The figure knows no theme, so the caller says which colour.
+ * @param moves       false holds the figure still: no spin, and a pose is there at once. For an interface whose motion
+ *                    is turned off, which is the caller's to know.
  * @param zoomable    the wheel brings the figure nearer, towards the pointer, and a double click puts it back.
  * @param margins     the room the figure leaves at the edges at its own size. Zoomed, it uses that room as well.
  * @param floorShade  how dark the shadow under the feet is, less of it on a light ground.
+ *
+ * The pointer over it is the caller's as well: [SkinViewState.dragging] says when the figure is being turned.
  *
  * Slim/Classic and legacy 64x32 are detected from the texture itself.
  */
 @Composable
 fun SkinView3D(
     skin: ImageBitmap,
+    rim: Color,
+    moves: Boolean,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
     autoSpin: Boolean = true,
     framing: SkinFraming = SkinFraming.Full,
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
-    rim: Color = NxColor.lead(),
     zoomable: Boolean = false,
     margins: PaddingValues = PaddingValues(),
     floorShade: Float = 0.55f,
@@ -122,14 +124,9 @@ fun SkinView3D(
         }
     }
 
-    var dragging by remember { mutableStateOf(false) }
-
-    // The scene drives its own clock and takes a multiplier rather than a
-    // still/not question, so an idle spin slows before it stops. The look holding
-    // ambient drift still is what sets it: zero stops the spin and makes a retarget snap.
-    val still = Motion.drift == null
-    SideEffect { state.motionMultiplier = if (still) 0f else 1f }
-    val motion = if (still) 0f else 1f
+    // The scene drives its own clock and takes a multiplier: zero stops the spin and makes a retarget snap.
+    val motion = if (moves) 1f else 0f
+    SideEffect { state.motionMultiplier = motion }
 
     // A spin nobody is looking at is a spin worth not drawing. The window
     // losing focus does not hide the figure, so this trades a frozen model in
@@ -166,7 +163,7 @@ fun SkinView3D(
                 withFrameMillis { now ->
                     val delta = now - last
                     last = now
-                    if (autoSpin && !dragging) {
+                    if (autoSpin && !state.dragging) {
                         state.yaw = (state.yaw + delta * SPIN_RATE * motion) % TWO_PI
                     }
                     if (!state.animator.isSettled(state.timeMs)) {
@@ -179,11 +176,11 @@ fun SkinView3D(
     }
 
     val gestureModifier = if (interactive) {
-        Modifier.dragCursor(dragging).pointerInput(Unit) {
+        Modifier.pointerInput(state) {
             detectDragGestures(
-                onDragStart = { dragging = true },
-                onDragEnd = { dragging = false },
-                onDragCancel = { dragging = false },
+                onDragStart = { state.dragging = true },
+                onDragEnd = { state.dragging = false },
+                onDragCancel = { state.dragging = false },
             ) { change, drag ->
                 change.consume()
                 state.yaw = (state.yaw + drag.x * 0.01f) % TWO_PI

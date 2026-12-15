@@ -128,8 +128,8 @@ private fun LookCard(look: Look, shown: Boolean, worn: Boolean, onClick: () -> U
     Surface(onClick = onClick, shape = RoundedCornerShape(corner), color = ground, interactionSource = touch, modifier = Modifier.aspectRatio(0.8f)) {
         Box(Modifier.fillMaxSize()) {
             SkinView3D(
-                look.skin, Modifier.fillMaxSize().padding(top = 18.dp, bottom = 66.dp).scale(grown),
-                interactive = false, autoSpin = false, framing = SkinFraming.Bust, state = state, rim = if (shown) scheme.primary else scheme.outline,
+                look.skin, rim = if (shown) scheme.primary else scheme.outline, moves = true, Modifier.fillMaxSize().padding(top = 18.dp, bottom = 66.dp).scale(grown),
+                interactive = false, autoSpin = false, framing = SkinFraming.Bust, state = state,
             )
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(ground).padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 16.dp),
@@ -154,8 +154,8 @@ private fun LookCard(look: Look, shown: Boolean, worn: Boolean, onClick: () -> U
 fun Face(look: Look, modifier: Modifier) {
     Box(modifier) {
         SkinView3D(
-            look.skin, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust,
-            state = remember { SkinViewState(initialYaw = 0.35f, initialPitch = 0.05f) }, rim = MaterialTheme.colorScheme.primary,
+            look.skin, MaterialTheme.colorScheme.primary, moves = true, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust,
+            state = remember { SkinViewState(initialYaw = 0.35f, initialPitch = 0.05f) },
         )
     }
 }

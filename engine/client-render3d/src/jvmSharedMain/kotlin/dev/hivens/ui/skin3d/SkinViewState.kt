@@ -42,6 +42,10 @@ class SkinViewState(
         get() = pitchState.floatValue
         set(value) { pitchState.floatValue = value.coerceIn(-PITCH_LIMIT, PITCH_LIMIT) }
 
+    /** Whether the figure is being turned by hand right now, for a caller that shows it in the pointer. */
+    var dragging: Boolean by mutableStateOf(false)
+        internal set
+
     /** How many times larger than its frame the figure is drawn, and how far its middle is moved for that, in pixels. */
     var zoom: Float by mutableFloatStateOf(1f)
         private set
