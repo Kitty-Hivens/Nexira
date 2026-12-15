@@ -187,8 +187,8 @@ private class ComposeRoot(
         // change that needs no recomposition was simply not drawn: something written into state that only a
         // measure or a draw lambda reads, which is most of what moves in this launcher. It stayed invisible while
         // anything on screen was animating, because an animation asks for every frame anyway.
-        invalidateLayout = { platform.invalidate() },
-        invalidateDraw = { platform.invalidate() },
+        invalidateLayout = ::frameWanted,
+        invalidateDraw = ::frameWanted,
     )
 
     /** Which buttons are down, so a move carries them: Compose is told the state, not the change. */
@@ -202,6 +202,10 @@ private class ComposeRoot(
 
     private var closed = false
 
+    /** Whether a frame is being made right now, see [frameWanted]. */
+    @Volatile
+    private var drawing = false
+
     /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
     private var hidden = false
 
@@ -214,6 +218,18 @@ private class ComposeRoot(
         scene.setContent {
             if (composeClipboard == null) body() else CompositionLocalProvider(LocalClipboard provides composeClipboard) { body() }
         }
+    }
+
+    /**
+     * The scene has something new to show.
+     *
+     * Said in the middle of a frame it is mostly about that same frame: an animation steps its value, the scene hears
+     * of it and asks, and the picture is painted a moment later with the new value in it. Passed on regardless, that
+     * ask drew the window a second time with nothing changed, for every step of everything that moves. So a frame
+     * under way keeps it, and asks once at its end whether anything is left.
+     */
+    private fun frameWanted() {
+        if (!drawing) platform.invalidate()
     }
 
     override fun deliver(event: PlatformEvent) {
@@ -279,10 +295,18 @@ private class ComposeRoot(
         if (closed) return
         // Changes made off the frame, by a coroutine or by an event just delivered, are published before the frame
         // reads them. Without this a press is seen a frame late, which feels like the interface lagging the pointer.
-        Snapshot.sendApplyNotifications()
-        recomposer.performFrame(nanos)
-        scene.measureAndLayout()
-        target.frame { canvas -> scene.draw(canvas.asComposeCanvas()) }
+        drawing = true
+        try {
+            Snapshot.sendApplyNotifications()
+            recomposer.performFrame(nanos)
+            // And what the frame's own callbacks wrote: an animation steps its value in there.
+            Snapshot.sendApplyNotifications()
+            scene.measureAndLayout()
+            target.frame { canvas -> scene.draw(canvas.asComposeCanvas()) }
+        } finally {
+            drawing = false
+        }
+        if (scene.hasPendingMeasureOrLayout || scene.hasPendingDraw) platform.invalidate()
         publishCaret()
     }
 

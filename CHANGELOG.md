@@ -51,6 +51,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `ArgbImage` on the desktop makes one `Bitmap` a frame, filled by `installPixels`, and `release` closes it. It made a Skia image that `toComposeImageBitmap` copied into a second one, and nothing closed either. The pixels are outside the heap and what the collector sees is an object of a few bytes, so a moving skin took about 25 MB a second and a session stood at 2.3 GB with a heap of 181 MB. 1500 frames of 400 by 600 end at 304 MB resident where they ended at 1331.
 - `FrameHandOff` in `Scene3DView` decides who closes a frame. The draw phase alone closes one it has drawn, since the effect that makes frames may resume on another thread and closing there takes the process down in the middle of a draw. A frame replaced before it was drawn is closed by its maker. Android's `release` does nothing, its bitmaps are counted against the heap.
 
+### A frame is drawn once for each step
+
+- `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.
+
 ### The puppet is gone
 
 - `ui:ui-puppet`, `RealPuppetServer` with its Ktor server, the `PuppetClick`, `PuppetToggle` and `PuppetScreen` hooks across the pages, `-PnexiraPuppetPort`, `dev-tools/puppet` and `dev-tools/itest` are removed. Every hook was a second copy of what its control does, with nothing holding the two together, and since the window moved to SDL a click through it answered `ok` and changed nothing.
