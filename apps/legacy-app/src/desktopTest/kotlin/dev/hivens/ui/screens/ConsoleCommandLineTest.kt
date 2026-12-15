@@ -33,12 +33,7 @@ class ConsoleCommandLineTest {
 
     private fun console(body: TypingScene.(sent: List<String>) -> Unit) {
         val dir = Files.createTempDirectory("console-line-")
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val service = GameConsoleService(paths)
         val sent = CopyOnWriteArrayList<String>()
         service.attachCommandSink { sent += it }

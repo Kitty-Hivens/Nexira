@@ -293,7 +293,7 @@ class ThirdSourceWorkTest {
         /** The engine as the host keeps it, offered to every module alike. */
         private val held: Map<KClass<*>, Any> = mapOf(
             IPackRepository::class to repo,
-            PlatformPaths::class to PlatformPaths(osName = "linux", home = dataDir, bootstrapDataDir = { null }, env = { name -> if (name == "NEXIRA_DATA_DIR") dataDir.toString() else null }),
+            PlatformPaths::class to PlatformPaths(dataDir),
             TransferEngine::class to transfers,
             MrpackInstaller::class to MrpackInstaller(transfers, json, java, provisioner, repo, dataDir),
             PackSnapshotService::class to snapshots,

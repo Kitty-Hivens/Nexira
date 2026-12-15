@@ -516,12 +516,7 @@ class CoreKeysTest {
                 nameOf   = { moduleId, key -> words.strings(moduleId).text(key) },
             )
         }.also { hostKeys += it }
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val windows = CompositionWindows { StandardDocument.load() }
 
         val application: LauncherGraph = testGraph { graph ->

@@ -1,4 +1,4 @@
-package dev.hivens.launcher.platform
+package dev.hivens.app.files
 
 import dev.hivens.files.deleteTree
 import org.slf4j.LoggerFactory
@@ -23,10 +23,10 @@ import java.util.stream.Collectors
  * The flow:
  *  1. UI calls [schedule] with the target path. It writes
  *     `data-dir-pending-source` + `data-dir-pending-target` into
- *     [BootstrapConf] (NOT yet `data-dir` -- only after a successful
+ *     [FolderConf] (NOT yet `data-dir` -- only after a successful
  *     apply do we commit the new dir as the override).
  *  2. UI prompts the user to restart.
- *  3. On next startup, BEFORE [PlatformPaths] is consulted, the launcher
+ *  3. On next startup, BEFORE anything opens a file in the folder, the launcher
  *     calls [applyPending]. It marks the target as a move in progress
  *     ([IN_PROGRESS_MARKER]), copies the source tree into it, verifies the
  *     copy, drops the marker, commits the new path as `data-dir` and clears
@@ -51,22 +51,22 @@ import java.util.stream.Collectors
  *  - I/O failure or a count mismatch mid-copy -> what was copied is
  *    removed, source intact, pending kept (retry on next start)
  */
-object DataDirMover {
-    // Lazy logger -- DataDirMover is referenced from Main.kt's bootstrap
+internal class FolderMove(private val conf: FolderConf) {
+    // Lazy logger -- FolderMove is used from Main.kt's bootstrap
     // path BEFORE `nexira.logs.dir` system property gets set. An eager
     // `LoggerFactory.getLogger(...)` field initialiser would trigger
     // logback's first init at the wrong moment, causing the rolling
     // file appender to open `./logs/launcher.log` (in the JVM's working
     // dir, e.g. `D:\Games\Nexira\logs`) instead of
-    // `paths.logsDir`. Lazy delays init until the first log call --
+    // the folder's own `logs`. Lazy delays init until the first log call --
     // by which time Main.kt has set the property correctly.
-    private val log by lazy { LoggerFactory.getLogger(DataDirMover::class.java) }
+    private val log by lazy { LoggerFactory.getLogger(FolderMove::class.java) }
 
     /**
      * UI-side: persist the move intent. Returns true if successfully
      * scheduled. The caller should follow with a restart prompt.
      */
-    fun schedule(source: Path, target: Path, confFile: Path = BootstrapConf.defaultPath()): Boolean {
+    fun schedule(source: Path, target: Path): Boolean {
         return try {
             if (source.normalize() == target.normalize()) {
                 log.info("schedule(): source == target, nothing to do")
@@ -76,9 +76,9 @@ object DataDirMover {
                 log.warn("schedule(): refusing to move into a subdirectory of source ({} -> {})", source, target)
                 return false
             }
-            BootstrapConf.update(confFile) { conf ->
-                conf[BootstrapConf.KEY_PENDING_SOURCE] = source.toAbsolutePath().toString()
-                conf[BootstrapConf.KEY_PENDING_TARGET] = target.toAbsolutePath().toString()
+            conf.update { values ->
+                values[FolderConf.PENDING_SOURCE] = source.toAbsolutePath().toString()
+                values[FolderConf.PENDING_TARGET] = target.toAbsolutePath().toString()
             }
             true
         } catch (e: Exception) {
@@ -92,11 +92,11 @@ object DataDirMover {
      * -- calling multiple times is fine (a missing source is treated as
      * "already applied" and clears the markers).
      */
-    fun applyPending(confFile: Path = BootstrapConf.defaultPath()) {
-        val conf = BootstrapConf.read(confFile)
-        conf[BootstrapConf.KEY_STALE_SOURCE]?.let { removeStaleSource(it, conf[BootstrapConf.KEY_DATA_DIR], confFile) }
-        val sourceStr = conf[BootstrapConf.KEY_PENDING_SOURCE] ?: return
-        val targetStr = conf[BootstrapConf.KEY_PENDING_TARGET] ?: return
+    fun applyPending() {
+        val asked = conf.read()
+        asked[FolderConf.STALE_SOURCE]?.let { removeStaleSource(it, asked[FolderConf.FOLDER]) }
+        val sourceStr = asked[FolderConf.PENDING_SOURCE] ?: return
+        val targetStr = asked[FolderConf.PENDING_TARGET] ?: return
 
         val source = Paths.get(sourceStr)
         val target = Paths.get(targetStr)
@@ -107,7 +107,7 @@ object DataDirMover {
         // the target as the new data-dir and clear pending.
         if (!Files.exists(source)) {
             log.info("source missing -- assuming earlier apply succeeded, committing target as new data-dir")
-            commit(targetStr, confFile)
+            commit(targetStr)
             return
         }
 
@@ -120,7 +120,7 @@ object DataDirMover {
                     "Clearing pending markers; user must pick an empty dir or merge manually.",
                 target,
             )
-            clearPending(confFile)
+            clearPending()
             return
         }
 
@@ -149,9 +149,9 @@ object DataDirMover {
             return
         }
 
-        commit(targetStr, confFile, staleSource = sourceStr)
+        commit(targetStr, staleSource = sourceStr)
         log.info("Data-dir move committed: {} files relocated", srcCount)
-        removeStaleSource(sourceStr, targetStr, confFile)
+        removeStaleSource(sourceStr, targetStr)
     }
 
     /**
@@ -159,16 +159,16 @@ object DataDirMover {
      * remembering it once it is gone. Best effort: a file this process still holds
      * keeps it for the next start. Never the directory in use, whatever the conf says.
      */
-    private fun removeStaleSource(stale: String, dataDir: String?, confFile: Path) {
+    private fun removeStaleSource(stale: String, dataDir: String?) {
         val path = Paths.get(stale)
         if (dataDir != null && path.normalize() == Paths.get(dataDir).normalize()) {
-            BootstrapConf.update(confFile) { it.remove(BootstrapConf.KEY_STALE_SOURCE) }
+            conf.update { it.remove(FolderConf.STALE_SOURCE) }
             return
         }
         runCatching { deleteTree(path) }
             .onFailure { log.warn("old data dir {} not fully removed, trying again next start: {}", path, it.message) }
         if (!Files.exists(path)) {
-            BootstrapConf.update(confFile) { it.remove(BootstrapConf.KEY_STALE_SOURCE) }
+            conf.update { it.remove(FolderConf.STALE_SOURCE) }
         }
     }
 
@@ -180,26 +180,19 @@ object DataDirMover {
         }
     }
 
-    private fun commit(newDataDir: String, confFile: Path, staleSource: String? = null) {
-        BootstrapConf.update(confFile) { conf ->
-            conf[BootstrapConf.KEY_DATA_DIR] = newDataDir
-            conf.remove(BootstrapConf.KEY_PENDING_SOURCE)
-            conf.remove(BootstrapConf.KEY_PENDING_TARGET)
-            if (staleSource != null) conf[BootstrapConf.KEY_STALE_SOURCE] = staleSource
+    private fun commit(newDataDir: String, staleSource: String? = null) {
+        conf.update { values ->
+            values[FolderConf.FOLDER] = newDataDir
+            values.remove(FolderConf.PENDING_SOURCE)
+            values.remove(FolderConf.PENDING_TARGET)
+            if (staleSource != null) values[FolderConf.STALE_SOURCE] = staleSource
         }
     }
 
-    /**
-     * Written into the target before the copy starts and removed once it has been
-     * verified. A target holding it is this move's own unfinished copy, which a
-     * retry may replace, rather than somebody's directory, which it must not.
-     */
-    internal const val IN_PROGRESS_MARKER = ".nexira-move-in-progress"
-
-    private fun clearPending(confFile: Path) {
-        BootstrapConf.update(confFile) { conf ->
-            conf.remove(BootstrapConf.KEY_PENDING_SOURCE)
-            conf.remove(BootstrapConf.KEY_PENDING_TARGET)
+    private fun clearPending() {
+        conf.update { values ->
+            values.remove(FolderConf.PENDING_SOURCE)
+            values.remove(FolderConf.PENDING_TARGET)
         }
     }
 
@@ -255,5 +248,14 @@ object DataDirMover {
     private fun isProcessFile(rel: Path): Boolean =
         rel.nameCount == 1 && rel.fileName.toString() in PROCESS_FILES
 
-    private val PROCESS_FILES = setOf(".lock", ".lock.pid", ".show")
+    companion object {
+        /**
+         * Written into the target before the copy starts and removed once it has been
+         * verified. A target holding it is this move's own unfinished copy, which a
+         * retry may replace, rather than somebody's directory, which it must not.
+         */
+        internal const val IN_PROGRESS_MARKER = ".nexira-move-in-progress"
+
+        private val PROCESS_FILES = setOf(".lock", ".lock.pid", ".show")
+    }
 }

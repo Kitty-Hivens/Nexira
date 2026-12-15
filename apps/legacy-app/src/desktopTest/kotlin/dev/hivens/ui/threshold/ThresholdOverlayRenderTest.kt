@@ -51,9 +51,9 @@ class ThresholdOverlayRenderTest {
     private val height = 800
 
     private fun readyOutcome(tmp: Path): BootOutcome.Ready {
-        val paths = PlatformPaths("Linux", tmp, { null }, { null })
+        val paths = PlatformPaths(tmp)
         // The screen reads only whether the boot is ready, so an empty graph stands in for the launcher's.
-        return BootOutcome.Ready(LauncherBootstrap.Result(paths, null, CrashReporter(paths), testGraph()))
+        return BootOutcome.Ready(LauncherBootstrap.Result(paths, CrashReporter(paths), testGraph()))
     }
 
     /** A frame and the page colour of the look it was drawn in. */

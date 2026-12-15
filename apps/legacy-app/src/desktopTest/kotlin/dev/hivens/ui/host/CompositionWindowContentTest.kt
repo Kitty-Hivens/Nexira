@@ -67,12 +67,7 @@ class CompositionWindowContentTest {
     private val dir = Files.createTempDirectory("composition-window-")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val json = Json { ignoreUnknownKeys = true }
-    private val paths = PlatformPaths(
-        osName = "linux",
-        home = dir,
-        bootstrapDataDir = { null },
-        env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-    )
+    private val paths = PlatformPaths(dir)
     private val console = GameConsoleService(paths)
 
     /** The host's own widgets and the console page's, which draws the console's composition. */

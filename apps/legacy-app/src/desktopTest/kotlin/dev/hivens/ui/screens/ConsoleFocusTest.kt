@@ -54,12 +54,7 @@ class ConsoleFocusTest {
     @Test
     fun `a press on the console's toolbar text keeps the focus inside it`() {
         val dir = Files.createTempDirectory("console-focus-")
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         val console = GameConsoleService(paths)
         val services = testGraph { graph ->
         }

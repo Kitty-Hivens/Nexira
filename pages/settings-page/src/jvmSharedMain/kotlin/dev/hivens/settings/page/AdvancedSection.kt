@@ -59,7 +59,7 @@ private val log = LoggerFactory.getLogger("AdvancedSection")
  * default. What is genuinely experimental is the SmartyCraft client auto-sync, and
  * it lives beside the rest of the SmartyCraft controls.
  *
- * The data-directory move is scheduled on restart via [DataDirMover] (the copy runs
+ * The data-directory move is scheduled on restart through the host's actions (the copy runs
  * on next start, before [PlatformPaths] is consulted), so this screen only persists
  * the intent and prompts to restart.
  */

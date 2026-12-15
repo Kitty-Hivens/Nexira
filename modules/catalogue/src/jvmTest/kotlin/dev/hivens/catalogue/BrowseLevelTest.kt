@@ -63,7 +63,7 @@ class BrowseLevelTest {
                 override val all = MutableStateFlow(emptyList<TakenContribution<ModuleContribution>>())
             },
             IPackRepository::class to NoPacks,
-            PlatformPaths::class to PlatformPaths(osName = "linux", home = dir, bootstrapDataDir = { null }, env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null }),
+            PlatformPaths::class to PlatformPaths(dir),
         )
         override val services = object : LevelServices {
             @Suppress("UNCHECKED_CAST")

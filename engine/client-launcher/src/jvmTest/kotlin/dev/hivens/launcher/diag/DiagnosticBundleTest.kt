@@ -25,7 +25,7 @@ class DiagnosticBundleTest {
     @BeforeTest
     fun setup() {
         home = Files.createTempDirectory("nexira-bundle-test-")
-        paths = PlatformPaths("Linux", home, { null }, { null })
+        paths = PlatformPaths(home)
     }
 
     @AfterTest

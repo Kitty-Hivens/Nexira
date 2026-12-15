@@ -1,0 +1,17 @@
+public abstract interface class dev/hivens/app/files/api/AppFiles {
+	public static final field Companion Ldev/hivens/app/files/api/AppFiles$Companion;
+	public abstract fun finishMove ()V
+	public abstract fun getFolder ()Ljava/nio/file/Path;
+	public abstract fun moveTo (Ljava/nio/file/Path;)Z
+}
+
+public final class dev/hivens/app/files/api/AppFiles$Companion {
+	public final fun getFound ()Ldev/hivens/app/files/api/AppFiles;
+}
+
+public final class dev/hivens/app/files/api/AppFilesApi {
+	public static final field ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/hivens/app/files/api/AppFilesApi;
+	public final fun getVERSION ()Ldev/hivens/module/ApiVersion;
+}
+

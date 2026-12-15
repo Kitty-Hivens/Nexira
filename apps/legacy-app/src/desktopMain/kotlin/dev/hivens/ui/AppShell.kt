@@ -82,7 +82,6 @@ import dev.hivens.ui.navigation.LauncherConfigs
 import dev.hivens.notices.api.Kind
 import dev.hivens.ui.notifications.NotificationCenter
 import dev.hivens.notices.api.Severity
-import dev.hivens.ui.screens.MigrationScreen
 import dev.hivens.pack.page.settings.PackSettingsCategory
 import dev.hivens.ui.system.SystemNotifier
 import dev.hivens.ui.theme.NxColor
@@ -725,24 +724,7 @@ private fun ShellContent(
             // The bridge from the look the manager answers above to Compose and Material.
             ProvideInterfaceText(interfaceText) {
                 ThemeRevealHost(themeReveal) {
-                val migration = boot.pendingMigration
-                if (migration != null) {
-                    // Migration is mandatory: the screen does not return
-                    // to AppRoot on completion. The user clicks Quit and
-                    // relaunches; the next process sees the .migrated
-                    // marker and skips this branch. Local capture so
-                    // the smart cast survives the nested MigrationScreen
-                    // call -- boot.pendingMigration is a public property
-                    // declared in client-launcher, and Kotlin's smart-cast
-                    // doesn't extend across module boundaries.
-                    MigrationScreen(
-                        source = migration,
-                        target = boot.paths.dataDir,
-                        onQuit = quitApp,
-                    )
-                } else {
                     AppRoot()
-                }
                 } // end ThemeRevealHost
             }
             // Dev UI-debug overlay: top of the shell Box z-order (above AppRoot and

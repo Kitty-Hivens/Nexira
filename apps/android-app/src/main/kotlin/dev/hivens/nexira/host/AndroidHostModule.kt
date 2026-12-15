@@ -28,15 +28,9 @@ import java.nio.file.Path
 fun Declarations.androidHost(context: Context) {
     val app = context.applicationContext
 
-    // The paths class takes its environment as a function, which is how a data
-    // directory is named on a host with no home directory to speak of.
+    // The folder the system gives the application, which only its context knows.
     single<PlatformPaths>(eager = true) {
-        PlatformPaths(
-            osName = "Linux",
-            home = app.filesDir.toPath(),
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") app.filesDir.absolutePath else null },
-        )
+        PlatformPaths(app.filesDir.toPath())
     }
     single<Path>(eager = true) { get<PlatformPaths>().dataDir }
 

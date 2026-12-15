@@ -68,6 +68,20 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `artifacts/raster` reads a picture as its pixels with no toolkit. It is what tells skins apart, and the fingerprints are the ones an older library already holds.
 - `MiniModules` in `dev-tools/mini-app` brings compiled modules up with no document and no widget. The wardrobe bench shows the real skins and accounts through it.
 
+### A module says how to use it
+
+- A part of the tree carries a `README.md` and a `README.ru.md` on how to use it, beside its code. The documentation site gathers them by itself (`docs/src/module-readmes.ts`) into the section "Using a module", with links between them leading to pages and links to code leading to GitHub. There is no list to keep. The first ones are the wardrobe, where the files are, `raster`, the 3D figure, the drawing target and the mini app.
+- `check-doc-versions.py` reads the READMEs as well.
+
+### Where the files are is answered by a module
+
+- `AppFiles.found` in `modules/app-files-api` 1.0 answers the folder the application keeps its files in, and `modules/app-files` answers it on a desktop. The folder, `<NAME>_DATA_DIR` and the file with the person's choice are named after `AppInformation.name`, where `PlatformPaths` carried the name in strings of its own. For this launcher every one of them is what it was.
+- Moving the folder went with it: `BootstrapConf` and `DataDirMover` left `client-launcher`. The folder is answered anew each time, since a move is made while the launcher starts.
+
+### The move from Aura is gone
+
+- The launcher no longer looks for the data of Aura, its earlier name, and no longer reads `.aura-launcher.conf`. `DataDirMigration`, its screen and its words are removed. Whoever still has that data can start 2.4.10 once, which carries it over, or copy the folder by hand.
+
 ### A frame is drawn once for each step
 
 - `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.

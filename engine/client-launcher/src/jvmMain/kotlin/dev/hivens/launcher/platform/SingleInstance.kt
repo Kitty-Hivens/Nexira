@@ -33,8 +33,7 @@ import java.nio.file.StandardOpenOption
  * Failure mode is **fail-open**: if lock acquisition itself crashes for
  * an unexpected reason (FS oddities, permissions), we log the warning
  * and return true -- better a possibly-double instance than no launcher
- * startup at all. The corresponding correctness concern (double migration
- * race) is now defused because [DataDirMigration] runs *after* this gate.
+ * startup at all.
  */
 object SingleInstance {
     private val log = LoggerFactory.getLogger(SingleInstance::class.java)

@@ -83,7 +83,7 @@ It needs Android 12 or newer on a 64-bit ARM phone. On the phone a game runs on 
 
 ### Upgrading from Aura
 
-If you previously had Aura installed, Nexira detects the old data directory on first start and shows a mandatory migration screen. Click **Migrate now**, wait for the copy to finish, then click **Quit Nexira** and re-launch. The original Aura folder is left untouched as a backup; delete it manually once you've confirmed everything works.
+Nexira no longer carries Aura's data over by itself. Versions up to 2.4.10 do: start one of them once, let it copy the data, then update.
 
 ## Where your data lives
 

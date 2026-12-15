@@ -20,7 +20,7 @@ class LogDirectoryTest {
     fun restore() = saved.forEach { (key, value) -> if (value == null) System.clearProperty(key) else System.setProperty(key, value) }
 
     private fun pathsIn(dataDir: Path) =
-        PlatformPaths(osName = "Linux", home = dataDir, bootstrapDataDir = { null }, env = { if (it == "NEXIRA_DATA_DIR") dataDir.toString() else null })
+        PlatformPaths(dataDir)
 
     @Test
     fun `the log directory is the logs folder of the data directory`() {

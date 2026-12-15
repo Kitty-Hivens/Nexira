@@ -6,6 +6,8 @@
 :modules:accounts
 :modules:accounts-api
 :modules:activity-api
+:modules:app-files
+:modules:app-files-api
 :modules:app-information
 :modules:app-information-api
 :host:audio-api

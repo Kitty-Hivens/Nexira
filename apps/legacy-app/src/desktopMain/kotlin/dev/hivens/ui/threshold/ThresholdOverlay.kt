@@ -230,9 +230,8 @@ private fun updateFraction(view: UpdateView): Float = when (val phase = view.pha
 }
 
 private fun stageLabel(s: Strings, stage: BootStage): String = when (stage) {
-    BootStage.Files     -> s.text("thresholdStageFiles")
-    BootStage.Network   -> s.text("thresholdStageNetwork")
-    BootStage.Migration -> s.text("thresholdStageMigration")
-    BootStage.Modules   -> s.text("thresholdStageModules")
-    BootStage.Done      -> s.text("thresholdStageModules")
+    BootStage.Files   -> s.text("thresholdStageFiles")
+    BootStage.Network -> s.text("thresholdStageNetwork")
+    BootStage.Modules -> s.text("thresholdStageModules")
+    BootStage.Done    -> s.text("thresholdStageModules")
 }

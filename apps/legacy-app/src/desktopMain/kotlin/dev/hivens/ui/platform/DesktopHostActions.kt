@@ -3,7 +3,7 @@ package dev.hivens.ui.platform
 import dev.hivens.system.api.HostActions
 
 import dev.hivens.launcher.platform.AppRelauncher
-import dev.hivens.launcher.platform.DataDirMover
+import dev.hivens.app.files.api.AppFiles
 import dev.hivens.ui.bootstrap.RecoveryEntry
 import dev.hivens.update.DesktopIntegration
 import java.nio.file.Path
@@ -20,7 +20,7 @@ class DesktopHostActions(
 
     override val dataDirMoveSupported: Boolean = true
 
-    override fun scheduleDataDirMove(source: String, target: String): Boolean = DataDirMover.schedule(source = Path.of(source), target = Path.of(target))
+    override fun scheduleDataDirMove(source: String, target: String): Boolean = AppFiles.found.moveTo(Path.of(target))
 
     override val restartSupported: Boolean = true
     override val hideAfterLaunchSupported: Boolean = true

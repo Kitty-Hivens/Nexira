@@ -26,7 +26,7 @@ class CrashReporterTest {
     @BeforeTest
     fun setUp() {
         home = Files.createTempDirectory("crash-reporter-test-")
-        paths = PlatformPaths("Linux", home, { null }, { null })
+        paths = PlatformPaths(home)
         reporter = CrashReporter(paths)
     }
 

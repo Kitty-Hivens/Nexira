@@ -91,8 +91,7 @@ DisableReadyPage=no
 ; ── Uninstaller ─────────────────────────────────────────────────────────────
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
-; Do NOT auto-delete the user's game data in %LocalAppData%\Nexira
-; (or the legacy %UserProfile%\.aura directory). The user can remove it manually.
+; Do NOT auto-delete the user's game data in %LocalAppData%\Nexira. The user can remove it manually.
 CloseApplications=force
 CloseApplicationsFilter=*{#MyAppExeName}*
 

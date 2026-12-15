@@ -40,12 +40,7 @@ class SourceWorksGraphTest {
     @BeforeTest
     fun start() {
         dir = Files.createTempDirectory("nexira-sources-graph")
-        val paths = PlatformPaths(
-            osName = "Linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { if (it == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         graph = LauncherBootstrap.finishBoot(
             LauncherBootstrap.Core(paths, CrashReporter(paths)),
             { graph ->

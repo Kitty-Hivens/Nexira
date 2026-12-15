@@ -42,6 +42,8 @@ kotlin {
             dependencies {
                 // The launcher's own name and version, for crash reports, diagnostics and the log.
                 implementation(project(":modules:app-information-api"))
+                // Where the launcher keeps its files.
+                implementation(project(":modules:app-files-api"))
                 implementation(project(":artifacts:transfers"))
                 implementation(project(":artifacts:file-manifest"))
                 implementation(project(":artifacts:http"))
@@ -108,6 +110,7 @@ kotlin {
                 implementation(kotlin("test"))
                 // Who this application is: what the code under test reads, answered the way an assembly answers it.
                 runtimeOnly(project(":modules:app-information"))
+                runtimeOnly(project(":modules:app-files"))
                 implementation(libs.ktor.client.mock)
                 implementation(libs.okhttp.tls)
                 implementation(libs.kotlinx.coroutines.test)

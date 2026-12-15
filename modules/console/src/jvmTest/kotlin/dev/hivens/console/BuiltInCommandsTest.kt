@@ -22,7 +22,7 @@ class BuiltInCommandsTest {
 
     private val dir = Files.createTempDirectory("console-commands-")
     private val console = GameConsoleService(
-        PlatformPaths(osName = "linux", home = dir, bootstrapDataDir = { null }, env = { if (it == "NEXIRA_DATA_DIR") dir.toString() else null }),
+        PlatformPaths(dir),
     )
     // Every word a command shows is read from the table, so the test sees the keys and the
     // words check (scripts/check-words.py) is what proves each of them is translated.

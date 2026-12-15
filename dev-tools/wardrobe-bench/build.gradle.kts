@@ -21,6 +21,9 @@ dependencies {
     // The skins and whose they are, through the keys of their modules.
     implementation(project(":modules:wardrobe"))
     implementation(project(":modules:accounts"))
+    // Where the files are, and who the application is, which the folder is named after.
+    runtimeOnly(project(":modules:app-files"))
+    runtimeOnly(project(":modules:app-information"))
     // What the accounts still ask of the engine: the store of them, the settings, and the channels.
     implementation(project(":engine:client-launcher"))
     implementation(project(":engine:client-auth"))

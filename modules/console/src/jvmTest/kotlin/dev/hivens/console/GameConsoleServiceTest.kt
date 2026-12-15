@@ -48,12 +48,7 @@ class GameConsoleServiceTest {
     }
 
     private fun service(maxLines: Int = 5000): GameConsoleService {
-        val paths = PlatformPaths(
-            osName = "linux",
-            home = dir,
-            bootstrapDataDir = { null },
-            env = { name -> if (name == "NEXIRA_DATA_DIR") dir.toString() else null },
-        )
+        val paths = PlatformPaths(dir)
         return GameConsoleService(paths).also {
             it.maxLines = maxLines
             services += it

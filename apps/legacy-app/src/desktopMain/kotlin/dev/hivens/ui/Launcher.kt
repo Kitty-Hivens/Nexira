@@ -354,8 +354,8 @@ fun runLauncher(args: Array<String>) {
     )
 
     // Boot inversion: the window goes up FIRST (ShellHost renders the
-    // threshold), and everything slow -- pending data-dir move, migration
-    // detect, the services -- runs here behind the live boot
+    // threshold), and everything slow -- pending data-dir move, the
+    // services -- runs here behind the live boot
     // screen. Daemon thread so a user closing the window mid-boot is not
     // held hostage by a stuck phase.
     val bootStage   = MutableStateFlow(BootStage.Files)

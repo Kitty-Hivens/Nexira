@@ -1,4 +1,4 @@
-package dev.hivens.launcher.platform
+package dev.hivens.app.files
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 
-class DataDirMoverTest {
+class FolderMoveTest {
 
     private lateinit var workDir: Path
     private lateinit var confFile: Path
@@ -47,34 +47,34 @@ class DataDirMoverTest {
 
     @Test
     fun `schedule writes pending source and target to conf`() {
-        assertTrue(DataDirMover.schedule(source, target, confFile))
+        assertTrue(FolderMove(FolderConf(confFile)).schedule(source, target))
 
-        val conf = BootstrapConf.read(confFile)
-        assertEquals(source.toAbsolutePath().toString(), conf[BootstrapConf.KEY_PENDING_SOURCE])
-        assertEquals(target.toAbsolutePath().toString(), conf[BootstrapConf.KEY_PENDING_TARGET])
+        val conf = FolderConf(confFile).read()
+        assertEquals(source.toAbsolutePath().toString(), conf[FolderConf.PENDING_SOURCE])
+        assertEquals(target.toAbsolutePath().toString(), conf[FolderConf.PENDING_TARGET])
         // data-dir key NOT yet set -- only on successful apply.
-        assertNull(conf[BootstrapConf.KEY_DATA_DIR])
+        assertNull(conf[FolderConf.FOLDER])
     }
 
     @Test
     fun `schedule refuses same source and target (no-op)`() {
-        assertFalse(DataDirMover.schedule(source, source, confFile))
-        assertEquals(emptyMap(), BootstrapConf.read(confFile))
+        assertFalse(FolderMove(FolderConf(confFile)).schedule(source, source))
+        assertEquals(emptyMap(), FolderConf(confFile).read())
     }
 
     @Test
     fun `schedule refuses target inside source (would recurse during copy)`() {
         val nested = source / "subdir-as-new-data"
-        assertFalse(DataDirMover.schedule(source, nested, confFile))
-        assertEquals(emptyMap(), BootstrapConf.read(confFile))
+        assertFalse(FolderMove(FolderConf(confFile)).schedule(source, nested))
+        assertEquals(emptyMap(), FolderConf(confFile).read())
     }
 
     // ── applyPending() ────────────────────────────────────────────────────
 
     @Test
     fun `applyPending copies tree, deletes source, commits new data-dir`() {
-        DataDirMover.schedule(source, target, confFile)
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         // Target has the files
         assertTrue(Files.exists(target / "credentials.json"))
@@ -86,16 +86,16 @@ class DataDirMoverTest {
         assertFalse(Files.exists(source))
 
         // Conf reflects committed state -- pending cleared, data-dir set
-        val conf = BootstrapConf.read(confFile)
-        assertEquals(target.toAbsolutePath().toString(), conf[BootstrapConf.KEY_DATA_DIR])
-        assertNull(conf[BootstrapConf.KEY_PENDING_SOURCE])
-        assertNull(conf[BootstrapConf.KEY_PENDING_TARGET])
+        val conf = FolderConf(confFile).read()
+        assertEquals(target.toAbsolutePath().toString(), conf[FolderConf.FOLDER])
+        assertNull(conf[FolderConf.PENDING_SOURCE])
+        assertNull(conf[FolderConf.PENDING_TARGET])
     }
 
     @Test
     fun `applyPending when no pending is recorded -- no-op`() {
         // Empty conf -- should silently do nothing.
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
         // Source untouched.
         assertTrue(Files.exists(source / "credentials.json"))
         assertFalse(Files.exists(target))
@@ -106,28 +106,28 @@ class DataDirMoverTest {
         // Simulate: previous apply succeeded for the copy but crashed
         // before clearing pending markers. On re-run, source is gone but
         // target has the data.
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
         Files.createDirectories(target)
         Files.writeString(target / "credentials.json", """{"username":"test"}""")
         Files.walk(source).use { walk ->
             walk.sorted(Comparator.reverseOrder()).forEach { entry -> Files.deleteIfExists(entry) }
         }
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
-        val conf = BootstrapConf.read(confFile)
-        assertEquals(target.toAbsolutePath().toString(), conf[BootstrapConf.KEY_DATA_DIR])
-        assertNull(conf[BootstrapConf.KEY_PENDING_SOURCE])
+        val conf = FolderConf(confFile).read()
+        assertEquals(target.toAbsolutePath().toString(), conf[FolderConf.FOLDER])
+        assertNull(conf[FolderConf.PENDING_SOURCE])
     }
 
     @Test
     fun `applyPending refuses to overwrite populated target -- clears pending`() {
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
         // Pre-populate target with unrelated data.
         Files.createDirectories(target)
         Files.writeString(target / "stranger.txt", "this is not the launcher's data")
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         // Source untouched
         assertTrue(Files.exists(source / "credentials.json"))
@@ -136,9 +136,9 @@ class DataDirMoverTest {
         // Launcher files NOT copied into target (refused)
         assertFalse(Files.exists(target / "credentials.json"))
         // Pending cleared so we don't infinitely retry
-        val conf = BootstrapConf.read(confFile)
-        assertNull(conf[BootstrapConf.KEY_PENDING_SOURCE])
-        assertNull(conf[BootstrapConf.KEY_DATA_DIR], "no commit on refused apply")
+        val conf = FolderConf(confFile).read()
+        assertNull(conf[FolderConf.PENDING_SOURCE])
+        assertNull(conf[FolderConf.FOLDER], "no commit on refused apply")
     }
 
     /**
@@ -149,61 +149,61 @@ class DataDirMoverTest {
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
     fun `a source that will not delete still leaves the move committed, and goes at the next start`() {
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
         val stuck = source / "subdir"
         Files.setPosixFilePermissions(stuck, PosixFilePermissions.fromString("r-xr-xr-x"))
         try {
-            DataDirMover.applyPending(confFile)
+            FolderMove(FolderConf(confFile)).applyPending()
             assumeTrue(Files.exists(stuck / "nested.txt"), "the directory could be emptied anyway (running as root)")
 
-            val conf = BootstrapConf.read(confFile)
-            assertEquals(target.toAbsolutePath().toString(), conf[BootstrapConf.KEY_DATA_DIR])
-            assertEquals(source.toAbsolutePath().toString(), conf[BootstrapConf.KEY_STALE_SOURCE])
+            val conf = FolderConf(confFile).read()
+            assertEquals(target.toAbsolutePath().toString(), conf[FolderConf.FOLDER])
+            assertEquals(source.toAbsolutePath().toString(), conf[FolderConf.STALE_SOURCE])
             assertEquals("nested content", Files.readString(target / "subdir" / "nested.txt"))
         } finally {
             Files.setPosixFilePermissions(stuck, PosixFilePermissions.fromString("rwxr-xr-x"))
         }
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         assertFalse(Files.exists(source))
-        assertNull(BootstrapConf.read(confFile)[BootstrapConf.KEY_STALE_SOURCE])
+        assertNull(FolderConf(confFile).read()[FolderConf.STALE_SOURCE])
     }
 
     /** The guard against a populated target used to refuse the move's own unfinished copy for good. */
     @Test
     fun `an unfinished copy from an earlier start is copied again rather than refused`() {
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
         Files.createDirectories(target)
-        Files.writeString(target / DataDirMover.IN_PROGRESS_MARKER, source.toString())
+        Files.writeString(target / FolderMove.IN_PROGRESS_MARKER, source.toString())
         Files.writeString(target / "credentials.json", "half")
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         assertEquals("""{"username":"test"}""", Files.readString(target / "credentials.json"))
-        assertFalse(Files.exists(target / DataDirMover.IN_PROGRESS_MARKER))
-        assertEquals(target.toAbsolutePath().toString(), BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR])
+        assertFalse(Files.exists(target / FolderMove.IN_PROGRESS_MARKER))
+        assertEquals(target.toAbsolutePath().toString(), FolderConf(confFile).read()[FolderConf.FOLDER])
     }
 
     @Test
     @EnabledOnOs(OS.LINUX, OS.MAC)
     fun `a copy that fails is removed and the move is tried again next start`() {
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
         val unreadable = source / "subdir" / "nested.txt"
         Files.setPosixFilePermissions(unreadable, PosixFilePermissions.fromString("---------"))
         try {
-            DataDirMover.applyPending(confFile)
+            FolderMove(FolderConf(confFile)).applyPending()
             assumeTrue(!Files.exists(target / "subdir" / "nested.txt"), "the file could be read anyway (running as root)")
             assertTrue(Files.exists(source / "credentials.json"))
-            assertEquals(source.toAbsolutePath().toString(), BootstrapConf.read(confFile)[BootstrapConf.KEY_PENDING_SOURCE])
+            assertEquals(source.toAbsolutePath().toString(), FolderConf(confFile).read()[FolderConf.PENDING_SOURCE])
         } finally {
             Files.setPosixFilePermissions(unreadable, PosixFilePermissions.fromString("rw-r--r--"))
         }
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         assertEquals("nested content", Files.readString(target / "subdir" / "nested.txt"))
-        assertEquals(target.toAbsolutePath().toString(), BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR])
+        assertEquals(target.toAbsolutePath().toString(), FolderConf(confFile).read()[FolderConf.FOLDER])
     }
 
     /** `.lock` is held under a mandatory lock on Windows, and a read of it failed the whole copy. */
@@ -211,65 +211,12 @@ class DataDirMoverTest {
     fun `the running process's own files are not carried into the new directory`() {
         Files.writeString(source / ".lock", "")
         Files.writeString(source / ".lock.pid", "123")
-        DataDirMover.schedule(source, target, confFile)
+        FolderMove(FolderConf(confFile)).schedule(source, target)
 
-        DataDirMover.applyPending(confFile)
+        FolderMove(FolderConf(confFile)).applyPending()
 
         assertFalse(Files.exists(target / ".lock"))
         assertFalse(Files.exists(target / ".lock.pid"))
-        assertEquals(target.toAbsolutePath().toString(), BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR])
-    }
-
-    @Test
-    fun `PlatformPaths picks up data-dir from bootstrap conf override`() {
-        val custom = workDir / "custom-data-dir"
-        BootstrapConf.write(mapOf(BootstrapConf.KEY_DATA_DIR to custom.toString()), confFile)
-
-        val pp = PlatformPaths(
-            osName = "Linux",
-            home = workDir,
-            env = { null }, // no NEXIRA_DATA_DIR
-            bootstrapDataDir = { BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR]?.let { java.nio.file.Paths.get(it) } },
-        )
-        assertEquals(custom, pp.dataDir)
-    }
-
-    @Test
-    fun `after applyPending, a fresh PlatformPaths reader sees the new data-dir`() {
-        // Regression for the stale-paths bug in LauncherBootstrap.preBoot:
-        // when a pending move applies, the rest of preBoot must re-resolve
-        // PlatformPaths so Files.createDirectories, the bypass store,
-        // SingleInstance.acquire, and the declared services all see the new dir
-        // instead of recreating + wiring against the now-empty old path.
-        // This test pins the underlying contract that the re-resolve relies
-        // on: applyPending commits the new dir into BootstrapConf, and a
-        // new PlatformPaths reader picks it up.
-        DataDirMover.schedule(source, target, confFile)
-        DataDirMover.applyPending(confFile)
-
-        val freshAfterApply = PlatformPaths(
-            osName = "Linux",
-            home = workDir,
-            env = { null },
-            bootstrapDataDir = { BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR]?.let { java.nio.file.Paths.get(it) } },
-        )
-        assertEquals(
-            target.toAbsolutePath().normalize(),
-            freshAfterApply.dataDir.toAbsolutePath().normalize(),
-        )
-    }
-
-    @Test
-    fun `NEXIRA_DATA_DIR env wins over bootstrap conf override`() {
-        BootstrapConf.write(mapOf(BootstrapConf.KEY_DATA_DIR to "/tmp/conf-side"), confFile)
-        val envOverride = workDir / "env-side"
-
-        val pp = PlatformPaths(
-            osName = "Linux",
-            home = workDir,
-            env = { if (it == "NEXIRA_DATA_DIR") envOverride.toString() else null },
-            bootstrapDataDir = { BootstrapConf.read(confFile)[BootstrapConf.KEY_DATA_DIR]?.let { java.nio.file.Paths.get(it) } },
-        )
-        assertEquals(envOverride, pp.dataDir)
+        assertEquals(target.toAbsolutePath().toString(), FolderConf(confFile).read()[FolderConf.FOLDER])
     }
 }

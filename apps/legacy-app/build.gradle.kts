@@ -434,6 +434,9 @@ kotlin {
                 // reach the output and video fell back to a JavaSound line.
                 implementation(project(":host:audio-api"))
                 implementation(project(":host:audio-libsound"))
+                // Where the files are, and the desktop's answer to it.
+                implementation(project(":modules:app-files-api"))
+                implementation(project(":modules:app-files"))
                 // Video / animated-image backgrounds (dev.hivens.ui.background): FFmpeg via
                 // Panama. skinema-compose brings -core + -skiko; the decode natives are
                 // per-platform classifier jars, unpacked to a per-user cache on first use.
