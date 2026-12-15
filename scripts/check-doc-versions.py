@@ -8,6 +8,8 @@
 # refuses a jar built against another major, so the page was handing out a manifest the
 # launcher would turn away.
 #
+# The README of a part is documentation as well, and the site shows it, so those are read too.
+#
 # Each `*-api` names itself in code, `const val ID` beside `val VERSION`, which is what
 # this reads. Mechanical only: whether the page names the RIGHT api for what it teaches
 # is a human question.
@@ -32,6 +34,12 @@ IN_DOCS = re.compile(r"\b(nexira\.[\w.]*?)=(\d+(?:\.\d+)?)")
 
 # The widget ABI is one integer and has no ApiVersion, so its own file states it.
 WIDGET_ABI = re.compile(r"const val VERSION:\s*Int\s*=\s*(\d+)")
+
+
+def pages() -> list[Path]:
+    """The site's pages and the README of every part of the tree."""
+    readmes = [p for name in ("README.md", "README.ru.md") for p in ROOT.rglob(name)]
+    return sorted([*DOCS.rglob("*.md"), *(p for p in readmes if not {"build", "node_modules", ".gradle"} & set(p.parts))])
 
 
 def declared() -> dict[str, str]:
@@ -67,7 +75,7 @@ def main() -> int:
 
     bad = []
     checked = 0
-    for path in sorted(DOCS.rglob("*.md")):
+    for path in pages():
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             for api, written in IN_DOCS.findall(line):
                 if api not in known:

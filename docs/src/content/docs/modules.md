@@ -114,6 +114,7 @@ In other words, in theory, a module could be a regular virus. Please check the m
 
 ## Next
 
+- **Using a module**, in the sidebar: how to use each part that has a README, with no need to know how it is made. The page is that README, so it is read the same on GitHub.
 - [Writing a widget module](/Nexira/dev/widgets/), which is the shortest path from nothing to something on screen.
 - [The look, axis by axis](/Nexira/look/), if what you want to change is how the launcher is drawn rather than what it draws.
 - [Architecture](/Nexira/dev/architecture/), if you want the whole tree and the state every part of it is in.
