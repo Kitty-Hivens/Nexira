@@ -38,18 +38,47 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
             val world = view * rig.root.transform * rig.node(BodyPart.Body).transform * cape.transform
             write(FigureShader.CAPE, world, CAPE_BOX, capeScale, into, bounds)
         }
-        // The shadow lies under the feet wherever they are, flattened by how steeply it is looked at.
-        val foot = bounds[1]
-        into.ground[0] = (bounds[0] + bounds[2]) / 2f
-        into.ground[1] = foot + 0.4f
+        // The shadow lies on the floor the lowest part touches, under the middle of the figure, so it is turned with the
+        // floor: a line from the side, wide from above, and not there from below, where the floor itself would be in the way.
+        val under = view.apply(floorUnder())
+        into.ground[0] = under.x
+        into.ground[1] = under.y
         into.ground[2] = GROUND_WIDTH
         into.ground[3] = GROUND_HEIGHT + GROUND_WIDTH * abs(sin(camera.pitch)) * 0.6f
+        into.floorSeen = ((camera.pitch + FLOOR_GONE) / FLOOR_GONE).coerceIn(0f, 1f)
         bounds[0] = minOf(bounds[0], into.ground[0] - into.ground[2])
         bounds[2] = maxOf(bounds[2], into.ground[0] + into.ground[2])
         bounds[1] = minOf(bounds[1], into.ground[1] - into.ground[3])
         return Rect(
             camera.centerX + bounds[0] * camera.scale - 1f, camera.centerY - bounds[3] * camera.scale - 1f,
             camera.centerX + bounds[2] * camera.scale + 1f, camera.centerY - bounds[1] * camera.scale + 1f,
+        )
+    }
+
+    /** The point of the floor the figure stands on that its middle is over, before any camera. */
+    private fun floorUnder(): Vec3 {
+        var floor = Float.MAX_VALUE
+        var left = Float.MAX_VALUE; var right = -Float.MAX_VALUE
+        var back = Float.MAX_VALUE; var front = -Float.MAX_VALUE
+        for (part in parts) {
+            val stands = rig.root.transform * part.node.transform
+            corners(part.box) { corner ->
+                val p = stands.apply(corner)
+                floor = minOf(floor, p.y)
+                left = minOf(left, p.x); right = maxOf(right, p.x)
+                back = minOf(back, p.z); front = maxOf(front, p.z)
+            }
+        }
+        return Vec3((left + right) / 2f, floor, (back + front) / 2f)
+    }
+
+    private inline fun corners(box: Box, each: (Vec3) -> Unit) {
+        for (corner in 0 until 8) each(
+            Vec3(
+                if (corner and 1 == 0) box.x0 else box.x1,
+                if (corner and 2 == 0) box.y0 else box.y1,
+                if (corner and 4 == 0) box.z0 else box.z1,
+            ),
         )
     }
 
@@ -74,14 +103,8 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
         into.net.put(i, box.u, box.v, box.w, box.h)
         var left = Float.MAX_VALUE; var bottom = Float.MAX_VALUE
         var right = -Float.MAX_VALUE; var top = -Float.MAX_VALUE
-        for (corner in 0 until 8) {
-            val p = m.apply(
-                Vec3(
-                    if (corner and 1 == 0) box.x0 else box.x1,
-                    if (corner and 2 == 0) box.y0 else box.y1,
-                    if (corner and 4 == 0) box.z0 else box.z1,
-                ),
-            )
+        corners(box) { corner ->
+            val p = m.apply(corner)
             left = minOf(left, p.x); right = maxOf(right, p.x)
             bottom = minOf(bottom, p.y); top = maxOf(top, p.y)
         }
@@ -99,5 +122,8 @@ internal class Figure(private val rig: SkinRig, model: SkinModel, legacy: Boolea
         const val OVER = 0.02f
         const val GROUND_WIDTH = 11f
         const val GROUND_HEIGHT = 1.8f
+
+        /** How far under the floor's level, in radians, the eye is when the shadow has gone. */
+        const val FLOOR_GONE = 0.2f
     }
 }

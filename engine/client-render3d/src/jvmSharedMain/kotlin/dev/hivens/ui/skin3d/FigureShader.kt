@@ -178,6 +178,8 @@ internal class FigureUniforms {
     var light = 1f
     /** How dark the shadow under the feet is at its middle. */
     var floorShade = 0.55f
+    /** How much of the floor is seen: all of it from above, none from below. */
+    var floorSeen = 1f
     val rim = FloatArray(4)
     val ground = FloatArray(4)
     val at = FloatArray(FigureShader.BOXES * 4)
