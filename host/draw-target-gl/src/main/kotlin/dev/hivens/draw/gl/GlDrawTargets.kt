@@ -104,6 +104,20 @@ class GlDrawTargets : DrawTargets {
          * rather than dying the same way again.
          */
         fun usable(attempt: Path? = null): Boolean {
+            // The driver first, because a driver that shows nothing settles the question outright and nothing
+            // further needs to be asked, a child process least of all.
+            //
+            // This check used to sit inside [ask], which is the one path that never reaches it on a real start: the
+            // child answers first and the parent returns that answer, and over in the child the video system is not
+            // up when the question is put, so the name comes back null and the check passes by its own rule. Both
+            // packaged legs of 2.4.11 died on exactly that, saying the GPU could be drawn on under the dummy driver
+            // and then failing to open the OpenGL window they had asked for. Here the name is known: the launcher
+            // starts the windowing system before it asks this, so the driver has named itself. Null is still the
+            // video system not being up, which is the child and nothing else, and there the window below decides.
+            blindDriver()?.let { driver ->
+                log.info("no GPU drawing: the {} video driver shows nothing, so there is no window to put OpenGL in", driver)
+                return false
+            }
             // Asked over there first, where a fault is an exit code rather than the end of the launcher. Only where
             // no child could be started at all does it fall through to asking here, under the marker below.
             GlProbe.askElsewhere()?.let {
@@ -125,17 +139,18 @@ class GlDrawTargets : DrawTargets {
         /** Video drivers that present nothing, so no window of theirs can carry OpenGL. */
         private val BLIND_DRIVERS = setOf("dummy", "offscreen")
 
+        /**
+         * The video driver in use where it shows nothing, null where it shows something or has not named itself.
+         *
+         * A driver that presents nothing has no window to put OpenGL in, and SDL says so only once the real window
+         * is asked for, which is after the launcher has committed to the kind of surface every window of the run
+         * carries. Linux reached the same answer by accident, its own probe failing for reasons of its own, so the
+         * platforms now agree for one stated reason.
+         */
+        private fun blindDriver(): String? =
+            runCatching { SDL_GetCurrentVideoDriver() }.getOrNull()?.takeIf { it.lowercase() in BLIND_DRIVERS }
+
         private fun ask(): Boolean {
-            // A video driver that shows nothing has no window to put OpenGL in, and asking it for one anyway is
-            // how a packaged start died on a hosted runner: this answered that the GPU was there, the launcher
-            // asked for an OpenGL window, and SDL said that this driver has no OpenGL at all. Linux reached the
-            // same answer by accident, its own probe failing for its own reasons, so the two now agree for one
-            // stated reason. Null where the video system is not up yet, and then the window below decides.
-            val driver = runCatching { SDL_GetCurrentVideoDriver() }.getOrNull()
-            if (driver != null && driver.lowercase() in BLIND_DRIVERS) {
-                log.info("no GPU drawing: the {} video driver shows nothing, so there is no window to put OpenGL in", driver)
-                return false
-            }
             // Before the window, because that is when the attribute is read. See the note in [open].
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, STENCIL_BITS)
             val window = SDL_CreateWindow("", 1, 1, SDL_WINDOW_OPENGL or SDL_WINDOW_HIDDEN)
