@@ -36,3 +36,5 @@ Every part of it is a shape out of `MaterialShapes`, only scaled and turned, so 
 | The crumbs   | `PuffyDiamond`, `Sunny` and `Clover4Leaf` |
 
 It blinks and squishes now and then, and keeps still where the system asks for less motion.
+
+`mottie.svg` is for the application's icon and anywhere it is large. Under 32 pixels, in a tray above all, take `mottie-small.svg`: the backdrop, the cheeks and the crumbs are gone, the eyes and the flower are larger, and the outline holds on a light panel and on a dark one.
