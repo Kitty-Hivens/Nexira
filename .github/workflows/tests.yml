@@ -106,11 +106,11 @@ jobs:
   # while Windows and macOS were first started by the release job, which is the last possible moment. A break
   # there stops a release instead of a pull request.
   #
-  # Not the packaged form, which is the release job's half of this and stays there: this starts the launcher
-  # the way a person running from source does, so it costs a build and no jlink or jpackage. SDL's dummy video
-  # driver means no display is needed, which is what a hosted runner cannot be relied on for, and the launcher
-  # writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the installed
-  # launcher waits for when it hands a start over.
+  # Windows is started the way a person running from source does, so it costs a build and no jlink or jpackage, on
+  # SDL's dummy video driver. macOS is started as the PACKAGE and on the real driver, since what stopped it there was
+  # in the package's own arguments, and the dummy driver answered that all was well while no Mac could open a window.
+  # The launcher writes the file named by NEXIRA_SET_HEALTH when it draws its first frame, the same signal the
+  # installed launcher waits for when it hands a start over.
   starts:
     name: Starts and draws
     needs: decide
@@ -130,22 +130,12 @@ jobs:
           cache: 'gradle'
 
       - name: It starts and draws a frame
+        if: matrix.os != 'macos-26'
         shell: bash
         env:
           SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
-          # macOS only, and it is the runner's doing rather than the launcher's. The java launcher there brings
-          # up AppKit for any process that is not headless, and a hosted runner has no window server behind
-          # it, so the first system appearance notification has AppKit draw into an image that cannot be drawn
-          # into and the process aborts while the launcher itself is running fine by its own log. Asking for
-          # no Dock tile was tried first and changed nothing, because the notification arrives either way.
-          #
-          # So AWT is not started at all. The launcher draws through SDL and Skia and asks nothing of AWT for
-          # a window, and what still needs java.desktop is the toolkit's cursors, which a headless JVM makes
-          # as objects without a screen behind them. If this turns out to need more than that, the macOS leg
-          # belongs in the release job alone, which starts the packaged application rather than a dev run.
-          JAVA_TOOL_OPTIONS: ${{ matrix.os == 'macos-26' && '-Djava.awt.headless=true' || '' }}
         run: |
           FRAME="${{ runner.temp }}/first-frame"
           LOG="${{ runner.temp }}/run.log"
@@ -168,6 +158,35 @@ jobs:
             exit 1
           fi
           kill "$RUN" 2>/dev/null || true
+
+      - name: The package starts, draws a frame and stays up
+        if: matrix.os == 'macos-26'
+        shell: bash
+        env:
+          NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-data
+          NEXIRA_SET_HEALTH: ${{ runner.temp }}/first-frame
+        run: |
+          ./gradlew :apps:legacy-app:customJpackageImage
+          FRAME="${{ runner.temp }}/first-frame"
+          rm -f "$FRAME"
+          apps/legacy-app/build/customJpackageImage/Nexira.app/Contents/MacOS/Nexira > "${{ runner.temp }}/run.log" 2>&1 &
+          APP=$!
+          for _ in $(seq 1 90); do
+            [ -f "$FRAME" ] && break
+            kill -0 "$APP" 2>/dev/null || break
+            sleep 1
+          done
+          # A frame and then an end is a launcher nobody can use, so it is asked again a little later.
+          sleep 8
+          if [ -f "$FRAME" ] && kill -0 "$APP" 2>/dev/null; then
+            echo "::notice title=Starts and draws::The macOS package drew its first frame and stayed up"
+            kill "$APP" 2>/dev/null || true
+          else
+            echo "::error title=Starts and draws::The macOS package drew no frame, or drew one and ended."
+            tail -80 "${{ runner.temp }}/run.log" || true
+            tail -80 "${{ runner.temp }}/nexira-data/logs/launcher.log" 2>/dev/null || true
+            exit 1
+          fi
 
       - name: Let go of what it started
         if: always()

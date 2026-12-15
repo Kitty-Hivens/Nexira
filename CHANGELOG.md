@@ -61,6 +61,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `ComposeRoot` holds back what the scene asks for while a frame is being made, and asks for another at its end only where `hasPendingMeasureOrLayout` or `hasPendingDraw` says something is left. An animation steps its value inside the frame, the scene hears of it and asks for a draw, and that frame paints the step a moment later, with the ask still standing: the window was drawn twice for every step of everything that moves. A figure stepping thirty times a second drew 58 frames and draws 30.
 
+### The package starts on macOS
+
+- `macFirstThread` in `apps/legacy-app/build.gradle.kts` gives macOS `-XstartOnFirstThread`, in the jpackage launcher, in the arguments an installed set starts with and in the dev run. Without it SDL finds no video device and the launcher ends: the system lets only the process's first thread touch a window.
+- `-Djava.awt.headless=true` joins the shared profile on every platform. On macOS the window opened and never drew without it, AWT having brought itself up on the same thread. On Linux it kept an X11 connection and a thread of its own for nothing. What held it back, `Desktop.browse`, the crash dialog and the cursors, left with the AWT removal. The four flags that tuned AWT's X11 half go, and `GuiBootstrap` no longer sets `sun.awt.noerasebackground` and `skiko.vsync.enabled`, which only a window of AWT's read.
+- The macOS leg of `Starts and draws` starts the package on the real video driver and asks that it stays up after its first frame, and the release does the same. The dummy driver answered that all was well.
+
 ### The click that brings a window forward is a click
 
 - `SdlPlatform` sets `SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH` everywhere but on macOS. SDL throws away a press that arrives together with the focus, so on a desktop where a window is brought forward by clicking it the first click on a button did nothing. Found with the console open beside the launcher: the press never reached `ComposeRoot`.

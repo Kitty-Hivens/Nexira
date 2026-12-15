@@ -69,20 +69,6 @@ object GuiBootstrap {
     fun preWindow(): PreBoot {
         val core = LauncherBootstrap.preWindow(singleInstance = true)
 
-        // Present on the display's vsync. This is Skiko's default; stated
-        // explicitly so the pacing intent is visible and survives a default
-        // change. (The `skiko.fps.limit` property set here before was a no-op
-        // -- not a property Skiko reads -- so nothing was ever capped to 60.)
-        System.setProperty("skiko.vsync.enabled", "true")
-
-        // A window that grows shows its new part before Skia has drawn a frame
-        // that large. Windows fills that part first, and AWT answers the fill
-        // with the frame's background, white unless told otherwise, so a resize
-        // flashed white squares. Without the fill the gap keeps what was there,
-        // and the frame's background is the theme's page (see AppShell) for
-        // whatever does show through. Read once when the toolkit starts.
-        System.setProperty("sun.awt.noerasebackground", "true")
-
         // One INFO line per launch naming the session the launcher opened in, which is
         // what a log attached to a report has to answer first.
         DisplayDiagnostics.logEnvironment()

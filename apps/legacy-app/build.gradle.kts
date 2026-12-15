@@ -570,13 +570,10 @@ val launcherJvmBase = listOf(
     // libtray's Panama bindings, the macOS keyring and Linux libsecret.
     "--enable-native-access=ALL-UNNAMED",
 
-    // X11/Linux desktop tuning. macOS and Windows JVMs ignore these (the XToolkit
-    // code path is never loaded), so they ship everywhere rather than behind a
-    // per-platform split Compose-MP does not offer.
-    "-Dawt.useSystemAAFontSettings=on",
-    "-Djdk.gtk.version=3",
-    "-D_JAVA_AWT_WM_NONREPARENTING=1",
-    "-Drobot.need_x11=false",
+    // The launcher has no AWT window and asks AWT for nothing with a screen behind it. Left to itself it starts all
+    // the same, the first time Compose puts something on its event thread: an X11 connection and a thread of its own
+    // on Linux, and on macOS a second owner of the one thread SDL has to have, where the window then never draws.
+    "-Djava.awt.headless=true",
 
     "-XX:+UseG1GC",
     "-XX:+UseStringDeduplication",
@@ -591,6 +588,12 @@ val launcherJvmBase = listOf(
     "-XX:MaxMetaspaceSize=256m",
     "-XX:ReservedCodeCacheSize=128m",
 )
+
+// macOS alone, and the launcher does not start there without it. The system lets only the thread the process started
+// on touch a window, and the java launcher runs main on another unless it is told not to: SDL then finds no video
+// device at all.
+val macFirstThread: List<String> =
+    if (System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)) listOf("-XstartOnFirstThread") else emptyList()
 
 // Windows, macOS and the dev run: a capped heap. A boot measured a 44 MB live set
 // after a full GC with 133 MB committed when Xms was the floor, so the floor is low
@@ -752,7 +755,7 @@ compose.desktop {
 
         // The launch profile, from the shared list above; see launcherJvmBase.
         jvmArgs(
-            *(launcherJvmBase + cappedHeap).toTypedArray(),
+            *(launcherJvmBase + macFirstThread + cappedHeap).toTypedArray(),
 
             // Boot-threshold dev knob: `-PnexiraBootSlowMs=N` stretches each
             // boot phase by N ms (dev.hivens.ui.Main) so the threshold screen can
@@ -845,7 +848,7 @@ packaging {
     // --enable-native-access) are read a second time by the packaging plugin,
     // which dumps the base CDS archive under exactly them.
     jvmArgs.set(buildList {
-        addAll(launcherJvmBase + cappedHeap)
+        addAll(launcherJvmBase + macFirstThread + cappedHeap)
         // Windows: the class-data archive lives next to the app. The Inno installer
         // is per-user (PrivilegesRequired=lowest, {localappdata}\Nexira\Programs), so
         // $APPDIR -- expanded by the jpackage launcher at run time -- is writable.
@@ -878,7 +881,7 @@ packaging {
     // which the user can write on every platform. The archive is the set's own,
     // so a new set starts a new one and an old one goes with its set.
     setJvmArgs.set(buildList {
-        addAll(launcherJvmBase)
+        addAll(launcherJvmBase + macFirstThread)
         addAll(if (System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)) appImageHeap else cappedHeap)
         add("-XX:+AutoCreateSharedArchive")
         add($$"-XX:SharedArchiveFile=$SETDIR/../app.jsa")

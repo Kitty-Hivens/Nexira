@@ -639,10 +639,9 @@ jobs:
 
       - name: The application starts and draws
         # Nobody tests this platform by hand, so a build that cannot start is found by a person
-        # downloading a release unless it is found here. SDL's dummy video driver means no window
-        # server session is needed, which is the part a hosted macOS runner cannot be relied on for.
+        # downloading a release unless it is found here. On the real video driver: the runner has a window
+        # server, and under SDL's dummy one a package no Mac could start passed for a good one.
         env:
-          SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-smoke-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-first-frame
         run: |
@@ -673,7 +672,6 @@ jobs:
 
       - name: The application in the DMG starts and draws
         env:
-          SDL_VIDEO_DRIVER: dummy
           NEXIRA_DATA_DIR: ${{ runner.temp }}/nexira-dmg-data
           NEXIRA_SET_HEALTH: ${{ runner.temp }}/nexira-dmg-frame
         run: |
