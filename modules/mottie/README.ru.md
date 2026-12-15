@@ -1,16 +1,18 @@
-<p align="center"><img src="mottie.svg" width="260" alt="Мотти, моти с лицом и цветком"></p>
-
 # Mottie
+
+<p align="center"><img src="mottie.svg" width="260" alt="Мотти, моти с лицом и цветком"></p>
 
 *Как моти, только имя смешнее.*
 
 Отдельный лаунчер из тех же модулей, что и Nexira, но нарисованный на Material 3 Expressive. Снаружи мягкий, внутри начинка.
 
-**Запускать здесь пока нечего.** Внешний вид пробуется в [`wardrobe-bench`](../../dev-tools/wardrobe-bench), а в этой папке появится собранное из него приложение:
+Интерфейс это сам этот модуль, а лаунчер из него собирает [`apps/mottie-desktop`](../../apps/mottie-desktop/build.gradle.kts):
 
 ```
-./gradlew :dev-tools:wardrobe-bench:run
+./gradlew :apps:mottie-desktop:run
 ```
+
+Работает с данными самого лаунчера: скины и аккаунты настоящие, а «Надеть» уходит на сервер. Чтобы пробовать в стороне, задайте другую папку в `NEXIRA_DATA_DIR`. Каталог пока выдуманный.
 
 ## Чем отличается
 

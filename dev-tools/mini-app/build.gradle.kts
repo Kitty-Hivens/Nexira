@@ -14,11 +14,6 @@ dependencies {
     api(project(":host:toolkit-compose"))
     api(compose.desktop.currentOs)
 
-    // What modules are brought up with, for an application that stands on some.
-    api(project(":kernel:module-api"))
-    api(project(":kernel:scope"))
-    api(project(":kernel:services"))
-
     // The person is asked for a file through this, where an application asks.
     api(project(":host:file-dialog-api"))
 

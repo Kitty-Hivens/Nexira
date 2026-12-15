@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalTextApi::class)
 
-package dev.hivens.bench.wardrobe
+package dev.hivens.mottie
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
@@ -36,18 +36,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Properties
 
-/** The bench's words, in Russian. */
+/** The launcher's words, in Russian. */
 object Words {
-    private val table = Properties().apply { resource("bench/words.properties").reader().use(::load) }
+    private val table = Properties().apply { resource("mottie/words.properties").reader().use(::load) }
     operator fun get(key: String): String = table.getProperty(key) ?: key
 }
 
 /** Whether the light scheme is on, for the switch in the corner. */
-val LocalLight = staticCompositionLocalOf<MutableState<Boolean>> { error("outside the bench") }
+val LocalLight = staticCompositionLocalOf<MutableState<Boolean>> { error("outside of Mottie") }
 
 /** Material as Google ships it: its own two schemes, its expressive motion, and Roboto Flex. */
 @Composable
-fun BenchTheme(startLight: Boolean, content: @Composable () -> Unit) {
+fun MottieTheme(startLight: Boolean, content: @Composable () -> Unit) {
     val light = remember { mutableStateOf(startLight) }
     CompositionLocalProvider(LocalLight provides light) {
         MaterialExpressiveTheme(

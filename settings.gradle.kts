@@ -166,6 +166,10 @@ include(":engine:client-tray")
 // and asks it, and never keeps a view of the window of its own.
 include(":host:client-window")
 include(":apps:legacy-app")
+include(":apps:boot")
+include(":apps:andromeda-desktop")
+include(":apps:mottie-desktop")
+include(":modules:mottie")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
 // app depends on it one-way; it depends on nothing in-tree.
 include(":ui:nx-ui")
@@ -313,7 +317,6 @@ include(":modules:sky")
 include(":modules:packs-place")
 // A window with the new interface alone over the village, for working on it live. Not shipped.
 include(":dev-tools:interface-bench")
-include(":dev-tools:wardrobe-bench")
 // The small application a bench is drawn in: the host put together the way an application does it, once for all of them.
 include(":dev-tools:mini-app")
 include(":modules:notices-api")

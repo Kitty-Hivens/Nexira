@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package dev.hivens.bench.wardrobe
+package dev.hivens.mottie
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +39,7 @@ private val DRAWN = setOf("browse", "wardrobe")
 
 /** The rail, the page it leads to, and over every page the corner with who is playing. */
 @Composable
-fun BenchShell(start: String) {
+fun Shell(start: String) {
     val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
     val face = looks?.run { wornSkin ?: skins.firstOrNull() }

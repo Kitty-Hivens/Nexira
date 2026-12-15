@@ -171,8 +171,13 @@ host: the toolkit, which is fixed by the language the interface is written in (`
 
 `dev-tools/mini-app` is the smallest assembly of all this: `miniApp(title) { }` opens one window with an interface in
 it. Its code names contracts only and its providers are `runtimeOnly` lines of its build file. A bench depends on
-`mini-app` and names no provider of its own. `MiniModules` beside it brings a list of compiled modules up with their keys
-and services, without a document and without a widget, which is what an interface that uses neither stands on. `legacy-app` still constructs its drawing targets by class.
+`mini-app` and names no provider of its own. 
+
+**Assemblies.** A launcher is a Gradle project with a list of modules and no code, made one by the `nexira.assembly`
+plugin: `apps/andromeda-desktop` and `apps/mottie-desktop`. The module that is the application is one of the list, and
+`assembly { application = ... }` names its main class. `apps/boot` starts every one of them: it reads `boot.conf`, loads
+all the jars of the modules' folder through one class loader whose parent is the platform's, and hands control over. It
+depends on nothing and no module sees it. `layout` lays a launcher out under `build/launcher`, `run` starts it from there. `legacy-app` still constructs its drawing targets by class.
 
 No event type names a provider's library. No SDL, no LWJGL, no AWT, no Compose appears in the vocabulary, and a contract test reflects over the sealed subclasses and fails on one. A provider may use any library inside itself.
 

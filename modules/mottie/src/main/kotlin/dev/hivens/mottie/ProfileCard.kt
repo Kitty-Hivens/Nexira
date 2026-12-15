@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package dev.hivens.bench.wardrobe
+package dev.hivens.mottie
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

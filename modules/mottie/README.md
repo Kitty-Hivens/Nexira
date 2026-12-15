@@ -1,16 +1,18 @@
-<p align="center"><img src="mottie.svg" width="260" alt="Mottie, a mochi with a face and a flower"></p>
-
 # Mottie
+
+<p align="center"><img src="mottie.svg" width="260" alt="Mottie, a mochi with a face and a flower"></p>
 
 *Like mochi, only with a funnier name.*
 
 A launcher of its own, made of the same modules as Nexira and drawn in Material 3 Expressive. Soft on the outside, with the filling inside.
 
-**There is nothing to start here yet.** The look is being tried out in [`wardrobe-bench`](../../dev-tools/wardrobe-bench), and this folder will hold the application put together from it:
+The interface is this module, and [`apps/mottie-desktop`](../../apps/mottie-desktop/build.gradle.kts) puts the launcher together from it:
 
 ```
-./gradlew :dev-tools:wardrobe-bench:run
+./gradlew :apps:mottie-desktop:run
 ```
+
+It works on the launcher's own data: the skins and the accounts are real, and "Put on" reaches the server. `NEXIRA_DATA_DIR` names another folder to try things on. The catalogue is made up so far.
 
 ## What sets it apart
 

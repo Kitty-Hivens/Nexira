@@ -1,4 +1,4 @@
-package dev.hivens.miniapp
+package dev.hivens.mottie
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,11 +33,11 @@ private const val HOST = "nexira.host"
  *
  * [host] declares what the application answers itself, [offered] says which of that every module may have, and
  * [underGates] which only a module that declares the name. [claimable] are the entries under [data] a module from after
- * the split may claim as its own. A module whose keys do not fit stops the start here, by name: a bench with half of
- * its modules shows something nobody can tell from a fault in what it draws.
+ * the split may claim as its own. A module whose keys do not fit stops the start here, by name: half of the modules
+ * would show something nobody can tell from a fault in what is drawn.
  */
 @OptIn(HostApi::class)
-class MiniModules(
+class BroughtUp(
     modules: List<CompiledModule>,
     data: Path,
     claimable: Set<String> = emptySet(),

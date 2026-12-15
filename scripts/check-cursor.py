@@ -28,7 +28,7 @@ TEST_SOURCE_SETS = ("/src/test/", "/src/jvmTest/", "/src/desktopTest/", "/src/co
 
 # Modules outside the launcher, which draw with what they like. The wardrobe bench is Material alone on purpose, with
 # nothing of the kit whose press modifiers this asks for.
-OUTSIDE = ("examples/", "dev-tools/wardrobe-bench/")
+OUTSIDE = ("examples/", "modules/mottie/")
 
 # Where Compose's own presses are wrapped, and where pointers are answered.
 PRESS = "ui/nx-ui/src/jvmSharedMain/kotlin/dev/hivens/ui/press/"

@@ -64,7 +64,7 @@ async function add(context: LoaderContext, readme: Readme, base: string, folders
   const heading = /^# (.+)\n+/.exec(text);
   if (!heading) throw new Error(`${readme.file} begins with no "# title", which is what its page is called`);
   const rest = text.slice(heading[0].length);
-  const lead = rest.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').replace(/[`*]/g, '').trim();
+  const lead = (rest.split(/\n\s*\n/).find((block) => !block.startsWith('<')) ?? '').replace(/\s+/g, ' ').replace(/[`*]/g, '').trim();
   const body = linked(rest, readme, base, folders);
   const data = await context.parseData({
     id: readme.id,
@@ -87,7 +87,10 @@ async function add(context: LoaderContext, readme: Readme, base: string, folders
 /** Links that are right on GitHub made right on the site: another part's README is its page, and any other file is the file on GitHub. */
 function linked(text: string, readme: Readme, base: string, folders: Set<string>): string {
   const locale = readme.id.startsWith('ru/') ? 'ru/' : '';
-  return text.replace(/\]\((?!https?:|#|\/)([^)#\s]+)(#[^)\s]+)?\)/g, (_, target: string, anchor = '') => {
+  // A picture is shown from the repository, since the site has no copy of it.
+  const raw = `https://raw.githubusercontent.com/Kitty-Hivens/Nexira/stable/${readme.folder}/`;
+  const shown = text.replace(/(<img [^>]*src=")(?!https?:)([^"]+)/g, (_, tag: string, file: string) => `${tag}${raw}${file}`);
+  return shown.replace(/\]\((?!https?:|#|\/)([^)#\s]+)(#[^)\s]+)?\)/g, (_, target: string, anchor = '') => {
     const file = path.posix.normalize(path.posix.join(readme.folder, target)).replace(/\/$/, '');
     const folder = file.replace(/\/README(\.ru)?\.md$/, '');
     if (folders.has(folder)) return `](${base}/${locale}modules/${path.posix.basename(folder)}/${anchor})`;

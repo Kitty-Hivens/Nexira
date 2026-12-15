@@ -1,4 +1,4 @@
-package dev.hivens.bench.wardrobe
+package dev.hivens.mottie
 
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.auth.AccountAppearances
@@ -16,7 +16,6 @@ import dev.hivens.launcher.di.cache
 import dev.hivens.launcher.di.desktop.desktopHost
 import dev.hivens.launcher.di.network
 import dev.hivens.launcher.platform.PlatformPaths
-import dev.hivens.miniapp.MiniModules
 import dev.hivens.module.api.HostGates
 import dev.hivens.services.HostApi
 import dev.hivens.wardrobe.WardrobeHost
@@ -30,9 +29,9 @@ import java.nio.file.Path
  * It reads the accounts that are stored and signs nobody in. Putting a skin on is real.
  */
 @OptIn(HostApi::class)
-fun backend(): MiniModules {
+fun backend(): BroughtUp {
     val paths = PlatformPaths.system()
-    return MiniModules(
+    return BroughtUp(
         modules = listOf(AccountsModule, WardrobeModule),
         data = paths.dataDir,
         claimable = setOf("skins", "skin-cache"),

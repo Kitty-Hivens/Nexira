@@ -66,7 +66,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account that wears one of the game's own skins has that one marked as worn. It was taken into the library as a copy under the player's name.
 - The same picture imported twice is one look. A picture that is no skin is refused as it is picked, where it was taken in and refused by the server later.
 - `artifacts/raster` reads a picture as its pixels with no toolkit. It is what tells skins apart, and the fingerprints are the ones an older library already holds.
-- `MiniModules` in `dev-tools/mini-app` brings compiled modules up with no document and no widget. The wardrobe bench shows the real skins and accounts through it.
+
+### A launcher is a list of modules
+
+- `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
+- Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
 
 ### A module says how to use it
 

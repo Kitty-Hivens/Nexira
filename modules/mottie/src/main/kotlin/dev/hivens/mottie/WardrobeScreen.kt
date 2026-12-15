@@ -1,4 +1,4 @@
-package dev.hivens.bench.wardrobe
+package dev.hivens.mottie
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints

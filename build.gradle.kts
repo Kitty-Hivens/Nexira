@@ -304,7 +304,7 @@ val hostProviders = setOf(
     ":host:cursor-sdl",
     ":host:opener-sdl",
 )
-val assemblies = setOf(":apps:android-app")
+val assemblies = setOf(":apps:android-app", ":apps:andromeda-desktop", ":apps:mottie-desktop")
 gradle.projectsEvaluated {
     val broken = sortedMapOf<String, MutableSet<String>>()
     // The root builds nothing: the dependency report only gathers every project into one of its configurations.
