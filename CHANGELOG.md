@@ -36,6 +36,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `material_symbols_rounded.ttf` is ten megabytes, and `Theme.kt` read it through Compose's `Font` once for the outlined icons and once for the filled, which kept each whole in the heap and again in Skia. Both fillings are copies of one face now, the way `SymbolFont` has it in the nx look. Measured at rest in the catalogue on a stock JDK 25: 223 MB where it was 260, with 22 MB alive in the heap where it was 41.
 
+### The heap a start took is given back sooner
+
+- `G1PeriodicGCInterval` is 5000 in the Linux profile and in the assemblies' where it was 15000. G1 takes 80 to 110 MB over what is alive while the launcher starts, having seen it spend 4.5% of its time in pauses, and uncommits only at the remark of a marking. At rest a marking is started by one periodic collection in three, so the memory went back after 30 seconds or after 60, as the start happened to end. The budget looks from the 45th second to the 75th, and a run that had not given it back yet stood at 325 MB where six before it stood at 247. It goes back within 15 seconds now in Mottie. A ceiling for the young generation and `GCTimeRatio` did not keep the heap from growing.
+- The price at rest is eight young pauses in 30 seconds where there were two or three, up to 6 ms each in most and one of 22 ms.
+
 ### The Javas of the launcher can be seen and taken away
 
 - `JavaRuntimes`, answered by `JavaManagerService`, lists what is under `runtimes/` with the version out of each `release` file and the room it takes, brings a major ahead of a launch and takes one off the disk. A removal renames the folder aside first, so one that stops half way leaves no `java` that starts nothing, and Windows refuses it whole for a Java a game is running on.

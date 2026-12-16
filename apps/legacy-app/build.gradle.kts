@@ -631,7 +631,7 @@ val cappedHeap = listOf(
 
 // The Linux AppImage: no cap, and the idle give-back set instead. The default
 // ceiling (a quarter of RAM) suits a GUI that spikes on skins, 3D and backgrounds
-// better than a hard 512m. A concurrent G1 cycle every 15 s without one plus a 25%
+// better than a hard 512m. A G1 collection every 5 s without one plus a 25%
 // free-space target hands committed heap back: measured on an idle 2.4.0 session,
 // committed heap went from 260 MB to 65 MB and RSS from 611 MB to 375 MB with time
 // to first frame unchanged. InvokesConcurrent is passed rather than assumed: it
@@ -641,9 +641,13 @@ val cappedHeap = listOf(
 // collection; this is the one place both are written down. TrimNativeHeapInterval
 // hands what the JVM freed through malloc back every ten seconds (RSS 370 to 344 MB
 // on an idle home screen).
+//
+// Every 5 s and not every 15: G1 gives heap back only at the end of a marking, and of
+// the periodic collections one in three starts a marking. The heap takes 80 to 110 MB
+// more than it needs while the launcher starts, and kept it for up to a minute.
 val appImageHeap = listOf(
     "-XX:MaxHeapFreeRatio=25",
-    "-XX:G1PeriodicGCInterval=15000",
+    "-XX:G1PeriodicGCInterval=5000",
     "-XX:+G1PeriodicGCInvokesConcurrent",
     "-XX:TrimNativeHeapInterval=10000",
 )

@@ -42,7 +42,7 @@ private fun profile(system: String): List<String> = buildList {
     add("-Djava.awt.headless=true")
     addAll(listOf("-XX:+UseG1GC", "-XX:+UseStringDeduplication", "-XX:MinHeapFreeRatio=10", "-XX:MaxMetaspaceSize=256m", "-XX:ReservedCodeCacheSize=128m"))
     if (system.startsWith("Linux", ignoreCase = true)) {
-        addAll(listOf("-XX:MaxHeapFreeRatio=25", "-XX:G1PeriodicGCInterval=15000", "-XX:+G1PeriodicGCInvokesConcurrent", "-XX:TrimNativeHeapInterval=10000"))
+        addAll(listOf("-XX:MaxHeapFreeRatio=25", "-XX:G1PeriodicGCInterval=5000", "-XX:+G1PeriodicGCInvokesConcurrent", "-XX:TrimNativeHeapInterval=10000"))
     } else {
         addAll(listOf("-Xms64m", "-Xmx512m", "-XX:MaxHeapFreeRatio=30"))
     }
