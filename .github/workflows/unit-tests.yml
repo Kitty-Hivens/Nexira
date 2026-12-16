@@ -75,6 +75,12 @@ jobs:
         id: build
         run: ./gradlew moduleTestClasses --continue -Pnexira.androidApp=off -Dorg.gradle.logging.level=lifecycle
 
+      # Reads the classes the build has just made, so it runs here and not among the checks that build nothing. One
+      # system is enough, the declarations are the same on all three.
+      - name: No extracted artifact is declared for nothing
+        if: runner.os == 'Linux'
+        run: python3 scripts/check-artifact-deps.py --strict
+
       - name: Let go of the compilers
         run: |
           ./gradlew --stop
