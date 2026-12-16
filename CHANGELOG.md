@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A game has defaults in the settings of the launcher
+
+- `GameDefaults` (`modules/packs-api`) holds the heap, the JVM arguments and the window a game is launched with where its pack sets none. It is `SettingsData.game`, and `LauncherController` puts it into the runtime of the instance with `InstanceRuntime.filledFrom`, so `LauncherService` reads one finished runtime as before. There is no Java in it: the major is declared by the loader.
+- `InstanceRuntime` has `ownMemory` and `ownWindow`, which tell a value the pack sets from one it leaves alone. A record from before them spells out `fullScreen: false` also where nobody touched it, so for such a record only a pinned heap, a full screen or a window size that is switched on counts as its own. With no defaults set every record launches exactly as it did. `jvmArgs` is the default when null and none at all when empty.
+- The pack page of Andromeda shows the value the next launch will use, and where the launcher has a default it offers the way back to it.
+- Mottie's settings have the section for them, "Игра". A tile with no other beside it lies flat, so the last section is not the largest.
+
 ### Mottie has settings of the launcher
 
 - `SettingsPanel` comes out of its button on the rail with a tile for each section, which says how things stand there and opens into it: the look, the behaviour, the storage and the Javas. Escape goes back to the tiles and then closes. A setting stands here only once Mottie has what it sets.

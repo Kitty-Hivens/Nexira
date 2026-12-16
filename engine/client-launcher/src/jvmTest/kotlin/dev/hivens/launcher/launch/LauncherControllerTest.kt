@@ -1,5 +1,7 @@
 package dev.hivens.launcher.launch
 
+import dev.hivens.packs.api.GameDefaults
+import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
 import dev.hivens.launch.LaunchError
@@ -884,6 +886,32 @@ class LauncherControllerTest {
             launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a pack with no values of its own is launched with the defaults of the settings`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData(game = GameDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC"))
+        val handle = mockk<LaunchHandle>()
+        coEvery { handle.awaitExit() } returns 0
+        val launched = slot<InstanceRuntime>()
+        coEvery {
+            launcherService.launchPackClient(
+                sessionData = any(), manifest = any(), runtime = capture(launched), clientRootPath = any(),
+                adaptiveEnabled = any(), redirectAuthHost = any(), useNetworkAgent = any(), boundLaunch = any(),
+                seal = any(), displayName = any(), onLog = any(),
+            )
+        } returns SpawnResult.Started(handle)
+        val bound = scBoundPackInstance()
+        val instance = bound.copy(cachedManifest = bound.cachedManifest!!.copy(authRequirement = null))
+        Files.createDirectories(sandbox.resolve("instances").resolve(instance.instanceDirName))
+        coEvery { packRepository.get(any()) } returns instance
+
+        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
+        advanceUntilIdle()
+
+        assertEquals(6144, launched.captured.memoryMb)
+        assertTrue(launched.captured.fixedMemory)
+        assertEquals("-XX:+UseZGC", launched.captured.jvmArgs)
     }
 
     /**

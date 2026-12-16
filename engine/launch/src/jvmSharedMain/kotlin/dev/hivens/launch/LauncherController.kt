@@ -16,6 +16,7 @@ import dev.hivens.auth.OfflineIdentity
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
+import dev.hivens.packs.api.filledFrom
 import dev.hivens.auth.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.core.diag.ActionRing
@@ -740,7 +741,7 @@ class LauncherController(
                     // so the service's SC binding and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
-                    runtime              = refreshedInstance.runtime,
+                    runtime              = refreshedInstance.runtime.filledFrom(settings.game),
                     clientRootPath       = clientDir,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
                     // Redirect authlib away from the Mojang hosts only when the

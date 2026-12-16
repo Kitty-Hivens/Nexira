@@ -53,6 +53,9 @@ import kotlin.math.roundToInt
  * ceiling, and a value past the recommendation is kept and warned about rather than
  * refused: it is the player's machine.
  *
+ * Where the launcher's settings hold a heap for every pack, [onDefaultSelected] is
+ * there and a third answer with it, "as in the launcher", taken while [isDefault].
+ *
  * Stateless: the host owns the mode. Choosing "own" or moving a value calls
  * [onValueChanged] (pins the instance); "Auto" calls [onAutoSelected] (un-pins it).
  */
@@ -63,7 +66,10 @@ fun RamSelector(
     currentMb: Int,
     onAutoSelected: () -> Unit,
     onValueChanged: (Int) -> Unit,
+    isDefault: Boolean = false,
+    onDefaultSelected: (() -> Unit)? = null,
 ) {
+    val follows = isDefault && onDefaultSelected != null
     val s = strings(PackPageModule.ID)
     val systemRamMb = remember { SystemMemory.totalPhysicalMb() }
     // From what the game may take, not from the whole machine: on a phone the system and the launcher keep a share
@@ -72,18 +78,19 @@ fun RamSelector(
 
     NxSettingRow(
         title  = s.text("ramModeTitle"),
-        detail = if (isAuto) s.text("ramAutoDetail", formatRam(resolvedAutoMb, s)) else s.text("ramOwnDetail"),
+        detail = if (follows) formatRam(currentMb, s) else if (isAuto) s.text("ramAutoDetail", formatRam(resolvedAutoMb, s)) else s.text("ramOwnDetail"),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (onDefaultSelected != null) NxChoiceChip(s.text("packSettingsFromLauncher"), selected = follows) { if (!follows) onDefaultSelected() }
             NxChoiceChip(s.text("ramModeAuto"), selected = isAuto) { if (!isAuto) onAutoSelected() }
             // Leaving Auto starts from the number Auto was using, not from a constant.
-            NxChoiceChip(s.text("ramModeOwn"), selected = !isAuto) { if (isAuto) onValueChanged(resolvedAutoMb) }
+            NxChoiceChip(s.text("ramModeOwn"), selected = !isAuto && !follows) { if (isAuto || follows) onValueChanged(if (follows) currentMb else resolvedAutoMb) }
         }
     }
 
     // Opened out under the row rather than swapped in: the choice above it stays
     // where it was, and the eye follows what it uncovered.
-    NxReveal(visible = !isAuto) {
+    NxReveal(visible = !isAuto && !follows) {
         NxSettingBlock {
             val sliderTopGb = maxOf(snapGb(recommendedMb / MB_PER_GB, down = true), currentMb / MB_PER_GB, MIN_SLIDER_GB)
             // The track bare, under a header set like every other row: the slider's own

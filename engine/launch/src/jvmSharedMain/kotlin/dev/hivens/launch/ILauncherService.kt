@@ -22,8 +22,9 @@ interface ILauncherService {
      *                         command builder needs. Persisted on the
      *                         [PackInstance] at install time so a Play
      *                         click never makes a network round trip.
-     * @param runtime          Per-instance JVM preferences (heap, args,
-     *                         java path). Without a path of its own the pack
+     * @param runtime          JVM preferences (heap, args, java path) of the
+     *                         instance, with the launcher's defaults already
+     *                         put in where it sets nothing. Without a path of its own the pack
      *                         runs on the Java its loader declares, which
      *                         beats the version heuristic: Cleanroom on 1.12.2
      *                         wants 25 and legacy Forge on 1.12.2 wants 8.

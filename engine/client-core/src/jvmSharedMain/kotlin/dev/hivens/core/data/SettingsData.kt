@@ -1,5 +1,6 @@
 package dev.hivens.core.data
 
+import dev.hivens.packs.api.GameDefaults
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.Serializable
@@ -185,6 +186,9 @@ data class SettingsData(
      * machine-derived baseline.
      */
     val adaptiveMemoryEnabled: Boolean = true,
+
+    /** What a game is started with where its pack sets nothing of its own. */
+    val game: GameDefaults = GameDefaults(),
 
     /**
      * "Do not disturb": mute the live top-right notification popups. Events are
