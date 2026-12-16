@@ -12,7 +12,7 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.RefreshableAuthProvider
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.module.api.CompiledModule
@@ -122,7 +122,7 @@ object AccountKeysContribution : KeyContribution {
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             SkinUploads(
-                send     = { path, cape, signedWith -> services.get<SkinUploader>().upload(path, cape, signedWith) },
+                uploader = services.get<SkinUploaders>()::of,
                 accounts = services.get<AccountStore>(),
                 signedIn = { services.get<SessionStore>().session },
                 scope    = context.coroutineScope,
@@ -186,6 +186,7 @@ object AccountKeysContribution : KeyContribution {
             command { asking.dismiss() }
         }
         keys.command(AccountKeys.UploadSkin) { app -> command(app.services.get<SkinUploads>()::upload) }
+        keys.command(AccountKeys.ChooseCape) { app -> command(app.services.get<SkinUploads>()::choose) }
 
         keys.source(AccountKeys.SignOutAsked, sample = { false }) { window -> flowSource(window.services.get<SignOutQuestion>().asked) }
         keys.command(AccountKeys.AskSignOut) { window ->

@@ -10,6 +10,9 @@ object WardrobeApi {
     /**
      * The version of this API. A minor step only adds. A major step removes or changes a key or a value type. The
      * module builds stamp their manifests from the `nexira.wardrobeApi` Gradle property, which a test holds equal to this.
+     *
+     * 2.0: a player is a [PlayerRef] and not a name, since two services have players of one name. The wardrobe dresses
+     * whoever is playing, [WardrobeView.account], and a service may give its capes itself, [CapeStanding.Given].
      */
-    val VERSION: ApiVersion = ApiVersion(1, 0)
+    val VERSION: ApiVersion = ApiVersion(2, 0)
 }

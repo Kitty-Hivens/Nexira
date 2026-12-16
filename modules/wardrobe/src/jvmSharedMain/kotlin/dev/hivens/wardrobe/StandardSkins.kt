@@ -55,6 +55,19 @@ class StandardSkins(
         emptyList()
     }
 
+    /**
+     * Steve and Alex off Mojang's own texture server, for a machine with no client on it yet, so that there is always a
+     * skin to fall back on. They are fetched by the person's own launcher from where the game itself has them, and none
+     * is carried with it.
+     */
+    suspend fun fetched(picture: suspend (url: String) -> ByteArray?): List<StandardSkin> {
+        for ((name, texture) in MOJANG) {
+            val file = cacheDir.resolve("$name.png")
+            if (!file.exists()) picture("https://textures.minecraft.net/texture/$texture")?.let { AtomicFiles.writeBytes(file, it) }
+        }
+        return cachedLegacy()
+    }
+
     private fun resolve(): List<StandardSkin> {
         cachedModern()?.let { return it }
 
@@ -162,4 +175,11 @@ class StandardSkins(
 
     private fun jarHasEntry(jar: Path, entry: String): Boolean =
         runCatching { ZipFile(jar.toFile()).use { it.getEntry(entry) != null } }.getOrDefault(false)
+
+    private companion object {
+        val MOJANG = mapOf(
+            "steve" to "1a4af718455d4aab528e7a61f86fa25e6a369d1768dcb13f7df319a713eb810b",
+            "alex" to "3b60a1f6d562f52aaebbf1434f1de147933a3affe0e764fa49ea057536623cd3",
+        )
+    }
 }

@@ -1,0 +1,21 @@
+# client-auth-microsoft
+
+Microsoft accounts behind the contracts of [`client-auth`](../client-auth/README.md).
+
+| Class             | What it does                                                                                                                |
+|-------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `MsaAuthProvider` | Signs in with a device code, goes through Xbox Live to the Minecraft services, and renews a session from its refresh token. |
+| `MsaWardrobe`     | Reads the skin and the capes of an account, puts a skin on, wears one of its capes or takes it off.                         |
+
+```kotlin
+val provider = MsaAuthProvider(http, clientId)
+val wardrobe = MsaWardrobe(http, sessionOf = { uuid -> storedSession(uuid) })
+```
+
+## What to know
+
+- **Give it the strict client.** A Microsoft token must not go over a connection whose certificate a person let through by hand, so this never gets the SmartyCraft channel.
+- **The client id is yours to pass.** An id has to be approved for the Minecraft services. One that is not gets through Microsoft's own page and is refused at `login_with_xbox`.
+- **There are two places to read a look from.** With a live token the Minecraft services tell everything, the capes among it. Without one the session server tells what is worn now, and nothing about the capes.
+- **Capes are given, never uploaded.** `upload` with `cape` is refused. `chooseCape` takes the id from `OwnedCape`.
+- **It does not look into a skin.** The arms are told to it, and what is wrong with a picture is the service's answer, handed on in `detail`.

@@ -30,7 +30,9 @@ import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
 import dev.hivens.auth.AccountAppearances
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.AppearancesByProvider
+import dev.hivens.auth.SkinUploaders
+import dev.hivens.auth.microsoft.MsaWardrobe
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
@@ -380,14 +382,6 @@ fun Declarations.network() {
     // Two strings of the upstream for the shell: where a person reads, which is the site, and the
     // host a certificate they let through is keyed by. Neither is where the launcher asks.
     single { UpstreamSite(baseUrl = SmartyCraftSite.BASE, certificateHost = SmartyCraftSite.HOST) }
-
-    // What puts a skin on an account, bound by the contract the accounts read rather than by the
-    // provider's class.
-    single<SkinUploader> { SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()) }
-
-    // What SmartyCraft says about a player by name, which the wardrobe reads for the clan cape and
-    // for where a skin texture is.
-    single<AccountAppearances> { SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()) }
 }
 
 // ── App composition modules ─────────────────────────────────────────────────
@@ -425,6 +419,25 @@ fun Declarations.auth() {
     // bypass the user granted for the SC host.
     single { OfflineAuthProvider() }
     single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
+
+    // How the accounts look and what dresses them, each asked of the service that holds the account.
+    single { get<AccountStore>().let { kept -> MsaWardrobe(get<DirectChannel>().provider) { uuid -> kept.loadSession(MsaAuthProvider.PROVIDER_KEY, uuid) } } }
+    single<AccountAppearances> {
+        AppearancesByProvider(
+            mapOf(
+                get<AuthProvider>().id to SmartyCraftAppearances(get<HttpClientProvider>(), get<BridgeConfig>()),
+                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
+            ),
+        )
+    }
+    single {
+        SkinUploaders(
+            mapOf(
+                get<AuthProvider>().id to SmartyCraftSkinUpload(get<HttpClientProvider>(), get<BridgeConfig>()),
+                MsaAuthProvider.PROVIDER_KEY to get<MsaWardrobe>(),
+            ),
+        )
+    }
     single {
         AuthProviderRegistry(
             buildList {

@@ -10,6 +10,7 @@ import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.wardrobe.api.CapeStanding
 import dev.hivens.wardrobe.api.LookView
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,10 +33,13 @@ class Looks(
     val capes: List<Look>,
     val wornSkin: Look?,
     val wornCape: Look?,
-    val account: String?,
+    val account: PlayerRef?,
     val capeStanding: CapeStanding,
 ) {
     val skins: List<Look> = own + standard
+
+    /** What somebody with no skin is shown in, as the game does it. Null where not even a standard one could be had. */
+    val fallback: Look? = standard.firstOrNull() ?: own.firstOrNull()
 }
 
 /** The wardrobe off its key, or null until it has been read. A look is there once its picture is. */

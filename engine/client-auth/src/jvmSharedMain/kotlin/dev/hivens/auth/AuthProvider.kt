@@ -62,12 +62,7 @@ interface AuthProvider {
 
 /** What an [AuthProvider] can do, so callers branch on capability not on `id`. */
 data class AuthCapabilities(
-    /**
-     * Whether the provider runs a second-factor flow. SmartyCraft sets this
-     * false on purpose: its 2FA logins succeed on the wire but break the
-     * game-side session, so the launcher blocks the path rather than handing
-     * the user a broken login.
-     */
+    /** Whether the provider runs a second-factor flow, see [AuthProvider.completeTwoFactor]. */
     val supports2FA: Boolean,
 
     /**

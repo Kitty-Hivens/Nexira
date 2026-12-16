@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.hivens.accounts.api.AccountKeys
+import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.filedialog.api.FileDialog
 import dev.hivens.filedialog.api.FileDialogs
@@ -26,6 +28,7 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.wardrobe.api.AddLook
+import dev.hivens.wardrobe.api.CapeStanding
 import dev.hivens.wardrobe.api.LookKind
 import dev.hivens.wardrobe.api.RenameLook
 import dev.hivens.wardrobe.api.WardrobeKeys
@@ -47,8 +50,15 @@ fun WardrobeScreen(looks: Looks, modifier: Modifier) {
     // Null is what is worn, whatever that comes to be.
     var skinId by remember { mutableStateOf<String?>(null) }
     var capeId by remember { mutableStateOf<String?>(null) }
-    val skin = looks.skins.find { it.id == skinId } ?: looks.wornSkin ?: looks.skins.first()
+    // Somebody else is playing, so what was being tried on is not theirs.
+    LaunchedEffect(looks.account) { skinId = null; capeId = null }
+    val skin = looks.skins.find { it.id == skinId } ?: looks.wornSkin ?: looks.fallback ?: return
     val cape = looks.capes.find { it.id == capeId } ?: looks.wornCape ?: looks.capes.firstOrNull().takeIf { capes }
+    // The service gives the capes itself: one is chosen or taken off, and none is brought.
+    val given = looks.capeStanding == CapeStanding.Given
+    val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
+    val signedOut = rememberScopedSource(AccountKeys.Session).valueOrNull() == SessionState.SignedOut
+    val service = looks.account?.let { Words["provider.${it.provider}"] }.orEmpty()
     val chosen = if (capes) cape else skin
     val wornHere = if (capes) looks.wornCape else looks.wornSkin
 
@@ -58,7 +68,7 @@ fun WardrobeScreen(looks: Looks, modifier: Modifier) {
     val remove = rememberScopedCommand(WardrobeKeys.Remove)
 
     val wearing = rememberScopedSource(WardrobeKeys.Wearing).valueOrNull()
-    val failed = (wearing?.status as? SkinUploadStatus.Failed)?.takeIf { wearing.lookId == chosen?.id }
+    val failed = (wearing?.status as? SkinUploadStatus.Failed)?.takeIf { wearing.lookId == chosen?.id || wearing.lookId.isEmpty() }
 
     val scope = rememberCoroutineScope()
     var ticket by remember { mutableStateOf<String?>(null) }
@@ -78,8 +88,8 @@ fun WardrobeScreen(looks: Looks, modifier: Modifier) {
 
     val trouble = when {
         added?.refusal != null -> Words["refused.${added.refusal}"]
-        failed != null -> listOfNotNull(Words["failed.${failed.code}"], failed.detail?.takeIf { it.isNotBlank() }).joinToString(": ")
-        looks.account == null -> Words["wear.nobody"]
+        failed != null -> listOfNotNull("$service ${Words["failed.${failed.code}"]}", failed.detail?.takeIf { it.isNotBlank() }).joinToString(": ")
+        looks.account == null && signedOut -> Words["wear.nobody"]
         else -> null
     }
     val stage: @Composable (Modifier) -> Unit = { m ->
@@ -87,6 +97,7 @@ fun WardrobeScreen(looks: Looks, modifier: Modifier) {
             look = skin, cape = cape, chosen = chosen, at = looks.skins.indexOf(skin), fromBehind = capes && cape != null,
             worn = chosen != null && chosen.id == wornHere?.id, dressing = wearing?.status == SkinUploadStatus.Uploading,
             canWear = looks.account != null && chosen != null, trouble = trouble,
+            onTakeOff = { val _ = takeOff?.invoke(Unit) }.takeIf { capes && given },
             onWear = { chosen?.let { wear?.invoke(WearLook(it.id)) } },
             onRename = { name -> chosen?.let { rename?.invoke(RenameLook(it.id, name)) } },
             onRemove = { chosen?.let { remove?.invoke(it.id) } },

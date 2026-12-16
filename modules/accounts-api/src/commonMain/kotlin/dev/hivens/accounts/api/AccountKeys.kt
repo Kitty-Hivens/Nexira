@@ -49,6 +49,7 @@ object AccountKeys {
     const val ANSWER_SECOND_FACTOR_ID: String = "accounts.secondFactor.answer"
     const val DISMISS_SECOND_FACTOR_ID: String = "accounts.secondFactor.dismiss"
     const val UPLOAD_SKIN_ID: String = "accounts.skin.upload"
+    const val CHOOSE_CAPE_ID: String = "accounts.cape.choose"
     const val SIGN_OUT_ASKED_ID: String = "accounts.signOut.asked"
     const val ASK_SIGN_OUT_ID: String = "accounts.signOut.ask"
     const val ANSWER_SIGN_OUT_ID: String = "accounts.signOut.answer"
@@ -142,6 +143,9 @@ object AccountKeys {
 
     /** Puts a skin or a cape on an account. The outcome is in [SkinUploads]. */
     val UploadSkin: CommandKey<SkinUpload> = CommandKey(UPLOAD_SKIN_ID)
+
+    /** Wears a cape the account's service gave it, or takes the worn one off. The outcome is in [SkinUploads], as an upload's is. */
+    val ChooseCape: CommandKey<CapeChoice> = CommandKey(CHOOSE_CAPE_ID)
 
     /**
      * Whether a sign-out asked in this window waits for the person's answer. The question belongs to the window, not to

@@ -31,21 +31,22 @@ public final class dev/hivens/wardrobe/api/AddedView$Companion {
 }
 
 public final class dev/hivens/wardrobe/api/AskPlayer {
-	public fun <init> (Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public fun <init> (Ldev/hivens/wardrobe/api/PlayerRef;Z)V
+	public synthetic fun <init> (Ldev/hivens/wardrobe/api/PlayerRef;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/hivens/wardrobe/api/PlayerRef;
 	public final fun component2 ()Z
-	public final fun copy (Ljava/lang/String;Z)Ldev/hivens/wardrobe/api/AskPlayer;
-	public static synthetic fun copy$default (Ldev/hivens/wardrobe/api/AskPlayer;Ljava/lang/String;ZILjava/lang/Object;)Ldev/hivens/wardrobe/api/AskPlayer;
+	public final fun copy (Ldev/hivens/wardrobe/api/PlayerRef;Z)Ldev/hivens/wardrobe/api/AskPlayer;
+	public static synthetic fun copy$default (Ldev/hivens/wardrobe/api/AskPlayer;Ldev/hivens/wardrobe/api/PlayerRef;ZILjava/lang/Object;)Ldev/hivens/wardrobe/api/AskPlayer;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAgain ()Z
-	public final fun getName ()Ljava/lang/String;
+	public final fun getPlayer ()Ldev/hivens/wardrobe/api/PlayerRef;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/wardrobe/api/CapeStanding : java/lang/Enum {
 	public static final field Allowed Ldev/hivens/wardrobe/api/CapeStanding;
+	public static final field Given Ldev/hivens/wardrobe/api/CapeStanding;
 	public static final field Refused Ldev/hivens/wardrobe/api/CapeStanding;
 	public static final field Unknown Ldev/hivens/wardrobe/api/CapeStanding;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -78,6 +79,23 @@ public final class dev/hivens/wardrobe/api/LookView {
 	public final fun getSlim ()Z
 	public final fun getStandard ()Z
 	public final fun getTexture ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/wardrobe/api/PlayerRef {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/wardrobe/api/PlayerRef;
+	public static synthetic fun copy$default (Ldev/hivens/wardrobe/api/PlayerRef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/wardrobe/api/PlayerRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProvider ()Ljava/lang/String;
+	public final fun getUuid ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -134,6 +152,7 @@ public final class dev/hivens/wardrobe/api/WardrobeKeys {
 	public static final field PLAYERS_ID Ljava/lang/String;
 	public static final field REMOVE_ID Ljava/lang/String;
 	public static final field RENAME_ID Ljava/lang/String;
+	public static final field TAKE_OFF_CAPE_ID Ljava/lang/String;
 	public static final field WARDROBE_ID Ljava/lang/String;
 	public static final field WEARING_ID Ljava/lang/String;
 	public static final field WEAR_ID Ljava/lang/String;
@@ -143,25 +162,26 @@ public final class dev/hivens/wardrobe/api/WardrobeKeys {
 	public final fun getPlayers ()Ldev/hivens/scope/SourceKey;
 	public final fun getRemove ()Ldev/hivens/scope/CommandKey;
 	public final fun getRename ()Ldev/hivens/scope/CommandKey;
+	public final fun getTakeOffCape ()Ldev/hivens/scope/CommandKey;
 	public final fun getWardrobe ()Ldev/hivens/scope/SourceKey;
 	public final fun getWear ()Ldev/hivens/scope/CommandKey;
 	public final fun getWearing ()Ldev/hivens/scope/SourceKey;
 }
 
 public final class dev/hivens/wardrobe/api/WardrobeView {
-	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/CapeStanding;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/CapeStanding;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/PlayerRef;Ldev/hivens/wardrobe/api/CapeStanding;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/PlayerRef;Ldev/hivens/wardrobe/api/CapeStanding;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun component6 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/hivens/wardrobe/api/PlayerRef;
 	public final fun component7 ()Ldev/hivens/wardrobe/api/CapeStanding;
-	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/CapeStanding;)Ldev/hivens/wardrobe/api/WardrobeView;
-	public static synthetic fun copy$default (Ldev/hivens/wardrobe/api/WardrobeView;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/CapeStanding;ILjava/lang/Object;)Ldev/hivens/wardrobe/api/WardrobeView;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/PlayerRef;Ldev/hivens/wardrobe/api/CapeStanding;)Ldev/hivens/wardrobe/api/WardrobeView;
+	public static synthetic fun copy$default (Ldev/hivens/wardrobe/api/WardrobeView;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/hivens/wardrobe/api/PlayerRef;Ldev/hivens/wardrobe/api/CapeStanding;ILjava/lang/Object;)Ldev/hivens/wardrobe/api/WardrobeView;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAccount ()Ljava/lang/String;
+	public final fun getAccount ()Ldev/hivens/wardrobe/api/PlayerRef;
 	public final fun getCapeStanding ()Ldev/hivens/wardrobe/api/CapeStanding;
 	public final fun getCapes ()Ljava/util/List;
 	public final fun getSkins ()Ljava/util/List;

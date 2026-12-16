@@ -26,6 +26,7 @@ import dev.hivens.ui.skin3d.rememberSkinViewState
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.wardrobe.api.AskPlayer
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.PlayerSkinView
 import dev.hivens.wardrobe.api.WardrobeKeys
 import kotlinx.coroutines.Dispatchers
@@ -33,14 +34,14 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * The skin of the player [playerName] in 3D, asked of the wardrobe and drawn anew whenever it changes there. A spinner
+ * The skin of [player] in 3D, asked of the wardrobe and drawn anew whenever it changes there. A spinner
  * stands in until the answer is known, and a silhouette where there is no skin to show.
  *
  * Public for the profile page, which shows the player's skin the same way.
  */
 @Composable
 fun SkinHero(
-    playerName: String,
+    player: PlayerRef,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
     autoSpin: Boolean = true,
@@ -49,10 +50,10 @@ fun SkinHero(
     state: SkinViewState = rememberSkinViewState(),
 ) {
     val ask = rememberScopedCommand(WardrobeKeys.AskPlayer)
-    val found = rememberScopedSource(WardrobeKeys.Players).valueOrNull()?.get(playerName)
-    var read by remember(playerName) { mutableStateOf<Pair<PlayerSkinView, ImageBitmap?>?>(null) }
-    LaunchedEffect(playerName, ask == null) { ask?.invoke(AskPlayer(playerName)) }
-    LaunchedEffect(playerName, found) {
+    val found = rememberScopedSource(WardrobeKeys.Players).valueOrNull()?.get(player.key)
+    var read by remember(player) { mutableStateOf<Pair<PlayerSkinView, ImageBitmap?>?>(null) }
+    LaunchedEffect(player, ask == null) { ask?.invoke(AskPlayer(player)) }
+    LaunchedEffect(player, found) {
         if (found != null && found.status != PlayerSkinView.Status.Looking) read = found to found.texture?.let { readPicture(it) }
     }
 

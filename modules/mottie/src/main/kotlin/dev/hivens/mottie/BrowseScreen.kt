@@ -478,8 +478,9 @@ private fun Failed(message: String?, modifier: Modifier) {
     }
 }
 
+/** A whole page with nothing on it but why. */
 @Composable
-private fun Sign(icon: String, title: String, line: String, modifier: Modifier, button: @Composable () -> Unit) = Box(modifier, contentAlignment = Alignment.Center) {
+internal fun Sign(icon: String, title: String, line: String, modifier: Modifier, button: @Composable () -> Unit) = Box(modifier, contentAlignment = Alignment.Center) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(shape = MaterialShapes.Ghostish.toShape(), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(140.dp)) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, 60.dp) }

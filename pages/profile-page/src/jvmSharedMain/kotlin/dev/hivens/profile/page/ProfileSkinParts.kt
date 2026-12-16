@@ -35,8 +35,16 @@ import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.wardrobe.api.AskPlayer
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
+import dev.hivens.raster.decodeRaster
+import dev.hivens.ui.skin3d.SkinModel
+import dev.hivens.ui.skin3d.guessModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.nio.file.Path
+import kotlin.io.path.readBytes
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
@@ -65,6 +73,7 @@ fun rememberSkinUploader(
     providerKey: String,
     playerName: String,
     asSignedIn: Boolean = false,
+    uuid: String = "",
 ): SkinUploader {
     val s = strings(ProfilePageModule.ID)
     val skins = profileSkins()
@@ -79,7 +88,7 @@ fun rememberSkinUploader(
     val files = rememberScopedCommand(WindowKeys.PickFiles)
 
     val ask = rememberScopedCommand(WardrobeKeys.AskPlayer)
-    val refresh: () -> Unit = { ask?.invoke(AskPlayer(playerName, again = true)) }
+    val refresh: () -> Unit = { ask?.invoke(AskPlayer(PlayerRef(playerName, providerKey, uuid), again = true)) }
 
     val pick: () -> Unit = pick@{
         // One upload at a time, as the diagnostic bundle's button holds one write:
@@ -105,7 +114,7 @@ fun rememberSkinUploader(
                     return@launch
                 }
                 val ticket = UUID.randomUUID().toString()
-                upload(SkinUpload(providerKey, path.toString(), cape = false, ticket = ticket, asSignedIn = asSignedIn))
+                upload(SkinUpload(providerKey, path.toString(), slim = withContext(Dispatchers.IO) { isSlim(path) }, ticket = ticket, asSignedIn = asSignedIn))
                 uploadScope.launch {
                     try {
                         status = when (val outcome = uploads.outcomeOf(providerKey, ticket)) {
@@ -125,6 +134,10 @@ fun rememberSkinUploader(
     }
     return SkinUploader(status, pick, refresh)
 }
+
+/** Whether the skin at [path] is drawn for the narrow arms. One that cannot be read is the upload's to refuse. */
+private fun isSlim(path: Path): Boolean =
+    runCatching { decodeRaster(path.readBytes()) }.getOrNull()?.let { guessModel(it.width, it.height, it::alphaAt) } == SkinModel.Slim
 
 /**
  * A change-skin + refresh control block with the upload status above it, for the

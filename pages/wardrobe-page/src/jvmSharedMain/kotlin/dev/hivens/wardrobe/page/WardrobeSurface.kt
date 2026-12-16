@@ -69,6 +69,7 @@ import dev.hivens.wardrobe.api.AddLook
 import dev.hivens.wardrobe.api.AddedView
 import dev.hivens.wardrobe.api.CapeStanding
 import dev.hivens.wardrobe.api.LookKind
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.wardrobe.api.WearLook
@@ -140,9 +141,11 @@ fun WardrobeSurface(session: SessionView?, onBack: () -> Unit) {
  * Why it is permitted is not asked here. The service that holds the account decides that, and in
  * SmartyCraft's case it is about leading a clan, which is theirs to know and not a wardrobe's.
  */
-internal fun capeSectionVisible(hasScAccount: Boolean, cape: CapeStanding): Boolean = when {
-    !hasScAccount -> false
+internal fun capeSectionVisible(hasAccount: Boolean, cape: CapeStanding, given: Int = 0): Boolean = when {
+    !hasAccount -> false
     cape == CapeStanding.Refused -> false
+    // Given by the service: there is something to show where the account was given one, and nothing to bring.
+    cape == CapeStanding.Given -> given > 0
     else -> true
 }
 
@@ -172,6 +175,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
     val scope = rememberCoroutineScope()
     val pick = rememberScopedCommand(WindowKeys.PickFiles)
     val wear = rememberScopedCommand(WardrobeKeys.Wear)
+    val takeOff = rememberScopedCommand(WardrobeKeys.TakeOffCape)
     val add = rememberScopedCommand(WardrobeKeys.Add)
     val remove = rememberScopedCommand(WardrobeKeys.Remove)
 
@@ -206,7 +210,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
             onDismiss    = { pendingDelete = null },
         )
     }
-    val showCapes = capeSectionVisible(wardrobe.account != null, wardrobe.capeStanding)
+    val showCapes = capeSectionVisible(wardrobe.account != null, wardrobe.capeStanding, wardrobe.capes.size)
 
     // The import this page asked for last, and the look it became, selected once it is there.
     var ticket by remember { mutableStateOf<String?>(null) }
@@ -255,8 +259,8 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                 if (bmp != null) {
                     NxSkinView(bmp, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 } else {
-                    // The look an apply here would change, which is the SmartyCraft account's.
-                    SkinHero(wardrobe.account ?: session.name, Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
+                    // The look an apply here would change, which is that of whoever is playing.
+                    SkinHero(wardrobe.account ?: PlayerRef(session.name, session.providerKey, session.uuid), Modifier.fillMaxSize(), interactive = true, autoSpin = false, cape = previewCape, state = previewState)
                 }
             }
             FlowRow(
@@ -288,7 +292,7 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                     if (wardrobe.account != null) {
                         selectedId?.let { id ->
                             NxButton(
-                                label = s.text("wardrobeApplySmartycraft"),
+                                label = s.text("wardrobeApply"),
                                 onClick = { wear?.invoke(WearLook(id)) },
                                 style = NxButtonStyle.Primary,
                                 enabled = !busy,
@@ -296,9 +300,11 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                         }
                         if (showCapes) {
                             selectedCapeId?.let { id ->
+                                val given = wardrobe.capeStanding == CapeStanding.Given
+                                val takesOff = given && id == wardrobe.wornCape
                                 NxButton(
-                                    label = s.text("wardrobeApplyCape"),
-                                    onClick = { wear?.invoke(WearLook(id)) },
+                                    label = s.text(if (takesOff) "wardrobeTakeOffCape" else if (given) "wardrobeWearCape" else "wardrobeApplyCape"),
+                                    onClick = { if (takesOff) takeOff?.invoke(Unit) else wear?.invoke(WearLook(id)) },
                                     style = NxButtonStyle.Secondary,
                                     enabled = !busy,
                                 )
@@ -354,14 +360,14 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                     item(key = "capes-h", span = { GridItemSpan(maxLineSpan) }) {
                         NxSectionHeader(s.text("wardrobeCapes"), muted = true, modifier = Modifier.padding(top = 4.dp))
                     }
-                    item(key = "capes-hint", span = { GridItemSpan(maxLineSpan) }) {
+                    if (wardrobe.capeStanding != CapeStanding.Given) item(key = "capes-hint", span = { GridItemSpan(maxLineSpan) }) {
                         NxText(
                             s.text("wardrobeCapeClanHint"),
                             style = NxType.bodySmall,
                             color = NxInk.quiet,
                         )
                     }
-                    item(key = "add-cape") { AddTile(onClick = { importInto(LookKind.Cape) }) }
+                    if (wardrobe.capeStanding != CapeStanding.Given) item(key = "add-cape") { AddTile(onClick = { importInto(LookKind.Cape) }) }
                     items(wardrobe.capes, key = { it.id }) { entry ->
                         CapeCard(
                             bitmap = bitmaps[entry.id],
@@ -369,7 +375,8 @@ private fun Wardrobe(session: SessionView, wardrobe: WardrobeView) {
                             selected = entry.id == selectedCapeId,
                             isActive = entry.id == wardrobe.wornCape,
                             onClick = { selectedCapeId = entry.id },
-                            onDelete = { pendingDelete = entry.id },
+                            // One the service gave is not the person's to delete.
+                            onDelete = if (entry.standard) null else ({ pendingDelete = entry.id }),
                         )
                     }
                 }
@@ -513,7 +520,7 @@ private fun CapeCard(
     selected: Boolean,
     isActive: Boolean,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     val s = strings(WardrobePageModule.ID)
     NxSurface(
@@ -544,8 +551,10 @@ private fun CapeCard(
             }
             Row(Modifier.height(CardCaptionHeight), verticalAlignment = Alignment.CenterVertically) {
                 CardCaption(name, Modifier.weight(1f, fill = false))
-                IconButton(onClick = onDelete, modifier = Modifier.size(24.dp).layerTrigger()) {
-                    Symbol(NxIcon.Delete, s.text("accountRemove"), tint = NxInk.quiet, size = 16.dp)
+                onDelete?.let { del ->
+                    IconButton(onClick = del, modifier = Modifier.size(24.dp).layerTrigger()) {
+                        Symbol(NxIcon.Delete, s.text("accountRemove"), tint = NxInk.quiet, size = 16.dp)
+                    }
                 }
             }
         }

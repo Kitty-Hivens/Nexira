@@ -20,6 +20,7 @@ object WardrobeKeys {
     const val RENAME_ID: String = "wardrobe.rename"
     const val REMOVE_ID: String = "wardrobe.remove"
     const val ASK_PLAYER_ID: String = "wardrobe.players.ask"
+    const val TAKE_OFF_CAPE_ID: String = "wardrobe.cape.takeOff"
 
     /** The skins and capes there are and which are worn, or null until they were first read off the disk. */
     val Wardrobe: SourceKey<WardrobeView?> = SourceKey(WARDROBE_ID)
@@ -30,11 +31,14 @@ object WardrobeKeys {
     /** The latest [Add] and what came of it, or null where none was asked for since the start. */
     val Added: SourceKey<AddedView?> = SourceKey(ADDED_ID)
 
-    /** The skins of players asked about by [AskPlayer], by the name they were asked under. */
+    /** The skins of players asked about by [AskPlayer], by their [PlayerRef.key]. */
     val Players: SourceKey<Map<String, PlayerSkinView>> = SourceKey(PLAYERS_ID)
 
     /** Puts a look on the account [WardrobeView.account] names. This is what reaches a server, and nothing before it does. */
     val Wear: CommandKey<WearLook> = CommandKey(WEAR_ID)
+
+    /** Takes the worn cape off, where the service gives its capes itself ([CapeStanding.Given]). Read from [Wearing], with no look in it. */
+    val TakeOffCape: CommandKey<Unit> = CommandKey(TAKE_OFF_CAPE_ID)
 
     /** Takes a picture into the wardrobe. One with the same pixels as a look already there is that look. */
     val Add: CommandKey<AddLook> = CommandKey(ADD_ID)
@@ -45,6 +49,6 @@ object WardrobeKeys {
     /** Removes the person's own look of this id with its file. At once, so whatever offers it asks the person first. */
     val Remove: CommandKey<String> = CommandKey(REMOVE_ID)
 
-    /** Finds the skin of a player by name, for [Players]. */
+    /** Finds the skin of a player, for [Players]. */
     val AskPlayer: CommandKey<AskPlayer> = CommandKey(ASK_PLAYER_ID)
 }

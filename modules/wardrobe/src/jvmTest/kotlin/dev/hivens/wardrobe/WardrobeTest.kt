@@ -1,18 +1,23 @@
 package dev.hivens.wardrobe
 
 import dev.hivens.accounts.api.AccountKeys
-import dev.hivens.accounts.api.AccountView
+import dev.hivens.accounts.api.CapeChoice
+import dev.hivens.accounts.api.SessionState
+import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.AccountAppearance
 import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.AccountName
+import dev.hivens.auth.OwnedCape
 import dev.hivens.auth.Permitted
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.wardrobe.api.AddLook
 import dev.hivens.wardrobe.api.AddedView
 import dev.hivens.wardrobe.api.CapeStanding
 import dev.hivens.wardrobe.api.LookKind
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.RenameLook
 import dev.hivens.wardrobe.api.WardrobeView
 import dev.hivens.wardrobe.api.WearLook
@@ -45,9 +50,10 @@ class WardrobeTest {
     private val root: Path = Files.createTempDirectory("wardrobe")
     private val cache = root.resolve("cache").createDirectories()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val players = PlayerSkins(HttpClientProvider { error("no network") }, cache, textureOf = { null })
+    private val players = PlayerSkins(HttpClientProvider { error("no network") }, cache, textureOf = { _, _ -> null })
     private val steve = root.resolve("steve.png").also { it.writeBytes(png(RED)) }
-    private val accounts = MutableStateFlow<List<AccountView>?>(null)
+    private val session = MutableStateFlow<SessionState>(SessionState.Resolving)
+    private val chosen = mutableListOf<CapeChoice>()
     private val uploads = MutableStateFlow<Map<String, SkinUploadView>>(emptyMap())
     private val sent = mutableListOf<SkinUpload>()
     private var answer: SkinUploadStatus = SkinUploadStatus.Done
@@ -57,18 +63,22 @@ class WardrobeTest {
         standard = { listOf(StandardSkins.StandardSkin("Steve", false, steve)) },
         players = players,
         appearances = object : AccountAppearances {
-            override suspend fun of(nick: String) = appearance
+            override suspend fun of(account: AccountName, again: Boolean) = appearance
         },
         scope = scope,
     )
 
     private val dressing = Dressing(
-        accounts,
+        session,
+        choose = { asked ->
+            chosen += asked
+            uploads.value = mapOf(asked.providerKey to SkinUploadView(asked.ticket, answer))
+        },
         upload = { asked ->
             sent += asked
             uploads.value = mapOf(asked.providerKey to SkinUploadView(asked.ticket, answer))
         },
-        uploads,
+        uploads = uploads,
     )
 
     @OptIn(ExperimentalPathApi::class)
@@ -81,8 +91,9 @@ class WardrobeTest {
     private suspend fun <T> StateFlow<T>.until(what: (T) -> Boolean): T = withTimeout(5_000) { first(what) }
     private suspend fun Wardrobe.until(what: (WardrobeView) -> Boolean): WardrobeView = withTimeout(5_000) { view.filterNotNull().first(what) }
 
-    private fun account(name: String = "player", clan: String? = null, resolved: Boolean = false) =
-        AccountView(AccountKeys.SMARTYCRAFT, "1", name, "", clan = clan, clanResolved = resolved)
+    private fun playing(name: String = "player", provider: String = AccountKeys.SMARTYCRAFT, uuid: String = "") {
+        session.value = SessionState.SignedIn(SessionView(name, uuid, provider, offline = false))
+    }
 
     private fun add(colour: Int, kind: LookKind = LookKind.Skin, narrow: Boolean = false) = AddLook(png(colour, narrow = narrow), "a look", kind, "t$colour$kind")
 
@@ -134,42 +145,80 @@ class WardrobeTest {
 
     @Test
     fun `what the account wears is taken in and is the one worn`() = runBlocking {
-        players.file("player").writeBytes(png(GREEN))
+        players.file(PlayerRef("player")).writeBytes(png(GREEN))
         val wardrobe = wardrobe(AccountAppearance(Permitted.Yes))
         wardrobe.meet(dressing)
-        accounts.value = listOf(account())
+        playing()
         val view = wardrobe.until { it.wornSkin != null }
         assertEquals(listOf("player"), view.skins.map { it.name })
         assertEquals(view.skins.single().id, view.wornSkin)
-        assertEquals("player", view.account)
+        assertEquals("player", view.account?.name)
         assertEquals(CapeStanding.Allowed, view.capeStanding)
     }
 
     @Test
     fun `an account wearing a standard skin brings no copy of it in`() = runBlocking {
-        players.file("player").writeBytes(png(RED))
+        players.file(PlayerRef("player")).writeBytes(png(RED))
         val wardrobe = wardrobe()
         wardrobe.meet(dressing)
-        accounts.value = listOf(account())
+        playing()
         assertEquals("standard:steve", wardrobe.until { it.wornSkin != null }.wornSkin)
         assertTrue(wardrobe.view.value!!.skins.isEmpty())
     }
 
     @Test
-    fun `an account known to be in no clan is refused a cape without asking`() = runBlocking {
-        val wardrobe = wardrobe(AccountAppearance(Permitted.Yes))
+    fun `an account with no skin of its own wears a standard one, and one nobody knows about wears nothing known`() = runBlocking {
+        val bare = wardrobe(AccountAppearance(bare = true))
+        bare.meet(dressing)
+        playing()
+        assertEquals("standard:steve", bare.until { it.wornSkin != null }.wornSkin)
+        val unknown = wardrobe()
+        unknown.meet(dressing)
+        unknown.until { it.account != null }
+        Thread.sleep(200)
+        assertNull(unknown.view.value?.wornSkin)
+    }
+
+    @Test
+    fun `whoever is playing is dressed, and the one before leaves nothing on them`() = runBlocking {
+        players.file(PlayerRef("player")).writeBytes(png(GREEN))
+        val wardrobe = wardrobe()
         wardrobe.meet(dressing)
-        accounts.value = listOf(account(resolved = true))
-        assertEquals(CapeStanding.Refused, wardrobe.until { it.capeStanding != CapeStanding.Unknown }.capeStanding)
+        playing()
+        wardrobe.until { it.wornSkin != null }
+        playing("Gamer", AccountKeys.MICROSOFT, "aaaa")
+        val view = wardrobe.until { it.account?.provider == AccountKeys.MICROSOFT }
+        assertNull(view.wornSkin)
+        wardrobe.wear(WearLook("standard:steve", "t"))
+        wardrobe.wearing.until { it?.ticket == "t" && it.status == SkinUploadStatus.Done }
+        assertEquals(AccountKeys.MICROSOFT to true, sent.single().let { it.providerKey to it.asSignedIn })
+    }
+
+    @Test
+    fun `capes a service gives are chosen between and taken off`() = runBlocking {
+        players.picture("x", "cape_a.png")
+        cache.resolve("cape_a.png").writeBytes(png(GREEN))
+        val wardrobe = wardrobe(AccountAppearance(Permitted.Yes, capes = listOf(OwnedCape("c1", "Migrator", "https://t.example/a", worn = false))))
+        wardrobe.meet(dressing)
+        playing("Gamer", AccountKeys.MICROSOFT, "aaaa")
+        val view = wardrobe.until { it.capeStanding == CapeStanding.Given }
+        assertEquals(listOf("Migrator"), view.capes.map { it.name })
+        wardrobe.wear(WearLook(view.capes.single().id, "t"))
+        wardrobe.until { it.wornCape != null }
+        wardrobe.wearing.until { it?.ticket == "t" && it.status == SkinUploadStatus.Done }
+        wardrobe.takeOffCape()
+        wardrobe.until { it.wornCape == null }
+        assertEquals(listOf("c1", null), chosen.map { it.capeId })
+        assertTrue(sent.isEmpty())
     }
 
     @Test
     fun `a look put on is worn once the server took it, and a cape goes as a cape`() = runBlocking {
         val wardrobe = wardrobe()
         wardrobe.meet(dressing)
-        accounts.value = listOf(account())
+        playing()
         wardrobe.until { it.account != null }
-        wardrobe.add(add(BLUE))
+        wardrobe.add(add(BLUE, narrow = true))
         val skin = wardrobe.added.until { it != null }?.lookId!!
         wardrobe.add(add(GREEN, LookKind.Cape))
         val cape = wardrobe.added.until { it?.lookId != null && it.lookId != skin }?.lookId!!
@@ -180,7 +229,7 @@ class WardrobeTest {
         wardrobe.wear(WearLook(cape, "two"))
         wardrobe.wearing.until { it?.ticket == "two" && it.status == SkinUploadStatus.Done }
         assertEquals(cape, wardrobe.view.value?.wornCape)
-        assertEquals(listOf(false, true), sent.map { it.cape })
+        assertEquals(listOf(false to true, true to false), sent.map { it.cape to it.slim })
 
         wardrobe.wear(WearLook("standard:steve", "three"))
         wardrobe.wearing.until { it?.ticket == "three" && it.status == SkinUploadStatus.Done }
@@ -192,7 +241,7 @@ class WardrobeTest {
         answer = SkinUploadStatus.Failed(SkinUploadStatus.Failed.HD_NOT_ALLOWED)
         val wardrobe = wardrobe()
         wardrobe.meet(dressing)
-        accounts.value = listOf(account())
+        playing()
         wardrobe.until { it.account != null }
         wardrobe.wear(WearLook("standard:steve", "t"))
         assertEquals(answer, wardrobe.wearing.until { it?.status is SkinUploadStatus.Failed }?.status)

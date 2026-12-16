@@ -82,7 +82,7 @@ fun Shelves(
                 }
             }
             Spacer(Modifier.weight(1f))
-            FilledTonalButton(onClick = onAdd, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 52.dp)) {
+            if (!capes || looks.capeStanding != CapeStanding.Given) FilledTonalButton(onClick = onAdd, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 52.dp)) {
                 Icon("add", 22.dp)
                 Text(Words["add"], Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
             }
@@ -189,7 +189,7 @@ private fun NoCapes(standing: CapeStanding, modifier: Modifier) {
                 Box(contentAlignment = Alignment.Center) { Icon("flag", 64.dp) }
             }
             Text(Words["capes.none"], style = MaterialTheme.typography.headlineSmall)
-            Text(Words[if (standing == CapeStanding.Refused) "capes.line" else "capes.free"], style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(Words[when (standing) { CapeStanding.Refused -> "capes.line"; CapeStanding.Given -> "capes.given"; else -> "capes.free" }], style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }

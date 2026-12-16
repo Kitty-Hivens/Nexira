@@ -45,6 +45,7 @@ import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.page.SkinHero
 import dev.hivens.widget.model.Widget
 import dev.hivens.ui.theme.NxInk
@@ -119,7 +120,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
         // the character inhabits the page; drag still orbits for inspection.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SkinHero(
-                account.name,
+                PlayerRef(account.name, account.providerKey, account.uuid),
                 Modifier.width(190.dp).height(300.dp),
                 interactive = true,
                 autoSpin = false,

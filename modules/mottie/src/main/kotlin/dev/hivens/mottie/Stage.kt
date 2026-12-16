@@ -119,7 +119,7 @@ private fun Changing(text: String, line: @Composable (String) -> Unit) {
 @Composable
 fun Stage(
     look: Look, cape: Look?, chosen: Look?, at: Int, fromBehind: Boolean, worn: Boolean, dressing: Boolean, canWear: Boolean, trouble: String?,
-    onWear: () -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit, modifier: Modifier,
+    onTakeOff: (() -> Unit)?, onWear: () -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit, modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val state = remember { SkinViewState(initialYaw = REST_YAW, initialPitch = 0.1f, initialAnimation = Cycles.idle()) }
@@ -225,15 +225,15 @@ fun Stage(
                 }
             }
             Button(
-                onClick = onWear,
+                onClick = if (worn && onTakeOff != null) onTakeOff else onWear,
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                 modifier = Modifier.heightIn(min = 64.dp),
-                enabled = canWear && !worn && !dressing,
+                enabled = canWear && (!worn || onTakeOff != null) && !dressing,
                 colors = ButtonDefaults.buttonColors(disabledContainerColor = scheme.surfaceContainerHighest, disabledContentColor = scheme.onSurfaceVariant),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             ) {
-                if (dressing) LoadingIndicator(Modifier.size(28.dp)) else Icon(if (worn) "check" else "checkroom", 24.dp)
-                Text(Words[if (worn) "worn" else "wear"], Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
+                if (dressing) LoadingIndicator(Modifier.size(28.dp)) else Icon(if (worn && onTakeOff == null) "check" else "checkroom", 24.dp)
+                Text(Words[if (!worn) "wear" else if (onTakeOff != null) "takeoff" else "worn"], Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

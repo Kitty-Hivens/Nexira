@@ -42,6 +42,7 @@ class AccountsApiTest {
             AccountKeys.ANSWER_SECOND_FACTOR_ID to AccountKeys.AnswerSecondFactor,
             AccountKeys.DISMISS_SECOND_FACTOR_ID to AccountKeys.DismissSecondFactor,
             AccountKeys.UPLOAD_SKIN_ID to AccountKeys.UploadSkin,
+            AccountKeys.CHOOSE_CAPE_ID to AccountKeys.ChooseCape,
         )
         pairs.forEach { (id, key) ->
             val (keyId, level) = when (key) {

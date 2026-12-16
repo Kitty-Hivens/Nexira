@@ -47,6 +47,7 @@ import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackOrigin
 import dev.hivens.packs.api.PackReference
 import dev.hivens.auth.SessionData
+import dev.hivens.auth.SkinUploaders
 import dev.hivens.core.data.SettingsData
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launch.LaunchState
@@ -531,6 +532,7 @@ class CoreKeysTest {
             single { OfflineAuthProvider() }
             single { AuthProviderRegistry(emptyList()) }
             single<SslBypassStore> { Grants() }
+            single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }
             single<IPackRepository> { packs }
             single<PackUpdateStatusHub> { hub }
@@ -649,7 +651,7 @@ class CoreKeysTest {
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
         AccountKeys.SignInSmartyCraft, AccountKeys.SignInMicrosoft, AccountKeys.SignInOffline, AccountKeys.SignInCode,
-        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.SetRemember,
+        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.ChooseCape, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
 

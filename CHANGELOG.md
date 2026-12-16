@@ -87,6 +87,15 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
 
+### A Microsoft account has a skin and capes of its own
+
+- `MsaWardrobe` in `client-auth-microsoft` reads what an account wears off the profile of the Minecraft services, and off the session server where its token has run out. It puts a skin on, wears one of the capes the account owns and takes it off. The provider decodes no picture: `SkinUpload.slim` carries the arms the skin is drawn for, which the wardrobe and the profile page read off it, and a wrong size is the service's to refuse. The new field is why `accounts-api` is 4.0, and `AccountKeys.ChooseCape` with `CapeChoice` came with it.
+- `Wardrobe` names no provider. It was the constant `AccountKeys.SMARTYCRAFT`, so playing as a Microsoft account showed and dressed the SmartyCraft one. It dresses the player of `AccountKeys.Session`. `AppearancesByProvider` and `SkinUploaders` hand each question to the account's own provider.
+- A player is a `PlayerRef` in `wardrobe-api` 2.0, a name with its provider and uuid, since two services have players of one name. `CapeStanding.Given` is a service whose capes are chosen between and not brought, and `TakeOffCape` takes one off.
+- An account with no skin of its own is shown in a standard one, as the game does it. `AccountAppearance.bare` tells it from one nobody answered for. `StandardSkins` fetches Steve and Alex from Mojang's texture server where no client is installed to read them out of.
+- `AccountAppearances.of` takes `again`. `SmartyCraftAppearances` keeps an answer for half an hour, so an account that put its first skin on was without one again as soon as somebody else had played in between.
+- The wardrobe page offers no upload and no removal where the capes are given, and its button names no service.
+
 ### What another thread wrote is drawn at once
 
 - `ComposeRoot` in `toolkit-compose` hears of state written outside a frame through `Snapshot.registerGlobalWriteObserver` and has it published on `Platform.main`. Compose's own `GlobalSnapshotManager` does that over the AWT event thread, and with AWT gone nobody did: an answer off the network stood unseen until the pointer moved, a key was pressed or something else was animated. A search in a still window showed the old list for as long as nobody touched the mouse. A tree nothing is written to still asks for no frame.

@@ -11,6 +11,7 @@ import dev.hivens.widget.api.rememberProps
 import dev.hivens.widget.model.PropLabel
 import dev.hivens.widget.model.PropRange
 import dev.hivens.widget.model.Widget
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.page.SkinHero
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
@@ -38,7 +39,7 @@ fun ProfileSkinSectionWidget(instance: WidgetInstance) {
     val session = rememberSession() ?: return
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SkinHero(session.name, Modifier.fillMaxWidth().height(p.previewHeight.dp))
+        SkinHero(PlayerRef(session.name, session.providerKey, session.uuid), Modifier.fillMaxWidth().height(p.previewHeight.dp))
         // Signed with the session itself, as it always was: a sign-in not kept has no stored account.
         SkinControls(providerKey = session.providerKey, playerName = session.name, asSignedIn = true)
     }

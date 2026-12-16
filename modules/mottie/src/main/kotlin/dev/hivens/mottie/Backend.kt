@@ -9,7 +9,7 @@ import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.auth.OfflineAuthProvider
-import dev.hivens.auth.SkinUploader
+import dev.hivens.auth.SkinUploaders
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
@@ -66,7 +66,7 @@ fun backend(): BroughtUp {
         underGates = mapOf(
             HostGates.SECRETS to listOf(
                 AccountStore::class, AuthProvider::class, AuthProviderRegistry::class, SslBypassStore::class,
-                HttpClientProvider::class, SkinUploader::class, AccountAppearances::class, AccountsHost::class,
+                HttpClientProvider::class, SkinUploaders::class, AccountAppearances::class, AccountsHost::class,
             ),
         ),
     ) { scope ->

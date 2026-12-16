@@ -13,13 +13,14 @@ import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
 import dev.hivens.wardrobe.api.AskPlayer
+import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.api.WardrobeKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Path
 
 /** Who is playing, whom else the person could play as, and what they look like. */
-class Players(private val state: SessionState?, kept: List<AccountView>?, private val faces: Map<String, ImageBitmap>) {
+class Players(private val state: SessionState?, kept: List<AccountView>?, private val faces: Map<String, ImageBitmap>, private val fallback: ImageBitmap? = null) {
     val session: SessionView? = (state as? SessionState.SignedIn)?.session
 
     /** In an order of their own, so that choosing one moves nothing: the key has the active account of a provider first. */
@@ -31,9 +32,11 @@ class Players(private val state: SessionState?, kept: List<AccountView>?, privat
     /** The kept account that is playing, null for one that was not kept. */
     val playing: AccountView? = session?.let { now -> accounts.find { it.isOf(now) } }
 
-    /** The skin of [account], null where it is not known. */
-    fun face(account: AccountView?): ImageBitmap? = account?.takeIf { it.providerKey == AccountKeys.SMARTYCRAFT }?.let { faces[it.name] }
+    /** The skin of [account], a standard one where it has none, and null until anything is known. */
+    fun face(account: AccountView?): ImageBitmap? = account?.let { faces[it.player.key] ?: fallback }
 }
+
+internal val AccountView.player: PlayerRef get() = PlayerRef(name, providerKey, uuid)
 
 /** Whether [session] is this account's. Its id is the player's uuid, or the name where there is none. */
 internal fun AccountView.isOf(session: SessionView): Boolean =
@@ -46,9 +49,8 @@ fun rememberPlayers(looks: Looks?): Players {
     val accounts = rememberScopedSource(AccountKeys.Accounts).valueOrNull()
     val skins = rememberScopedSource(WardrobeKeys.Players).valueOrNull().orEmpty()
     val ask = rememberScopedCommand(WardrobeKeys.AskPlayer)
-    // SmartyCraft is who the wardrobe asks, and there a Microsoft player's name is somebody else's.
-    val names = accounts.orEmpty().filter { it.providerKey == AccountKeys.SMARTYCRAFT }.map { it.name }.sorted()
-    LaunchedEffect(names) { names.forEach { ask?.invoke(AskPlayer(it)) } }
+    val asked = accounts.orEmpty().map { it.player }.sortedBy { it.key }
+    LaunchedEffect(asked) { asked.forEach { ask?.invoke(AskPlayer(it)) } }
     val read = remember { mutableStateMapOf<String, ImageBitmap>() }
     val revisions = remember { HashMap<String, Long>() }
     LaunchedEffect(skins) {
@@ -61,5 +63,5 @@ fun rememberPlayers(looks: Looks?): Players {
     // A skin put on here is known to the wardrobe before the server's copy is asked for again.
     val dressed = looks?.account
     val worn = looks?.wornSkin?.picture
-    return Players(state, accounts, if (dressed != null && worn != null) read + (dressed to worn) else read.toMap())
+    return Players(state, accounts, if (dressed != null && worn != null) read + (dressed.key to worn) else read.toMap(), looks?.fallback?.picture)
 }

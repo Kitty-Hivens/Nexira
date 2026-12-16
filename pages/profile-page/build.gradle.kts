@@ -55,6 +55,7 @@ kotlin {
                 implementation(project(":pages:wardrobe-page"))
                 implementation(project(":engine:client-launcher"))
                 implementation(project(":engine:client-render3d"))
+                implementation(project(":artifacts:raster"))
                 implementation(project(":ui:nx-ui"))
                 implementation(libs.compose.foundation)
                 // The kit's buttons still name Material's types in their parameters.

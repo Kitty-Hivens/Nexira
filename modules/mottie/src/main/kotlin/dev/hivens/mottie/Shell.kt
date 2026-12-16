@@ -51,7 +51,7 @@ fun Shell(start: String) {
         Row(Modifier.fillMaxSize()) {
             Rail(place) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
-            if (place == "browse") BrowseScreen(page) else if (looks != null && looks.skins.isNotEmpty()) WardrobeScreen(looks, page) else Waiting(page)
+            if (place == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 20.dp).heightIn(min = CORNER),
@@ -89,6 +89,10 @@ private val CORNER = 60.dp
 fun Portrait(skin: ImageBitmap?, inset: Modifier, sign: Dp) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     if (skin != null) Face(skin, Modifier.fillMaxSize().then(inset)) else Icon("person", sign)
 }
+
+/** No skin of the person's own, no client to read the game's out of, and no network to fetch them over. */
+@Composable
+private fun NoSkins(modifier: Modifier) = Sign("checkroom", Words["skins.none"], Words["skins.none.line"], modifier) {}
 
 @Composable
 private fun Waiting(modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }

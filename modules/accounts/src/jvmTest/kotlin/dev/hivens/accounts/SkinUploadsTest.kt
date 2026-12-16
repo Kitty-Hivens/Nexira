@@ -4,6 +4,7 @@ import dev.hivens.accounts.api.SkinUpload
 import dev.hivens.accounts.api.SkinUploadStatus
 import dev.hivens.accounts.api.SkinUploadView
 import dev.hivens.auth.SessionData
+import dev.hivens.auth.SkinUploader
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +35,14 @@ class SkinUploadsTest {
     private val release = CompletableDeferred<Unit>()
 
     private fun uploads(signedIn: SessionData? = null, hold: Boolean = false) = SkinUploads(
-        send = { _, _, signedWithOnTheSession ->
-            signedWith += signedWithOnTheSession
-            if (hold) release.await()
-            SkinUploadStatus.Done
+        uploader = {
+            object : SkinUploader {
+                override suspend fun upload(path: String, cape: Boolean, slim: Boolean, session: SessionData): SkinUploadStatus {
+                    signedWith += session.uid
+                    if (hold) release.await()
+                    return SkinUploadStatus.Done
+                }
+            }
         },
         accounts = store,
         signedIn = { signedIn },

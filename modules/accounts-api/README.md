@@ -1,0 +1,55 @@
+# accounts-api
+
+Who the launcher is signed in as, the accounts it keeps, and everything a person does with them. Nothing here carries a secret: no token and no password ever comes back out.
+
+## Using it
+
+```kotlin
+dependencies {
+    implementation(project(":modules:accounts-api"))
+}
+```
+
+```kotlin
+val session = rememberScopedSource(AccountKeys.Session).valueOrNull()
+val playAs = rememberScopedCommand(AccountKeys.PlayAs)
+
+accounts.forEach { account ->
+    AccountRow(account.name) { playAs?.invoke(AccountRef(account.providerKey, account.accountId)) }
+}
+```
+
+| Key                       | What it carries                                                                                   |
+|---------------------------|---------------------------------------------------------------------------------------------------|
+| `Session`                 | Signed in, signed out, or the start is still finding out.                                         |
+| `Accounts`                | Every stored account. Null until the store has first answered.                                    |
+| `Providers`               | What a person can sign in with in this build, and how: a password, a device code or a name alone. |
+| `Face`, `Remember`        | Which provider fronts the launcher, and whether a sign-in is kept.                                |
+| `SignIns`                 | The sign-ins under way or failed, by provider. The device code is here.                           |
+| `SecondFactor`            | A launch waiting for a code.                                                                      |
+| `SkinUploads`, `Removals` | How the latest upload and the latest removal ended, by provider.                                  |
+| `SignOutAsked`            | Whether this window is asking about signing out.                                                  |
+
+| Command                                                 | What it does                                                     |
+|---------------------------------------------------------|------------------------------------------------------------------|
+| `SignInSmartyCraft`, `SignInMicrosoft`, `SignInOffline` | Signs in. Read the progress from `SignIns`.                      |
+| `SignInCode`, `CancelSignIn`                            | Answers the second factor of a sign-in, or gives the sign-in up. |
+| `PlayAs`                                                | Makes an account its provider's active one and plays as it.      |
+| `RemoveAccount`, `SignOut`                              | Forgets one account, or all of them. At once, so ask first.      |
+| `AskSignOut`, `AnswerSignOut`                           | Asks that question in the window, and answers it.                |
+| `UploadSkin`                                            | Puts a skin or a cape on an account.                             |
+| `ChooseCape`                                            | Wears a cape the service itself gave, or takes it off.           |
+| `SetFace`, `SetRemember`                                | Changes `Face` and `Remember`.                                   |
+| `AnswerSecondFactor`, `DismissSecondFactor`             | Answers the code a launch waits for, or gives the launch up.     |
+
+## What to know
+
+- **One provider has one active account, out of any number.** It is the first of its provider in `Accounts`, and it is the one meant wherever a command names a provider alone.
+- **A command answers nothing.** Give an upload or a removal a `ticket` and look for the same one in the source. `outcomeOf` waits for it.
+- **A failure is a word, not a sentence.** Choose your own text by `code`. `detail` and `message` are the service's own words, shown beside it.
+- **`SkinUpload.slim` is yours to say.** Read it off the picture: a provider sends the file and does not look into it. A skin from the wardrobe has it in `LookView.slim`.
+- **Only what every service has belongs here.** A balance or a change of name is one provider's own business and has its place on that provider's page.
+
+## What answers it
+
+[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=4.0`.

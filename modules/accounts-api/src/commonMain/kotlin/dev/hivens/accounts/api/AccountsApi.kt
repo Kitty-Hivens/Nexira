@@ -35,6 +35,9 @@ object AccountsApi {
      * sentence it replaced could not be: it arrived in English from the launcher's own innards.
      *
      * 3.1: [AccountKeys.PlayAs], which account of a provider is its active one, named by [AccountRef].
+     *
+     * 4.0: [SkinUpload.slim], the arms a skin is drawn for, and [AccountKeys.ChooseCape], a cape the service gave
+     * rather than one a person brings.
      */
-    val VERSION: ApiVersion = ApiVersion(3, 1)
+    val VERSION: ApiVersion = ApiVersion(4, 0)
 }

@@ -3,6 +3,7 @@ package dev.hivens.wardrobe
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountsApi
 import dev.hivens.auth.AccountAppearances
+import dev.hivens.auth.AccountName
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.module.ApiVersion
 import dev.hivens.module.api.CompiledModule
@@ -23,6 +24,7 @@ import dev.hivens.wardrobe.api.WardrobeApi
 import dev.hivens.wardrobe.api.WardrobeKeys
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlin.io.path.readBytes
 
 /** The wardrobe as the application carries it: compiled in, and brought in by a document that names [WardrobeApi.ID]. */
 object WardrobeModule : CompiledModule {
@@ -64,17 +66,23 @@ internal object WardrobeKeysContribution : KeyContribution {
             PlayerSkins(
                 http = services.get<HttpClientProvider>(),
                 folder = services.get<HostFiles>().claimed(CACHE),
-                textureOf = { name -> services.find<AccountAppearances>()?.of(name)?.skinUrl },
+                textureOf = { player, again -> services.find<AccountAppearances>()?.of(AccountName(player.provider, player.name, player.uuid), again)?.skinUrl },
             )
         }
         keys.service(ScopeLevel.App) { context ->
             val services = context.services
             val files = services.get<HostFiles>()
             val host = services.find<WardrobeHost>()
+            val players = services.get<PlayerSkins>()
             Wardrobe(
                 library = SkinLibrary(files.claimed(LIBRARY), json),
-                standard = { host?.let { StandardSkins(it.libraries, files.claimed(CACHE).resolve("defaults"), it.retiredClients).list() }.orEmpty() },
-                players = services.get(),
+                standard = {
+                    host?.let {
+                        val skins = StandardSkins(it.libraries, files.claimed(CACHE).resolve("defaults"), it.retiredClients)
+                        skins.list().ifEmpty { skins.fetched { url -> players.picture(url, "default_${url.takeLast(16)}.png")?.readBytes() } }
+                    }.orEmpty()
+                },
+                players = players,
                 appearances = services.find<AccountAppearances>(),
                 scope = context.coroutineScope,
             )
@@ -85,20 +93,25 @@ internal object WardrobeKeysContribution : KeyContribution {
         keys.source(WardrobeKeys.Added, sample = { null }) { app -> flowSource(app.wardrobe().added) }
         keys.source(WardrobeKeys.Players, sample = { emptyMap() }) { app -> flowSource(app.services.get<PlayerSkins>().views) }
         keys.command(WardrobeKeys.Wear) { app -> command(app.wardrobe()::wear) }
+        keys.command(WardrobeKeys.TakeOffCape) { app ->
+            val wardrobe = app.wardrobe()
+            command { wardrobe.takeOffCape() }
+        }
         keys.command(WardrobeKeys.Add) { app -> command(app.wardrobe()::add) }
         keys.command(WardrobeKeys.Rename) { app -> command(app.wardrobe()::rename) }
         keys.command(WardrobeKeys.Remove) { app -> command(app.wardrobe()::remove) }
         keys.command(WardrobeKeys.AskPlayer) { app ->
             val players = app.services.get<PlayerSkins>()
-            command { asked -> app.coroutineScope.launch { val _ = players.find(asked.name, asked.again) } }
+            command { asked -> app.coroutineScope.launch { val _ = players.find(asked.player, asked.again) } }
         }
     }
 
     /** The app's wardrobe with the accounts handed to it. Another module's keys are read where a key is made, and a service maker sees none. */
     private fun LevelContext.wardrobe(): Wardrobe = services.get<Wardrobe>().also { wardrobe ->
-        val accounts = find(AccountKeys.Accounts)?.state
+        val session = find(AccountKeys.Session)?.state
         val uploads = find(AccountKeys.SkinUploads)?.state
         val upload = findCommand(AccountKeys.UploadSkin)
-        if (accounts != null && uploads != null && upload != null) wardrobe.meet(Dressing(accounts, upload::run, uploads))
+        val choose = findCommand(AccountKeys.ChooseCape)
+        if (session != null && uploads != null && upload != null && choose != null) wardrobe.meet(Dressing(session, upload::run, choose::run, uploads))
     }
 }
