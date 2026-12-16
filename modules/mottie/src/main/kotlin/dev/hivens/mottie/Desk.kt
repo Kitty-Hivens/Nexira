@@ -11,12 +11,12 @@ import kotlin.concurrent.thread
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** Where Mottie stands on the desktop: its window, its place in the tray, and the way out. */
-class Desk(private val application: AppWindows<ComposeUi>, private val platform: Platform) : AutoCloseable {
+class Desk(private val application: AppWindows<ComposeUi>, private val platform: Platform, private val kept: Kept) : AutoCloseable {
     private val tray = LibTrayController()
     private lateinit var shown: AppWindow<ComposeUi>
 
     /** Whether there is a tray to be put away in. Without one a window put away could not be got back. */
-    private val hides: Boolean get() = tray.isSupported
+    val hasTray: Boolean get() = tray.isSupported
 
     /** Called once [window] is open. The tray is brought up beside it, which takes a second or so. */
     fun stands(window: AppWindow<ComposeUi>) {
@@ -33,8 +33,8 @@ class Desk(private val application: AppWindows<ComposeUi>, private val platform:
 
     fun quit() = application.quit()
 
-    /** What the person closing the window means: out of the way where there is a tray, and gone where there is none. */
-    fun closed() = if (hides) hide() else quit()
+    /** What the person closing the window means: out of the way where there is a tray, unless they have said gone. */
+    fun closed() = if (hasTray && kept.hides) hide() else quit()
 
     override fun close() = tray.shutdown()
 

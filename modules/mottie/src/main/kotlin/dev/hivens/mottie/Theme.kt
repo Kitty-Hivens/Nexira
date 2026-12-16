@@ -18,11 +18,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Properties
+import kotlinx.coroutines.flow.drop
 
 /** The launcher's words, in Russian. */
 object Words {
@@ -51,8 +54,9 @@ val LocalLight = staticCompositionLocalOf<MutableState<Boolean>> { error("outsid
 
 /** Material as Google ships it: its own two schemes, its expressive motion, and Roboto Flex. */
 @Composable
-fun MottieTheme(startLight: Boolean, content: @Composable () -> Unit) {
+fun MottieTheme(startLight: Boolean, onLight: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val light = remember { mutableStateOf(startLight) }
+    LaunchedEffect(light) { snapshotFlow { light.value }.drop(1).collect { onLight(it) } }
     CompositionLocalProvider(LocalLight provides light) {
         MaterialExpressiveTheme(
             colorScheme = remember(light.value) { if (light.value) expressiveLightColorScheme() else darkColorScheme() },

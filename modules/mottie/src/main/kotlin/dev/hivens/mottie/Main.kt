@@ -8,7 +8,9 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
+import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
@@ -33,7 +35,7 @@ import kotlin.system.exitProcess
  *
  * The skins, the capes and the accounts are the launcher's own on this machine, and what is done to them here is done:
  * "put on" reaches the server. `NEXIRA_DATA_DIR` names another folder to try things on. The catalogue is real
- * and installs nothing yet. `--light` starts in the light scheme and `--open=browse` on the catalogue.
+ * and installs nothing yet. `--light` starts in the light scheme whatever was set and `--open=browse` on the catalogue.
  */
 fun main(args: Array<String>) {
     val open = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=') ?: "wardrobe"
@@ -44,7 +46,8 @@ fun main(args: Array<String>) {
         val platform = Platform.found
         val targets = DrawTargets.found()
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
-        Desk(application, platform).use { desk ->
+        val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))
+        Desk(application, platform, kept).use { desk ->
             // Known only once the window is open, and what is drawn in it begins before that.
             val stands = mutableStateOf<Desk?>(null)
             application.run {
@@ -53,7 +56,7 @@ fun main(args: Array<String>) {
                         title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
                         chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
                     ),
-                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = "--light" in args) { Shell(start = open) } } } },
+                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light) { Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir) } } } },
                     onCloseRequest = { desk.closed() },
                 )
                 desk.stands(window)

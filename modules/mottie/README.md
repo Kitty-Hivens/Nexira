@@ -18,6 +18,10 @@ It works on the launcher's own data: the skins and the accounts are real, and "P
 
 Signing in is in the card under the face in the corner: SmartyCraft with a name, a password and the second factor, and Microsoft with a code typed on its own page. Microsoft goes out under the launcher's own client id, which Microsoft has not approved for Minecraft yet, so its last step is refused. `{"clientId": "..."}` in `msa-config.json` of the data folder, or `NEXIRA_MSA_CLIENT_ID`, puts another in its place, and a blank one takes Microsoft away. The start signs the stored account in, as Andromeda's does, and on SmartyCraft a sign-in ends the session before it: two launchers on one folder take it from each other.
 
+## Settings
+
+At the bottom of the rail, and of the launcher only: what belongs to a pack is set where the pack is. The scheme and what closing the window means are kept in `mottie.json` of the data folder. The Javas are listed by their major with the versions of the game each is for, and may be brought ahead of time or taken off the disk. There is no one Java for every pack: a loader is written against a major.
+
 ## What sets it apart
 
 | Interface  | What it is                                                                                                   |

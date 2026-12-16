@@ -25,6 +25,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Mottie has settings of the launcher
+
+- `SettingsPanel` comes out of its button on the rail: the scheme, what closing the window means, the data folder and the Javas. What belongs to a pack is set where the pack is and has no place here, and a setting stands here only once Mottie has what it sets.
+- `Kept` holds what is Mottie's own in `mottie.json` of the data folder. The scheme was forgotten with every start, and the one in `settings.json` is Andromeda's.
+- The panel starts to move two frames after it is composed. Composing it for the first time holds the thread that draws for longer than the movement lasts, and all that was seen of it was its end. It has no bounce: a plane of this size thrown past itself goes over the rail.
+- The row of "stay signed in" is what is pressed, and the `Switch` in it only shows. Pressed itself it draws the press at the pointer's place in the whole switch but in the room of its thumb, so the ring stood beside the thumb.
+
 ### The Javas of the launcher can be seen and taken away
 
 - `JavaRuntimes`, answered by `JavaManagerService`, lists what is under `runtimes/` with the version out of each `release` file and the room it takes, brings a major ahead of a launch and takes one off the disk. A removal renames the folder aside first, so one that stops half way leaves no `java` that starts nothing, and Windows refuses it whole for a Java a game is running on.

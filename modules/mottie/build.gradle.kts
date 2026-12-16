@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))
+    implementation(project(":artifacts:files"))
     implementation(libs.kotlinx.serialization.json)
     implementation(project(":engine:launch"))
     implementation(libs.libvault.core)

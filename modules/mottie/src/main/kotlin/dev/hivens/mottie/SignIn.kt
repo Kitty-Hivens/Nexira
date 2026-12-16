@@ -2,6 +2,10 @@
 
 package dev.hivens.mottie
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -217,9 +221,11 @@ private fun DeviceCode(provider: ProviderView, flow: SignInFlow?, onGiveUp: () -
 @Composable
 private fun Keep(on: Boolean) {
     val set = rememberScopedCommand(AccountKeys.SetRemember)
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The row is pressed and not the switch in it: pressed itself, it draws the press from where the pointer is on the
+    // whole switch, in the room of its thumb alone, and the ring stands beside the thumb.
+    Row(Modifier.fillMaxWidth().clip(CircleShape).toggleable(on, role = Role.Switch) { set?.invoke(it) }.padding(start = 12.dp, end = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(Words["signin.keep"], Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(on, onCheckedChange = { set?.invoke(it) })
+        Switch(on, onCheckedChange = null)
     }
 }
 

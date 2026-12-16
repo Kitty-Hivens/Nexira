@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +37,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hivens.launch.JavaRuntimes
 import kotlinx.coroutines.delay
+import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 
 private val PLACES = listOf("home" to "home", "packs" to "deployed_code", "browse" to "explore", "wardrobe" to "checkroom")
@@ -46,7 +49,7 @@ private val DRAWN = setOf("browse", "wardrobe")
 
 /** The rail, the page it leads to, and over every page the corner with who is playing. */
 @Composable
-fun Shell(start: String) {
+fun Shell(start: String, kept: Kept, runtimes: JavaRuntimes, data: Path) {
     val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
     val drawn = followed(place)
@@ -54,9 +57,12 @@ fun Shell(start: String) {
     var profile by remember { mutableStateOf(false) }
     val desk = LocalDesk.current
     var leaving by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val javas = remember(runtimes) { Javas(runtimes, scope) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
-            Rail(place, leaving, onLeave = { leaving = true }.takeIf { desk != null }) { place = it }
+            Rail(place, leaving, onLeave = { leaving = true; settings = false }.takeIf { desk != null }, settings, onSettings = { settings = !settings }) { place = it; settings = false }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
@@ -73,6 +79,7 @@ fun Shell(start: String) {
             }
         }
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+        SettingsPanel(settings, kept, javas, data, onDismiss = { settings = false }, Modifier.align(Alignment.BottomStart))
         LeaveCard(leaving, onLeave = { desk?.quit() }, onStay = { leaving = false }, Modifier.align(Alignment.BottomStart))
     }
 }
@@ -97,13 +104,13 @@ private val RAIL_MOVES = 80.milliseconds
 
 /** The places at the top, and at the bottom what is about Mottie itself: its settings and the way out. */
 @Composable
-internal fun Rail(place: String, leaving: Boolean, onLeave: (() -> Unit)?, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
+internal fun Rail(place: String, leaving: Boolean, onLeave: (() -> Unit)?, settings: Boolean = false, onSettings: () -> Unit = {}, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
     Box {
         WideNavigationRail(Modifier.fillMaxHeight()) {
             PLACES.forEach { (to, icon) -> Place(Words["nav.$to"], icon, selected = to == place, enabled = to in DRAWN) { onPlace(to) } }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Place(Words["nav.settings"], "settings", selected = false, enabled = false) {}
+            Place(Words["nav.settings"], "settings", selected = settings, enabled = true, onClick = onSettings)
             Place(Words["nav.leave"], "logout", selected = leaving, enabled = onLeave != null) { onLeave?.invoke() }
         }
     }
