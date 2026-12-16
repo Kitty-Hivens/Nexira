@@ -49,11 +49,8 @@ class LibTrayController : TrayController {
     @Volatile private var gameRunning: Boolean = false
     @Volatile private var gameServerName: String? = null
 
-    /** What shows the icon, followed for as long as the tray is up. */
-    @Volatile private var host: TrayHost? = null
-
-    override val isSupported: Boolean get() = state == State.READY && host?.present != false
-    override val canBeReady: Boolean get() = state == State.INITIALIZING || isSupported
+    override val isSupported: Boolean get() = state == State.READY
+    override val canBeReady: Boolean get() = state == State.INITIALIZING || state == State.READY
 
     override var onShowWindow: (() -> Unit)? = null
     override var onShowConsole: (() -> Unit)? = null
@@ -71,7 +68,6 @@ class LibTrayController : TrayController {
         val mine = synchronized(lifecycle) {
             if (state != State.NOT_STARTED) return
             state = State.INITIALIZING
-            host = TrayHost.ofSession()
             generation
         }
         try {
@@ -102,14 +98,11 @@ class LibTrayController : TrayController {
                         else -> Unit
                     }
                 }
+                state = State.READY
             }
-            // Asked before the tray is ready, so that it never counts as one nobody has asked about.
-            host?.follow()
-            synchronized(lifecycle) { if (generation == mine) state = State.READY }
             logger.info("Tray initialized via libtray (title='{}')", appName)
         } catch (t: Throwable) {
             synchronized(lifecycle) { if (generation == mine) state = State.FAILED }
-            host?.close()
             logger.error("Failed to initialize the tray", t)
         }
     }
@@ -165,8 +158,6 @@ class LibTrayController : TrayController {
             generation++
             val _ = runCatching { subscription?.close() }
             val _ = runCatching { tray?.close() }
-            host?.close()
-            host = null
             tray = null
             subscription = null
             gameRunning = false
