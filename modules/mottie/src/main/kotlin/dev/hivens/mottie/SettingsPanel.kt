@@ -86,7 +86,7 @@ import kotlinx.coroutines.withContext
  * button on the rail and takes the room it needs, so the page stays in sight beside it.
  */
 @Composable
-fun SettingsPanel(open: Boolean, kept: Kept, javas: Javas, data: Path, onDismiss: () -> Unit, modifier: Modifier) {
+fun SettingsPanel(open: Boolean, kept: Kept, games: Games, javas: Javas, data: Path, onDismiss: () -> Unit, modifier: Modifier) {
     var there by remember { mutableStateOf(false) }
     val shown = remember { Animatable(0f) }
     val focus = remember { FocusRequester() }
@@ -126,8 +126,9 @@ fun SettingsPanel(open: Boolean, kept: Kept, javas: Javas, data: Path, onDismiss
             Column(Modifier.verticalScroll(scroll).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Head(part) { part = null }
                 when (part) {
-                    null -> Parts(kept, javas, data) { part = it }
+                    null -> Parts(kept, games, javas, data) { part = it }
                     Part.Look -> Look(kept)
+                    Part.Game -> GameSettings(games)
                     Part.Behaviour -> Behaviour(kept)
                     Part.Java -> Javas(javas)
                     Part.Storage -> Storage(data)
@@ -140,7 +141,7 @@ fun SettingsPanel(open: Boolean, kept: Kept, javas: Javas, data: Path, onDismiss
 
 /** What the settings are sorted by. Each is a tile that says how things stand, and opens into its settings. */
 private enum class Part(val word: String, val icon: String) {
-    Look("look", "palette"), Behaviour("behaviour", "web_asset"), Storage("storage", "folder"), Java("java", "coffee"),
+    Look("look", "palette"), Game("game", "sports_esports"), Behaviour("behaviour", "web_asset"), Storage("storage", "folder"), Java("java", "coffee"),
 }
 
 @Composable
@@ -150,11 +151,12 @@ private fun Head(part: Part?, onBack: () -> Unit) = Row(Modifier.heightIn(min = 
 }
 
 @Composable
-private fun Parts(kept: Kept, javas: Javas, data: Path, onOpen: (Part) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun Parts(kept: Kept, games: Games, javas: Javas, data: Path, onOpen: (Part) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val light = LocalLight.current.value
     val tray = LocalDesk.current?.hasTray == true
     fun state(part: Part): String = when (part) {
         Part.Look -> Words["theme.${themeOf(light, kept.black)}"] + if (kept.scale == 100) "" else ", ${kept.scale}%"
+        Part.Game -> games.now.line()
         Part.Behaviour -> Words[if (kept.hides && tray) "close.tray.now" else "close.quit.now"]
         Part.Storage -> atHome(data)
         Part.Java -> javas.here?.keys?.sorted()?.joinToString().orEmpty().ifEmpty { if (javas.here == null) "" else Words["java.none"] }
@@ -169,15 +171,20 @@ private fun Parts(kept: Kept, javas: Javas, data: Path, onOpen: (Part) -> Unit) 
                     onClick = { onOpen(part) }, shape = RoundedCornerShape(28.dp), color = if (first) scheme.primaryContainer else scheme.surfaceContainerHighest,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    val sign = @Composable {
                         Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = if (first) scheme.primary else scheme.secondaryContainer, modifier = Modifier.size(52.dp)) {
                             Box(contentAlignment = Alignment.Center) { Icon(part.icon, 26.dp) }
                         }
+                    }
+                    val words = @Composable {
                         Column {
                             Text(Words["part.${part.word}"], style = MaterialTheme.typography.titleLarge)
                             Text(state(part), style = MaterialTheme.typography.bodyLarge, color = LocalContentColor.current.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
+                    // One with nobody beside it lies flat: standing, it would be the largest of them, and it is the last.
+                    if (pair.size > 1) Column(Modifier.padding(20.dp), Arrangement.spacedBy(20.dp)) { sign(); words() }
+                    else Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { sign(); words() }
                 }
             }
         }
@@ -245,7 +252,7 @@ internal fun atHome(path: Path, home: Path = Path.of(System.getProperty("user.ho
     if (path.startsWith(home) && path != home) "~/${home.relativize(path).joinToString("/")}" else path.toString()
 
 @Composable
-private fun Tile(title: String, after: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
+internal fun Tile(title: String, after: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +265,7 @@ private fun Tile(title: String, after: @Composable () -> Unit = {}, content: @Co
 
 /** The answers to one question, as one button in as many parts. */
 @Composable
-private fun OneOf(answers: List<String>, chosen: Int, onPick: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+internal fun OneOf(answers: List<String>, chosen: Int, onPick: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
     answers.forEachIndexed { i, answer ->
         ToggleButton(
             i == chosen, { onPick(i) }, Modifier.weight(1f).heightIn(min = 48.dp),

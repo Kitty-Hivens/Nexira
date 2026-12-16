@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.launch.JavaRuntimes
 import kotlinx.coroutines.delay
 import java.nio.file.Path
@@ -49,7 +50,7 @@ private val DRAWN = setOf("browse", "wardrobe")
 
 /** The rail, the page it leads to, and over every page the corner with who is playing. */
 @Composable
-fun Shell(start: String, kept: Kept, runtimes: JavaRuntimes, data: Path) {
+fun Shell(start: String, kept: Kept, shared: ISettingsService, runtimes: JavaRuntimes, data: Path) {
     val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
     val drawn = followed(place)
@@ -60,6 +61,7 @@ fun Shell(start: String, kept: Kept, runtimes: JavaRuntimes, data: Path) {
     var settings by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val javas = remember(runtimes) { Javas(runtimes, scope) }
+    val games = remember(shared) { Games(shared, scope) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
             Rail(place, leaving, onLeave = { leaving = true; settings = false }.takeIf { desk != null }, settings, onSettings = { settings = !settings }) { place = it; settings = false; kept.leftOn(it) }
@@ -79,7 +81,7 @@ fun Shell(start: String, kept: Kept, runtimes: JavaRuntimes, data: Path) {
             }
         }
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
-        SettingsPanel(settings, kept, javas, data, onDismiss = { settings = false }, Modifier.align(Alignment.BottomStart))
+        SettingsPanel(settings, kept, games, javas, data, onDismiss = { settings = false }, Modifier.align(Alignment.BottomStart))
         LeaveCard(leaving, onLeave = { desk?.quit() }, onStay = { leaving = false }, Modifier.align(Alignment.BottomStart))
     }
 }

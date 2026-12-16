@@ -47,6 +47,9 @@ dependencies {
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))
     implementation(project(":artifacts:files"))
+    // How much memory the machine has, and what of it a game gets where nobody has said.
+    implementation(project(":artifacts:machine"))
+    implementation(project(":artifacts:jvm-args"))
     implementation(libs.kotlinx.serialization.json)
     implementation(project(":engine:launch"))
     implementation(libs.libvault.core)

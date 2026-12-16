@@ -245,4 +245,4 @@ internal fun Trouble(line: String) {
     }
 }
 
-private val FIELD = RoundedCornerShape(20.dp)
+internal val FIELD = RoundedCornerShape(20.dp)

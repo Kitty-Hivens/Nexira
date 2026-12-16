@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import coil3.SingletonImageLoader
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
+import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
@@ -61,7 +62,7 @@ fun main(args: Array<String>) {
                         CompositionLocalProvider(LocalDesk provides stands.value) {
                             modules.Provide {
                                 MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light, black = kept.black, scale = kept.scale / 100f) {
-                                    Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir)
+                                    Shell(start = open, kept, modules.own(ISettingsService::class), modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir)
                                 }
                             }
                         }
