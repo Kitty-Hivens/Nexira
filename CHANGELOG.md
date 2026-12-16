@@ -87,6 +87,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
 
+### A commit no longer compiles the old shell again
+
+- The version and the time of the last commit were constants in generated classes, and both are others after every commit, so each one compiled `app-information` and the whole of `legacy-app` again. They are files in the resources now, which nothing compiles against.
+- `msa-config.json` may hold the client id alone. It was refused as no JSON and the launcher went on under its own id with a line in the log.
+
 ### Mottie goes by its own name on the desktop
 
 - `modules/mottie-information` answers `AppInformation` for Mottie: the window's class, the icon and the entry are its own. It carried Nexira's, so a panel drew Nexira's icon for it. `name` stays Nexira's, since the data folder is called after it and both launchers share what is in there.

@@ -57,6 +57,12 @@ class MsaConfigLoaderTest {
     }
 
     @Test
+    fun `an id alone in the file is the id`() {
+        Files.writeString(dataDir.resolve(MsaConfigLoader.CONFIG_FILE_NAME), "00000000-0000-0000-0000-00000000000a\n")
+        assertEquals("00000000-0000-0000-0000-00000000000a", loader.load(dataDir).clientId)
+    }
+
+    @Test
     fun `malformed file leaves our own id`() {
         Files.writeString(dataDir.resolve(MsaConfigLoader.CONFIG_FILE_NAME), "{not json")
         assertEquals(MsaConfig.OWN_CLIENT_ID, loader.load(dataDir).clientId)

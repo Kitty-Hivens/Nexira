@@ -6,6 +6,7 @@ import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class MottieInformationTest {
     /** A window is matched to its entry by these words, and where they part it wears another icon or none. */
@@ -16,5 +17,6 @@ class MottieInformationTest {
         val mottie = assertIs<MottieInformation>(AppInformation.found)
         assertEquals(said("StartupWMClass"), mottie.windowClass)
         assertEquals(said("Icon"), mottie.icon)
+        assertTrue(mottie.version.isNotBlank())
     }
 }

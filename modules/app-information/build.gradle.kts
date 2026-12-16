@@ -5,7 +5,6 @@ plugins {
     id("nexira.module")
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
-    alias(libs.plugins.buildconfig)
 }
 
 // Nexira's own answer to the application information contract: its name, how the desktop and the systems under it
@@ -52,13 +51,24 @@ kotlin {
     }
 }
 
-// The version as the distribution build stamps it: the root sets every project's version from the same property, so
-// this is the one value a release carries and not a copy kept beside it.
-buildConfig {
-    packageName("dev.hivens.app.information")
-    useKotlinOutput { internalVisibility = true }
-    buildConfigField("String", "VERSION", "\"${project.version}\"")
+// The version as the distribution build stamps it, as a file and not as a constant in a class: it is another one after
+// every commit, and a constant had everything that compiles against this module compiled again for it.
+abstract class StampVersion : DefaultTask() {
+    @get:Input
+    abstract val version: Property<String>
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @TaskAction
+    fun stamp() = into.file("dev/hivens/app/information/version.txt").get().asFile.run { parentFile.mkdirs(); writeText(version.get()) }
 }
+
+val stampVersion = tasks.register<StampVersion>("stampVersion") {
+    version = project.version.toString()
+    into = layout.buildDirectory.dir("generated/version")
+}
+kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(stampVersion) }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()

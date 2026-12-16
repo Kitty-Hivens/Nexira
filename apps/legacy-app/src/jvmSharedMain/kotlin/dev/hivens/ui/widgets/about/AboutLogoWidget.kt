@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.ui.BuildConfig
 import dev.hivens.ui.generated.resources.Res
 import dev.hivens.ui.generated.resources.favicon
 import dev.hivens.ui.i18n.nexiraStrings
@@ -33,6 +32,7 @@ import dev.hivens.widget.model.Widget
 import dev.hivens.widget.model.WidgetInstance
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.painterResource
+import dev.hivens.ui.BuildConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import dev.hivens.ui.theme.NxInk
@@ -105,7 +105,7 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
             val buildDate = remember(s.locale) {
                 runCatching {
                     SimpleDateFormat("dd MMM yyyy, HH:mm", s.locale)
-                        .format(Date(BuildConfig.BUILD_TIME))
+                        .format(Date(COMMIT_TIME))
                 }.getOrDefault("--")
             }
             Spacer(Modifier.height(8.dp))
@@ -126,4 +126,9 @@ private fun AboutLogoWidgetBody(instance: WidgetInstance) {
             )
         }
     }
+}
+
+/** When the commit this was built from was made, as the build stamped it. */
+private val COMMIT_TIME: Long by lazy {
+    BuildConfig::class.java.getResourceAsStream("commit-time.txt")?.use { it.readBytes().decodeToString().toLongOrNull() } ?: 0L
 }

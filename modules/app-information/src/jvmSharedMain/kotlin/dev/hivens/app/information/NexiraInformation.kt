@@ -23,7 +23,9 @@ public class NexiraInformation : AppInformation {
 
     override val desktopEntry: String = "nexira"
 
-    override val version: String = BuildConfig.VERSION
+    override val version: String by lazy {
+        checkNotNull(NexiraInformation::class.java.getResourceAsStream("version.txt")) { "the build stamped no version" }.use { it.readBytes().decodeToString() }
+    }
 
     // What the game is told this launcher is, and what the about page says it is an unofficial launcher for. The
     // server reads the brand, so the word is the service's own and not this launcher's.

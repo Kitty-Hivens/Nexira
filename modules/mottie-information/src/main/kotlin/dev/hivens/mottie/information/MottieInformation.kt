@@ -14,7 +14,9 @@ class MottieInformation : AppInformation {
     override val windowClass: String = "Mottie"
     override val icon: String = "mottie"
     override val desktopEntry: String = "mottie"
-    override val version: String = BuildConfig.VERSION
+    override val version: String by lazy {
+        checkNotNull(MottieInformation::class.java.getResourceAsStream("version.txt")) { "the build stamped no version" }.use { it.readBytes().decodeToString() }
+    }
     override val upstream: String = "smartycraft"
     override val repository: String = "Kitty-Hivens/Nexira"
 }

@@ -535,7 +535,7 @@ dependencies {
     add("desktopMainImplementation", project(":kernel:widget-loader"))
 }
 
-// BUILD_TIME = Unix epoch millis of last commit (`git log -1 --format=%ct
+// When the last commit was made, in Unix epoch millis (`git log -1 --format=%ct
 // HEAD * 1000`). System.currentTimeMillis() would freeze in Gradle config
 // cache; the git timestamp invalidates only when the commit graph changes,
 // which is the right invalidation shape.
@@ -547,7 +547,6 @@ val gitCommitTimeMillis: Long = runCatching {
 
 buildConfig {
     packageName("dev.hivens.ui")
-    buildConfigField("long",   "BUILD_TIME",      "${gitCommitTimeMillis}L")
     buildConfigField("String", "COMPOSE_VERSION", "\"${libs.versions.compose.get()}\"")
     buildConfigField("String", "KTOR_VERSION",    "\"${libs.versions.ktor.get()}\"")
     buildConfigField("String", "COIL_VERSION",    "\"${libs.versions.coil.get()}\"")
@@ -557,6 +556,25 @@ buildConfig {
     // final release: the page said 2.5.0 while the build was on 2.5.0-RC2.
     buildConfigField("String", "KOTLIN_VERSION",  "\"${libs.versions.kotlin.get()}\"")
 }
+
+// As a file and not as a constant in a class: it is another one after every commit, and as a constant it had this whole
+// project compiled again for one line of the about page.
+abstract class StampCommitTime : DefaultTask() {
+    @get:Input
+    abstract val millis: Property<Long>
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @TaskAction
+    fun stamp() = into.file("dev/hivens/ui/commit-time.txt").get().asFile.run { parentFile.mkdirs(); writeText(millis.get().toString()) }
+}
+
+val stampCommitTime = tasks.register<StampCommitTime>("stampCommitTime") {
+    millis = gitCommitTimeMillis
+    into = layout.buildDirectory.dir("generated/commit-time")
+}
+kotlin.sourceSets.named("jvmSharedMain") { resources.srcDir(stampCommitTime) }
 
 // ── The launcher's JVM launch profile ───────────────────────────────────────
 // One list for every way the launcher is started: the dev run (compose block
