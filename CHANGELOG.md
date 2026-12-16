@@ -73,6 +73,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
 - Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
 
+### Mottie signs in
+
+- The card under the face signs in and out. SmartyCraft takes a name, a password and the second factor, Microsoft a device code, each through the keys of `accounts-api` and nothing new in it. Which of the two is there is `AccountKeys.Providers`' answer, so Microsoft is drawn only where `MsaConfig` has a client id, and none is shipped.
+- An account in the list is put in front with `SetFace`. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
+- Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
+
 ### A figure at rest is a picture
 
 - `SkinView3D` takes `kept`: once nothing about the figure has changed for a quarter of a second, `figurePicture` runs the same shader on the processor off the drawing thread, and the picture is shown until anything changes. A window is drawn whole, so a figure that breathes had every card beside it cast its rays again thirty times a second. The cards of both wardrobes ask for it, except the one a scale stretches. Android draws as before, since the system runs the program on the GPU alone.

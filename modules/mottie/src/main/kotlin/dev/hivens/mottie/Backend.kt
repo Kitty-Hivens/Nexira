@@ -1,5 +1,6 @@
 package dev.hivens.mottie
 
+import dev.hivens.accounts.AccountsHost
 import dev.hivens.accounts.AccountsModule
 import dev.hivens.auth.AccountAppearances
 import dev.hivens.auth.AccountStore
@@ -26,7 +27,7 @@ import java.nio.file.Path
  * The wardrobe and the accounts as they are in the launcher, over the launcher's own data on this machine
  * (`NEXIRA_DATA_DIR` names another folder), and nothing else of it: no packs, no launch, no document.
  *
- * It reads the accounts that are stored and signs nobody in. Putting a skin on is real.
+ * Signing in and out is real, and so is putting a skin on. The start signs the stored account in, as every launcher does.
  */
 @OptIn(HostApi::class)
 fun backend(): BroughtUp {
@@ -39,7 +40,7 @@ fun backend(): BroughtUp {
         underGates = mapOf(
             HostGates.SECRETS to listOf(
                 AccountStore::class, AuthProvider::class, AuthProviderRegistry::class, SslBypassStore::class,
-                HttpClientProvider::class, SkinUploader::class, AccountAppearances::class,
+                HttpClientProvider::class, SkinUploader::class, AccountAppearances::class, AccountsHost::class,
             ),
         ),
     ) { scope ->
@@ -48,6 +49,7 @@ fun backend(): BroughtUp {
         auth()
         cache()
         desktopHost()
+        single<AccountsHost> { Troubles }
         single<ISettingsService> { SettingsService(get(), get<Path>().resolve(SettingsService.FILE)) }
         single<WardrobeHost> {
             object : WardrobeHost {

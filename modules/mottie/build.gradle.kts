@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":host:clipboard-api"))
     implementation(project(":host:text-input-api"))
     implementation(project(":host:file-dialog-api"))
+    implementation(project(":host:opener-api"))
 
     // The skins and whose they are. Through keys until both answer direct calls, and BroughtUp goes with the keys.
     implementation(project(":kernel:module-api"))
@@ -39,4 +40,11 @@ dependencies {
     implementation(project(":artifacts:http"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.libvault.core)
+    implementation(libs.slf4j.api)
+
+    testImplementation(kotlin("test"))
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }

@@ -31,4 +31,5 @@ dependencies {
     runtimeOnly(project(":host:clipboard-sdl"))
     runtimeOnly(project(":host:text-input-sdl"))
     runtimeOnly(project(":host:file-dialog-sdl"))
+    runtimeOnly(project(":host:opener-sdl"))
 }
