@@ -59,7 +59,8 @@ class KeptTest {
     fun `the home folder is short and room is in the larger unit`() {
         val home = Path.of("/home/steve")
         assertEquals("~/.local/share/nexira", atHome(home.resolve(".local/share/nexira"), home))
-        assertEquals("/mnt/games", atHome(Path.of("/mnt/games"), home))
+        val games = Path.of("/mnt/games")
+        assertEquals(games.toString(), atHome(games, home))
         assertEquals(listOf("384 МБ", "1,5 ГБ"), listOf(384L, 1536L).map { room(it * 1024 * 1024) })
     }
 }

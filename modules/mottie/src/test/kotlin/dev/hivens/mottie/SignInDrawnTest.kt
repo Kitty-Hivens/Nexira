@@ -57,18 +57,18 @@ class SignInDrawnTest {
     @Test
     fun `the code is shown until it is taken, and then signing in is over`() {
         BroughtUp(listOf(accounts), Files.createTempDirectory("mottie")).use { modules ->
-            val scene = ImageComposeScene(420, 560, density = Density(1f)) {
+            val scene = onComposeThread { ImageComposeScene(420, 560, density = Density(1f)) {
                 modules.Provide {
                     MottieTheme(startLight = false) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { SignIn(onDone = { done++ }, onBack = {}) }
                     }
                 }
-            }
+            } }
             var time = 0L
             fun draw(name: String) {
                 // Past the end of whatever moves into its place.
-                repeat(40) { time += 33_000_000L; scene.render(time); Thread.sleep(2) }
-                val picture = checkNotNull(scene.render(time).encodeToData(EncodedImageFormat.PNG))
+                repeat(40) { time += 33_000_000L; onComposeThread { scene.render(time) }; Thread.sleep(2) }
+                val picture = checkNotNull(onComposeThread { scene.render(time) }.encodeToData(EncodedImageFormat.PNG))
                 File("build/render").apply { mkdirs() }.resolve("$name.png").writeBytes(picture.bytes)
             }
             fun microsoft(flow: SignInFlow?) { flows.value = if (flow == null) emptyMap() else mapOf(AccountKeys.MICROSOFT to flow) }
@@ -81,7 +81,7 @@ class SignInDrawnTest {
             microsoft(null)
             draw("microsoft-done")
             assertEquals(1, done, "the sign-in worked and the card still asks for it")
-            scene.close()
+            onComposeThread { scene.close() }
         }
     }
 }

@@ -64,22 +64,22 @@ class PageTest {
 
     private lateinit var light: MutableState<Boolean>
     private val typing = Typing()
-    private val scene = ImageComposeScene(1400, 900, density = Density(1f)) {
+    private val scene = onComposeThread { ImageComposeScene(1400, 900, density = Density(1f)) {
         modules.Provide { MottieTheme(startLight = false) {
             light = LocalLight.current
             CompositionLocalProvider(LocalTyping provides typing) {
                 Box(Modifier.fillMaxSize().letsGoOfTyping()) { Row { Rail("browse", leaving = false, onLeave = null) {}; BrowseScreen(Modifier.fillMaxSize()) } }
             }
         } }
-    }
+    } }
     private var time = 0L
 
-    private fun frame(): Image { time += 16_000_000L; return scene.render(time) }
+    private fun frame(): Image { time += 16_000_000L; return onComposeThread { scene.render(time) } }
     private fun settle(): Image { repeat(90) { frame() }; return frame() }
 
     @AfterTest
     fun close() {
-        scene.close()
+        onComposeThread { scene.close() }
         modules.close()
     }
 
@@ -102,9 +102,11 @@ class PageTest {
     fun `a press beside a field lets go of it`() {
         settle()
         fun press(x: Float, y: Float) {
-            scene.sendPointerEvent(PointerEventType.Move, Offset(x, y))
-            scene.sendPointerEvent(PointerEventType.Press, Offset(x, y), button = PointerButton.Primary)
-            scene.sendPointerEvent(PointerEventType.Release, Offset(x, y), button = PointerButton.Primary)
+            onComposeThread {
+                scene.sendPointerEvent(PointerEventType.Move, Offset(x, y))
+                scene.sendPointerEvent(PointerEventType.Press, Offset(x, y), button = PointerButton.Primary)
+                scene.sendPointerEvent(PointerEventType.Release, Offset(x, y), button = PointerButton.Primary)
+            }
             repeat(5) { frame() }
         }
         press(700f, 110f)
