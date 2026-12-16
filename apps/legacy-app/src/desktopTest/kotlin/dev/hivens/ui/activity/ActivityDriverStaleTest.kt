@@ -198,6 +198,29 @@ class ActivityDriverStaleTest {
         assertTrue(failed.actions.isEmpty(), "a job that is over offers nothing to act on but leaving")
     }
 
+    /**
+     * The sources are state flows, which hand over the latest map and not every one. A job that ended and was dismissed
+     * before the driver looked again is seen as running and then as gone, with no end in between.
+     */
+    @Test
+    fun `a job whose source lets go of it while it runs leaves the surface`() = runTest {
+        val reg = ActivityRegistry(scope = this, clock = Clock { 0L }, terminalHoldMs = 60_000)
+        val installs = MutableStateFlow<Map<String, InstallSnapshot>>(emptyMap())
+        val runs = MutableStateFlow<Map<String, InstanceContentUpdater.Run>>(emptyMap())
+        driver(reg, FakeHub(), runs, installs).start()
+
+        installs.value = mapOf("a" to InstallSnapshot("a", EngineSources.Mirror, "a", "", "Create", null, InstallPhase.Running(3, 97, "create.jar")))
+        runs.value = mapOf("dir" to run(total = 4, done = 1))
+        runCurrent()
+        assertEquals(setOf("install:a", "content:dir"), keys(reg).toSet())
+
+        installs.value = mapOf("a" to installs.value.getValue("a").copy(phase = InstallPhase.Failed("boom")))
+        installs.value = emptyMap()
+        runs.value = emptyMap()
+        runCurrent()
+        assertEquals(emptyList(), keys(reg), "work that is over is still offered to be cancelled")
+    }
+
     private fun run(
         total: Int,
         done: Int,

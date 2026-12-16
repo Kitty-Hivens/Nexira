@@ -91,6 +91,25 @@ class PackInstallServiceTest {
     }
 
     @Test
+    fun `progress that comes in after the job is over changes nothing`() = runTest {
+        lateinit var late: (Int, Int, String) -> Unit
+        val service = PackInstallService(
+            runInstall = { _, _, _, progress ->
+                late = progress
+                progress(1, 2, "mods/a.jar")
+                throw IOException("boom")
+            },
+            scope = this,
+        )
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+        late(2, 2, "mods/b.jar")
+
+        assertEquals(InstallPhase.Failed("boom"), service.installs.value[key]?.phase)
+    }
+
+    @Test
     fun `starting the same pack-version twice while running does not launch twice`() = runTest {
         val gate = CompletableDeferred<Unit>()
         val launches = AtomicInteger(0)

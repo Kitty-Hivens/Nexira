@@ -106,9 +106,16 @@ class ActivityDriver(
         }
     }
 
-    /** Drops the remembered phase of every [prefix] key whose source no longer lists it. */
+    /**
+     * Drops the remembered phase of every [prefix] key whose source no longer lists it.
+     *
+     * One last seen running goes off the surface as well. The sources hand over their latest map and not every one, so
+     * an end that was dismissed at once is never seen here, and the entry stayed with a Cancel for work that was over.
+     */
     private fun forgetGone(prefix: String, live: Set<String>) {
-        reported.keys.removeIf { it.startsWith(prefix) && it.removePrefix(prefix) !in live }
+        reported.keys.filter { it.startsWith(prefix) && it.removePrefix(prefix) !in live }.forEach { key ->
+            if (reported.remove(key) is ActivityPhase.Running) registry.dismiss(key)
+        }
     }
 
     /** Report only what changed. Returns false when the registry already has this. */

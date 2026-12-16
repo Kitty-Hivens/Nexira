@@ -182,6 +182,8 @@ class PackInstallService(
     private fun updatePhase(key: String, phase: InstallPhase) {
         _installs.update { current ->
             val existing = current[key] ?: return@update current
+            // Progress may arrive after the end, from a callback still on its way, and an ended job stays ended.
+            if (phase is InstallPhase.Running && existing.phase !is InstallPhase.Running) return@update current
             current + (key to existing.copy(phase = phase))
         }
     }

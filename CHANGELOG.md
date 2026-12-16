@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### An install that is over offers nothing to cancel
+
+- `ActivityDriver` takes an entry last seen running off the surface once its source lists it no longer. The install service and the content updater publish a state flow, which hands over the latest map and not every one, so an end that was dismissed at once never reached the driver, and the pill kept a progress line and a Cancel for work that was gone.
+- `PackInstallService` drops progress that arrives after a job has ended. It wrote `Running` over `Failed`, with the notification of the failure already shown.
+
 ### No face is read on the thread that draws
 
 - The pixel faces, the Braille one and Noto CJK are read on a thread of their own the first time a text needs them, and the text stands in the default face until then. Roboto Flex and JetBrains Mono are read as the type provider opens, before a window draws. `Font(Res.font...)` of compose-resources loads through a coroutine on `Dispatchers.Unconfined` and parks the caller until it is done. Where the composition itself runs inside a coroutine of that kind, the load is queued behind the one that waits for it, and the thread never comes back.
