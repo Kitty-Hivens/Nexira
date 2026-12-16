@@ -11,27 +11,66 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
+import dev.hivens.catalogue.api.BrowseView
+import dev.hivens.catalogue.api.CatalogueKeys
+import dev.hivens.catalogue.api.CatalogueTags
+import dev.hivens.catalogue.api.CategoryTag
+import dev.hivens.catalogue.api.GameVersionTag
+import dev.hivens.catalogue.api.LoaderTag
+import dev.hivens.catalogue.api.ProjectHit
+import dev.hivens.catalogue.api.SearchResults
+import dev.hivens.catalogue.api.SearchStatus
+import dev.hivens.catalogue.api.SourceView
+import dev.hivens.module.api.CompiledModule
+import dev.hivens.module.api.ModuleContribution
+import dev.hivens.scope.KeyContribution
+import dev.hivens.scope.ModuleKeys
+import dev.hivens.scope.flowSource
+import dev.hivens.services.HostApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
+import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The catalogue as a whole page, watched from one frame to the next. */
+/** The catalogue as a whole page over one that is made up, watched from one frame to the next. */
+@OptIn(HostApi::class)
 class PageTest {
+    private val catalogue = object : CompiledModule {
+        override val id = "made.up.catalogue"
+        override val name = id
+        override val contributions: List<ModuleContribution> = listOf(
+            object : KeyContribution {
+                override val id = "made.up.keys"
+                override val label = id
+                override fun declare(keys: ModuleKeys) {
+                    val view = BrowseView(sources = listOf("Mirror", "Modrinth").map { SourceView(it, it, it, packType = "modpack") })
+                    val packs = List(9) { ProjectHit("$it", title = "Pack $it", description = "What it is about", author = "Somebody", downloads = 1_200) }
+                    val tags = CatalogueTags(listOf(GameVersionTag("1.20.1", GameVersionTag.RELEASE)), listOf(CategoryTag("magic", "modpack", "categories")), listOf(LoaderTag("fabric", listOf("modpack"))))
+                    keys.source(CatalogueKeys.Browse, sample = { view }) { flowSource(MutableStateFlow(view)) }
+                    keys.source(CatalogueKeys.Tags, sample = { tags }) { flowSource(MutableStateFlow<CatalogueTags?>(tags)) }
+                    keys.source(CatalogueKeys.Results, sample = { SearchResults() }) { flowSource(MutableStateFlow(SearchResults(status = SearchStatus.Loaded, projects = packs, endReached = true))) }
+                }
+            },
+        )
+    }
+    private val modules = BroughtUp(listOf(catalogue), Files.createTempDirectory("mottie"))
+
     private lateinit var light: MutableState<Boolean>
     private val typing = Typing()
     private val scene = ImageComposeScene(1400, 900, density = Density(1f)) {
-        MottieTheme(startLight = false) {
+        modules.Provide { MottieTheme(startLight = false) {
             light = LocalLight.current
             CompositionLocalProvider(LocalTyping provides typing) {
                 Box(Modifier.fillMaxSize().letsGoOfTyping()) { Row { Rail("browse") {}; BrowseScreen(Modifier.fillMaxSize()) } }
             }
-        }
+        } }
     }
     private var time = 0L
 
@@ -39,7 +78,10 @@ class PageTest {
     private fun settle(): Image { repeat(90) { frame() }; return frame() }
 
     @AfterTest
-    fun close() = scene.close()
+    fun close() {
+        scene.close()
+        modules.close()
+    }
 
     @Test
     fun `the whole page changes its scheme in one frame`() {

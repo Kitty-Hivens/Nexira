@@ -1,5 +1,6 @@
 package dev.hivens.mottie
 
+import coil3.SingletonImageLoader
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
@@ -26,12 +27,13 @@ import org.jetbrains.skia.Image
  * be called from.
  *
  * The skins, the capes and the accounts are the launcher's own on this machine, and what is done to them here is done:
- * "put on" reaches the server. `NEXIRA_DATA_DIR` names another folder to try things on. The packs of the catalogue are
- * made up so far. `--light` starts in the light scheme and `--open=browse` on the catalogue.
+ * "put on" reaches the server. `NEXIRA_DATA_DIR` names another folder to try things on. The catalogue is real
+ * and installs nothing yet. `--light` starts in the light scheme and `--open=browse` on the catalogue.
  */
 fun main(args: Array<String>) {
     val open = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=') ?: "wardrobe"
     backend().use { modules ->
+        SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
         // First, since it starts the windowing system as it is made and everything else stands on that.
         val platform = Platform.found
         val targets = DrawTargets.found()

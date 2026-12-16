@@ -87,6 +87,15 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
 
+### What another thread wrote is drawn at once
+
+- `ComposeRoot` in `toolkit-compose` hears of state written outside a frame through `Snapshot.registerGlobalWriteObserver` and has it published on `Platform.main`. Compose's own `GlobalSnapshotManager` does that over the AWT event thread, and with AWT gone nobody did: an answer off the network stood unseen until the pointer moved, a key was pressed or something else was animated. A search in a still window showed the old list for as long as nobody touched the mouse. A tree nothing is written to still asks for no frame.
+
+### Mottie's catalogue is real
+
+- `BrowseScreen` draws `CatalogueKeys` over `modules/source-mirror` and `modules/source-modrinth`, where it drew twelve packs that were made up. Packs of either source, mods, resource packs and shaders, with the search, the orders and the filters the source itself has. Nothing can be installed from it yet, so a card has no button.
+- `BroughtUp` gives the modules a window's level and hands each the contributions of the kinds it takes, which is how the catalogue gets its sources. `backend()` stands on the engine's own declarations, made as something asks for them.
+
 ### A commit no longer compiles the old shell again
 
 - The version and the time of the last commit were constants in generated classes, and both are others after every commit, so each one compiled `app-information` and the whole of `legacy-app` again. They are files in the resources now, which nothing compiles against.

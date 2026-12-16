@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.module.api.HostFiles
+import dev.hivens.module.api.TakenContribution
+import dev.hivens.module.api.TakenContributions
 import dev.hivens.scope.CommandRegistry
+import dev.hivens.scope.HostAccess
 import dev.hivens.scope.KeyContribution
 import dev.hivens.scope.LevelScope
 import dev.hivens.scope.LocalCommandRegistry
@@ -13,14 +16,17 @@ import dev.hivens.scope.LocalSourceRegistry
 import dev.hivens.scope.ModuleKeysResult
 import dev.hivens.scope.SourceRegistry
 import dev.hivens.scope.registerModuleKeys
+import dev.hivens.scope.rememberChildScope
 import dev.hivens.services.ContributedServices
 import dev.hivens.services.Declarations
 import dev.hivens.services.HostApi
+import dev.hivens.services.ScopeLevel
 import dev.hivens.services.declare
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.reflect.KClass
@@ -50,9 +56,13 @@ class BroughtUp(
     private val handle = services.host(scope.coroutineContext)
     private val sources = SourceRegistry()
     private val commands = CommandRegistry()
+    private val access = HostAccess()
 
     /** The app level, which every key of the modules is read and fired at. */
-    val app: LevelScope = LevelScope.app(sources, handle, scope.coroutineContext, commands)
+    val app: LevelScope = LevelScope.app(sources, handle, scope.coroutineContext, commands, access = access)
+
+    /** A service the application declared itself, for what it draws and no module answers. */
+    fun <T : Any> own(type: KClass<T>): T = checkNotNull(access.servicesOf(app)).get(type)
 
     init {
         services.declare(HOST) { host(scope) }
@@ -64,6 +74,7 @@ class BroughtUp(
         )
         services.handOver(claimable)
         services.exposeFor(HostFiles::class) { id -> FilesUnder(data, id) { services.filesOf(id) } }
+        services.exposeFor(TakenContributions::class) { id -> taken(modules, id) }
         modules.forEach { module ->
             module.contributions.filterIsInstance<KeyContribution>().forEach { keys ->
                 val came = registerModuleKeys(module.id, keys, sources, commands, services)
@@ -73,10 +84,22 @@ class BroughtUp(
         services.start(handle)
     }
 
-    /** Draws [content] where the modules' keys are there to read. */
+    /** What the other modules contribute of the kinds the module [id] takes, each opened with what its own module sees. */
+    private fun taken(modules: List<CompiledModule>, id: String): TakenContributions {
+        val kinds = modules.first { it.id == id }.contributionKinds
+        val all = modules.flatMap { from ->
+            from.contributions.filter { item -> kinds.any { it.isInstance(item) } }.map { TakenContribution(from.id, it, services.viewOf(handle, from.id)) }
+        }
+        return object : TakenContributions {
+            override val all = MutableStateFlow(all)
+            override val compiledIn = all
+        }
+    }
+
+    /** Draws [content] where the modules' keys are there to read, on a window's level under the app's. */
     @Composable
     fun Provide(content: @Composable () -> Unit) = CompositionLocalProvider(
-        LocalScope provides app, LocalSourceRegistry provides sources, LocalCommandRegistry provides commands, content = content,
+        LocalScope provides rememberChildScope(app, ScopeLevel.Window), LocalSourceRegistry provides sources, LocalCommandRegistry provides commands, content = content,
     )
 
     override fun close() {

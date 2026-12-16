@@ -51,4 +51,12 @@ class SigningInTest {
         fun order(all: List<AccountView>) = Players(null, all, emptyMap()).accounts.map { it.name }
         assertEquals(order(kept), order(kept.reversed()))
     }
+
+    @Test
+    fun `a count is short and a word of the catalogue reads as one`() {
+        assertEquals(listOf("950", "1,0K", "12,3K", "4,1M"), listOf(950L, 1_000L, 12_345L, 4_123_456L).map(::short))
+        assertEquals("Game mechanics", readable("game-mechanics"))
+        assertEquals("Hivens", nameOf("Mirror"))
+        assertEquals("somebody-else", nameOf("somebody-else"))
+    }
 }

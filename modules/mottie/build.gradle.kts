@@ -33,12 +33,20 @@ dependencies {
     implementation(project(":kernel:services"))
     implementation(project(":modules:wardrobe"))
     implementation(project(":modules:accounts"))
+    // The catalogue, and the two it lists: the Hivens mirror and Modrinth.
+    implementation(project(":modules:catalogue"))
+    implementation(project(":modules:source-mirror"))
+    implementation(project(":modules:source-modrinth"))
+    implementation(project(":modules:packs-api"))
+    implementation(project(":artifacts:pictures"))
+    implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") { exclude(group = "org.jetbrains.skiko") }
     // What the accounts still ask of the engine: the store of them, the settings, and the channels.
     implementation(project(":engine:client-launcher"))
     implementation(project(":engine:client-auth"))
     implementation(project(":engine:client-core"))
     implementation(project(":artifacts:http"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(project(":engine:launch"))
     implementation(libs.libvault.core)
     implementation(libs.slf4j.api)
 
