@@ -1,0 +1,60 @@
+# catalogue-api
+
+What can be installed: searching it, narrowing it, the page of one project or pack, and asking for an install. It is also what a source of packs is written against.
+
+## Using it
+
+```kotlin
+dependencies {
+    implementation(project(":modules:catalogue-api"))
+}
+```
+
+The search runs only while somebody shows it, so say that you do:
+
+```kotlin
+val results = rememberScopedSource(CatalogueKeys.Results).valueOrNull()
+val show = rememberScopedCommand(CatalogueKeys.ShowResults)
+val hide = rememberScopedCommand(CatalogueKeys.HideResults)
+
+DisposableEffect(show, hide) {
+    show?.invoke("my.browse")
+    onDispose { hide?.invoke("my.browse") }
+}
+```
+
+The keys stand at three levels, and the level says how many of a thing there are.
+
+| Level  | Keys                                   | What they carry                                                                             |
+|--------|----------------------------------------|---------------------------------------------------------------------------------------------|
+| App    | `Sources`, `Tags`, `Names`             | Where packs come from, what the filters are built from, and what visited pages were called. |
+| Window | `Browse`, `Results`                    | What is searched, and what it found. Two windows search on their own.                       |
+| Window | `InstallChoice`, `OpenProject`         | The install that asks where, and the project the open page is about.                        |
+| Page   | `ProjectPage`, `BuildPage`, `PackPage` | One page each. Null until shown with `ShowProject`, `ShowBuild` or `ShowPack`.              |
+
+| To do this               | Fire                                                                                            |
+|--------------------------|-------------------------------------------------------------------------------------------------|
+| Change the search        | `SetKind`, `SetOrigin`, `SetQuery`, `SetSort`, `ToggleFilter`, `ExcludeFilter`, `ClearFilters`  |
+| Read on, or again        | `MoreResults`, `RetryResults`                                                                   |
+| Keep the place in a list | `ScrollResults`                                                                                 |
+| Make a page open at once | `WarmPack`, `WarmProject` while the pointer rests on its card                                   |
+| Install                  | `ChooseInstall` then `InstallInto` or `InstallNewPack`, or `InstallResult` into the target pack |
+
+## Writing a source
+
+Implement `PackSourceContribution` for packs, `ProjectSearchContribution` for mods, resource packs and shaders, and list them among your module's contributions. A jar lists them in `META-INF/services`.
+
+- **The id is for good.** Installed packs are found by it.
+- **`packType` decides who searches your packs.** Named, they go through a project search with its filters. Null, they go through your own `PackListing.search`.
+- **Set `paged` to false** where one answer is the whole list.
+- **A source only lists.** Installing and updating is work a module compiled into the launcher brings, and `SourceView.abilities` says which of it there is.
+
+## What to know
+
+- **Every label of a source is a key** into the words of the module that brought it, `SourceView.module`.
+- **Draw the old results until the new ones are there.** Clearing the page at every letter makes it flash.
+- **Filters a source does not have are not in `Browse`.** Draw what the view offers and nothing by name.
+
+## What answers it
+
+[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=5.1`.
