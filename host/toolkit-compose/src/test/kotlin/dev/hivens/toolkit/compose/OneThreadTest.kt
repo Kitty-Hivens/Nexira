@@ -1,5 +1,7 @@
 package dev.hivens.toolkit.compose
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,6 +112,30 @@ class OneThreadTest {
                 assertTrue(stand.invalidations > before, "nobody asked for the frame that shows it")
                 loop.run { root.draw(200_000_000L) }
                 assertEquals("answered", drawn)
+            } finally {
+                loop.run { root.close() }
+            }
+        }
+    }
+
+    /** Whoever runs the window has to hear of it, or the window keeps a picture that answers nothing. */
+    @Test
+    fun `what a recomposition or an effect throws comes out of a frame`() = onLoop { platform, loop ->
+        for (inEffect in listOf(false, true)) {
+            var broken by mutableStateOf(false)
+            val root = loop.run {
+                ComposeToolkit(platform).open(FakeWindow(width = 40, height = 20), RasterTarget(40, 20), ComposeUi {
+                    if (inEffect) LaunchedEffect(broken) { if (broken) error("in an effect") } else if (broken) error("in a recomposition")
+                })
+            }
+            try {
+                loop.run { root.draw(0L) }
+                loop.run { broken = true }
+                val thrown = (1..50).firstNotNullOfOrNull { at ->
+                    Thread.sleep(5)
+                    runCatching { loop.run { root.draw(at * 16_000_000L) } }.exceptionOrNull()
+                }
+                assertEquals(if (inEffect) "in an effect" else "in a recomposition", thrown?.message)
             } finally {
                 loop.run { root.close() }
             }

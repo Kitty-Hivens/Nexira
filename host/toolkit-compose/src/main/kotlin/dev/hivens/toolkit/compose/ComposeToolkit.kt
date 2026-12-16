@@ -31,6 +31,7 @@ import dev.hivens.cursor.compose.NoPointer
 import dev.hivens.draw.api.DrawTarget
 import dev.hivens.platform.api.CaretArea
 import dev.hivens.platform.api.Platform
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -163,6 +164,20 @@ private class ComposeRoot(
     /** What the tree puts off, on the platform's thread and for as long as the tree is there. */
     private val later = CoroutineScope(platform.main + SupervisorJob())
 
+    /** What ended the interface outside of a frame, until a frame is there to say it. */
+    @Volatile
+    private var fallen: Throwable? = null
+
+    /**
+     * A recomposition runs in a coroutine, and so does every effect in it. What one throws ends the recomposer and
+     * reaches nobody who knows the window: the interface stood there as a picture of itself that answered nothing.
+     * Kept here, it is thrown out of the next frame, where whoever runs the window looks for it.
+     */
+    private val falls = CoroutineExceptionHandler { _, thrown ->
+        if (fallen == null) fallen = thrown else log.error("The interface had fallen over already", thrown)
+        platform.invalidate()
+    }
+
     private val context = RootContext()
 
     /**
@@ -178,7 +193,7 @@ private class ComposeRoot(
      * this one, and the tree was mutated in the middle of a pass over it. The crashes reading
      * `LayoutNode N not found in RectList` and `LayoutNode should be attached to an owner` are that.
      */
-    private val recomposer = FrameRecomposer(platform.main) { platform.invalidate() }
+    private val recomposer = FrameRecomposer(platform.main + falls) { platform.invalidate() }
 
     private val scene = CanvasLayersComposeScene(
         frameRecomposer = recomposer,
@@ -319,6 +334,7 @@ private class ComposeRoot(
 
     override fun draw(nanos: Long) {
         if (closed) return
+        fallen?.let { throw it }
         // Changes made off the frame, by a coroutine or by an event just delivered, are published before the frame
         // reads them. Without this a press is seen a frame late, which feels like the interface lagging the pointer.
         drawing = true
