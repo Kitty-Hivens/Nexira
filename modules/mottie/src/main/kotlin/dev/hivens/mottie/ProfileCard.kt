@@ -69,8 +69,8 @@ fun ProfileCard(open: Boolean, players: Players, onDismiss: () -> Unit, modifier
     if (open) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
     AnimatedVisibility(
         open, modifier.padding(top = 100.dp, end = 20.dp),
-        enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.6f, transformOrigin = TransformOrigin(0.78f, 0f)) + fadeIn(motion.fastEffectsSpec()),
-        exit = scaleOut(motion.fastSpatialSpec(), targetScale = 0.8f, transformOrigin = TransformOrigin(0.78f, 0f)) + fadeOut(motion.fastEffectsSpec()),
+        enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.6f, transformOrigin = TransformOrigin(0.94f, 0f)) + fadeIn(motion.fastEffectsSpec()),
+        exit = scaleOut(motion.fastSpatialSpec(), targetScale = 0.8f, transformOrigin = TransformOrigin(0.94f, 0f)) + fadeOut(motion.fastEffectsSpec()),
     ) {
         Surface(shape = RoundedCornerShape(36.dp), color = scheme.surfaceContainerHigh, shadowElevation = 12.dp, modifier = Modifier.width(420.dp).pointerInput(Unit) { detectTapGestures {} }) {
             Column(
@@ -147,7 +147,7 @@ private fun Leave(session: SessionView, last: Boolean) {
     TextButton(
         onClick = { asking = if (last) Leaving.All else Leaving.One }, enabled = removed != RemovalOutcome.Removing,
         shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) { Icon("logout", 20.dp); Text(Words["signout"], Modifier.padding(start = 8.dp)) }
+    ) { Icon("person_remove", 20.dp); Text(Words["signout"], Modifier.padding(start = 8.dp)) }
     val leaving = asking ?: return
     AlertDialog(
         onDismissRequest = { asking = null },

@@ -2,7 +2,9 @@
 
 package dev.hivens.mottie
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,12 +12,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.toShape
@@ -35,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-private val PLACES = listOf("home" to "home", "packs" to "deployed_code", "browse" to "explore", "wardrobe" to "checkroom", "settings" to "settings")
+private val PLACES = listOf("home" to "home", "packs" to "deployed_code", "browse" to "explore", "wardrobe" to "checkroom")
 
 /** The places that are drawn. The rest of the rail is there for the measure of it and leads nowhere. */
 private val DRAWN = setOf("browse", "wardrobe")
@@ -48,19 +56,25 @@ fun Shell(start: String) {
     val drawn = followed(place)
     val players = rememberPlayers(looks)
     var profile by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
             Rail(place) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
-        Surface(
-            onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 84.dp).size(CORNER),
-        ) { Portrait(players.face(players.playing), Modifier.padding(top = 8.dp), 30.dp) }
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 20.dp).heightIn(min = CORNER),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val light = LocalLight.current
+            FilledTonalIconButton(onClick = { light.value = !light.value }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(52.dp)) {
+                Icon(if (light.value) "dark_mode" else "light_mode")
+            }
+            Surface(onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(CORNER)) {
+                Portrait(players.face(players.playing), Modifier.padding(top = 8.dp), 30.dp)
+            }
+        }
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
-        WindowMenu(menu, onOpen = { menu = it }, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 20.dp))
     }
 }
 
@@ -82,18 +96,33 @@ private fun followed(place: String): String {
 
 private val RAIL_MOVES = 80.milliseconds
 
+/** The places at the top, and at the bottom what is about Mottie itself: its settings and the way out. */
 @Composable
 internal fun Rail(place: String, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
-    WideNavigationRail(Modifier.fillMaxHeight()) {
-        PLACES.forEach { (to, icon) ->
-            val here = to == place
-            WideNavigationRailItem(
-                selected = here, onClick = { if (to in DRAWN) onPlace(to) }, enabled = to in DRAWN,
-                icon = { Icon(icon, fill = here) }, label = { Text(Words["nav.$to"]) }, railExpanded = false,
-            )
+    val desk = LocalDesk.current
+    var leaving by remember { mutableStateOf(false) }
+    Box {
+        WideNavigationRail(Modifier.fillMaxHeight()) {
+            PLACES.forEach { (to, icon) -> Place(Words["nav.$to"], icon, selected = to == place, enabled = to in DRAWN) { onPlace(to) } }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Place(Words["nav.settings"], "settings", selected = false, enabled = false) {}
+            Place(Words["nav.leave"], "logout", selected = leaving, enabled = desk != null) { leaving = true }
         }
     }
+    if (leaving) AlertDialog(
+        onDismissRequest = { leaving = false },
+        icon = { Icon("logout") },
+        title = { Text(Words["leave.title"]) },
+        confirmButton = { Button(onClick = { desk?.quit() }, shapes = ButtonDefaults.shapes()) { Text(Words["leave"]) } },
+        dismissButton = { TextButton(onClick = { leaving = false }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
+    )
 }
+
+@Composable
+private fun Place(name: String, icon: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) = WideNavigationRailItem(
+    selected = selected, onClick = onClick, enabled = enabled, icon = { Icon(icon, fill = selected) }, label = { Text(name) }, railExpanded = false,
+)
 
 private val CORNER = 60.dp
 

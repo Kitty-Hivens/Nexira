@@ -98,7 +98,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Mottie can be put away and closed from inside
 
-- `WindowMenu` stands beside the face: the scheme, which had a button of its own, minimising, maximising, putting away and closing. `Desk` is what it commands, the window through `window-api` and the tray through `client-tray`, where `TrayStrings.console` may be null for an application without a console.
+- The bottom of the rail has the settings and the way out, which asks before it closes. `Desk` closes the application and keeps its place in the tray through `client-tray`, where `TrayStrings.console` may be null for an application without a console.
 - Closing the window from the desktop puts Mottie in the tray where there is one, and ends it where there is none.
 - Mottie ends its process once everything is closed. The threads of OkHttp kept it for three quarters of a minute after the window was gone.
 - Leaving an account says that it is the account that is left.
