@@ -131,18 +131,18 @@ private fun Password(provider: ProviderView, flow: SignInFlow?, onEdited: () -> 
     fun go() {
         if (!working) signIn?.invoke(PasswordSignIn(login.text.toString().trim(), password.text.toString(), remember = keep))
     }
-    LaunchedEffect(Unit) { first.requestFocus() }
+    TypeAtOnce(first)
     // The fields are held and not turned off while the provider is asked, since a field turned off lets go of the keyboard.
     // What went wrong has been read once the person types over it.
     LaunchedEffect(login.text, password.text) { onEdited() }
 
     OutlinedTextField(
-        login, Modifier.fillMaxWidth().focusRequester(first), readOnly = working, label = { Text(Words["signin.login"]) },
+        login, Modifier.fillMaxWidth().typedIn().focusRequester(first), readOnly = working, label = { Text(Words["signin.login"]) },
         lineLimits = TextFieldLineLimits.SingleLine, shape = FIELD, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         onKeyboardAction = { focus.moveFocus(FocusDirection.Down) },
     )
     OutlinedSecureTextField(
-        password, Modifier.fillMaxWidth(), label = { Text(Words["signin.password"]) }, shape = FIELD,
+        password, Modifier.fillMaxWidth().typedIn(), label = { Text(Words["signin.password"]) }, shape = FIELD,
         textObfuscationMode = if (seen) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
         trailingIcon = { IconButton(onClick = { seen = !seen }, shapes = IconButtonDefaults.shapes()) { Icon(if (seen) "visibility_off" else "visibility") } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), onKeyboardAction = { go() },
@@ -164,11 +164,11 @@ private fun SecondFactor(provider: ProviderView, flow: SignInFlow.SecondFactor, 
     fun go() {
         if (!flow.checking && code.text.isNotBlank()) answer?.invoke(SignInCode(provider.key, code.text.toString().trim()))
     }
-    LaunchedEffect(Unit) { field.requestFocus() }
+    TypeAtOnce(field)
     LaunchedEffect(flow.error) { if (flow.error != null) code.clearText() }
     Text(Words["code.line"], style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(
-        code, Modifier.fillMaxWidth().focusRequester(field), readOnly = flow.checking, label = { Text(Words["code"]) }, isError = flow.error != null,
+        code, Modifier.fillMaxWidth().typedIn().focusRequester(field), readOnly = flow.checking, label = { Text(Words["code"]) }, isError = flow.error != null,
         lineLimits = TextFieldLineLimits.SingleLine, shape = FIELD, textStyle = MaterialTheme.typography.headlineSmall,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onKeyboardAction = { go() },
     )

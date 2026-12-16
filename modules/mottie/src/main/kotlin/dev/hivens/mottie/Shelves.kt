@@ -2,7 +2,6 @@
 
 package dev.hivens.mottie
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -48,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -148,8 +148,8 @@ private fun Card(name: String, line: String?, shown: Boolean, worn: Boolean, onC
     val hovered by touch.collectIsHoveredAsState()
     val corner by animateDpAsState(if (shown) 72.dp else if (hovered) 40.dp else 28.dp, motion.fastSpatialSpec())
     val grown by animateFloatAsState(if (hovered || shown) 1.07f else 1f, motion.defaultSpatialSpec())
-    val ground by animateColorAsState(if (shown) scheme.primaryContainer else if (hovered) scheme.surfaceContainerHighest else scheme.surfaceContainer, motion.defaultEffectsSpec())
-    val ink by animateColorAsState(if (shown) scheme.onPrimaryContainer else scheme.onSurface, motion.defaultEffectsSpec())
+    val ground by animateInScheme(if (shown) scheme.primaryContainer else if (hovered) scheme.surfaceContainerHighest else scheme.surfaceContainer, motion.defaultEffectsSpec())
+    val ink by animateInScheme(if (shown) scheme.onPrimaryContainer else scheme.onSurface, motion.defaultEffectsSpec())
     Surface(onClick = onClick, shape = RoundedCornerShape(corner), color = ground, interactionSource = touch, modifier = Modifier.aspectRatio(0.8f)) {
         Box(Modifier.fillMaxSize()) {
             figure(hovered, if (shown) scheme.primary else scheme.outline, Modifier.fillMaxSize().padding(top = 18.dp, bottom = 66.dp).scale(grown))
@@ -172,10 +172,10 @@ private const val BEHIND = 3.6f
 
 /** Only the head of a skin, for where a face says who this is. */
 @Composable
-fun Face(look: Look, modifier: Modifier) {
+fun Face(skin: ImageBitmap, modifier: Modifier) {
     Box(modifier) {
         SkinView3D(
-            look.picture, MaterialTheme.colorScheme.primary, moves = true, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust,
+            skin, MaterialTheme.colorScheme.primary, moves = true, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust,
             state = remember { SkinViewState(initialYaw = 0.35f, initialPitch = 0.05f) }, kept = true,
         )
     }

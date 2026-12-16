@@ -73,12 +73,24 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
 - Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
 
+### A provider has one active account, out of any number
+
+- `AccountKeys.PlayAs` in `accounts-api` 3.1 names an account by `AccountRef` and makes it its provider's active one. `SetFace` names a provider alone, so with two accounts of SmartyCraft there was no way to say which of them plays.
+- `CredentialsManager` keeps the active account first among its provider's, which is the one `accountFor`, `primarySession`, the wardrobe and the profile take. `setActive` takes the provider as well. A session refreshed in the background is written where the account stands: it went to the end of the list, which handed the launcher to another account of the same provider. A new sign-in is active, where the older account stayed in front.
+- Removing an account lets go of the provider's place in front only when it was the provider's last.
+
 ### Mottie signs in
 
 - The card under the face signs in and out. SmartyCraft takes a name, a password and the second factor, Microsoft a device code, each through the keys of `accounts-api` and nothing new in it. Which of the two is there is `AccountKeys.Providers`' answer, so Microsoft is drawn only where `MsaConfig` has a client id, and none is shipped.
 - The card shows who is playing and nothing only one provider has: the balance, which read 0 for everybody, and its button are gone from it.
-- An account in the list is put in front with `SetFace`. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
+- An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
+
+### Mottie changes its scheme at once, and a field says it is typed in
+
+- The scheme is swapped in one frame. The page moved to its new ground by an animation of its own while the rest was there already, and on the way its titles were black, since no scheme names the ground of a half way. `animateInScheme` moves a colour when its meaning changes and not when the scheme does. `PageTest` holds the first frame to the last.
+- A field that comes up with the keyboard shows it. The focus was given before the field listened for it, so it could be typed in and was not marked, and a press on it changed nothing. A press beside a field lets go of it.
+- Brought near, the figure goes into the stage's dark under its name, where the name got a plate of its own.
 
 ### A figure at rest is a picture
 

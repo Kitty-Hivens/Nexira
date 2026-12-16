@@ -2,9 +2,9 @@
 
 package dev.hivens.mottie
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,8 +50,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -142,8 +144,8 @@ fun Stage(
     }
     val morph = remember(from, to) { Morph(BACKDROPS[from.mod(BACKDROPS.size)].normalized(), BACKDROPS[to.mod(BACKDROPS.size)].normalized()) }
     val path = remember { Path() }
-    val back by animateColorAsState(if (worn) scheme.primaryContainer else scheme.tertiaryContainer)
-    val rim by animateColorAsState(if (worn) scheme.primary else scheme.tertiary)
+    val back by animateInScheme(if (worn) scheme.primaryContainer else scheme.tertiaryContainer)
+    val rim by animateInScheme(if (worn) scheme.primary else scheme.tertiary)
 
     Box(modifier.clip(MaterialTheme.shapes.extraLarge).background(scheme.surfaceContainerLow)) {
         Box(
@@ -162,16 +164,15 @@ fun Stage(
             margins = PaddingValues(top = 76.dp, bottom = 104.dp),
         )
 
-        // Brought near, the figure stands behind the words, so they get a ground of their own, as the buttons have.
+        // Brought near, the figure stands behind the words, so it goes into the stage's own dark under them.
         val near by remember { derivedStateOf { state.zoom > 1.08f } }
-        val ground by animateColorAsState(if (near) scheme.surfaceContainerHighest else scheme.surfaceContainerHighest.copy(alpha = 0f))
-        Column(
-            Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp, end = 12.dp)
-                .drawBehind { drawRoundRect(ground, cornerRadius = CornerRadius(28.dp.toPx())) }.padding(horizontal = 20.dp, vertical = 14.dp),
-        ) {
+        val veil by animateFloatAsState(if (near && chosen != null) 1f else 0f)
+        val plane = scheme.surfaceContainerLow
+        Box(Modifier.fillMaxWidth().height(190.dp).drawBehind { drawRect(Brush.verticalGradient(0f to plane, 0.5f to plane.copy(alpha = 0.86f), 1f to plane.copy(alpha = 0f)), alpha = veil) })
+        Column(Modifier.align(Alignment.TopStart).padding(horizontal = 32.dp, vertical = 26.dp)) {
             // The two lines change for reasons of their own, so each goes by itself. Nothing is cut at the edge of
             // the line it leaves, and the one leaving is gone before the next is there to be read through it.
-            Changing(Words[if (worn) "worn.line" else "trying.line"]) { line ->
+            Changing(if (chosen == null) "" else Words[if (worn) "worn.line" else "trying.line"]) { line ->
                 Text(line, style = MaterialTheme.typography.titleMedium, color = rim)
             }
             Changing(chosen?.name.orEmpty()) { name ->
@@ -255,7 +256,7 @@ private fun Rename(name: String, onDone: (String?) -> Unit) {
         title = { Text(Words["rename.title"]) },
         text = {
             val field = remember { FocusRequester() }
-            LaunchedEffect(Unit) { field.requestFocus() }
+            TypeAtOnce(field)
             OutlinedTextField(
                 text, { text = it }, Modifier.focusRequester(field), singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions { if (text.text.isNotBlank()) onDone(text.text.trim()) },

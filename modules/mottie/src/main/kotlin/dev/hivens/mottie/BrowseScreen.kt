@@ -55,6 +55,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -221,15 +222,18 @@ private fun Results(wanted: Wanted, panelOpen: Boolean, onFilters: () -> Unit, m
     val found = wanted.found()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PageTitle(Words["browse.title"])
-        TextField(
-            value = wanted.text, onValueChange = { wanted.text = it }, singleLine = true, modifier = Modifier.fillMaxWidth().height(64.dp),
-            placeholder = { Text(Words["browse.search"], style = MaterialTheme.typography.titleMedium) }, textStyle = MaterialTheme.typography.titleMedium,
-            leadingIcon = { Box(Modifier.padding(start = 8.dp)) { Icon("search") } }, shape = CircleShape,
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = scheme.surfaceContainerHighest, unfocusedContainerColor = scheme.surfaceContainerHigh,
-            ),
-        )
+        // Made anew with the scheme, since the field moves its own ground to a new one and would be the last to get there.
+        key(scheme) {
+            TextField(
+                value = wanted.text, onValueChange = { wanted.text = it }, singleLine = true, modifier = Modifier.fillMaxWidth().height(64.dp).typedIn(),
+                placeholder = { Text(Words["browse.search"], style = MaterialTheme.typography.titleMedium) }, textStyle = MaterialTheme.typography.titleMedium,
+                leadingIcon = { Box(Modifier.padding(start = 8.dp)) { Icon("search") } }, shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = scheme.surfaceContainerHighest, unfocusedContainerColor = scheme.surfaceContainerHigh,
+                ),
+            )
+        }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             ToggleButton(checked = panelOpen, onCheckedChange = { onFilters() }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon("tune", 20.dp)

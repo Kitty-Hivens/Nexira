@@ -4,6 +4,7 @@ import dev.hivens.accounts.AccountTrouble
 import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.ProviderView
+import dev.hivens.accounts.api.SessionState
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.accounts.api.SignInError
 import kotlin.test.Test
@@ -31,13 +32,23 @@ class SigningInTest {
         assertEquals(Words["error.failed"], SignInError("a-code-from-tomorrow").line("Microsoft"))
     }
 
+    private fun account(provider: String, name: String) = AccountView(provider, "id-$name", name, "id-$name")
+    private val steve = SessionView("Steve", "id-Steve", AccountKeys.SMARTYCRAFT, offline = false)
+
     @Test
-    fun `the last account is left with everything, and another one alone`() {
-        fun account(provider: String) = AccountView(provider, "1", "Steve", "")
-        val session = SessionView("Steve", "", AccountKeys.SMARTYCRAFT, offline = false)
-        assertTrue(isLast(session, listOf(account(AccountKeys.SMARTYCRAFT))))
+    fun `two accounts of one provider are two, and leaving one is not leaving all`() {
+        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        assertFalse(isLast(steve, kept))
+        assertEquals("Steve", Players(SessionState.SignedIn(steve), kept, emptyMap()).playing?.name)
+        assertTrue(isLast(steve, kept.take(1)))
         // Signed in and not kept: there is no account to remove, only a session to end.
-        assertTrue(isLast(session, emptyList()))
-        assertFalse(isLast(session, listOf(account(AccountKeys.SMARTYCRAFT), account(AccountKeys.MICROSOFT))))
+        assertTrue(isLast(steve, emptyList()))
+    }
+
+    @Test
+    fun `the accounts stand where they stood whichever of them is active`() {
+        val kept = listOf(account(AccountKeys.SMARTYCRAFT, "Steve"), account(AccountKeys.SMARTYCRAFT, "Alex"))
+        fun order(all: List<AccountView>) = Players(null, all, emptyMap()).accounts.map { it.name }
+        assertEquals(order(kept), order(kept.reversed()))
     }
 }

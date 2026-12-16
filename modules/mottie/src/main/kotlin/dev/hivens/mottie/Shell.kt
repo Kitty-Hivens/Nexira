@@ -24,12 +24,15 @@ import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val PLACES = listOf("home" to "home", "packs" to "deployed_code", "browse" to "explore", "wardrobe" to "checkroom", "settings" to "settings")
@@ -42,19 +45,11 @@ private val DRAWN = setOf("browse", "wardrobe")
 fun Shell(start: String) {
     val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
-    val face = looks?.run { wornSkin ?: skins.firstOrNull() }
+    val players = rememberPlayers(looks)
     var profile by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
-            WideNavigationRail(Modifier.fillMaxHeight()) {
-                PLACES.forEach { (to, icon) ->
-                    val here = to == place
-                    WideNavigationRailItem(
-                        selected = here, onClick = { if (to in DRAWN) place = to }, enabled = to in DRAWN,
-                        icon = { Icon(icon, fill = here) }, label = { Text(Words["nav.$to"]) }, railExpanded = false,
-                    )
-                }
-            }
+            Rail(place) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (place == "browse") BrowseScreen(page) else if (looks != null && looks.skins.isNotEmpty()) WardrobeScreen(looks, page) else Waiting(page)
         }
@@ -67,14 +62,33 @@ fun Shell(start: String) {
                 Icon(if (light.value) "dark_mode" else "light_mode")
             }
             Surface(onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(CORNER)) {
-                if (face != null) Face(face, Modifier.fillMaxSize().padding(top = 8.dp))
+                Portrait(players.face(players.playing), Modifier.padding(top = 8.dp), 30.dp)
             }
         }
-        ProfileCard(profile, face, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+        ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+internal fun Rail(place: String, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
+    WideNavigationRail(Modifier.fillMaxHeight()) {
+        PLACES.forEach { (to, icon) ->
+            val here = to == place
+            WideNavigationRailItem(
+                selected = here, onClick = { if (to in DRAWN) onPlace(to) }, enabled = to in DRAWN,
+                icon = { Icon(icon, fill = here) }, label = { Text(Words["nav.$to"]) }, railExpanded = false,
+            )
+        }
     }
 }
 
 private val CORNER = 60.dp
+
+/** The face of a player, or the sign of one where nobody knows what they look like. */
+@Composable
+fun Portrait(skin: ImageBitmap?, inset: Modifier, sign: Dp) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    if (skin != null) Face(skin, Modifier.fillMaxSize().then(inset)) else Icon("person", sign)
+}
 
 @Composable
 private fun Waiting(modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }

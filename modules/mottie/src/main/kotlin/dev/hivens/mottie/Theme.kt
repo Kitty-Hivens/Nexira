@@ -3,6 +3,8 @@
 package dev.hivens.mottie
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -17,6 +19,8 @@ import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -51,14 +55,22 @@ fun MottieTheme(startLight: Boolean, content: @Composable () -> Unit) {
     val light = remember { mutableStateOf(startLight) }
     CompositionLocalProvider(LocalLight provides light) {
         MaterialExpressiveTheme(
-            colorScheme = if (light.value) expressiveLightColorScheme() else darkColorScheme(),
+            colorScheme = remember(light.value) { if (light.value) expressiveLightColorScheme() else darkColorScheme() },
             motionScheme = MotionScheme.expressive(),
             typography = remember { Typography().inRoboto() },
         ) {
-            Surface(color = animateColorAsState(MaterialTheme.colorScheme.surface).value, content = content)
+            Surface(color = MaterialTheme.colorScheme.surface, content = content)
         }
     }
 }
+
+/**
+ * A colour of the scheme that moves to the next when what it says changes, and is there at once when the scheme does.
+ * The whole interface changes its scheme in one frame, and a colour on its way there would be seen lagging behind.
+ */
+@Composable
+fun animateInScheme(colour: Color, spec: AnimationSpec<Color> = spring()): State<Color> =
+    key(MaterialTheme.colorScheme) { animateColorAsState(colour, spec) }
 
 private val Roboto = FontFamily(
     listOf("regular" to FontWeight.Normal, "medium" to FontWeight.Medium, "bold" to FontWeight.Bold).map { (name, weight) ->

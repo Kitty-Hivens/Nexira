@@ -59,5 +59,5 @@ fun rememberLooks(): Looks? {
     )
 }
 
-private fun decode(file: Path): ImageBitmap? =
+internal fun decode(file: Path): ImageBitmap? =
     runCatching { Image.makeFromEncoded(file.readBytes()).toComposeImageBitmap() }.getOrNull()
