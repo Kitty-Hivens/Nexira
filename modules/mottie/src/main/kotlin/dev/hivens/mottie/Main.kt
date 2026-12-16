@@ -11,9 +11,12 @@ import dev.hivens.textinput.api.TextInput
 import dev.hivens.toolkit.compose.ComposeToolkit
 import dev.hivens.toolkit.compose.ComposeUi
 import dev.hivens.window.api.WindowChrome
+import dev.hivens.window.api.WindowIcon
 import dev.hivens.window.api.WindowSpec
 import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Image
 
 /**
  * Mottie: the launcher in Material 3 Expressive, one piece, over the same modules as the others.
@@ -36,12 +39,18 @@ fun main(args: Array<String>) {
             open(
                 WindowSpec(
                     title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
-                    chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized,
+                    chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
                 ),
                 ComposeUi { modules.Provide { MottieTheme(startLight = "--light" in args) { Shell(start = open) } } },
             )
         }
     }
+}
+
+/** The logo for the window itself, for a desktop that asks the window and not an entry. Drawn from `mottie.svg`. */
+internal fun icon(): WindowIcon {
+    val logo = Bitmap.makeFromImage(Image.makeFromEncoded(checkNotNull(Words::class.java.getResourceAsStream("/mottie/icon.png")).use { it.readBytes() }))
+    return WindowIcon(logo.width, logo.height, IntArray(logo.width * logo.height) { logo.getColor(it % logo.width, it / logo.width) })
 }
 
 private val DrawsWith.surface: WindowSurface

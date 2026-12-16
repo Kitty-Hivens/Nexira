@@ -170,6 +170,7 @@ include(":apps:boot")
 include(":apps:andromeda-desktop")
 include(":apps:mottie-desktop")
 include(":modules:mottie")
+include(":modules:mottie-information")
 // Leaf design-system module (NxUI): tokens, primitives, surfaces.
 // app depends on it one-way; it depends on nothing in-tree.
 include(":ui:nx-ui")

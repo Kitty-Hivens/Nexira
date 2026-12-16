@@ -12,6 +12,8 @@ The interface is this module, and [`apps/mottie-desktop`](../../apps/mottie-desk
 ./gradlew :apps:mottie-desktop:run
 ```
 
+From source a panel that draws icons by desktop entries has none for Mottie. `./gradlew :apps:mottie-desktop:installEntry` puts one into your menu, in `~/.local/share`, started from this source tree.
+
 It works on the launcher's own data: the skins and the accounts are real, and "Put on" reaches the server. `NEXIRA_DATA_DIR` names another folder to try things on. The catalogue is made up so far.
 
 Signing in is in the card under the face in the corner: SmartyCraft with a name, a password and the second factor, and Microsoft with a code typed on its own page. Microsoft is offered only where a client id is set, in `msa-config.json` of the data folder or in `NEXIRA_MSA_CLIENT_ID`, and none is shipped. The start signs the stored account in, as Andromeda's does, and on SmartyCraft a sign-in ends the session before it: two launchers on one folder take it from each other.

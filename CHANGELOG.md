@@ -86,6 +86,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - An account in the list is played as with `PlayAs`, and each wears the face of its own player, asked of the wardrobe by name. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
 
+### Mottie goes by its own name on the desktop
+
+- `modules/mottie-information` answers `AppInformation` for Mottie: the window's class, the icon and the entry are its own. It carried Nexira's, so a panel drew Nexira's icon for it. `name` stays Nexira's, since the data folder is called after it and both launchers share what is in there.
+- The window carries the logo. `installEntry` of `apps/mottie-desktop` writes a desktop entry for a run from source, when asked.
+
 ### Mottie changes its scheme at once, and a field says it is typed in
 
 - The scheme is swapped in one frame. The page moved to its new ground by an animation of its own while the rest was there already, and on the way its titles were black, since no scheme names the ground of a half way. `animateInScheme` moves a colour when its meaning changes and not when the scheme does. `PageTest` holds the first frame to the last.
