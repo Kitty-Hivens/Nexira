@@ -34,7 +34,8 @@ object TypeNxModule : CompiledModule {
 /**
  * The nx family of the type axis: nx's faces ([nxTypeAnswers]). They
  * depend on nothing the person chose, so the window drawn before the host is up gets the same
- * answers as the shell, and they never change while open.
+ * answers as the shell, and they never change while open. The faces are read as it is opened, off the
+ * thread that draws.
  */
 internal object NxTypeProvider : LookProvider<TypeAnswers> {
     override val axis: String = Type.id
@@ -42,5 +43,8 @@ internal object NxTypeProvider : LookProvider<TypeAnswers> {
     override val contract = TypeApi.VERSION
     override val label: String = "type.nx.provider"
 
-    override fun open(context: LookContext): LookAnswers<TypeAnswers> = LookAnswers.of(nxTypeAnswers())
+    override fun open(context: LookContext): LookAnswers<TypeAnswers> {
+        readFaces()
+        return LookAnswers.of(nxTypeAnswers())
+    }
 }

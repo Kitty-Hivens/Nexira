@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### No face is read on the thread that draws
+
+- The pixel faces, the Braille one and Noto CJK are read on a thread of their own the first time a text needs them, and the text stands in the default face until then. Roboto Flex and JetBrains Mono are read as the type provider opens, before a window draws. `Font(Res.font...)` of compose-resources loads through a coroutine on `Dispatchers.Unconfined` and parks the caller until it is done. Where the composition itself runs inside a coroutine of that kind, the load is queued behind the one that waits for it, and the thread never comes back.
+- The palette was not the only way into it. A list lays out the rows a scroll brings in inside the scroll's own coroutine, so the first title in Japanese, Chinese or Korean scrolled into view stopped the window for good. `CjkFaceReadTest`, `PixelFaceReadTest` and `BrailleFaceReadTest` hold each face to it, and all three hang on the old read. Android reads a face from its assets and is as it was.
+
 ### A resize keeps a half filled sign-in form
 
 - `ProfileSurface` holds its section in one movable composition. It drew the section in a `Column` under 560 points and in a `Row` over them, two places to Compose, so crossing that width composed `LoginPanel` from nothing and the name and the password were gone. The console opening as a second window on a tiling desktop was enough for it. Nothing of the form is written to the saved state, since a password is in it.
@@ -72,7 +77,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### A widget preview saves its state in a registry of its own
 
-- `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.
+- `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got.
 
 ### The packaged launcher asks about the GPU
 
