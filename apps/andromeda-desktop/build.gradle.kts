@@ -12,7 +12,7 @@ assembly {
         register("home") {
             frames = 1.0
             processor = 10.0
-            memory = 400
+            memory = 350
         }
     }
 }

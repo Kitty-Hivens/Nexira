@@ -11,7 +11,7 @@ assembly {
             arguments = listOf("--open=browse")
             frames = 1.0
             processor = 10.0
-            memory = 300
+            memory = 280
         }
     }
 }

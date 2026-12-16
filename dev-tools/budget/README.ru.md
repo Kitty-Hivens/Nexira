@@ -14,7 +14,7 @@ assembly {
             arguments = listOf("--open=browse")
             frames = 1.0      // кадров в секунду
             processor = 10.0  // сотых долей одного ядра
-            memory = 300      // мегабайт резидентной памяти
+            memory = 280      // мегабайт резидентной памяти
         }
     }
 }

@@ -14,7 +14,7 @@ assembly {
             arguments = listOf("--open=browse")
             frames = 1.0      // drawn in a second
             processor = 10.0  // hundredths of one core
-            memory = 300      // megabytes resident
+            memory = 280      // megabytes resident
         }
     }
 }

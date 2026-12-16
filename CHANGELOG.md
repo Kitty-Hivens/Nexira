@@ -82,7 +82,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `assembly { budgets { } }` names a screen and the frames, the processor time and the memory it may take while nobody touches it. `budget` starts the launcher as it is laid out, on an empty folder, with SDL's dummy driver and no session bus, leaves it alone for 45 seconds, measures for 30 and fails where one of them is over. A launcher that ends before it is judged fails as well. Nothing but a person looking at a monitor asked this before, and an idle screen that redraws itself went unseen.
 - `dev-tools/budget` measures. `boot.conf` names it as the application and it calls the real one, so the launcher holds no code for it. It writes `modules.tsv` beside the verdict: the classes loaded from every jar, out of the JVM's class log, and the bytes of their live objects, out of a histogram.
-- Measured at rest: Andromeda's home 319 to 341 MB and no frames, Mottie's catalogue 253 to 264 MB and no frames. The limits are 400 and 300 MB, one frame a second and 10% of a core.
+- Measured at rest: Andromeda's home 319 to 341 MB on a machine of twelve threads and 269 on a CI runner, Mottie's catalogue 253 to 264 and 211, neither drawing a frame. The limits are 350 and 280 MB, one frame a second and 10% of a core.
 - `run` of an assembly starts with the launch profile the packages have, less the class archive. It had a heap capped at 512 MB, which on Linux nobody gets.
 - Tests has a leg for it, `At rest`, on Linux.
 
