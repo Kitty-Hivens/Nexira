@@ -52,9 +52,11 @@ fun Shell(start: String) {
     val drawn = followed(place)
     val players = rememberPlayers(looks)
     var profile by remember { mutableStateOf(false) }
+    val desk = LocalDesk.current
+    var leaving by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
-            Rail(place) { place = it }
+            Rail(place, leaving, onLeave = { leaving = true }.takeIf { desk != null }) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
@@ -71,6 +73,7 @@ fun Shell(start: String) {
             }
         }
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+        LeaveCard(leaving, onLeave = { desk?.quit() }, onStay = { leaving = false }, Modifier.align(Alignment.BottomStart))
     }
 }
 
@@ -94,19 +97,16 @@ private val RAIL_MOVES = 80.milliseconds
 
 /** The places at the top, and at the bottom what is about Mottie itself: its settings and the way out. */
 @Composable
-internal fun Rail(place: String, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
-    val desk = LocalDesk.current
-    var leaving by remember { mutableStateOf(false) }
+internal fun Rail(place: String, leaving: Boolean, onLeave: (() -> Unit)?, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
     Box {
         WideNavigationRail(Modifier.fillMaxHeight()) {
             PLACES.forEach { (to, icon) -> Place(Words["nav.$to"], icon, selected = to == place, enabled = to in DRAWN) { onPlace(to) } }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Place(Words["nav.settings"], "settings", selected = false, enabled = false) {}
-            Place(Words["nav.leave"], "logout", selected = leaving, enabled = desk != null) { leaving = true }
+            Place(Words["nav.leave"], "logout", selected = leaving, enabled = onLeave != null) { onLeave?.invoke() }
         }
     }
-    if (leaving) Ask("logout", Words["leave.title"], Words["leave"], onYes = { desk?.quit() }, onNo = { leaving = false })
 }
 
 @Composable

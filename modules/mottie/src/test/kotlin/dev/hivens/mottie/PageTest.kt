@@ -68,7 +68,7 @@ class PageTest {
         modules.Provide { MottieTheme(startLight = false) {
             light = LocalLight.current
             CompositionLocalProvider(LocalTyping provides typing) {
-                Box(Modifier.fillMaxSize().letsGoOfTyping()) { Row { Rail("browse") {}; BrowseScreen(Modifier.fillMaxSize()) } }
+                Box(Modifier.fillMaxSize().letsGoOfTyping()) { Row { Rail("browse", leaving = false, onLeave = null) {}; BrowseScreen(Modifier.fillMaxSize()) } }
             }
         } }
     }
