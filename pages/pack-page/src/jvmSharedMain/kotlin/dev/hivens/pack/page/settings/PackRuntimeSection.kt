@@ -19,9 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hivens.launch.IJavaManager
+import dev.hivens.launch.api.LaunchDefaults
+import dev.hivens.launch.api.LaunchKeys
+import dev.hivens.launch.filledFrom
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.filledFrom
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.jvm.JvmArgsPresets
 import dev.hivens.jvm.JvmConfig
@@ -72,7 +76,7 @@ internal fun PackRuntimeSection(
     val settingsService = packPageEngine().settings
     val javaManager = packPageEngine().java
     val runtime = pack.runtime
-    val defaults = remember(pack.id) { settingsService.getSettings().game }
+    val defaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
     val launched = runtime.filledFrom(defaults)
 
     // One knob, not the runtime as this frame shows it: the write lands on the

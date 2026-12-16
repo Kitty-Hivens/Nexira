@@ -63,50 +63,6 @@ public final class dev/hivens/packs/api/ContentToggle$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/hivens/packs/api/GameDefaults {
-	public static final field Companion Ldev/hivens/packs/api/GameDefaults$Companion;
-	public fun <init> ()V
-	public fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Z
-	public final fun component4 ()Ljava/lang/Integer;
-	public final fun component5 ()Ljava/lang/Integer;
-	public final fun copy (ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;)Ldev/hivens/packs/api/GameDefaults;
-	public static synthetic fun copy$default (Ldev/hivens/packs/api/GameDefaults;ILjava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/hivens/packs/api/GameDefaults;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFullScreen ()Z
-	public final fun getHasWindowSize ()Z
-	public final fun getJvmArgs ()Ljava/lang/String;
-	public final fun getMemoryMb ()I
-	public final fun getSetsMemory ()Z
-	public final fun getSetsWindow ()Z
-	public final fun getWindowHeight ()Ljava/lang/Integer;
-	public final fun getWindowWidth ()Ljava/lang/Integer;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class dev/hivens/packs/api/GameDefaults$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Ldev/hivens/packs/api/GameDefaults$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/hivens/packs/api/GameDefaults;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/hivens/packs/api/GameDefaults;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/hivens/packs/api/GameDefaults$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/hivens/packs/api/GameDefaultsKt {
-	public static final fun filledFrom (Ldev/hivens/packs/api/InstanceRuntime;Ldev/hivens/packs/api/GameDefaults;)Ldev/hivens/packs/api/InstanceRuntime;
-}
-
 public final class dev/hivens/packs/api/InstallRequest {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;

@@ -86,7 +86,7 @@ import kotlinx.coroutines.withContext
  * button on the rail and takes the room it needs, so the page stays in sight beside it.
  */
 @Composable
-fun SettingsPanel(open: Boolean, kept: Kept, games: Games, javas: Javas, data: Path, onDismiss: () -> Unit, modifier: Modifier) {
+fun SettingsPanel(open: Boolean, kept: Kept, javas: Javas, data: Path, onDismiss: () -> Unit, modifier: Modifier) {
     var there by remember { mutableStateOf(false) }
     val shown = remember { Animatable(0f) }
     val focus = remember { FocusRequester() }
@@ -126,9 +126,9 @@ fun SettingsPanel(open: Boolean, kept: Kept, games: Games, javas: Javas, data: P
             Column(Modifier.verticalScroll(scroll).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Head(part) { part = null }
                 when (part) {
-                    null -> Parts(kept, games, javas, data) { part = it }
+                    null -> Parts(kept, javas, data) { part = it }
                     Part.Look -> Look(kept)
-                    Part.Game -> GameSettings(games)
+                    Part.Game -> GameSettings()
                     Part.Behaviour -> Behaviour(kept)
                     Part.Java -> Javas(javas)
                     Part.Storage -> Storage(data)
@@ -151,12 +151,13 @@ private fun Head(part: Part?, onBack: () -> Unit) = Row(Modifier.heightIn(min = 
 }
 
 @Composable
-private fun Parts(kept: Kept, games: Games, javas: Javas, data: Path, onOpen: (Part) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun Parts(kept: Kept, javas: Javas, data: Path, onOpen: (Part) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val light = LocalLight.current.value
     val tray = LocalDesk.current?.hasTray == true
+    val defaults = launchDefaults()
     fun state(part: Part): String = when (part) {
         Part.Look -> Words["theme.${themeOf(light, kept.black)}"] + if (kept.scale == 100) "" else ", ${kept.scale}%"
-        Part.Game -> games.now.line()
+        Part.Game -> defaults.line()
         Part.Behaviour -> Words[if (kept.hides && tray) "close.tray.now" else "close.quit.now"]
         Part.Storage -> atHome(data)
         Part.Java -> javas.here?.keys?.sorted()?.joinToString().orEmpty().ifEmpty { if (javas.here == null) "" else Words["java.none"] }

@@ -9,6 +9,7 @@ import dev.hivens.core.api.interfaces.*
 import dev.hivens.auth.ICredentialStore
 import dev.hivens.core.api.dto.smrt.SmrtPackManifest
 import dev.hivens.core.api.dto.smrt.toDomain
+import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
@@ -16,7 +17,6 @@ import dev.hivens.auth.OfflineIdentity
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
-import dev.hivens.packs.api.filledFrom
 import dev.hivens.auth.SessionData
 import dev.hivens.manifest.flatten
 import dev.hivens.core.diag.ActionRing
@@ -72,6 +72,8 @@ class LauncherController(
     private val dataDirectory: Path,
     private val appScope: CoroutineScope,
     private val work: InstanceWorkRegistry,
+    /** What a game is launched with where its pack sets nothing, asked for as it is started. */
+    private val launchDefaults: () -> LaunchDefaults = ::LaunchDefaults,
 ) : RunningPackSource {
 
     private val logger = LoggerFactory.getLogger(LauncherController::class.java)
@@ -741,7 +743,7 @@ class LauncherController(
                     // so the service's SC binding and the guards below cannot answer
                     // the binding question two ways.
                     manifest             = manifestSnapshot,
-                    runtime              = refreshedInstance.runtime.filledFrom(settings.game),
+                    runtime              = refreshedInstance.runtime.filledFrom(launchDefaults()),
                     clientRootPath       = clientDir,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
                     // Redirect authlib away from the Mojang hosts only when the

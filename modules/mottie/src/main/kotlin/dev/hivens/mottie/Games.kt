@@ -29,36 +29,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.jvm.AutomaticHeap
 import dev.hivens.launch.JvmHeapArgs
+import dev.hivens.launch.api.LaunchDefaults
+import dev.hivens.launch.api.LaunchKeys
 import dev.hivens.machine.SystemMemory
-import dev.hivens.packs.api.GameDefaults
-import dev.hivens.packs.api.InstanceRuntime
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.services.SettingsChange
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** What every game is started with where its pack sets nothing. In the settings both launchers read. */
-class Games(private val settings: ISettingsService, private val scope: CoroutineScope) {
-    var now by mutableStateOf(settings.getSettings().game)
-        private set
-
-    private val disk = Dispatchers.IO.limitedParallelism(1)
-
-    /** Shown at once and written behind it, one after another, so the file ends on what was set last. */
-    fun set(change: (GameDefaults) -> GameDefaults) {
-        val next = change(now)
-        if (next == now) return
-        now = next
-        scope.launch(disk) { settings.updateSettings { it.copy(game = next) } }
-    }
-}
+/** What a game is launched with where its pack sets nothing. The launch keeps it, and both launchers read it there. */
+@Composable
+internal fun launchDefaults(): LaunchDefaults = rememberScopedSource(LaunchKeys.Defaults).valueOrNull() ?: LaunchDefaults()
 
 /** What stands on the tile of the section. */
-internal fun GameDefaults.line(): String = listOfNotNull(
+internal fun LaunchDefaults.line(): String = listOfNotNull(
     JvmHeapArgs.maxIn(jvmArgs).lastOrNull() ?: if (setsMemory) gigabytes(memoryMb) else Words["memory.auto.now"],
     if (fullScreen) Words["window.full.now"] else if (hasWindowSize) "$windowWidth×$windowHeight" else null,
 ).joinToString()
@@ -70,15 +58,17 @@ internal fun gigabytes(mb: Int): String {
 }
 
 @Composable
-internal fun GameSettings(games: Games) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Memory(games)
-    Window(games)
-    Arguments(games)
+internal fun GameSettings() = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val now = launchDefaults()
+    val update = rememberScopedCommand(LaunchKeys.UpdateDefaults)
+    val set: ((LaunchDefaults) -> LaunchDefaults) -> Unit = { change -> update?.invoke(SettingsChange { change(it) }) }
+    Memory(now, set)
+    Window(now, set)
+    Arguments(now, set)
 }
 
 @Composable
-private fun Memory(games: Games) {
-    val now = games.now
+private fun Memory(now: LaunchDefaults, set: ((LaunchDefaults) -> LaunchDefaults) -> Unit) {
     val typed = JvmHeapArgs.maxIn(now.jvmArgs)
     var held by remember(now.memoryMb) { mutableStateOf(now.memoryMb) }
     Tile(Words["memory.title"], after = {
@@ -90,26 +80,25 @@ private fun Memory(games: Games) {
             return@Tile
         }
         OneOf(listOf(Words["memory.auto"], Words["memory.own"]), if (now.setsMemory) 1 else 0) { own ->
-            if (own == 0) games.set { it.copy(memoryMb = InstanceRuntime.NO_PINNED_MEMORY) }
-            else if (!now.setsMemory) games.set { it.copy(memoryMb = stepped(AutomaticHeap.compute(SystemMemory.heapBudgetMb()).toFloat())) }
+            if (own == 0) set { it.copy(memoryMb = LaunchDefaults.AUTOMATIC_MEMORY) }
+            else if (!now.setsMemory) set { it.copy(memoryMb = stepped(AutomaticHeap.compute(SystemMemory.heapBudgetMb()).toFloat())) }
         }
         if (!now.setsMemory) return@Tile
         val top = remember { maxOf(stepped(SystemMemory.heapBudgetMb() * SHARE), LEAST + HALF) }
         val range = LEAST.toFloat()..maxOf(top, now.memoryMb).toFloat()
         val state = remember(range) { SliderState(held.toFloat(), 0, range) }
         SideEffect { if (state.value != held.toFloat()) state.value = held.toFloat() }
-        Slider(state, { held = stepped(it) }, Modifier.fillMaxWidth(), onValueChangeFinished = { games.set { it.copy(memoryMb = held) } })
+        Slider(state, { held = stepped(it) }, Modifier.fillMaxWidth(), onValueChangeFinished = { set { it.copy(memoryMb = held) } })
     }
 }
 
 private fun stepped(mb: Float): Int = maxOf((mb / HALF).roundToInt() * HALF, LEAST)
 
 @Composable
-private fun Window(games: Games) {
-    val now = games.now
+private fun Window(now: LaunchDefaults, set: ((LaunchDefaults) -> LaunchDefaults) -> Unit) {
     Tile(Words["window.title"]) {
         OneOf(listOf(Words["window.plain"], Words["window.size"], Words["window.full"]), if (now.fullScreen) 2 else if (now.hasWindowSize) 1 else 0) { kind ->
-            games.set {
+            set {
                 when (kind) {
                     0 -> it.copy(fullScreen = false, windowWidth = null, windowHeight = null)
                     1 -> it.copy(fullScreen = false, windowWidth = it.windowWidth ?: WIDTH, windowHeight = it.windowHeight ?: HEIGHT)
@@ -118,9 +107,9 @@ private fun Window(games: Games) {
             }
         }
         if (now.hasWindowSize && !now.fullScreen) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Side(Words["window.width"], now.windowWidth ?: WIDTH, Modifier.weight(1f)) { side -> games.set { it.copy(windowWidth = side) } }
+            Side(Words["window.width"], now.windowWidth ?: WIDTH, Modifier.weight(1f)) { side -> set { it.copy(windowWidth = side) } }
             Text("×", style = MaterialTheme.typography.titleLarge)
-            Side(Words["window.height"], now.windowHeight ?: HEIGHT, Modifier.weight(1f)) { side -> games.set { it.copy(windowHeight = side) } }
+            Side(Words["window.height"], now.windowHeight ?: HEIGHT, Modifier.weight(1f)) { side -> set { it.copy(windowHeight = side) } }
         }
     }
 }
@@ -139,10 +128,10 @@ private fun Side(name: String, pixels: Int, modifier: Modifier, onSet: (Int) -> 
 }
 
 @Composable
-private fun Arguments(games: Games) = Tile(Words["arguments.title"]) {
-    val text = rememberTextFieldState(games.now.jvmArgs.orEmpty())
+private fun Arguments(now: LaunchDefaults, set: ((LaunchDefaults) -> LaunchDefaults) -> Unit) = Tile(Words["arguments.title"]) {
+    val text = rememberTextFieldState(now.jvmArgs.orEmpty())
     LaunchedEffect(text) {
-        snapshotFlow { text.text.toString() }.drop(1).collect { typed -> games.set { it.copy(jvmArgs = typed.trim().ifEmpty { null }) } }
+        snapshotFlow { text.text.toString() }.drop(1).collect { typed -> set { it.copy(jvmArgs = typed.trim().ifEmpty { null }) } }
     }
     OutlinedTextField(
         text, Modifier.fillMaxWidth().typedIn(), shape = FIELD,

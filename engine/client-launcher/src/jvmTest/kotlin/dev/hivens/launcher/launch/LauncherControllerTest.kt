@@ -1,6 +1,6 @@
 package dev.hivens.launcher.launch
 
-import dev.hivens.packs.api.GameDefaults
+import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.IJavaManager
@@ -150,6 +150,7 @@ class LauncherControllerTest {
     private fun newController(
         scope: TestScope,
         registry: AuthProviderRegistry = AuthProviderRegistry(listOf(authService)),
+        defaults: () -> LaunchDefaults = ::LaunchDefaults,
     ) = LauncherController(
         authService          = authService,
         authProviderRegistry = registry,
@@ -162,6 +163,7 @@ class LauncherControllerTest {
         dataDirectory      = sandbox,
         appScope           = scope,
         work               = work,
+        launchDefaults     = defaults,
     )
 
     @Test
@@ -889,8 +891,9 @@ class LauncherControllerTest {
     }
 
     @Test
-    fun `a pack with no values of its own is launched with the defaults of the settings`() = runTest {
-        every { settingsService.getSettings() } returns SettingsData(game = GameDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC"))
+    fun `a pack with no values of its own is launched with the defaults as they stand then`() = runTest {
+        every { settingsService.getSettings() } returns SettingsData()
+        var defaults = LaunchDefaults()
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         val launched = slot<InstanceRuntime>()
@@ -906,7 +909,9 @@ class LauncherControllerTest {
         Files.createDirectories(sandbox.resolve("instances").resolve(instance.instanceDirName))
         coEvery { packRepository.get(any()) } returns instance
 
-        newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
+        val controller = newController(this, defaults = { defaults })
+        defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC")
+        controller.launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), instance)
         advanceUntilIdle()
 
         assertEquals(6144, launched.captured.memoryMb)

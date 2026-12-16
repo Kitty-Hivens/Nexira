@@ -49,6 +49,9 @@ object PacksApi {
      * pack, so [PackKeys.LaunchPack], [PackKeys.StopPack] and [PackKeys.Launches] stay here.
      *
      * 6.1: the record, [PackInstance] and what it holds, which a source module's work is written against.
+     *
+     * 7.0: `InstanceRuntime` says whether its heap and its window are the pack's own answer (`ownMemory`,
+     * `ownWindow`), which the launch fills in from its defaults where they are not. Its constructor changed.
      */
-    val VERSION: ApiVersion = ApiVersion(6, 1)
+    val VERSION: ApiVersion = ApiVersion(7, 0)
 }

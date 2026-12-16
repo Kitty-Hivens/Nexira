@@ -4,8 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What an instance says about the JVM it wants: which one, how much heap, which flags, and what
- * the game window opens as. What the instance does not set is taken from [GameDefaults], and the launch path reads
- * the two put together by [filledFrom].
+ * the game window opens as. What the instance does not set is the launch's to fill in from its own
+ * defaults.
  *
  * Every field defaults to what a fresh instance wants, so `InstanceRuntime()` is a valid starting state.
  * Optional content is not here: a record keeps that as a list of toggles on [PackInstance.optionalContent],
@@ -34,7 +34,7 @@ data class InstanceRuntime(
      * the launcher's own setting governs it. Whoever lets a person pick a heap sets it true on the pick.
      */
     val fixedMemory: Boolean = false,
-    /** The flags of this instance. Null takes the launcher's default, and an empty text is none at all. */
+    /** The flags of this instance. Null takes the launch's default, and an empty text is none at all. */
     val jvmArgs: String? = null,
     val windowWidth: Int = WINDOW_WIDTH,
     val windowHeight: Int = WINDOW_HEIGHT,

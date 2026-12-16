@@ -15,6 +15,7 @@ import dev.hivens.core.api.interfaces.IPackRepository
 import dev.hivens.core.api.interfaces.ISettingsService
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.http.HttpClientProvider
+import dev.hivens.launch.LaunchModule
 import dev.hivens.launcher.PackInstaller
 import dev.hivens.launcher.SettingsService
 import dev.hivens.launcher.XodusPackRepository
@@ -38,10 +39,16 @@ import dev.hivens.module.api.HostGates
 import dev.hivens.pictures.PictureRechecks
 import dev.hivens.pictures.pictureLoader
 import dev.hivens.services.HostApi
+import dev.hivens.services.SettingsStores
+import dev.hivens.settings.files.LegacySettings
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.source.mirror.MirrorSourceModule
 import dev.hivens.source.modrinth.ModrinthSourceModule
 import dev.hivens.wardrobe.WardrobeHost
 import dev.hivens.wardrobe.WardrobeModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.nio.file.Path
 
 /**
@@ -54,7 +61,7 @@ import java.nio.file.Path
 fun backend(): BroughtUp {
     val paths = PlatformPaths.system()
     return BroughtUp(
-        modules = listOf(AccountsModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule),
+        modules = listOf(AccountsModule, WardrobeModule, CatalogueModule, MirrorSourceModule, ModrinthSourceModule, LaunchModule),
         data = paths.dataDir,
         claimable = setOf("skins", "skin-cache"),
         offered = listOf(
@@ -80,6 +87,7 @@ fun backend(): BroughtUp {
         single<AccountsHost> { Troubles }
         single<IPackRepository> { XodusPackRepository(paths.dataDir.resolve("db"), paths.dataDir.resolve(XodusPackRepository.LEGACY_FILE), get()) }
         single { Pictures(pictureLoader(PlatformContext.INSTANCE, paths.dataDir.resolve("cache").resolve("images"), get<DirectHttp>().client, PictureRechecks(scope))) }
+        single<SettingsStores> { settingsIn(paths.dataDir, scope) }
         single<ISettingsService> { SettingsService(get(), get<Path>().resolve(SettingsService.FILE)) }
         single<WardrobeHost> {
             object : WardrobeHost {
@@ -88,6 +96,12 @@ fun backend(): BroughtUp {
             }
         }
     }
+}
+
+/** The modules' own settings in [data], the same files Andromeda keeps them in. Written behind the thread that draws, in order. */
+internal fun settingsIn(data: Path, scope: CoroutineScope): SettingsStores {
+    val disk = Dispatchers.IO.limitedParallelism(1)
+    return SettingsDomainFiles(data.resolve(SettingsDomainFiles.DIRECTORY), LegacySettings.None) { _, save -> scope.launch(disk) { save() } }
 }
 
 /** The loader of every picture off the network, under a name of its own among the services. */

@@ -1,0 +1,35 @@
+# launch
+
+Starts a game and follows it: the Java, the runtime its loader asks for, the command line, the process and its output. Answers [`launch-api`](../launch-api/README.md).
+
+## Adding it to an application
+
+List `LaunchModule` among the modules, and offer what it reads:
+
+| Service          | What for                                                                                                                |
+|------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `SettingsStores` | Keeps the defaults, in `settings/launch.json`. [`settings-files`](../../artifacts/settings-files/README.md) answers it. |
+| `LaunchStates`   | Where the launch stands, over the `LauncherController`. Needed once something reads `LaunchKeys.Launch`.                |
+| `LoaderSetups`   | What a mod loader is handed. Needed once a pack with a loader is started.                                               |
+
+Each is asked for when it is first read, so an application that only shows the defaults offers `SettingsStores` and nothing else.
+
+`Declarations.launchPipeline()` of the engine declares the controller and the rest of the machinery.
+
+## What a game is launched with
+
+`LauncherController` takes the pack's own `InstanceRuntime` and fills in what the pack leaves alone:
+
+```kotlin
+val launched = pack.runtime.filledFrom(defaults)
+```
+
+A page that shows a pack's settings calls the same function, so it shows what the launch will use.
+
+- **Memory:** the pack's own, then the default, then a size worked out from the machine and the pack's earlier sessions. `-Xmx` typed into the arguments wins over all three.
+- **Arguments:** null in a pack takes the default, and an empty text is none at all.
+- **Window:** one answer. A pack that sets the full screen or the size takes neither from the defaults.
+
+## What is not a module yet
+
+The controller still reads sessions, packs and settings out of `client-core`, and the pages call some of its types directly. New code reads the keys.

@@ -1,5 +1,7 @@
-package dev.hivens.packs.api
+package dev.hivens.launch
 
+import dev.hivens.launch.api.LaunchDefaults
+import dev.hivens.packs.api.InstanceRuntime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -10,9 +12,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class GameDefaultsTest {
+class LaunchDefaultsTest {
 
-    private val defaults = GameDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC", fullScreen = true, windowWidth = 1280, windowHeight = 720)
+    private val defaults = LaunchDefaults(memoryMb = 6144, jvmArgs = "-XX:+UseZGC", fullScreen = true, windowWidth = 1280, windowHeight = 720)
 
     /** As a build from before the defaults wrote it: every field spelled out, also those nobody touched. */
     private fun written(changes: String = "{}"): InstanceRuntime {
@@ -35,7 +37,7 @@ class GameDefaultsTest {
     @Test
     fun `with no defaults set every record launches as it did`() {
         listOf(written(), written("""{"memoryMb":4096,"fixedMemory":true}"""), written("""{"fullScreen":true}"""), written("""{"windowSizeOverride":true,"windowWidth":800}"""))
-            .forEach { assertEquals(it, it.filledFrom(GameDefaults())) }
+            .forEach { assertEquals(it, it.filledFrom(LaunchDefaults())) }
     }
 
     @Test
@@ -55,7 +57,7 @@ class GameDefaultsTest {
 
     @Test
     fun `half a window size is none`() {
-        assertFalse(InstanceRuntime().filledFrom(GameDefaults(windowWidth = 1280)).windowSizeOverride)
-        assertNull(InstanceRuntime().filledFrom(GameDefaults()).jvmArgs)
+        assertFalse(InstanceRuntime().filledFrom(LaunchDefaults(windowWidth = 1280)).windowSizeOverride)
+        assertNull(InstanceRuntime().filledFrom(LaunchDefaults()).jvmArgs)
     }
 }

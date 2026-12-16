@@ -52,6 +52,8 @@ dependencies {
     implementation(project(":artifacts:jvm-args"))
     implementation(libs.kotlinx.serialization.json)
     implementation(project(":engine:launch"))
+    implementation(project(":engine:launch-api"))
+    implementation(project(":artifacts:settings-files"))
     implementation(libs.libvault.core)
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)

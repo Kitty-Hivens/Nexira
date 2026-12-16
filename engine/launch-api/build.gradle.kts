@@ -13,8 +13,8 @@ plugins {
 // What another module compiles against to reach the launch. Two parts, and a module needs only the one it is
 // for.
 //
-// The key: where the launch the launcher runs is, as plain data. No Compose and no launcher type, so a widget
-// module needs this and the widget kernel and nothing else.
+// The keys: where the launch the launcher runs is, and what a game is launched with by default, as plain data. No
+// Compose and no launcher type, so a widget module needs this and the widget kernel and nothing else.
 //
 // The loaders: what a module brings a mod loader as, what it answers with, and what the launch offers it to do
 // that with. A loader reads its own upstream and says what the launch is to place; it downloads nothing, keeps
@@ -61,6 +61,8 @@ kotlin {
                 // api, not implementation: a loader's profile is parsed from json whose argument block stays a
                 // JsonElement until the rules are applied, so a caller sees the type.
                 api(libs.kotlinx.serialization.json)
+                // The command that changes the defaults carries a change of a settings domain.
+                api(project(":kernel:services"))
             }
         }
 

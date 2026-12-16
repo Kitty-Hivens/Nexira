@@ -1,28 +1,22 @@
-package dev.hivens.packs.api
+package dev.hivens.launch
 
-import kotlinx.serialization.Serializable
+import dev.hivens.launch.api.LaunchDefaults
+import dev.hivens.packs.api.InstanceRuntime
+import dev.hivens.services.SettingsDomain
+import dev.hivens.services.SettingsStore
 
-/**
- * What a game is started with where its pack has no value of its own. One set for the whole launcher, kept in its
- * settings. There is no Java here: which one a pack runs on is declared by its loader.
- */
-@Serializable
-data class GameDefaults(
-    /** Heap in MB, or [InstanceRuntime.NO_PINNED_MEMORY] to size each pack from the machine and from its own sessions. */
-    val memoryMb: Int = InstanceRuntime.NO_PINNED_MEMORY,
-    val jvmArgs: String? = null,
-    val fullScreen: Boolean = false,
-    /** The size the game's window opens at. Null for either leaves the size to the client, which remembers its last. */
-    val windowWidth: Int? = null,
-    val windowHeight: Int? = null,
-) {
-    val hasWindowSize: Boolean get() = windowWidth != null && windowHeight != null
-    val setsMemory: Boolean get() = memoryMb > 0
-    val setsWindow: Boolean get() = fullScreen || hasWindowSize
+/** The launch's own settings, [LaunchDefaults] in `launch.json`. */
+object LaunchSettingsDomain : SettingsDomain<LaunchDefaults>("launch", LaunchDefaults.serializer()) {
+    override fun defaults(): LaunchDefaults = LaunchDefaults()
+}
+
+/** The defaults as they stand, for the launch itself, which reads them as a game is started and not before. */
+class LaunchDefaultsNow(private val store: SettingsStore<LaunchDefaults>) {
+    operator fun invoke(): LaunchDefaults = store.value.value
 }
 
 /** This runtime as a launch reads it: what the pack does not set itself is taken from [defaults]. */
-fun InstanceRuntime.filledFrom(defaults: GameDefaults): InstanceRuntime {
+fun InstanceRuntime.filledFrom(defaults: LaunchDefaults): InstanceRuntime {
     val memory = if (setsMemory) this else copy(memoryMb = defaults.memoryMb, fixedMemory = defaults.setsMemory)
     val window = if (setsWindow) memory else memory.copy(
         fullScreen = defaults.fullScreen,

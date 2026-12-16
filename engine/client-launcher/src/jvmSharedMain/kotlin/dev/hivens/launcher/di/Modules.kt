@@ -13,7 +13,9 @@ import dev.hivens.launch.ILauncherService
 import dev.hivens.launch.LauncherService
 import kotlinx.coroutines.flow.StateFlow
 import dev.hivens.launch.LaunchState
+import dev.hivens.launch.LaunchDefaultsNow
 import dev.hivens.launch.LaunchStates
+import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.launcher.network.CertificateTrustGate
 import dev.hivens.launcher.network.CertificateTrustInterceptor
 import dev.hivens.launcher.network.JsonSslBypassStore
@@ -722,6 +724,8 @@ fun Declarations.launchPipeline() {
             dataDirectory        = get(),
             appScope             = get(),
             work                 = get(),
+            // The launch module's own, found where one is brought in and at every launch, since it can be loaded again.
+            launchDefaults       = { find<LaunchDefaultsNow>()?.invoke() ?: LaunchDefaults() },
         )
     }
 
