@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -724,16 +723,9 @@ class LauncherController(
                 ?: return Prepared.Bail
         }
 
-        // 4. Java override. The launch picks the LOADER-declared Java itself
-        // (resolved.javaMajor) from the resolved runtime -- same MC + different
-        // loader can need different Java (Cleanroom-1.12.2 -> 25 vs
-        // legacy-Forge-1.12.2 -> 8), so the version-keyed heuristic stays out of
-        // the controller. We only pass the user's explicit global setting; null
-        // means "let the service provision."
+        // 4. The Java is the service's to pick, from what the loader declares (resolved.javaMajor):
+        // the same Minecraft on another loader can need another one.
         attempt.setStage(PrepareStage.JVM, 0.7f)
-        val javaOverride: Path? = settings.javaPath
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { Paths.get(it) }
 
         // 5. Spawn binding handed back to launchInternal.
         val contentFailed = AtomicBoolean(false)
@@ -750,7 +742,6 @@ class LauncherController(
                     manifest             = manifestSnapshot,
                     runtime              = refreshedInstance.runtime,
                     clientRootPath       = clientDir,
-                    javaPathOverride     = javaOverride,
                     adaptiveEnabled      = settings.adaptiveMemoryEnabled,
                     // Redirect authlib away from the Mojang hosts only when the
                     // session being carried is an SC one. Keying this on the

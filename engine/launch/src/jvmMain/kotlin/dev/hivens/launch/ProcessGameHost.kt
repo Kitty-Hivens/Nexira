@@ -28,8 +28,7 @@ class ProcessGameHost(
     private val log = LoggerFactory.getLogger(ProcessGameHost::class.java)
 
     /**
-     * Path precedence: the instance's pin, then the caller's override, then the
-     * managed Java for the declared major. A managed JDK that would be discarded is
+     * Path precedence: the instance's pin, then the managed Java for the declared major. A managed JDK that would be discarded is
      * not provisioned: when the instance pins its own Java, nothing is downloaded.
      */
     override suspend fun prepare(request: RuntimeRequest, onLog: (String, LauncherLogType) -> Unit): PreparedRuntime {
@@ -37,7 +36,7 @@ class ProcessGameHost(
         val javaExec: String = if (!pinned.isNullOrEmpty()) {
             pinned
         } else {
-            val defaultJava = request.overrideJava ?: javaManager.getJavaPathForMajor(request.javaMajor) { msg ->
+            val defaultJava = javaManager.getJavaPathForMajor(request.javaMajor) { msg ->
                 onLog(msg, LauncherLogType.INFO)
             }
             existingOrPlain(defaultJava)

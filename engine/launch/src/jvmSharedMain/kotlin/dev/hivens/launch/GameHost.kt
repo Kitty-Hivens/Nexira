@@ -28,8 +28,6 @@ data class RuntimeRequest(
     val javaMajor: Int,
     /** The instance's own Java, which beats everything else. Null or empty for none. */
     val pinnedJava: String?,
-    /** The user's global Java, when set. */
-    val overrideJava: Path?,
     /** A launch that will carry a session token. */
     val boundLaunch: Boolean,
 )

@@ -1,5 +1,6 @@
 package dev.hivens.launch
 
+import dev.hivens.launch.runtime.RuntimeTarget
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.test.buildMockClient
 import io.ktor.client.HttpClient
@@ -83,6 +84,41 @@ class JavaManagerServiceTest {
     fun `detectJavaVersion leaves a version it cannot read on the old runtime`() {
         assertEquals(8, svc.detectJavaVersion("b1.7.3"))
         assertEquals(8, svc.detectJavaVersion(""))
+    }
+
+    private fun kept(major: Int, release: String?): Path {
+        val target = RuntimeTarget.current()
+        val folder = workDir.resolve("runtimes").resolve(JavaManagerService.runtimeFolderName(major, target))
+        val home = Files.createDirectories(folder.resolve("jdk-$major"))
+        val java = Files.createDirectories(home.resolve("bin")).resolve("java")
+        Files.writeString(java, "x".repeat(100))
+        assertEquals(true, java.toFile().setExecutable(true))
+        if (release != null) Files.writeString(home.resolve("release"), release)
+        return folder
+    }
+
+    @Test
+    fun `the runtimes on the disk say their version, and a broken one is not among them`() = runBlocking {
+        kept(8, "IMPLEMENTOR=\"BellSoft\"\nJAVA_VERSION=\"1.8.0_472\"\n")
+        kept(17, release = null)
+
+        val only = svc.installed().single()
+        assertEquals(8, only.major)
+        assertEquals("1.8.0_472", only.version)
+        assertEquals(true, only.bytes > 100)
+    }
+
+    @Test
+    fun `a runtime taken off the disk leaves the others and nothing of its own`() = runBlocking {
+        val gone = kept(8, "JAVA_VERSION=\"1.8.0_472\"")
+        kept(21, "JAVA_VERSION=\"21.0.9\"")
+
+        svc.remove(8)
+        svc.remove(25)
+
+        assertEquals(listOf(21), svc.installed().map { it.major })
+        assertEquals(false, Files.exists(gone))
+        assertEquals(false, Files.exists(gone.resolveSibling("${gone.fileName}.removed")))
     }
 
     // ── detectJavaVersion: MC version -> Java major ───────────────────────

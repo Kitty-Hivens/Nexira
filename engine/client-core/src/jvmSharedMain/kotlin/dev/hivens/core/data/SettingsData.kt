@@ -61,7 +61,6 @@ fun foldLegacyExperimentalGate(s: SettingsData): SettingsData =
 
 @Serializable
 data class SettingsData(
-    val javaPath: String? = null,
     /**
      * Whether the launcher is drawn dark. The themes module's now: it keeps the choice in a
      * settings file of its own, reads this field while it has none, and writes it here with

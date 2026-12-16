@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The Javas of the launcher can be seen and taken away
+
+- `JavaRuntimes`, answered by `JavaManagerService`, lists what is under `runtimes/` with the version out of each `release` file and the room it takes, brings a major ahead of a launch and takes one off the disk. A removal renames the folder aside first, so one that stops half way leaves no `java` that starts nothing, and Windows refuses it whole for a Java a game is running on.
+- `SettingsData.javaPath` is gone, and `overrideJava` of `RuntimeRequest` and `javaPathOverride` of `ILauncherService` with it. Nothing wrote the field any more, and a path left in an old `settings.json` was still taken for every pack before the major its loader declares was looked at. A loader for Java 8 reaches into the insides of that Java and does not run on a newer one. A pack's own path, `InstanceRuntime.javaPath`, is as it was.
+
 ### A widget preview saves its state in a registry of its own
 
 - `rememberSaveable` with no key of its own takes a positional one, the slot renderer holds its scroll that way, and every preview composes that same position. Handed the window's registry through the captured locals, the second tile onwards registered a key the window already held and threw out of its own composition, which is a tile with no picture. A recording of one session opening the palette counted 190 of them. The registry is the preview's now, made with it and thrown away with it, which is the answer the widget's stored state already got. The font half of that palette's trouble is not this: a blocking `Font` on the thread that draws is its own fault and is still open.

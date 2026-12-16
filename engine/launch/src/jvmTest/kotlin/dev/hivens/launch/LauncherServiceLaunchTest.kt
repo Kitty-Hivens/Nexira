@@ -142,14 +142,12 @@ class LauncherServiceLaunchTest {
 
     private suspend fun LauncherService.launch(
         runtime: InstanceRuntime = InstanceRuntime(),
-        javaOverride: Path? = null,
         seal: (suspend () -> Boolean)? = null,
     ): SpawnResult = launchPackClient(
         sessionData = SessionData(playerName = "Steve", uuid = "00000000000000000000000000000001", accessToken = token),
         manifest = manifest,
         runtime = runtime,
         clientRootPath = clientRoot,
-        javaPathOverride = javaOverride,
         redirectAuthHost = false,
         useNetworkAgent = false,
         seal = seal,
@@ -160,11 +158,10 @@ class LauncherServiceLaunchTest {
     // -- what the host is asked ------------------------------------------------
 
     @Test
-    fun `the host is asked for the Java major the loader declared, with the pin and the override`() = runTest {
+    fun `the host is asked for the Java major the loader declared, with the pin`() = runTest {
         val host = FakeHost()
         service(host).launch(
             runtime = InstanceRuntime(javaPath = "/opt/pinned/bin/java"),
-            javaOverride = Path.of("/opt/override/bin/java"),
         )
 
         assertEquals(
@@ -172,7 +169,6 @@ class LauncherServiceLaunchTest {
                 // The loader's own declaration beats the manifest's.
                 javaMajor = 21,
                 pinnedJava = "/opt/pinned/bin/java",
-                overrideJava = Path.of("/opt/override/bin/java"),
                 boundLaunch = true,
             ),
             host.requests.single(),

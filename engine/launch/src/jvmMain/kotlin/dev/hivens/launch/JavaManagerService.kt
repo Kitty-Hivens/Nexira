@@ -34,7 +34,7 @@ class JavaManagerService(
     baseDir: Path,
     private val transfers: TransferEngine,
     private val probeTimeoutSeconds: Long = JAVA_PROBE_TIMEOUT_SECONDS,
-) : IJavaManager {
+) : IJavaManager, JavaRuntimes {
     private val log = LoggerFactory.getLogger(JavaManagerService::class.java)
     private val runtimesDir: Path = baseDir.resolve("runtimes")
 
@@ -59,7 +59,53 @@ class JavaManagerService(
         installLock(targetDir).withLock { provision(javaMajor, target, targetDir, onProgress) }
     }
 
-    private suspend fun provision(javaMajor: Int, target: RuntimeTarget, targetDir: Path, onProgress: (String) -> Unit): Path {
+    override val majors: List<Int> get() = KEPT_MAJORS.filter { JdkCatalog.urls(it, RuntimeTarget.current()).isNotEmpty() }
+
+    override suspend fun installed(): List<JavaRuntime> = withContext(Dispatchers.IO) {
+        majors.mapNotNull { major ->
+            val folder = folderOf(major)
+            val version = findJavaExecutable(folder)?.let(::versionOf) ?: return@mapNotNull null
+            // A file may go while it is being counted, where one is being replaced.
+            val bytes = runCatching { Files.walk(folder).use { all -> all.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }.mapToLong(Files::size).sum() } }
+            JavaRuntime(major, version, folder, bytes.getOrDefault(0L))
+        }
+    }
+
+    override suspend fun install(major: Int, onPercent: (Int) -> Unit) = withContext(Dispatchers.IO) {
+        val folder = folderOf(major)
+        installLock(folder).withLock { val _ = provision(major, RuntimeTarget.current(), folder, onProgress = {}, onPercent) }
+    }
+
+    /**
+     * Moved aside first, in one step: a delete that stops half way leaves a folder with a `java` in it that starts
+     * nothing, and Windows refuses the move of one a game is running on before anything of it is gone.
+     */
+    override suspend fun remove(major: Int) = withContext(Dispatchers.IO) {
+        val folder = folderOf(major)
+        installLock(folder).withLock {
+            if (!Files.exists(folder)) return@withLock
+            val aside = folder.resolveSibling("${folder.fileName}.removed")
+            deleteTree(aside)
+            Files.move(folder, aside)
+            deleteTree(aside)
+        }
+    }
+
+    private fun folderOf(major: Int): Path = runtimesDir.resolve(runtimeFolderName(major, RuntimeTarget.current()))
+
+    /** `JAVA_VERSION` out of the `release` file every JDK carries beside its `bin`. */
+    private fun versionOf(java: Path): String? = runCatching {
+        Files.readAllLines(java.parent.parent.resolve("release")).firstOrNull { it.startsWith("JAVA_VERSION=") }
+            ?.substringAfter('=')?.trim('"')?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    private suspend fun provision(
+        javaMajor: Int,
+        target: RuntimeTarget,
+        targetDir: Path,
+        onProgress: (String) -> Unit,
+        onPercent: (Int) -> Unit = {},
+    ): Path {
         recoverInterruptedSwap(targetDir)
 
         val existing = findJavaExecutable(targetDir)
@@ -73,7 +119,7 @@ class JavaManagerService(
             log.info("Java {} ({}) was not found locally. We are starting to download...", javaMajor, target.label)
         }
         onProgress("Downloading Java $javaMajor (${target.label})...")
-        downloadAndUnpack(javaMajor, target, targetDir, onProgress)
+        downloadAndUnpack(javaMajor, target, targetDir, onProgress, onPercent)
 
         val executable = findJavaExecutable(targetDir)
             ?: throw IOException("Java was downloaded, but the executable file was not found!")
@@ -91,7 +137,7 @@ class JavaManagerService(
         return executable
     }
 
-    private suspend fun downloadAndUnpack(version: Int, target: RuntimeTarget, targetDir: Path, onProgress: (String) -> Unit = {}) {
+    private suspend fun downloadAndUnpack(version: Int, target: RuntimeTarget, targetDir: Path, onProgress: (String) -> Unit, onPercent: (Int) -> Unit) {
         val urls = JdkCatalog.urls(version, target)
         if (urls.isEmpty()) {
             throw IOException("There is no Java build for this system (${target.label})")
@@ -140,6 +186,7 @@ class JavaManagerService(
                     // on PrepareStage.JVM saying nothing for minutes.
                     if (total > 0) {
                         val pct = ((done * 100) / total).toInt().coerceIn(0, 100)
+                        onPercent(pct)
                         if (pct >= lastPct + 5 || pct == 100) {
                             lastPct = pct
                             onProgress("Downloading Java $version: $pct%")
@@ -498,6 +545,9 @@ class JavaManagerService(
     internal fun getAdoptiumUrl(version: Int): String? = AdoptiumSource.url(version, RuntimeTarget.current())
 
     companion object {
+        /** Every major a game has been declared to need, the oldest first. */
+        private val KEPT_MAJORS = listOf(8, 17, 21, 25)
+
         /**
          * How long `java -version` gets. A cold start of a freshly written JDK
          * took 1.7 s on a plain disk, so the old five seconds left no room for a

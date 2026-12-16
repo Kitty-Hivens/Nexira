@@ -56,7 +56,6 @@ class LauncherService(
         manifest: CachedManifestSnapshot,
         runtime: InstanceRuntime,
         clientRootPath: Path,
-        javaPathOverride: Path?,
         adaptiveEnabled: Boolean,
         redirectAuthHost: Boolean,
         useNetworkAgent: Boolean,
@@ -126,7 +125,6 @@ class LauncherService(
             RuntimeRequest(
                 javaMajor = javaMajor,
                 pinnedJava = runtime.javaPath,
-                overrideJava = javaPathOverride,
                 boundLaunch = boundLaunch,
             ),
             onLog,

@@ -218,7 +218,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -301,7 +300,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -372,7 +370,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle, resolvedLoaderVersion = resolved)
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), pack)
         advanceUntilIdle()
@@ -468,7 +466,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         newController(this).launchPackInstance(SessionData(playerName = "tester", uuid = "u", accessToken = "tok"), clicked)
@@ -510,7 +508,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), boundLaunch = any(), seal = any(), displayName = any(),
                 onLog = any(),
             )
@@ -553,7 +551,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -586,7 +584,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>(relaxed = true)
         coEvery { handle.awaitExit() } coAnswers { withContext(NonCancellable) { exit.await() } }
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
 
         val controller = newController(this)
@@ -686,7 +684,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = capture(boundPassed), seal = any(), displayName = any(),
@@ -730,7 +727,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal = any(), displayName = any(),
@@ -783,7 +779,6 @@ class LauncherControllerTest {
                 manifest           = any(),
                 runtime            = any(),
                 clientRootPath     = any(),
-                javaPathOverride   = any(),
                 adaptiveEnabled    = any(),
                 redirectAuthHost   = any(),
                 boundLaunch        = any(), seal        = any(), displayName        = any(),
@@ -843,7 +838,7 @@ class LauncherControllerTest {
         // reason does not matter here: what is under test is that the controller surfaces what it was handed.
         coEvery {
             launcherService.launchPackClient(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
             )
         } returns SpawnResult.Failed(LaunchError.TwoFactorExpired)
 
@@ -886,7 +881,7 @@ class LauncherControllerTest {
             state.reason,
         )
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
     }
@@ -914,7 +909,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(sessionPassed), manifest = capture(manifestPassed), runtime = any(),
-                clientRootPath = any(), javaPathOverride = any(),
+                clientRootPath = any(),
                 adaptiveEnabled = any(), redirectAuthHost = capture(redirect), boundLaunch = capture(bound),
                 seal = any(), displayName = any(), onLog = any(),
             )
@@ -955,7 +950,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(),
-                clientRootPath = any(), javaPathOverride = any(),
+                clientRootPath = any(),
                 adaptiveEnabled = any(), redirectAuthHost = any(), boundLaunch = any(),
                 seal = any(), displayName = capture(spawned), onLog = any(),
             )
@@ -992,7 +987,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = capture(agentFlag),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1025,7 +1020,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1059,7 +1054,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = capture(redirect), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1114,7 +1109,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1149,7 +1144,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1223,7 +1218,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1257,7 +1252,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1293,7 +1288,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1369,7 +1364,7 @@ class LauncherControllerTest {
         coVerify(exactly = 0) {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1468,7 +1463,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = capture(captured), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1517,7 +1512,7 @@ class LauncherControllerTest {
         coVerify(exactly = 0) {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1570,7 +1565,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
         val next = scBoundPackInstance(id = "i-next", authRequirement = null)
@@ -1594,7 +1589,7 @@ class LauncherControllerTest {
         assertTrue(states.none { it is LaunchState.Error }, "got $states")
         assertEquals(LaunchState.Idle, controller.state.value, "and the launch that followed ran to its end")
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1627,7 +1622,7 @@ class LauncherControllerTest {
         assertIs<LaunchState.Error>(state)
         assertEquals(LaunchError.TwoFactorExpired, state.reason)
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
@@ -1642,7 +1637,7 @@ class LauncherControllerTest {
         coEvery {
             launcherService.launchPackClient(
                 sessionData = any(), manifest = any(), runtime = any(), clientRootPath = any(),
-                javaPathOverride = any(), adaptiveEnabled = any(),
+                adaptiveEnabled = any(),
                 redirectAuthHost = any(), useNetworkAgent = any(),
                 boundLaunch = any(), seal = any(), displayName = any(), onLog = any(),
             )
@@ -1685,7 +1680,7 @@ class LauncherControllerTest {
         assertEquals(LaunchError.InstanceBusy(InstanceWork.Update), state.reason)
         assertNull(controller.runningPackInstanceId.value, "a refused launch holds nothing")
         coVerify(exactly = 0) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
         release.complete(Unit)
     }
@@ -1705,7 +1700,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } coAnswers {
             namedBeforeSpawn = controller.runningPackInstanceId.value
             spawnMay.await()
@@ -1738,7 +1733,7 @@ class LauncherControllerTest {
         val handle = mockk<LaunchHandle>()
         coEvery { handle.awaitExit() } returns 0
         coEvery {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns SpawnResult.Started(handle)
         coJustRun { packRepository.put(any()) }
 
@@ -1771,7 +1766,7 @@ class LauncherControllerTest {
         assertEquals(LaunchState.Idle, controller.state.value)
         coVerify(exactly = 0) { authService.login(any(), any(), any()) }
         coVerify(exactly = 1) {
-            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            launcherService.launchPackClient(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
