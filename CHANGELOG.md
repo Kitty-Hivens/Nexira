@@ -102,6 +102,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - Closing the window from the desktop puts Mottie in the tray where there is one, and ends it where there is none.
 - Mottie ends its process once everything is closed. The threads of OkHttp kept it for three quarters of a minute after the window was gone.
 - Leaving an account says that it is the account that is left.
+- `Ask` is the one question of Mottie, closing it and leaving an account alike: a sign in the shape the face has, and two answers of one size. Both were the stock `AlertDialog`.
 
 ### The filters of Mottie's catalogue are tiles with a mark each
 

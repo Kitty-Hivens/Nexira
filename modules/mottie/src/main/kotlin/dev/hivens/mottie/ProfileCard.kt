@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -149,20 +148,14 @@ private fun Leave(session: SessionView, last: Boolean) {
         shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) { Icon("person_remove", 20.dp); Text(Words["signout"], Modifier.padding(start = 8.dp)) }
     val leaving = asking ?: return
-    AlertDialog(
-        onDismissRequest = { asking = null },
-        title = { Text(Words["signout.title"]) },
-        text = { Text("${session.name}, ${Words["provider.${session.providerKey}"]}. ${Words[if (leaving == Leaving.All) "signout.all" else "signout.one"]}") },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    asking = null
-                    if (leaving == Leaving.All) signOut?.invoke(Unit)
-                    else UUID.randomUUID().toString().let { ticket = it; remove?.invoke(AccountRemoval(session.providerKey, it)) }
-                },
-                shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(Words["signout"]) }
+    Ask(
+        "person_remove", Words["signout.title"], Words["signout.yes"],
+        line = "${session.name}, ${Words["provider.${session.providerKey}"]}. ${Words[if (leaving == Leaving.All) "signout.all" else "signout.one"]}",
+        onNo = { asking = null },
+        onYes = {
+            asking = null
+            if (leaving == Leaving.All) signOut?.invoke(Unit)
+            else UUID.randomUUID().toString().let { ticket = it; remove?.invoke(AccountRemoval(session.providerKey, it)) }
         },
-        dismissButton = { TextButton(onClick = { asking = null }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
     )
 }

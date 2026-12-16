@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -23,7 +20,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.toShape
@@ -110,13 +106,7 @@ internal fun Rail(place: String, onPlace: (String) -> Unit) = key(MaterialTheme.
             Place(Words["nav.leave"], "logout", selected = leaving, enabled = desk != null) { leaving = true }
         }
     }
-    if (leaving) AlertDialog(
-        onDismissRequest = { leaving = false },
-        icon = { Icon("logout") },
-        title = { Text(Words["leave.title"]) },
-        confirmButton = { Button(onClick = { desk?.quit() }, shapes = ButtonDefaults.shapes()) { Text(Words["leave"]) } },
-        dismissButton = { TextButton(onClick = { leaving = false }, shapes = ButtonDefaults.shapes()) { Text(Words["cancel"]) } },
-    )
+    if (leaving) Ask("logout", Words["leave.title"], Words["leave"], onYes = { desk?.quit() }, onNo = { leaving = false })
 }
 
 @Composable
