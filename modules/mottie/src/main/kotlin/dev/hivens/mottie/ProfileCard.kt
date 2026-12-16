@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -97,11 +95,11 @@ fun ProfileCard(open: Boolean, worn: Look?, onDismiss: () -> Unit, modifier: Mod
     }
 }
 
+/** Who is playing and as whom else they could. What only one provider has, a balance or a clan, is no part of it. */
 @Composable
 private fun Playing(session: SessionView?, accounts: List<AccountView>, worn: Look?, onAdd: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val setFace = rememberScopedCommand(AccountKeys.SetFace)
-    val player = accounts.find { it.providerKey == session?.providerKey }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = scheme.primaryContainer, modifier = Modifier.size(104.dp)) {
             if (worn != null) Face(worn, Modifier.fillMaxSize().padding(top = 14.dp))
@@ -109,18 +107,6 @@ private fun Playing(session: SessionView?, accounts: List<AccountView>, worn: Lo
         Column {
             Text(session?.name ?: Words["account.nobody"], style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (session != null) Text(Words["provider.${session.providerKey}"], style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-        }
-    }
-    if (player?.providerKey == AccountKeys.SMARTYCRAFT) Surface(shape = RoundedCornerShape(24.dp), color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 14.dp, bottom = 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(Words["balance"], style = MaterialTheme.typography.labelLarge)
-                Text("%,d".format(player.balance).replace(',', ' '), style = MaterialTheme.typography.headlineMedium)
-            }
-            FilledTonalButton(
-                onClick = {}, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = scheme.tertiary, contentColor = scheme.onTertiary),
-            ) { Text(Words["topup"], style = MaterialTheme.typography.titleSmall) }
         }
     }
     if (accounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

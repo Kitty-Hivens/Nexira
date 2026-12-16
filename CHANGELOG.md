@@ -76,6 +76,7 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### Mottie signs in
 
 - The card under the face signs in and out. SmartyCraft takes a name, a password and the second factor, Microsoft a device code, each through the keys of `accounts-api` and nothing new in it. Which of the two is there is `AccountKeys.Providers`' answer, so Microsoft is drawn only where `MsaConfig` has a client id, and none is shipped.
+- The card shows who is playing and nothing only one provider has: the balance, which read 0 for everybody, and its button are gone from it.
 - An account in the list is put in front with `SetFace`. Leaving one asks first: with others kept it is `RemoveAccount`, the last one is `SignOut`.
 - Mottie reads `AccountKeys.Session`, so its start signs the stored account in, where before it only listed the accounts. `Troubles` is its `AccountsHost`: what went wrong is said in the card, where the module's own stand-in only logged it.
 
