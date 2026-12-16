@@ -192,17 +192,15 @@ private fun JavaTile(javas: Javas, modifier: Modifier) {
     Surface(shape = RoundedCornerShape(32.dp), color = scheme.primaryContainer, modifier = modifier) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("Java", style = MaterialTheme.typography.headlineLarge)
-                    Text(Words["java.line"], style = MaterialTheme.typography.bodyLarge)
-                }
+                Text("Java", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
                 Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = scheme.primary, modifier = Modifier.size(72.dp)) { Box(contentAlignment = Alignment.Center) { Icon("coffee", 34.dp) } }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // As tall as the tiles beside it, shared out among the rows.
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 javas.majors.forEachIndexed { i, major ->
                     val top = if (i == 0) 22.dp else 6.dp
                     val bottom = if (i == javas.majors.lastIndex) 22.dp else 6.dp
-                    Surface(shape = RoundedCornerShape(top, top, bottom, bottom), color = scheme.onPrimaryContainer.copy(alpha = 0.1f), contentColor = scheme.onPrimaryContainer) { OneJava(major, javas) }
+                    Surface(shape = RoundedCornerShape(top, top, bottom, bottom), color = scheme.onPrimaryContainer.copy(alpha = 0.1f), contentColor = scheme.onPrimaryContainer, modifier = Modifier.weight(1f)) { OneJava(major, javas) }
                 }
             }
         }

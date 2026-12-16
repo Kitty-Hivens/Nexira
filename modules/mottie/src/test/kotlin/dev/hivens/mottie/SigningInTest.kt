@@ -28,7 +28,7 @@ class SigningInTest {
         val codes = with(SignInError) { listOf(EMPTY, WRONG_CODE, SECOND_FACTOR_EXPIRED, SECOND_FACTOR_UNSUPPORTED, UNAVAILABLE, REJECTED, FAILED) }
         for (code in codes) assertFalse("error." in SignInError(code).line("SmartyCraft"), code)
         for (trouble in AccountTrouble.entries) assertFalse(Words["trouble.$trouble"].startsWith("trouble."), trouble.name)
-        assertEquals("SmartyCraft не пускает: Invalid password", SignInError(SignInError.REJECTED, "Invalid password").line("SmartyCraft"))
+        assertEquals("SmartyCraft отказал во входе: Invalid password", SignInError(SignInError.REJECTED, "Invalid password").line("SmartyCraft"))
         assertEquals(Words["error.failed"], SignInError("a-code-from-tomorrow").line("Microsoft"))
     }
 
