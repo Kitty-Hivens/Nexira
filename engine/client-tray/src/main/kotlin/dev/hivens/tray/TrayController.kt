@@ -21,11 +21,11 @@ import java.io.InputStream
  */
 interface TrayController {
 
-    /** True only when libtray has a live tray icon up. */
+    /** True only while there is a live tray icon and something on the desktop that shows it. */
     val isSupported: Boolean
 
     /**
-     * True when the tray is up OR still initializing. Close-request handlers use
+     * True when [isSupported], or while the tray is still initializing. Close-request handlers use
      * this (not [isSupported]) so they prefer "hide to tray" over "quit" while
      * libtray is still settling its D-Bus / SNI registration -- killing the
      * launcher because the tray library is taking its time would be wrong when

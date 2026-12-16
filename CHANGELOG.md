@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A launcher is not put away into a tray nobody shows
+
+- `LibTrayController.isSupported` answers whether something on the desktop shows the icon. A session with no panel gives libtray a live icon that is drawn nowhere, and both launchers took that for a tray and hid their window into it. `TrayHost` follows the owner of `org.kde.StatusNotifierWatcher` through `gdbus monitor` for as long as the tray is up, so a panel started later counts from then on and one that goes stops counting. Closing the window ends the launcher where there is none.
+- Without `gdbus` the question has no answer, and the tray counts as it did before. Windows and macOS are as they were. A window already put away when the panel goes stays put away until the panel is back or the launcher is started again.
+
 ### An install that is over offers nothing to cancel
 
 - `ActivityDriver` takes an entry last seen running off the surface once its source lists it no longer. The install service and the content updater publish a state flow, which hands over the latest map and not every one, so an end that was dismissed at once never reached the driver, and the pill kept a progress line and a Cancel for work that was gone.
