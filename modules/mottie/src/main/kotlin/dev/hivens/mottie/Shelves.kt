@@ -124,7 +124,7 @@ private fun LookCard(look: Look, shown: Boolean, worn: Boolean, onClick: () -> U
             if (hovered) state.play(layered(Poses.Wave.asSource(), Cycles.handWave())) else if (greeted) state.play(Pose.IDENTITY.asSource())
             greeted = greeted || hovered
         }
-        SkinView3D(look.picture, rim, moves = true, m, interactive = false, autoSpin = false, framing = SkinFraming.Bust, state = state)
+        SkinView3D(look.picture, rim, moves = true, m, interactive = false, autoSpin = false, framing = SkinFraming.Bust, state = state, kept = !shown)
     }
 }
 
@@ -135,7 +135,7 @@ private fun CapeCard(cape: Look, on: Look, shown: Boolean, worn: Boolean, onClic
     Card(cape.name, null, shown, worn, onClick) { hovered, rim, m ->
         val yaw by animateFloatAsState(if (hovered) BEHIND + 0.5f else BEHIND, MaterialTheme.motionScheme.defaultSpatialSpec())
         SideEffect { state.yaw = yaw }
-        SkinView3D(on.picture, rim, moves = true, m, interactive = false, autoSpin = false, framing = SkinFraming.Bust, cape = cape.picture, state = state)
+        SkinView3D(on.picture, rim, moves = true, m, interactive = false, autoSpin = false, framing = SkinFraming.Bust, cape = cape.picture, state = state, kept = !shown)
     }
 }
 
@@ -176,7 +176,7 @@ fun Face(look: Look, modifier: Modifier) {
     Box(modifier) {
         SkinView3D(
             look.picture, MaterialTheme.colorScheme.primary, moves = true, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust,
-            state = remember { SkinViewState(initialYaw = 0.35f, initialPitch = 0.05f) },
+            state = remember { SkinViewState(initialYaw = 0.35f, initialPitch = 0.05f) }, kept = true,
         )
     }
 }

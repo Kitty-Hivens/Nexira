@@ -21,6 +21,7 @@ internal fun NxSkinView(
     framing: SkinFraming = SkinFraming.Full,
     cape: ImageBitmap? = null,
     state: SkinViewState = rememberSkinViewState(),
+    kept: Boolean = false,
 ) = SkinView3D(
     skin,
     rim = NxColor.lead(),
@@ -31,4 +32,5 @@ internal fun NxSkinView(
     framing = framing,
     cape = cape,
     state = state,
+    kept = kept,
 )

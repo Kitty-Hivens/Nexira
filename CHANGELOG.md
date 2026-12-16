@@ -73,6 +73,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `apps/andromeda-desktop` and `apps/mottie-desktop` are assemblies: a list of modules and the name of the one that is the application. `apps/boot` starts them, one class on the JDK alone that loads every module through one class loader, so a contract finds its provider wherever its jar lies. The packages people download are built from `legacy-app` as before.
 - Mottie, the launcher in Material 3 Expressive, is `modules/mottie`. It was the wardrobe bench.
 
+### A figure at rest is a picture
+
+- `SkinView3D` takes `kept`: once nothing about the figure has changed for a quarter of a second, `figurePicture` runs the same shader on the processor off the drawing thread, and the picture is shown until anything changes. A window is drawn whole, so a figure that breathes had every card beside it cast its rays again thirty times a second. The cards of both wardrobes ask for it, except the one a scale stretches. Android draws as before, since the system runs the program on the GPU alone.
+- Measured in Mottie's wardrobe at 2560x1440 on Iris Xe, thirteen cards beside a breathing figure: 35 to 40 million cycles of the render engine a second where it was 63 to 76, which is what the figure costs with no cards at all.
+
 ### A launcher is held to what it costs at rest
 
 - `assembly { budgets { } }` names a screen and the frames, the processor time and the memory it may take while nobody touches it. `budget` starts the launcher as it is laid out, on an empty folder, with SDL's dummy driver and no session bus, leaves it alone for 45 seconds, measures for 30 and fails where one of them is over. A launcher that ends before it is judged fails as well. Nothing but a person looking at a monitor asked this before, and an idle screen that redraws itself went unseen.

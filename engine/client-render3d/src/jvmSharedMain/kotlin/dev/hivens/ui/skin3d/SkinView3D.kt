@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -27,15 +28,22 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import dev.hivens.ui.render3d.Texture
 import dev.hivens.ui.scene3d.Node
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Scene3DState
 import dev.hivens.ui.scene3d.Scene3DView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -80,6 +88,9 @@ enum class SkinFraming { Full, Bust }
  *                    is turned off, which is the caller's to know.
  * @param zoomable    the wheel brings the figure nearer, towards the pointer, and a double click puts it back.
  * @param margins     the room the figure leaves at the edges at its own size. Zoomed, it uses that room as well.
+ * @param kept        a figure that stands still is drawn once into a picture, and the picture is shown until anything
+ *                    about it changes. For a shelf of them beside something that moves, since each frame draws the
+ *                    whole window again. Not for one under a scale of the caller's, which would stretch the picture.
  * @param floorShade  how dark the shadow on the floor is, none unless asked for. Looked at steeply it shows streaks.
  *
  * The pointer over it is the caller's as well: [SkinViewState.dragging] says when the figure is being turned.
@@ -100,6 +111,7 @@ fun SkinView3D(
     zoomable: Boolean = false,
     margins: PaddingValues = PaddingValues(),
     floorShade: Float = 0f,
+    kept: Boolean = false,
 ) {
     val legacy = remember(skin) { skin.height <= skin.width / 2 }
     val model = remember(skin) {
@@ -249,19 +261,47 @@ fun SkinView3D(
         DisposableEffect(program) { onDispose(program::close) }
         val figure = remember(rig) { Figure(rig, model, legacy, skin.width / 64f) }
         val uniforms = remember { FigureUniforms() }
+        // Writes into [into] how the figure stands in a view of [width] by [height], and answers with what it covers.
+        fun stand(into: FigureUniforms, width: Float, height: Float): Rect {
+            pose()
+            into.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
+            into.floorShade = floorShade
+            val camera = cameraIn(width, height)
+            into.frameOf(camera, width, height)
+            return figure.place(camera, attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, into)
+                .intersect(Rect(0f, 0f, width, height))
+        }
+        fun standing(size: IntSize) = Standing(
+            state.yaw, state.pitch, state.zoom, state.shift, state.timeMs, state.animationRevision, scene.revision, rim, floorShade, size,
+        )
+        var room by remember { mutableStateOf(IntSize.Zero) }
+        val still = remember(program) { mutableStateOf<StillFigure?>(null) }
+        if (kept) {
+            LaunchedEffect(program, rig, rim, floorShade, margins, density, framing) {
+                snapshotFlow { standing(room) }.collectLatest { now ->
+                    delay(STILL_AFTER_MS.milliseconds)
+                    if (now.size == IntSize.Zero || still.value?.of == now) return@collectLatest
+                    val own = FigureUniforms()
+                    val covered = stand(own, now.size.width.toFloat(), now.size.height.toFloat())
+                    if (covered.isEmpty) return@collectLatest
+                    val picture = withContext(Dispatchers.Default) { figurePicture(skin, cape, covered.roundOut(), own) } ?: return@collectLatest
+                    still.value?.picture?.letGo()
+                    still.value = StillFigure(now, picture, covered.roundOut().topLeft)
+                }
+            }
+        }
+        DisposableEffect(still) { onDispose { still.value?.picture?.letGo() } }
         Box(
-            modifier.then(zooming).then(gestureModifier).drawBehind {
-                scene.revision
-                pose()
-                uniforms.rim.let { it[0] = rim.red; it[1] = rim.green; it[2] = rim.blue; it[3] = RIM_STRENGTH }
-                uniforms.floorShade = floorShade
-                val camera = cameraIn(this.size.width, this.size.height)
-                uniforms.frameOf(camera, this.size.width, this.size.height)
-                val reach = figure.place(
-                    camera, attachedCape[0], cape?.let { capeUvScale(it.width) } ?: 1f, uniforms,
-                )
-                val area = reach.intersect(Rect(Offset.Zero, this.size))
-                if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)
+            modifier.then(if (kept) Modifier.onSizeChanged { room = it } else Modifier).then(zooming).then(gestureModifier).drawBehind {
+                val shown = still.value?.takeIf { kept && it.of == standing(IntSize(this.size.width.toInt(), this.size.height.toInt())) }
+                state.pictured = shown != null
+                if (shown != null) {
+                    drawImage(shown.picture, Offset(shown.at.x.toFloat(), shown.at.y.toFloat()))
+                } else {
+                    scene.revision
+                    val area = stand(uniforms, this.size.width, this.size.height)
+                    if (!area.isEmpty) program.draw(drawContext.canvas, area, uniforms)
+                }
             },
         )
         return
@@ -279,6 +319,20 @@ fun SkinView3D(
         cameraFor = { w, h -> cameraIn(w.toFloat(), h.toFloat()) },
     )
 }
+
+/** Everything the look of a figure hangs on. Two that are equal are drawn alike. */
+private data class Standing(
+    val yaw: Float, val pitch: Float, val zoom: Float, val shift: Offset, val timeMs: Long, val played: Int,
+    val scene: Int, val rim: Color, val floorShade: Float, val size: IntSize,
+)
+
+/** A [picture] of a figure that stood as [of] says, with its corner [at] a place of the view. */
+private class StillFigure(val of: Standing, val picture: ImageBitmap, val at: IntOffset)
+
+/** How long nothing about a figure has to change before it is worth a picture. */
+private const val STILL_AFTER_MS = 250L
+
+private fun Rect.roundOut() = IntRect(floor(left).toInt(), floor(top).toInt(), ceil(right).toInt(), ceil(bottom).toInt())
 
 /** How strongly the theme's own colour lights the edge turned away. */
 private const val RIM_STRENGTH = 0.9f

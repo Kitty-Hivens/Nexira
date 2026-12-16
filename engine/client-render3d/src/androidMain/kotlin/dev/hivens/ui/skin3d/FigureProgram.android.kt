@@ -11,9 +11,15 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntRect
 
 internal actual fun figureProgram(skin: ImageBitmap, cape: ImageBitmap?): FigureProgram? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) AndroidFigureProgram(skin, cape) else null
+
+// A canvas over a bitmap is drawn by the processor, and the system runs no such program there.
+internal actual fun figurePicture(skin: ImageBitmap, cape: ImageBitmap?, area: IntRect, uniforms: FigureUniforms): ImageBitmap? = null
+
+internal actual fun ImageBitmap.letGo() = Unit
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AndroidFigureProgram(skin: ImageBitmap, cape: ImageBitmap?) : FigureProgram {

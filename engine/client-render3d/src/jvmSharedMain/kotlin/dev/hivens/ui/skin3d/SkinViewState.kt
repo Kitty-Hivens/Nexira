@@ -90,6 +90,9 @@ class SkinViewState(
      *  composition. 0 = motion off: retargets snap to their end state. */
     internal var motionMultiplier: Float = 1f
 
+    /** Whether the last drawing was the picture of a figure at rest and not the figure itself. */
+    internal var pictured: Boolean = false
+
     /** Tween into [animation] from whatever pose is currently on screen. */
     fun play(animation: PoseSource, transitionMs: Long = 280) {
         if (motionMultiplier <= 0f) {

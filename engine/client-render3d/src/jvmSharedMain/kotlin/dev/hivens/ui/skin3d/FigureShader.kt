@@ -3,6 +3,7 @@ package dev.hivens.ui.skin3d
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntRect
 import dev.hivens.ui.scene3d.OrthoCamera
 import dev.hivens.ui.scene3d.Vec3
 
@@ -251,3 +252,12 @@ internal interface FigureProgram {
 
 /** The program for a figure in [skin] and [cape], or null where this system runs none, see [FigureShader]. */
 internal expect fun figureProgram(skin: ImageBitmap, cape: ImageBitmap?): FigureProgram?
+
+/**
+ * The figure as [uniforms] say it stands, drawn once into a picture of [area], or null where the system runs its program
+ * on the GPU alone. Off the thread that draws, since the processor takes its time over it.
+ */
+internal expect fun figurePicture(skin: ImageBitmap, cape: ImageBitmap?, area: IntRect, uniforms: FigureUniforms): ImageBitmap?
+
+/** Gives back what a picture of [figurePicture] holds, once nothing will draw it again. */
+internal expect fun ImageBitmap.letGo()

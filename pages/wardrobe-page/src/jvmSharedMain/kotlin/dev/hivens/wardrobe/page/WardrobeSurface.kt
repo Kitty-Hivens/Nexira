@@ -441,7 +441,7 @@ private fun SkinCard(
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 if (bitmap != null) {
-                    NxSkinView(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust)
+                    NxSkinView(bitmap, Modifier.fillMaxSize(), interactive = false, autoSpin = false, framing = SkinFraming.Bust, kept = true)
                 }
                 // Active marker -- the most-recently-applied skin (library = history).
                 if (isActive) {
