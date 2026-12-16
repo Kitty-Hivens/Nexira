@@ -1,7 +1,5 @@
-package dev.hivens.ui.settings
+package dev.hivens.settings.files
 
-import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SettingsData
 import dev.hivens.files.AtomicFiles
 import dev.hivens.files.readUtf8
 import kotlinx.serialization.json.Json
@@ -22,6 +20,12 @@ interface LegacySettings {
 
     /** Puts [fields] into the file, every other field left as it is. */
     fun write(fields: Map<String, JsonElement>)
+
+    /** No such file, for an application none of whose modules kept anything there. */
+    data object None : LegacySettings {
+        override fun read(): JsonObject? = null
+        override fun write(fields: Map<String, JsonElement>) = Unit
+    }
 }
 
 /**
@@ -40,24 +44,5 @@ class LegacySettingsFile(private val file: Path) : LegacySettings {
 
     private companion object {
         val json = Json { prettyPrint = true }
-    }
-}
-
-/**
- * [file] as the settings service keeps it: read directly, and written through [service], so the copy
- * it holds in memory has the fields too and its next save does not put back what they were.
- */
-class LegacySettingsThroughService(
-    private val file: Path,
-    private val service: ISettingsService,
-    private val json: Json,
-) : LegacySettings {
-    override fun read(): JsonObject? = LegacySettingsFile(file).read()
-
-    override fun write(fields: Map<String, JsonElement>) {
-        service.updateSettings { current ->
-            val now = json.encodeToJsonElement(SettingsData.serializer(), current).jsonObject
-            json.decodeFromJsonElement(SettingsData.serializer(), JsonObject(now + fields))
-        }
     }
 }

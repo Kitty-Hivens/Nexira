@@ -38,7 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
  * What a module's themes and particle fields become inside the launcher. The themes are taken by

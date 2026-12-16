@@ -83,6 +83,8 @@ include(":artifacts:files")
 // Which of the launcher's stores are open read-only this session, and why. Four stores record it at load
 // and the shell says it once, and none of them owns the fact, so it is an artifact beside them.
 include(":artifacts:read-only-stores")
+// The files the modules' settings domains are kept in, which every application answers alike.
+include(":artifacts:settings-files")
 // A tree of files with their hashes, which is what every manifest here is: a release, a pack's build, the
 // baseline an install laid down, a login response. Data only, so a published contract may name it.
 include(":artifacts:file-manifest")

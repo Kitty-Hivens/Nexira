@@ -77,7 +77,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
  * The shell draws its windows in the look and with the words the modules' keys answer at the app level,

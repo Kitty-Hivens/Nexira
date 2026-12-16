@@ -25,7 +25,7 @@ import dev.hivens.background.api.BackgroundSettings
 import dev.hivens.ui.i18n.NexiraStrings
 import dev.hivens.ui.i18n.ShippedLanguageProvider
 import dev.hivens.ui.onEventThread
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.uiCommandRegistry
 import dev.hivens.ui.uiDataRegistry

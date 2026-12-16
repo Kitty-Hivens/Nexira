@@ -1,7 +1,7 @@
 package dev.hivens.ui.bootstrap
 
 import dev.hivens.ui.layout.DocumentStore
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.widgets.modules.CompiledModules
 import dev.hivens.ui.widgets.modules.bootTakenContributions
 import dev.hivens.ui.widgets.modules.kindsOf

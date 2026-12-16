@@ -24,7 +24,7 @@ import kotlin.test.Test
 import dev.hivens.boot.screen.BootScreenModule
 import kotlin.test.assertEquals
 import dev.hivens.launcher.SettingsService
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
  * The window the launcher boots in and the shell after it speak the same language and the same

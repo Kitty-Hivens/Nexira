@@ -45,7 +45,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import dev.hivens.launcher.SettingsService
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 
 /**
  * What a module compiled into the launcher answers of its app sources before the host is up, through

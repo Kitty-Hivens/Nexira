@@ -54,6 +54,7 @@ EXTRACTED = (
     ":artifacts:pictures",
     ":artifacts:read-only-stores",
     ":artifacts:redaction",
+    ":artifacts:settings-files",
     ":artifacts:transfers",
 )
 

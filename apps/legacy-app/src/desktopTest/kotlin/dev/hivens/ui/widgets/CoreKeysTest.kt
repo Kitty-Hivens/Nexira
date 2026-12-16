@@ -129,7 +129,7 @@ import dev.hivens.ui.onEventThread
 import dev.hivens.ui.packs.ClientPacksHost
 import dev.hivens.ui.packs.withdrawNoticesOfInstalledPacks
 import dev.hivens.ui.reportedTo
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.settle
 import dev.hivens.themes.api.WallpaperTone
 import dev.hivens.ui.uiCommandRegistry

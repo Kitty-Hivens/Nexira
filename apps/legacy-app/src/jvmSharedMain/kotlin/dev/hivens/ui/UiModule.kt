@@ -102,7 +102,7 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.pack.ui.kit.openInBrowser
 import dev.hivens.ui.screens.PackScreens
 import dev.hivens.ui.settings.LegacySettingsThroughService
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.ui.theme.Backdrop
 import dev.hivens.ui.utils.ConsoleSettingsStore
 import dev.hivens.ui.utils.PreferenceWriter

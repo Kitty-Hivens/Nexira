@@ -8,7 +8,7 @@ import dev.hivens.themes.ThemesSettingsDomain
 import dev.hivens.themes.api.ThemeMode
 import dev.hivens.themes.api.ThemesKeys
 import dev.hivens.ui.i18n.NexiraStrings
-import dev.hivens.ui.settings.SettingsDomainFiles
+import dev.hivens.settings.files.SettingsDomainFiles
 import dev.hivens.module.api.CompiledModule
 import dev.hivens.scope.KeyContribution
 import dev.hivens.module.api.ModuleContribution

@@ -154,6 +154,7 @@ kotlin {
                 implementation(project(":artifacts:pictures"))
                 implementation(project(":artifacts:files"))
                 implementation(project(":artifacts:read-only-stores"))
+                implementation(project(":artifacts:settings-files"))
                 implementation(project(":artifacts:clock"))
                 implementation(project(":artifacts:redaction"))
                 implementation(project(":engine:launch"))

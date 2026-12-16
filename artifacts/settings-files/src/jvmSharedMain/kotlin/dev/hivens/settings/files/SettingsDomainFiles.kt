@@ -1,4 +1,4 @@
-package dev.hivens.ui.settings
+package dev.hivens.settings.files
 
 import dev.hivens.stores.NewerBuildData
 import dev.hivens.stores.ReadOnlyStore
@@ -29,7 +29,7 @@ private val log = LoggerFactory.getLogger("SettingsDomains")
  * the domain's schema, its value, and what of the value was last written to the former settings
  * file, `{"schema": 1, "value": {...}, "mirrored": {...}}`.
  *
- * The host keeps the files and nothing of what is in them: each domain brings its own value type,
+ * The application keeps the files and nothing of what is in them: each domain brings its own value type,
  * defaults and serializer (see [SettingsDomain]).
  *
  * Where a domain's file is absent, and where it cannot be read, the domain gets what [legacy], the

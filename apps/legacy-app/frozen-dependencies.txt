@@ -155,6 +155,7 @@
 :pages:project-page-api
 :artifacts:read-only-stores
 :artifacts:redaction
+:artifacts:settings-files
 :ui:markup-compose
 :modules:recovery
 :modules:recovery-api
