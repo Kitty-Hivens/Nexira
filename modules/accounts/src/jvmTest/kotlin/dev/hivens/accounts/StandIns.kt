@@ -43,7 +43,7 @@ internal class MemoryAccounts : AccountStore {
         if (lockedSecrets) error("the keyring is locked")
         return byProvider[providerId]
     }
-    override fun setActive(accountId: String) = Unit
+    override fun setActive(providerId: String, accountId: String) = Unit
     @Synchronized override fun removeAccount(providerId: String, accountId: String) {
         byProvider.remove(providerId)
     }

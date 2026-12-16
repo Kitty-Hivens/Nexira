@@ -262,8 +262,34 @@ class CredentialsManagerTest {
     fun `setActive switches which account load returns`() {
         manager.saveAccount(session(), "smartycraft")
         manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT"), "microsoft")
-        manager.setActive(scUuid)
+        manager.setActive("smartycraft", scUuid)
         assertEquals("ChaosA", manager.load()?.playerName)
+    }
+
+    @Test
+    fun `a provider has any number of accounts and one active`() {
+        manager.saveAccount(session(), "smartycraft")
+        manager.saveAccount(session(uuid = "second", playerName = "Second"), "smartycraft")
+        assertEquals("Second", manager.accountFor("smartycraft")?.playerName, "the one signed in to last")
+
+        manager.setActive("smartycraft", scUuid)
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        assertEquals("ChaosA", manager.primarySession("smartycraft")?.playerName)
+
+        // Another provider's account chosen leaves this one's active account alone.
+        manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT"), "microsoft")
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        assertEquals(3, manager.listAccounts().size)
+    }
+
+    @Test
+    fun `a session refreshed behind the person's back does not change who is active`() {
+        manager.saveAccount(session(uuid = "second", playerName = "Second"), "smartycraft")
+        manager.saveAccount(session(), "smartycraft")
+        manager.refreshStored("smartycraft", session(uuid = "second", playerName = "Second"))
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
+        manager.refreshStored("smartycraft", session())
+        assertEquals("ChaosA", manager.accountFor("smartycraft")?.playerName)
     }
 
     @Test
@@ -271,7 +297,7 @@ class CredentialsManagerTest {
         manager.saveAccount(session(), "smartycraft")                                                  // SC saved first
         manager.saveAccount(session(uuid = "msuuid", playerName = "MsGamer", refreshToken = "RT", password = null), "microsoft")
         // Even with SC made active, the licensed account fronts the shell.
-        manager.setActive(scUuid)
+        manager.setActive("smartycraft", scUuid)
         assertEquals("MsGamer", manager.primarySession()?.playerName)
     }
 

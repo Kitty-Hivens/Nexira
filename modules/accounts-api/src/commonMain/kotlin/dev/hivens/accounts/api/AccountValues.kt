@@ -43,6 +43,9 @@ data class AccountView(
     val online: Boolean = false,
 )
 
+/** One stored account by name: its provider, and its id there as [AccountView.accountId] gives it. */
+data class AccountRef(val providerKey: String, val accountId: String)
+
 /**
  * A provider a person can sign in with. [kind] says how: `password` takes a name and
  * a password, `device-code` hands out a code to enter elsewhere, `offline` takes a

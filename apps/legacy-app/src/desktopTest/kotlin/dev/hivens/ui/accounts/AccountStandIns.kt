@@ -26,7 +26,7 @@ internal class MemoryAccounts(private val saved: SessionData? = null) : AccountS
     override fun activeAccountId(): String? = null
     override fun primarySession(preferredProviderId: String?): SessionData? = saved
     override fun loadSession(providerId: String, accountId: String): SessionData? = saved
-    override fun setActive(accountId: String) = Unit
+    override fun setActive(providerId: String, accountId: String) = Unit
     override fun removeAccount(providerId: String, accountId: String) = Unit
     override fun clear() = Unit
 }

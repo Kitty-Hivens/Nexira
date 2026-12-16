@@ -37,6 +37,7 @@ class AccountsApiTest {
             AccountKeys.SIGN_OUT_ID to AccountKeys.SignOut,
             AccountKeys.REMOVE_ACCOUNT_ID to AccountKeys.RemoveAccount,
             AccountKeys.SET_FACE_ID to AccountKeys.SetFace,
+            AccountKeys.PLAY_AS_ID to AccountKeys.PlayAs,
             AccountKeys.SET_REMEMBER_ID to AccountKeys.SetRemember,
             AccountKeys.ANSWER_SECOND_FACTOR_ID to AccountKeys.AnswerSecondFactor,
             AccountKeys.DISMISS_SECOND_FACTOR_ID to AccountKeys.DismissSecondFactor,

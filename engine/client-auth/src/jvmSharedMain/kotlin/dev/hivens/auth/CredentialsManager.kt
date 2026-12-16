@@ -142,7 +142,14 @@ class CredentialsManager(
             // the explicit [clearTwoFactor] instead.
             twoFactor = session.twoFactor || previous?.twoFactor == true,
         )
-        val merged = current.accounts.filterNot { it.accountId == accountId && it.providerId == providerId } + account
+        val at = current.accounts.indexOfFirst { it.accountId == accountId && it.providerId == providerId }
+        // The first account of a provider is its active one, so only a choice moves an account: a token refreshed in
+        // the background is written where the account stands, or it would change who the person plays as.
+        val merged = when {
+            makeActive -> listOf(account) + current.accounts.filterIndexed { i, _ -> i != at }
+            at >= 0 -> current.accounts.mapIndexed { i, kept -> if (i == at) account else kept }
+            else -> current.accounts + account
+        }
         storeSecrets(providerId, accountId, session)
         val active = if (makeActive) accountId else current.activeAccountId ?: accountId
         writeAccountsFile(current.copy(version = CURRENT_VERSION, activeAccountId = active, accounts = merged))
@@ -195,9 +202,8 @@ class CredentialsManager(
      * The stored session for [providerId]'s account, or null when not signed in
      * with that provider. The launch flow uses this to pick the account matching
      * the content's required provider (multi-active: SC + Microsoft + offline are
-     * all live at once). Returns the first account of the provider -- one per
-     * provider is the norm; a future multiple-of-same-provider case would resolve
-     * the pick at the call site.
+     * all live at once). A provider may have any number of accounts and has one
+     * active, which is kept first among them, see [setActive].
      */
     override fun accountFor(providerId: String): SessionData? {
         val account = readAccountsFile()?.accounts?.firstOrNull { it.providerId == providerId } ?: return null
@@ -250,12 +256,12 @@ class CredentialsManager(
         )
     }
 
-    override fun setActive(accountId: String) {
+    override fun setActive(providerId: String, accountId: String) {
         synchronized(lock) {
             val file = readAccountsFile() ?: return
             if (readOnly) return
-            if (file.accounts.none { it.accountId == accountId }) return
-            writeAccountsFile(file.copy(activeAccountId = accountId))
+            val chosen = file.accounts.firstOrNull { it.providerId == providerId && it.accountId == accountId } ?: return
+            writeAccountsFile(file.copy(activeAccountId = accountId, accounts = listOf(chosen) + (file.accounts - chosen)))
         }
     }
 

@@ -271,7 +271,7 @@ class CoreKeysTest {
             return if (cleared) null else saved
         }
         override fun loadSession(providerId: String, accountId: String): SessionData? = saved
-        override fun setActive(accountId: String) = Unit
+        override fun setActive(providerId: String, accountId: String) = Unit
         override fun removeAccount(providerId: String, accountId: String) = Unit
         override fun clear() {
             if (failClear) error("the keyring is locked")
@@ -649,7 +649,7 @@ class CoreKeysTest {
     /** Every command the accounts module brings. */
     private val accountCommands: List<CommandKey<*>> = listOf(
         AccountKeys.SignInSmartyCraft, AccountKeys.SignInMicrosoft, AccountKeys.SignInOffline, AccountKeys.SignInCode,
-        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.SetRemember,
+        AccountKeys.CancelSignIn, AccountKeys.SignOut, AccountKeys.RemoveAccount, AccountKeys.SetFace, AccountKeys.PlayAs, AccountKeys.SetRemember,
         AccountKeys.AnswerSecondFactor, AccountKeys.DismissSecondFactor, AccountKeys.UploadSkin,
     )
 

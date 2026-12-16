@@ -9,6 +9,7 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public static final field INSTANCE Ldev/hivens/accounts/api/AccountKeys;
 	public static final field MICROSOFT Ljava/lang/String;
 	public static final field OFFLINE Ljava/lang/String;
+	public static final field PLAY_AS_ID Ljava/lang/String;
 	public static final field PROVIDERS_ID Ljava/lang/String;
 	public static final field REMEMBER_ID Ljava/lang/String;
 	public static final field REMOVALS_ID Ljava/lang/String;
@@ -34,6 +35,7 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public final fun getCancelSignIn ()Ldev/hivens/scope/CommandKey;
 	public final fun getDismissSecondFactor ()Ldev/hivens/scope/CommandKey;
 	public final fun getFace ()Ldev/hivens/scope/SourceKey;
+	public final fun getPlayAs ()Ldev/hivens/scope/CommandKey;
 	public final fun getProviders ()Ldev/hivens/scope/SourceKey;
 	public final fun getRemember ()Ldev/hivens/scope/SourceKey;
 	public final fun getRemovals ()Ldev/hivens/scope/SourceKey;
@@ -51,6 +53,19 @@ public final class dev/hivens/accounts/api/AccountKeys {
 	public final fun getSignOutAsked ()Ldev/hivens/scope/SourceKey;
 	public final fun getSkinUploads ()Ldev/hivens/scope/SourceKey;
 	public final fun getUploadSkin ()Ldev/hivens/scope/CommandKey;
+}
+
+public final class dev/hivens/accounts/api/AccountRef {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/accounts/api/AccountRef;
+	public static synthetic fun copy$default (Ldev/hivens/accounts/api/AccountRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/accounts/api/AccountRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccountId ()Ljava/lang/String;
+	public final fun getProviderKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/hivens/accounts/api/AccountRemoval {

@@ -174,6 +174,11 @@ object AccountKeysContribution : KeyContribution {
             val store = app.services.get<SessionStore>()
             command { choice -> directory.setFace(choice, store) }
         }
+        keys.command(AccountKeys.PlayAs) { app ->
+            val directory = app.services.get<AccountDirectory>()
+            val store = app.services.get<SessionStore>()
+            command { account -> directory.playAs(account, store) }
+        }
         keys.command(AccountKeys.SetRemember) { app -> command(app.services.get<AccountDirectory>()::setRemember) }
         keys.command(AccountKeys.AnswerSecondFactor) { app -> command(app.services.get<LaunchSecondFactor>()::answer) }
         keys.command(AccountKeys.DismissSecondFactor) { app ->

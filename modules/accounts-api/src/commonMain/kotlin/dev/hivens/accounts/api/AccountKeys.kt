@@ -44,6 +44,7 @@ object AccountKeys {
     const val SIGN_OUT_ID: String = "auth.signOut"
     const val REMOVE_ACCOUNT_ID: String = "accounts.remove"
     const val SET_FACE_ID: String = "accounts.face.set"
+    const val PLAY_AS_ID: String = "accounts.playAs"
     const val SET_REMEMBER_ID: String = "accounts.remember.set"
     const val ANSWER_SECOND_FACTOR_ID: String = "accounts.secondFactor.answer"
     const val DISMISS_SECOND_FACTOR_ID: String = "accounts.secondFactor.dismiss"
@@ -58,7 +59,9 @@ object AccountKeys {
     /**
      * Every stored account, in the order the store keeps them, or null until the store
      * has first answered, so a reader does not offer to sign in an account that is
-     * signed in. An offline identity is not an account.
+     * signed in. An offline identity is not an account. A provider may have several
+     * here and has one active, the first of its own: the one a launch, an upload or
+     * [RemoveAccount] means where it names the provider alone. [PlayAs] changes it.
      */
     val Accounts: SourceKey<List<AccountView>?> = SourceKey(ACCOUNTS_ID)
 
@@ -112,7 +115,7 @@ object AccountKeys {
     val SignOut: CommandKey<Unit> = CommandKey(SIGN_OUT_ID)
 
     /**
-     * Removes one provider's account, and moves the launcher to the face that is left.
+     * Removes one provider's active account, and moves the launcher to the face that is left.
      * For the last account whatever offers it asks for [SignOut] instead, and where
      * the store gives no face for the accounts left, the outcome in [Removals] says so
      * and the launcher stays as it was, for the offerer to ask the same question.
@@ -121,6 +124,12 @@ object AccountKeys {
 
     /** Names the provider that fronts the launcher, and signs in as its account at once. */
     val SetFace: CommandKey<FaceChoice> = CommandKey(SET_FACE_ID)
+
+    /**
+     * Plays as this account: it becomes its provider's active one, the provider fronts the launcher, and the launcher
+     * signs in as it at once. The active accounts of other providers stay as they are.
+     */
+    val PlayAs: CommandKey<AccountRef> = CommandKey(PLAY_AS_ID)
 
     /** Says whether a sign-in keeps its account. Accounts already kept stay. */
     val SetRemember: CommandKey<Boolean> = CommandKey(SET_REMEMBER_ID)
