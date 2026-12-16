@@ -26,6 +26,7 @@ on:
       - "scripts/tests/**"
       - "scripts/merge-sarif.py"
       - "scripts/check-android-api.py"
+      - "scripts/check-workflow-paths.py"
       - ".github/workflows/suite-lint.yml"
   push:
     branches: [dev, stable]
@@ -43,6 +44,7 @@ on:
       - "scripts/tests/**"
       - "scripts/merge-sarif.py"
       - "scripts/check-android-api.py"
+      - "scripts/check-workflow-paths.py"
       - ".github/workflows/suite-lint.yml"
 
 permissions:

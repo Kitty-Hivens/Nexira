@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A workflow filter that matches nothing is refused
+
+- `pr-portability.yml` names the folders the AppImage is built from. It named `client-**`, which matched nothing once the projects moved into folders by subject, so a pull request that changed only code was tried on no distribution and the check was absent rather than red.
+- `check-workflow-paths.py` reads every `paths` and `paths-ignore` list of the workflows and fails on a pattern no tracked file matches, an exclusion included. It runs on every push and pull request with no filter of its own, since moving any file can be what empties a filter.
+
 ### The Linux runner is no longer lost to a test
 
 - `DescriptionCostProbe` copied a frame of 1100 by 1600 into a `Bitmap` to ask whether a description had landed, and never closed one: 7 MB of native memory each, behind an object the collector sees as a few bytes. It asked until 2% of the page was ink, which sixty headings, sixty short lists and sixty pictures of one pixel never are, so four of its cases asked some 400 times, until their deadline of 30 seconds. In nearly every run of the Linux tests that was lost with a log to read, the machine went 10 to 40 seconds after this suite began. The bitmaps are closed and any ink counts, since a page still parsing has none. The suite takes 36 seconds where it took 219.
