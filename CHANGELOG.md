@@ -25,6 +25,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The tray shows what was set while it was coming up
+
+- `LibTrayController` applies the words and the state of the game once the icon is there. Making it takes up to a few seconds, and a change of the language or a game started in that time went to a tray that was still null and was lost.
+
 ### An install that is over offers nothing to cancel
 
 - `ActivityDriver` takes an entry last seen running off the surface once its source lists it no longer. The install service and the content updater publish a state flow, which hands over the latest map and not every one, so an end that was dismissed at once never reached the driver, and the pill kept a progress line and a Cancel for work that was gone.
@@ -45,7 +49,6 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `InstanceRuntime` has `ownMemory` and `ownWindow`, which tell a value the pack sets from one it leaves alone. A record from before them spells out `fullScreen: false` also where nobody touched it, so for such a record only a pinned heap, a full screen or a window size that is switched on counts as its own. With no defaults set every record launches exactly as it did. `jvmArgs` is the default when null and none at all when empty.
 - The pack page of Andromeda shows the value the next launch will use, and where the launcher has a default it offers the way back to it.
 - Mottie's settings have the section for them, "Игра". A tile with no other beside it lies flat, so the last section is not the largest.
-
 
 ### Mottie has settings of the launcher
 

@@ -79,7 +79,7 @@ class LibTrayController : TrayController {
                 menu = buildMenu(strings),
             )
             val t = Tray.create(builder) ?: run {
-                logger.warn("libtray Tray.create returned null -- no tray host reachable on this session")
+                logger.warn("libtray created no tray icon on this session")
                 synchronized(lifecycle) { if (generation == mine) state = State.FAILED }
                 return
             }
@@ -100,6 +100,9 @@ class LibTrayController : TrayController {
                 }
                 state = State.READY
             }
+            // What was set while the icon was being made found no tray to go to.
+            if (this.strings !== strings) rebuildMenu()
+            this.strings?.let { t.setTooltip(tooltip(it)) }
             logger.info("Tray initialized via libtray (title='{}')", appName)
         } catch (t: Throwable) {
             synchronized(lifecycle) { if (generation == mine) state = State.FAILED }
