@@ -18,6 +18,7 @@ dependencies {
     // The window, the loop and what the system answers, as contracts.
     implementation(project(":host:toolkit-compose"))
     implementation(project(":host:app-windows"))
+    implementation(project(":engine:client-tray"))
     implementation(project(":host:platform-api"))
     implementation(project(":host:window-api"))
     implementation(project(":host:draw-target-api"))

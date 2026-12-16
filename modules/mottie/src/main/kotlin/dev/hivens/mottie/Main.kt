@@ -1,5 +1,7 @@
 package dev.hivens.mottie
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import coil3.SingletonImageLoader
 import dev.hivens.app.windows.AppWindows
 import dev.hivens.clipboard.api.Clipboard
@@ -20,6 +22,7 @@ import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
+import kotlin.system.exitProcess
 
 /**
  * Mottie: the launcher in Material 3 Expressive, one piece, over the same modules as the others.
@@ -40,16 +43,26 @@ fun main(args: Array<String>) {
         // First, since it starts the windowing system as it is made and everything else stands on that.
         val platform = Platform.found
         val targets = DrawTargets.found()
-        AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found).run {
-            open(
-                WindowSpec(
-                    title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
-                    chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
-                ),
-                ComposeUi { modules.Provide { MottieTheme(startLight = "--light" in args) { Shell(start = open) } } },
-            )
+        val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
+        Desk(application, platform).use { desk ->
+            // Known only once the window is open, and what is drawn in it begins before that.
+            val stands = mutableStateOf<Desk?>(null)
+            application.run {
+                val window = open(
+                    WindowSpec(
+                        title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
+                        chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
+                    ),
+                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = "--light" in args) { Shell(start = open) } } } },
+                    onCloseRequest = { desk.closed() },
+                )
+                desk.stands(window)
+                stands.value = desk
+            }
         }
     }
+    // A client of the network keeps its threads for a minute in case it is asked again, and the process with them.
+    exitProcess(0)
 }
 
 /** The logo for the window itself, for a desktop that asks the window and not an entry. Drawn from `mottie.svg`. */

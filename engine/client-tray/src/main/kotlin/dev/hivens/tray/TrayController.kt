@@ -59,6 +59,7 @@ data class TrayStrings(
     val statusIdle: String,
     val statusRunning: String,
     val show: String,
-    val console: String,
+    /** Null leaves the console out of the menu, for an application that has none. */
+    val console: String?,
     val exit: String,
 )

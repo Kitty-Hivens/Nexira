@@ -2,7 +2,6 @@
 
 package dev.hivens.mottie
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -51,25 +48,19 @@ fun Shell(start: String) {
     val drawn = followed(place)
     val players = rememberPlayers(looks)
     var profile by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
             Rail(place) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 20.dp).heightIn(min = CORNER),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val light = LocalLight.current
-            FilledTonalIconButton(onClick = { light.value = !light.value }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(52.dp)) {
-                Icon(if (light.value) "dark_mode" else "light_mode")
-            }
-            Surface(onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(CORNER)) {
-                Portrait(players.face(players.playing), Modifier.padding(top = 8.dp), 30.dp)
-            }
-        }
+        Surface(
+            onClick = { profile = !profile }, shape = MaterialShapes.Cookie9Sided.toShape(), color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 84.dp).size(CORNER),
+        ) { Portrait(players.face(players.playing), Modifier.padding(top = 8.dp), 30.dp) }
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
+        WindowMenu(menu, onOpen = { menu = it }, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 20.dp))
     }
 }
 

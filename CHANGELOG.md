@@ -96,6 +96,13 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `AccountAppearances.of` takes `again`. `SmartyCraftAppearances` keeps an answer for half an hour, so an account that put its first skin on was without one again as soon as somebody else had played in between.
 - The wardrobe page offers no upload and no removal where the capes are given, and its button names no service.
 
+### Mottie can be put away and closed from inside
+
+- `WindowMenu` stands beside the face: the scheme, which had a button of its own, minimising, maximising, putting away and closing. `Desk` is what it commands, the window through `window-api` and the tray through `client-tray`, where `TrayStrings.console` may be null for an application without a console.
+- Closing the window from the desktop puts Mottie in the tray where there is one, and ends it where there is none.
+- Mottie ends its process once everything is closed. The threads of OkHttp kept it for three quarters of a minute after the window was gone.
+- Leaving an account says that it is the account that is left.
+
 ### The filters of Mottie's catalogue are tiles with a mark each
 
 - `Filters.kt` lays every group out in columns of one width, two for what has a name and four for versions and sizes, where `FlowRow` left chips of any width with ragged edges. A block is round on its outside, and what is chosen is round all over.

@@ -145,9 +145,9 @@ class LibTrayController : TrayController {
     }
 
     private fun buildMenu(s: TrayStrings): TrayMenu = TrayMenu(
-        listOf(
+        listOfNotNull(
             TrayMenuItem.Standard(id = ID_SHOW,    label = s.show),
-            TrayMenuItem.Standard(id = ID_CONSOLE, label = s.console),
+            s.console?.let { TrayMenuItem.Standard(id = ID_CONSOLE, label = it) },
             TrayMenuItem.Separator,
             TrayMenuItem.Standard(id = ID_EXIT,    label = s.exit),
         ),
