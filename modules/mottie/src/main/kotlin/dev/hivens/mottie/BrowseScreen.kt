@@ -3,7 +3,6 @@
 package dev.hivens.mottie
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -57,7 +56,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -85,14 +83,12 @@ import dev.hivens.catalogue.api.CatalogueTags
 import dev.hivens.catalogue.api.FilterClear
 import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.FilterPick
-import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.ProjectKind
 import dev.hivens.catalogue.api.ResultsScroll
 import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
-import dev.hivens.catalogue.api.SourceOption
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
@@ -134,8 +130,6 @@ fun BrowseScreen(modifier: Modifier) {
 
 private val PANEL_FROM = 1040.dp
 private const val VIEWER = "mottie.browse"
-private const val LINES_AT_FIRST = 8
-private const val THEMES_AT_FIRST = 12
 
 private val KINDS = listOf(null to "packs", ProjectKind.Mod to "mods", ProjectKind.ResourcePack to "resources", ProjectKind.ShaderPack to "shaders")
 private val SHAPES = listOf(MaterialShapes.Cookie6Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Sunny, MaterialShapes.Gem, MaterialShapes.Cookie9Sided, MaterialShapes.Puffy)
@@ -147,8 +141,16 @@ internal fun readable(word: String): String = word.replace('-', ' ').replace('_'
 internal fun loaderName(loader: String): String = when (loader) {
     "neoforge" -> "NeoForge"
     "liteloader" -> "LiteLoader"
+    "optifine" -> "OptiFine"
     "bta-babric" -> "BTA (Babric)"
     else -> readable(loader)
+}
+
+/** A chosen filter as the panel names it. */
+private fun nameOf(filter: SearchFilter): String = when (filter.field) {
+    FilterField.Loader -> loaderName(filter.value)
+    FilterField.GameVersion -> filter.value
+    else -> themeName(filter.value)
 }
 
 /** What a source is called. A name of its own, the same in every language. */
@@ -177,127 +179,15 @@ private fun Bar(adapter: ScrollbarAdapter, modifier: Modifier) {
     VerticalScrollbar(adapter, modifier.fillMaxHeight(), style = ScrollbarStyle(48.dp, 6.dp, CircleShape, 200, ink.copy(alpha = 0.25f), ink.copy(alpha = 0.7f)))
 }
 
-@Composable
-private fun FiltersOf(view: BrowseView, tags: CatalogueTags?) {
-    val type = view.type
-    val chosen = type?.let(view::chosenFor).orEmpty()
-    val toggle = rememberScopedCommand(CatalogueKeys.ToggleFilter)
-    val clear = rememberScopedCommand(CatalogueKeys.ClearFilters)
-    val setOrigin = rememberScopedCommand(CatalogueKeys.SetOrigin)
-    val toggleOption = rememberScopedCommand(CatalogueKeys.ToggleSourceOption)
-
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(Words["filters"], Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-        AnimatedVisibility(chosen.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-            TextButton(onClick = { type?.let { clear?.invoke(FilterClear(it)) } }, shapes = ButtonDefaults.shapes()) { Text(Words["filters.reset"]) }
-        }
-    }
-    // Packs come from one source at a time. Mods, resource packs and shaders are Modrinth's alone.
-    if (view.kind == null && view.sources.size > 1) Group("filter.source") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            view.sources.forEach { source ->
-                Choice(nameOf(source.id), source.id == view.origin, Modifier.weight(1f)) { setOrigin?.invoke(source.id) }
-            }
-        }
-    }
-    if (view.kind == null) view.source?.filters?.forEach { filter ->
-        Group("filter.${filter.id}") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                filter.options.forEach { option ->
-                    val asked = SourceOption(view.origin, filter.id, option.id)
-                    Choice(Words["filter.${filter.id}.${option.id}"], view.lists(asked), Modifier.weight(1f)) { toggleOption?.invoke(asked) }
-                }
-            }
-        }
-    }
-    if (type == null || tags == null) return
-    fun pick(field: FilterField, value: String) = toggle?.invoke(FilterPick(type, SearchFilter(field, value)))
-    fun has(field: FilterField, value: String) = chosen.any { it.field == field && it.value == value }
-    // Data packs are filed among the loaders and load nothing, so only what a game starts with is offered.
-    val loaders = if (view.kind == ProjectKind.ResourcePack) emptyList() else tags.loaders.filter { type in it.supportedProjectTypes }.map { it.name }
-    if (loaders.isNotEmpty()) Several("filter.loader", loaders.sortedByDescending { it in COMMON_LOADERS }, COMMON_LOADERS.size, ::loaderName, { has(FilterField.Loader, it) }) { pick(FilterField.Loader, it) }
-    val versions = remember(tags) { linesOf(tags.gameVersions.filter { it.versionType == GameVersionTag.RELEASE }.map { it.version }) }
-    Versions(versions, { has(FilterField.GameVersion, it) }) { pick(FilterField.GameVersion, it) }
-    val themes = tags.categories.filter { it.projectType == type && it.header == "categories" }.map { it.name }
-    if (themes.isNotEmpty()) Several("filter.theme", themes, THEMES_AT_FIRST, ::readable, { has(FilterField.Category, it) }) { pick(FilterField.Category, it) }
-}
-
-private val COMMON_LOADERS = setOf("fabric", "forge", "neoforge", "quilt")
-
-/** The versions of the game by the line they belong to, `1.21` with every `1.21.x`, in the order they came. */
-internal fun linesOf(versions: List<String>): List<Pair<String, List<String>>> =
-    versions.groupBy { it.split('.').take(2).joinToString(".") }.toList()
-
-/** The versions of the game. There are near a hundred of them, so a line is in sight and its versions open under it. */
-@Composable
-private fun Versions(lines: List<Pair<String, List<String>>>, chosen: (String) -> Boolean, onPick: (String) -> Unit) = Group("filter.version") {
-    var all by remember { mutableStateOf(false) }
-    var open by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            lines.filterIndexed { i, (_, versions) -> all || i < LINES_AT_FIRST || versions.any(chosen) }.forEach { (line, versions) ->
-                val single = versions.singleOrNull()
-                Choice(line, versions.any(chosen), sign = if (single != null) null else if (open == line) "expand_less" else "expand_more") {
-                    if (single != null) onPick(single) else open = line.takeIf { open != line }
-                }
-            }
-            More(all, lines.size > LINES_AT_FIRST) { all = !all }
-        }
-        lines.firstOrNull { it.first == open }?.second?.let { versions ->
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val whole = versions.all(chosen)
-                    Choice(Words["filter.version.all"], whole) { versions.filter { chosen(it) == whole }.forEach(onPick) }
-                    versions.forEach { Choice(it, chosen(it)) { onPick(it) } }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun More(open: Boolean, needed: Boolean, onClick: () -> Unit) {
-    if (needed) TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.height(48.dp)) { Text(Words[if (open) "filter.less" else "filter.more"]) }
-}
-
-/** Values to choose among, the first [atFirst] in sight and the rest one press away. What is chosen is always in sight. */
-@Composable
-private fun Several(word: String, values: List<String>, atFirst: Int, name: (String) -> String, chosen: (String) -> Boolean, onPick: (String) -> Unit) = Group(word) {
-    var all by remember(values) { mutableStateOf(false) }
-    FlowRow(Modifier.animateContentSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.filterIndexed { i, value -> all || i < atFirst || chosen(value) }.forEach { value -> Choice(name(value), chosen(value)) { onPick(value) } }
-        More(all, values.size > atFirst) { all = !all }
-    }
-}
-
-@Composable
-private fun Group(word: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(Words[word], style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
-    }
-}
-
-/** One thing that may be chosen beside others. Round it is not chosen, and squarer it is, so colour is not all that says so. */
-@Composable
-private fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, sign: String? = null, onClick: () -> Unit) {
-    // The button's own ground is made for the page. On the panel, a plane above it, the two are nearly one colour.
-    val colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-    ToggleButton(checked = chosen, onCheckedChange = { onClick() }, modifier = modifier.heightIn(min = 48.dp), colors = colors) {
-        Text(text, maxLines = 1)
-        if (sign != null) Icon(sign, 20.dp)
-    }
-}
-
 /** One thing found, whichever of the two lists it came in. */
 private class Found(val key: String, val title: String, val line: String, val icon: String?, val about: List<String>, val loads: Long?)
 
 // Packs come as either: a source with a project search of its own finds its packs through it, see [SearchResults].
 private fun found(view: BrowseView, results: SearchResults): List<Found> =
     if (view.type == null) results.packs.filter(view::shows).map { pack ->
-        Found(pack.key, pack.title, pack.tagline, pack.iconUrl ?: pack.bannerUrl, listOfNotNull(pack.author, pack.mcVersion) + pack.tags.take(2).map(::readable), null)
+        Found(pack.key, pack.title, pack.tagline, pack.iconUrl ?: pack.bannerUrl, listOfNotNull(pack.author, pack.mcVersion) + pack.tags.take(2).map(::themeName), null)
     } else results.projects.map { hit ->
-        Found(hit.projectId, hit.title, hit.description, hit.iconUrl, listOf(hit.author) + hit.displayCategories.take(2).map(::readable), hit.downloads)
+        Found(hit.projectId, hit.title, hit.description, hit.iconUrl, listOf(hit.author) + hit.displayCategories.take(2).map(::themeName), hit.downloads)
     }
 
 @Composable
@@ -351,7 +241,7 @@ private fun Results(view: BrowseView, panelOpen: Boolean, onFilters: () -> Unit,
             chosen.forEach { filter ->
                 InputChip(
                     selected = true, onClick = { type?.let { remove?.invoke(FilterPick(it, filter)) } },
-                    label = { Text(readable(filter.value)) }, trailingIcon = { Icon("close", 18.dp) },
+                    label = { Text(nameOf(filter)) }, trailingIcon = { Icon("close", 18.dp) },
                 )
             }
         }

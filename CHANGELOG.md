@@ -96,6 +96,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - `AccountAppearances.of` takes `again`. `SmartyCraftAppearances` keeps an answer for half an hour, so an account that put its first skin on was without one again as soon as somebody else had played in between.
 - The wardrobe page offers no upload and no removal where the capes are given, and its button names no service.
 
+### The filters of Mottie's catalogue are tiles with a mark each
+
+- `Filters.kt` lays every group out in columns of one width, two for what has a name and four for versions and sizes, where `FlowRow` left chips of any width with ragged edges. A block is round on its outside, and what is chosen is round all over.
+- Loaders and categories are drawn with the marks the catalogue sends with them (`LoaderTag.icon`, `CategoryTag.icon`), by `Mark` over Skia's `SVGDOM`, and sources with their `SourceIcon`. Two of Modrinth's marks end their first tag with a sign too many, which Skia answers with an empty document, and `document` takes it off.
+- Categories are named in Russian, in the panel, on the cards and on the chips of what is chosen. The features, the resolutions and the load of shaders and resource packs can be filtered by. Server platforms and data packs are no longer offered as loaders of mods.
+
 ### What another thread wrote is drawn at once
 
 - `ComposeRoot` in `toolkit-compose` hears of state written outside a frame through `Snapshot.registerGlobalWriteObserver` and has it published on `Platform.main`. Compose's own `GlobalSnapshotManager` does that over the AWT event thread, and with AWT gone nobody did: an answer off the network stood unseen until the pointer moved, a key was pressed or something else was animated. A search in a still window showed the old list for as long as nobody touched the mouse. A tree nothing is written to still asks for no frame.
