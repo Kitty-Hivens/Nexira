@@ -372,9 +372,7 @@ fun Declarations.network() {
         BridgeConfigLoader(get()).load(get<Path>())
     }
 
-    // MsaConfig -- Microsoft OAuth client id, blank by default (sign-in disabled).
-    // Loads from <dataDir>/msa-config.json; nexira.msa.clientId / NEXIRA_MSA_CLIENT_ID
-    // override the client id. Blank keeps the launcher at Phase A behavior.
+    // Which application Microsoft sign-in goes out as, the launcher's own unless the file or the environment says another.
     single<MsaConfig> {
         MsaConfigLoader(get()).load(get<Path>())
     }

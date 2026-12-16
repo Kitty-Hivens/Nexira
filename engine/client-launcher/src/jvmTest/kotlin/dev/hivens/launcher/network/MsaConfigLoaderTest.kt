@@ -33,14 +33,20 @@ class MsaConfigLoaderTest {
     }
 
     @Test
-    fun `absent file leaves Microsoft sign-in disabled`() {
+    fun `with no file the sign-in goes out as the launcher itself`() {
         val cfg = loader.load(dataDir)
-        assertEquals("", cfg.clientId)
-        assertFalse(cfg.enabled)
+        assertEquals(MsaConfig.OWN_CLIENT_ID, cfg.clientId)
+        assertTrue(cfg.enabled)
     }
 
     @Test
-    fun `client id from msa-config json enables sign-in`() {
+    fun `a blank id in the file switches Microsoft off`() {
+        Files.writeString(dataDir.resolve(MsaConfigLoader.CONFIG_FILE_NAME), """{"clientId": ""}""")
+        assertFalse(loader.load(dataDir).enabled)
+    }
+
+    @Test
+    fun `client id from msa-config json takes the place of our own`() {
         Files.writeString(
             dataDir.resolve(MsaConfigLoader.CONFIG_FILE_NAME),
             """{"clientId": "00000000-0000-0000-0000-000000000000"}""",
@@ -51,9 +57,9 @@ class MsaConfigLoaderTest {
     }
 
     @Test
-    fun `malformed file disables sign-in silently`() {
+    fun `malformed file leaves our own id`() {
         Files.writeString(dataDir.resolve(MsaConfigLoader.CONFIG_FILE_NAME), "{not json")
-        assertFalse(loader.load(dataDir).enabled)
+        assertEquals(MsaConfig.OWN_CLIENT_ID, loader.load(dataDir).clientId)
     }
 
     @Test
