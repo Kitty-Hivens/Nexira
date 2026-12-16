@@ -54,6 +54,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The cassette, drawn from the object's real proportions.
@@ -79,6 +80,7 @@ enum class Spool(val radius: Float, val pale: Boolean, val label: String) {
     Gear(0.155f, false, "6. крупная звёздочка"),
 }
 
+@Tag("integration")
 class CassetteProbe {
 
     private val title = "Sacrifice"

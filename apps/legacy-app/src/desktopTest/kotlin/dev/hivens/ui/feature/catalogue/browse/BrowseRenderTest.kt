@@ -87,6 +87,7 @@ import dev.hivens.browse.page.BrowsePageModule
 import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.catalogue.kit.CatalogueKitModule
 import dev.hivens.content.kit.ContentKitModule
+import org.junit.jupiter.api.Tag
 
 /**
  * Browse drawn off-screen: a project card in each state its install can be in, and
@@ -99,6 +100,7 @@ import dev.hivens.content.kit.ContentKitModule
  * the window's browse, put up the way the
  * catalogue module answers it, with each sheet's state set directly.
  */
+@Tag("integration")
 class BrowseRenderTest {
 
     /** What the sheets inject from: nothing until a test builds its [graph]. */

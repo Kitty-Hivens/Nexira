@@ -55,6 +55,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget that has nothing to show where it stands leaves no trace in its slot, whatever the slot's
@@ -65,6 +66,7 @@ import kotlin.test.assertTrue
  * the same pixel for pixel. A marker drawn after the slot along each axis makes any room left behind
  * move something.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SlotAbsenceTest {
 

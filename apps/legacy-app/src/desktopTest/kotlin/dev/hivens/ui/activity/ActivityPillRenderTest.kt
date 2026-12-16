@@ -36,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
+import org.junit.jupiter.api.Tag
 
 /**
  * The scene has to be big enough for what it composes. An undersized one clamps
@@ -51,6 +52,7 @@ import dev.hivens.ui.theme.Status
  * exercised here is the presentation -- the same [Pill] the widget composes,
  * handed activities directly. A PNG lands under build/render for eyeballing.
  */
+@Tag("integration")
 class ActivityPillRenderTest {
 
     private val width = 1180

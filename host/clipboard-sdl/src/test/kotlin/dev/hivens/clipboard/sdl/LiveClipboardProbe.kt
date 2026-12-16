@@ -8,6 +8,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A real clipboard, on the desktop's own data device.
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :clipboard-sdl:test --tests '*LiveClipboardProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveClipboardProbe {
 
     @Test

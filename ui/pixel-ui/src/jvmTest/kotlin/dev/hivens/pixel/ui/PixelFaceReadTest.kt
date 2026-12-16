@@ -12,6 +12,7 @@ import kotlin.test.assertNotEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.junit.jupiter.api.Tag
 
 /**
  * The pixel faces are read beside the thread that draws.
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
  * A composition started from a coroutine holds the loop that would run the read, so a face that waits for its read
  * there stops the thread for good. An off-screen picture and an item a scroll brings in are both composed that way.
  */
+@Tag("integration")
 class PixelFaceReadTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

@@ -40,8 +40,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** What is typed into the sign-in form stays when the window goes between the profile page's wide and narrow layouts. */
+@Tag("integration")
 class SignInFormResizeTest {
 
     private val data = SourceRegistry().apply {

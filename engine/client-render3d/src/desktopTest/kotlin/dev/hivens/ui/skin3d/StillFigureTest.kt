@@ -17,8 +17,10 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** A figure kept as a picture looks as the one drawn anew does, and gives way to it the moment anything changes. */
+@Tag("integration")
 class StillFigureTest {
 
     private val skin: ImageBitmap = Random(7).nextBytes(64 * 64 * 4).let { bytes ->

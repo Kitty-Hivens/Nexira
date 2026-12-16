@@ -49,6 +49,7 @@ import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.theme.Status
+import org.junit.jupiter.api.Tag
 
 /**
  * Every state a launch control can be in, on the ground it is actually drawn over.
@@ -58,6 +59,7 @@ import dev.hivens.ui.theme.Status
  * palette or a new locale. Each row is the pack hero's bottom strip, the same pixel
  * art and scrim the hero paints, with the control pinned to its end.
  */
+@Tag("integration")
 class PlayButtonStatesProbe {
 
     /** What the control is doing, as a proposal would have to be told. */

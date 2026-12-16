@@ -234,6 +234,23 @@ subprojects {
             "--enable-native-access=ALL-UNNAMED"
         )
 
+        // One test platform for every module, so a tag means the same in each. An Android application keeps its own.
+        if (!plugins.hasPlugin("com.android.application")) useJUnitPlatform()
+
+        // Which tests run: all of them, or one half, which is how CI asks for them. A test that draws through Skia or
+        // starts a windowing system carries @Tag("integration"), and everything else is logic. The logic half is
+        // given no Skia at all, so a test that draws without saying so fails there by name instead of passing
+        // unnoticed in the wrong half. A module may have nothing for a half.
+        val half = providers.gradleProperty("nexira.tests").orNull
+        if (half != null) {
+            require(half == "logic" || half == "integration") { "nexira.tests is 'logic' or 'integration', not '$half'" }
+            useJUnitPlatform { if (half == "logic") excludeTags("integration") else includeTags("integration") }
+            failOnNoDiscoveredTests.set(false)
+            if (half == "logic") systemProperty("skiko.library.path", temporaryDir.resolve("no-skia").absolutePath)
+            reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/$name-$half"))
+            reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/$name-$half"))
+        }
+
         // Per-test bound, so a deadlock names the method instead of only the
         // module. SEPARATE_THREAD is the load-bearing half: the default mode
         // measures a test that already returned, which never fires on a hang.
@@ -363,14 +380,20 @@ val moduleTests = tasks.register("moduleTests") {
     group = "verification"
     description = "Runs the JVM test suite of every module, which is what CI runs."
 }
+// What those suites run on and none of them run: CI builds it first and lets go of the compilers' memory before a test
+// starts.
+val moduleTestClasses = tasks.register("moduleTestClasses") {
+    group = "verification"
+    description = "Builds everything moduleTests runs, and runs nothing."
+}
 gradle.projectsEvaluated {
-    moduleTests.configure {
-        dependsOn(
-            rootProject.subprojects
-                .filterNot { it.plugins.hasPlugin("com.android.application") }
-                .mapNotNull { project -> project.tasks.findByName("desktopTest") ?: project.tasks.findByName("test") },
-        )
-    }
+    val suites = rootProject.subprojects
+        .filterNot { it.plugins.hasPlugin("com.android.application") }
+        .mapNotNull { project -> project.tasks.findByName("desktopTest") ?: project.tasks.findByName("test") }
+    moduleTests.configure { dependsOn(suites) }
+    // In a multiplatform module the suite is a lifecycle task over the ones that run.
+    val running = suites.flatMap { if (it is Test) listOf(it) else it.taskDependencies.getDependencies(it).filterIsInstance<Test>() }
+    moduleTestClasses.configure { running.forEach { dependsOn(it.classpath, it.testClassesDirs) } }
 }
 
 // ========================================================================

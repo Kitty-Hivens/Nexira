@@ -23,11 +23,13 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The figure the shader draws against the one the rasterizer draws. The rasterizer is the older and the plainer of
  * the two, so with the light off it is the judge of where every texel belongs.
  */
+@Tag("integration")
 class FigureShaderTest {
 
     @Test

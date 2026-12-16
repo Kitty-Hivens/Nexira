@@ -15,7 +15,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class LineLayoutCacheTest {
 
     // A text measurer needs the platform's text implementation, which a Compose

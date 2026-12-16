@@ -16,12 +16,14 @@ import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Browse's search box typed into while the window's browse keeps the words and answers
  * a few frames late, as the catalogue module does: every letter stays, and words the
  * browse changes itself replace what the box shows.
  */
+@Tag("integration")
 class BrowseSearchTypingTest {
 
     /** The words as the window's browse keeps them, each change landing [LAG] frames after it was sent. */

@@ -22,8 +22,10 @@ import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** Where the caret is after the search box is cleared with its own button. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SearchFieldFocusTest {
 

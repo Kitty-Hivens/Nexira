@@ -17,12 +17,14 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The console's status row on a phone held upright, 1080 by 2400 at density 2.5.
  * Its follow chip was a Material text button held to the row's height, which kept
  * its own padding inside and left the label ten pixels of height, out of sight.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class StatusFooterRenderTest {
 

@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
+import org.junit.jupiter.api.Tag
 
 /**
  * The [Backdrop] layer has to blur what is actually beneath the surface.
@@ -38,6 +39,7 @@ import dev.hivens.ui.theme.TestTheme
  * Stripes are the instrument. 8px bands have a large per-scanline spread and a blur
  * flattens it, so the spread inside the surface says whether anything was filtered.
  */
+@Tag("integration")
 class BackdropBlurRenderTest {
 
     @Test

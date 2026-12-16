@@ -25,6 +25,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept G on screen.
@@ -36,6 +37,7 @@ import dev.hivens.ui.theme.NxColor
  * important sheet here rather than an afterthought, and it goes down to a cell
  * small enough to be unreasonable.
  */
+@Tag("integration")
 class RecordPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

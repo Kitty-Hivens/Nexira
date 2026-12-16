@@ -11,12 +11,14 @@ import androidx.compose.ui.unit.Density
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * What the caller is told and what the field's text state then holds: typing reaches the caller, a
  * change the caller makes from outside lands in the state, and an edit the caller refuses is put
  * back. The state is edited the way the keyboard edits it, so no key event is faked.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxFieldTextTest {
 

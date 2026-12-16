@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A window opened against a real compositor, which no fixture stands in for: a window manager decides the size it
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :window-sdl:test --tests '*LiveWindowProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveWindowProbe {
 
     @Test

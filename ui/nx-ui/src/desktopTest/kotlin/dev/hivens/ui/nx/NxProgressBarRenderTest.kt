@@ -21,6 +21,7 @@ import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxThemed
 import dev.hivens.ui.theme.TestTheme
 import dev.hivens.themes.api.SchemeColours
+import org.junit.jupiter.api.Tag
 
 /**
  * Reads a measurement out of the frame rather than asserting the PNG is not
@@ -33,6 +34,7 @@ import dev.hivens.themes.api.SchemeColours
  * run's length; the corner is the difference between the run at the bar's top
  * edge and at its middle. Both survive a redesign of everything around them.
  */
+@Tag("integration")
 class NxProgressBarRenderTest {
 
     private val width = 400

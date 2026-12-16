@@ -31,12 +31,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The pack page's Settings button opens the settings sheet, and closing the sheet
  * gives the keyboard back to that button. It used to land on the first control of
  * the group the sheet took it from, the folder button beside it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SettingsSheetFocusReturnTest {
 

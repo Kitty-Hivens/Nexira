@@ -32,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The module runs a search and reads what it found, typed, through nothing but the
@@ -39,6 +40,7 @@ import kotlin.test.assertTrue
  * window's search the way the catalogue module would, then brings this module's keys in
  * the way the host brings a jar's, not trusted.
  */
+@Tag("integration")
 @OptIn(HostApi::class, ExperimentalComposeUiApi::class)
 class FoundTest {
 

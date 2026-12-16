@@ -31,11 +31,13 @@ import java.nio.file.Files
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The console embedded the way a pack's Logs tab embeds it: inside the shell, which
  * lets go of the focus on a press outside whatever holds it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ConsoleFocusTest {
 

@@ -24,6 +24,7 @@ import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.settle
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept F on screen, which is the only way to see whether it IS concept F.
@@ -36,6 +37,7 @@ import dev.hivens.ui.theme.NxColor
  * frame clock is advanced until it lands, and the sheets are captured with a real
  * cover behind them.
  */
+@Tag("integration")
 class SeededPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

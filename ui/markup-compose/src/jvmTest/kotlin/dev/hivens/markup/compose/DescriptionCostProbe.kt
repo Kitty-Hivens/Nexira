@@ -36,6 +36,7 @@ import org.jetbrains.skia.Image
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a description costs the thread that composes it, measured against its size.
@@ -54,6 +55,7 @@ import kotlin.test.assertTrue
  * timed: the first numbers this printed were five to ten times the real ones, highest where
  * the frames were most numerous. The ink is read once now, at the end.
  */
+@Tag("integration")
 class DescriptionCostProbe {
 
     /** One section of a catalogue description: a heading, prose, a list, a table, a folded block. */

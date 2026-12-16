@@ -10,12 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A frame's pixels live outside the Java heap, and what the collector sees of them is an object of a few bytes. Left
  * to it, an animated figure piled up over a gigabyte in a minute while the heap stayed as good as empty, so a frame
  * is let go of by whoever replaces it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class FrameReleaseTest {
 

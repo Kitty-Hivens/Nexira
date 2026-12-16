@@ -49,11 +49,13 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget whose module is not loaded stands in the editor in the chrome every widget wears: the pointer finds it, and
  * a drag moves it, with what the record carries kept as it was.
  */
+@Tag("integration")
 class UnknownWidgetChromeTest {
 
     private val dir = Files.createTempDirectory("unknown-widget-chrome")

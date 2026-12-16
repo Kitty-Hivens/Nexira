@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The tests run in three stages
+
+- `unit-tests.yml` builds everything (`moduleTestClasses`), stops the Gradle and Kotlin daemons, tests the logic, and then what draws through Skia or starts a windowing system. A failure says by its step which of the three it is. Gradle's heap, the compiler's and a test JVM per core came to more than the 16 GB of a runner, and the Linux one was lost in the middle of the tests in most runs, with no log. The run writes down how much memory was left.
+- `-Pnexira.tests=logic` and `-Pnexira.tests=integration` pick a half of every module's suite, and without the property a test task runs both. A test of the second half carries `@Tag("integration")`. The logic half is given no Skia, so one that draws without the tag fails there by name. `check-ci-suites.py` refuses a workflow that runs one half alone.
+- Every module runs on JUnit 5. `nx-ui` and `client-render3d` never said which platform they were on and ran on JUnit 4.
+
 ### The tray shows what was set while it was coming up
 
 - `LibTrayController` applies the words and the state of the game once the icon is there. Making it takes up to a few seconds, and a change of the language or a game started in that time went to a tray that was still null and was lost.

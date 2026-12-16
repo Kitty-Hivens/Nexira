@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A widget that scrolls, in a slot that was given no height.
@@ -65,6 +66,7 @@ import kotlin.test.assertTrue
  * declaration is honoured, and that its absence is still the old behaviour rather
  * than a ceiling this file invented.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class UnboundedSlotTest {
 

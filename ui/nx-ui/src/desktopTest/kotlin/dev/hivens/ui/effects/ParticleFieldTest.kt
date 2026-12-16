@@ -15,12 +15,14 @@ import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A field is a rule from a mote's number and a moment to a place, so the same
  * question always gets the same answer, every mote stays inside the area it was
  * given, and the field is never thicker than its density says.
  */
+@Tag("integration")
 class ParticleFieldTest {
 
     @Test

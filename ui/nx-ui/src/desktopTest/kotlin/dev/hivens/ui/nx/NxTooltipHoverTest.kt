@@ -25,6 +25,7 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Does hover actually raise the tooltip.
@@ -36,6 +37,7 @@ import kotlin.test.assertTrue
  * that draw the library's own popups mount the window's layers at the root, as the
  * shell does.
  */
+@Tag("integration")
 class NxTooltipHoverTest {
 
     private val anchorColor = Color(0xFF3355FF)

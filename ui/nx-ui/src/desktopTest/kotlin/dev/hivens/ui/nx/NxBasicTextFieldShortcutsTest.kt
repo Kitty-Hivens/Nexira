@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The string field under the editing shortcuts a desktop keyboard has, pressed the way a window
@@ -20,6 +21,7 @@ import kotlin.test.assertEquals
  * puts the end of the line, so typing after End on a line ending in a space lands before the
  * space. That is the framework's text field and none of this one's, and no test here leans on it.
  */
+@Tag("integration")
 class NxBasicTextFieldShortcutsTest {
 
     /** A one-line field whose caller keeps every edit, holding [LINE] with the caret at its end. */

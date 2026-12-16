@@ -24,6 +24,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The layouts descriptions build out of tables and sized images, drawn off-screen
@@ -38,6 +39,7 @@ import dev.hivens.ui.theme.NxColor
  * picture at its natural size, and a scene with a bounded height hid exactly the
  * defect these tests exist for.
  */
+@Tag("integration")
 class HtmlLayoutRenderTest {
 
     private fun redPng(w: Int, h: Int): String {

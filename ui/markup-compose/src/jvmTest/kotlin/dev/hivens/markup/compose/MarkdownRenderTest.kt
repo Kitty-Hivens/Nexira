@@ -22,6 +22,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render of a pack description through the whole markdown -> HTML ->
@@ -34,6 +35,7 @@ import dev.hivens.ui.theme.NxColor
  * realistic description: a table with no column rules and a `details` that does
  * not fold both look fine in prose that never uses them.
  */
+@Tag("integration")
 class MarkdownRenderTest {
 
     private val body = """

@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.skia.EncodedImageFormat
 import dev.hivens.browse.page.BrowsePackCard
+import org.junit.jupiter.api.Tag
 
 /**
  * Every card that stacks metadata chips over cover art, in one sheet.
@@ -66,6 +67,7 @@ import dev.hivens.browse.page.BrowsePackCard
  * Both styles, because a chip's fill and its outline are style tokens and a
  * token has to hold everywhere it can land.
  */
+@Tag("integration")
 class PackCardRenderTest {
 
     private var services: LauncherGraph? = null

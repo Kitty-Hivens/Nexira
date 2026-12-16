@@ -39,11 +39,13 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import org.junit.jupiter.api.Tag
 
 /**
  * Each test draws a picture in one run of the launcher and looks at what the next run does with
  * the copy on disk: [run] is a loader with an empty memory over the same directory.
  */
+@Tag("integration")
 class PictureLoaderTest {
 
     private val dir: Path = Files.createTempDirectory("pictures")

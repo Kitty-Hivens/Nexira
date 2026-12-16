@@ -15,11 +15,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A pack page's settings sheet against its history entry. The router updates the page
  * in place between two entries of one pack, so the sheet has to follow the entry.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class SettingsPanelTest {
 

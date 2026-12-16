@@ -17,8 +17,10 @@ import dev.hivens.ui.theme.TestTheme
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** A field takes the caret from a press anywhere on it, its inset included. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxFieldFocusTest {
 

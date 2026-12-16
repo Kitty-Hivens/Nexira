@@ -59,6 +59,10 @@ AGGREGATE = "moduleTests"
 REGISTERS = f'tasks.register("{AGGREGATE}")'
 OVER_SUBPROJECTS = "rootProject.subprojects"
 
+# The halves the aggregate is run in, see nexira.tests in the root build. A run that names one and not the other
+# leaves the tests of the other unrun with every module still reached.
+HALVES = ("-Pnexira.tests=logic", "-Pnexira.tests=integration")
+
 # buildSrc's suite cannot be named from the root build, so a workflow runs it on
 # its own line, and this is the line it has to have.
 BUILD_LOGIC_RUN = "./gradlew -p buildSrc test"
@@ -233,6 +237,12 @@ def main() -> int:
             f"[unrun] {ROOT_BUILD.name} does not register {AGGREGATE} over {OVER_SUBPROJECTS}, "
             f"so the task the workflows run reaches nothing"
         )
+
+    for workflow in workflow_files():
+        runs = [c for c in shell_commands(workflow.read_text(encoding="utf-8")) if AGGREGATE in c]
+        halves = [h for h in HALVES if any(h in c for c in runs)]
+        if halves and len(halves) < len(HALVES) and not any(h not in c for c in runs for h in halves):
+            problems.append(f"[unrun] {workflow.name} runs {AGGREGATE} with {halves[0]} alone, so the other half never runs")
 
     for path, (task, count, android) in sorted(suites.items()):
         if android:

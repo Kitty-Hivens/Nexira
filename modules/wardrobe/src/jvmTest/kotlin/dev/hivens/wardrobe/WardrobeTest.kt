@@ -45,7 +45,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class WardrobeTest {
     private val root: Path = Files.createTempDirectory("wardrobe")
     private val cache = root.resolve("cache").createDirectories()

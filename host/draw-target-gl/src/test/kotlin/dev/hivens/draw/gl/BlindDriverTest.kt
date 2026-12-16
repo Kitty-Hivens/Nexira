@@ -1,5 +1,6 @@
 package dev.hivens.draw.gl
 
+import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLError.SDL_GetError
 import org.lwjgl.sdl.SDLHints.SDL_HINT_VIDEO_DRIVER
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
@@ -25,6 +26,7 @@ import kotlin.test.assertFalse
  * rather than borrowed: the answer has to be read off a video system whose driver is known, which is exactly what
  * the launcher has when it asks and what the probe in a child of its own does not.
  */
+@Tag("integration")
 class BlindDriverTest {
 
     @BeforeTest

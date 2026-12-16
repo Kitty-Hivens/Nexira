@@ -37,12 +37,14 @@ import java.text.MessageFormat
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The running games as the title bar carries them, at the bar's own height, with
  * one short and one long pack name. The bar is 44dp, and an entry that does not
  * fit in it would push the lanes beside it off.
  */
+@Tag("integration")
 class TopBarSessionsRenderTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

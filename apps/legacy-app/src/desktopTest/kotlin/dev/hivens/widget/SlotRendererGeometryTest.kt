@@ -36,6 +36,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Where the renderer actually puts things, read off the pixels.
@@ -49,6 +50,7 @@ import kotlin.test.assertTrue
  * So each widget paints one flat colour and the assertions are coordinates. A
  * bright page reads through anywhere nothing was drawn.
  */
+@Tag("integration")
 class SlotRendererGeometryTest {
 
     private val slot = SlotId("main")

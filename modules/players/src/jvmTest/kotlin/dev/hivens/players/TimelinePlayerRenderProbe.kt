@@ -24,6 +24,7 @@ import java.io.File
 import java.nio.file.Paths
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept A on screen. Its whole identity is that the card IS the measure, so the
@@ -35,6 +36,7 @@ import dev.hivens.ui.theme.NxColor
  * that never empties or never completes, and the middle is where the boundary
  * lands under the title.
  */
+@Tag("integration")
 class TimelinePlayerRenderProbe {
 
     private fun at(fraction: Float) = PlaybackState.Playing(

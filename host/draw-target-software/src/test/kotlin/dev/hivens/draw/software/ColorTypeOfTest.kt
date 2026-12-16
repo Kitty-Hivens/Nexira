@@ -1,6 +1,7 @@
 package dev.hivens.draw.software
 
 import org.jetbrains.skia.ColorType
+import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_ABGR8888
 import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_ARGB8888
 import org.lwjgl.sdl.SDLPixels.SDL_PIXELFORMAT_RGB565
@@ -18,6 +19,7 @@ import kotlin.test.assertTrue
  * of the BYTES, which on every machine the launcher runs on is the reverse. Get it wrong and red and blue swap,
  * which reads as a theme gone wrong rather than as a format nobody read.
  */
+@Tag("integration")
 class ColorTypeOfTest {
 
     @Test

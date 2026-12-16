@@ -14,8 +14,10 @@ import java.time.LocalDateTime
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** The sky takes a press on what it shows and lets every other press through to the scene beneath it. */
+@Tag("integration")
 class SkyInputTest {
 
     private val places = listOf(SkyPlace("packs", "Паки", PlaceGroups.PLAY, PlaceHints.COTTAGES), SkyPlace("catalogue", "Каталог", PlaceGroups.PLAY, PlaceHints.MARKET))

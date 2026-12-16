@@ -25,6 +25,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept E on screen, which is the only way to see whether it IS concept E.
@@ -36,6 +37,7 @@ import dev.hivens.ui.theme.NxColor
  * real envelope, without one, and at the ends of the width ladder, and the
  * resting state is photographed on purpose rather than avoided.
  */
+@Tag("integration")
 class WavePlayerRenderProbe {
 
     /**

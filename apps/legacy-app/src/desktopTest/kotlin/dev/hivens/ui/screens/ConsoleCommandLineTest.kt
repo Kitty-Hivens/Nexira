@@ -24,11 +24,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The console's command line while a game runs: what reaches the game on Enter, the
  * history the arrow keys walk, and Escape clearing what is typed.
  */
+@Tag("integration")
 class ConsoleCommandLineTest {
 
     private fun console(body: TypingScene.(sent: List<String>) -> Unit) {

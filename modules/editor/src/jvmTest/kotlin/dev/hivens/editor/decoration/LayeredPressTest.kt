@@ -48,12 +48,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A slot drawn over another, the centre's floating lane over the page, covers the whole page while what stands in it
  * draws nothing at rest. The hover outline named the widget on the page and a press went to the one in the lane. A press
  * is the named widget's now, wherever it is drawn.
  */
+@Tag("integration")
 class LayeredPressTest {
 
     private val dir = Files.createTempDirectory("layered-press")

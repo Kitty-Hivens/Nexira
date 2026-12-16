@@ -66,6 +66,7 @@ import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The host screens whose slots the look providers' controls fill, with neither colour nor motion drawn
@@ -77,6 +78,7 @@ import kotlin.test.assertEquals
  * whose controls are left out then has to give back its gap as well, which a column spacing them out
  * would not.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ControllerSlotsAbsenceTest {
 

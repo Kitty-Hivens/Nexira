@@ -58,6 +58,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.jetbrains.skia.Image as SkImage
+import org.junit.jupiter.api.Tag
 
 /**
  * The pack page's content area, three ways, over a wallpaper.
@@ -85,6 +86,7 @@ import org.jetbrains.skia.Image as SkImage
  *
  * Kept in the tree: this file is the design, the PNGs are its output.
  */
+@Tag("integration")
 class PackContentConceptsProbe {
 
     private data class Mod(val name: String, val version: String, val locked: Boolean, val on: Boolean = true)

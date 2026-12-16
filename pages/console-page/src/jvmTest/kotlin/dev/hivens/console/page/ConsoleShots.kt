@@ -20,6 +20,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Ignore
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen visual capture of the log canvas -- the headless stand-in for "run it
@@ -27,6 +28,7 @@ import kotlin.test.Test
  * selection, saving PNGs. @Ignore: run on demand.
  *   ./gradlew :legacy-app:desktopTest --tests "dev.hivens.ui.screens.console.ConsoleShots"
  */
+@Tag("integration")
 @Ignore("visual capture harness; run on demand")
 class ConsoleShots {
 

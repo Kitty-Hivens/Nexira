@@ -38,8 +38,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** The catalogue as a whole page over one that is made up, watched from one frame to the next. */
+@Tag("integration")
 @OptIn(HostApi::class)
 class PageTest {
     private val catalogue = object : CompiledModule {

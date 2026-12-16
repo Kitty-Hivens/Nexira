@@ -15,8 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** Snowballs thrown in winter, what they do to the walker, and snow kicked at them. */
+@Tag("integration")
 class SnowballTest {
 
     private val width = 440

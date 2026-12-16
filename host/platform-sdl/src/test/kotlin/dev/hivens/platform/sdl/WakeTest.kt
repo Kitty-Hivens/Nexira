@@ -8,6 +8,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * A loop with nothing to draw sleeps on the event queue, and work handed to it from another thread has to end that
@@ -15,6 +16,7 @@ import kotlin.test.assertTrue
  * second, so an animation fed from another thread draws at two or three frames a second, and moving the pointer
  * hides it, since every move is an event of its own.
  */
+@Tag("integration")
 class WakeTest {
 
     @Test

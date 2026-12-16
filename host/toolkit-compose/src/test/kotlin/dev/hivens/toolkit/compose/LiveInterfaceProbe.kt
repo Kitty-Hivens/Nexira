@@ -41,6 +41,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The whole host, end to end: an SDL3 window, a GL context, Skia, and a Compose interface in it taking real events.
@@ -56,6 +57,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :toolkit-compose:test --tests '*LiveInterfaceProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveInterfaceProbe {
 
     @Test

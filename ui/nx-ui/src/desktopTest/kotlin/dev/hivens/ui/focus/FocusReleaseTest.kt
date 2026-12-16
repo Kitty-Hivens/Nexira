@@ -28,8 +28,10 @@ import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** When a press in the shell lets go of the keyboard focus, and when it must not. */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class FocusReleaseTest {
 

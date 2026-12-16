@@ -34,6 +34,7 @@ import kotlin.test.Test
 import dev.hivens.ui.theme.NxInk
 import dev.hivens.ui.theme.NxColor
 import dev.hivens.ui.surface.SurfaceKind
+import org.junit.jupiter.api.Tag
 
 /**
  * Proof that the whole chain holds: locale, strings, and the face that draws
@@ -46,6 +47,7 @@ import dev.hivens.ui.surface.SurfaceKind
  * the host's fonts are still reachable but the bundled face is what the type
  * scale was handed.
  */
+@Tag("integration")
 class JapaneseUiRenderProbe {
 
     @Composable

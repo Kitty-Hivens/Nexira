@@ -20,6 +20,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render of the version picker, which doubles as the guard on its
@@ -37,6 +38,7 @@ import kotlin.test.assertTrue
  * scrim, so the assertion reads the drawn result rather than the modifier that
  * was supposed to produce it.
  */
+@Tag("integration")
 class VersionPickerWindowRenderTest {
 
     private val versions = listOf(

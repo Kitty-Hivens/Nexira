@@ -13,6 +13,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Reading real devices through a real window, which is the only honest check of this provider.
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :input-sdl:test --tests '*LiveInputProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveInputProbe {
 
     @Test

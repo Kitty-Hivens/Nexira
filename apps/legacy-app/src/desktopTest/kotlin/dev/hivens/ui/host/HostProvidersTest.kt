@@ -3,6 +3,7 @@ package dev.hivens.ui.host
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Tag
 
 /**
  * Every host contract this application runs on is answered by a provider on its own class path.
@@ -16,6 +17,7 @@ import kotlin.test.assertNotNull
  * making one starts the windowing system, which a unit test has no business doing. The manifest half of the same
  * question, which module provides which contract, is `HostLayerGraphTest` in the module loader.
  */
+@Tag("integration")
 class HostProvidersTest {
 
     private val expected = mapOf(

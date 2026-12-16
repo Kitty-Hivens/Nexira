@@ -32,6 +32,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * The Library card's label row, over the banner brightnesses a card actually lands on.
@@ -41,6 +42,7 @@ import dev.hivens.ui.theme.NxColor
  * drawn over -- judging the tones against raw art would answer a question the
  * card never asks.
  */
+@Tag("integration")
 class MetaChipContrastProbe {
 
     /** The card's three-layer background, without the parts that need a network. */

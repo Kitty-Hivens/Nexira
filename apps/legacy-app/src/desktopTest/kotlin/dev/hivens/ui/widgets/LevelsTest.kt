@@ -32,11 +32,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The levels as the shell's owners make them: in the composition, around what they
  * draw, and gone when the owner leaves it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class LevelsTest {
 

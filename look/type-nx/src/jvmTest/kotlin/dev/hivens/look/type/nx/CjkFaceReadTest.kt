@@ -19,12 +19,14 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The CJK face is the one read while the interface is already in use, and what asks for it first is most often a row
  * a scroll has brought in. A scroll lays the list out inside its own coroutine, which holds the loop that would run
  * the read, so a face that waits for its read there stops the thread that draws for good.
  */
+@Tag("integration")
 class CjkFaceReadTest {
 
     @OptIn(ExperimentalComposeUiApi::class)

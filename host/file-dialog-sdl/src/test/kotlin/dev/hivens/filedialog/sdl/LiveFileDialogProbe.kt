@@ -1,6 +1,7 @@
 package dev.hivens.filedialog.sdl
 
 import dev.hivens.filedialog.api.FileDialog
+import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLError.SDL_GetError
 import org.lwjgl.sdl.SDLHints.SDL_HINT_FILE_DIALOG_DRIVER
 import org.lwjgl.sdl.SDLHints.SDL_SetHint
@@ -38,6 +39,7 @@ import kotlin.test.assertTrue
  * `NEXIRA_SDL_PROBE_PUMP=0` runs the same thing with the pump stopped once the dialog is up, which is the
  * measurement: an answer that still arrives means the callback is not the loop's to deliver.
  */
+@Tag("integration")
 class LiveFileDialogProbe {
 
     @Test

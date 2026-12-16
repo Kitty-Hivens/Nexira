@@ -21,7 +21,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class PlayerSkinsTest {
     private val folder: Path = Files.createTempDirectory("player-skins")
     private val noNetwork = HttpClientProvider { error("the network is not to be asked") }

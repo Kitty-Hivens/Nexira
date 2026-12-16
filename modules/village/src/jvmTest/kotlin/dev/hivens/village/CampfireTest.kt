@@ -17,8 +17,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /** The campfire: when it burns of itself, what a log does to it, the snow round it, and the walker who comes to it. */
+@Tag("integration")
 class CampfireTest {
 
     private val width = 440

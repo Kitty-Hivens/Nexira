@@ -79,6 +79,7 @@ import dev.hivens.ui.widgets.themepicker.launcherAndControls
 import dev.hivens.project.page.ProvideProjectPage
 import dev.hivens.project.page.ProjectPageModule
 import dev.hivens.ui.widgets.declareOwned
+import org.junit.jupiter.api.Tag
 
 /**
  * The whole screen: the shell's left rail, the page, and the project-view right
@@ -91,6 +92,7 @@ import dev.hivens.ui.widgets.declareOwned
  *
  * Drawn from the same fixtures the rail sheet uses, through the same kernel.
  */
+@Tag("integration")
 class ModPageRenderTest {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }

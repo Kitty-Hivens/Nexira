@@ -50,6 +50,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /** What the face of the shell exposes. */
 enum class Face(val caption: String) {
@@ -68,6 +69,7 @@ enum class Face(val caption: String) {
  * the hubs themselves are pale. That is also what separates the shape from a
  * floppy, which has a shutter and no wheels of any kind on its face.
  */
+@Tag("integration")
 class CassetteFaceProbe {
 
     private val title = "Sacrifice"

@@ -26,12 +26,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.jupiter.api.Tag
 
 /**
  * Compose has work of its own that it puts off, and on a desktop it puts it off onto the AWT event thread. Here the
  * tree is laid out on the platform's thread, so that work has to be brought back to it: what it does is sort out the
  * list of where every node is, and a layout under way is writing into the same list.
  */
+@Tag("integration")
 class OneThreadTest {
 
     @Test

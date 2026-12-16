@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The editor's back-out as entries of the window's dismiss stack: what one Escape,
@@ -23,6 +24,7 @@ import kotlin.test.assertTrue
  * left for either to reach once it ends. The reset confirmations are the dialogs
  * the host opens, modal layers with an entry of their own.
  */
+@Tag("integration")
 class EditorBackOutTest {
 
     private var editing by mutableStateOf(true)

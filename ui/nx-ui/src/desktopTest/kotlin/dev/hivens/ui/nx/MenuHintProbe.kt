@@ -22,12 +22,14 @@ import kotlin.io.path.createDirectories
 import androidx.compose.ui.ExperimentalComposeUiApi
 import kotlin.test.Ignore
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
 
 /**
  * The menu row's shortcut had no gap because the popup is sized with
  * `IntrinsicSize.Max` and a weighted spacer measures as zero there. Rendered
  * rather than asserted: the defect is a distance, and a distance is seen.
  */
+@Tag("integration")
 @Ignore("visual capture harness; run on demand")
 class MenuHintProbe {
     @OptIn(ExperimentalComposeUiApi::class)

@@ -59,6 +59,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonElement
+import org.junit.jupiter.api.Tag
 
 /**
  * The pages host inside the one config of a composition: the frame around it is one node whatever screen shows, each
@@ -66,6 +67,7 @@ import kotlinx.serialization.json.JsonElement
  * can bring the page back, a widget of the frame follows the screen shown by the places it names, and a screen the host
  * holds nothing for draws what its module brought.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class PagesHostTest {
 

@@ -57,6 +57,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.junit.jupiter.api.Tag
 
 /**
  * Windows as the shells host them, drawn off screen: each registered with the host,
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
  * per window. The main window and the console are drawn side by side, as the
  * desktop draws them. The OS windows around them need a display and are not here.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class HostedWindowTest {
 

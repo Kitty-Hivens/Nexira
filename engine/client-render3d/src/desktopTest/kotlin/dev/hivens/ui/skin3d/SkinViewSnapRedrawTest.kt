@@ -15,12 +15,14 @@ import org.jetbrains.skia.ImageInfo
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import org.junit.jupiter.api.Tag
 
 /**
  * A pose set with motion off appears without anything else happening. The snap
  * moves the animator and leaves the clock alone, and the draw used to read only
  * the clock, so the figure stood in its old pose until a drag or a resize.
  */
+@Tag("integration")
 class SkinViewSnapRedrawTest {
 
     private fun skin() = run {

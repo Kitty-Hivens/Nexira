@@ -11,6 +11,7 @@ import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Descriptions are written by third parties, so the renderer has to survive
@@ -26,6 +27,7 @@ import dev.hivens.ui.theme.NxColor
  * separated is a cost that grows with the nesting from one that does not, so the
  * nesting is weighed against text of no nesting at all.
  */
+@Tag("integration")
 class HtmlRenderHostileTest {
 
     /**

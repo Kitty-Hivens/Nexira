@@ -44,13 +44,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Every module's suite, including the UI ones that draw through Skiko off-screen. They need no display, verified
-      # with DISPLAY and WAYLAND_DISPLAY unset, and the video-transcode test opts in through NEXIRA_TEST_VIDEO and
-      # no-ops without it, so no media natives are needed.
+      # Three stages, each with a question of its own: does it build, is the logic right, does it draw and start. A
+      # failure says by its step which of the three it is. The stages are steps of one job, since a job of their own
+      # would build the tree again.
       #
-      # The worked example modules are reached too, and they matter: they are the only things in the tree that compile
-      # against the widget ABI from outside, so their packaging tests are what notice an ABI change the launcher's own
-      # modules cannot see.
+      # They are apart for the memory as well. Gradle's heap, the Kotlin compiler's and a test JVM per core came to
+      # more than the 16 GB a runner has, and on Linux the machine was lost in the middle of the tests, with no log, in
+      # most runs. The daemons are stopped once everything is compiled, and what is left of Gradle only hands out tests.
+      #
+      # Every module's suite is reached, through the root build. The worked example modules too, and they matter: they
+      # are the only things in the tree that compile against the widget ABI from outside, so their packaging tests are
+      # what notice an ABI change the launcher's own modules cannot see.
       #
       # An Android application is deliberately not reached, because its `test` is a lifecycle task over every variant
       # and asking for it builds the whole application against an SDK this job does not install. The Android job runs
@@ -62,8 +66,35 @@ jobs:
       # The log level is lifecycle rather than the warn this project builds at. The difference is what a failure
       # looks like from outside: at warn a leg that lost its machine prints a few JVM warnings and then stops, with
       # nothing saying which suite it was on, and an evening went into reading that as a fault of ours.
-      - name: Run unit tests
-        run: ./gradlew moduleTests --continue -Pnexira.androidApp=off -Dorg.gradle.logging.level=lifecycle
+      - name: Watch the memory
+        if: runner.os == 'Linux'
+        run: |
+          nohup bash -c 'while true; do echo "$(date +%T) $(free -m | awk "/^Mem/{print \$7}")"; sleep 5; done' > "$RUNNER_TEMP/memory.log" 2>&1 &
+
+      - name: Build
+        id: build
+        run: ./gradlew moduleTestClasses --continue -Pnexira.androidApp=off -Dorg.gradle.logging.level=lifecycle
+
+      - name: Let go of the compilers
+        run: |
+          ./gradlew --stop
+          if [ "$RUNNER_OS" != "Windows" ]; then pkill -f KotlinCompileDaemon || true; fi
+
+      # What computes and decides. Nothing is compiled any more, so Gradle itself needs little. These tests are given no Skia, so one that draws fails here by name until it says
+      # @Tag("integration").
+      - name: Test the logic
+        run: ./gradlew moduleTests --continue -Pnexira.tests=logic -Pnexira.androidApp=off -Dorg.gradle.logging.level=lifecycle "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g"
+
+      # What draws through Skia off-screen or starts a windowing system. None of it needs a display, verified with
+      # DISPLAY and WAYLAND_DISPLAY unset, and the video-transcode test opts in through NEXIRA_TEST_VIDEO and no-ops
+      # without it, so no media natives are needed. Two at a time: a scene's pixels are memory beside the heap.
+      - name: Test the integration
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./gradlew moduleTests --continue -Pnexira.tests=integration --max-workers=2 -Pnexira.androidApp=off -Dorg.gradle.logging.level=lifecycle "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g"
+
+      - name: How much memory was left
+        if: always() && runner.os == 'Linux'
+        run: sort -k2 -n "$RUNNER_TEMP/memory.log" | head -5
 
       # The build logic in buildSrc: what the packaging tasks decide, such as which of the runtime's Windows binaries
       # take the JDK vendor's signed copies. Gradle builds buildSrc without its tests and the root build cannot name

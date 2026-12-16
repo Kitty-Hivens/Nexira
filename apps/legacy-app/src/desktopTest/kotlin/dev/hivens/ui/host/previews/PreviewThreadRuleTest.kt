@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * An off-screen scene in a shipping build is composed on the thread the window
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
  * Structural rather than a comment, because the offending code reads perfectly
  * well on its own. What is wrong with `withContext(painter)` is nowhere near it.
  */
+@Tag("integration")
 class PreviewThreadRuleTest {
 
     private val sourceRoot = File("src/desktopMain/kotlin")

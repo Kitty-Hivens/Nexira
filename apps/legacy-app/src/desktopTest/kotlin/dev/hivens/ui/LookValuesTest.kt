@@ -78,12 +78,14 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import dev.hivens.settings.files.SettingsDomainFiles
+import org.junit.jupiter.api.Tag
 
 /**
  * The shell draws its windows in the look and with the words the modules' keys answer at the app level,
  * and with its own fallbacks where the document brings no module that answers them, before the boot as
  * after it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class LookValuesTest {
 

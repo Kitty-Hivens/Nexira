@@ -5,6 +5,7 @@ import dev.hivens.platform.sdl.SdlPlatform
 import dev.hivens.window.api.WindowChrome
 import dev.hivens.window.api.WindowRegion
 import dev.hivens.window.api.WindowSpec
+import org.junit.jupiter.api.Tag
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayContentScale
 import org.lwjgl.sdl.SDLVideo.SDL_GetDisplayForWindow
 import org.lwjgl.sdl.SDLVideo.SDL_GetWindowDisplayScale
@@ -46,6 +47,7 @@ import kotlin.test.assertTrue
  * swaymsg seat seat0 cursor press button1
  * ```
  */
+@Tag("integration")
 class LiveUnitsProbe {
 
     @Test

@@ -25,6 +25,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * What a viewer sees while a video is being fetched. Every phase is rendered
@@ -35,6 +36,7 @@ import dev.hivens.ui.theme.NxColor
  * readout: a measured phase must ink its measure differently from an unmeasured
  * one, so "45% of 40 MB" and "size unknown" cannot look like the same wait.
  */
+@Tag("integration")
 class FetchStatusRenderTest {
 
     private val width = 360

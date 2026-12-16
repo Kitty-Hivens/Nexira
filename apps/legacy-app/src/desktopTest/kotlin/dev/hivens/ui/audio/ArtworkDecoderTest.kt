@@ -2,7 +2,9 @@ package dev.hivens.ui.audio
 
 import kotlin.test.Test
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class ArtworkDecoderTest {
 
     @Test

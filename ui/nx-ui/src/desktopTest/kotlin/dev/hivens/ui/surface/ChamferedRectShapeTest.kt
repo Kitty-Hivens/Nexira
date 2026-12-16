@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The shape's contract, asserted rather than looked at.
@@ -17,6 +18,7 @@ import kotlin.test.assertTrue
  * a cut of twelve points is a couple of dozen pixels, and whether it stayed the
  * same when the box grew is exactly the class of thing a rendered sheet hides.
  */
+@Tag("integration")
 class ChamferedRectShapeTest {
 
     private val density = Density(2f)

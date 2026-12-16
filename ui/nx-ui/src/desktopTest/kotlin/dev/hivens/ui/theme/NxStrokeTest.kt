@@ -43,6 +43,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * nx-ui draws its edges, rules, marks and placeholder outlines through the stroke axis, and under nx it
@@ -50,6 +51,7 @@ import kotlin.test.assertSame
  * outline the dashed round rectangle the editor drew. The answers are made once, and a component reads
  * the look around it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class NxStrokeTest {
 

@@ -202,6 +202,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import dev.hivens.launcher.SettingsService
+import org.junit.jupiter.api.Tag
 
 /**
  * The launcher's core data and actions as sources and commands: each resolves at
@@ -209,6 +210,7 @@ import dev.hivens.launcher.SettingsService
  * the level's services, with nothing of the shell drawn, and each command does what
  * the screen or the shell used to do itself. What cannot be done is said out loud.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class CoreKeysTest {
 

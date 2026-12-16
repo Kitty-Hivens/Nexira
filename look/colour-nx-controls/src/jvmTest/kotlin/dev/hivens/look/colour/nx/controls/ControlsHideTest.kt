@@ -61,6 +61,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The controls steer the nx colour provider and nothing else: each is shown under the module's own
@@ -68,6 +69,7 @@ import kotlin.test.assertTrue
  * while that holds, and leaves it out, at no size, where another family draws the colour, where the
  * base answers hold, and where no look manager says what draws it.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class ControlsHideTest {
 

@@ -3,7 +3,9 @@ package dev.hivens.mottie
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
 
+@Tag("integration")
 class MarkTest {
     private fun mark(end: String) = """<svg viewBox="0 0 24 24" stroke="currentColor"$end<circle cx="12" cy="12" r="5"/></svg>"""
 

@@ -55,12 +55,14 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What a window of a composition draws inside itself, drawn off screen with exactly what such a window is handed: the
  * launcher's graph and the kernel's locals. The console's window once drew with less than its widget reads and took
  * the interface down every time it opened, and again at every restart, since the window stays open across one.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class CompositionWindowContentTest {
 

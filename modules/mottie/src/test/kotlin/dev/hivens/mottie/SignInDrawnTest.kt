@@ -26,8 +26,10 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** Signing in with Microsoft, which a build with no client id never shows, over accounts that are made up. */
+@Tag("integration")
 @OptIn(HostApi::class)
 class SignInDrawnTest {
     private val flows = MutableStateFlow<Map<String, SignInFlow>>(emptyMap())

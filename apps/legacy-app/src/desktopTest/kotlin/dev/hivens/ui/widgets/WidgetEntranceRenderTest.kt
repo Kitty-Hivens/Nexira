@@ -19,6 +19,7 @@ import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * An arriving widget is not on screen before its arrival starts and is fully on
@@ -30,6 +31,7 @@ import kotlin.test.assertNotEquals
  * slot's stagger are held still, and a character or a delay the node names plays
  * as set: the widget is stronger than the look.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class WidgetEntranceRenderTest {
 

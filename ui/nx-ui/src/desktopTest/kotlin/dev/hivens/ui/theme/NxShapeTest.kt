@@ -16,12 +16,14 @@ import dev.hivens.ui.surface.PolygonShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import org.junit.jupiter.api.Tag
 
 /**
  * The kit's corners from the shape axis's roles, read where they are drawn: under nx, 4, 8, 12, 16
  * and 24, as nx-ui rounded them before the axis. A role answered in another family than corners reads
  * as the base answer, and the answers are made once.
  */
+@Tag("integration")
 class NxShapeTest {
 
     /** The kit's five roles as they read where [answers] is the look. */

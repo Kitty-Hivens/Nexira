@@ -6,8 +6,10 @@ import androidx.compose.ui.unit.Density
 import dev.hivens.look.preview.NeutralTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** [familyForText] moves a string to another face only where nx's interface face cannot draw it. */
+@Tag("integration")
 class FamilyForTextTest {
 
     /**

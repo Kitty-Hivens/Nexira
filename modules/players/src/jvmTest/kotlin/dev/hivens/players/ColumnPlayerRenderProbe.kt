@@ -25,6 +25,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import dev.hivens.ui.theme.NxColor
+import org.junit.jupiter.api.Tag
 
 /**
  * Concept I on screen.
@@ -39,6 +40,7 @@ import dev.hivens.ui.theme.NxColor
  * leave the clock room, and the measure must not change scale from track to
  * track.
  */
+@Tag("integration")
 class ColumnPlayerRenderProbe {
 
     private val cover by lazy { ProbeSample.cover() }

@@ -54,6 +54,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Home, five ways, drawn from scratch to be chosen between.
@@ -81,6 +82,7 @@ import kotlin.test.assertTrue
  *
  * Kept in the tree: this file is the design, the PNGs are its output.
  */
+@Tag("integration")
 class HomeConceptsProbe {
 
     private data class Pack(

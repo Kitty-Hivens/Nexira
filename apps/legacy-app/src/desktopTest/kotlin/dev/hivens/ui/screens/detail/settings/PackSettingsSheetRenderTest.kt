@@ -44,6 +44,7 @@ import java.nio.file.Path
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Off-screen render smoke of the pack-settings sheet at FHD and 2K.
@@ -53,6 +54,7 @@ import kotlin.test.assertTrue
  * section composes here; the header's mirror reads run against an always-failing
  * fake and must degrade to placeholders.
  */
+@Tag("integration")
 class PackSettingsSheetRenderTest {
 
     private var services: LauncherGraph? = null

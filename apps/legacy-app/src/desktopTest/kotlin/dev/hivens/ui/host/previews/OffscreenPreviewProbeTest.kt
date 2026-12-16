@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Whether a widget preview can be rendered with a net under it, and whether the
@@ -39,6 +40,7 @@ import kotlin.test.assertTrue
  * afterwards. Nothing of the caller's runs in the constructor, so it cannot
  * throw, and the reference is in hand before anything can.
  */
+@Tag("integration")
 @OptIn(ExperimentalComposeUiApi::class)
 class OffscreenPreviewProbeTest {
 

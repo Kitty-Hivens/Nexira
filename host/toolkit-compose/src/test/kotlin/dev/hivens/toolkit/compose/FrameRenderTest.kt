@@ -18,6 +18,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The test the one file of Compose internals stands behind: a frame is actually drawn, and what the interface said
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
  * Compose bump that moves any of them fails this rather than failing a launcher at its first window. No GPU and no
  * window are needed: Skia draws into memory and the pixels are read back.
  */
+@Tag("integration")
 class FrameRenderTest {
 
     @Test

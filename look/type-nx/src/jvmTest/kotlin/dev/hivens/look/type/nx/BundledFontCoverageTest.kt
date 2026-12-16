@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * That the two bundled faces still cover what the app hands them.
@@ -17,6 +18,7 @@ import kotlin.test.assertTrue
  * subset really received the blocks the tool was told to keep. Hangul, the
  * radicals and a quarter of the enclosed forms were each absent on a first run.
  */
+@Tag("integration")
 class BundledFontCoverageTest {
 
     private fun face(name: String): Typeface {

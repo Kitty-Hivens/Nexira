@@ -9,8 +9,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
 
 /** A whole-number prop with no range typed into: only digits get in, and nothing typed around a refused one is lost. */
+@Tag("integration")
 class NumberRowTypingTest {
 
     private fun row(body: TypingScene.(changes: List<JsonElement>) -> Unit) = onEventThread {

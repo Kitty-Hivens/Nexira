@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * What the screens really are, which only a windowing system can say.
@@ -21,6 +22,7 @@ import kotlin.test.assertTrue
  *   ./gradlew :platform-sdl:test --tests '*LiveDisplaysProbe' -i
  * ```
  */
+@Tag("integration")
 class LiveDisplaysProbe {
 
     @Test

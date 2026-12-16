@@ -22,12 +22,14 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The relative-placement library is on trial because of one open upstream report:
  * wrong positions once the density changes. Interface scale here is exactly that, a
  * density overridden for a subtree, so the library is held to it before it is used.
  */
+@Tag("integration")
 class ConstraintLayoutDensityTest {
 
     private class Placed {

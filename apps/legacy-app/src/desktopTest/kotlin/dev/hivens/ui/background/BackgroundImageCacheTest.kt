@@ -14,12 +14,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The still-wallpaper disk cache: an oversized source is downscaled to the display
  * height once, cached, and re-read on later loads; a source already within the
  * display height is decoded directly and left uncached.
  */
+@Tag("integration")
 class BackgroundImageCacheTest {
 
     private val tmp = Files.createTempDirectory("bg-cache-test").toFile()

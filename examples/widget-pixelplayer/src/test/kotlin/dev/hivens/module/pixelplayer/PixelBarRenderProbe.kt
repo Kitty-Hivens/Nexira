@@ -16,11 +16,13 @@ import java.nio.file.Paths
 import kotlin.test.Test
 import kotlin.io.path.createDirectories
 import java.nio.file.Path
+import org.junit.jupiter.api.Tag
 
 /**
  * Renders the bar to a PNG so the look can be judged by eye rather than argued
  * about. Not an assertion: nothing here can tell whether it looks right.
  */
+@Tag("integration")
 class PixelBarRenderProbe {
 
     private fun render(name: String, state: PlayerState) {

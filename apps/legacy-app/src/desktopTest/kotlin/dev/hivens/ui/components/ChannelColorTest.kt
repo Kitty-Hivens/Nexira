@@ -12,6 +12,7 @@ import dev.hivens.ui.theme.NxThemed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import org.junit.jupiter.api.Tag
 
 /**
  * The launcher's own channels and a pack build's channels are separate
@@ -23,6 +24,7 @@ import kotlin.test.assertNotEquals
  *
  * Pins the tie rather than the colours, so the palette stays free to move.
  */
+@Tag("integration")
 class ChannelColorTest {
 
     private val shared = listOf(

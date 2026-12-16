@@ -14,11 +14,13 @@ import dev.hivens.console.api.LogEntry
 import dev.hivens.console.api.LogType
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * End-to-end proof that the canvas virtualizes: rendering a 5000-line buffer into a
  * small viewport must measure only ~a viewport of lines, not the whole buffer.
  */
+@Tag("integration")
 class LogCanvasRenderTest {
 
     private val palette = ConsolePalette(

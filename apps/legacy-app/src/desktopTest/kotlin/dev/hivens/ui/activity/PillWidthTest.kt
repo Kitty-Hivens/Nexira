@@ -27,6 +27,7 @@ import org.jetbrains.skia.Bitmap
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * The object is as wide as what it holds, up to a ceiling. Nothing else.
@@ -40,6 +41,7 @@ import kotlin.test.assertTrue
  * The measurement is the object's own extent in the frame, so it holds whatever
  * the object is made of.
  */
+@Tag("integration")
 class PillWidthTest {
 
     private val frame = 1400
