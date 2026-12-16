@@ -107,6 +107,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The clients of the network are made ahead on another thread, since the first one takes a third of a second and the page opened over it.
 - `BroughtUp` gives the modules a window's level and hands each the contributions of the kinds it takes, which is how the catalogue gets its sources. `backend()` stands on the engine's own declarations, made as something asks for them.
 
+### A first visit to a page answers the press
+
+- `Shell` in Mottie composes a page nobody has been to yet 80 ms after the press, once the rail has moved. Composing the catalogue for the first time holds the thread that draws for a third of a second, and until then nothing on the screen said the press was taken. The medians of four starts: 120 ms to the first change, where it was 370, and the page itself as late as the wait. A page that was drawn before comes at once.
+
 ### A commit no longer compiles the old shell again
 
 - The version and the time of the last commit were constants in generated classes, and both are others after every commit, so each one compiled `app-information` and the whole of `legacy-app` again. They are files in the resources now, which nothing compiles against.

@@ -23,6 +23,7 @@ import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private val PLACES = listOf("home" to "home", "packs" to "deployed_code", "browse" to "explore", "wardrobe" to "checkroom", "settings" to "settings")
 
@@ -45,13 +48,14 @@ private val DRAWN = setOf("browse", "wardrobe")
 fun Shell(start: String) {
     val looks = rememberLooks()
     var place by remember { mutableStateOf(start.takeIf { it in DRAWN } ?: "wardrobe") }
+    val drawn = followed(place)
     val players = rememberPlayers(looks)
     var profile by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
             Rail(place) { place = it }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
-            if (place == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
+            if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 20.dp).heightIn(min = CORNER),
@@ -68,6 +72,24 @@ fun Shell(start: String) {
         ProfileCard(profile, players, onDismiss = { profile = false }, Modifier.align(Alignment.TopEnd))
     }
 }
+
+/**
+ * The page to draw for [place]. One nobody has been to yet comes once the rail has moved: composing it for the first time
+ * holds the thread that draws for a third of a second, and a press nothing answers reads as one that missed.
+ */
+@Composable
+private fun followed(place: String): String {
+    val been = remember { mutableSetOf(place) }
+    var drawn by remember { mutableStateOf(place) }
+    LaunchedEffect(place) {
+        if (place !in been) delay(RAIL_MOVES)
+        been += place
+        drawn = place
+    }
+    return if (place in been) place else drawn
+}
+
+private val RAIL_MOVES = 80.milliseconds
 
 @Composable
 internal fun Rail(place: String, onPlace: (String) -> Unit) = key(MaterialTheme.colorScheme) {
