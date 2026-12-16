@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,7 +21,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Compose has work of its own that it puts off, and on a desktop it puts it off onto the AWT event thread. Here the
@@ -81,6 +84,35 @@ class OneThreadTest {
             }
         } finally {
             loop.run { root.close() }
+        }
+    }
+
+    /** An answer off the network, which is all that happens: no pointer moves and nothing on the screen is animated. */
+    @Test
+    fun `what another thread wrote is asked a frame for`() {
+        val stand = FakePlatform()
+        val answer = MutableStateFlow("asking")
+        var drawn = ""
+        Loop().use { loop ->
+            val root = loop.run {
+                ComposeToolkit(LoopPlatform(loop, stand)).open(FakeWindow(width = 40, height = 20), RasterTarget(40, 20), ComposeUi { drawn = answer.collectAsState().value })
+            }
+            try {
+                repeat(5) { at -> loop.run { root.draw(at * 16_000_000L) }; Thread.sleep(20) }
+                assertEquals("asking", drawn)
+                val before = stand.invalidations
+                Thread.sleep(100)
+                assertEquals(before, stand.invalidations, "a tree nothing happens in asks for frames")
+
+                answer.value = "answered"
+                val until = System.nanoTime() + 2_000_000_000L
+                while (stand.invalidations == before && System.nanoTime() < until) Thread.sleep(5)
+                assertTrue(stand.invalidations > before, "nobody asked for the frame that shows it")
+                loop.run { root.draw(200_000_000L) }
+                assertEquals("answered", drawn)
+            } finally {
+                loop.run { root.close() }
+            }
         }
     }
 

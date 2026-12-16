@@ -55,6 +55,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.slf4j.LoggerFactory
+import androidx.compose.runtime.snapshots.ObserverHandle
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Compose answering the toolkit contract, and THE ONE FILE in this launcher that reaches into Compose's internals.
@@ -209,6 +212,12 @@ private class ComposeRoot(
     /** Whether the pointer is hidden right now, because the interface asked for [NoPointer] over what it is on. */
     private var hidden = false
 
+    /** Set from the first write nobody has been told of until they are, so a hundred writes are one word. */
+    private val untold = AtomicBoolean(false)
+
+    /** See [tellOfWrites]. Let go of with the interface. */
+    private val writes: ObserverHandle = Snapshot.registerGlobalWriteObserver { tellOfWrites() }
+
     private val composeClipboard = clipboard?.let { ComposeClipboard(it, platform) }
 
     init {
@@ -230,6 +239,23 @@ private class ComposeRoot(
      */
     private fun frameWanted() {
         if (!drawing) platform.invalidate()
+    }
+
+    /**
+     * State was written outside of a frame: an answer arrived from the network, a flow took a value.
+     *
+     * Compose looks at such writes only once it is told there are some. On a desktop its own `GlobalSnapshotManager`
+     * tells it, over the AWT event thread, and with no AWT here nobody did: what came from another thread stood unseen
+     * until the pointer moved or something else asked for a frame. Telling costs a frame only where what was written
+     * is on screen, so a launcher nobody looks for anything in still draws nothing.
+     */
+    private fun tellOfWrites() {
+        // A frame publishes what is written in it by itself, on both sides of the recomposition.
+        if (drawing || !untold.compareAndSet(false, true)) return
+        platform.main.dispatch(EmptyCoroutineContext) {
+            untold.set(false)
+            if (!closed) Snapshot.sendApplyNotifications()
+        }
     }
 
     override fun deliver(event: PlatformEvent) {
@@ -313,6 +339,7 @@ private class ComposeRoot(
     override fun close() {
         if (closed) return
         closed = true
+        writes.dispose()
         // A pointer hidden for a drag belongs to the tree that asked for it, and the tree is going. Without this, an
         // interface that fell over mid drag would leave the person with no pointer on the desktop and no way back.
         if (hidden) {
