@@ -34,14 +34,17 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
+import androidx.compose.ui.text.platform.Typeface
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Properties
 import kotlinx.coroutines.flow.drop
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.FontMgr
+import org.jetbrains.skia.FontVariation as SkiaVariation
 
 /** The launcher's words, in Russian. */
 object Words {
@@ -101,12 +104,15 @@ private val symbolNames: Map<String, String> by lazy {
     }
 }
 
-private fun symbols(filled: Boolean) = FontFamily(
-    Font(
-        "symbols-$filled", resource("$SYMBOLS/material_symbols_rounded.ttf").readBytes(),
-        variationSettings = FontVariation.Settings(FontVariation.Setting("FILL", if (filled) 1f else 0f)),
-    ),
-)
+/**
+ * The icon font, read once. It is ten megabytes, and read the way Compose reads a font it would be held whole for each
+ * of the two fillings, in the heap and in Skia both. A filling is a light copy of this one face.
+ */
+private val symbolFace by lazy {
+    requireNotNull(FontMgr.default.makeFromData(Data.makeFromBytes(resource("$SYMBOLS/material_symbols_rounded.ttf").use { it.readBytes() }))) { "the icon font does not load" }
+}
+
+private fun symbols(filled: Boolean) = FontFamily(Typeface(symbolFace.makeClone(SkiaVariation("FILL", if (filled) 1f else 0f)), "symbols-$filled"))
 
 private val outlined by lazy { symbols(filled = false) }
 private val filled by lazy { symbols(filled = true) }

@@ -32,6 +32,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The panel starts to move two frames after it is composed. Composing it for the first time holds the thread that draws for longer than the movement lasts, and all that was seen of it was its end. It has no bounce: a plane of this size thrown past itself goes over the rail.
 - The row of "stay signed in" is what is pressed, and the `Switch` in it only shows. Pressed itself it draws the press at the pointer's place in the whole switch but in the room of its thumb, so the ring stood beside the thumb.
 
+### Mottie reads its icon font once
+
+- `material_symbols_rounded.ttf` is ten megabytes, and `Theme.kt` read it through Compose's `Font` once for the outlined icons and once for the filled, which kept each whole in the heap and again in Skia. Both fillings are copies of one face now, the way `SymbolFont` has it in the nx look. Measured at rest in the catalogue on a stock JDK 25: 223 MB where it was 260, with 22 MB alive in the heap where it was 41.
+
 ### The Javas of the launcher can be seen and taken away
 
 - `JavaRuntimes`, answered by `JavaManagerService`, lists what is under `runtimes/` with the version out of each `release` file and the room it takes, brings a major ahead of a launch and takes one off the disk. A removal renames the folder aside first, so one that stops half way leaves no `java` that starts nothing, and Windows refuses it whole for a Java a game is running on.
