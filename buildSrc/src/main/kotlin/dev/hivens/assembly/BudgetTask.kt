@@ -65,9 +65,6 @@ abstract class BudgetTask : JavaExec() {
     @get:Input
     abstract val watch: Property<Int>
 
-    @get:Internal
-    abstract val launcher: DirectoryProperty
-
     /** Where the run keeps its things and leaves `verdict.md` and `modules.tsv`. */
     @get:Internal
     abstract val place: DirectoryProperty
@@ -77,11 +74,9 @@ abstract class BudgetTask : JavaExec() {
         val home = place.get().asFile
         home.deleteRecursively()
         home.mkdirs()
-        // Absolute, so the launcher is measured where it lies and the judge is not in its folder.
-        home.resolve("boot.conf").writeText(
-            "application=dev.hivens.budget.MainKt\nmodules=${launcher.get().asFile.resolve("modules").invariantSeparatorsPath},judge\n",
-        )
-        judge.singleFile.copyTo(home.resolve("judge/judge.jar"))
+        // The launcher is measured where it lies. The judge stands after it on the class path and not in its folder.
+        home.resolve("boot.conf").writeText("application=dev.hivens.budget.MainKt\n")
+        classpath(judge)
         environment("NEXIRA_DATA_DIR", home.resolve("data").path)
         environment("SDL_VIDEO_DRIVER", "dummy")
         // Nothing of the desktop it runs on: no icon in the tray, no player on the bus, no keyring asked.

@@ -16,6 +16,12 @@ import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.registerIfAbsent
+import java.io.File
+import java.util.jar.Attributes
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
+import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
 
 /** What an assembly says of itself beside the list of its modules. */
 interface AssemblyExtension {
@@ -72,6 +78,10 @@ class AssemblyPlugin : Plugin<Project> {
             classpath = files(project.layout.buildDirectory.file("launcher/boot.jar"))
             mainClass.set("dev.hivens.boot.Boot")
             jvmArgs(flags)
+            // Beside the launcher and not in it: laying it out anew clears the folder, and the JVM makes the archive anew with it.
+            val archive = project.layout.buildDirectory.file("archive/launcher.jsa").get().asFile
+            jvmArgs("-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=${archive.path}")
+            doFirst { archive.parentFile.mkdirs() }
             environment(ALLOCATOR)
             val home = project.layout.buildDirectory.dir("launcher").get().asFile.path
             args = listOf(home) + (project.findProperty("appArgs") as String?)?.split(" ")?.filter { it.isNotBlank() }.orEmpty()
@@ -107,7 +117,6 @@ class AssemblyPlugin : Plugin<Project> {
                 memory.set(one.memory)
                 settle.set(45)
                 watch.set(30)
-                launcher.set(project.layout.buildDirectory.dir("launcher"))
                 place.set(project.layout.buildDirectory.dir("budget/${one.name}"))
             }
             budget.configure { dependsOn(task) }
@@ -115,7 +124,10 @@ class AssemblyPlugin : Plugin<Project> {
     }
 }
 
-/** Puts the bootstrapper's `boot.jar` and, in the order of the class path, every module's jar in `modules`, and writes `boot.conf`. */
+/**
+ * Puts every module's jar in `modules` and the bootstrapper in `boot.jar`, whose manifest names them in the order of the
+ * class path, and writes `boot.conf`.
+ */
 abstract class LayoutTask : DefaultTask() {
     @get:Classpath
     abstract val bootstrapper: ConfigurableFileCollection
@@ -134,9 +146,25 @@ abstract class LayoutTask : DefaultTask() {
         val home = into.get().asFile
         home.deleteRecursively()
         val folder = home.resolve("modules").apply { mkdirs() }
-        bootstrapper.singleFile.copyTo(home.resolve("boot.jar"))
         // Numbered: two projects of one name in two folders make two jars of one name, and the order is the class path's.
-        modules.files.filter { it.isFile }.forEachIndexed { i, jar -> jar.copyTo(folder.resolve("%03d-%s".format(i, jar.name))) }
-        home.resolve("boot.conf").writeText("application=${application.get()}\nmodules=modules\n")
+        val laid = modules.files.filter { it.isFile }.mapIndexed { i, jar -> jar.copyTo(folder.resolve("%03d-%s".format(i, jar.name))) }
+        bootstrap(bootstrapper.singleFile, home.resolve("boot.jar"), laid)
+        home.resolve("boot.conf").writeText("application=${application.get()}\n")
+    }
+}
+
+/** Writes the bootstrapper [from] to [into] with [classPath] in its manifest, each jar by its address from where [into] lies. */
+internal fun bootstrap(from: File, into: File, classPath: List<File>) = JarFile(from).use { jar ->
+    val manifest = Manifest().apply {
+        mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
+        mainAttributes[Attributes.Name.MAIN_CLASS] = "dev.hivens.boot.Boot"
+        mainAttributes[Attributes.Name.CLASS_PATH] = classPath.joinToString(" ") { it.toURI().rawPath.removePrefix(into.parentFile.toURI().rawPath) }
+    }
+    JarOutputStream(into.outputStream(), manifest).use { out ->
+        jar.entries().asSequence().filter { !it.isDirectory && !it.name.startsWith("META-INF/") }.forEach { entry ->
+            out.putNextEntry(JarEntry(entry.name))
+            jar.getInputStream(entry).use { it.copyTo(out) }
+            out.closeEntry()
+        }
     }
 }

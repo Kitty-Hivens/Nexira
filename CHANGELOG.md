@@ -111,6 +111,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 - `Shell` in Mottie composes a page nobody has been to yet 80 ms after the press, once the rail has moved. Composing the catalogue for the first time holds the thread that draws for a third of a second, and until then nothing on the screen said the press was taken. The medians of four starts: 120 ms to the first change, where it was 370, and the page itself as late as the wait. A page that was drawn before comes at once.
 
+### The modules of an assembly are the JVM's own to load
+
+- `Boot` hands control over and loads nothing. `layout` names the jars in order in the manifest of `boot.jar`, where `Boot` made a `URLClassLoader` over the folder. The JVM keeps only the classes of its own loaders in an archive, with the lambdas linked, and more than half of what a first visit to a page takes is lambdas being linked. A jar put into `modules` by hand is not loaded any more, one that replaces another under its name is.
+- `run` starts on a class archive in `build/archive`, made as the launcher is first left. `budget` measures without one.
+
 ### A commit no longer compiles the old shell again
 
 - The version and the time of the last commit were constants in generated classes, and both are others after every commit, so each one compiled `app-information` and the whole of `legacy-app` again. They are files in the resources now, which nothing compiles against.

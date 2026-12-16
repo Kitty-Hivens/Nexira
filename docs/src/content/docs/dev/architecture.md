@@ -175,9 +175,9 @@ it. Its code names contracts only and its providers are `runtimeOnly` lines of i
 
 **Assemblies.** A launcher is a Gradle project with a list of modules and no code, made one by the `nexira.assembly`
 plugin: `apps/andromeda-desktop` and `apps/mottie-desktop`. The module that is the application is one of the list, and
-`assembly { application = ... }` names its main class. `apps/boot` starts every one of them: it reads `boot.conf`, loads
-all the jars of the modules' folder through one class loader whose parent is the platform's, and hands control over. It
-depends on nothing and no module sees it. `layout` lays a launcher out under `build/launcher`, `run` starts it from there. `legacy-app` still constructs its drawing targets by class.
+`assembly { application = ... }` names its main class. `apps/boot` starts every one of them: it reads `boot.conf` and hands
+control over. The modules are on the class path by then, named in the manifest of `boot.jar`, so the JVM's own loader
+takes them all: one loader, and one whose classes can be kept ready in a class archive. It depends on nothing. `layout` lays a launcher out under `build/launcher`, `run` starts it from there. `legacy-app` still constructs its drawing targets by class.
 
 An assembly is held to a budget. `assembly { budgets { } }` names a screen and the frames, the processor time and the
 memory it may take at rest, and `budget` starts the launcher as it is laid out, leaves it alone and fails where one of
