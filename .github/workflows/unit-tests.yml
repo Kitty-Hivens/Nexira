@@ -48,8 +48,8 @@ jobs:
       # failure says by its step which of the three it is. The stages are steps of one job, since a job of their own
       # would build the tree again.
       #
-      # They are apart for the memory as well. Gradle's heap, the Kotlin compiler's and a test JVM per core came to
-      # more than the 16 GB a runner has, and on Linux the machine was lost in the middle of the tests, with no log, in
+      # They are apart for the memory as well. Gradle's heap, the Kotlin compiler's and a test JVM per core leave little
+      # of the 16 GB a runner has, and a test that let pixels go unfreed took the rest: on Linux the machine was lost in
       # most runs. The daemons are stopped once everything is compiled, and what is left of Gradle only hands out tests.
       #
       # Every module's suite is reached, through the root build. The worked example modules too, and they matter: they

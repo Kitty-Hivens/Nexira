@@ -157,7 +157,9 @@ class DescriptionCostProbe {
             // forty of them, the loop stopped, and the measurement read a blank page. So
             // before the scene counts as settled the page is asked whether the body is on
             // it, and the loop goes on until it is or the deadline passes. The ink is read
-            // only at that moment, since reading it copies the whole image.
+            // only at that moment, since reading it copies the whole image. Any ink will do,
+            // since a page still parsing has none: sixty headings, or sixty pictures of one
+            // pixel, never cover the share a page of prose does.
             while (true) {
                 val started = System.nanoTime()
                 val frame = scene.render(frameNanos)
@@ -170,7 +172,7 @@ class DescriptionCostProbe {
                 Thread.sleep(5)
                 if (frames >= FRAME_FLOOR && quiet >= QUIET_FRAMES) {
                     val check = scene.render(frameNanos)
-                    val landed = inkFraction(check) > MIN_INK
+                    val landed = inkFraction(check) > 0.0
                     check.close()
                     if (landed || System.nanoTime() >= deadline) break
                     quiet = 0
@@ -199,8 +201,7 @@ class DescriptionCostProbe {
     )
 
     /** Share of sampled pixels that are not the page ground: text, rules, planes. */
-    private fun inkFraction(frame: Image): Double {
-        val bmp = Bitmap.makeFromImage(frame)
+    private fun inkFraction(frame: Image): Double = Bitmap.makeFromImage(frame).use { bmp ->
         val ground = bmp.getColor(2, 2)
         var ink = 0
         var sampled = 0
@@ -214,7 +215,7 @@ class DescriptionCostProbe {
             }
             y += 4
         }
-        return ink.toDouble() / sampled
+        ink.toDouble() / sampled
     }
 
     /**
@@ -460,9 +461,7 @@ class DescriptionCostProbe {
         a.indices.count { a[it] != b[it] }.toDouble() / a.size
 
     /** Every pixel of a frame, for comparing one against another. */
-    private fun pixels(frame: Image): IntArray {
-        val bmp = Bitmap.makeFromImage(frame)
-        frame.close()
+    private fun pixels(frame: Image): IntArray = frame.use(Bitmap::makeFromImage).use { bmp ->
         val out = IntArray(bmp.width * bmp.height)
         var i = 0
         var y = 0
@@ -474,7 +473,7 @@ class DescriptionCostProbe {
             }
             y++
         }
-        return out.copyOf(i)
+        out.copyOf(i)
     }
 
 
