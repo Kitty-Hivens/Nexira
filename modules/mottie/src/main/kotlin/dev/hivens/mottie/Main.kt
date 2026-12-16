@@ -6,6 +6,8 @@ import dev.hivens.clipboard.api.Clipboard
 import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
+import dev.hivens.launcher.modrinth.ModrinthClient
+import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
 import dev.hivens.textinput.api.TextInput
@@ -34,6 +36,7 @@ fun main(args: Array<String>) {
     val open = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=') ?: "wardrobe"
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
+        modules.makeAhead(Pictures::class, SmrtPackClient::class, ModrinthClient::class)
         // First, since it starts the windowing system as it is made and everything else stands on that.
         val platform = Platform.found
         val targets = DrawTargets.found()

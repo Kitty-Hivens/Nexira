@@ -94,6 +94,8 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 ### Mottie's catalogue is real
 
 - `BrowseScreen` draws `CatalogueKeys` over `modules/source-mirror` and `modules/source-modrinth`, where it drew twelve packs that were made up. Packs of either source, mods, resource packs and shaders, with the search, the orders and the filters the source itself has. Nothing can be installed from it yet, so a card has no button.
+- What was found stays in its place until the next search has answered, and where a list was left is kept by its question (`CatalogueKeys.ScrollResults`). The versions of the game stand by their line, and a line opens its own. `SearchService` waits 200 ms for the next letter, where it waited 350.
+- The clients of the network are made ahead on another thread, since the first one takes a third of a second and the page opened over it.
 - `BroughtUp` gives the modules a window's level and hands each the contributions of the kinds it takes, which is how the catalogue gets its sources. `backend()` stands on the engine's own declarations, made as something asks for them.
 
 ### A commit no longer compiles the old shell again

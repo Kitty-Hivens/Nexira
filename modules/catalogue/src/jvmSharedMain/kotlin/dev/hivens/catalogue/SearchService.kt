@@ -109,7 +109,7 @@ class SearchService(
     private val projectSnapshots: ProjectSnapshots,
     scope: CoroutineScope,
     work: CoroutineScope,
-    private val debounce: Duration = 350.milliseconds,
+    private val debounce: Duration = 200.milliseconds,
     /** Where the search's steps run. It has to run one at a time. */
     serial: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
     /** Where the catalogue and the pack's folders are read. */

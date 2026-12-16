@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.nio.file.Files
 import java.nio.file.Path
@@ -63,6 +64,11 @@ class BroughtUp(
 
     /** A service the application declared itself, for what it draws and no module answers. */
     fun <T : Any> own(type: KClass<T>): T = checkNotNull(access.servicesOf(app)).get(type)
+
+    /** Makes these ahead of being asked for, off the thread that draws: a client of the network takes a third of a second. */
+    fun makeAhead(vararg types: KClass<out Any>) {
+        scope.launch(Dispatchers.IO) { types.forEach { own(it) } }
+    }
 
     init {
         services.declare(HOST) { host(scope) }

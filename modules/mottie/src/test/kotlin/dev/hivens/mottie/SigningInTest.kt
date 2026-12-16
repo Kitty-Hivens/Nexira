@@ -59,4 +59,8 @@ class SigningInTest {
         assertEquals("Hivens", nameOf("Mirror"))
         assertEquals("somebody-else", nameOf("somebody-else"))
     }
+
+    @Test
+    fun `versions are by their line`() =
+        assertEquals(listOf("26.4" to listOf("26.4"), "1.21" to listOf("1.21.1", "1.21")), linesOf(listOf("26.4", "1.21.1", "1.21")))
 }

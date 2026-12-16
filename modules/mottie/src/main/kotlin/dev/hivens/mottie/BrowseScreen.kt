@@ -4,10 +4,14 @@ package dev.hivens.mottie
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.ScrollbarStyle
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,12 +30,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -39,6 +45,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
@@ -65,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +87,8 @@ import dev.hivens.catalogue.api.FilterField
 import dev.hivens.catalogue.api.FilterPick
 import dev.hivens.catalogue.api.GameVersionTag
 import dev.hivens.catalogue.api.ProjectKind
+import dev.hivens.catalogue.api.ResultsScroll
+import dev.hivens.catalogue.api.ScrollMark
 import dev.hivens.catalogue.api.SearchFilter
 import dev.hivens.catalogue.api.SearchResults
 import dev.hivens.catalogue.api.SearchStatus
@@ -123,7 +134,7 @@ fun BrowseScreen(modifier: Modifier) {
 
 private val PANEL_FROM = 1040.dp
 private const val VIEWER = "mottie.browse"
-private const val VERSIONS_AT_FIRST = 6
+private const val LINES_AT_FIRST = 8
 private const val THEMES_AT_FIRST = 12
 
 private val KINDS = listOf(null to "packs", ProjectKind.Mod to "mods", ProjectKind.ResourcePack to "resources", ProjectKind.ShaderPack to "shaders")
@@ -131,6 +142,14 @@ private val SHAPES = listOf(MaterialShapes.Cookie6Sided, MaterialShapes.Clover4L
 
 /** A word of the catalogue's own, which has no translation: `game-mechanics` is Game mechanics. */
 internal fun readable(word: String): String = word.replace('-', ' ').replace('_', ' ').replaceFirstChar(Char::uppercase)
+
+/** A loader as it writes itself. */
+internal fun loaderName(loader: String): String = when (loader) {
+    "neoforge" -> "NeoForge"
+    "liteloader" -> "LiteLoader"
+    "bta-babric" -> "BTA (Babric)"
+    else -> readable(loader)
+}
 
 /** What a source is called. A name of its own, the same in every language. */
 internal fun nameOf(source: String): String = Words["source.$source"].takeIf { it != "source.$source" } ?: source
@@ -144,54 +163,102 @@ internal fun short(count: Long): String {
 @Composable
 private fun Filters(view: BrowseView, tags: CatalogueTags?, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    Box(modifier.clip(MaterialTheme.shapes.extraLarge).background(scheme.surfaceContainerLow)) {
+        Bar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).padding(vertical = 28.dp, horizontal = 6.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) { FiltersOf(view, tags) }
+    }
+}
+
+/** A scroll bar that is hardly there until it is wanted. */
+@Composable
+private fun Bar(adapter: ScrollbarAdapter, modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    VerticalScrollbar(adapter, modifier.fillMaxHeight(), style = ScrollbarStyle(48.dp, 6.dp, CircleShape, 200, ink.copy(alpha = 0.25f), ink.copy(alpha = 0.7f)))
+}
+
+@Composable
+private fun FiltersOf(view: BrowseView, tags: CatalogueTags?) {
     val type = view.type
     val chosen = type?.let(view::chosenFor).orEmpty()
     val toggle = rememberScopedCommand(CatalogueKeys.ToggleFilter)
     val clear = rememberScopedCommand(CatalogueKeys.ClearFilters)
     val setOrigin = rememberScopedCommand(CatalogueKeys.SetOrigin)
     val toggleOption = rememberScopedCommand(CatalogueKeys.ToggleSourceOption)
-    Column(
-        modifier.clip(MaterialTheme.shapes.extraLarge).background(scheme.surfaceContainerLow).verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Words["filters"], Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-            AnimatedVisibility(chosen.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-                TextButton(onClick = { type?.let { clear?.invoke(FilterClear(it)) } }, shapes = ButtonDefaults.shapes()) { Text(Words["filters.reset"]) }
-            }
+
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(Words["filters"], Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        AnimatedVisibility(chosen.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+            TextButton(onClick = { type?.let { clear?.invoke(FilterClear(it)) } }, shapes = ButtonDefaults.shapes()) { Text(Words["filters.reset"]) }
         }
-        // Packs come from one source at a time. Mods, resource packs and shaders are Modrinth's alone.
-        if (view.kind == null && view.sources.size > 1) Group("filter.source") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                view.sources.forEach { source ->
-                    Choice(nameOf(source.id), source.id == view.origin, Modifier.weight(1f)) { setOrigin?.invoke(source.id) }
-                }
-            }
-        }
-        if (view.kind == null) view.source?.filters?.forEach { filter ->
-            Group("filter.${filter.id}") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    filter.options.forEach { option ->
-                        val asked = SourceOption(view.origin, filter.id, option.id)
-                        Choice(Words["filter.${filter.id}.${option.id}"], view.lists(asked), Modifier.weight(1f)) { toggleOption?.invoke(asked) }
-                    }
-                }
-            }
-        }
-        if (type == null || tags == null) return@Column
-        fun pick(field: FilterField, value: String) = toggle?.invoke(FilterPick(type, SearchFilter(field, value)))
-        fun has(field: FilterField, value: String) = chosen.any { it.field == field && it.value == value }
-        // Data packs are filed among the loaders and load nothing, so only what a game starts with is offered.
-        val loaders = if (view.kind == ProjectKind.ResourcePack) emptyList() else tags.loaders.filter { type in it.supportedProjectTypes }.map { it.name }
-        if (loaders.isNotEmpty()) Several("filter.loader", loaders.sortedByDescending { it in COMMON_LOADERS }, COMMON_LOADERS.size, ::readable, { has(FilterField.Loader, it) }) { pick(FilterField.Loader, it) }
-        val versions = tags.gameVersions.filter { it.versionType == GameVersionTag.RELEASE }.map { it.version }
-        Several("filter.version", versions, VERSIONS_AT_FIRST, { it }, { has(FilterField.GameVersion, it) }) { pick(FilterField.GameVersion, it) }
-        val themes = tags.categories.filter { it.projectType == type && it.header == "categories" }.map { it.name }
-        if (themes.isNotEmpty()) Several("filter.theme", themes, THEMES_AT_FIRST, ::readable, { has(FilterField.Category, it) }) { pick(FilterField.Category, it) }
     }
+    // Packs come from one source at a time. Mods, resource packs and shaders are Modrinth's alone.
+    if (view.kind == null && view.sources.size > 1) Group("filter.source") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            view.sources.forEach { source ->
+                Choice(nameOf(source.id), source.id == view.origin, Modifier.weight(1f)) { setOrigin?.invoke(source.id) }
+            }
+        }
+    }
+    if (view.kind == null) view.source?.filters?.forEach { filter ->
+        Group("filter.${filter.id}") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                filter.options.forEach { option ->
+                    val asked = SourceOption(view.origin, filter.id, option.id)
+                    Choice(Words["filter.${filter.id}.${option.id}"], view.lists(asked), Modifier.weight(1f)) { toggleOption?.invoke(asked) }
+                }
+            }
+        }
+    }
+    if (type == null || tags == null) return
+    fun pick(field: FilterField, value: String) = toggle?.invoke(FilterPick(type, SearchFilter(field, value)))
+    fun has(field: FilterField, value: String) = chosen.any { it.field == field && it.value == value }
+    // Data packs are filed among the loaders and load nothing, so only what a game starts with is offered.
+    val loaders = if (view.kind == ProjectKind.ResourcePack) emptyList() else tags.loaders.filter { type in it.supportedProjectTypes }.map { it.name }
+    if (loaders.isNotEmpty()) Several("filter.loader", loaders.sortedByDescending { it in COMMON_LOADERS }, COMMON_LOADERS.size, ::loaderName, { has(FilterField.Loader, it) }) { pick(FilterField.Loader, it) }
+    val versions = remember(tags) { linesOf(tags.gameVersions.filter { it.versionType == GameVersionTag.RELEASE }.map { it.version }) }
+    Versions(versions, { has(FilterField.GameVersion, it) }) { pick(FilterField.GameVersion, it) }
+    val themes = tags.categories.filter { it.projectType == type && it.header == "categories" }.map { it.name }
+    if (themes.isNotEmpty()) Several("filter.theme", themes, THEMES_AT_FIRST, ::readable, { has(FilterField.Category, it) }) { pick(FilterField.Category, it) }
 }
 
 private val COMMON_LOADERS = setOf("fabric", "forge", "neoforge", "quilt")
+
+/** The versions of the game by the line they belong to, `1.21` with every `1.21.x`, in the order they came. */
+internal fun linesOf(versions: List<String>): List<Pair<String, List<String>>> =
+    versions.groupBy { it.split('.').take(2).joinToString(".") }.toList()
+
+/** The versions of the game. There are near a hundred of them, so a line is in sight and its versions open under it. */
+@Composable
+private fun Versions(lines: List<Pair<String, List<String>>>, chosen: (String) -> Boolean, onPick: (String) -> Unit) = Group("filter.version") {
+    var all by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            lines.filterIndexed { i, (_, versions) -> all || i < LINES_AT_FIRST || versions.any(chosen) }.forEach { (line, versions) ->
+                val single = versions.singleOrNull()
+                Choice(line, versions.any(chosen), sign = if (single != null) null else if (open == line) "expand_less" else "expand_more") {
+                    if (single != null) onPick(single) else open = line.takeIf { open != line }
+                }
+            }
+            More(all, lines.size > LINES_AT_FIRST) { all = !all }
+        }
+        lines.firstOrNull { it.first == open }?.second?.let { versions ->
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val whole = versions.all(chosen)
+                    Choice(Words["filter.version.all"], whole) { versions.filter { chosen(it) == whole }.forEach(onPick) }
+                    versions.forEach { Choice(it, chosen(it)) { onPick(it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun More(open: Boolean, needed: Boolean, onClick: () -> Unit) {
+    if (needed) TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.height(48.dp)) { Text(Words[if (open) "filter.less" else "filter.more"]) }
+}
 
 /** Values to choose among, the first [atFirst] in sight and the rest one press away. What is chosen is always in sight. */
 @Composable
@@ -199,7 +266,7 @@ private fun Several(word: String, values: List<String>, atFirst: Int, name: (Str
     var all by remember(values) { mutableStateOf(false) }
     FlowRow(Modifier.animateContentSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         values.filterIndexed { i, value -> all || i < atFirst || chosen(value) }.forEach { value -> Choice(name(value), chosen(value)) { onPick(value) } }
-        if (!all && values.size > atFirst) TextButton(onClick = { all = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.height(48.dp)) { Text(Words["filter.more"]) }
+        More(all, values.size > atFirst) { all = !all }
     }
 }
 
@@ -213,10 +280,13 @@ private fun Group(word: String, content: @Composable () -> Unit) {
 
 /** One thing that may be chosen beside others. Round it is not chosen, and squarer it is, so colour is not all that says so. */
 @Composable
-private fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, sign: String? = null, onClick: () -> Unit) {
     // The button's own ground is made for the page. On the panel, a plane above it, the two are nearly one colour.
     val colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-    ToggleButton(checked = chosen, onCheckedChange = { onClick() }, modifier = modifier.heightIn(min = 48.dp), colors = colors) { Text(text, maxLines = 1) }
+    ToggleButton(checked = chosen, onCheckedChange = { onClick() }, modifier = modifier.heightIn(min = 48.dp), colors = colors) {
+        Text(text, maxLines = 1)
+        if (sign != null) Icon(sign, 20.dp)
+    }
 }
 
 /** One thing found, whichever of the two lists it came in. */
@@ -249,6 +319,7 @@ private fun Results(view: BrowseView, panelOpen: Boolean, onFilters: () -> Unit,
                 value = text, onValueChange = { text = it; setQuery?.invoke(it) }, singleLine = true, modifier = Modifier.fillMaxWidth().height(64.dp).typedIn(),
                 placeholder = { Text(Words["browse.search"], style = MaterialTheme.typography.titleMedium) }, textStyle = MaterialTheme.typography.titleMedium,
                 leadingIcon = { Box(Modifier.padding(start = 8.dp)) { Icon("search") } }, shape = CircleShape,
+                trailingIcon = { if (text.isNotEmpty()) IconButton(onClick = { text = ""; setQuery?.invoke("") }, shapes = IconButtonDefaults.shapes()) { Icon("close") } },
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                     focusedContainerColor = scheme.surfaceContainerHighest, unfocusedContainerColor = scheme.surfaceContainerHigh,
@@ -284,32 +355,58 @@ private fun Results(view: BrowseView, panelOpen: Boolean, onFilters: () -> Unit,
                 )
             }
         }
-        val all = found(view, results)
-        val room = Modifier.fillMaxWidth().weight(1f)
-        when (val status = results.status) {
-            is SearchStatus.Failed -> if (all.isEmpty()) Failed(status.message, room) else Listed(all, results, room)
-            SearchStatus.Empty, SearchStatus.NoSource -> Nothing(room, type)
-            SearchStatus.Loading -> if (all.isEmpty()) Box(room, contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) } else Listed(all, results, room)
-            SearchStatus.Loaded -> if (all.isEmpty()) Nothing(room, type) else Listed(all, results, room)
+        // What was found stays in its place until the next search has answered. Taken away at once, every letter typed
+        // emptied the page, put a spinner on it and brought the cards in again.
+        var shown by remember { mutableStateOf<Shown?>(null) }
+        val now = remember(view, results) { Shown(found(view, results), results).takeIf { it.all.isNotEmpty() } }
+        val asking = now == null && results.status == SearchStatus.Loading
+        if (now != null) shown = now else if (!asking) shown = null
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            // Only a search that is really slow says so. Dimmed for every letter the page would blink under the typing.
+            val dim by animateFloatAsState(if (asking) 0.45f else 1f, tween(if (asking) 300 else 80, delayMillis = if (asking) 900 else 0))
+            val status = results.status
+            val here = now ?: shown
+            when {
+                here != null -> Listed(here, Modifier.fillMaxSize().graphicsLayer { alpha = dim })
+                asking -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
+                status is SearchStatus.Failed -> Failed(status.message, Modifier.fillMaxSize())
+                else -> Nothing(Modifier.fillMaxSize(), type) { text = ""; setQuery?.invoke("") }
+            }
         }
     }
 }
 
+/** One answer as it is drawn: what was found, and the answer it was found in. */
+private class Shown(val all: List<Found>, val results: SearchResults)
+
 @Composable
-private fun Listed(all: List<Found>, results: SearchResults, modifier: Modifier) {
+private fun Listed(shown: Shown, modifier: Modifier) {
     val more = rememberScopedCommand(CatalogueKeys.MoreResults)
-    val grid = rememberLazyGridState()
-    val count by rememberUpdatedState(all.size)
-    LaunchedEffect(results.toTop) { if (results.toTop > 0) grid.scrollToItem(0) }
+    val leave = rememberScopedCommand(CatalogueKeys.ScrollResults)
+    val question = shown.results.question
+    // Every question has a place of its own in its list, kept by the catalogue, so a search or a page come back to is where it was left.
+    val grid = remember(question) { LazyGridState(shown.results.scroll.index, shown.results.scroll.offset) }
+    DisposableEffect(question) {
+        onDispose { if (question != null) leave?.invoke(ResultsScroll(question, ScrollMark(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset))) }
+    }
+    val count by rememberUpdatedState(shown.all.size)
+    val top = remember { intArrayOf(shown.results.toTop) }
+    LaunchedEffect(shown.results.toTop) {
+        if (shown.results.toTop != top[0]) grid.scrollToItem(0)
+        top[0] = shown.results.toTop
+    }
     // The next page is asked for a screen before the end comes into sight.
     LaunchedEffect(grid, more) {
         snapshotFlow { Pair((grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= count - AHEAD, count) }.distinctUntilChanged()
             .collect { (near, _) -> if (near) more?.invoke(Unit) }
     }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 340.dp), state = grid, modifier = modifier.clip(MaterialTheme.shapes.extraLarge), contentPadding = PaddingValues(bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) { items(all, key = { it.key }) { FoundCard(it, Modifier.animateItem()) } }
+    Box(modifier) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 340.dp), state = grid, modifier = Modifier.fillMaxSize().padding(end = 16.dp).clip(MaterialTheme.shapes.extraLarge),
+            contentPadding = PaddingValues(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) { items(shown.all, key = { it.key }) { FoundCard(it, Modifier) } }
+        Bar(rememberScrollbarAdapter(grid), Modifier.align(Alignment.CenterEnd))
+    }
 }
 
 private const val AHEAD = 12
@@ -366,10 +463,10 @@ private fun FoundCard(found: Found, modifier: Modifier) {
 }
 
 @Composable
-private fun Nothing(modifier: Modifier, type: String?) {
+private fun Nothing(modifier: Modifier, type: String?, onForget: () -> Unit) {
     val clear = rememberScopedCommand(CatalogueKeys.ClearFilters)
     Sign("search_off", Words["nothing"], Words["nothing.line"], modifier) {
-        if (type != null) FilledTonalButton(onClick = { clear?.invoke(FilterClear(type)) }, shapes = ButtonDefaults.shapes()) { Text(Words["filters.reset"]) }
+        FilledTonalButton(onClick = { onForget(); if (type != null) clear?.invoke(FilterClear(type)) }, shapes = ButtonDefaults.shapes()) { Text(Words["filters.reset"]) }
     }
 }
 
