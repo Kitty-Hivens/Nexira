@@ -34,6 +34,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 - The panel starts to move two frames after it is composed. Composing it for the first time holds the thread that draws for longer than the movement lasts, and all that was seen of it was its end. It has no bounce: a plane of this size thrown past itself goes over the rail.
 - The row of "stay signed in" is what is pressed, and the `Switch` in it only shows. Pressed itself it draws the press at the pointer's place in the whole switch but in the room of its thumb, so the ring stood beside the thumb.
 
+### Mottie writes down what goes wrong
+
+- Mottie had no logging backend on its class path, so everything it logged went nowhere and a crash left nothing behind. It writes `mottie.log` in the folder of the logs now, a file of its own since both launchers may run over one data folder, and `Falls` writes a report to `crash-reports` for what nobody caught.
+- An interface that fell over is drawn anew in the window that stayed, up to three times in a minute. The window closed before, which looked like the person having closed it.
+- `RedactingMessageConverter` and `RedactingThrowableConverter`, which take tokens out of a line before it is on the disk, are in `artifacts/redaction` and both launchers use them.
+
 ### An interface that falls over in a recomposition is noticed
 
 - `ComposeRoot` takes what ends the recomposer and throws it out of the next frame. A recomposition and every effect run in a coroutine, so what one threw went to the thread's handler and past `AppWindows`: the window kept a picture that answered nothing, and `onCrash`, with the recovery behind it, was never called. Only what a layout or a drawing threw reached it. For both launchers.

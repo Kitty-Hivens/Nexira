@@ -9,6 +9,7 @@ import dev.hivens.cursor.api.Cursors
 import dev.hivens.draw.api.DrawTargets
 import dev.hivens.draw.api.DrawsWith
 import dev.hivens.launch.JavaRuntimes
+import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.launcher.smrt.SmrtPackClient
@@ -38,6 +39,9 @@ import kotlin.system.exitProcess
  * and installs nothing yet. `--light` starts in the light scheme whatever was set and `--open=browse` on the catalogue.
  */
 fun main(args: Array<String>) {
+    // Before anything that could ask for a logger: where the log goes is read once, with the first of them.
+    LogDirectory.claim()
+    val falls = Falls.of(PlatformPaths.system()).apply { watch() }
     val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
@@ -52,13 +56,25 @@ fun main(args: Array<String>) {
             // Known only once the window is open, and what is drawn in it begins before that.
             val stands = mutableStateOf<Desk?>(null)
             application.run {
+                val content = {
+                    ComposeUi {
+                        CompositionLocalProvider(LocalDesk provides stands.value) {
+                            modules.Provide {
+                                MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light, black = kept.black, scale = kept.scale / 100f) {
+                                    Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir)
+                                }
+                            }
+                        }
+                    }
+                }
                 val window = open(
                     WindowSpec(
                         title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
                         chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
                     ),
-                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light, black = kept.black, scale = kept.scale / 100f) { Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir) } } } },
+                    content(),
                     onCloseRequest = { desk.closed() },
+                    onCrash = { window, crash -> falls.drawAnew(window, crash, content) },
                 )
                 desk.stands(window)
                 stands.value = desk

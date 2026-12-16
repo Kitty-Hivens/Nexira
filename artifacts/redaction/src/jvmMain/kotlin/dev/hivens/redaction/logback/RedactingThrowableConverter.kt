@@ -1,4 +1,4 @@
-package dev.hivens.ui.logging
+package dev.hivens.redaction.logback
 
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter
 import ch.qos.logback.classic.spi.ILoggingEvent
