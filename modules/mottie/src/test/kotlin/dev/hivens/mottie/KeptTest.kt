@@ -18,10 +18,13 @@ class KeptTest {
     @Test
     fun `what was set is there at the next start, and what a newer one wrote stays`() {
         Files.writeString(file, """{"fromTomorrow":[1,2],"light":false}""")
-        Kept(file).apply { light(true); hides(false) }
+        Kept(file).apply { light(true); hides(false); scale(400); opensOn("browse"); opensOn(null); leftOn("wardrobe") }
         val next = Kept(file)
         assertTrue(next.light)
         assertFalse(next.hides)
+        assertEquals(150, next.scale)
+        assertEquals(null, next.opensOn)
+        assertEquals("wardrobe", next.leftOn)
         assertTrue("fromTomorrow" in Files.readString(file))
     }
 

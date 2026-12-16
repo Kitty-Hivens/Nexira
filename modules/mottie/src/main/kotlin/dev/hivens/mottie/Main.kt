@@ -38,7 +38,7 @@ import kotlin.system.exitProcess
  * and installs nothing yet. `--light` starts in the light scheme whatever was set and `--open=browse` on the catalogue.
  */
 fun main(args: Array<String>) {
-    val open = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=') ?: "wardrobe"
+    val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
         modules.makeAhead(Pictures::class, SmrtPackClient::class, ModrinthClient::class)
@@ -47,6 +47,7 @@ fun main(args: Array<String>) {
         val targets = DrawTargets.found()
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
         val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))
+        val open = asked ?: kept.opensOn ?: kept.leftOn ?: "wardrobe"
         Desk(application, platform, kept).use { desk ->
             // Known only once the window is open, and what is drawn in it begins before that.
             val stands = mutableStateOf<Desk?>(null)
@@ -56,7 +57,7 @@ fun main(args: Array<String>) {
                         title = "Mottie", width = 1600, height = 900, minWidth = 760, minHeight = 560,
                         chrome = WindowChrome.System, surface = targets.drawsWith.surface, visibility = WindowVisibility.Maximized, icon = icon(),
                     ),
-                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light) { Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir) } } } },
+                    ComposeUi { CompositionLocalProvider(LocalDesk provides stands.value) { modules.Provide { MottieTheme(startLight = kept.light || "--light" in args, onLight = kept::light, black = kept.black, scale = kept.scale / 100f) { Shell(start = open, kept, modules.own(JavaRuntimes::class), modules.own(PlatformPaths::class).dataDir) } } } },
                     onCloseRequest = { desk.closed() },
                 )
                 desk.stands(window)

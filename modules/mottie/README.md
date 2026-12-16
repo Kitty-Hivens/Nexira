@@ -20,7 +20,7 @@ Signing in is in the card under the face in the corner: SmartyCraft with a name,
 
 ## Settings
 
-At the bottom of the rail, and of the launcher only: what belongs to a pack is set where the pack is. The scheme and what closing the window means are kept in `mottie.json` of the data folder. The Javas are listed by their major with the versions of the game each is for, and may be brought ahead of time or taken off the disk. There is no one Java for every pack: a loader is written against a major.
+At the bottom of the rail, by section: the look, the behaviour, the storage and the Javas. They are kept in `mottie.json` of the data folder. What one pack has of its own is set where the pack is. The Javas are listed by their major with the versions of the game each is for, and may be brought ahead of time or taken off the disk. There is no one Java for every pack: a loader is written against a major.
 
 ## What sets it apart
 

@@ -62,7 +62,7 @@ fun Shell(start: String, kept: Kept, runtimes: JavaRuntimes, data: Path) {
     val javas = remember(runtimes) { Javas(runtimes, scope) }
     Box(Modifier.fillMaxSize().letsGoOfTyping()) {
         Row(Modifier.fillMaxSize()) {
-            Rail(place, leaving, onLeave = { leaving = true; settings = false }.takeIf { desk != null }, settings, onSettings = { settings = !settings }) { place = it; settings = false }
+            Rail(place, leaving, onLeave = { leaving = true; settings = false }.takeIf { desk != null }, settings, onSettings = { settings = !settings }) { place = it; settings = false; kept.leftOn(it) }
             val page = Modifier.weight(1f).fillMaxHeight().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
             if (drawn == "browse") BrowseScreen(page) else if (looks == null) Waiting(page) else if (looks.fallback != null) WardrobeScreen(looks, page) else NoSkins(page)
         }

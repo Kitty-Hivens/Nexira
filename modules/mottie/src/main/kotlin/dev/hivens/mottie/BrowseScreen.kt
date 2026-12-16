@@ -174,7 +174,7 @@ private fun Filters(view: BrowseView, tags: CatalogueTags?, modifier: Modifier) 
 
 /** A scroll bar that is hardly there until it is wanted. */
 @Composable
-private fun Bar(adapter: ScrollbarAdapter, modifier: Modifier) {
+internal fun Bar(adapter: ScrollbarAdapter, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     VerticalScrollbar(adapter, modifier.fillMaxHeight(), style = ScrollbarStyle(48.dp, 6.dp, CircleShape, 200, ink.copy(alpha = 0.25f), ink.copy(alpha = 0.7f)))
 }

@@ -2,6 +2,10 @@
 
 package dev.hivens.mottie
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
@@ -55,21 +59,38 @@ object Words {
 /** Whether the light scheme is on, for the switch in the corner. */
 val LocalLight = staticCompositionLocalOf<MutableState<Boolean>> { error("outside of Mottie") }
 
-/** Material as Google ships it: its own two schemes, its expressive motion, and Roboto Flex. */
+/** Material as Google ships it: its own two schemes, its expressive motion, and Roboto Flex. [black] makes the dark one black. */
 @Composable
-fun MottieTheme(startLight: Boolean, onLight: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
+fun MottieTheme(startLight: Boolean, onLight: (Boolean) -> Unit = {}, black: Boolean = false, scale: Float = 1f, content: @Composable () -> Unit) {
     val light = remember { mutableStateOf(startLight) }
     LaunchedEffect(light) { snapshotFlow { light.value }.drop(1).collect { onLight(it) } }
     CompositionLocalProvider(LocalLight provides light) {
         MaterialExpressiveTheme(
-            colorScheme = remember(light.value) { if (light.value) expressiveLightColorScheme() else darkColorScheme() },
+            colorScheme = remember(light.value, black) { if (light.value) expressiveLightColorScheme() else if (black) blackColorScheme() else darkColorScheme() },
             motionScheme = MotionScheme.expressive(),
             typography = remember { Typography().inRoboto() },
         ) {
-            Surface(color = MaterialTheme.colorScheme.surface, content = content)
+            Surface(color = MaterialTheme.colorScheme.surface) { Scaled(scale, content) }
         }
     }
 }
+
+/** Draws [content] larger or smaller, and no larger than leaves a page the room it is laid out for. */
+@Composable
+private fun Scaled(scale: Float, content: @Composable () -> Unit) = BoxWithConstraints {
+    val density = LocalDensity.current
+    val most = (maxWidth / LEAST_WIDTH).coerceAtLeast(1f)
+    CompositionLocalProvider(LocalDensity provides Density(density.density * scale.coerceAtMost(most), density.fontScale), content)
+}
+
+/** The narrowest a page is laid out for, which is the least the window can be. */
+private val LEAST_WIDTH = 760.dp
+
+/** The dark scheme on black. The planes over it keep the distance they have from each other. */
+internal fun blackColorScheme(): ColorScheme = darkColorScheme(
+    background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0D0C10), surfaceContainer = Color(0xFF131217), surfaceContainerHigh = Color(0xFF1B1A20), surfaceContainerHighest = Color(0xFF26242B),
+)
 
 /**
  * A colour of the scheme that moves to the next when what it says changes, and is there at once when the scheme does.

@@ -27,8 +27,10 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ### Mottie has settings of the launcher
 
-- `SettingsPanel` comes out of its button on the rail: the scheme, what closing the window means, the data folder and the Javas. What belongs to a pack is set where the pack is and has no place here, and a setting stands here only once Mottie has what it sets.
-- `Kept` holds what is Mottie's own in `mottie.json` of the data folder. The scheme was forgotten with every start, and the one in `settings.json` is Andromeda's.
+- `SettingsPanel` comes out of its button on the rail with a tile for each section, which says how things stand there and opens into it: the look, the behaviour, the storage and the Javas. Escape goes back to the tiles and then closes. A setting stands here only once Mottie has what it sets.
+- The look has a third scheme, black all through, and a scale from 80 to 150%. The scale is taken up once the slider is let go of, since the slider grows with everything else, and is held to what leaves a page the 760 points it is laid out for.
+- A start opens the page Mottie was left on, or the one chosen for it. The storage says what the catalogue's pictures take and clears them.
+- `Kept` holds all of it in `mottie.json` of the data folder. The scheme was forgotten with every start, and the one in `settings.json` is Andromeda's.
 - The panel starts to move two frames after it is composed. Composing it for the first time holds the thread that draws for longer than the movement lasts, and all that was seen of it was its end. It has no bounce: a plane of this size thrown past itself goes over the rail.
 - The row of "stay signed in" is what is pressed, and the `Switch` in it only shows. Pressed itself it draws the press at the pointer's place in the whole switch but in the room of its thumb, so the ring stood beside the thumb.
 
