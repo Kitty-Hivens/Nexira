@@ -78,9 +78,8 @@ fun MottieTheme(startLight: Boolean, onLight: (Boolean) -> Unit = {}, black: Boo
 /** Draws [content] larger or smaller, and no larger than leaves a page the room it is laid out for. */
 @Composable
 private fun Scaled(scale: Float, content: @Composable () -> Unit) = BoxWithConstraints {
-    val density = LocalDensity.current
     val most = (maxWidth / LEAST_WIDTH).coerceAtLeast(1f)
-    CompositionLocalProvider(LocalDensity provides Density(density.density * scale.coerceAtMost(most), density.fontScale), content)
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * scale.coerceAtMost(most)), content)
 }
 
 /** The narrowest a page is laid out for, which is the least the window can be. */
