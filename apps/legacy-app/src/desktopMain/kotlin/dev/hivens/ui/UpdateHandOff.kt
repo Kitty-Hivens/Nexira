@@ -19,7 +19,7 @@ import kotlin.system.exitProcess
  * launcher itself turns it away, so it is never taken for a set that failed to start.
  */
 internal fun handedToUpdate(args: Array<String>): Boolean {
-    if (System.getenv(SetHandOff.IN_SET_ENV) != null) return false
+    if (System.getenv(SetHandOff.IN_SET_ENV) != null || System.getenv(SetHandOff.DECIDED_ENV) != null) return false
     val trusted = ReleaseKeys.trusted
     if (trusted.isEmpty()) return false
     val dataDir = PlatformPaths.system().dataDir

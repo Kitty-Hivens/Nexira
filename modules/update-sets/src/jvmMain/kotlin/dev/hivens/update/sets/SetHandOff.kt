@@ -196,6 +196,12 @@ class SetHandOff(
         /** Set in a set's environment to the set's name, so the launcher started there does not hand over again. */
         const val IN_SET_ENV = "NEXIRA_SET"
 
+        /**
+         * Set by whatever decided before the launcher's JVM started that the launcher it was installed with runs, the
+         * native starter, so the launcher does not decide the same thing a second time.
+         */
+        const val DECIDED_ENV = "NEXIRA_START_DECIDED"
+
         /** In a line of `launch.args`, stands for the directory of the set's files. */
         const val SET_DIR_TOKEN = "\$SETDIR"
 

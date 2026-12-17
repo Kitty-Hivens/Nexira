@@ -19,6 +19,10 @@
 #                         from here instead of deriving it again. A
 #                         release also gets $OUTPUT.zsync, written there
 #                         as `zsync` (empty for any other build).
+#   STARTER=<path>        the native starter (:apps:starter:nativeImage) to
+#                         put in front of the launcher. Without it AppRun
+#                         starts the JVM directly and the launcher decides
+#                         the hand-over to an updated set itself.
 #   PACKAGING_PROFILE     override path to the generated packaging
 #                         profile (defaults to the standard
 #                         apps/legacy-app/build/generated/packaging/
@@ -138,6 +142,10 @@ mkdir -p \
 
 # ── 3. Copy assets ──────────────────────────────────────────────────────────
 cp "$JAR" "$APPDIR/usr/lib/nexira.jar"
+if [ -n "${STARTER:-}" ]; then
+    [ -x "$STARTER" ] || { echo "error: STARTER is not an executable: $STARTER" >&2; exit 1; }
+    install -m 0755 "$STARTER" "$APPDIR/usr/bin/nexira-starter"
+fi
 
 # Strip foreign JNA dispatchers. JNA (pulled by FileKit for native file dialogs)
 # only ever loads the one of the system it runs on, under its own name for the CPU.
@@ -221,6 +229,17 @@ done
 # are by construction. Word splitting is the point -- each flag is one argv
 # element and none of them contain whitespace.
 NX_JVM_OPTS="$NX_JVM_OPTS"
+# The native starter decides first, in milliseconds and with no JVM: it hands the start to a set an update made and
+# waits until that draws (0), or says this launcher is the one to start (10). Any other answer is its own failure, and
+# the launcher then starts as it would have without it. It runs as a child rather than through exec, since this script
+# has to be what ends last: the AppImage's mount goes away with it.
+if [ -x "\$HERE/usr/bin/nexira-starter" ]; then
+    "\$HERE/usr/bin/nexira-starter" "\$@"
+    case \$? in
+        0) exit 0 ;;
+        10) export NEXIRA_START_DECIDED=1 ;;
+    esac
+fi
 # shellcheck disable=SC2086
 exec "\$HERE/usr/bin/java" \\
      \$NX_JVM_OPTS \\

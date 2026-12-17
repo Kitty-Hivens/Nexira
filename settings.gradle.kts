@@ -166,6 +166,8 @@ include(":engine:client-tray")
 include(":host:client-window")
 include(":apps:legacy-app")
 include(":apps:boot")
+// What the launcher as installed runs first: hands the start to the newest set or lets the installed launcher start.
+include(":apps:starter")
 include(":apps:andromeda-desktop")
 include(":apps:mottie-desktop")
 include(":modules:mottie")

@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A start after an update costs no second JVM
+
+- `apps/starter` is a native binary built with Liberica NIK from `update-sets`, `app-instance` and `app-files` alone. It makes the decision the installed launcher's JVM made at every start, `SetHandOff`, in about ten milliseconds, starts the set's java about 35 ms in where the JVM took about 400, and waits for its first frame. Measured through an AppImage against 2.4.9, a set draws about 0.6 s sooner, since the two JVMs also no longer share the processor.
+- `scripts/build-appimage.sh` puts it in front of the JVM when `STARTER` names it. `AppRun` exits on its 0, starts the JVM with `NEXIRA_START_DECIDED` on its 10, and on anything else starts the JVM as before, which then decides by itself.
+- `SingleInstance` is `modules/app-instance`, out of `client-launcher`.
+
 ### The launcher's update is a module of its own, over sets of its own
 
 - `modules/update-sets` holds the launcher as a set on disk: the signed release index, the store under `<dataDir>/app`, how versions order, the trusted keys and `SetHandOff`, the decision to hand a start to the newest set. They came out of `client-core` and `client-update`, and `client-update` is gone. The AppImage menu entry is the desktop host's own system action now.
