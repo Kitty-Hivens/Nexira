@@ -101,7 +101,7 @@ tasks.register("refreshBundleChecksums") {
     group = "nexira"
     description = "Rewrite bundle-checksums.txt from the resvg-natives-$resvgVersion release"
     val file = checksumFile.asFile
-    val urls = listOf("linux-x64", "windows-x64", "macos-arm64").associateWith(bundleUrl)
+    val urls = listOf("linux-x64", "linux-arm64", "windows-x64", "windows-arm64", "macos-arm64").associateWith(bundleUrl)
     doLast {
         val lines = urls.map { (platform, url) ->
             val tmp = File.createTempFile("resvg-bundle", ".tar.gz")

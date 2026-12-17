@@ -60,6 +60,10 @@ jobs:
             os: windows-2025
           - platform: macos-arm64
             os: macos-26
+          - platform: linux-arm64
+            os: ubuntu-22.04-arm
+          - platform: windows-arm64
+            os: windows-11-arm
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

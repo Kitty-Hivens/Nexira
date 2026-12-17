@@ -11,8 +11,9 @@
 #   RESVG_VERSION   the upstream tag to build, without the leading v (default below)
 #   RESVG_SHA256    what the source archive must hash to, so the bytes are pinned
 #                   rather than the tag, which upstream may move
-#   PLATFORM        the token the bundle is keyed by (linux-x64, windows-x64,
-#                   macos-arm64). Derived from the host when unset.
+#   PLATFORM        the token the bundle is keyed by (linux-x64, linux-arm64,
+#                   windows-x64, windows-arm64, macos-arm64). Derived from the
+#                   host when unset.
 #   CARGO_TARGET    a Rust target triple to cross build for, optional
 #   RESVG_WORK      where the source is unpacked and built (default: a temp dir)
 #
