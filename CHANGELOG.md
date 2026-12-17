@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A window is never put away into a tray that is not there
+
+- libtray 0.4.0 says whether a panel shows the icon (`Tray.hasHost`) and tells when that changes. `TrayController.shown` carries it as a state, and `isSupported` and `canBeReady` follow it. An icon that was up on a desktop with nowhere to show it counted as a tray, so both launchers hid their window with nothing left to bring it back by.
+- `TrayController.bringBack` shows a window that has been away with no icon for ten seconds: the panel went, or the tray it was put away into never came up. A panel that restarts is back sooner, and the window stays where it was put.
+- Mottie holds the single instance Andromeda holds, so a second start brings the first to the front. Two of them over one data folder shared a database that is not made for it. `SingleInstance.onSecondStart` is the one watcher of both. The setting for closing the window in Mottie follows the tray as it comes and goes.
+
 ### Linux on arm64 gets the natives Mojang leaves out
 
 - `RuntimeProvisioner` fetches the LWJGL natives an arm64 machine needs and nobody named from LWJGL's own publishing on Maven Central, held to the digest beside them. Mojang lists none for Linux on arm64 in any version. The loader still says which LWJGL a game has and with which natives: `missingLwjglNatives` goes module by module over the finished runtime and names only those that came with none, so Cleanroom's own are not doubled.

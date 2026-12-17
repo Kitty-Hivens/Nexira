@@ -1,5 +1,8 @@
 package dev.hivens.launcher.platform
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
@@ -8,6 +11,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Single-instance gate via OS-level advisory file lock.
@@ -101,9 +105,22 @@ object SingleInstance {
         if (channel != null) log.info("Single-instance lock released")
     }
 
+    /** Calls [show] each time another launcher was started over [dataDir] and gave way to this one. Runs until it is cancelled. */
+    suspend fun onSecondStart(dataDir: Path, show: () -> Unit) {
+        val signal = dataDir.resolve(SHOW_SIGNAL)
+        while (true) {
+            delay(500.milliseconds)
+            // Off the caller's thread, which draws: this is twice a second for the life of the process, and the data
+            // directory may be on a network or asleep.
+            if (withContext(Dispatchers.IO) { runCatching { Files.deleteIfExists(signal) }.getOrDefault(false) }) show()
+        }
+    }
+
+    private const val SHOW_SIGNAL = ".show"
+
     private fun writeShowSignal(dataDir: Path) {
         val _ = runCatching {
-            val show = dataDir.resolve(".show")
+            val show = dataDir.resolve(SHOW_SIGNAL)
             // Atomic create -- the prior `if (!Files.exists) createFile` was
             // a TOCTOU window: two launchers started in the same millisecond
             // could both observe the file missing and one would then throw

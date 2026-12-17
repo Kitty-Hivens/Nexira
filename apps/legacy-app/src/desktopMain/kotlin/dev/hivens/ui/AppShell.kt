@@ -36,7 +36,9 @@ import dev.hivens.launcher.bootstrap.LauncherBootstrap
 import dev.hivens.launch.LauncherController
 import dev.hivens.launcher.legacy.RetiredClientScanner
 import dev.hivens.launcher.platform.AppRelauncher
+import dev.hivens.launcher.platform.SingleInstance
 import dev.hivens.tray.TrayController
+import dev.hivens.tray.bringBack
 import dev.hivens.tray.TrayStrings
 import dev.hivens.ui.bootstrap.ShellStartup
 import dev.hivens.ui.bootstrap.StartupPolicy
@@ -108,6 +110,7 @@ import dev.hivens.window.api.Window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -305,17 +308,16 @@ private fun ShellContent(
     }.collectAsState(initial = controller.state.value)
 
     LaunchedEffect(Unit) {
-        val showFile = boot.paths.dataDir.resolve(".show").toFile()
-        while (true) {
-            delay(500.milliseconds)
-            // The check and the delete off the UI thread: twice a second for the
-            // life of the process, and a stall per tick on a data directory that is
-            // network-mounted or asleep.
-            val signalled = withContext(Dispatchers.IO) { showFile.exists().also { if (it) showFile.delete() } }
-            if (signalled) {
-                revealWindow()
-                raiseTick++
-            }
+        SingleInstance.onSecondStart(boot.paths.dataDir) {
+            revealWindow()
+            raiseTick++
+        }
+    }
+
+    LaunchedEffect(window, tray) {
+        tray.bringBack(window.state.map { !it.visible }) {
+            ActionRing.record("The window came back: nothing on the desktop shows the tray icon")
+            revealWindow()
         }
     }
 

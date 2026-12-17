@@ -153,7 +153,7 @@ private fun Head(part: Part?, onBack: () -> Unit) = Row(Modifier.heightIn(min = 
 @Composable
 private fun Parts(kept: Kept, javas: Javas, data: Path, onOpen: (Part) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val light = LocalLight.current.value
-    val tray = LocalDesk.current?.hasTray == true
+    val tray = hasTray()
     val defaults = launchDefaults()
     fun state(part: Part): String = when (part) {
         Part.Look -> Words["theme.${themeOf(light, kept.black)}"] + if (kept.scale == 100) "" else ", ${kept.scale}%"
@@ -223,7 +223,7 @@ private fun Behaviour(kept: Kept) = Column(verticalArrangement = Arrangement.spa
         val places = listOf(null, "browse", "wardrobe")
         OneOf(places.map { Words["opens.${it ?: "last"}"] }, places.indexOf(kept.opensOn).coerceAtLeast(0)) { kept.opensOn(places[it]) }
     }
-    if (LocalDesk.current?.hasTray == true) Tile(Words["close.title"]) {
+    if (hasTray()) Tile(Words["close.title"]) {
         OneOf(listOf(Words["close.tray"], Words["close.quit"]), if (kept.hides) 0 else 1) { kept.hides(it == 0) }
     }
 }

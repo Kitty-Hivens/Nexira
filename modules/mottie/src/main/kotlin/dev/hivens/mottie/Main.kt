@@ -12,6 +12,7 @@ import dev.hivens.launch.JavaRuntimes
 import dev.hivens.launcher.bootstrap.LogDirectory
 import dev.hivens.launcher.modrinth.ModrinthClient
 import dev.hivens.launcher.platform.PlatformPaths
+import dev.hivens.launcher.platform.SingleInstance
 import dev.hivens.launcher.smrt.SmrtPackClient
 import dev.hivens.platform.api.Platform
 import dev.hivens.platform.api.WindowVisibility
@@ -25,6 +26,7 @@ import dev.hivens.window.api.WindowSurface
 import dev.hivens.window.api.Windows
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
+import java.nio.file.Files
 import kotlin.system.exitProcess
 
 /**
@@ -41,7 +43,11 @@ import kotlin.system.exitProcess
 fun main(args: Array<String>) {
     // Before anything that could ask for a logger: where the log goes is read once, with the first of them.
     LogDirectory.claim()
-    val falls = Falls.of(PlatformPaths.system()).apply { watch() }
+    val paths = PlatformPaths.system()
+    // One launcher over one data folder, whichever of them it is: the one that runs comes to the front, and this one goes.
+    Files.createDirectories(paths.dataDir)
+    if (!SingleInstance.acquire(paths.dataDir)) return
+    val falls = Falls.of(paths).apply { watch() }
     val asked = args.firstOrNull { it.startsWith("--open=") }?.substringAfter('=')
     backend().use { modules ->
         SingletonImageLoader.setSafe { modules.own(Pictures::class).loader }
@@ -52,7 +58,7 @@ fun main(args: Array<String>) {
         val application = AppWindows(platform, Windows.found, targets, ComposeToolkit(platform, Cursors.found, Clipboard.found), TextInput.found)
         val kept = Kept(modules.own(PlatformPaths::class).dataDir.resolve("mottie.json"))
         val open = asked ?: kept.opensOn ?: kept.leftOn ?: "wardrobe"
-        Desk(application, platform, kept).use { desk ->
+        Desk(application, platform, kept, paths.dataDir).use { desk ->
             // Known only once the window is open, and what is drawn in it begins before that.
             val stands = mutableStateOf<Desk?>(null)
             application.run {
