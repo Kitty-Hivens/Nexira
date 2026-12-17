@@ -1,6 +1,6 @@
-package dev.hivens.auth
+package dev.hivens.auth.offline
 
-import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.NameUuid
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +15,7 @@ class OfflineAuthProviderTest {
     fun `login mints an offline session with the vanilla UUID and a blank token`() = runTest {
         val session = provider.login("Steve", "ignored", "ignored")
         assertEquals("Steve", session.playerName)
-        assertEquals(OfflineIdentity.dashlessUuidFor("Steve"), session.uuid)
+        assertEquals(NameUuid.dashlessUuidFor("Steve"), session.uuid)
         assertTrue(session.offline)
         assertEquals("", session.accessToken)
     }

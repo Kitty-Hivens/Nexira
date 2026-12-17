@@ -505,6 +505,7 @@ kotlin {
         // in fakes from sibling modules.
         getByName("desktopTest") {
             dependencies {
+                implementation(project(":engine:client-auth-offline"))
                 // What the tests draw with where no look is around.
                 implementation(project(":ui:nx-ui-testing"))
                 // The root applies this to every `java` module; a KMP module has

@@ -13,7 +13,7 @@ import dev.hivens.launch.api.LaunchDefaults
 import dev.hivens.packs.api.CachedManifestSnapshot
 import dev.hivens.packs.api.ContentToggle
 import dev.hivens.launch.LauncherLogType
-import dev.hivens.auth.OfflineIdentity
+import dev.hivens.auth.NameUuid
 import dev.hivens.core.data.OptionalContentRules
 import dev.hivens.packs.api.PackAuthRequirement
 import dev.hivens.packs.api.PackInstance
@@ -1204,7 +1204,7 @@ class LauncherController(
      * launchers' offline mode.
      */
     private fun SessionData.toOffline(): SessionData = copy(
-        uuid = if (offline) uuid else OfflineIdentity.dashlessUuidFor(playerName),
+        uuid = if (offline) uuid else NameUuid.dashlessUuidFor(playerName),
         accessToken = "",
         offline = true,
     )

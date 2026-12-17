@@ -195,3 +195,6 @@
 # its own, compiled in beside the rest.
 :engine:client-auth-smartycraft
 :modules:smartycraft-api
+
+# Playing under a name alone, which left the contract the other providers are written against. The tests stand it up.
+:engine:client-auth-offline

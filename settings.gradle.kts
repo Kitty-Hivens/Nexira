@@ -132,6 +132,7 @@ include(":ui:nx-ui-testing")
 // :client-auth-microsoft the Microsoft (MSA device-code) impl.
 include(":engine:client-auth")
 include(":engine:client-auth-smartycraft")
+include(":engine:client-auth-offline")
 include(":engine:client-auth-microsoft")
 include(":engine:client-launcher")
 // The launcher's self-update: release check, delta bundle, binary patch and the

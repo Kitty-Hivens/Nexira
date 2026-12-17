@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Playing under a name is a provider of its own
+
+- `OfflineAuthProvider` lives in `engine/client-auth-offline`, and an assembly may leave it out. It stood in `engine/client-auth`, the contract every other provider is written against, so it came with each of them. Both launchers carry it as before.
+- `NameAuthProvider` is what a provider says when a name is enough for it. The accounts, the packs and the notice of a failed launch ask the registry or the host for that type, where they named the class, and do without where nobody answers: no offline sign-in is listed, and nothing is offered that could not start.
+- `NameUuid` was `OfflineIdentity`. The uuid the game derives from a name is what any session without a token plays under, a licensed one included, so it stays with the contract.
+
 ### The balance and the clan are SmartyCraft's own
 
 - `SessionData` and `AccountView` carry no balance and no clan, and the accounts API is 5.0. Both exist at one provider alone and stood in the types every provider shares, where the list of accounts read 0 for everybody, since nothing kept them.

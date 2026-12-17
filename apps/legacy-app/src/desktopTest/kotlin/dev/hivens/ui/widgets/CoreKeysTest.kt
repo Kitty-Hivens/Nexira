@@ -25,7 +25,8 @@ import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthCapabilities
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
+import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.catalogue.api.CatalogueApi
@@ -531,8 +532,8 @@ class CoreKeysTest {
             single<LaunchStates> { object : LaunchStates { override val states: StateFlow<LaunchState> = MutableStateFlow(LaunchState.Idle) } }
             single<AccountStore> { accounts }
             single<AuthProvider> { auth }
-            single { OfflineAuthProvider() }
-            single { AuthProviderRegistry(emptyList()) }
+            single<NameAuthProvider> { OfflineAuthProvider() }
+            single { AuthProviderRegistry(listOf(get<NameAuthProvider>())) }
             single<SslBypassStore> { Grants() }
             single { SkinUploaders(emptyMap()) }
             single<CoreProblems> { reporter }

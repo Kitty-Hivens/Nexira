@@ -1,7 +1,8 @@
 package dev.hivens.ui.notifications.drivers
 
 import dev.hivens.accounts.TwoFactorLaunchGate
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
+import dev.hivens.auth.SessionData
 import dev.hivens.core.activity.ActivityAction
 import dev.hivens.core.activity.ActivityKind
 import dev.hivens.core.activity.ActivityPhase
@@ -52,7 +53,7 @@ class LaunchDriver(
     private val showConsole: () -> Unit,
     private val appScope: CoroutineScope,
     // Offer-offline-on-failure: mint the fallback identity + resolve its name.
-    private val offlineProvider: OfflineAuthProvider,
+    private val byName: NameAuthProvider?,
     private val settingsService: ISettingsService,
     private val credentialStore: ICredentialStore,
     // Where "this launch needs a code" is parked for the accounts module to answer.
@@ -305,9 +306,10 @@ class LaunchDriver(
                 // its server offline). Only when an offline identity is resolvable.
                 if (reason.isAuthFailure()) {
                     val instance = target.instance
-                    offlineName()?.let { name ->
+                    val name = offlineName()
+                    if (name != null && byName != null) {
                         add(NotifAction("play_offline", s.text("notifActionPlayOffline")) {
-                            relaunchOffline(instance, name)
+                            relaunchOffline(instance, byName.named(name))
                         })
                     }
                 }
@@ -327,9 +329,8 @@ class LaunchDriver(
         settingsService.getSettings().offlinePlayerName?.takeIf { it.isNotBlank() }
             ?: credentialStore.load()?.playerName?.takeIf { it.isNotBlank() }
 
-    private fun relaunchOffline(instance: PackInstance, name: String) {
+    private fun relaunchOffline(instance: PackInstance, session: SessionData) {
         appScope.launch {
-            val session = offlineProvider.login(name, "", "")
             // Only narrate what the controller took: this action lives on a sticky
             // notification, so it can be clicked long after another game is up.
             if (controller.launchPackInstance(session, instance)) observe(LaunchTarget(instance))

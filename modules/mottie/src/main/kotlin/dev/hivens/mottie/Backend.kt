@@ -8,7 +8,7 @@ import dev.hivens.auth.AccountAppearances
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.auth.SkinUploaders
 import dev.hivens.catalogue.CatalogueModule
 import dev.hivens.core.api.interfaces.IPackRepository
@@ -65,7 +65,7 @@ fun backend(): BroughtUp {
         data = paths.dataDir,
         claimable = setOf("skins", "skin-cache"),
         offered = listOf(
-            ISettingsService::class, OfflineAuthProvider::class, WardrobeHost::class,
+            ISettingsService::class, NameAuthProvider::class, WardrobeHost::class,
             // What the catalogue and its sources stand on: the two clients, the packs there are, and the work a source does to its own.
             PlatformPaths::class, CacheFactory::class, IPackRepository::class, SmrtPackClient::class, ModrinthClient::class,
             PackInstaller::class, MrpackInstaller::class, PackUpdateService::class, PackSnapshotService::class, ApplyJournal::class, ModStraySweep::class,

@@ -1,6 +1,6 @@
 # client-auth
 
-Что такое провайдер входа и где хранятся аккаунты. Сами провайдеры лежат рядом: [`client-auth-smartycraft`](../client-auth-smartycraft/README.ru.md) и [`client-auth-microsoft`](../client-auth-microsoft/README.ru.md). Всё, что выше, читает [`accounts-api`](../../modules/accounts-api/README.ru.md), а не этот модуль.
+Что такое провайдер входа и где хранятся аккаунты. Сами провайдеры лежат рядом: [`client-auth-smartycraft`](../client-auth-smartycraft/README.ru.md), [`client-auth-microsoft`](../client-auth-microsoft/README.ru.md) и [`client-auth-offline`](../client-auth-offline/README.ru.md). Всё, что выше, читает [`accounts-api`](../../modules/accounts-api/README.ru.md), а не этот модуль.
 
 ## Как написать провайдера
 
@@ -10,6 +10,7 @@
 |---------------------------|------------------------------------------------------------------------------|
 | `AuthProvider`            | Всегда. Id, имя, что он умеет и вход по имени и паролю.                      |
 | `DeviceCodeAuthProvider`  | Он выдаёт код, который вводят в браузере. Тогда `login` бросает исключение.  |
+| `NameAuthProvider`        | Ему хватает имени, и он ничего не доказывает.                                |
 | `RefreshableAuthProvider` | Он продлевает сессию, не спрашивая человека.                                 |
 | `AccountAppearances`      | Он знает, что надето на аккаунте: скин, можно ли плащ, какие плащи он выдал. |
 | `SkinUploader`            | Он принимает скин или плащ либо даёт выбрать один из своих плащей.           |

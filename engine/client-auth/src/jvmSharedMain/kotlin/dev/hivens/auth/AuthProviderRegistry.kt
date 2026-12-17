@@ -16,5 +16,8 @@ class AuthProviderRegistry(providers: List<AuthProvider>) {
 
     fun contains(id: String): Boolean = id in byId
 
+    /** The provider a name alone is enough for, or null where this build carries none. */
+    val byName: NameAuthProvider? get() = byId.values.firstNotNullOfOrNull { it as? NameAuthProvider }
+
     val all: List<AuthProvider> get() = byId.values.toList()
 }

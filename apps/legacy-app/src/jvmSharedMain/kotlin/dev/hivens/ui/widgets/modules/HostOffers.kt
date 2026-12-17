@@ -5,7 +5,7 @@ import dev.hivens.accounts.TwoFactorLaunchGate
 import dev.hivens.auth.AccountStore
 import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.AuthProviderRegistry
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.auth.AccountAppearances
 import dev.hivens.auth.SkinUploaders
@@ -143,7 +143,7 @@ internal val HostOffers: List<KClass<*>> = listOf(
 
     // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
     // of the sign-in machinery is.
-    OfflineAuthProvider::class,
+    NameAuthProvider::class,
     // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
     SmartyCraftStandings::class,
 )

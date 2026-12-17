@@ -1,6 +1,6 @@
 # client-auth
 
-What a sign-in provider is, and where accounts are kept. The providers stand beside it: [`client-auth-smartycraft`](../client-auth-smartycraft/README.md) and [`client-auth-microsoft`](../client-auth-microsoft/README.md). Everything above reads [`accounts-api`](../../modules/accounts-api/README.md) and never this.
+What a sign-in provider is, and where accounts are kept. The providers stand beside it: [`client-auth-smartycraft`](../client-auth-smartycraft/README.md), [`client-auth-microsoft`](../client-auth-microsoft/README.md) and [`client-auth-offline`](../client-auth-offline/README.md). Everything above reads [`accounts-api`](../../modules/accounts-api/README.md) and never this.
 
 ## Writing a provider
 
@@ -10,6 +10,7 @@ Implement `AuthProvider`, and beside it whichever of these the service has:
 |---------------------------|-----------------------------------------------------------------------------------------|
 | `AuthProvider`            | Always. The id, the name, what it can do, and a sign-in with a name and a password.     |
 | `DeviceCodeAuthProvider`  | It hands out a code to enter in a browser. `login` then throws.                         |
+| `NameAuthProvider`        | A name is enough for it, and it proves nothing.                                         |
 | `RefreshableAuthProvider` | It renews a session without asking the person.                                          |
 | `AccountAppearances`      | It knows what an account wears: the skin, whether a cape is allowed, the capes it gave. |
 | `SkinUploader`            | It takes a skin or a cape, or lets one of its own capes be chosen.                      |

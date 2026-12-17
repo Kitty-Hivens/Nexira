@@ -634,7 +634,7 @@ fun Declarations.uiCore(
             activities      = get(),
             showConsole     = { windows.show(LauncherConfigs.ConsoleComposition) },
             appScope        = get(),
-            offlineProvider = get(),
+            byName = find(),
             settingsService = settingsService,
             credentialStore = get(),
             twoFactorGate   = get(),

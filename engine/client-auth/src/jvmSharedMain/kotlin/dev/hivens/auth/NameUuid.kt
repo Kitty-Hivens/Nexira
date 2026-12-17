@@ -3,11 +3,10 @@ package dev.hivens.auth
 import java.util.UUID
 
 /**
- * Offline-play identity, matching vanilla Minecraft's offline UUID derivation so
- * a world or whitelist created here lines up with the same name played in any
- * other launcher's offline mode.
+ * The uuid the game itself derives from a name, which is what a game started with no token plays under, whoever's
+ * session it was. Derived the same way, a world or a whitelist lines up with the same name in any other launcher.
  */
-object OfflineIdentity {
+object NameUuid {
 
     /**
      * The offline UUID Minecraft derives for [name]:

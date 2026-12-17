@@ -6,7 +6,8 @@ import dev.hivens.auth.AuthProvider
 import dev.hivens.auth.CredentialsManager
 import dev.hivens.auth.AuthProviderRegistry
 import dev.hivens.libvault.SecretVault
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
+import dev.hivens.auth.offline.OfflineAuthProvider
 import dev.hivens.auth.microsoft.MsaAuthProvider
 import dev.hivens.auth.smartycraft.SmartyCraftAuthProvider
 import dev.hivens.launch.ILauncherService
@@ -421,7 +422,7 @@ fun Declarations.auth() {
     // launch gate -- when a client id is configured. It uses the "direct" HTTP
     // client so login.microsoftonline.com / xboxlive keep strict TLS whatever
     // bypass the user granted for the SC host.
-    single { OfflineAuthProvider() }
+    single<NameAuthProvider> { OfflineAuthProvider() }
     single { MsaAuthProvider(get<DirectChannel>().provider, get<MsaConfig>().clientId) }
 
     // How the accounts look and what dresses them, each asked of the service that holds the account.
@@ -446,7 +447,7 @@ fun Declarations.auth() {
         AuthProviderRegistry(
             buildList {
                 add(get<AuthProvider>())
-                add(get<OfflineAuthProvider>())
+                add(get<NameAuthProvider>())
                 if (get<MsaConfig>().enabled) add(get<MsaAuthProvider>())
             },
         )

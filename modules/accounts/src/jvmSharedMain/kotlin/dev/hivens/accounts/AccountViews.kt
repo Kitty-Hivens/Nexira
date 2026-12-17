@@ -1,9 +1,9 @@
 package dev.hivens.accounts
 
+import dev.hivens.accounts.api.AccountKeys
 import dev.hivens.accounts.api.AccountView
 import dev.hivens.accounts.api.SessionView
 import dev.hivens.auth.AccountStore
-import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.auth.StoredAccount
 import dev.hivens.auth.SessionData
 
@@ -17,7 +17,7 @@ fun SessionData.toView(provider: String): SessionView =
  * the account list, so off the main thread.
  */
 fun providerOf(session: SessionData, accounts: AccountStore, guess: (SessionData) -> String): String {
-    if (session.offline) return OfflineAuthProvider.PROVIDER_KEY
+    if (session.offline) return AccountKeys.OFFLINE
     val stored = accounts.listAccounts()
     return stored.firstOrNull { session.uuid.isNotBlank() && it.uuid == session.uuid }?.providerId
         ?: stored.firstOrNull { it.username == session.playerName }?.providerId

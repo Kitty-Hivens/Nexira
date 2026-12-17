@@ -2,7 +2,7 @@ package dev.hivens.packs
 
 import dev.hivens.accounts.LaunchIdentity
 import dev.hivens.accounts.LaunchSessions
-import dev.hivens.auth.OfflineAuthProvider
+import dev.hivens.auth.NameAuthProvider
 import dev.hivens.catalogue.api.CatalogueApi
 import dev.hivens.catalogue.api.PackDetails
 import dev.hivens.catalogue.api.PackSources
@@ -141,10 +141,10 @@ object PackKeysContribution : KeyContribution {
             val packs = services.get<IPackRepository>()
             val actions = services.get<PackActions>()
             val settings = services.get<ISettingsService>()
-            val offline = services.get<OfflineAuthProvider>()
+            val byName = services.find<NameAuthProvider>()
             command { id ->
                 val identity = services.find<LaunchSessions>()?.identity ?: LaunchIdentity.Nobody
-                launchPack(id, identity, packs, actions, settings, offline, host, app.coroutineScope)
+                launchPack(id, identity, packs, actions, settings, byName, host, app.coroutineScope)
             }
         }
         keys.command(PackKeys.StopPack) { app -> command(app.services.get<PackActions>()::stop) }
