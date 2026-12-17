@@ -34,6 +34,7 @@ object LaunchApi {
      * 1.1: the loader contract, which a module brings a mod loader through.
      * 1.2: `LoaderChoice`, the loaders a person can pick, so that what offers them does not carry a list of its own.
      * 1.3: `LaunchDefaults`, with the key that reads them and the command that changes them.
+     * 1.4: `LoaderRefused`, which a loader throws where the device cannot install it.
      */
-    val VERSION: ApiVersion = ApiVersion(1, 3)
+    val VERSION: ApiVersion = ApiVersion(1, 4)
 }

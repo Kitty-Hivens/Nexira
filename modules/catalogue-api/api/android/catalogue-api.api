@@ -861,13 +861,15 @@ public final class dev/hivens/catalogue/api/NewPackState$Done : dev/hivens/catal
 
 public final class dev/hivens/catalogue/api/NewPackState$Failed : dev/hivens/catalogue/api/NewPackState {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/hivens/catalogue/api/NewPackState$Failed;
-	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackState$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackState$Failed;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/hivens/catalogue/api/NewPackState$Failed;
+	public static synthetic fun copy$default (Ldev/hivens/catalogue/api/NewPackState$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/hivens/catalogue/api/NewPackState$Failed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRefusedLoader ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

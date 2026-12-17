@@ -57,4 +57,4 @@ DisposableEffect(show, hide) {
 
 ## Кто отвечает
 
-[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=5.1`.
+[`catalogue`](../catalogue/README.ru.md) поверх [`source-mirror`](../source-mirror/README.ru.md) и [`source-modrinth`](../source-modrinth/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.catalogue=6.0`.

@@ -82,11 +82,21 @@ interface LoaderSetup {
 
     /**
      * Runs a loader's official installer, or null on a host that cannot start one. Forge from 1.13 and NeoForge
-     * cannot be installed without it, so a loader that needs one and is handed none says so, which is how such a
-     * loader is absent rather than failing deep inside a launch.
+     * cannot be installed without it, so a loader that needs one and is handed none throws [LoaderRefused], before
+     * it writes anything.
      */
     val installer: InstallerRunner?
 }
+
+/**
+ * [loader] cannot be installed for [mcVersion] on this device, because its official installer is a process the device
+ * cannot start.
+ *
+ * Known before anything is tried, so it is a type and not only a message: whoever shows it finds it among the causes
+ * and says it in the language of the screen. The message is for the log.
+ */
+class LoaderRefused(val loader: String, val mcVersion: String) :
+    IOException("$loader for Minecraft $mcVersion is installed by its official installer, which this device cannot run")
 
 /**
  * How a loader reads its upstream. Answered by the launch over the channel it fetches everything else on, so one

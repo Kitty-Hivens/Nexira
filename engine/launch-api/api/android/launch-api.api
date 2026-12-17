@@ -222,6 +222,12 @@ public final class dev/hivens/launch/api/loader/LoaderProfile {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/hivens/launch/api/loader/LoaderRefused : java/io/IOException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getLoader ()Ljava/lang/String;
+	public final fun getMcVersion ()Ljava/lang/String;
+}
+
 public abstract interface class dev/hivens/launch/api/loader/LoaderResolver {
 	public fun availableVersions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun resolve (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

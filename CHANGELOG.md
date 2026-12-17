@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### A loader the device cannot install is refused by type
+
+- `LoaderRefused` (`engine/launch-api` 1.4) is what a loader throws where its official installer cannot be started, which is every device without processes of its own. It was an `IOException` told apart by its English message. `PackInstallService` finds it among the causes, and `InstallPhase.Failed`, `InstallStatus.Failed` (packs API 7.0) and `NewPackState.Failed` (catalogue API 6.0) carry the loader it names.
+- The notice, the library, the page of a catalogue pack and the dialog that makes a pack for a project say it in the language of the interface. A failure nobody foresaw reads as the page's own words on the pages. Its message, which is English, stays the detail of the notice and goes to the log.
+
 ### The page cache of Xodus is bounded
 
 - `xodusConfig` is what both databases are opened with, and it gives the page cache 32 MB. With no bound of its own Xodus takes half of the maximum heap, and the Linux profile sets none, so the cache could grow to gigabytes, a page of 64 KB at a time. On a registry of 15 MB and caches of 150 MB, reading everything once leaves 58 MB of live heap where it left 146. Keys read again take 9 ms for 300, against 5 without a bound and 38 at 8 MB.

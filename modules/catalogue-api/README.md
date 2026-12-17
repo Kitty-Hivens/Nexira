@@ -57,4 +57,4 @@ Implement `PackSourceContribution` for packs, `ProjectSearchContribution` for mo
 
 ## What answers it
 
-[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=5.1`.
+[`catalogue`](../catalogue/README.md), over [`source-mirror`](../source-mirror/README.md) and [`source-modrinth`](../source-modrinth/README.md). A module outside this tree names the API in its manifest as `nexira.catalogue=6.0`.

@@ -47,8 +47,8 @@ object MyLoader : LoaderContribution {
 
 - **`loader` is for good.** A pack's record names the loader by it, in lower case.
 - **The resolver downloads no libraries.** It says what has to be placed and where it comes from, and the launch places it. What it reads of its own upstream goes through `LoaderSetup.fetch`.
-- **`LoaderSetup.installer` may be null.** A loader that needs the official installer says so there instead of failing half way.
+- **`LoaderSetup.installer` may be null.** A loader that needs the official installer throws `LoaderRefused` there, before it writes anything. The launcher finds it by its type and says it in the language of the interface.
 
 ## Who answers it
 
-[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.3`.
+[`launch`](../launch/README.md). A module outside this tree names the API in its manifest as `nexira.launch=1.4`.

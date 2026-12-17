@@ -5,6 +5,7 @@ import dev.hivens.core.api.catalogue.CataloguePackVersion
 import dev.hivens.packs.api.InstanceRuntime
 import dev.hivens.packs.api.PackInstance
 import dev.hivens.packs.api.PackReference
+import dev.hivens.launch.api.loader.LoaderRefused
 import dev.hivens.transfer.Digest
 import dev.hivens.transfer.DigestAlgorithm
 import dev.hivens.transfer.KeptDownloads
@@ -88,6 +89,19 @@ class PackInstallServiceTest {
         val phase = service.installs.value[key]?.phase
         assertIs<InstallPhase.Failed>(phase)
         assertEquals("boom", phase.message)
+    }
+
+    @Test
+    fun `a loader the device cannot install is named, however deep the refusal lies`() = runTest {
+        val service = PackInstallService(
+            runInstall = { _, _, _, _ -> throw IOException("runtime", LoaderRefused("neoforge", "1.21.1")) },
+            scope = this,
+        )
+
+        val key = service.start(pack, version)
+        advanceUntilIdle()
+
+        assertEquals(InstallPhase.Failed("runtime", refusedLoader = "neoforge"), service.installs.value[key]?.phase)
     }
 
     @Test

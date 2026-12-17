@@ -1,5 +1,6 @@
 package dev.hivens.library.page
 
+import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.noLoaderLabel
 import dev.hivens.pack.ui.kit.rememberLoaderChoices
 import dev.hivens.pack.ui.kit.LoaderPicker
@@ -105,10 +106,10 @@ fun LibraryScreen(
     val installs by installService.installs.collectAsState()
     val createSnap = createKey?.let { installs[it] }
     val creating = createSnap?.phase is InstallPhase.Running
-    val createError = (createSnap?.phase as? InstallPhase.Failed)?.message
+    val createFailed = createSnap?.phase as? InstallPhase.Failed
     val importSnap = importKey?.let { installs[it] }
     val importing = importSnap?.phase is InstallPhase.Running
-    val importError = (importSnap?.phase as? InstallPhase.Failed)?.message
+    val importFailed = importSnap?.phase as? InstallPhase.Failed
 
     // A finished create opens the new instance's detail (Content tab), then
     // evicts the snapshot.
@@ -208,9 +209,9 @@ fun LibraryScreen(
             }
         }
 
-        (importError ?: createError)?.let { err ->
+        (importFailed ?: createFailed)?.let { failed ->
             NxText(
-                text = err,
+                text = installFailureText(failed.refusedLoader),
                 style = NxType.bodySmall,
                 color = NxColor.status(Status.Error),
                 // Clipped and inset, so what answers the pointer is a rounded plate
@@ -219,7 +220,7 @@ fun LibraryScreen(
                     .padding(start = 16.dp, end = 88.dp, bottom = 30.dp)
                     .clip(NxShapes.control)
                     .clickable {
-                        if (importError != null) {
+                        if (importFailed != null) {
                             importKey?.let(installService::dismiss)
                             importKey = null
                         } else {

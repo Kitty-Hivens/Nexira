@@ -56,7 +56,7 @@ fun InstallSnapshot.toView(): InstallView = InstallView(
     status = when (val p = phase) {
         is InstallPhase.Running -> InstallStatus.Running(p.current, p.total, p.filename)
         is InstallPhase.Succeeded -> InstallStatus.Succeeded(p.instanceId)
-        is InstallPhase.Failed -> InstallStatus.Failed(p.message)
+        is InstallPhase.Failed -> InstallStatus.Failed(p.message, p.refusedLoader)
         InstallPhase.Cancelled -> InstallStatus.Cancelled
     },
 )

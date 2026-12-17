@@ -54,6 +54,7 @@ import dev.hivens.i18n.api.Strings
 import dev.hivens.pack.page.api.PackPage
 import dev.hivens.packs.api.PackKeys
 import dev.hivens.pages.api.PagesKeys
+import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.loaderLabel
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -504,7 +505,7 @@ private fun NewPack(model: InstallDialogModel) {
                 Spacer(Modifier.weight(1f))
                 if (state is NewPackState.Failed) {
                     NxText(
-                        state.message.ifBlank { s.text("contentInstallFailed") },
+                        installFailureText(state.refusedLoader),
                         style = NxType.labelMedium,
                         color = NxColor.status(Status.Error),
                         maxLines = 2,

@@ -188,7 +188,8 @@ class InstallChoices(
                     val phase = launcher.installs.first { all -> all[key]?.phase.let { it != null && it !is InstallPhase.Running } }[key]?.phase
                     progress.cancel()
                     if (phase !is InstallPhase.Succeeded) {
-                        edit(opened) { it.copy(newPack = NewPackState.Failed((phase as? InstallPhase.Failed)?.message.orEmpty())) }
+                        val failed = phase as? InstallPhase.Failed
+                        edit(opened) { it.copy(newPack = NewPackState.Failed(failed?.message.orEmpty(), failed?.refusedLoader)) }
                         return@launch
                     }
                     launcher.dismiss(key)

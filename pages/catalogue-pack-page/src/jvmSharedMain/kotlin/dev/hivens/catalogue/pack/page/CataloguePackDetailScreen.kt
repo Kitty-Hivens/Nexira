@@ -43,6 +43,7 @@ import dev.hivens.content.kit.galleryMedia
 import dev.hivens.media.api.MediaKeys
 import dev.hivens.media.api.VideoShow
 import dev.hivens.media.api.isPlayableVideoUrl
+import dev.hivens.pack.ui.kit.installFailureText
 import dev.hivens.pack.ui.kit.rememberLinkFollower
 import dev.hivens.i18n.api.strings
 import dev.hivens.ui.icons.NxIcon
@@ -133,7 +134,7 @@ fun CataloguePackDetailScreen(
     val installs = rememberScopedSource(PackKeys.Installs).valueOrNull().orEmpty()
     val active = installs.values.firstOrNull { it.origin == origin && it.packId == packId }
     val installingVersion = (active?.status as? InstallStatus.Running)?.let { active.versionId }
-    val installError = (active?.status as? InstallStatus.Failed)?.message
+    val installError = (active?.status as? InstallStatus.Failed)?.let { installFailureText(it.refusedLoader) }
 
     // Success goes to the installed pack, then forgets the finished install so a later
     // reinstall starts clean.
