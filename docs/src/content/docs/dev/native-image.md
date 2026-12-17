@@ -76,7 +76,7 @@ Liberica NIK, which is Community based and has the serial collector.
 ## Prerequisites
 
 - A GraalVM distribution with `native-image`, on at least the Java version the
-  build compiles to (27 at the moment): an older one cannot read the class
+  build compiles to (25 at the moment): an older one cannot read the class
   files. Liberica NIK is the documented choice. Any GraalVM works, since the
   defaults use no vendor-specific flag.
   - SDKMAN (Liberica NIK): `sdk install nik` installs it under
