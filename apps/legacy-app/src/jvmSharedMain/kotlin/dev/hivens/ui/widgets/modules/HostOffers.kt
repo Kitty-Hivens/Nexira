@@ -9,6 +9,7 @@ import dev.hivens.auth.OfflineAuthProvider
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.auth.AccountAppearances
 import dev.hivens.auth.SkinUploaders
+import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.core.security.SslBypassStore
 import dev.hivens.launch.IJavaManager
 import dev.hivens.transfer.TransferEngine
@@ -143,6 +144,8 @@ internal val HostOffers: List<KClass<*>> = listOf(
     // Who a launch runs as when nobody is signed in. No secret of anybody's, so it is not behind the gate the rest
     // of the sign-in machinery is.
     OfflineAuthProvider::class,
+    // The balances and the clans SmartyCraft answered sign-ins with, which its own module publishes.
+    SmartyCraftStandings::class,
 )
 
 /**

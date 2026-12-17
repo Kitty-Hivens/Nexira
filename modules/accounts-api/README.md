@@ -52,4 +52,4 @@ accounts.forEach { account ->
 
 ## What answers it
 
-[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=4.0`.
+[`accounts`](../accounts/README.md). A module outside this tree names the API in its manifest as `nexira.accounts=5.0`.

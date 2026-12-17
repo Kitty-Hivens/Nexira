@@ -45,6 +45,8 @@ import dev.hivens.widget.api.SystemKeys
 import dev.hivens.scope.rememberScopedCommand
 import dev.hivens.scope.rememberScopedSource
 import dev.hivens.scope.valueOrNull
+import dev.hivens.smartycraft.api.SmartyCraftApi
+import dev.hivens.smartycraft.api.SmartyCraftKeys
 import dev.hivens.wardrobe.api.PlayerRef
 import dev.hivens.wardrobe.page.SkinHero
 import dev.hivens.widget.model.Widget
@@ -152,6 +154,7 @@ private fun SmartyCraftAccount(account: AccountView, othersLeft: Boolean) {
 private fun AccountPanel(account: AccountView) {
     val s = strings(ProfilePageModule.ID)
     val openUrl = rememberScopedCommand(SystemKeys.OpenUrl)
+    val standing = rememberScopedSource(SmartyCraftKeys.Standings).valueOrNull()?.get(account.uuid)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Name with the status pill on its right.
@@ -170,19 +173,22 @@ private fun AccountPanel(account: AccountView) {
         // the button match the balance card's height (taller than a default
         // button), and a min width gives it a bit more length than its text.
         // Where the two would squeeze the label out of the card, the button goes under it.
+        // The balance comes with a sign-in, so until one was made the button stands alone.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val topUp: @Composable (Modifier) -> Unit = { modifier ->
                 NxButton(
                     label = s.text("profileTopUp"),
-                    onClick = { openUrl?.invoke("https://smartycraft.ru/cabinet") },
+                    onClick = { openUrl?.invoke(SmartyCraftApi.TOP_UP_URL) },
                     modifier = modifier,
                     style = NxButtonStyle.Secondary,
                     enabled = openUrl != null,
                 )
             }
-            if (maxWidth < SIDE_BY_SIDE_FROM) {
+            if (standing == null) {
+                topUp(Modifier.widthIn(min = 150.dp))
+            } else if (maxWidth < SIDE_BY_SIDE_FROM) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BalanceCard(account.balance, Modifier.fillMaxWidth())
+                    BalanceCard(standing.balance, Modifier.fillMaxWidth())
                     topUp(Modifier.fillMaxWidth())
                 }
             } else {
@@ -191,7 +197,7 @@ private fun AccountPanel(account: AccountView) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    BalanceCard(account.balance, Modifier.weight(1f))
+                    BalanceCard(standing.balance, Modifier.weight(1f))
                     topUp(Modifier.fillMaxHeight().widthIn(min = 150.dp))
                 }
             }

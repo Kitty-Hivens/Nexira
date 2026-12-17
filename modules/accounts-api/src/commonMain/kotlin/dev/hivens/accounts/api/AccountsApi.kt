@@ -38,6 +38,9 @@ object AccountsApi {
      *
      * 4.0: [SkinUpload.slim], the arms a skin is drawn for, and [AccountKeys.ChooseCape], a cape the service gave
      * rather than one a person brings.
+     *
+     * 5.0: [AccountView] has no balance and no clan. They are SmartyCraft's alone and have an API of their own,
+     * `nexira.smartycraft`.
      */
-    val VERSION: ApiVersion = ApiVersion(4, 0)
+    val VERSION: ApiVersion = ApiVersion(5, 0)
 }

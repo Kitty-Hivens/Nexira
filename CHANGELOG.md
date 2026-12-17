@@ -25,6 +25,12 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The balance and the clan are SmartyCraft's own
+
+- `SessionData` and `AccountView` carry no balance and no clan, and the accounts API is 5.0. Both exist at one provider alone and stood in the types every provider shares, where the list of accounts read 0 for everybody, since nothing kept them.
+- `nexira.smartycraft` (`modules/smartycraft-api` 1.0) has them, read through `SmartyCraftKeys.Standings` by the player's uuid. `client-auth-smartycraft` answers it as a module. `SmartyCraftStandings` keeps what a sign-in answered for as long as the launcher runs, since the bridge says it with a sign-in alone and another one would end the session in hand.
+- The profile page of Andromeda shows the balance once a sign-in told it, and the button to top up by itself until then.
+
 ### A loader the device cannot install is refused by type
 
 - `LoaderRefused` (`engine/launch-api` 1.4) is what a loader throws where its official installer cannot be started, which is every device without processes of its own. It was an `IOException` told apart by its English message. `PackInstallService` finds it among the causes, and `InstallPhase.Failed`, `InstallStatus.Failed` (packs API 7.0) and `NewPackState.Failed` (catalogue API 6.0) carry the loader it names.

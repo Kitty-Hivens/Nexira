@@ -33,12 +33,6 @@ data class AccountView(
     val accountId: String,
     val name: String,
     val uuid: String,
-    /** The balance the provider last reported, 0 where it keeps none. */
-    val balance: Int = 0,
-    /** The clan tag the provider last reported, null for none or not known. */
-    val clan: String? = null,
-    /** Whether [clan] is known: false for an account stored before the provider said. */
-    val clanResolved: Boolean = false,
     /** Whether the account holds a session its provider issued, rather than a name alone. */
     val online: Boolean = false,
 )

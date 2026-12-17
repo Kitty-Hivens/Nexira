@@ -28,6 +28,7 @@ import dev.hivens.auth.smartycraft.SmartyCraftNews
 import dev.hivens.auth.smartycraft.SmartyCraftAppearances
 import dev.hivens.auth.smartycraft.SmartyCraftSite
 import dev.hivens.auth.smartycraft.SmartyCraftSkinUpload
+import dev.hivens.auth.smartycraft.SmartyCraftStandings
 import dev.hivens.http.HttpClientProvider
 import dev.hivens.transfer.KeptDownloads
 import dev.hivens.transfer.TransferEngine
@@ -409,8 +410,9 @@ fun Declarations.auth() {
     // bypassed channel kept its own copy of both: a code completed through one was
     // unknown to the other, which the launch asked next. The channel is the
     // protocol's choice per request, so the bypass never needed a provider.
+    single { SmartyCraftStandings() }
     single<AuthProvider> {
-        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER)
+        SmartyCraftAuthProvider(get<HttpClientProvider>(), get<BridgeConfig>(), registerUrl = SmartyCraftSite.REGISTER, standings = get())
     }
 
     // Offline-play provider + the Microsoft provider + the registry the content

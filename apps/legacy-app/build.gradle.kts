@@ -205,6 +205,8 @@ kotlin {
                 implementation(project(":pages:profile-page-api"))
                 // The player's profile with the sign-in form and its dialogs, which answers its page API. The host's launch code prompt draws its code dialog.
                 implementation(project(":pages:profile-page"))
+                implementation(project(":engine:client-auth-smartycraft"))
+                implementation(project(":modules:smartycraft-api"))
                 implementation(project(":modules:wardrobe-api"))
                 implementation(project(":modules:wardrobe"))
                 implementation(project(":pages:wardrobe-page-api"))

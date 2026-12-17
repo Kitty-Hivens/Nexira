@@ -300,11 +300,11 @@ class SignInsTest {
     @Test
     fun `a keyring that will not open still lists the accounts by name`() {
         val accounts = Accounts()
-        accounts.store.byProvider["smartycraft"] = steve.copy(balance = 7)
+        accounts.store.byProvider["smartycraft"] = steve.copy(accessToken = "a-token-long-enough")
         accounts.store.lockedSecrets = true
         accounts.directory.refresh()
         val listed = await(accounts.directory.list, "the list") { it?.size == 1 }.orEmpty().single()
         assertEquals("Steve", listed.name)
-        assertEquals(0, listed.balance, "what only the session knows is left out")
+        assertEquals(false, listed.online, "what only the session knows is left out")
     }
 }

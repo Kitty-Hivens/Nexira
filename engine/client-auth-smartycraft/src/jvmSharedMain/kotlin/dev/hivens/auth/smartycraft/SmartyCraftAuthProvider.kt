@@ -7,6 +7,7 @@ import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
+import dev.hivens.smartycraft.api.SmartyCraftStanding
 import java.security.MessageDigest
 
 /**
@@ -26,13 +27,16 @@ class SmartyCraftAuthProvider internal constructor(
     private val bridge: BridgeClient,
     /** The site's sign-up page, which a person opens in a browser. Not an address of the bridge. */
     override val registerUrl: String? = null,
+    /** Told the balance and the clan each sign-in answers with. */
+    private val standings: SmartyCraftStandings = SmartyCraftStandings(),
 ) : AbstractCachingAuthProvider() {
 
     constructor(
         clientProvider: HttpClientProvider,
         config: BridgeConfig,
         registerUrl: String? = null,
-    ) : this(BridgeClient(clientProvider, config), registerUrl)
+        standings: SmartyCraftStandings = SmartyCraftStandings(),
+    ) : this(BridgeClient(clientProvider, config), registerUrl, standings)
 
     override val id = "smartycraft"
     override val displayName = "SmartyCraft"
@@ -118,19 +122,18 @@ class SmartyCraftAuthProvider internal constructor(
         if (session.playerName.isBlank() || session.uuid.isBlank()) {
             throw AuthException(AuthStatus.INTERNAL_ERROR, "Incomplete profile data")
         }
+        val uuid = session.uuid.replace("-", "")
+        standings.learned(uuid, SmartyCraftStanding(session.money, session.clan))
         return SessionData(
             status = AuthStatus.OK,
             playerName = session.playerName,
             // What a later call that acts on this account is made with, which is what this field is
             // for and why the credential store keeps it in the vault.
             uid = session.ticket,
-            uuid = session.uuid.replace("-", ""),
+            uuid = uuid,
             accessToken = session.token,
             serverId = serverId,
             cachedPassword = password,
-            balance = session.money,
-            clan = session.clan,
-            clanResolved = true,
         )
     }
 

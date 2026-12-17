@@ -52,4 +52,4 @@ accounts.forEach { account ->
 
 ## Кто отвечает
 
-[`accounts`](../accounts/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.accounts=4.0`.
+[`accounts`](../accounts/README.ru.md). Модуль вне этого дерева называет API в своём манифесте как `nexira.accounts=5.0`.

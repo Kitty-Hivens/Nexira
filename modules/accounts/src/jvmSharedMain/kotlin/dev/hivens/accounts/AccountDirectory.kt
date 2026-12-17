@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * The list is read from the account metadata first, names and uuids, and published
  * at once, so a keyring that is locked or slow leaves the accounts listed. What only
- * a stored session knows (the balance, the clan, whether it holds a token) is read
+ * a stored session knows, whether it holds a token, is read
  * after, account by account, and an account whose session cannot be read stays as
  * its metadata says.
  */

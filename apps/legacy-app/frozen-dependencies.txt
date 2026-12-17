@@ -190,3 +190,8 @@
 :kernel:widget-processor
 :artifacts:http
 :artifacts:transfers
+
+# The balance and the clan, which left the accounts every provider shares: SmartyCraft answers them as a module of
+# its own, compiled in beside the rest.
+:engine:client-auth-smartycraft
+:modules:smartycraft-api

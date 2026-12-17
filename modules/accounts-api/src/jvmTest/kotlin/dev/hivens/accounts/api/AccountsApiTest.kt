@@ -74,7 +74,7 @@ class AccountsApiTest {
     fun `what a widget reads of a session or an account carries no secret`() {
         assertEquals(setOf("name", "uuid", "providerKey", "offline"), fieldsOf(SessionView::class.java))
         assertEquals(
-            setOf("providerKey", "accountId", "name", "uuid", "balance", "clan", "clanResolved", "online"),
+            setOf("providerKey", "accountId", "name", "uuid", "online"),
             fieldsOf(AccountView::class.java),
         )
     }

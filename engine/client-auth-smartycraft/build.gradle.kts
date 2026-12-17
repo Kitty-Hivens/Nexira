@@ -37,6 +37,12 @@ kotlin {
                 api(project(":engine:client-auth"))
                 // The two things an account service does for a module: an upload and a player's standing.
                 api(project(":modules:accounts-api"))
+                // What only this provider's accounts have, which it answers as a module of its own.
+                api(project(":modules:smartycraft-api"))
+                api(project(":kernel:module-api"))
+                api(project(":kernel:module-model"))
+                api(project(":kernel:scope"))
+                api(project(":kernel:services"))
                 // The account's file manifest, which a login response carries.
                 api(project(":artifacts:file-manifest"))
                 // Where a request goes out on, which follows a certificate the person let through.

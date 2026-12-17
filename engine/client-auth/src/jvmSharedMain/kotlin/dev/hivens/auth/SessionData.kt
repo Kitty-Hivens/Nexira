@@ -18,14 +18,6 @@ data class SessionData(
 
     val serverId: String? = null,
     val cachedPassword: String? = null,
-    val balance: Int = 0,
-
-    /**
-     * Clan tag from the sign-in, or null for a player in none. [clanResolved] separates "known to be in none"
-     * from "this session predates the field", since the cape capability gate must fail open on the latter.
-     */
-    val clan: String? = null,
-    val clanResolved: Boolean = false,
 
     /**
      * True for an offline-play identity, which no provider authenticated. It drives the offline fork of the
@@ -69,8 +61,8 @@ data class SessionData(
     override fun toString(): String =
         "SessionData(status=$status, playerName='$playerName', uid=${uid.redactedSecret()}, uuid='$uuid', " +
         "accessToken=${accessToken.redactedSecret()}, serverId=$serverId, " +
-        "cachedPassword=${cachedPassword.redactedSecret()}, balance=$balance, clan=$clan, " +
-        "clanResolved=$clanResolved, offline=$offline, refreshToken=${refreshToken.redactedSecret()})"
+        "cachedPassword=${cachedPassword.redactedSecret()}, offline=$offline, " +
+        "refreshToken=${refreshToken.redactedSecret()})"
 }
 
 // Masks a secret's value while still telling apart null / empty / set-with-length,

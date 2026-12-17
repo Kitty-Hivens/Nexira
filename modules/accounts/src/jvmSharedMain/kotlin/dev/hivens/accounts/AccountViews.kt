@@ -25,21 +25,18 @@ fun providerOf(session: SessionData, accounts: AccountStore, guess: (SessionData
 }
 
 /**
- * [account] as a widget reads it, with what [session], its stored session, says of
- * the provider's side: the balance, the clan, and whether it holds a token at all.
+ * [account] as a widget reads it, with what [session], its stored session, knows
+ * better: the name, the uuid, and whether it holds a token at all.
  * The token itself stays here.
  */
 internal fun accountView(account: StoredAccount, session: SessionData? = null): AccountView =
     AccountView(
-        providerKey  = account.providerId,
-        accountId    = account.accountId,
-        name         = session?.playerName?.takeIf { it.isNotBlank() } ?: account.username.ifBlank { account.displayName },
-        uuid         = session?.uuid?.takeIf { it.isNotBlank() } ?: account.uuid,
-        balance      = session?.balance ?: 0,
-        clan         = session?.clan,
-        clanResolved = session?.clanResolved ?: false,
+        providerKey = account.providerId,
+        accountId   = account.accountId,
+        name        = session?.playerName?.takeIf { it.isNotBlank() } ?: account.username.ifBlank { account.displayName },
+        uuid        = session?.uuid?.takeIf { it.isNotBlank() } ?: account.uuid,
         // The profile has always called a token this short no session at all.
-        online       = (session?.accessToken?.length ?: 0) > 10,
+        online      = (session?.accessToken?.length ?: 0) > 10,
     )
 
 /**

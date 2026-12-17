@@ -5,6 +5,7 @@ import dev.hivens.auth.AuthStatus
 import dev.hivens.auth.SessionData
 import dev.hivens.auth.TwoFactorRequiredException
 import dev.hivens.http.HttpClientProvider
+import dev.hivens.smartycraft.api.SmartyCraftStanding
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -18,7 +19,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -32,6 +32,7 @@ import kotlin.test.assertTrue
 class SmartyCraftAuthProviderTest {
 
     private val calls = AtomicInteger(0)
+    private val standings = SmartyCraftStandings()
 
     /** A provider over a bridge that answers [body] with [status] to everything. */
     private fun provider(status: HttpStatusCode = HttpStatusCode.OK, body: String): SmartyCraftAuthProvider =
@@ -45,7 +46,7 @@ class SmartyCraftAuthProviderTest {
             respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val client = HttpClient(engine)
-        return SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { client }, BridgeConfig()))
+        return SmartyCraftAuthProvider(BridgeClient(HttpClientProvider { client }, BridgeConfig()), standings = standings)
     }
 
     /** A provider over a bridge that throws [failure] every time it is asked. */
@@ -84,16 +85,13 @@ class SmartyCraftAuthProviderTest {
         assertEquals("ticket-1", session.uid, "the ticket is what a later call on this account carries")
         assertEquals("1e86dc3ad14dc24f4706915bb7d8593a", session.uuid, "the uuid is carried without its dashes")
         assertEquals("Industrial", session.serverId)
-        assertEquals(42, session.balance)
-        assertEquals("Wolves", session.clan)
-        assertTrue(session.clanResolved)
     }
 
     @Test
-    fun `an account in no clan is resolved too, so the cape gate does not fail open`() = runTest {
-        val session = provider(body = signedIn(clan = null)).signIn()
-        assertNull(session.clan)
-        assertTrue(session.clanResolved)
+    fun `the balance and the clan of a sign-in are kept by the player, and nothing is known before one`() = runTest {
+        assertEquals(emptyMap(), standings.all.value)
+        val signed = provider(body = signedIn(money = 42, clan = "Wolves")).signIn()
+        assertEquals(mapOf(signed.uuid to SmartyCraftStanding(42, "Wolves")), standings.all.value)
     }
 
     @Test
