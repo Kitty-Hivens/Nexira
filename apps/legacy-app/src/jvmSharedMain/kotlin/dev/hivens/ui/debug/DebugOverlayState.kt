@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.hivens.app.information.api.AppInformation
-import dev.hivens.core.data.ReleaseChannel
+import dev.hivens.update.api.ReleaseChannel
 import dev.hivens.widget.api.SlotChromeModifier
 import dev.hivens.widget.api.WidgetDecorator
 

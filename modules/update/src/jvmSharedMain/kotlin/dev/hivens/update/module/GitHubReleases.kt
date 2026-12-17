@@ -1,22 +1,13 @@
 package dev.hivens.update.module
 
-import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.data.ReleaseChannel
-import dev.hivens.core.data.ReleaseManifest
-import dev.hivens.core.data.UpdateChannelMeta
-import dev.hivens.transfer.metadataTimeout
-import dev.hivens.update.sets.LauncherVersions
+import dev.hivens.update.api.ReleaseChannel
 import dev.hivens.update.api.UpdateUrgency
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
+import dev.hivens.update.sets.LauncherVersions
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
-import java.io.IOException
 
 private val log = LoggerFactory.getLogger("dev.hivens.update.module.GitHubReleases")
 
@@ -49,9 +40,11 @@ data class ReleasePolicy(
  *
  * A failure to read the release list throws, so the update says it could not look. The notes, the manifest and the
  * floor are each read where they can be and left out where not.
+ *
+ * [text] reads the body at a URL and throws where there is none to read, a status other than success included.
  */
 class GitHubReleases(
-    private val http: HttpClientProvider,
+    private val text: suspend (url: String) -> String,
     private val repo: String = REPO,
 ) {
     private val api = "https://api.github.com/repos/$repo"
@@ -104,41 +97,20 @@ class GitHubReleases(
         return LauncherVersions.compare(running, floor) < 0
     }
 
-    private suspend fun latestRelease(): GitHubRelease {
-        val response = http.current.get("$api/releases/latest") {
-            header("Accept", "application/vnd.github.v3+json")
-            metadataTimeout()
-        }
-        if (response.status.value != 200) throw IOException("GitHub answered ${response.status.value} for the latest release")
-        return json.decodeFromString(GitHubRelease.serializer(), response.bodyAsText())
-    }
+    private suspend fun latestRelease(): GitHubRelease =
+        json.decodeFromString(GitHubRelease.serializer(), text("$api/releases/latest"))
 
     /** One page of the newest releases, drafts left out. */
-    internal suspend fun releasesPage(): List<GitHubRelease> {
-        val response = http.current.get("$api/releases") {
-            header("Accept", "application/vnd.github.v3+json")
-            parameter("per_page", PAGE_SIZE)
-            metadataTimeout()
-        }
-        if (response.status.value != 200) throw IOException("GitHub answered ${response.status.value} for the release list")
-        return json.decodeFromString<List<GitHubRelease>>(response.bodyAsText()).filter { !it.draft }
-    }
+    internal suspend fun releasesPage(): List<GitHubRelease> =
+        json.decodeFromString<List<GitHubRelease>>(text("$api/releases?per_page=$PAGE_SIZE")).filter { !it.draft }
 
     private suspend fun channelMeta(): UpdateChannelMeta? = soft("the update channel's floor") {
-        val response = http.current.get("$raw/stable/meta/update-channel.json") {
-            header("Accept", "application/json")
-            metadataTimeout()
-        }
-        if (response.status.value != 200) null else json.decodeFromString(UpdateChannelMeta.serializer(), response.bodyAsText())
+        json.decodeFromString(UpdateChannelMeta.serializer(), text("$raw/stable/meta/update-channel.json"))
     }
 
     private suspend fun manifestHighlights(release: GitHubRelease): String? = soft("the release manifest") {
         val asset = release.assets.firstOrNull { it.name == MANIFEST } ?: return@soft null
-        val response = http.current.get(asset.browserDownloadUrl) {
-            header("Accept", "application/json")
-            metadataTimeout()
-        }
-        if (response.status.value != 200) null else json.decodeFromString(ReleaseManifest.serializer(), response.bodyAsText()).highlights?.takeIf { it.isNotBlank() }
+        json.decodeFromString(ReleaseManifest.serializer(), text(asset.browserDownloadUrl)).highlights?.takeIf { it.isNotBlank() }
     }
 
     /** The notes of release [tag] in the first of [languages] that has them, read off `stable`. */
@@ -151,11 +123,7 @@ class GitHubReleases(
         val lang = locale.substringBefore('-').trim().lowercase()
         if (lang.isEmpty()) return null
         return soft("the $lang notes of $tag") {
-            val response = http.current.get("$raw/stable/CHANGELOG_${lang.uppercase()}.md") {
-                header("Accept", "text/plain")
-                metadataTimeout()
-            }
-            if (response.status.value != 200) null else versionSection(response.bodyAsText(), tag.removePrefix("v"))
+            versionSection(text("$raw/stable/CHANGELOG_${lang.uppercase()}.md"), tag.removePrefix("v"))
         }
     }
 

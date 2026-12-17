@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hivens.core.data.AmberUpdatePolicy
-import dev.hivens.core.data.LauncherUpdateMode
 import dev.hivens.core.diag.ActionRing
 import dev.hivens.launcher.platform.PlatformPaths
 import dev.hivens.i18n.api.strings
@@ -30,6 +29,13 @@ import dev.hivens.widget.api.FileRequest
 import dev.hivens.widget.api.WindowKeys
 import dev.hivens.widget.api.pickFiles
 import dev.hivens.scope.rememberScopedCommand
+import dev.hivens.scope.rememberScopedSource
+import dev.hivens.scope.valueOrNull
+import dev.hivens.services.SettingsChange
+import dev.hivens.update.api.LauncherUpdateMode
+import dev.hivens.update.api.LauncherUpdateSettings
+import dev.hivens.update.api.ReleaseChannel
+import dev.hivens.update.api.UpdateKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -92,27 +98,35 @@ internal fun AdvancedSection(
         }
     }
 
+    // The launcher's own update keeps these in its own settings, and a launcher brought together without it has none.
+    val update = rememberScopedSource(UpdateKeys.Settings).valueOrNull()
+    val changeUpdate = rememberScopedCommand(UpdateKeys.UpdateSettings)
+    fun changed(next: (LauncherUpdateSettings) -> LauncherUpdateSettings) {
+        changeUpdate?.invoke(SettingsChange { next(it) })
+    }
+
     NxSection(s.text("settingsSectionUpdates")) {
-        NxToggle(s.text("settingsPreReleases"), form.preReleasesEnabled, description = s.text("settingsPreReleasesDesc")) {
-            form.preReleasesEnabled = it; save()
-        }
+        if (update != null) {
+            // On maps to Beta, previews and betas, off to Release. Nightlies are a line in the file, never offered here.
+            NxToggle(s.text("settingsPreReleases"), update.channel != ReleaseChannel.Release, description = s.text("settingsPreReleasesDesc")) { on ->
+                changed { it.copy(channel = if (on) ReleaseChannel.Beta else ReleaseChannel.Release) }
+            }
 
-        PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
-            NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), form.launcherUpdates == LauncherUpdateMode.Ask) {
-                form.launcherUpdates = LauncherUpdateMode.Ask; save()
+            PickerBlock(s.text("settingsLauncherUpdates"), s.text("settingsLauncherUpdatesDesc")) {
+                NxChoiceChip(s.text("settingsLauncherUpdatesAsk"), update.mode == LauncherUpdateMode.Ask) {
+                    changed { it.copy(mode = LauncherUpdateMode.Ask) }
+                }
+                NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), update.mode == LauncherUpdateMode.Background) {
+                    changed { it.copy(mode = LauncherUpdateMode.Background) }
+                }
+                NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), update.mode == LauncherUpdateMode.AtStart) {
+                    changed { it.copy(mode = LauncherUpdateMode.AtStart) }
+                }
             }
-            NxChoiceChip(s.text("settingsLauncherUpdatesBackground"), form.launcherUpdates == LauncherUpdateMode.Background) {
-                form.launcherUpdates = LauncherUpdateMode.Background; save()
-            }
-            NxChoiceChip(s.text("settingsLauncherUpdatesAtStart"), form.launcherUpdates == LauncherUpdateMode.AtStart) {
-                form.launcherUpdates = LauncherUpdateMode.AtStart; save()
-            }
-        }
-        LauncherUpdateMode.entries.forEach { mode ->
-        }
 
-        NxToggle(s.text("settingsMandatoryUpdates"), form.mandatoryUpdates, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) {
-            form.mandatoryUpdates = it; save()
+            NxToggle(s.text("settingsMandatoryUpdates"), update.mandatory, description = s.text("settingsMandatoryUpdatesDesc"), icon = NxIcon.Update) { on ->
+                changed { it.copy(mandatory = on) }
+            }
         }
 
         NxToggle(s.text("settingsAutoUpdatePacks"), form.autoUpdatePacks, description = s.text("settingsAutoUpdatePacksDesc"), icon = NxIcon.CloudDownload) {

@@ -1,15 +1,11 @@
-package dev.hivens.core.data
+package dev.hivens.update.api
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ReleaseChannelTest {
-
-    // The launcher reads settings.json with this leniency (see the DI Json).
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     @Test
     fun `classify maps a tag's prerelease suffix to a channel`() {
@@ -61,27 +57,5 @@ class ReleaseChannelTest {
         assertFalse(ReleaseChannel.Release.isSourceBuild)
         assertFalse(ReleaseChannel.Beta.isSourceBuild)
         assertFalse(ReleaseChannel.Alpha.isSourceBuild)
-    }
-
-    @Test
-    fun `settings without updateChannel default to Release`() {
-        val loaded = json.decodeFromString<SettingsData>("""{"locale":"de"}""")
-        assertEquals(ReleaseChannel.Release, loaded.updateChannel)
-    }
-
-    @Test
-    fun `a stale prereleaseChannelEnabled field is ignored, channel stays default`() {
-        // Old settings.json files carry the retired boolean; lenient parsing
-        // drops it rather than failing, and the channel falls to its default.
-        val loaded = json.decodeFromString<SettingsData>("""{"prereleaseChannelEnabled":true}""")
-        assertEquals(ReleaseChannel.Release, loaded.updateChannel)
-    }
-
-    @Test
-    fun `updateChannel round-trips through json`() {
-        val back = json.decodeFromString<SettingsData>(
-            json.encodeToString(SettingsData(updateChannel = ReleaseChannel.Alpha)),
-        )
-        assertEquals(ReleaseChannel.Alpha, back.updateChannel)
     }
 }

@@ -26,6 +26,10 @@ class DesktopHostActions(
 
     override fun restartIntoRecovery(dataDir: String) {
         RecoveryEntry.requestOnNextBoot(Path.of(dataDir))
+        restart()
+    }
+
+    override fun restart() {
         if (AppRelauncher.relaunch()) exitProcess(0)
     }
 }

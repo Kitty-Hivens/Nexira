@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.update.api
 
 import kotlinx.serialization.Serializable
 
@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * - [Release], [Beta], [Alpha] are GitHub releases, classified by the tag's
  *   prerelease suffix ([classify]).
  * - [Nightly] is a prebuilt CI nightly (the `-nightly` suffix). A CLASSIFICATION,
- *   not a user-picked channel -- opted into via the `nightlyChannel` config flag or
+ *   not a user-picked channel: opted into through [LauncherUpdateSettings.nightlies] or
  *   implicitly by running a nightly build.
  * - [Dev], [Git] are NOT releases -- they build the launcher from the
  *   repository. `git` builds the stable branch / latest tag; `dev` also pulls

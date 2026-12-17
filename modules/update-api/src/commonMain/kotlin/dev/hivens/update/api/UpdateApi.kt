@@ -22,6 +22,10 @@ object UpdateApi {
      * 1.1: [UpdateKeys.ShowDetails] and [UpdateKeys.DetailsAsked], the ask for the update's details and its count.
      *
      * 2.0: the API moved into the package dev.hivens, beside the domain the project has.
+     *
+     * 3.0: the update keeps its own settings, [UpdateKeys.Settings] and [UpdateKeys.UpdateSettings] over
+     * [LauncherUpdateSettings], where the launcher's one settings file held them. [ReleaseChannel] and
+     * [LauncherUpdateMode] are this API's now.
      */
-    val VERSION: ApiVersion = ApiVersion(2, 0)
+    val VERSION: ApiVersion = ApiVersion(3, 0)
 }

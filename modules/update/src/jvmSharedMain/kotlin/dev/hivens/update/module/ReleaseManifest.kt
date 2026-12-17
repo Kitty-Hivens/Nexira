@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.update.module
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * every release keeps publishing it for them. The update by sets reads only its [highlights].
  */
 @Serializable
-data class ReleaseManifest(
+internal data class ReleaseManifest(
     /** Format version of this manifest contract. Bump on incompatible field changes. */
     @SerialName("schemaVersion") val schemaVersion: Int = 1,
 
@@ -35,7 +35,7 @@ data class ReleaseManifest(
 )
 
 @Serializable
-data class ReleaseAsset(
+internal data class ReleaseAsset(
     @SerialName("name") val name: String,
     /** Coarse platform tag: "windows" | "macos" | "linux" | "android". */
     @SerialName("platform") val platform: String,

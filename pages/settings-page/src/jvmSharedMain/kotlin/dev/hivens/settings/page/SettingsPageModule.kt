@@ -1,5 +1,6 @@
 package dev.hivens.settings.page
 
+import dev.hivens.update.api.UpdateApi
 import dev.hivens.app.information.api.AppInformationApi
 import dev.hivens.ui.nx.NxUi
 import dev.hivens.about.page.api.AboutPageApi
@@ -54,6 +55,7 @@ object SettingsPageModule : CompiledModule {
         ConsoleApi.ID to ConsoleApi.VERSION,
         SystemApi.ID to SystemApi.VERSION,
         I18nApi.ID to I18nApi.VERSION,
+        UpdateApi.ID to UpdateApi.VERSION,
         LookApi.ID to LookApi.VERSION,
         MotionApi.ID to MotionApi.VERSION,
         SurfaceApi.ID to SurfaceApi.VERSION,

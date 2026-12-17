@@ -1,12 +1,13 @@
 package dev.hivens.update.module
 
 import dev.hivens.http.HttpClientProvider
-import dev.hivens.core.api.interfaces.ISettingsService
-import dev.hivens.core.data.SettingsData
 import dev.hivens.transfer.TransferEngine
-import dev.hivens.update.sets.SetStore
-import dev.hivens.test.buildMockClient
+import dev.hivens.update.api.LauncherUpdateSettings
 import dev.hivens.update.api.UpdatePhase
+import dev.hivens.update.sets.SetStore
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -16,12 +17,14 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
-/** The update as the module keeps it: nothing asked where the host says why not, and no restart before a set is ready. */
+/** The update as the module keeps it: nothing asked where it says why not, and no restart before a set is ready. */
 class LauncherUpdateTest {
 
     private val dir: Path = createTempDirectory("launcher-update")
     private val scope = CoroutineScope(SupervisorJob())
+    private var restarted = false
 
     @AfterTest
     fun cleanUp() {
@@ -29,46 +32,44 @@ class LauncherUpdateTest {
         val _ = dir.toFile().deleteRecursively()
     }
 
-    private class Settings : ISettingsService {
-        override fun getSettings(): SettingsData = SettingsData()
-        override fun saveSettings(settings: SettingsData) = Unit
-    }
-
-    private class Host(override val withoutUpdates: String?, dir: Path, http: HttpClientProvider) : UpdateHost {
-        var restarted = false
-        override val running = "2.5.0"
-        override val platform = "linux-x64"
-        override val store = SetStore(dir.resolve("app"))
-        override val transfers = TransferEngine(http)
-        override val http = http
-        override val network = NetworkWatch { }
-        override fun restart() {
-            restarted = true
-        }
-    }
+    private fun update(withoutUpdates: String?, text: suspend (String) -> String = { "[]" }) = LauncherUpdate(
+        store = SetStore(dir.resolve(SetStore.DIR)),
+        transfers = TransferEngine(HttpClientProvider { HttpClient(MockEngine { respond("nothing is fetched") }) }),
+        running = "2.5.0",
+        platform = "linux-x64",
+        withoutUpdates = withoutUpdates,
+        settings = { LauncherUpdateSettings() },
+        languages = { listOf("en") },
+        scope = scope,
+        network = { },
+        text = text,
+    )
 
     @Test
     fun `a launcher that takes no update says why and asks nothing`() {
-        val http = buildMockClient(body = "nothing is asked")
-        val host = Host("this launcher was built from source", dir, http)
-
-        val update = LauncherUpdate(host, Settings(), { listOf("en") }, scope)
+        var asked = false
+        val update = update("this launcher was built from source") { asked = true; "[]" }
 
         assertEquals(UpdatePhase.Unavailable("this launcher was built from source"), update.state.value.phase)
         assertEquals("2.5.0", update.state.value.running)
         update.check()
         update.fetch()
-        update.restart()
-        assertFalse(host.restarted, "nothing is ready to start")
+        update.restart { restarted = true }
+        assertFalse(restarted, "nothing is ready to start")
+        assertFalse(asked, "nothing is asked")
     }
 
     @Test
     fun `a restart asked for before a set is ready starts nothing`() {
-        val host = Host(null, dir, buildMockClient(body = "[]"))
-        val update = LauncherUpdate(host, Settings(), { listOf("en") }, scope)
+        update(null).restart { restarted = true }
 
-        update.restart()
+        assertFalse(restarted)
+    }
 
-        assertFalse(host.restarted)
+    @Test
+    fun `a build from source, a dev build and a release say whether they take updates`() {
+        assertEquals("this launcher was built from source", withoutUpdates("2.5.0-3-gabc1234"))
+        assertEquals("this launcher was built from source", withoutUpdates("0.0.0-dev"))
+        assertNull(withoutUpdates("2.5.0"), "a desktop release takes its own update")
     }
 }

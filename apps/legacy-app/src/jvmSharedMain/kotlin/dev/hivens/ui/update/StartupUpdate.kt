@@ -1,6 +1,6 @@
 package dev.hivens.ui.update
 
-import dev.hivens.core.data.LauncherUpdateMode
+import dev.hivens.update.api.LauncherUpdateMode
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.update.api.UpdatePhase
 import dev.hivens.update.api.UpdateView
@@ -44,11 +44,12 @@ class StartupUpdate(private val firstAnswer: Duration = 15.seconds) {
     }
 
     /**
-     * Waits on the update of [app] where [mode] asks for that, and returns [Outcome.Restart] once a newer version is
-     * made, after which the caller starts the launcher again in it ([UpdateKeys.Restart]).
+     * Waits on the update of [app] where the person asked for that ([LauncherUpdateMode.AtStart] in [UpdateKeys.Settings]),
+     * and returns [Outcome.Restart] once a newer version is made, after which the caller starts the launcher again in it
+     * ([UpdateKeys.Restart]).
      */
-    suspend fun await(app: LevelScope, mode: LauncherUpdateMode): Outcome {
-        if (mode != LauncherUpdateMode.AtStart) return Outcome.Start
+    suspend fun await(app: LevelScope): Outcome {
+        if (app.find(UpdateKeys.Settings)?.state?.value?.mode != LauncherUpdateMode.AtStart) return Outcome.Start
         return await(app.find(UpdateKeys.State)?.state ?: return Outcome.Start)
     }
 

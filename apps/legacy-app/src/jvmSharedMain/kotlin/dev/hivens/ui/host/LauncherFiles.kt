@@ -20,7 +20,9 @@ import dev.hivens.editor.EditorSession
 // from before the modules wrote on disk, which is data history, and the host may not name a module's own class.
 // That the module declares the same name for itself today is what makes it the module's to claim, not what makes
 // it this name.
-internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache")
+// The launcher's sets are under `app` for the same reason: the folder the installed launcher reads them from, and a
+// launcher from before the update module kept them there.
+internal val HandedOver: Set<String> = setOf("themes.json", "translations", EditorSession.PRESETS, "skins", "skin-cache", "app")
 
 /**
  * The host's own files from before the modules that a module reads what it carries over from, never written through

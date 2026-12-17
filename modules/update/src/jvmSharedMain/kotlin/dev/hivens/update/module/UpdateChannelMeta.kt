@@ -1,4 +1,4 @@
-package dev.hivens.core.data
+package dev.hivens.update.module
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * update treats as an ordinary release.
  */
 @Serializable
-data class UpdateChannelMeta(
+internal data class UpdateChannelMeta(
     /**
      * Lowest version a user is allowed to keep running. Anything strictly
      * below this is force-upgraded to the latest available release for the

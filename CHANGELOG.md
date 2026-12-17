@@ -25,6 +25,14 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### The launcher's update is a module of its own, over sets of its own
+
+- `modules/update-sets` holds the launcher as a set on disk: the signed release index, the store under `<dataDir>/app`, how versions order, the trusted keys and `SetHandOff`, the decision to hand a start to the newest set. They came out of `client-core` and `client-update`, and `client-update` is gone. The AppImage menu entry is the desktop host's own system action now.
+- `UpdateModule` asks the host for nothing of its own. It claims the `app` entry of the data directory, fetches through the `TransferEngine` every module is offered, the release list included, reads the version from `AppInformation`, the languages of the notes from the language module, and restarts through `HostActions.restart()`. It decides by itself when it takes no update: a build from source, no trusted key, a phone. `UpdateHost`, `LauncherUpdateHost` and the gate `nexira.host.update` are removed.
+- The update keeps its own settings in `update.json`, `update-api` 3.0: `UpdateKeys.Settings` and `UpdateKeys.UpdateSettings` over `LauncherUpdateSettings`, with `ReleaseChannel` and `LauncherUpdateMode` in the API. The four fields of `settings.json` are taken over once and written back with every change, so an older build reads the same choice. The settings page and the wait for an update at start read them through the module.
+- `system-api` 2.2: `HostActions.restart()`.
+- The colour of a launcher's channel is drawn by the about panel on the scale of a pack build's channels, so the pack kit names no launcher type.
+
 ### Windows and Linux on arm64 have builds of their own, in beta
 
 - `build_release.yml` builds an installer, a portable archive and an AppImage for arm64, each with its update set, on GitHub's arm64 runners. A failed leg leaves its files out and holds no release back, the way the APK does. The AppImage passes a portability gate of its own, on Fedora, Debian and Ubuntu 22.04.

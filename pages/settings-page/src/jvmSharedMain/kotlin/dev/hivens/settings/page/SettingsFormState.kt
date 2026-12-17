@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.hivens.core.data.ReleaseChannel
 import dev.hivens.core.data.SettingsData
 
 /**
@@ -25,7 +24,6 @@ import dev.hivens.core.data.SettingsData
 class SettingsFormState(initial: SettingsData) {
     var closeAfterStart        by mutableStateOf(initial.closeAfterStart)
     var isOfflineMode          by mutableStateOf(initial.isOfflineMode)
-    var mandatoryUpdates       by mutableStateOf(initial.mandatoryUpdatesEnabled)
     var autoUpdatePacks        by mutableStateOf(initial.autoUpdatePacks)
     var amberUpdatePolicy      by mutableStateOf(initial.amberUpdatePolicy)
     var jvmBuilderEnabled      by mutableStateOf(initial.jvmBuilderEnabled)
@@ -33,11 +31,6 @@ class SettingsFormState(initial: SettingsData) {
     var useNetworkAgent        by mutableStateOf(initial.useNetworkAgent)
     var experimentalReuseSession by mutableStateOf(initial.experimentalReuseSession)
     var altNewsFeedUrl         by mutableStateOf(initial.altNewsFeedUrl ?: "")
-    // Simple pre-releases toggle: ON maps updateChannel to Beta (previews + betas),
-    // OFF to Release. The old 5-channel picker is gone; nightly is a separate config
-    // flag (SettingsData.nightlyChannel), never surfaced here.
-    var preReleasesEnabled     by mutableStateOf(initial.updateChannel != ReleaseChannel.Release)
-    var launcherUpdates        by mutableStateOf(initial.launcherUpdates)
 
     /**
      * Build a [SettingsData] suitable for persistence by overlaying this
@@ -48,7 +41,6 @@ class SettingsFormState(initial: SettingsData) {
         return current.copy(
             closeAfterStart             = closeAfterStart,
             isOfflineMode               = isOfflineMode,
-            mandatoryUpdatesEnabled     = mandatoryUpdates,
             autoUpdatePacks             = autoUpdatePacks,
             amberUpdatePolicy           = amberUpdatePolicy,
             jvmBuilderEnabled           = jvmBuilderEnabled,
@@ -59,8 +51,6 @@ class SettingsFormState(initial: SettingsData) {
             // stores it: an empty string would read as a configured address that
             // fails every validation downstream.
             altNewsFeedUrl              = altNewsFeedUrl.trim().ifBlank { null },
-            updateChannel               = if (preReleasesEnabled) ReleaseChannel.Beta else ReleaseChannel.Release,
-            launcherUpdates             = launcherUpdates,
         )
     }
 }

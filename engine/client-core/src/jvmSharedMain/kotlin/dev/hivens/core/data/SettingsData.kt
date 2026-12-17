@@ -17,24 +17,6 @@ import kotlinx.serialization.Serializable
 enum class AmberUpdatePolicy { Ask, SnapshotThenApply, Hold }
 
 /**
- * When a newer launcher is fetched. Either way it is made beside the running one in the data directory and runs from
- * the next start.
- */
-enum class LauncherUpdateMode {
-    /** Only when the person asks for it, after the update says a newer version is out. */
-    Ask,
-
-    /** As soon as a newer version is out, while the launcher runs. */
-    Background,
-
-    /**
-     * As [Background], and a launcher started while a newer version is coming waits on its loading screen until it is
-     * made, then starts again in it. The person can start the launcher at once instead, and the fetch goes on.
-     */
-    AtStart,
-}
-
-/**
  * Folds the retired experimental master into the knobs it used to suppress.
  *
  * That master was read at several launch-path sites, so a user who switched it
@@ -120,33 +102,14 @@ data class SettingsData(
     val experimentalFeaturesEnabled: Boolean = true,
 
     /**
-     * Block startup when installed version < `mandatory_min_version` from
-     * `meta/update-channel.json`. Opt-in (default OFF): the floor is an
-     * emergency lever for a broken upstream protocol, but honouring it can
-     * force an update and block the user's own startup, so enforcement is a
-     * conscious choice rather than the default posture.
+     * The four fields below are the update module's now. It keeps them in a settings file of its own, reads these
+     * while it has none, and writes them here with every change for a build from before the move. They stay fields,
+     * as text where they were an enum, so a save of this file carries what the module wrote.
      */
     val mandatoryUpdatesEnabled: Boolean = false,
-
-    /**
-     * Update channel the user follows (Release / Beta / Alpha / Dev / Git).
-     * Release/Beta/Alpha pick a GitHub release; Dev/Git build from source.
-     * Defaults to [ReleaseChannel.Release]. The settings surface offers the
-     * pre-releases toggle, which maps onto Release / Beta; the other channels
-     * are reached by editing the file.
-     */
-    val updateChannel: ReleaseChannel = ReleaseChannel.Release,
-
-    /**
-     * Opt into nightly prereleases on top of pre-releases being enabled. Config-only,
-     * no UI -- editing the file, or running a nightly build (which classifies as
-     * [ReleaseChannel.Nightly] and enables this implicitly), is the opt-in. Nightlies
-     * are raw bleeding-dev, deliberately not offered to the pre-releases-toggle audience.
-     */
+    val updateChannel: String = "Release",
     val nightlyChannel: Boolean = false,
-
-    /** When a newer launcher is fetched, see [LauncherUpdateMode]. In the background by default. */
-    val launcherUpdates: LauncherUpdateMode = LauncherUpdateMode.Background,
+    val launcherUpdates: String = "Background",
 
     /**
      * Auto-update installed mirror packs to the latest build in the background.

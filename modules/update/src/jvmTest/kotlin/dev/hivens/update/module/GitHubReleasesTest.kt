@@ -1,9 +1,6 @@
 package dev.hivens.update.module
 
-import dev.hivens.test.MockResponse
-import dev.hivens.test.buildMockClient
 import dev.hivens.update.api.UpdateUrgency
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
 import kotlin.test.Test
@@ -31,17 +28,20 @@ class GitHubReleasesTest {
 
     private fun page(vararg releases: String) = "[" + releases.joinToString(",") + "]"
 
-    private fun feed(vararg responses: MockResponse) = GitHubReleases(
-        buildMockClient(
-            *responses,
-            MockResponse(urlContains = "CHANGELOG_", status = HttpStatusCode.NotFound, body = "Not Found"),
-            MockResponse(urlContains = "update-channel.json", status = HttpStatusCode.NotFound, body = "Not Found"),
-        ),
-    )
+    /** What a URL containing [urlContains] answers: [body], or a failure where it is not [ok]. */
+    private class Answer(val urlContains: String, val body: String = "", val ok: Boolean = true)
+
+    /** A feed over [answers], the first that matches a URL answering it, and anything unmatched failing. */
+    private fun feed(vararg answers: Answer) = GitHubReleases({ url ->
+        val answer = (answers.toList() + Answer("CHANGELOG_", ok = false) + Answer("update-channel.json", ok = false))
+            .firstOrNull { it.urlContains in url } ?: throw IOException("nothing answers $url")
+        if (!answer.ok) throw IOException("$url answered with a failure")
+        answer.body
+    })
 
     @Test
     fun `the release channel takes the latest release and points at its assets`() = runTest {
-        val found = feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.1")), MockResponse(urlContains = "releases", body = page()))
+        val found = feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.5.1")), Answer(urlContains = "releases", body = page()))
             .locate("2.5.0", platform, release)
 
         assertNotNull(found)
@@ -53,26 +53,26 @@ class GitHubReleasesTest {
 
     @Test
     fun `a release with no set for this platform is no update`() = runTest {
-        val found = feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.1", set = false))).locate("2.5.0", platform, release)
+        val found = feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.5.1", set = false))).locate("2.5.0", platform, release)
         assertNull(found, "a release published before sets, or before this platform's build, is no update")
     }
 
     @Test
     fun `the version that runs is up to date with itself and with anything older`() = runTest {
-        assertNull(feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.0"))).locate("2.5.0", platform, release))
-        assertNull(feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.4.9"))).locate("2.5.0", platform, release))
+        assertNull(feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.5.0"))).locate("2.5.0", platform, release))
+        assertNull(feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.4.9"))).locate("2.5.0", platform, release))
     }
 
     @Test
     fun `a pre-release channel takes the highest version on the page, not the first`() = runTest {
-        val found = feed(MockResponse(urlContains = "releases", body = page(releaseJson("v2.6.0-beta1"), releaseJson("v2.6.0-rc1"), releaseJson("v2.6.0-beta2"))))
+        val found = feed(Answer(urlContains = "releases", body = page(releaseJson("v2.6.0-beta1"), releaseJson("v2.6.0-rc1"), releaseJson("v2.6.0-beta2"))))
             .locate("2.5.0", platform, beta)
         assertEquals("2.6.0-rc1", found?.version)
     }
 
     @Test
     fun `a pre-release channel passes over the newest release when it has no set, for the newest one that has`() = runTest {
-        val found = feed(MockResponse(urlContains = "releases", body = page(releaseJson("v2.6.0-rc1", set = false), releaseJson("v2.6.0-beta2"))))
+        val found = feed(Answer(urlContains = "releases", body = page(releaseJson("v2.6.0-rc1", set = false), releaseJson("v2.6.0-beta2"))))
             .locate("2.5.0", platform, beta)
         assertEquals("2.6.0-beta2", found?.version)
     }
@@ -80,10 +80,10 @@ class GitHubReleasesTest {
     @Test
     fun `a beta channel skips nightlies and a nightly build keeps to them`() = runTest {
         val listed = page(releaseJson("v2.6.0-nightly42"), releaseJson("v2.6.0-beta1"))
-        assertEquals("2.6.0-beta1", feed(MockResponse(urlContains = "releases", body = listed)).locate("2.5.0", platform, beta)?.version)
+        assertEquals("2.6.0-beta1", feed(Answer(urlContains = "releases", body = listed)).locate("2.5.0", platform, beta)?.version)
         assertEquals(
             "2.6.0-nightly42",
-            feed(MockResponse(urlContains = "releases", body = listed)).locate("2.6.0-nightly10", platform, release)?.version,
+            feed(Answer(urlContains = "releases", body = listed)).locate("2.6.0-nightly10", platform, release)?.version,
             "running a nightly is the opt-in, and the release channel then reads the list",
         )
     }
@@ -91,12 +91,12 @@ class GitHubReleasesTest {
     @Test
     fun `a beta published after a nightly does not hide a newer nightly`() = runTest {
         val listed = page(releaseJson("v2.4.0-beta4"), releaseJson("v2.4.0-nightly1498"), releaseJson("v2.4.0-nightly1475"))
-        assertEquals("2.4.0-nightly1498", feed(MockResponse(urlContains = "releases", body = listed)).locate("2.4.0-nightly1475", platform, release)?.version)
+        assertEquals("2.4.0-nightly1498", feed(Answer(urlContains = "releases", body = listed)).locate("2.4.0-nightly1475", platform, release)?.version)
     }
 
     @Test
     fun `drafts are never taken`() = runTest {
-        val found = feed(MockResponse(urlContains = "releases", body = page(releaseJson("v9.9.9", draft = true), releaseJson("v2.6.0-rc1"))))
+        val found = feed(Answer(urlContains = "releases", body = page(releaseJson("v9.9.9", draft = true), releaseJson("v2.6.0-rc1"))))
             .locate("2.5.0", platform, beta)
         assertEquals("2.6.0-rc1", found?.version)
     }
@@ -104,14 +104,14 @@ class GitHubReleasesTest {
     @Test
     fun `a release list that cannot be read is a failure, not an answer`() = runTest {
         assertFailsWith<IOException> {
-            feed(MockResponse(urlContains = "releases/latest", status = HttpStatusCode.Forbidden, body = "rate limited")).locate("2.5.0", platform, release)
+            feed(Answer(urlContains = "releases/latest", ok = false)).locate("2.5.0", platform, release)
         }
     }
 
     @Test
     fun `a critical release between the running version and the newest makes the update critical`() = runTest {
         val listed = page(releaseJson("v2.2.0"), releaseJson("v2.1.0", name = "Nexira v2.1.0 [CRITICAL]"), releaseJson("v2.0.0"))
-        val found = feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.2.0")), MockResponse(urlContains = "releases", body = listed))
+        val found = feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.2.0")), Answer(urlContains = "releases", body = listed))
             .locate("2.0.0", platform, release)
         assertEquals(UpdateUrgency.Critical, found?.urgency)
     }
@@ -119,7 +119,7 @@ class GitHubReleasesTest {
     @Test
     fun `the word critical in prose is not the marker, and a critical release already passed does not reach forward`() = runTest {
         val listed = page(releaseJson("v2.2.0", body = "Fixes a critical crash."), releaseJson("v1.9.0", name = "Nexira v1.9.0 [CRITICAL]"))
-        val found = feed(MockResponse(urlContains = "releases/latest", body = releaseJson("v2.2.0", body = "Fixes a critical crash.")), MockResponse(urlContains = "releases", body = listed))
+        val found = feed(Answer(urlContains = "releases/latest", body = releaseJson("v2.2.0", body = "Fixes a critical crash.")), Answer(urlContains = "releases", body = listed))
             .locate("2.0.0", platform, release)
         assertEquals(UpdateUrgency.Normal, found?.urgency)
     }
@@ -127,9 +127,9 @@ class GitHubReleasesTest {
     @Test
     fun `a published floor above the running version makes the update mandatory only for a person who keeps to it`() = runTest {
         fun withFloor() = arrayOf(
-            MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.1")),
-            MockResponse(urlContains = "releases", body = page()),
-            MockResponse(urlContains = "update-channel.json", body = """{"mandatory_min_version":"v2.5.1","reason":"the server changed"}"""),
+            Answer(urlContains = "releases/latest", body = releaseJson("v2.5.1")),
+            Answer(urlContains = "releases", body = page()),
+            Answer(urlContains = "update-channel.json", body = """{"mandatory_min_version":"v2.5.1","reason":"the server changed"}"""),
         )
         val kept = feed(*withFloor()).locate("2.5.0", platform, release.copy(mandatoryHonoured = true))
         assertEquals(UpdateUrgency.Mandatory("the server changed"), kept?.urgency)
@@ -140,9 +140,9 @@ class GitHubReleasesTest {
     fun `the notes are the person's language off stable, before the manifest and the engineering log`() = runTest {
         val changelog = "# What's New\n\n## [2.5.1] - 2026-12-01\n\nRelease summary.\n\n## [2.5.0] - 2026-11-01\n\nOlder."
         val found = feed(
-            MockResponse(urlContains = "CHANGELOG_RU.md", body = changelog),
-            MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.1")),
-            MockResponse(urlContains = "releases", body = page(releaseJson("v2.5.1"))),
+            Answer(urlContains = "CHANGELOG_RU.md", body = changelog),
+            Answer(urlContains = "releases/latest", body = releaseJson("v2.5.1")),
+            Answer(urlContains = "releases", body = page(releaseJson("v2.5.1"))),
         ).locate("2.5.0", platform, release.copy(languages = listOf("ru", "en")))
         assertEquals("Release summary.", found?.notes)
     }
@@ -150,8 +150,8 @@ class GitHubReleasesTest {
     @Test
     fun `without notes in any language the engineering notes of the releases between are stitched`() = runTest {
         val found = feed(
-            MockResponse(urlContains = "releases/latest", body = releaseJson("v2.5.2")),
-            MockResponse(urlContains = "releases", body = page(releaseJson("v2.5.2"), releaseJson("v2.5.1"), releaseJson("v2.5.0"))),
+            Answer(urlContains = "releases/latest", body = releaseJson("v2.5.2")),
+            Answer(urlContains = "releases", body = page(releaseJson("v2.5.2"), releaseJson("v2.5.1"), releaseJson("v2.5.0"))),
         ).locate("2.5.0", platform, release)
         val notes = assertNotNull(found?.notes)
         assertTrue("Work of v2.5.2." in notes && "Work of v2.5.1." in notes, notes)

@@ -26,6 +26,9 @@ interface HostActions {
 
     /** Arms the recovery marker under the data directory [dataDir] and restarts. Only asked while [restartSupported]. */
     fun restartIntoRecovery(dataDir: String) = Unit
+
+    /** Starts the launcher again as it is, through the launcher as it was installed. Only asked while [restartSupported]. */
+    fun restart() = Unit
 }
 
 /** A host that supplies nothing. */

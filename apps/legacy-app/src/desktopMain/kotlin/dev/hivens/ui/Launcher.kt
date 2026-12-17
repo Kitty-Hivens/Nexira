@@ -93,14 +93,10 @@ import dev.hivens.ui.widgets.state.WidgetStateFlushHook
 import dev.hivens.ui.widgets.state.WidgetStateStore
 import dev.hivens.ui.platform.DesktopIntegration
 import dev.hivens.update.sets.SetHandOff
-import dev.hivens.update.module.UpdateHost
 import dev.hivens.update.api.UpdateKeys
 import dev.hivens.ui.update.StartupUpdate
 import dev.hivens.scope.LevelScope
 import kotlinx.coroutines.runBlocking
-import dev.hivens.ui.update.LauncherUpdateHost
-import dev.hivens.update.sets.ReleasePlatform
-import dev.hivens.launcher.di.DirectChannel
 import dev.hivens.launcher.platform.AppRelauncher
 import dev.hivens.scope.CommandRegistry
 import dev.hivens.scope.SourceRegistry
@@ -170,16 +166,6 @@ fun Declarations.ui(
     single {
         val host: Maker = this
         MediaParts { type -> host.get(type) }
-    }
-    // What the launcher's own update is handed: a restart goes through the installed launcher, which runs the newest set.
-    single<UpdateHost> {
-        LauncherUpdateHost(
-            dataDir = get<Path>(),
-            transfers = get(),
-            http = get<DirectChannel>().provider,
-            platform = ReleasePlatform.current(),
-            restartWith = { if (AppRelauncher.relaunch()) exitProcess(0) },
-        )
     }
     single {
         val host: Maker = this
@@ -522,8 +508,7 @@ private fun couldNotStart(pre: GuiBootstrap.PreBoot, what: String, failure: Thro
  */
 private fun awaitStartupUpdate(startupUpdate: StartupUpdate, graph: LauncherGraph) {
     runCatching {
-        val mode = graph.get<ISettingsService>().getSettings().launcherUpdates
-        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>(), mode) }
+        val outcome = runBlocking { startupUpdate.await(graph.get<LevelScope>()) }
         if (outcome == StartupUpdate.Outcome.Restart) graph.get<LevelScope>().findCommand(UpdateKeys.Restart)?.run(Unit)
     }.onFailure { LoggerFactory.getLogger("Main").warn("The update at start could not be waited for, the launcher starts as it is", it) }
 }

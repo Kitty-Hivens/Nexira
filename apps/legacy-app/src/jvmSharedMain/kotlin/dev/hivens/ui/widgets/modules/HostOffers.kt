@@ -63,7 +63,6 @@ import dev.hivens.widget.api.WidgetStates
 import dev.hivens.module.api.HostGates
 import dev.hivens.ui.host.HandedOver
 import dev.hivens.ui.host.LauncherFiles
-import dev.hivens.update.module.UpdateHost
 import dev.hivens.wardrobe.WardrobeHost
 import java.nio.file.Path
 import kotlin.reflect.KClass
@@ -170,8 +169,6 @@ internal val HostApiOffers: Map<String, List<KClass<*>>> = mapOf(
         AccountsHost::class,
         TwoFactorLaunchGate::class,
     ),
-    // Where the launcher's own sets are kept, how files come, and starting it again.
-    HostGates.UPDATE to listOf(UpdateHost::class),
     InterfaceDocument.API to listOf(InterfaceDocument::class, WidgetStates::class),
     ModuleList.API to listOf(ModuleList::class),
 )

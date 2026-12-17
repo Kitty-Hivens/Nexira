@@ -181,7 +181,7 @@ internal val HostDomainApis: List<HostDomainApi> = listOf(
 private val HostNode = ModuleNode(
     HOST_ID,
     KernelApis + HostDomainApis.associate { it.id to it.version } +
-        listOf(HostGates.SECRETS, HostGates.UPDATE).associateWith { ApiVersion(1, 0) },
+        listOf(HostGates.SECRETS).associateWith { ApiVersion(1, 0) },
 )
 
 /** The host's id in the module graph, which no module takes. */
