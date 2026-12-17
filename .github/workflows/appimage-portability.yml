@@ -73,6 +73,9 @@ jobs:
         #           throws on SymbolLookup, runCatching swallows, NoOp wins).
         #           Catches a regression where the construction-time crash
         #           is no longer caught by the factory.
+        #
+        # Skia's library is linked against EGL on arm64 and not on x64, so EGL is
+        # installed there alone and the x64 image is still held to starting without it.
         include:
           # X11 client libs (libXi / libXrender / libXtst / libXext /
           # libXcursor / libXxf86vm) + xauth: see the same block in
@@ -88,7 +91,7 @@ jobs:
                 xorg-x11-server-Xvfb fuse-libs which findutils \
                 libsecret gh \
                 libXi libXrender libXtst libXext libXcursor libXxf86vm \
-                fontconfig freetype mesa-libGL \
+                fontconfig freetype mesa-libGL ${{ inputs.arm64 && 'mesa-libEGL' || '' }} \
                 xorg-x11-xauth
           # Arch publishes no arm64 image, so there its place is taken by the distribution
           # the image is built on, which has the oldest glibc it has to start with.
@@ -115,7 +118,7 @@ jobs:
                 apt-get install -y --no-install-recommends \
                   ca-certificates xvfb libfuse2 libsecret-1-0 gh \
                   libxi6 libxrender1 libxtst6 libxext6 libxcursor1 libxxf86vm1 \
-                  libfontconfig1 libfreetype6 libgl1 \
+                  libfontconfig1 libfreetype6 libgl1 ${{ inputs.arm64 && 'libegl1' || '' }} \
                   xauth
               fi
           - distro_name: Debian-stable
@@ -130,7 +133,7 @@ jobs:
               apt-get install -y --no-install-recommends \
                 ca-certificates xvfb libfuse2 libsecret-1-0 gh \
                 libxi6 libxrender1 libxtst6 libxext6 libxcursor1 libxxf86vm1 \
-                libfontconfig1 libfreetype6 libgl1 \
+                libfontconfig1 libfreetype6 libgl1 ${{ inputs.arm64 && 'libegl1' || '' }} \
                 xauth
           - distro_name: Fedora-no-libsecret
             container: registry.fedoraproject.org/fedora:latest
@@ -145,7 +148,7 @@ jobs:
               dnf install -y --setopt=install_weak_deps=False \
                 xorg-x11-server-Xvfb fuse-libs which findutils gh \
                 libXi libXrender libXtst libXext libXcursor libXxf86vm \
-                fontconfig freetype mesa-libGL \
+                fontconfig freetype mesa-libGL ${{ inputs.arm64 && 'mesa-libEGL' || '' }} \
                 xorg-x11-xauth
     container: ${{ matrix.container }}
     steps:

@@ -129,6 +129,12 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'gradle'
 
+      # Skia's library for Linux on arm64 is linked against EGL, which the x64 one is not. A desktop has it and
+      # the runner does not.
+      - name: Install what Skia links on arm64
+        if: matrix.os == 'ubuntu-22.04-arm'
+        run: sudo apt-get update -q && sudo apt-get install -y libegl1
+
       - name: It starts and draws a frame
         if: matrix.os != 'macos-26'
         shell: bash
