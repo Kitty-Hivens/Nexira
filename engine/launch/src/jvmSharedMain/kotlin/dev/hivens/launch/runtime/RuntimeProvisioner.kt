@@ -28,6 +28,7 @@ import dev.hivens.transfer.metadataTimeout
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.jvm.javaio.copyTo
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,8 @@ class RuntimeProvisioner(
     libc: Libc = OS.libc,
     /** The natives for a host whose C library cannot load Mojang's, see [HostNativeSource]. Null on a host that can. */
     private val hostNatives: HostNativeSource? = null,
+    /** Where LWJGL publishes its own jars, for the ones a manifest leaves out. */
+    private val lwjglBaseUrl: String = MAVEN_CENTRAL,
 ) {
     private val log = LoggerFactory.getLogger(RuntimeProvisioner::class.java)
     private val httpClient get() = clientProvider.current
@@ -267,7 +270,7 @@ class RuntimeProvisioner(
      * has nothing to match, so nothing is added and the launch says it has no natives.
      */
     private suspend fun withHostNatives(runtime: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
-        val source = hostNatives ?: return runtime
+        val source = hostNatives ?: return withMissingNatives(runtime, progress)
         // A variant of the core jar carries its name on the version (Cleanroom's 3.4.1-unsafe) and takes its release's natives
         val lwjgl = runtime.libraries.firstOrNull { it.coord.groupArtifact == "org.lwjgl:lwjgl" }?.coord?.version?.substringBefore('-')
         if (lwjgl == null) {
@@ -277,6 +280,31 @@ class RuntimeProvisioner(
         val jars = source.natives(lwjgl) { progress(0, 0, it) }
         if (jars.isEmpty()) log.warn("the host has no LWJGL {} natives", lwjgl)
         return runtime.copy(natives = runtime.natives + jars)
+    }
+
+    /**
+     * Fetches the LWJGL natives an arm64 host needs and neither Mojang nor the loader named, from LWJGL's own
+     * publishing. Mojang lists none for Linux on arm64 at all. They go where its own would have gone, on the classpath
+     * as well as among what is unpacked, since the module graph of a modern loader asks for them.
+     */
+    private suspend fun withMissingNatives(runtime: ResolvedRuntime, progress: DownloadProgress): ResolvedRuntime {
+        val classifier = acceptedNativeClassifiers.singleOrNull { it.endsWith("-arm64") } ?: return runtime
+        val added = missingLwjglNatives(runtime, classifier).mapNotNull { coord ->
+            val dest = inLibraries(coord.relativePath, coord.groupArtifact)
+            // One already here was held to its digest as it came, and a relaunch asks the network nothing.
+            if (Files.isRegularFile(dest)) return@mapNotNull ResolvedLibrary(coord, dest)
+            val url = "${lwjglBaseUrl.trimEnd('/')}/${coord.relativePath}"
+            val sha1 = fetchTextOrNull("$url.sha1")?.trim()?.substringBefore(' ')
+            if (sha1 == null) {
+                log.warn("LWJGL publishes no {}", dest.fileName)
+                return@mapNotNull null
+            }
+            progress(0, 0, dest.fileName.toString())
+            fetchIfNeeded(DownloadTask(url, dest, sha1, 0L))
+            ResolvedLibrary(coord, dest)
+        }
+        if (added.isNotEmpty()) log.info("added {} LWJGL natives for {} that nothing named", added.size, classifier)
+        return runtime.copy(libraries = runtime.libraries + added, natives = runtime.natives + added.map { it.path })
     }
 
     /**
@@ -581,6 +609,16 @@ class RuntimeProvisioner(
             resp.bodyAsText()
         }
 
+    /** The body at [url], or null where there is nothing. Any other failure is thrown. */
+    private suspend fun fetchTextOrNull(url: String): String? =
+        httpClient.prepareGet(url) { metadataTimeout() }.execute { resp ->
+            when {
+                resp.status == HttpStatusCode.NotFound -> null
+                !resp.status.isSuccess() -> throw IOException("GET $url -> HTTP ${resp.status}")
+                else -> resp.bodyAsText()
+            }
+        }
+
     private suspend fun fetchBytes(url: String): ByteArray =
         httpClient.prepareGet(url).execute { resp ->
             if (!resp.status.isSuccess()) throw IOException("GET $url -> HTTP ${resp.status}")
@@ -715,6 +753,7 @@ class RuntimeProvisioner(
     companion object {
         const val VERSION_MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
         const val RESOURCES_BASE = "https://resources.download.minecraft.net"
+        const val MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
 
         /** How often the check of an offered tree reports progress, in files. */
         private const val SEED_PROGRESS_EVERY = 200

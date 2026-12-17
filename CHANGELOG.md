@@ -25,6 +25,11 @@ verbatim, where a hand-wrapped line would render as a <br> staircase.
 
 ## [Unreleased]
 
+### Linux on arm64 gets the natives Mojang leaves out
+
+- `RuntimeProvisioner` fetches the LWJGL natives an arm64 machine needs and nobody named from LWJGL's own publishing on Maven Central, held to the digest beside them. Mojang lists none for Linux on arm64 in any version. The loader still says which LWJGL a game has and with which natives: `missingLwjglNatives` goes module by module over the finished runtime and names only those that came with none, so Cleanroom's own are not doubled.
+- It reaches from LWJGL 3.3 on, which is Minecraft 1.19. LWJGL publishes no arm64 for the releases before it, on any system.
+
 ### What stands in the way of arm64 on Windows and Linux, the short half
 
 - `platform-sdl` brings the one native library of LWJGL the building machine is on. It brought four and no arm64 but the Mac's, under a comment that said the packaging drops the foreign ones, which nothing did. A release carries some 3.4 MB less, and an arm64 build finds its window.

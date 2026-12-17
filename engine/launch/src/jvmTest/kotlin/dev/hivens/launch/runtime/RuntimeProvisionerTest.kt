@@ -374,6 +374,47 @@ class RuntimeProvisionerTest {
         assertTrue(requests.none { it.contains("glibc-natives") }, "Mojang's glibc jar is never requested, got $requests")
     }
 
+    /** Mojang names no Linux arm64 native at all, and a game started without them dies as it opens its window. */
+    @Test
+    fun `an arm64 Linux gets the natives nothing named from LWJGL itself, once`() = runTest {
+        val jar = "JAR".toByteArray()
+        val native = "NATIVE".toByteArray()
+        val indexJson = """{"objects":{}}"""
+        val versionJson = """
+            {
+              "assetIndex": {"id":"1.21","sha1":"${sha1(indexJson)}","size":${indexJson.length},"totalSize":0,"url":"$INDEX_URL"},
+              "downloads": {"client": {"sha1":"${sha1(jar)}","size":${jar.size},"url":"$CLIENT_URL"}},
+              "libraries": [
+                {"name":"org.lwjgl:lwjgl:3.3.3","downloads":{"artifact":{"path":"org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar","sha1":"${sha1(jar)}","size":${jar.size},"url":"https://test.invalid/lwjgl.jar"}}}
+              ]
+            }
+        """.trimIndent()
+        val central = "${RuntimeProvisioner.MAVEN_CENTRAL}/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux-arm64.jar"
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { req ->
+            val url = req.url.toString()
+            requests += url
+            when (url) {
+                MANIFEST_URL -> respond("""{"versions":[{"id":"1.21.1","url":"$VERSION_URL"}]}""", HttpStatusCode.OK, jsonHeaders)
+                VERSION_URL -> respond(versionJson, HttpStatusCode.OK, jsonHeaders)
+                INDEX_URL -> respond(indexJson, HttpStatusCode.OK, jsonHeaders)
+                "$central.sha1" -> respond(sha1(native), HttpStatusCode.OK)
+                central -> respond(ByteReadChannel(native), HttpStatusCode.OK)
+                else -> respond(ByteReadChannel(jar), HttpStatusCode.OK)
+            }
+        }
+        val p = provisioner(HttpClient(engine), osArch = "aarch64", libc = Libc.GLIBC)
+
+        val runtime = p.ensureRuntime("1.21.1", null, "")
+
+        assertEquals(listOf("lwjgl-3.3.3-natives-linux-arm64.jar"), runtime.natives.map { it.fileName.toString() })
+        assertTrue(runtime.libraries.any { it.coord.classifier == "natives-linux-arm64" }, "and it is on the classpath, as Mojang's would be")
+
+        requests.clear()
+        assertEquals(runtime.natives, p.ensureRuntime("1.21.1", null, "").natives)
+        assertTrue(requests.none { "repo1.maven.org" in it }, "a relaunch asks nothing, got $requests")
+    }
+
     @Test
     fun `a variant of the LWJGL core jar takes the natives of its release`() = runTest {
         val libBytes = "LWJGL-JAR".toByteArray()
