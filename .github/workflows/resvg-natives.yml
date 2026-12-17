@@ -100,14 +100,14 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: tools/build-resvg.sh "$PWD/natives/${{ matrix.platform }}"
 
+      # The Gradle cache comes from setup-java, as in every other workflow here. setup-gradle hooks build event
+      # listeners into the run, and on windows-11-arm closing them timed out after the probe had run, three times.
       - uses: actions/setup-java@v6
         if: steps.wanted.outputs.build == 'true'
         with:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
           java-version: ${{ env.JAVA_VERSION }}
-
-      - uses: gradle/actions/setup-gradle@v6
-        if: steps.wanted.outputs.build == 'true'
+          cache: 'gradle'
 
       # The acceptance gate: the provider's live probe draws a real shields.io badge
       # through the binary that is about to be uploaded, on the platform that will
@@ -124,11 +124,8 @@ jobs:
           if [ "${{ runner.os }}" = "Windows" ]; then base="$(pwd -W)"; fi
           # -PresvgBundle=off so the only library in the run is the one just built: with it on, the
           # module would also fetch the released bundle, which is the thing being replaced.
-          #
-          # No configuration cache: Gradle runs once here, so it saves nothing, and on windows-11-arm
-          # storing it ended the build twice with "Timeout waiting for concurrent jobs to complete".
           NEXIRA_RESVG_LIBRARY="$base/natives/${{ matrix.platform }}" \
-            ./gradlew :modules:vector-resvg:test --rerun-tasks -PresvgBundle=off --no-configuration-cache --stacktrace
+            ./gradlew :modules:vector-resvg:test --rerun-tasks -PresvgBundle=off --stacktrace
 
       - name: Pack the bundle
         if: steps.wanted.outputs.build == 'true'
