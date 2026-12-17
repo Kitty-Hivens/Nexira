@@ -117,6 +117,7 @@ import dev.hivens.launcher.di.LauncherGraph
 import dev.hivens.services.Declarations
 import dev.hivens.services.Maker
 import org.slf4j.LoggerFactory
+import java.lang.management.ManagementFactory
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -366,6 +367,7 @@ fun runLauncher(args: Array<String>) {
         runCatching {
             GuiBootstrap.completeBoot(pre, { ui(it, platform, app, surface, clipboard) }) { phase ->
                 bootStage.value = phase.toStage()
+                LoggerFactory.getLogger("Main").info("Boot: {} at {} ms", phase, sinceStart())
                 if (slowMs > 0) Thread.sleep(slowMs)
             }.also { graph.set(it.graph) }
         }.mapCatching { result ->
@@ -385,6 +387,7 @@ fun runLauncher(args: Array<String>) {
         }.onSuccess { result ->
             bootStage.value   = BootStage.Done
             bootOutcome.value = BootOutcome.Ready(result)
+            LoggerFactory.getLogger("Main").info("Boot: ready at {} ms", sinceStart())
             // Training run for the class archive: -Dnexira.trainAndExit=<ms> boots
             // to a rendered shell, waits for the first frames so the UI path's
             // classes are actually loaded, then exits CLEANLY. The clean exit is
@@ -730,6 +733,15 @@ private fun runShellWithRecovery(
     }
     return gaveUp
 }
+
+/**
+ * Milliseconds since this JVM started, which is what the boot's lines in the log are measured in.
+ *
+ * Counted from the JVM rather than from anything this code starts, so the part before the first line runs, the JVM and
+ * the class loading, is inside it. A launcher handed this start by the installed one started a JVM of its own before
+ * this one, and that is not inside it.
+ */
+internal fun sinceStart(): Long = ManagementFactory.getRuntimeMXBean().uptime
 
 /** How wide the band along each edge of a window that draws its own frame is, in pixels. */
 private const val GRIP_PIXELS = 6
